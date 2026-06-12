@@ -11,6 +11,7 @@ using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Toast;
 using FS1.Core.UI;
+using FS1.Core.Utility;
 using FS1.Game.World;
 using FS1.Game.World.Homestead;
 using FS1.Models;
@@ -426,7 +427,9 @@ namespace FS1.Views.Main.Sections
             // Layout: row 2 = travel time alone, row 3 = combat-power + rank requirements.
             var specsTop = new VisualElement();
             specsTop.AddToClassList("bottom-tray-port-card__specs");
-            specsTop.Add(BuildSpec("⏱", $"{port.No % 24}h"));
+            // Placeholder duration (still deterministic from port.No) rendered through the
+            // shared clock icon + {h}h{m}m{s}s formatter so it matches the production popup.
+            specsTop.Add(BuildSpec(DurationHms.ClockIcon, DurationHms.Format((port.No % 24) * 3600)));
             meta.Add(specsTop);
 
             var specsBottom = new VisualElement();

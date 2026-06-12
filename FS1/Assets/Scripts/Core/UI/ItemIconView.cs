@@ -33,6 +33,8 @@ namespace FS1.Core.UI
         private const string EnhClass = "item-icon__enh";
         private const string GradeClassPrefix = "item-icon--grade-";
 
+        private const string SelectedClass = "item-icon--selected";
+
         private readonly VisualElement img;
         private readonly Label qtyLabel;
         private readonly Label enhLabel;
@@ -41,6 +43,22 @@ namespace FS1.Core.UI
         // the previous one before adding the new (a VisualElement may otherwise
         // accumulate stale modifier classes across re-binds when cells are reused).
         private string currentGradeClass;
+
+        // Last-bound visuals, remembered so the click-anchored tooltip can render the same
+        // icon (texture + rarity + count) the cell currently shows — the texture often
+        // arrives via a later async re-Bind than the EnableTooltip call.
+        private Texture2D lastIcon;
+        private EItemGrade lastGrade;
+        private long lastQuantity;
+        private int lastEnhance;
+
+        // Tooltip text, set via EnableTooltip. When enabled the icon becomes clickable
+        // (pickingMode Position) and a press opens the shared ItemTooltip at the click.
+        private bool tooltipEnabled;
+        private string tooltipName;
+        private string tooltipType;
+        private string tooltipDescription;
+        private bool tooltipCallbacksRegistered;
 
         public ItemIconView()
         {
@@ -89,6 +107,12 @@ namespace FS1.Core.UI
                 currentGradeClass = nextGradeClass;
             }
 
+            // Remember the resolved visuals so a later tooltip renders this exact state.
+            lastIcon = icon;
+            lastGrade = grade;
+            lastQuantity = quantity;
+            lastEnhance = enhanceLevel;
+
             bool showQty = showQuantity && quantity >= 1;
             qtyLabel.style.display = showQty ? DisplayStyle.Flex : DisplayStyle.None;
             if (showQty)
@@ -106,6 +130,55 @@ namespace FS1.Core.UI
             {
                 enhLabel.text = "+" + enhanceLevel;
             }
+        }
+
+        /// <summary>
+        /// Make this icon show a click-anchored tooltip (name / type / description + the
+        /// icon) when pressed, via the shared <see cref="ItemTooltip"/>. Safe to call
+        /// repeatedly (e.g. on re-bind) — it just refreshes the text. The icon's children
+        /// stay non-pickable so the click targets the root and the tooltip anchors at the
+        /// exact press point; press handling does not capture the pointer, so a parent
+        /// ScrollView's drag-to-scroll keeps working.
+        /// </summary>
+        public void EnableTooltip(string name, string typeText, string description)
+        {
+            tooltipName = name;
+            tooltipType = typeText;
+            tooltipDescription = description;
+            tooltipEnabled = true;
+            pickingMode = PickingMode.Position;
+            if (!tooltipCallbacksRegistered)
+            {
+                RegisterCallback<ClickEvent>(OnTooltipClick);
+                // If the icon leaves the panel (list rebuild / popup teardown) while its
+                // tooltip is open, dismiss it so no orphaned card lingers.
+                RegisterCallback<DetachFromPanelEvent>(OnTooltipDetach);
+                tooltipCallbacksRegistered = true;
+            }
+        }
+
+        // Toggle the "currently-open tooltip" highlight on this icon. Driven by ItemTooltip
+        // so only the icon whose tooltip is showing is highlighted.
+        internal void SetSelected(bool selected)
+        {
+            EnableInClassList(SelectedClass, selected);
+        }
+
+        private void OnTooltipClick(ClickEvent evt)
+        {
+            if (!tooltipEnabled)
+            {
+                return;
+            }
+            ItemTooltip.Show(
+                this, lastIcon, lastGrade, lastQuantity, lastEnhance,
+                tooltipName, tooltipType, tooltipDescription, evt.position);
+            evt.StopPropagation();
+        }
+
+        private void OnTooltipDetach(DetachFromPanelEvent evt)
+        {
+            ItemTooltip.NotifyOwnerDetached(this);
         }
 
         // Maps an EItemGrade to its USS modifier suffix. Out-of-range / Max values fall

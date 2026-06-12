@@ -30,21 +30,9 @@
                 <ui:VisualElement name="storage-popup__grid-inner" class="storage-popup__grid-inner" />
             </ui:ScrollView>
 
-            <!-- Read-only selection tooltip (no 장착/판매 — no interaction backend yet).
-                 Absolutely positioned, hidden until a cell is clicked; the icon slot
-                 receives an ItemIconView in C#. The arrow (꼭지점) is placed at the corner
-                 nearest the touched item by C#. -->
-            <ui:VisualElement name="storage-popup__tooltip" class="storage-popup__tooltip hidden">
-                <ui:VisualElement class="storage-popup__tooltip-header" picking-mode="Ignore">
-                    <ui:VisualElement name="storage-popup__tooltip-icon" class="storage-popup__tooltip-icon" picking-mode="Ignore" />
-                    <ui:VisualElement class="storage-popup__tooltip-headtext" picking-mode="Ignore">
-                        <ui:Label name="storage-popup__tooltip-name" class="storage-popup__tooltip-name" picking-mode="Ignore" />
-                        <ui:Label name="storage-popup__tooltip-type" class="storage-popup__tooltip-type" picking-mode="Ignore" />
-                    </ui:VisualElement>
-                </ui:VisualElement>
-                <ui:Label name="storage-popup__tooltip-desc" class="storage-popup__tooltip-desc" picking-mode="Ignore" />
-                <ui:VisualElement name="storage-popup__tooltip-arrow" class="storage-popup__tooltip-arrow" picking-mode="Ignore" />
-            </ui:VisualElement>
+            <!-- The per-item selection tooltip now lives in the shared ItemTooltip
+                 (FS1.Core.UI), driven by each cell icon's EnableTooltip — no popup-local
+                 tooltip element is needed here. -->
 
         </ui:VisualElement>
     </ui:VisualElement>

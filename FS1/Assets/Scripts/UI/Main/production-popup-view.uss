@@ -1,352 +1,235 @@
 /* ============================================================================
  * production-popup-view.uss
  *
- * Modal popup for assigning a companion to a facility and queueing recipes.
- * Layout: a 1350×820 dark card with a two-column body:
- *   - Left  panel  : currently-producing item + assigned companion card.
- *   - Right panel  : tabs (Recipes / Companions) with scrollable lists.
+ * Modal popup for a Production-type facility. Faithful UI-Toolkit re-creation of
+ * reference/claude_design/Facility_Popup.html. A 1350×820 dark card with a two-column
+ * body:
+ *   - Left  panel : current-production card (output item icons + static timer +
+ *                   획득하기 button) and the assigned-companion slot.
+ *   - Right panel : tabs (생산 목록 / 동료 배치) with scrollable lists.
  *
- * Item rows in the right panel are constructed in C# at runtime
- * (ProductionPopupView builds rows imperatively), so the `prod-item` /
- * `companion-item` blocks are the source-of-truth styling for those rows
- * — keep selectors there in sync with the controller code.
+ * The recipe rows and crew rows are built in C# at runtime (ProductionPopupView builds
+ * them imperatively) and use the shared `ItemIconView` (`.item-icon*` in common.uss) for
+ * every item / crew icon, so the `prod-item` / `companion-item` / `io-slot` blocks here
+ * are the source-of-truth styling for those runtime rows — keep selectors in sync with
+ * the controller.
  *
  * Paired UXML: production-popup-view.uxml. Controller: ProductionPopupView.cs.
  * ============================================================================ */
 
 /* ── Panel ──
- * Outer popup card.
- * - Fixed 1350×820 keeps the popup readable at the reference 1920×1080 while
- *   leaving the dimmed backdrop visible around it.
- * - overflow:hidden clips inner content to the rounded corners. */
+ * Outer popup card. Fixed 1350×820 mirrors the HTML 860×530 design scaled to the
+ * 1920×1080 reference; overflow:hidden clips inner content to the rounded corners. */
 .production-popup__panel {
-    width: 1350px;
+    width: 1400px;                                   /* 120% of the base 1350px */
     height: 820px;
-    background-color: var(--panel-bg);          /* dark "tavern" brown */
+    background-color: var(--panel-bg);
     border-width: 2px;
-    border-color: var(--card-border-hi);             /* warm cream stroke */
+    border-color: var(--card-border-hi);
     border-radius: 16px;
     flex-direction: column;
     overflow: hidden;
 }
 
 /* ── Header ──
- * Top strip: icon + facility name on the left, action buttons + close on
- * the right. flex-shrink:0 means it never collapses when body content grows. */
+ * Top strip: icon + facility name on the left, 보관/이동 + close on the right.
+ * flex-shrink:0 keeps it from collapsing when body content grows. */
 .production-popup__header {
     flex-direction: row;
     align-items: center;
-    padding: 18px 24px 15px 24px;                   /* slightly less bottom padding sets up the divider */
+    padding: 18px 24px 15px 24px;
     border-bottom-width: 1px;
-    border-bottom-color: var(--divider-mid);         /* hairline divider to the body */
+    border-bottom-color: var(--divider-mid);
     flex-shrink: 0;
 }
 
-/* Square tile holding the facility's icon glyph. Fixed 64×64 keeps the
- * header height predictable across facility types. */
-.production-popup__facility-icon {
-    width: 64px;
-    height: 64px;
-    flex-shrink: 0;
-    background-color: var(--card-bg-elevated);       /* slightly lighter than panel for elevation */
-    border-width: 2px;
-    border-color: var(--card-border-hi);
-    border-radius: 12px;
-    align-items: center;
-    justify-content: center;
-    margin-right: 16px;                             /* gap to facility name block */
-}
-
-/* The actual emoji/glyph inside the icon tile. */
-.production-popup__facility-icon-label {
-    font-size: 34px;
-    -unity-text-align: middle-center;
-    color: var(--ink);
-}
-
-/* Wrapper for the facility name + subtitle stack.
- * flex-grow:1 pushes the action buttons to the right edge. */
+/* Facility name + subtitle stack; flex-grow:1 pushes the action buttons to the edge. */
 .production-popup__facility-name {
     flex-grow: 1;
     flex-direction: column;
 }
 
 .production-popup__title {
-    font-size: 25px;
-    color: var(--ink);                               /* cream — primary text on dark bg */
+    font-size: 38px;                                 /* 150% of the base 25px */
+    color: var(--ink);
     -unity-font-style: bold;
 }
 
 .production-popup__subtitle {
     font-size: 17px;
-    color: var(--ink-dim);                           /* muted cream — secondary text */
+    color: var(--ink-dim);
 }
 
-/* Row of action buttons on the right of the header. */
+/* Holds the close (✕) button; flex-grow on the facility-name pushes it to the top-right.
+ * The close button uses the shared .common__close-btn (common.uss) — same as the storage /
+ * chat / save-list popups. */
 .production-popup__header-btns {
     flex-direction: row;
 }
 
-/* A header action button (e.g. "Upgrade", "Stats").
- * Subtle outline + nearly-transparent fill so it doesn't compete with the
- * main "Collect" CTA in the left panel. */
-.production-popup__header-btn {
-    padding: 10px 22px;
-    border-radius: 10px;
-    font-size: 20px;
-    color: var(--ink-dim);
-    border-width: 2px;
-    border-color: var(--divider-mid);
-    background-color: var(--mist);
-    background-image: none;                         /* strip Unity Button default image */
-    margin-left: 10px;                              /* gap from neighbor in the row */
-}
-
-/* Hover: brighten border + text, slightly stronger fill. */
-.production-popup__header-btn:hover {
-    border-color: var(--card-border-hi);
-    color: var(--ink);
-    background-color: var(--mist-mid);
-}
-
-/* Close (✕) circular button — sized to match header-btn vertically while
- * being a perfect 48×48 circle. */
-.production-popup__close-button {
-    width: 48px;
-    height: 48px;
-    border-radius: 24px;                            /* circle = height/2 */
-    border-width: 2px;
-    border-color: var(--divider-mid);
-    background-color: var(--mist);
-    background-image: none;
-    color: var(--ink-dim);
-    font-size: 20px;
-    -unity-text-align: middle-center;
-    margin-left: 10px;
-}
-
-.production-popup__close-button:hover {
-    border-color: var(--card-border-hi);
-    color: var(--ink);
-    background-color: var(--mist-mid);
-}
-
 /* ── Body ──
- * Two-column row beneath the header. overflow:hidden ensures the
- * scrollable list on the right doesn't paint outside the panel. */
+ * Two-column row beneath the header. overflow:hidden keeps the right list from
+ * painting outside the rounded panel. */
 .production-popup__body {
     flex-direction: row;
     flex-grow: 1;
     overflow: hidden;
 }
 
-/* ── Left panel ──
- * Fixed-width column showing the currently producing item + assigned
- * companion. Width 420px / right border is the visual divider to the
- * right (tabs) panel. */
-.production-popup__left-panel {
+/* ── Side panel (right) ──
+ * Fixed 420px column with the current-production card + assigned companion. It sits to the
+ * RIGHT of the lists (matching the HTML), so its left border is the divider to the list
+ * panel. */
+.production-popup__side-panel {
     width: 420px;
     flex-shrink: 0;
     flex-direction: column;
-    border-right-width: 1px;
-    border-right-color: var(--divider-mid);
+    border-left-width: 1px;
+    border-left-color: var(--divider-mid);
     padding: 22px;
 }
 
-/* ── Production card ──
- * Card showing the current item being produced + progress bar + Collect btn.
- * Darker bg than the panel sets it apart as a content tile. */
+/* ── Current-production card ──
+ * Shows the facility's selected recipe outputs + a static progress bar + 획득하기.
+ * Darker than the panel to read as a content tile. */
 .production-popup__prod-card {
     background-color: var(--item-bg);
-    border-width: 1px;
+    border-width: 2px;                               /* matches the recipe rows; 1px reads too thin at this popup scale */
     border-color: var(--item-border);
     border-radius: 14px;
     padding: 18px;
-    margin-bottom: 18px;                            /* gap to companion section below */
+    margin-bottom: 18px;
     flex-direction: column;
 }
 
-/* Card section label (e.g. "Now Producing"). Muted cream + bold. */
 .production-popup__card-label {
-    font-size: 17px;
+    font-size: 24px;
     color: var(--ink-dim);
     -unity-font-style: bold;
     margin-bottom: 12px;
 }
 
-/* Row: item icon + (name / count). */
-.production-popup__prod-current {
+/* Name of the currently-selected production ("대기 중" when none selected). */
+.production-popup__prod-name {
+    font-size: 30px;
+    color: var(--ink);
+    -unity-font-style: bold;
+    margin-bottom: 12px;
+}
+
+/* Row of output item icons for the current production (built in C#). Wraps if the
+ * recipe has many outputs. */
+.production-popup__prod-outputs {
     flex-direction: row;
-    align-items: center;
+    flex-wrap: wrap;
     margin-bottom: 14px;
 }
 
-/* Item icon tile (current production). Same 68×68 size as item rows in
- * the right panel so the visual language stays consistent. */
-.production-popup__prod-icon {
-    width: 68px;
-    height: 68px;
+/* ── I/O slot ──
+ * Fixed-size host for one shared ItemIconView (which fills 100% of its parent). Used by
+ * the current-production outputs, the recipe-row materials, and the recipe-row products.
+ * 64×64 ≈ the HTML 44–52px slots scaled to this popup. margin spaces neighbours since
+ * `gap` is unreliable on these containers. */
+.production-popup__io-slot {
+    width: 64px;
+    height: 64px;
     flex-shrink: 0;
-    background-color: var(--mist);
-    border-width: 1px;
-    border-color: var(--item-border);
-    border-radius: 12px;
-    align-items: center;
-    justify-content: center;
-    margin-right: 14px;
+    margin-right: 8px;
+    margin-bottom: 6px;
 }
 
-.production-popup__prod-icon-label {
-    font-size: 34px;
-    -unity-text-align: middle-center;
-}
-
-/* Optional bottom-right count badge on the icon tile (e.g. "x3"). */
-.production-popup__prod-count-badge {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    background-color: var(--gold);                   /* gold accent — readable on dark icons */
-    color: var(--gold-dark);                         /* deep brown text — high contrast on gold */
-    font-size: 14px;
-    -unity-font-style: bold;
-    padding: 2px 6px;
-    border-radius: 10px;
-}
-
-/* Right-side info block of the production row (name + count). */
-.production-popup__prod-info {
-    flex-grow: 1;
-    flex-direction: column;
-}
-
-.production-popup__prod-name {
-    font-size: 22px;
-    color: var(--ink);
-    -unity-font-style: bold;
-}
-
-.production-popup__prod-count {
-    font-size: 19px;
-    color: var(--ink-dim);
-    margin-top: 2px;                                /* tiny gap to align baseline with name */
-}
-
-/* ── Timer ──
- * Progress bar row beneath the production icon. */
+/* ── Static timer ──
+ * Visual only this pass (no production mechanic). The bar stays at its set width and the
+ * label reads "--:--". */
 .production-popup__timer-row {
     flex-direction: row;
     align-items: center;
     margin-bottom: 12px;
 }
 
-/* Bar background (track). overflow:hidden clips the inner fill to the
- * rounded corners. */
 .production-popup__timer-bar-wrap {
     flex-grow: 1;
     height: 10px;
     background-color: var(--mist-mid);
-    border-radius: 5px;                             /* pill = height/2 */
+    border-radius: 5px;
     overflow: hidden;
     margin-right: 12px;
 }
 
-/* Bar fill — width is animated/set from C# as production progresses. */
 .production-popup__timer-bar {
     height: 10px;
-    background-color: var(--teal);                   /* sea-teal — "in progress" connotation */
+    background-color: var(--teal);
     border-radius: 5px;
-    width: 0%;                                      /* starts at 0; controller animates 0→100% */
+    width: 0%;
 }
 
-/* "12:34" remaining-time label to the right of the bar. */
 .production-popup__timer-label {
     font-size: 19px;
-    color: var(--gold);                              /* gold — matches the count badge */
+    color: var(--gold);
 }
 
-/* ── Collect button ──
- * Primary CTA: full-width gold pill. background-image:none strips Unity's
- * default button image so the solid color shows cleanly. */
+/* ── 획득하기 button ── full-width gold pill CTA. */
 .production-popup__btn-collect {
     width: 100%;
     padding: 12px;
     background-color: var(--gold);
-    color: rgb(26, 18, 0);                          /* near-black text on bright gold */
+    color: rgb(26, 18, 0);
     -unity-font-style: bold;
-    font-size: 20px;
+    font-size: 24px;
     border-width: 0;
     border-radius: 11px;
     background-image: none;
     -unity-text-align: middle-center;
 }
 
-/* Hover: a tinted brighter gold reinforces interactivity. */
 .production-popup__btn-collect:hover {
     background-color: rgb(255, 213, 100);
 }
 
-/* ── Companion section ──
- * Container beneath the production card showing the currently assigned
- * companion slot. flex-grow:1 fills the remaining left-panel space. */
+/* ── Assigned-companion section ── */
 .production-popup__companion-section {
     flex-grow: 1;
     flex-direction: column;
 }
 
-/* Generic section label inside the popup ("Assigned Companion", etc.). */
 .production-popup__section-label {
-    font-size: 17px;
+    font-size: 24px;
     color: var(--ink-dim);
     -unity-font-style: bold;
     margin-bottom: 12px;
 }
 
-/* Single companion slot card (avatar + name + buff text). */
+/* Single assigned-companion slot card (avatar + name / empty hint). */
 .production-popup__companion-slot {
     flex-direction: row;
     align-items: center;
     background-color: var(--item-bg);
-    border-width: 1px;
+    border-width: 2px;                               /* matches the recipe rows; 1px reads too thin at this popup scale */
     border-color: var(--item-border);
     border-radius: 14px;
     padding: 14px 18px 14px 18px;
 }
 
-/* Hover: brighten the border to reinforce that the slot is clickable
- * (clicking opens the companions tab). */
 .production-popup__companion-slot:hover {
     border-color: var(--card-border-hi);
 }
 
-/* Circular avatar. 68×68 + radius 34 = circle. overflow:hidden clips the
- * portrait PNG to the circle even if its alpha is square. */
+/* Avatar host (holds an ItemIconView built in C#). 96×96 matches the crew-list row
+ * avatars (.companion-item-avatar); the empty variant dulls the fill when none assigned. */
 .production-popup__companion-avatar {
-    width: 68px;
-    height: 68px;
+    width: 96px;
+    height: 96px;
     flex-shrink: 0;
-    border-radius: 34px;                            /* circle = height/2 */
-    background-color: var(--card-bg-elevated);
-    border-width: 2px;
-    border-color: var(--divider-mid);
     align-items: center;
     justify-content: center;
     margin-right: 14px;
-    overflow: hidden;
 }
 
-/* Empty-state variant of the avatar — duller bg/border to signal "no one
- * assigned yet". */
 .production-popup__companion-avatar--empty {
     background-color: var(--mist);
+    border-width: 2px;
     border-color: var(--item-border);
-}
-
-/* Letter/glyph inside the avatar (used when no portrait image is set). */
-.production-popup__companion-avatar-label {
-    font-size: 30px;
-    -unity-text-align: middle-center;
-    color: var(--ink-dim);
+    border-radius: 16px;
 }
 
 .production-popup__companion-info {
@@ -360,35 +243,20 @@
     -unity-font-style: bold;
 }
 
-/* Buff line ("+15% speed") below the companion name. Teal hints
- * "beneficial / supporting" semantics. */
-.production-popup__companion-buff {
-    font-size: 17px;
-    color: var(--teal);
-    margin-top: 2px;
-}
-
-/* Empty-slot hint text ("Tap to assign…"). */
 .production-popup__companion-empty-hint {
-    font-size: 19px;
+    font-size: 26px;
     color: var(--ink-dim);
 }
 
-/* ── Right panel ── */
-
-/* The right column hosting tabs and the active tab's scrollable list.
- * overflow:hidden + tab-panel's flex-grow lets the ScrollView clip
- * correctly within the popup's rounded body. */
-.production-popup__right-panel {
+/* ── List panel (left) ── 생산 목록 / 동료 배치 tabs + active list. Sits to the LEFT of the
+ * side panel. overflow:hidden contains the ScrollView. */
+.production-popup__list-panel {
     flex-grow: 1;
     flex-direction: column;
     overflow: hidden;
 }
 
 /* ── Tabs ── */
-
-/* Tab strip across the top of the right panel. Hairline bottom divider
- * sets the visual line that the active tab's underline rests on. */
 .production-popup__tabs {
     flex-direction: row;
     border-bottom-width: 1px;
@@ -397,45 +265,38 @@
     flex-shrink: 0;
 }
 
-/* Individual tab button.
- * - Transparent bg + zero border on the sides; the bottom is a 3px stripe
- *   that becomes gold when active (Material-style "indicator").
- * - Slight asymmetric vertical padding (14 top, 13 bottom) keeps the
- *   underline visually grounded. */
+/* Tab button: transparent fill, a 3px bottom stripe that turns gold when active. */
 .production-popup__tab {
     padding: 14px 24px 13px 24px;
-    font-size: 20px;
+    font-size: 30px;                                 /* 150% of the base 20px */
     color: var(--ink-dim);
     border-width: 0;
     border-bottom-width: 3px;
-    border-bottom-color: rgba(0, 0, 0, 0);          /* invisible until --active */
+    border-bottom-color: rgba(0, 0, 0, 0);
     background-color: rgba(0, 0, 0, 0);
     background-image: none;
 }
 
 .production-popup__tab:hover {
-    color: var(--ink);                               /* brighten text to signal hover */
+    color: var(--ink);
 }
 
-/* Selected tab: gold text + gold underline. */
 .production-popup__tab--active {
     color: var(--gold);
     border-bottom-color: var(--gold);
 }
 
-/* ── Tab panels ──
- * One per tab. Visibility is toggled by adding/removing the global `.hidden`
- * class from common.uss; no JS-style "active" class is needed here.
- * overflow:hidden contains the inner ScrollView. */
+/* ── Tab panels ── one per tab; visibility toggled via the global `.hidden` class. */
 .production-popup__tab-panel {
     flex-grow: 1;
     flex-direction: column;
     overflow: hidden;
 }
 
-/* ── Production list items (built in C#) ──
- * Each recipe row in the Recipes tab. Constructed at runtime by the
- * controller — keep this selector in sync with that code. */
+/* ── Recipe row (built in C#) ──
+ * HERO layout: materials on the left, a centered » + duration, products on the right.
+ * UI Toolkit has no CSS grid, so the three zones use flex (in flex-grow 1 / center auto /
+ * out flex-grow 1 right-aligned) to approximate the HTML 1fr-auto-1fr grid. */
 .production-popup__prod-item {
     flex-direction: row;
     align-items: center;
@@ -443,8 +304,8 @@
     border-width: 2px;
     border-color: var(--item-border);
     border-radius: 13px;
-    padding: 13px;
-    margin-bottom: 10px;                            /* vertical gap between rows */
+    padding: 14px 18px;
+    margin-bottom: 10px;
 }
 
 .production-popup__prod-item:hover {
@@ -452,104 +313,120 @@
     background-color: var(--hover-bg);
 }
 
-/* Currently selected / actively-producing row — gold accent border + fill. */
-.production-popup__prod-item--active {
-    border-color: rgba(243, 196, 74, 0.6);
-    background-color: rgba(243, 196, 74, 0.06);
-}
-
-/* Same dimensions and visual treatment as the left-panel `prod-icon` for
- * consistency between "now producing" and the row that started it. */
-.production-popup__prod-item-icon {
-    width: 68px;
-    height: 68px;
-    flex-shrink: 0;
-    background-color: var(--mist);
-    border-width: 1px;
-    border-color: var(--item-border);
-    border-radius: 12px;
-    align-items: center;
-    justify-content: center;
-    margin-right: 14px;
-}
-
-.production-popup__prod-item-icon-label {
-    font-size: 34px;
-    -unity-text-align: middle-center;
-}
-
-/* Middle text block: name + time + ingredient chips. */
-.production-popup__prod-item-main {
+/* Materials zone — left, wrapping row of io-slots. flex-basis:0 (not auto) so the zone
+ * grows purely from the shared free space, ignoring its content width — this keeps it the
+ * same width as the products zone so the » always lands at the true center, regardless of
+ * how many materials/products a recipe has (true 1fr-auto-1fr behavior). */
+.production-popup__hero-in {
     flex-grow: 1;
-    flex-direction: column;
-    margin-right: 14px;                             /* gap to the right-side Produce button */
+    flex-shrink: 1;
+    flex-basis: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
 }
 
-.production-popup__prod-item-name {
-    font-size: 20px;
-    color: var(--ink);
+/* "재료 없음" shown in the materials zone for a recipe with no inputs. */
+.production-popup__no-material {
+    font-size: 30px;
+    color: var(--ink-dim);
     -unity-font-style: bold;
 }
 
-/* Sub-text showing crafting duration ("2h 30m"). Teal = "in-progress
- * domain", matching the timer bar. */
-.production-popup__prod-time {
-    font-size: 17px;
-    color: var(--teal);
-    margin-top: 6px;
+/* Center zone — the » arrow above the duration. */
+.production-popup__hero-center {
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 14px 0 14px;
 }
 
-/* Wrapping row of ingredient chips. */
-.production-popup__prod-ingredients {
+/* Gold » arrow (negative letter-spacing tightens the doubled chevron in the HTML; a
+ * single » is used here for the font's glyph). */
+.production-popup__hero-arrow {
+    font-size: 60px;                                 /* 2x the base 30px */
+    color: var(--gold);
+    -unity-font-style: bold;
+}
+
+/* Production time shown under the » arrow in the recipe row's center zone. */
+.production-popup__hero-time {
+    font-size: 26px;
+    color: var(--teal);
+    margin-top: 2px;
+    white-space: nowrap;
+}
+
+/* Products zone — right, wrapping row of io-slots, right-aligned toward the edge.
+ * flex-basis:0 to match .hero-in (see its note) so both zones are equal width and the »
+ * stays centered. */
+.production-popup__hero-out {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
     flex-direction: row;
     flex-wrap: wrap;
-    margin-top: 6px;
+    align-items: center;
+    justify-content: flex-end;
 }
 
-/* One ingredient pill (item label + qty). */
-.production-popup__ingredient {
+/* Production-list rows use larger item icons than the side-panel 현재 생산 card. Scoped to
+ * the recipe-row material/product zones so the side card's outputs keep the base 64px
+ * size. The recipe row (.prod-item) has no fixed height and centers its children, so it
+ * auto-grows to fit these taller icons. */
+.production-popup__hero-in .production-popup__io-slot,
+.production-popup__hero-out .production-popup__io-slot {
+    width: 96px;
+    height: 96px;
+}
+
+/* Content region of a recipe row = everything except the produce button. flex-grow:1
+ * claims all width left of the button so the centered » stays between materials and
+ * products; margin-right is the gap to the button. */
+.production-popup__prod-content {
+    flex-grow: 1;
+    flex-shrink: 1;
     flex-direction: row;
     align-items: center;
-    background-color: var(--mist);
-    border-width: 1px;
-    border-color: rgba(210, 190, 140, 0.2);        /* ingredient border — slightly lighter than --item-border, kept as-is per spec */
-    border-radius: 7px;
-    padding: 3px 10px 3px 6px;                      /* slightly tighter left so icon sits flush */
-    margin-right: 8px;
-    margin-bottom: 2px;                             /* breathing room when chips wrap to next line */
+    margin-right: 16px;
 }
 
-.production-popup__ingredient-label {
-    font-size: 17px;
-    color: var(--ink-dim);
-}
-
-.production-popup__ingredient-qty {
-    font-size: 15px;
-    color: var(--gold);                              /* gold — calls out the quantity */
-    margin-left: 3px;
-}
-
-/* "Produce" CTA on the right side of each recipe row. Smaller than the
- * left-panel Collect button (this is per-row, not per-popup CTA). */
+/* ── Produce button ──
+ * Per-row CTA pinned to the far right. Gold "생산" pill by default; the --busy variant
+ * (the facility's currently-selected recipe) reads "생산 중" with a muted gold-tint,
+ * non-CTA look. Visual only this pass — no production mechanic is wired yet. */
 .production-popup__btn-produce {
-    padding: 10px 18px;
+    flex-shrink: 0;
+    padding: 13px 26px;                              /* 130% of the base 10x20 */
     background-color: var(--gold);
     color: rgb(26, 18, 0);
     -unity-font-style: bold;
-    font-size: 19px;
+    font-size: 25px;                                 /* 130% of the base 19px */
     border-width: 0;
-    border-radius: 10px;
+    border-radius: 13px;                             /* 130% of the base 10px */
     background-image: none;
     align-self: center;
+    -unity-text-align: middle-center;
 }
 
 .production-popup__btn-produce:hover {
     background-color: rgb(255, 213, 100);
 }
 
-/* ── Companion list items (built in C#) ──
- * Mirrors `prod-item` but with a circular avatar instead of a square icon. */
+.production-popup__btn-produce--busy {
+    background-color: rgba(243, 196, 74, 0.15);
+    color: var(--gold);
+    border-width: 1px;
+    border-color: rgba(243, 196, 74, 0.4);
+}
+
+.production-popup__btn-produce--busy:hover {
+    background-color: rgba(243, 196, 74, 0.15);
+}
+
+/* ── Crew row (built in C#) ──
+ * Avatar (ItemIconView) + name/status + assign button. Mirrors the recipe row's tile. */
 .production-popup__companion-item {
     flex-direction: row;
     align-items: center;
@@ -566,30 +443,21 @@
     background-color: var(--hover-bg);
 }
 
-/* "Assigned" state — green accent (mint) signals positive assignment.
- * Contrasts with the gold `--active` used for recipes since assignment is
- * a different semantic axis. */
+/* Crew assigned to THIS facility — mint accent (positive / placed-here). */
 .production-popup__companion-item--assigned {
     border-color: rgba(123, 227, 158, 0.5);
     background-color: rgba(123, 227, 158, 0.05);
 }
 
+/* Avatar host for the crew's ItemIconView (built in C#, fills 100%). 96px matches the
+ * production-list item icons (.hero-in/.hero-out .io-slot). */
 .production-popup__companion-item-avatar {
-    width: 68px;
-    height: 68px;
+    width: 96px;
+    height: 96px;
     flex-shrink: 0;
-    border-radius: 34px;                            /* circle */
-    background-color: var(--card-bg-elevated);
-    border-width: 2px;
-    border-color: var(--divider-mid);
     align-items: center;
     justify-content: center;
     margin-right: 14px;
-}
-
-.production-popup__companion-item-avatar-label {
-    font-size: 32px;
-    -unity-text-align: middle-center;
 }
 
 .production-popup__companion-item-info {
@@ -599,67 +467,31 @@
 }
 
 .production-popup__companion-item-name {
-    font-size: 20px;
+    font-size: 30px;
     color: var(--ink);
     -unity-font-style: bold;
 }
 
-.production-popup__companion-item-buff {
-    font-size: 17px;
+/* "{facility}에 배치중" hint shown only when the crew is placed at another facility.
+ * Teal = supporting / informational, matching the recipe duration color. */
+.production-popup__companion-item-status {
+    font-size: 16px;
     color: var(--teal);
-    margin-top: 2px;
+    margin-top: 4px;
 }
 
-/* Right-side stack on a companion row: rarity badge above assign button. */
 .production-popup__companion-item-actions {
     flex-direction: column;
     align-items: flex-end;
+    flex-shrink: 0;
 }
 
-/* ── Rarity badges ──
- * Small caps-feel chip painted with rarity-specific colors. Each variant
- * sets bg + text + border in a tinted palette to feel cohesive. */
-.production-popup__rarity {
-    font-size: 16px;
-    -unity-font-style: bold;
-    padding: 5px 11px;
-    border-radius: 6px;
-    margin-bottom: 10px;
-    border-width: 1px;
-}
-
-/* Rare = teal palette. */
-.production-popup__rarity--rare {
-    background-color: rgba(111, 191, 194, 0.15);
-    color: var(--teal);
-    border-color: rgba(111, 191, 194, 0.3);
-}
-
-/* Epic = purple palette. */
-.production-popup__rarity--epic {
-    background-color: rgba(199, 160, 232, 0.15);
-    color: var(--purple);
-    border-color: rgba(199, 160, 232, 0.3);
-}
-
-/* Common = neutral grey palette (no accent color). */
-.production-popup__rarity--common {
-    background-color: var(--mist);
-    color: var(--ink-dim);
-    border-color: rgba(210, 190, 140, 0.2);
-}
-
-/* Scrollbar: uses shared `.scrollbar-thin.scrollbar-thin--cream` from common.uss.
- * Class applied in production-popup-view.uxml on the tab-panel element. */
-
-/* ── Assign buttons ── */
-
-/* Small "Assign" pill button on the right of a companion row.
- * Mint palette = "perform a positive action". */
+/* ── Assign button ──
+ * Mint "배치" pill. Flips to a coral "배치 해제" when this crew occupies the facility. */
 .production-popup__btn-assign {
-    padding: 7px 14px;
-    border-radius: 10px;
-    font-size: 17px;
+    padding: 13px 26px;                              /* matches __btn-produce */
+    border-radius: 13px;                             /* matches __btn-produce */
+    font-size: 25px;                                 /* matches __btn-produce */
     -unity-font-style: bold;
     border-width: 1px;
     border-color: rgba(123, 227, 158, 0.4);
@@ -672,9 +504,6 @@
     background-color: rgba(123, 227, 158, 0.18);
 }
 
-/* When the companion is already assigned, the same button becomes
- * "Unassign" — flipped to a coral/red palette to signal a destructive
- * intent (without being as alarming as full red). */
 .production-popup__btn-assign--assigned {
     border-color: rgba(255, 130, 119, 0.4);
     background-color: rgba(255, 130, 119, 0.08);

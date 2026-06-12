@@ -412,3 +412,77 @@
 .item-icon--grade-ultimate { border-color: var(--grade-ultimate); }
 .item-icon--grade-eternal { border-color: var(--grade-eternal); }
 .item-icon--grade-divine { border-color: var(--grade-divine); }
+
+/* The icon whose click-anchored tooltip is currently open (toggled by ItemTooltip via
+ * ItemIconView.SetSelected). Gold border reads as "selected" over any rarity border. */
+.item-icon--selected { border-color: var(--gold); }
+
+/* ── Shared item tooltip ──
+ * Read-only card shown by ItemIconView (EnableTooltip) through FS1.Core.UI.ItemTooltip.
+ * Built in C# into the clicked icon's panel root and absolutely positioned so its corner
+ * sits at the press point. Generalized from the storage popup's old selection tooltip. */
+.item-tooltip {
+    position: absolute;
+    width: 320px;                                    /* must match ItemTooltip.CardWidth */
+    border-radius: 18px;
+    background-color: rgb(25, 28, 35);               /* slightly cooler than panels, design-matched */
+    border-width: 1px;
+    border-color: var(--card-border);
+    overflow: visible;                               /* let the corner arrow poke out */
+    padding-bottom: 14px;
+}
+
+/* Diamond pointer (꼭지점) — a rotated square sharing the card fill + border, placed by C#
+ * at whichever corner is nearest the pressed item so its outer tip points at it. */
+.item-tooltip__arrow {
+    display: none;
+    position: absolute;
+    width: 16px;                                     /* must match ItemTooltip.ArrowSize */
+    height: 16px;
+    rotate: 45deg;
+    background-color: rgb(25, 28, 35);
+    border-width: 1px;
+    border-color: var(--card-border);
+}
+
+.item-tooltip__header {
+    flex-direction: row;
+    align-items: center;
+    padding: 14px 16px 10px 16px;
+}
+
+/* Fixed 60px slot holding the tooltip's own ItemIconView (rarity border + texture). */
+.item-tooltip__icon {
+    width: 60px;
+    height: 60px;
+    margin-right: 14px;
+    flex-shrink: 0;
+}
+
+.item-tooltip__headtext {
+    flex-grow: 1;
+}
+
+/* Item name — neutral cream (rarity is conveyed by the accent + icon border). */
+.item-tooltip__name {
+    font-size: 19px;
+    -unity-font-style: bold;
+    color: var(--ink);
+    white-space: normal;
+}
+
+/* Type subtitle (localized category). Hidden by C# when empty. */
+.item-tooltip__type {
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin-top: 3px;
+}
+
+/* Italic flavor / description. Hidden by C# when the CMS row carries no text. */
+.item-tooltip__desc {
+    margin: 4px 16px 0 16px;
+    font-size: 14px;
+    -unity-font-style: italic;
+    color: var(--ink-muted);
+    white-space: normal;
+}

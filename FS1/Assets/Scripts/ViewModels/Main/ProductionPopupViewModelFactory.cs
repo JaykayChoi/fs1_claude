@@ -1,3 +1,4 @@
+using FS1.Backend;
 using FS1.Cms;
 using FS1.Models;
 
@@ -5,25 +6,33 @@ namespace FS1.ViewModels.Main
 {
     /// <summary>
     /// Builds a fresh <see cref="ProductionPopupViewModel"/> for a given facility.
-    /// View construction stays out of VContainer — the factory injects the
-    /// shared store/provider once, and the popup view requests a new VM
-    /// whenever it opens or the locale changes.
+    /// View construction stays out of VContainer — the factory injects the shared
+    /// stores / provider / backend once, and the popup view requests a new VM whenever
+    /// it opens or the locale changes.
     /// </summary>
     public sealed class ProductionPopupViewModelFactory
     {
         private readonly IFacilityStore facilityStore;
         private readonly ICmsProvider cms;
+        private readonly ICrewStore crewStore;
+        private readonly IFacilityBackend facilityBackend;
 
-        public ProductionPopupViewModelFactory(IFacilityStore facilityStore, ICmsProvider cms)
+        public ProductionPopupViewModelFactory(
+            IFacilityStore facilityStore,
+            ICmsProvider cms,
+            ICrewStore crewStore,
+            IFacilityBackend facilityBackend)
         {
             this.facilityStore = facilityStore;
             this.cms = cms;
+            this.crewStore = crewStore;
+            this.facilityBackend = facilityBackend;
         }
 
         public ProductionPopupViewModel Create(FacilityId facilityId)
         {
             var vm = new ProductionPopupViewModel();
-            vm.Initialize(facilityId, facilityStore, cms);
+            vm.Initialize(facilityId, facilityStore, cms, crewStore, facilityBackend);
             return vm;
         }
     }

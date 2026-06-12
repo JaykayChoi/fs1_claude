@@ -203,6 +203,10 @@ MonoBehaviour:
     m_Key: Loc_Top_All
     m_Metadata:
       m_Items: []
+  - m_Id: 17142440678772736
+    m_Key: Loc_Production_NoMaterial
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
