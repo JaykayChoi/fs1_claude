@@ -1,0 +1,25 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="cinematic-skip-overlay.uss" />
+
+    <!-- Cinematic skip overlay root. Unlike the prologue overlay this root is
+         FULLY transparent and click-through (picking-mode Ignore): it hosts ONLY
+         the skip button over the live cinematic, never a cover. The button itself
+         is the one interactive element. Hidden/shown from C#
+         (CinematicSkipOverlayView). Its own UIDocument receives UI clicks even
+         while the 6 gameplay input blockers are locked for the cinematic. -->
+    <ui:VisualElement name="cinematic-skip-overlay" class="cinematic-skip-overlay" picking-mode="Ignore">
+
+        <!-- Skip button (top-right): instantly docks the ship and completes the
+             cinematic via the SUCCESS path (start dialogue opens). Visually
+             identical to the prologue skip button — StrokeFillLabel "Skip" +
+             chevron icon, same position/sizes/hover-active. The literal "Skip" is
+             the same owner-approved localization exception the prologue uses
+             (latin word, reads in every locale). Hidden until the runner shows
+             it for the PlayAsync window. -->
+        <ui:Button name="cinematic-skip-overlay__skip" class="cinematic-skip-overlay__skip">
+            <FS1.Core.UI.StrokeFillLabel name="cinematic-skip-overlay__skip-label" class="cinematic-skip-overlay__skip-label" text="Skip" picking-mode="Ignore" />
+            <ui:VisualElement name="cinematic-skip-overlay__skip-icon" class="cinematic-skip-overlay__skip-icon" picking-mode="Ignore" />
+        </ui:Button>
+    </ui:VisualElement>
+</ui:UXML>

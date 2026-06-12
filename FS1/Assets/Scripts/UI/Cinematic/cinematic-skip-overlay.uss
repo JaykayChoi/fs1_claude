@@ -1,0 +1,69 @@
+/* ── Cinematic skip overlay ──────────────────────────────────────────────
+ * Skip button host for the MQ1 fleet-arrival cinematic
+ * (CinematicSkipOverlayView, own UIDocument sortingOrder 160 — same band as
+ * the prologue overlay so the button draws above the HUD). Unlike the prologue
+ * overlay the ROOT is fully transparent and click-through: this overlay never
+ * covers the scene, it only floats the skip button over the live cinematic.
+ * Hidden/shown is driven from C#; this file declares the static layout only. */
+.cinematic-skip-overlay {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    /* No background — the cinematic plays underneath and must stay visible. */
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* Skip button (top-right). A transparent flex row holding the StrokeFillLabel
+ * "Skip" text + the chevron icon. This rule strips Unity's default Button chrome
+ * so only the content renders, and pins the position. Hidden until a playback
+ * shows it. INTENTIONAL VISUAL PARITY with the prologue skip button
+ * (.prologue-overlay__skip): same position (top:40 / right:48 on the 1920×1080
+ * reference), same transparent chrome, same flex-row layout — the two overlays
+ * live on separate UIDocuments so the rule is duplicated here rather than shared
+ * (a shared selector would not match this document's element names). Keep the two
+ * in sync if the prologue skip look is retuned. */
+.cinematic-skip-overlay__skip {
+    position: absolute;
+    top: 40px;
+    right: 48px;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    flex-direction: row;
+    align-items: center;
+    display: none;
+}
+
+/* "Skip" text — StrokeFillLabel (white fill / dark 8-dir stroke, colors from the
+ * stroke-fill-label internals in common.uss) so it reads over the cinematic.
+ * Bold 45px — identical to the prologue skip label. */
+.cinematic-skip-overlay__skip-label {
+    font-size: 45px;
+    -unity-font-style: bold;
+}
+
+/* Skip-to-end chevron icon to the RIGHT of the text. Same static art as the
+ * prologue button via the Resources USS-url path (the only sanctioned Resources
+ * use case). 58px sized to match the prologue button. Button `gap` is unstable in
+ * UITK, so spacing is margin-left on the child. */
+.cinematic-skip-overlay__skip-icon {
+    width: 58px;
+    height: 58px;
+    margin-left: 4px;
+    background-image: url("../../../Resources/Art/UI/Icons/icon-prologue-skip.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* Hover/press feedback — opacity only (no background plate), identical to the
+ * prologue skip button. */
+.cinematic-skip-overlay__skip:hover {
+    opacity: 0.75;
+}
+
+.cinematic-skip-overlay__skip:active {
+    opacity: 0.55;
+}

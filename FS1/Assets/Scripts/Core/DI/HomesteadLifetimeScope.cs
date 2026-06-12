@@ -27,6 +27,12 @@ namespace FS1.Core.DI
         [Tooltip("Tile asset placed on the collider tilemap to block a cell.")]
         [SerializeField] private TileBase blockerTile;
 
+        [Header("MQ1 cinematic skip overlay")]
+        [Tooltip("Skip-button overlay prefab (own UIDocument) for the MQ1 fleet-arrival cinematic. "
+            + "Registered scene-scoped WITHOUT DontDestroyOnLoad so it is destroyed on scene unload "
+            + "(no Home→Ocean leak).")]
+        [SerializeField] private FS1.Views.Cinematic.CinematicSkipOverlayView cinematicSkipOverlayPrefab;
+
         // HomesteadConfig 는 ProjectLifetimeScope 에서 IHomesteadMapConfig /
         // IHomesteadShipArrivalConfig 인터페이스로 등록된다. 여기서는 별도 SerializeField 가
         // 필요 없음 — OwnedAreaService 는 ctor 로 IHomesteadMapConfig 를 받아간다.
@@ -83,6 +89,19 @@ namespace FS1.Core.DI
             // leak-proof scene-unload exit (driver #2): VContainer auto-disposes the resolved Scoped
             // instance on scope teardown by inspecting the concrete type, independent of the As<>
             // faces — so no explicit .As<IDisposable>() is needed, but the cleanup IS load-bearing.
+            // MQ1 cinematic skip-button overlay (own UIDocument). Scene-scoped via
+            // RegisterComponentInNewPrefab WITHOUT DontDestroyOnLoad — so VContainer destroys the
+            // instantiated overlay GameObject when this scope tears down on scene unload (no
+            // Home→Ocean leak, AC-8). The runner ctor-injects it; registered BEFORE the runner so
+            // it resolves as a dependency. Skip silently if the slot is unwired (the runner
+            // null-guards the overlay), so a missing prefab degrades to "no skip button", never a
+            // resolve failure.
+            if (cinematicSkipOverlayPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(cinematicSkipOverlayPrefab, Lifetime.Scoped)
+                    .AsSelf();
+            }
+
             builder.Register<HomesteadMq1ArrivalCinematicRunner>(Lifetime.Scoped).AsSelf();
             builder.RegisterEntryPoint<HomesteadMq1CinematicReadinessEntryPoint>(Lifetime.Scoped);
             builder.RegisterEntryPoint<Mq1FleetArrivalPresentationStep>(Lifetime.Scoped);

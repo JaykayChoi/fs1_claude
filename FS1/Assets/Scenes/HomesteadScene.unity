@@ -923448,6 +923448,7 @@ MonoBehaviour:
   autoInjectGameObjects: []
   sceneGrid: {fileID: 711466154}
   blockerTile: {fileID: 11400000, guid: bbe1039a73cb04a4db7e81501225bb46, type: 2}
+  cinematicSkipOverlayPrefab: {fileID: 5694783943392445467, guid: 87e363375920fca49831931e90124e9d, type: 3}
 --- !u!4 &1407800671
 Transform:
   m_ObjectHideFlags: 0

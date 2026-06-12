@@ -488,6 +488,28 @@ namespace FS1.Game.World.Homestead
             cinematicPlayTcs?.TrySetResult();
         }
 
+        // Skip path (user pressed the cinematic skip button): end as SUCCESS, exactly like a
+        // natural Phase.Docked completion, but reached instantly from wherever the slide currently
+        // is. Snaps the ship to docked (destroys the moving GO, enables the static dock sprite —
+        // no residual cruise animation) and TrySetResult() so PlayDockedFleetArrivalCinematicAsync
+        // returns normally → the pipeline proceeds → MainQuestFlowService.OpenStartDialogue() fires
+        // (the SUCCESS path, NOT the scene-exit cancel). Mirrors EndCinematicPlay/
+        // ForceEndCinematicToDocked exactly (guard on already-None, dispose the ct registration,
+        // Try-complete) but resolves rather than cancels. Idempotent. Input-lock release is the
+        // runner's responsibility — PlayAsync's finally ExitCinematicMode() releases the 6 blockers
+        // once this resolves the awaiter, identical to the natural completion path.
+        public void ForceEndCinematicAsSuccess()
+        {
+            if (cinematicState == CinematicState.None)
+            {
+                return;
+            }
+            cinematicState = CinematicState.None;
+            animator?.SetDocked(dockRenderer);
+            cinematicCtReg.Dispose();
+            cinematicPlayTcs?.TrySetResult();
+        }
+
         // Scene-exit cancel path: STILL SetDocked (visual-recovery promise, decision #8) but
         // TrySetCanceled(ct) so the OperationCanceledException propagates through PlayAsync →
         // pipeline.RunAsync → RunReadyGateAsync's OCE branch, which opens NO dialogue on the

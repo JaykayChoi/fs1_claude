@@ -6,6 +6,7 @@ using FS1.Core.Config;
 using FS1.Game.Camera;
 using FS1.Models;
 using FS1.Models.Application;
+using FS1.Views.Cinematic;
 using UnityEngine;
 
 namespace FS1.Game.World.Homestead
@@ -31,6 +32,11 @@ namespace FS1.Game.World.Homestead
         private readonly ITrackStore trackStore;
         private readonly IHomesteadShipArrivalConfig config;
         private readonly ITutorialConfig tutorialConfig;
+        // Scene-scoped skip-button overlay (own UIDocument). Shown for the PlayAsync slide window
+        // when tutorialConfig.MainQuest1SkipButtonVisibility is on; its click force-ends the
+        // cinematic via the SUCCESS path. Resolved from VContainer (registered in
+        // HomesteadLifetimeScope, scene-scoped, destroyed on scene unload — no cross-scene leak).
+        private readonly CinematicSkipOverlayView skipOverlay;
 
         // Visual-commitment latch (decision #8): once the pre-reveal commit succeeds, the play
         // MUST complete or recover the ship to Docked. CanPlay = armed || ShouldPlay so a committed
@@ -63,7 +69,8 @@ namespace FS1.Game.World.Homestead
             ISceneReadinessGate gate,
             ITrackStore trackStore,
             IHomesteadShipArrivalConfig config,
-            ITutorialConfig tutorialConfig)
+            ITutorialConfig tutorialConfig,
+            CinematicSkipOverlayView skipOverlay)
         {
             this.cameraFollow = cameraFollow;
             this.binder = binder;
@@ -73,6 +80,7 @@ namespace FS1.Game.World.Homestead
             this.trackStore = trackStore;
             this.config = config;
             this.tutorialConfig = tutorialConfig;
+            this.skipOverlay = skipOverlay;
         }
 
         // Registers the 5th scene-readiness token in the build-callback window (same synchronous
@@ -158,6 +166,16 @@ namespace FS1.Game.World.Homestead
 #endif
             try
             {
+                // Skip button: opt-in via tutorialConfig.MainQuest1SkipButtonVisibility (default
+                // true). Shown for the WHOLE slide window; its click force-ends the cinematic via
+                // the SUCCESS path (instant dock + start dialogue). The overlay is its own
+                // UIDocument, so it receives the click even though the 6 gameplay input blockers are
+                // locked. Hidden again in the finally below (skip / natural / cancel / scene exit).
+                if (tutorialConfig.MainQuest1SkipButtonVisibility && skipOverlay != null)
+                {
+                    skipOverlay.Show(OnSkipRequested);
+                }
+
                 // Slide-in window = tutorialConfig.MainQuest1ShipArrivalSeconds (default 3s — the
                 // user's "screen-load to docked" target), NOT the real arrival's 20s. The ship
                 // moves at the SAME fixed homestead cruise speed (config.ShipSpeed) with the SAME
@@ -169,6 +187,13 @@ namespace FS1.Game.World.Homestead
             }
             finally
             {
+                // Hide the skip button on EVERY exit (skip resolves the awaiter above and returns
+                // here; natural completion / cancel / exception likewise) so it never lingers past
+                // the cinematic. Done before ExitCinematicMode for symmetry with Show().
+                if (skipOverlay != null)
+                {
+                    skipOverlay.Hide();
+                }
                 ExitCinematicMode();
 #if UNITY_EDITOR
                 LastPlayDurationSec = UnityEngine.Time.realtimeSinceStartup - playT0;
@@ -200,6 +225,18 @@ namespace FS1.Game.World.Homestead
         private bool ShouldPlayMq1Cinematic()
         {
             return IsMq1ReadyQuestState() && binder.CanPlayDockedFleetArrivalCinematic();
+        }
+
+        // Skip-button click handler. Force-ends the cinematic via the SUCCESS path: instant dock
+        // (binder.ForceEndCinematicAsSuccess → SetDocked + TrySetResult), which resolves the awaiter
+        // inside PlayAsync so it returns normally — its finally then hides the overlay AND releases
+        // all 6 input blockers (ExitCinematicMode), exactly mirroring the natural-completion
+        // cleanup. The pipeline proceeds and MainQuestFlowService.OpenStartDialogue() opens the
+        // start dialogue. No separate input-release here: routing through PlayAsync's existing
+        // finally is the single source of truth for blocker release.
+        private void OnSkipRequested()
+        {
+            binder.ForceEndCinematicAsSuccess();
         }
 
         // Maximum input lock (decision #6): movement + camera auto-follow suppress + shortcuts +
