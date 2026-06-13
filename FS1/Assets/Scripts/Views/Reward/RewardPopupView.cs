@@ -222,8 +222,8 @@ namespace FS1.Views.Reward
                 card.Add(slot);
 
                 // Name uses the 8-direction StrokeFillLabel (same as the title) so it reads
-                // over the bright/varied reward art. strokeOffset 2 suits the 24px size.
-                var nameLabel = new StrokeFillLabel { text = entry.Name, strokeOffset = 2f };
+                // over the bright/varied reward art. strokeOffset 4 suits the 48px size.
+                var nameLabel = new StrokeFillLabel { text = entry.Name, strokeOffset = 3f };
                 nameLabel.AddToClassList("reward-popup__name");
                 card.Add(nameLabel);
 

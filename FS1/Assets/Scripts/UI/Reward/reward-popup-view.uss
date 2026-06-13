@@ -141,7 +141,7 @@
  * color here. font-size + bold cascade into those internal labels. */
 .reward-popup__name {
     margin-top: 18px;
-    font-size: 24px;
+    font-size: 32px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     white-space: normal;
