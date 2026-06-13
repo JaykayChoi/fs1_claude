@@ -67,7 +67,16 @@
     height: 760px;
     padding: 20px 40px 30px;
     background-color: rgb(22, 12, 6);
-    border-width: 1px;
+    /* 2px, NOT 1px. The panel is authored at the 1920x1080 reference and then
+     * multiplied by the PanelSettings Scale-With-Screen-Size factor (UI_TOOLKIT.md
+     * §1). On any screen whose factor is < 1.0 (e.g. wide/ultrawide, where the
+     * factor is ~1.09 the other way but on many real game-view sizes it lands
+     * fractional), a 1px border resolves to a sub-pixel width; UI Toolkit then
+     * anti-aliases it to a faint, intermittently-dropping hairline — the "frame
+     * line looks broken / cut" symptom. 2px keeps at least a full device pixel of
+     * coverage after scaling, so the gold frame draws as one continuous line.
+     * Keep this and the .save-list__item-card border (below) at 2px together. */
+    border-width: 2px;
     border-color: rgba(214, 168, 90, 0.55);
     border-radius: 14px;
     flex-direction: column;
@@ -85,6 +94,20 @@
 /* ── Header ── */
 .save-list__header {
     align-items: center;
+    /* CRITICAL: header must NOT shrink. The panel is a fixed 760px column; its
+     * shrinkable space is distributed across children by flex-shrink × flex-basis.
+     * The list below has flex-basis: auto, which resolves to its FULL virtualized
+     * content height (itemCount × 134px — e.g. 12462px at 93 saves). With the header
+     * shrinkable (default flex-shrink: 1) the algorithm hands the header a proportional
+     * slice of the huge shrink, crushing it (and the title Label inside it) toward 0 —
+     * the title box collapsed to ~8px while its 38px glyphs overflowed up into the close
+     * (×) button and down into the first row. The collapse scaled with save count (more
+     * saves → larger list flex-basis → bigger header shrink slice), which is exactly the
+     * "title/close encroached when slots increase" symptom. Pinning flex-shrink: 0 makes
+     * the list (flex-grow: 1, min-height: 0) the ONLY shrinkable child, so it absorbs all
+     * shrink and scrolls internally while the header keeps its natural height. Mirrors the
+     * footer below, which is already flex-shrink: 0 for the same reason. */
+    flex-shrink: 0;
     /* Gap between the title row and the first save slot. Kept generous (28px)
      * so the "Load Game" title and the absolutely-positioned close (×) button do
      * not crowd the top of the first list row. */
@@ -114,6 +137,17 @@
      * and scroll internally instead — pinning the panel at exactly 760px regardless of
      * save count (the user's invariant: the popup shape must not change with slots). */
     min-height: 0;
+    /* COUPLING (do not break): this list keeps flex-basis: auto, which resolves to its
+     * FULL virtualized content height (itemCount × fixed-item-height — e.g. 12462px at
+     * 93 saves). The panel distributes its shrink across children by flex-shrink ×
+     * flex-basis, so that enormous basis would hand any OTHER shrinkable child a large
+     * shrink slice. That is exactly what crushed the header (and its 38px title Label)
+     * to ~8px before — the title glyphs then overflowed up into the close (×) button and
+     * down into the first row, scaling with save count. The guard is that the header AND
+     * footer are both flex-shrink: 0, making THIS list the only shrinkable child so it
+     * absorbs 100% of the shrink. If you ever give the list a finite flex-basis or make
+     * the header/footer shrinkable again, re-check the title does not collapse at a high
+     * save count. See the flex-shrink: 0 comments on .save-list__header / .save-list__footer. */
     /* Remove ListView's default background; panel bg shows through. */
     background-color: rgba(0, 0, 0, 0);
 }
@@ -201,7 +235,13 @@
     /* Horizontal padding + border inset so content doesn't touch the card edge. */
     padding: 12px 14px 12px 14px;
     background-color: rgba(0, 0, 0, 0.28);
-    border-width: 1px;
+    /* 2px for the same sub-pixel-after-scaling reason as the panel frame above:
+     * a 1px slot border (made worse here by the low 0.20 alpha) anti-aliased to a
+     * fractional width drops out in places and reads as a broken outline. 2px
+     * survives the Scale-With-Screen-Size factor as a continuous line. The
+     * :hover and --selected rules below only override border-COLOR, so they
+     * inherit this 2px width and stay consistent across states. */
+    border-width: 2px;
     border-color: rgba(214, 168, 90, 0.20);
     border-radius: 10px;
     flex-direction: row;
