@@ -51,9 +51,9 @@ namespace FS1.Views.Reward
         private const string LocTable = "CommonUI";
         private const string LocRewardTitle = "Loc_Reward_Title";
         private const string LocRewardClose = "Loc_Reward_Close";
-        // Sunburst rays make one full clockwise turn every 26s (reward_popup4: rotate
-        // 0deg -> 360deg, 26000ms, linear, infinite).
-        private const float RaysDegreesPerSecond = 360f / 26f;
+        // Sunburst rays make one full clockwise turn every 45s — a slow, ambient drift
+        // (reward_popup4's 26s felt too fast). Linear, infinite.
+        private const float RaysDegreesPerSecond = 360f / 180f;
 
         // Texture for the rotating rays Image element. Assigned in the prefab Inspector — an
         // Image's texture is a C# property, not a USS one. Rendered via a mesh-based Image (not
