@@ -49,6 +49,13 @@ namespace FS1.Models.Application
         // being created) so the section is ALREADY hidden when the HUD first appears — it must
         // never flash visible then vanish. Cleared on dialogue close and every abort path.
         private readonly IQuestHudSectionState questHudSectionState;
+        // True while the 보상 획득 popup is on screen. When a reward claim advances the quest,
+        // the MainQuestChanged event fires SYNCHRONOUSLY inside the claim round-trip (before
+        // the popup even opens), so TryRunReadyGate would otherwise open the NEXT quest's start
+        // dialogue UNDER the reward popup. We defer the gate while this is true and re-run it
+        // the moment it clears (popup dismissed). MainViewModel sets it true before the claim
+        // await; RewardPopupView clears it on close. Read-only here — this service never writes.
+        private readonly IReadOnlyRewardPresentationState rewardPresentationState;
 
         private bool isDialoguePending;
         private bool homesteadReady;
@@ -68,7 +75,8 @@ namespace FS1.Models.Application
             ICmsProvider cms,
             IDialogueService dialogueService,
             IQuestPresentationPipeline pipeline,
-            IQuestHudSectionState questHudSectionState)
+            IQuestHudSectionState questHudSectionState,
+            IReadOnlyRewardPresentationState rewardPresentationState)
         {
             this.trackStore = trackStore;
             this.trackBackend = trackBackend;
@@ -76,16 +84,21 @@ namespace FS1.Models.Application
             this.dialogueService = dialogueService;
             this.pipeline = pipeline;
             this.questHudSectionState = questHudSectionState;
+            this.rewardPresentationState = rewardPresentationState;
         }
 
         public void Initialize()
         {
             trackStore.MainQuestChanged += HandleMainQuestChanged;
+            // Re-run the gate when the reward popup closes: the deferred next-quest start
+            // dialogue (held back while the popup was up) opens now.
+            rewardPresentationState.IsPresenting.ValueChanged += HandleRewardPresentationChanged;
         }
 
         public void Dispose()
         {
             trackStore.MainQuestChanged -= HandleMainQuestChanged;
+            rewardPresentationState.IsPresenting.ValueChanged -= HandleRewardPresentationChanged;
             isDisposed = true;
             cts.Cancel();
             cts.Dispose();
@@ -144,9 +157,31 @@ namespace FS1.Models.Application
             TryRunReadyGate();
         }
 
+        // 보상 획득 popup closed (IsPresenting → false): re-run the gate that was deferred while
+        // the popup was up, so the next quest's start dialogue opens now. Ignores the
+        // true-transition (the popup just opened — that is what TryRunReadyGate defers ON). The
+        // homesteadReady latch is honored: if the player left Homestead while the popup was open,
+        // the scene re-entry path (OnHomesteadSceneReady) fires the gate instead.
+        private void HandleRewardPresentationChanged(bool presenting)
+        {
+            if (presenting || !homesteadReady)
+            {
+                return;
+            }
+            TryRunReadyGate();
+        }
+
         private void TryRunReadyGate()
         {
             if (isDialoguePending)
+            {
+                return;
+            }
+
+            // Defer while the 보상 획득 popup is on screen — the next quest's start dialogue must
+            // open only AFTER the reward popup is dismissed. HandleRewardPresentationChanged
+            // re-runs this gate when the popup closes.
+            if (rewardPresentationState.IsPresenting.Value)
             {
                 return;
             }

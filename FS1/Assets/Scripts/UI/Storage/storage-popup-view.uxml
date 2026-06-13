@@ -3,36 +3,48 @@
     <ui:Style src="storage-popup-view.uss" />
 
     <!-- PopupViewBase convention: root > backdrop (ElementAt(0)) > panel (ElementAt(0)).
-         Modal warehouse (창고) popup: the shared .popup__backdrop dims the screen and
-         closes on click; the panel stops propagation. Tabs and grid cells are built in
-         C# (data-driven from the merged item+facility list). -->
+         A faithful rebuild of reference/claude_design/storage_popup.html. The "panel" is
+         the centered container grouping the warehouse (창고) and ship-hold (선창) panels.
+         Panel widths + grid cell sizes are computed in C# (창고 = 7 columns, 선창 = 4) so
+         the cells are square and the 선창 frame hugs its 4 columns. The ship-hold panel is
+         shown only when the first fleet is docked at the homestead. Titles use the stroked
+         StrokeFillLabel (the HTML's white-on-ink-outline title); tabs/cells built in C#. -->
     <ui:VisualElement name="storage-popup__backdrop" class="popup__backdrop">
-        <ui:VisualElement name="storage-popup__panel" class="storage-popup__panel">
+        <ui:VisualElement name="storage-popup__container" class="storage-popup__container">
 
-            <!-- Header: 📦 glyph + 창고 title on the left, close (✕) on the right. -->
-            <ui:VisualElement name="storage-popup__header" class="storage-popup__header">
-                <ui:VisualElement class="storage-popup__header-left" picking-mode="Ignore">
-                    <ui:Label class="storage-popup__header-glyph" text="📦" picking-mode="Ignore" />
-                    <ui:Label name="storage-popup__title" class="storage-popup__title" picking-mode="Ignore" />
+            <!-- Warehouse (창고) panel. -->
+            <ui:VisualElement name="storage-popup__warehouse" class="storage-popup__panel storage-popup__panel--warehouse">
+                <ui:VisualElement name="storage-popup__wh-header" class="storage-popup__header">
+                    <ui:VisualElement class="storage-popup__icon-box" picking-mode="Ignore">
+                        <ui:VisualElement name="storage-popup__wh-icon" class="storage-popup__icon-img" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <FS1.Core.UI.StrokeFillLabel name="storage-popup__wh-title" class="storage-popup__title" stroke-offset="3" picking-mode="Ignore" />
+                    <ui:Label name="storage-popup__wh-capacity" class="storage-popup__capacity" picking-mode="Ignore" />
+                    <ui:Button name="storage-popup__wh-close" class="storage-popup__close" text="✕" />
                 </ui:VisualElement>
-                <ui:VisualElement class="storage-popup__header-right">
-                    <ui:Button name="storage-popup__close" class="common__close-btn" text="✕" />
-                </ui:VisualElement>
+                <ui:VisualElement name="storage-popup__wh-tabs" class="storage-popup__tabs" />
+                <ui:ScrollView name="storage-popup__wh-grid" class="storage-popup__grid" touch-scroll-type="Elastic">
+                    <ui:VisualElement name="storage-popup__wh-grid-inner" class="storage-popup__grid-inner" />
+                </ui:ScrollView>
             </ui:VisualElement>
 
-            <!-- Category tab row: 전체(All) sentinel + EInventoryCategory tabs, built in C#. -->
-            <ui:VisualElement name="storage-popup__tabs" class="storage-popup__tabs" />
-
-            <!-- 7-column item grid. Cells (Button + ItemIconView) are added in C#.
-                 touch-scroll-type=Elastic per UI_TOOLKIT §3 (mouse drag-scroll wired in C#).
-                 Scrollbars are hidden in C# (drag/wheel still scroll). -->
-            <ui:ScrollView name="storage-popup__grid" class="storage-popup__grid" touch-scroll-type="Elastic">
-                <ui:VisualElement name="storage-popup__grid-inner" class="storage-popup__grid-inner" />
-            </ui:ScrollView>
-
-            <!-- The per-item selection tooltip now lives in the shared ItemTooltip
-                 (FS1.Core.UI), driven by each cell icon's EnableTooltip — no popup-local
-                 tooltip element is needed here. -->
+            <!-- Ship hold (선창) panel — single 1함대 tab, empty 4-column grid, no drag (no
+                 cargo backend), and the HTML's "전부 창고로" button pinned to the bottom. -->
+            <ui:VisualElement name="storage-popup__shiphold" class="storage-popup__panel storage-popup__panel--shiphold">
+                <ui:VisualElement name="storage-popup__sh-header" class="storage-popup__header">
+                    <ui:VisualElement class="storage-popup__icon-box" picking-mode="Ignore">
+                        <ui:VisualElement name="storage-popup__sh-icon" class="storage-popup__icon-img storage-popup__icon-img--ship" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <FS1.Core.UI.StrokeFillLabel name="storage-popup__sh-title" class="storage-popup__title" stroke-offset="3" picking-mode="Ignore" />
+                    <ui:Label name="storage-popup__sh-capacity" class="storage-popup__capacity" picking-mode="Ignore" />
+                    <ui:Button name="storage-popup__sh-close" class="storage-popup__close" text="✕" />
+                </ui:VisualElement>
+                <ui:VisualElement name="storage-popup__sh-tabs" class="storage-popup__tabs" />
+                <ui:ScrollView name="storage-popup__sh-grid" class="storage-popup__grid" touch-scroll-type="Elastic">
+                    <ui:VisualElement name="storage-popup__sh-grid-inner" class="storage-popup__grid-inner" />
+                </ui:ScrollView>
+                <ui:Button name="storage-popup__sh-moveall" class="storage-popup__moveall" />
+            </ui:VisualElement>
 
         </ui:VisualElement>
     </ui:VisualElement>

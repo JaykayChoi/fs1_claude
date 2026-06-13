@@ -177,6 +177,30 @@ MonoBehaviour:
     m_Localized: No Materials
     m_Metadata:
       m_Items: []
+  - m_Id: 17370022040948736
+    m_Localized: Ship Hold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17370022208720896
+    m_Localized: Capacity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17372311405318144
+    m_Localized: Rewards Acquired!
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17372311443066880
+    m_Localized: Tap to close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817789587456
+    m_Localized: 1st Fleet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667840
+    m_Localized: Unload All
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

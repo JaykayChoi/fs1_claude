@@ -207,6 +207,30 @@ MonoBehaviour:
     m_Key: Loc_Production_NoMaterial
     m_Metadata:
       m_Items: []
+  - m_Id: 17370022040948736
+    m_Key: Loc_Storage_ShipHold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17370022208720896
+    m_Key: Loc_Storage_Capacity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17372311405318144
+    m_Key: Loc_Reward_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17372311443066880
+    m_Key: Loc_Reward_Close
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817789587456
+    m_Key: Loc_Storage_Fleet1
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667840
+    m_Key: Loc_Storage_MoveAll
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

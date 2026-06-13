@@ -36,6 +36,14 @@ namespace FS1.ViewModels.Main
         private readonly ITrackStore trackStore;
         private readonly ITrackBackend trackBackend;
         private readonly IItemIconService iconService;
+        // Opens the reward-acquired (보상 획득) popup at the moment a main-quest reward is
+        // claimed. Auto-resolves via VContainer (registered in ProjectLifetimeScope).
+        private readonly FS1.Factories.RewardPopupFactory rewardPopupFactory;
+        // Gate that holds back the next quest's start dialogue while the reward popup is up.
+        // Set true BEFORE the claim await (the quest advances synchronously inside it, firing
+        // MainQuestFlowService's gate before the popup opens) when the claim has rewards;
+        // cleared by RewardPopupView on close, or here if the claim fails (popup never opens).
+        private readonly IRewardPresentationState rewardPresentationState;
 
         // Opens the warehouse (창고) popup from the top-right HUD button. Generic
         // parameterless factory (Chat precedent); the popup re-reads live stores on open.
@@ -149,6 +157,8 @@ namespace FS1.ViewModels.Main
             ITrackBackend trackBackend,
             IItemIconService iconService,
             PopupFactory<StoragePopupView> storagePopupFactory,
+            FS1.Factories.RewardPopupFactory rewardPopupFactory,
+            IRewardPresentationState rewardPresentationState,
             IReadOnlyQuestHudSectionState questHudSectionState,
             IReadOnlyGameplayInputBlockState inputBlockState)
         {
@@ -167,6 +177,8 @@ namespace FS1.ViewModels.Main
             this.trackBackend = trackBackend;
             this.iconService = iconService;
             this.storagePopupFactory = storagePopupFactory;
+            this.rewardPopupFactory = rewardPopupFactory;
+            this.rewardPresentationState = rewardPresentationState;
             facilityStore.FacilityUpdated += OnFacilityUpdated;
 
             // Quest UI is driven by the track cache. Subscribe to both events: Loaded
@@ -413,7 +425,7 @@ namespace FS1.ViewModels.Main
                         return;
                     }
 
-                    rewards.Add(new QuestRewardVm(icon, amount));
+                    rewards.Add(new QuestRewardVm(icon, amount, itemRow.ItemGrade));
                 }
             }
 
@@ -439,12 +451,33 @@ namespace FS1.ViewModels.Main
             suppressRenderUntilClaimAnimDone = true;
             QuestPhase.Value = EQuestPhase.Claiming;
 
+            // Capture the rewards of the quest being claimed BEFORE the await: the reward
+            // response advances the quest SYNCHRONOUSLY inside RewardMainQuestAsync, so
+            // reading the quest row afterward would resolve the NEXT quest's rewards.
+            List<FS1.Views.Reward.RewardEntry> rewardEntries = BuildClaimedRewardEntries();
+
+            // Defer the next quest's start dialogue until the reward popup is dismissed — but
+            // ONLY when there are rewards to show (an empty list opens no popup, so deferring
+            // would strand the gate). Set BEFORE the await: the quest advances synchronously
+            // inside RewardMainQuestAsync, so MainQuestFlowService's gate fires during it.
+            // Cleared by RewardPopupView on close, or in the failure path below.
+            bool hasReward = rewardEntries.Count > 0;
+            if (hasReward)
+            {
+                rewardPresentationState.SetPresenting(true);
+            }
+
             bool claimed = false;
             try
             {
                 NetworkResponse<FS1.Network.L2C.TrackMainQuestReward> resp =
                     await trackBackend.RewardMainQuestAsync();
                 claimed = resp.IsSuccess;
+                if (claimed)
+                {
+                    // Show the reward-acquired popup at the moment items are granted.
+                    rewardPopupFactory.Open(rewardEntries);
+                }
                 return claimed;
             }
             finally
@@ -459,8 +492,48 @@ namespace FS1.ViewModels.Main
                 {
                     suppressRenderUntilClaimAnimDone = false;
                     OnMainQuestChanged();
+                    // The reward popup never opened, so it can't clear the gate it would
+                    // normally own — release it here so the next quest's start dialogue
+                    // (deferred when we set this true above) is not stranded.
+                    if (hasReward)
+                    {
+                        rewardPresentationState.SetPresenting(false);
+                    }
                 }
             }
+        }
+
+        // Build the reward-popup entries for the CURRENT (about-to-be-claimed) main quest.
+        // Mirrors LoadRewardsAsync's row read but produces display-ready RewardEntry values
+        // (icon address resolved lazily by the popup, not a pre-loaded Texture2D). Returns
+        // an empty list when there is no quest / row / rewards.
+        private List<FS1.Views.Reward.RewardEntry> BuildClaimedRewardEntries()
+        {
+            var entries = new List<FS1.Views.Reward.RewardEntry>();
+            FS1.Network.MainQuest mq = trackStore.MainQuest;
+            if (mq == null)
+            {
+                return entries;
+            }
+            CmsMainQuestRow row = cmsProvider.GetMainQuest(mq.No);
+            if (row?.RewardItemNosRows == null)
+            {
+                return entries;
+            }
+            for (int i = 0; i < row.RewardItemNosRows.Count; i++)
+            {
+                CmsItemRow itemRow = row.RewardItemNosRows[i];
+                if (itemRow == null)
+                {
+                    continue;
+                }
+                long amount = (row.RewardItemAmounts != null && i < row.RewardItemAmounts.Count)
+                    ? row.RewardItemAmounts[i]
+                    : 0;
+                entries.Add(new FS1.Views.Reward.RewardEntry(
+                    itemRow.Image, itemRow.Name, itemRow.ItemGrade, amount));
+            }
+            return entries;
         }
 
         // Called by the View once the claim animation has fully played. Reveals the next
@@ -586,11 +659,13 @@ namespace FS1.ViewModels.Main
     {
         public UnityEngine.Texture2D Icon { get; }
         public int Amount { get; }
+        public FS1.Cms.EItemGrade Grade { get; }
 
-        public QuestRewardVm(UnityEngine.Texture2D icon, int amount)
+        public QuestRewardVm(UnityEngine.Texture2D icon, int amount, FS1.Cms.EItemGrade grade)
         {
             Icon = icon;
             Amount = amount;
+            Grade = grade;
         }
     }
 

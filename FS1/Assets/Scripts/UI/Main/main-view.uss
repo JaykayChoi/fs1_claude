@@ -344,16 +344,12 @@
     height: 88px;
     flex-shrink: 0;
     margin-right: 10px;
-    border-width: 2px;
+    border-width: 0;                                 /* no border — an uncolored border renders black */
     border-radius: 14px;
 }
 
-/* Count badge sized for the reward icon, tucked into the bottom-right corner. */
-.main-hud__quest-reward-icon .item-icon__qty {
-    font-size: 22px;
-    right: 6px;
-    bottom: 4px;
-}
+/* Count badge size + position now come from the shared ItemIconView (%-based position +
+ * C# font scaling to the 88px slot) — no per-slot override needed. */
 
 /* Claim celebration — brief card pop on reward claim. Added then removed by C#
  * (HudHeaderSection.PlayClaimBurstAsync); the fast scale transition makes it a quick

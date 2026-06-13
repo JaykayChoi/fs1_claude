@@ -1,0 +1,144 @@
+/* ============================================================================
+ * reward-popup-view.uss
+ *
+ * Reward acquired (보상 획득!) popup — reference/claude_design/reward_popup3.html, sized
+ * to fill the screen (the HTML's own scaler fits the 1480×684 stage by
+ * min(w/1480, h/684) ≈ 1.3 on a 16:9 screen, so px are the HTML values ×~1.3). The
+ * cool-blue radial stage is approximated with a flat dark-blue base + soft blue/cyan
+ * glows (UI Toolkit has no radial gradient — CLIENT_RULE §12). Item visuals are the
+ * shared FS1.Core.UI.ItemIconView (grade glow + bar + count); the card adds the name.
+ * ============================================================================ */
+
+/* Cool-blue radial stage — a baked PNG (radial gradient + cyan core glow + faint
+ * ray-burst, generated to match reward_popup3.html; UI Toolkit has no radial gradient).
+ * The PNG fills the whole screen and is MOSTLY opaque with a slight see-through (alpha
+ * ~245 centre → ~185 edge) so the live game peeks through faintly. The backdrop adds a
+ * semi-transparent dim UNDER the image, darkening that peek so the game reads as a quiet
+ * backdrop, not a busy one — the override (vs the base .popup__backdrop 80% black) is the
+ * lower alpha that lets the game stay faintly visible. scale-and-crop fills the screen
+ * without distorting the radial. */
+.reward-popup__backdrop {
+    background-color: rgba(8, 14, 20, 0.5);
+    background-image: url("../../../Resources/Art/UI/reward-popup-bg.png");
+    -unity-background-scale-mode: scale-and-crop;
+}
+
+/* Full-screen panel — title near the top, cards centered, close hint near the bottom
+ * (children are absolutely positioned to match the HTML stage layout). */
+.reward-popup__panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
+/* Title row near the top (HTML top 78px of 684 ≈ 14% once the stage is letterboxed). */
+.reward-popup__title-row {
+    position: absolute;
+    top: 14%;
+    left: 0;
+    right: 0;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Sparkle diamond flanking the title (HTML's 4-point star, approximated by a rotated
+ * square — avoids a missing glyph). Gold fill + dark gold stroke. */
+.reward-popup__spark {
+    width: 16px;
+    height: 16px;
+    margin: 0 18px;
+    rotate: 45deg;
+    background-color: rgb(255, 242, 200);
+    border-width: 1px;
+    border-color: rgb(181, 133, 42);
+}
+
+/* Title "보상 획득" — 78px (52 ×1.5, the +150% the design calls for) StrokeFillLabel:
+ * cream fill + ink-outline stroke. */
+.reward-popup__title {
+    font-size: 78px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    --sfl-fill-color: rgb(255, 233, 176);            /* cream (HTML rgb(255,233,176)) */
+}
+
+/* Item card row — vertically centered, wrapping to multiple rows when numerous. */
+.reward-popup__list {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    translate: 0 -50%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+/* One reward card — icon slot above a name (HTML column width 170 ×1.3 = 220; row gap
+ * 38 ×1.3 ≈ 49 → 24px margins). */
+.reward-popup__card {
+    align-items: center;
+    width: 220px;
+    margin: 16px 24px;
+}
+
+/* Dark slot the grade-glowing ItemIconView sits on (HTML 158 ×1.3 = 205, radius 16 →21,
+ * bg rgba(16,22,18,0.35)). The ItemIconView fills it; `item-icon--bg` tints the grade. */
+.reward-popup__slot {
+    width: 205px;
+    height: 205px;
+    border-radius: 21px;
+    background-color: rgba(16, 22, 18, 0.35);
+    overflow: hidden;
+}
+
+/* Stronger grade wash on reward cards than the default glow — closer to the HTML's
+ * top-down grade gradient (0.4→0.12). Targets the ItemIconView glow inside the slot. */
+.reward-popup__slot .item-icon__glow {
+    opacity: 0.30;
+}
+
+/* Reward item name — white, stroked (HTML 17px ×1.3 = 22, weight 800 + ink stroke). */
+.reward-popup__name {
+    margin-top: 18px;
+    font-size: 22px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    max-width: 210px;
+    color: rgb(255, 255, 255);
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgb(26, 14, 4);       /* --ink-outline */
+    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* "탭하여 닫기" hint near the bottom — faint cream text, no button chrome (tapping
+ * anywhere closes; this is the visible cue). HTML bottom 74px of 684 ≈ 13%. */
+.reward-popup__close {
+    position: absolute;
+    bottom: 13%;
+    left: 0;
+    right: 0;
+    padding: 0;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+    font-size: 46px;                                 /* 23 ×2 — the doubled hint the design calls for */
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgba(255, 233, 176, 0.72);                /* faint cream */
+    -unity-text-outline-width: 2px;
+    -unity-text-outline-color: rgb(26, 14, 4);       /* --ink-outline */
+}
+
+.reward-popup__close:hover {
+    color: rgb(255, 233, 176);
+}
+
+.reward-popup__close > .unity-button__text {
+    margin: 0;
+    padding: 0;
+}

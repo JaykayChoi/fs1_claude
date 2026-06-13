@@ -609,13 +609,8 @@ const (
 	ItemGradeEpic      EItemGrade = 3
 	ItemGradeLegendary EItemGrade = 4
 	ItemGradeMythic    EItemGrade = 5
-	ItemGradeRelic     EItemGrade = 6
-	ItemGradeAncient   EItemGrade = 7
-	ItemGradeUltimate  EItemGrade = 8
-	ItemGradeEternal   EItemGrade = 9
-	ItemGradeDivine    EItemGrade = 10
 )
-const ItemGradeMax EItemGrade = 11
+const ItemGradeMax EItemGrade = 6
 
 var gItemGradeValues = map[string]EItemGrade{
 	"Common":    ItemGradeCommon,
@@ -624,11 +619,6 @@ var gItemGradeValues = map[string]EItemGrade{
 	"Epic":      ItemGradeEpic,
 	"Legendary": ItemGradeLegendary,
 	"Mythic":    ItemGradeMythic,
-	"Relic":     ItemGradeRelic,
-	"Ancient":   ItemGradeAncient,
-	"Ultimate":  ItemGradeUltimate,
-	"Eternal":   ItemGradeEternal,
-	"Divine":    ItemGradeDivine,
 }
 
 var gItemGradeNames = map[EItemGrade]string{
@@ -638,11 +628,6 @@ var gItemGradeNames = map[EItemGrade]string{
 	ItemGradeEpic:      "Epic",
 	ItemGradeLegendary: "Legendary",
 	ItemGradeMythic:    "Mythic",
-	ItemGradeRelic:     "Relic",
-	ItemGradeAncient:   "Ancient",
-	ItemGradeUltimate:  "Ultimate",
-	ItemGradeEternal:   "Eternal",
-	ItemGradeDivine:    "Divine",
 }
 
 func (this EItemGrade) String() string {

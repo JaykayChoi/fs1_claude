@@ -645,12 +645,7 @@ namespace FS1.Cms
         Epic = 3,
         Legendary = 4,
         Mythic = 5,
-        Relic = 6,
-        Ancient = 7,
-        Ultimate = 8,
-        Eternal = 9,
-        Divine = 10,
-        Max = 11
+        Max = 6
     }
 
     public static class EItemGradeExtensions
@@ -663,11 +658,6 @@ namespace FS1.Cms
             { "Epic", EItemGrade.Epic },
             { "Legendary", EItemGrade.Legendary },
             { "Mythic", EItemGrade.Mythic },
-            { "Relic", EItemGrade.Relic },
-            { "Ancient", EItemGrade.Ancient },
-            { "Ultimate", EItemGrade.Ultimate },
-            { "Eternal", EItemGrade.Eternal },
-            { "Divine", EItemGrade.Divine },
         };
         
         private static readonly Dictionary<EItemGrade, string> valueToName = new Dictionary<EItemGrade, string>
@@ -678,14 +668,9 @@ namespace FS1.Cms
             { EItemGrade.Epic, "Epic" },
             { EItemGrade.Legendary, "Legendary" },
             { EItemGrade.Mythic, "Mythic" },
-            { EItemGrade.Relic, "Relic" },
-            { EItemGrade.Ancient, "Ancient" },
-            { EItemGrade.Ultimate, "Ultimate" },
-            { EItemGrade.Eternal, "Eternal" },
-            { EItemGrade.Divine, "Divine" },
         };
         
-        public const int Max = 11;
+        public const int Max = 6;
         
         public static bool IsValid(this EItemGrade value)
         {

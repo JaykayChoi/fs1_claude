@@ -19,8 +19,7 @@
 - name: gm_ban_status
   elems: [none, suspended, banned]
 - name: item_grade
-  elems: [common, uncommon, rare, epic, legendary, mythic, relic, ancient, ultimate,
-    eternal, divine]
+  elems: [common, uncommon, rare, epic, legendary, mythic]
 - name: item_type
   elems: [none, money, facility, goods, crew, material, ticket, exp, item_box,
     # place unique items at the end, don't mix with stack items

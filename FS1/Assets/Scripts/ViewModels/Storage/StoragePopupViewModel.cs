@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using FS1.Cms;
+using FS1.Core.Ocean;
 using FS1.Models;
 using FS1.Network;
 
@@ -21,6 +22,7 @@ namespace FS1.ViewModels.Storage
     {
         private readonly IItemStore itemStore;
         private readonly IFacilityStore facilityStore;
+        private readonly IFleetStore fleetStore;
         private readonly ICmsProvider cms;
 
         // The category tabs after the 전체(All) sentinel: every EInventoryCategory
@@ -29,10 +31,12 @@ namespace FS1.ViewModels.Storage
         private readonly List<EInventoryCategory> tabCategories;
 
         public StoragePopupViewModel(
-            IItemStore itemStore, IFacilityStore facilityStore, ICmsProvider cms)
+            IItemStore itemStore, IFacilityStore facilityStore, IFleetStore fleetStore,
+            ICmsProvider cms)
         {
             this.itemStore = itemStore;
             this.facilityStore = facilityStore;
+            this.fleetStore = fleetStore;
             this.cms = cms;
 
             tabCategories = new List<EInventoryCategory>();
@@ -56,6 +60,64 @@ namespace FS1.ViewModels.Storage
         {
             string label = CmsEx.GetLocalizedEnumText(nameof(EInventoryCategory), (int)cat);
             return string.IsNullOrEmpty(label) ? cat.ToString() : label;
+        }
+
+        /// <summary>
+        /// Warehouse capacity as "used / max" (plain integers, e.g. "28 / 60"). Same
+        /// semantics as the top bar: used = the sum of all Goods amounts
+        /// (<see cref="IItemStore.GoodsAmountSum"/>); max = the placed storage facility's
+        /// <c>CmsStorageLevelRow.Capacity</c>, or 0 when no storage is placed.
+        /// </summary>
+        public string WarehouseCapacityText()
+        {
+            long used = itemStore.GoodsAmountSum;
+            long max = 0;
+            int? level = facilityStore.PlacedStorageLevel;
+            if (level.HasValue)
+            {
+                CmsStorageLevelRow row = cms?.GetStorageLevel(level.Value);
+                if (row != null)
+                {
+                    max = row.Capacity;
+                }
+            }
+            return $"{used} / {max}";
+        }
+
+        /// <summary>
+        /// Ship hold (선창) capacity. The cargo backend does not exist yet, so this is a
+        /// fixed "0 / 0" placeholder until move/cargo APIs land.
+        /// </summary>
+        public string ShipHoldCapacityText()
+        {
+            return "0 / 0";
+        }
+
+        /// <summary>
+        /// True when the first fleet is docked at the homestead port (정착지, port 1) — the
+        /// condition under which the popup also shows the ship hold (선창) panel. Computed
+        /// from the fleet's squared tile distance to the homestead port, matching
+        /// HomesteadShipArrivalBinder's arrival test. The client is single-fleet
+        /// (<see cref="FleetStore.FirstFleetIdx"/>), so the first listed fleet is the one
+        /// tested; with no fleet or homestead port row loaded this reads as "not home"
+        /// (warehouse-only), the correct default before fleet/CMS data is present.
+        /// </summary>
+        public bool IsFirstFleetAtHomestead()
+        {
+            if (fleetStore.Fleets.Count == 0)
+            {
+                return false;
+            }
+            CmsPortRow homePort = cms?.GetPort(OceanConstants.HomesteadPortNo);
+            if (homePort == null)
+            {
+                return false;
+            }
+
+            Fleet first = fleetStore.Fleets[0];
+            int dx = first.PosX - homePort.PosX;
+            int dy = first.PosY - homePort.PosY;
+            return dx * dx + dy * dy <= OceanConstants.HomeRadiusSqTiles;
         }
 
         /// <summary>

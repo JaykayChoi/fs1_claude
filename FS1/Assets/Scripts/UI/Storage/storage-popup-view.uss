@@ -1,103 +1,181 @@
 /* ============================================================================
  * storage-popup-view.uss
  *
- * Warehouse (창고) popup — modeled on reference/claude_design/inventory.html.
- * Tokens (colors, radii) come from common.uss; this file only adds the popup's
- * own layout. The shared item-icon look (rarity border / dot / badges) lives in
- * common.uss under `.item-icon*` and is applied by FS1.Core.UI.ItemIconView.
+ * Warehouse (창고) + ship-hold (선창) popup — a faithful rebuild of
+ * reference/claude_design/storage_popup.html, scaled up: the header strip is ~150%
+ * of the reference, titles are 40px stroked StrokeFillLabels, capacity + category
+ * tabs are 36px. Panel widths and square cell sizes are computed in C# (창고 = 7
+ * columns, 선창 = 4) so the 선창 frame hugs its 4 columns with no leftover. UI Toolkit
+ * has no backdrop blur / box-shadow / gradients (CLIENT_RULE §12), so those are flat
+ * fills / borders. Item visuals (image + bottom grade bar + count) are the shared
+ * FS1.Core.UI.ItemIconView; the cell here only supplies the dark slot.
  * ============================================================================ */
 
-/* Centered panel. Warm dark fill (matches the production-popup family) under a
- * gold header. Fixed reference width; max-width keeps it on-screen on narrow
- * aspect ratios (PanelSettings scales the whole panel for other resolutions). */
-.storage-popup__panel {
-    /* 1278 = 7 cells * (160 + 8*2 margin) [1232] + grid padding (22*2) [44] + panel
-     * border (1*2) [2]. Sized so a full row of 7 cells fits exactly, leaving equal
-     * left/right gaps (no flex-start leftover gap). */
-    width: 1278px;
-    max-width: 92%;
-    /* Fixed height so the popup size never changes with the cell count — the grid
-     * (flex-grow:1) absorbs the constant leftover space and scrolls when it overflows. */
-    height: 69%;
-    border-radius: 28px;
-    background-color: var(--popup-panel-bg);         /* cool slate, matches the design frame */
-    border-width: 1px;
-    border-color: var(--card-border);
-    overflow: hidden;                                /* clip header to the rounded panel */
+/* Dark near-opaque dim behind the panels — matches the HTML's near-black stage so the
+ * game does not show through and the panel frame reads as in the reference. */
+.storage-popup__backdrop {
+    background-color: rgba(12, 15, 14, 0.97);
 }
 
-/* ── Header ── gold-tinted bar: glyph + 창고 title on the left, ✕ close on the right. */
+/* Panel group — fills the screen with the HTML's margins (inset 74/34/30 of the
+ * 1480×684 stage → ≈ top 9% / bottom 5% / sides 2.5%). The panels are sized in C# and
+ * centered in the row (so the lone warehouse centers when the fleet is away). */
+.storage-popup__container {
+    position: absolute;
+    top: 9%;
+    bottom: 5%;
+    left: 1.5%;
+    right: 1.5%;
+    flex-direction: row;
+    align-items: stretch;                            /* both panels fill the row height */
+    justify-content: center;
+}
+
+/* One panel — HTML frame: dark slate-teal fill (matched to the reference's rendered
+ * panel), a hairline border, rounded 14px. Fixed widths below (1920 reference). */
+.storage-popup__panel {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-direction: column;
+    border-radius: 14px;
+    background-color: rgb(24, 31, 28);               /* measured from the reference HTML
+                                                        (frame / panel background) */
+    border-width: 2px;                               /* thicker so the line reads solid (1px breaks up) */
+    border-color: rgb(200, 172, 104);               /* HTML frame border rgba(200,172,104,.5) — gold */
+    overflow: hidden;
+}
+
+/* Fixed panel widths (1920 reference) = columns * (122 cell + 16 gap) + 36 grid padding +
+ * 4 border. Warehouse 6 cols → 868px; ship hold 5 cols → 730px. Must match
+ * StoragePopupView CellSize/CellMargin/columns. */
+.storage-popup__panel--warehouse {
+    width: 868px;
+}
+
+/* The ship hold sits to the warehouse's right with the inter-panel gap. */
+.storage-popup__panel--shiphold {
+    width: 730px;
+    margin-left: 14px;
+}
+
+/* ── Header (≈150% of the reference) ── icon box + stroked title left, capacity (+
+ * optional close) right. */
 .storage-popup__header {
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
-    padding: 16px 22px;
-    background-color: var(--popup-header-bg);         /* warm olive bar, matches the design header */
-    border-bottom-width: 1px;
-    border-bottom-color: rgba(0, 0, 0, 0.5);
+    flex-shrink: 0;
+    padding: 24px 30px 20px 30px;
+    border-bottom-width: 1px;                         /* thin divider between header + category */
+    border-bottom-color: rgba(196, 172, 108, 0.14);  /* neutral gray (HTML hairline), not gold */
 }
 
-.storage-popup__header-left {
-    flex-direction: row;
+/* 50px rounded icon box (HTML 34px ×1.5; gradient flattened). The header icon image
+ * (창고: Icon_Facility_Storage loaded in C#; 선창: ship url() below) fills most of it. */
+.storage-popup__icon-box {
+    width: 50px;
+    height: 50px;
+    margin-right: 16px;
+    border-radius: 12px;
+    background-color: rgb(44, 50, 42);               /* flat approx of the box gradient */
+    border-width: 1px;
+    border-color: rgba(232, 235, 239, 0.30);         /* --border */
     align-items: center;
+    justify-content: center;
 }
 
-.storage-popup__header-glyph {
-    font-size: 28px;
-    margin-right: 12px;
+.storage-popup__icon-img {
+    width: 32px;
+    height: 32px;
+    -unity-background-scale-mode: scale-to-fit;
 }
 
-/* 창고 title — warm cream, bold. Text set in C# from the localized Loc_Top_Storage. */
+.storage-popup__icon-img--ship {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-ship.png");
+}
+
+/* Panel title (창고 / 선창) — 40px StrokeFillLabel. The control draws white fill +
+ * #1a0e04 (--ink-outline) stroke by default, matching the HTML; size/weight cascade
+ * from here to its internal labels. */
 .storage-popup__title {
-    font-size: 31px;
+    font-size: 40px;
     -unity-font-style: bold;
-    color: var(--ink);
+    letter-spacing: -0.8px;                          /* ≈ HTML -0.02em on 40px */
 }
 
-.storage-popup__header-right {
-    flex-direction: row;
-    align-items: center;
+/* Capacity "용량 used / max" — 36px, pushed to the right edge, cream. */
+.storage-popup__capacity {
+    margin-left: auto;
+    font-size: 36px;
+    color: rgb(255, 233, 176);                       /* --text-cream */
+    letter-spacing: 1px;
 }
 
-/* ── Category tabs ── horizontal row; individual tabs are Buttons built in C#. */
+/* Close ✕ — round (HTML 34px ×1.5 = 50px), dark fill, dim glyph; shown on the
+ * rightmost visible panel header (선창 when split, else 창고). C# toggles which. */
+.storage-popup__close {
+    width: 60px;                                     /* match the common close button (.common__close-btn) */
+    height: 60px;
+    min-width: 60px;
+    min-height: 60px;
+    margin-left: 16px;
+    padding: 0;
+    border-radius: 30px;                             /* exact half (round) */
+    background-color: rgba(10, 12, 10, 0.5);
+    border-width: 1px;
+    border-color: rgba(232, 235, 239, 0.30);         /* --border */
+    font-size: 26px;
+    color: rgb(194, 198, 202);                       /* --text-dim (storage_popup2, cool) */
+}
+
+.storage-popup__close:hover {
+    color: rgb(255, 255, 255);
+}
+
+.storage-popup__close > .unity-button__text {
+    margin: 0;
+    padding: 0;
+}
+
+/* ── Category tabs (36px) ── horizontal row of pill chips. */
 .storage-popup__tabs {
     flex-direction: row;
     flex-wrap: wrap;
-    padding: 16px 22px 8px 22px;
+    flex-shrink: 0;
+    padding: 18px 28px 10px 28px;
 }
 
-/* One category tab. Unselected = ghost chip; selected = gold fill (the modifier). */
+/* One tab chip — storage_popup3.html: rounded rect, unselected = transparent + dim text
+ * (no border), 32px label. The 1px border is kept transparent so the selected gold inset
+ * border does not shift layout. */
 .storage-popup__tab {
-    flex-grow: 1;
-    flex-basis: 0;
-    -unity-text-align: middle-center;
     margin-right: 10px;
-    padding: 11px 0;
-    border-radius: 13px;
-    border-width: 0;
-    font-size: 18px;
+    padding: 12px 26px;
+    border-radius: 12px;                             /* rounded rect (HTML 8px, scaled) */
+    border-width: 2px;                               /* thicker so the selected line reads solid */
+    border-color: rgba(0, 0, 0, 0);                  /* transparent until selected */
+    background-color: rgba(0, 0, 0, 0);              /* transparent */
+    font-size: 32px;
     -unity-font-style: bold;
-    color: var(--ink-dim);
-    background-color: rgba(0, 0, 0, 0.25);
+    color: rgb(158, 160, 143);                       /* --text-dim */
 }
 
 .storage-popup__tab:hover {
-    color: var(--ink);
+    color: rgb(233, 226, 207);                       /* --text-ink */
 }
 
-/* Selected tab: gold fill with dark text (the design's active 전체 chip). */
+/* Selected chip — storage_popup3: subtle gold tint + inset gold border + gold text. */
 .storage-popup__tab--selected {
-    color: rgb(28, 26, 21);
-    background-color: var(--color-primary-container);
+    background-color: rgba(255, 214, 107, 0.16);     /* gold tint */
+    border-color: rgb(255, 220, 130);                /* solid gold border (2px) */
+    color: rgb(255, 214, 107);                       /* --gold */
 }
 
-/* Reset Unity's internal Button text element so the tab label centers cleanly. */
 .storage-popup__tab > .unity-button__text {
     margin: 0;
     padding: 0;
 }
 
-/* ── Grid ── scrolling 7-column wrap of item cells. */
+/* ── Grid ── the wrapper scrolls; cells are square (C#-sized to the column count). */
 .storage-popup__grid {
     flex-grow: 1;
 }
@@ -105,48 +183,60 @@
 /* The wrapping grid lives in an inner element (NOT directly on the ScrollView's
  * content-container): a flex-wrap container placed straight on the content-container
  * does not grow its measured height past the viewport, which breaks drag-scroll's
- * MaxScroll calculation. As a normal child it grows freely with its rows, so the
- * ScrollView (and the drag helper) see the true content height. */
+ * MaxScroll calculation. As a normal child it grows freely with its rows. */
 .storage-popup__grid-inner {
     flex-direction: row;
     flex-wrap: wrap;
     align-content: flex-start;
-    padding: 8px 22px 16px 22px;
+    padding: 14px 18px 16px 18px;
 }
 
-/* One grid cell — a Button wrapping an ItemIconView. 160px squares + 8px margins
- * give 7 per row inside the 1320px panel (≈14% each); the ItemIconView fills it. */
+/* One grid cell — fixed 122px square (1920 reference; UI Toolkit has no aspect-ratio so
+ * width=height), radius 12px. The ItemIconView (transparent) fills the cell and draws the
+ * image + bottom grade bar + count. Must match StoragePopupView.CellSize. */
 .storage-popup__cell {
-    width: 160px;
-    height: 160px;
-    margin: 8px;
-    padding: 0;
-    border-width: 0;
-    background-color: rgba(0, 0, 0, 0);
-    background-image: none;
+    width: 122px;
+    height: 122px;
+    margin: 8px;                                     /* 16px gap between cells (wider, per HTML) */
+    border-radius: 12px;
+    /* storage_popup3.html cells are a vertical gradient rgba(58,63,62)→rgba(40,45,44); a
+     * gradient Texture2D is assigned to each cell's backgroundImage in C# (UssGradient) and
+     * stretched to fill. The flat color is a fallback if the texture is missing. */
+    background-color: rgb(48, 54, 53);
+    -unity-background-scale-mode: stretch-to-fill;
+    /* Subtle top highlight (the HTML's inset highlight); grade bar stays flush at bottom. */
+    border-top-width: 1px;
+    border-top-color: rgba(255, 255, 255, 0.06);
+    overflow: hidden;
 }
 
-.storage-popup__cell > .unity-button__text {
+/* Empty padding / ship-hold slot — same dark box without an icon. Non-interactive. */
+.storage-popup__cell--empty {
+    background-color: rgb(48, 54, 53);               /* measured from the reference HTML
+                                                        (cell — lighter than the frame) */
+}
+
+/* ── Ship-hold "전량 하역" button ── storage_popup3.html: dark-green fill, gold border,
+ * gold-cream text (the HTML uses a subtle rgba(46,54,48)→rgba(26,32,28) gradient; flat
+ * mid here). Full-width chip pinned to the panel bottom. */
+.storage-popup__moveall {
+    flex-shrink: 0;
+    margin: 6px 18px 18px 18px;
+    padding: 16px;
+    border-radius: 14px;
+    border-width: 2px;                               /* thicker so the line doesn't break up */
+    border-color: rgb(212, 182, 108);               /* solid gold border */
+    background-color: rgb(38, 45, 40);               /* dark green (gradient mid, composited) */
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: rgb(236, 212, 154);                       /* gold-cream */
+}
+
+.storage-popup__moveall:hover {
+    background-color: rgb(46, 54, 48);
+}
+
+.storage-popup__moveall > .unity-button__text {
     margin: 0;
     padding: 0;
 }
-
-/* Lift the selected cell slightly so the active item reads against the grid. */
-.storage-popup__cell--selected {
-    translate: 0 -2px;
-}
-
-/* Empty padding slot — same look as inventory.html's empty cells (the dark slot
- * box), without the padlock. Flat fill approximates the HTML's 30,32,40 → 21,23,29
- * slot gradient (USS has no gradients); subtle hairline border + rounded corners
- * match the item cells. Non-interactive (no icon, no click). */
-.storage-popup__cell--empty {
-    background-color: rgb(33, 36, 44);
-    border-width: 1px;
-    border-color: rgba(255, 255, 255, 0.05);
-    border-radius: 16px;
-}
-
-/* The per-item selection tooltip moved to the shared `.item-tooltip*` rules in
- * common.uss (driven by ItemIconView.EnableTooltip / FS1.Core.UI.ItemTooltip). */
-

@@ -18,5 +18,21 @@ namespace FS1.Core.Ocean
     public static class OceanConstants
     {
         public const float OceanFleetSpeed = 1f;
+
+        /// <summary>
+        /// Port number of the homestead (정착지) — the settlement port the first fleet
+        /// departs from and returns to. Previously duplicated as a private const in
+        /// HomesteadShipArrivalBinder and OceanRedDotTracker; promoted here so non-scene
+        /// callers (e.g. the storage popup deciding whether to show the ship hold) share
+        /// one source of truth.
+        /// </summary>
+        public const int HomesteadPortNo = 1;
+
+        /// <summary>
+        /// Squared tile radius around the homestead port within which the first fleet is
+        /// considered "docked at home" (4-tile radius, squared). A fleet whose squared
+        /// distance to the homestead port is &lt;= this is at the settlement.
+        /// </summary>
+        public const int HomeRadiusSqTiles = 16;
     }
 }

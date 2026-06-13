@@ -37,6 +37,35 @@ Use a single shared `PanelSettings` asset across all UIDocuments unless an overr
 
 Use `flex-grow`, `flex-shrink`, and `%`-based sizing. Critical gameplay UI must remain visible at every supported ratio. Test at minimum 16:9 and 21:9.
 
+### Sizing rules — author at 1920, never compute pixels at runtime
+
+Element sizes are **authored against the 1920×1080 reference** (fixed `px` in USS, or `%`/flex). `PanelSettings` (Scale-With-Screen-Size, Match 0.5) does the device scaling — that is the **only** thing that adapts size to the screen. Do not re-implement responsive sizing in C#.
+
+**DON'T — compute an element's size from the screen/container at runtime:**
+
+```csharp
+// ❌ WRONG: reading a container/screen dimension to derive and SET element pixel sizes.
+float w = container.contentRect.width;          // or resolvedStyle.width, Screen.width, worldBound
+float cell = (w - chrome) / columns;            // "responsive" layout PanelSettings should handle
+cell.style.width = cell; cell.style.height = cell;
+```
+
+This duplicates what PanelSettings already does, drifts from the 1920 design, and produces values that differ per resolution (a real bug we hit in the storage popup). If a panel/grid needs N columns, give the **panel a fixed width** and the **cells a fixed `px`** at 1920 — the math is done once, in USS, by you.
+
+**Square elements** (no `aspect-ratio` in UI Toolkit): set a fixed `width` **and** `height` to the same `px` (e.g. `width: 122px; height: 122px;`). Never compute one from the other at runtime.
+
+**DO — `resolvedStyle` / `contentRect` / `worldBound` are fine for *position / measurement / scroll / masking*, NOT for deciding an element's size:**
+
+| Use of a resolved/measured rect | Verdict |
+|---|---|
+| Anchor a tooltip/popup at a click point; place a mask hole over a target element | ✅ OK (positioning) |
+| Safe-area insets (`FS1.Core.UI.SafeArea`), drag-scroll offset clamp (`ScrollViewDragScroll`) | ✅ OK (sanctioned helpers) |
+| Auto-shrink text to fit N lines (`MeasureTextSize`); progress-bar `Length.Percent(value)` | ✅ OK (measurement / data-driven %) |
+| A **reusable control scaling its own internals to its own assigned (fixed-1920) size** (e.g. `ItemIconView` sizing its grade bar/count to the slot it was given) | ✅ OK (self-contained; it is NOT computing its size from the screen) |
+| Computing a panel/cell/grid element's **width/height from the screen or a parent's resolved size** | ❌ Forbidden — author it at 1920 instead |
+
+**Self-check before writing `someElement.style.width = …` / `.height = …` in C#:** *"Can I just put a fixed 1920-reference `px` (or `%`/flex) in USS instead?"* If yes, do that. Only set sizes in C# for genuinely dynamic content (progress %, a control adapting to its own given box, a mask following a target).
+
 ---
 
 ## 2. UXML & USS Guidelines

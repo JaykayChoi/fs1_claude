@@ -96,6 +96,7 @@ namespace FS1.Core.DI
         [SerializeField] private FS1.Views.Chat.ChatPopupView chatPopupViewPrefab;
         [SerializeField] private FS1.Views.Chat.ChatSettingsPopupView chatSettingsPopupViewPrefab;
         [SerializeField] private FS1.Views.Storage.StoragePopupView storagePopupViewPrefab;
+        [SerializeField] private FS1.Views.Reward.RewardPopupView rewardPopupViewPrefab;
         // Shared ConfirmPopupView prefab — wired by the ungated ConfirmPopupFactory
         // and reused by SaveListPopupFactory. UNGATED: the confirm popup is usable
         // from every scene and build (Homestead/Ocean exist in all builds), so the
@@ -492,6 +493,16 @@ namespace FS1.Core.DI
                 builder.RegisterInstance(storagePopupViewPrefab);
             }
 
+            // Reward acquired (보상 획득) popup — dedicated RewardPopupFactory (not generic
+            // PopupFactory<T>) because Open() takes the acquired-reward list. Opened from
+            // MainViewModel on a successful main-quest reward claim; reusable for any
+            // future item-acquisition path.
+            builder.Register<FS1.Factories.RewardPopupFactory>(Lifetime.Singleton);
+            if (rewardPopupViewPrefab != null)
+            {
+                builder.RegisterInstance(rewardPopupViewPrefab);
+            }
+
             // SaveList popup — shown from the Steam login screen for both
             // LoadGame and ManageSaves modes. Uses a dedicated SaveListPopupFactory
             // (not generic PopupFactory<T>) because Open() requires a SaveListMode arg.
@@ -655,6 +666,18 @@ namespace FS1.Core.DI
             builder.Register<QuestHudSectionState>(Lifetime.Singleton)
                 .As<IReadOnlyQuestHudSectionState>()
                 .As<IQuestHudSectionState>()
+                .AsSelf();
+
+            // Reward-presentation gate — single ReactiveProperty<bool> that is true while the
+            // 보상 획득 popup is on screen. Set true by MainViewModel BEFORE the reward claim
+            // round-trip (the quest advances synchronously inside it) and cleared when the
+            // popup closes; MainQuestFlowService reads it to DEFER the next quest's start
+            // dialogue until the reward popup is dismissed. Singleton so the writer
+            // (MainViewModel / RewardPopupView) and the reader (MainQuestFlowService) share
+            // one instance across the deferred-HUD creation.
+            builder.Register<RewardPresentationState>(Lifetime.Singleton)
+                .As<IReadOnlyRewardPresentationState>()
+                .As<IRewardPresentationState>()
                 .AsSelf();
 
             // Guided-tutorial highlight state (CLIENT_RULE §13) — Stage + TargetFacilityNo.

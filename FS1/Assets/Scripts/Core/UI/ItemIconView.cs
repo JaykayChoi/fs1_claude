@@ -20,29 +20,55 @@ namespace FS1.Core.UI
     /// texture lifetime) and pass it to <see cref="Bind"/>; this view only references
     /// it and never destroys it — identical to the quest-reward ownership rule.
     ///
-    /// Consumers size the root: the storage grid gives each cell a large square and
-    /// adds the <c>item-icon--tile</c> class (dark fill + visible rarity dot); the
-    /// quest-reward chips reuse it at 22px with no tile class, so only the border and
-    /// image show.
+    /// Consumers only size the root (a fixed-1920 px slot — large storage cell, 88px quest
+    /// chip, etc.); the icon AUTO-FITS that slot. The grade bar + badge positions are
+    /// %-based in USS, and the count/enh font is scaled to the slot in a GeometryChanged
+    /// handler (UI Toolkit has no %-based font-size). There is no "compact size" — the
+    /// <c>compact</c> Bind flag now only abbreviates the count number ("1.2K" vs "1,234").
+    ///
+    /// Grade is shown as a colored bar pinned to the bottom edge (the reference design),
+    /// NOT as a border — the C# only swaps the <c>.item-icon--grade-*</c> modifier and the
+    /// USS paints both the bar and the optional rarity glow from that one class. The glow
+    /// (a soft grade-tinted fill behind the icon) is opt-in via the <c>item-icon--bg</c>
+    /// class: the reward popup adds it; the storage grid leaves it off because its grid
+    /// cell already supplies the dark backing.
     /// </summary>
     public sealed class ItemIconView : VisualElement
     {
         private const string RootClass = "item-icon";
+        private const string GlowClass = "item-icon__glow";
         private const string ImgClass = "item-icon__img";
+        private const string GradeBarClass = "item-icon__grade-bar";
         private const string QtyClass = "item-icon__qty";
         private const string EnhClass = "item-icon__enh";
         private const string GradeClassPrefix = "item-icon--grade-";
-
         private const string SelectedClass = "item-icon--selected";
 
+        // The count + enhancement font scale with the icon's own assigned size (UI Toolkit
+        // has no %-based font-size, so this is done in C#). Ratios = font as a fraction of
+        // the slot height (122px storage cell → ~24px count / ~19px enh).
+        private const float QtyFontRatio = 0.20f;
+        private const float EnhFontRatio = 0.155f;
+
+        // Soft grade-tinted fill behind the icon, revealed only when the consumer adds
+        // `item-icon--bg` (reward popup). Added first so it sits behind the image.
+        private readonly VisualElement glow;
         private readonly VisualElement img;
-        private readonly Label qtyLabel;
+        // Grade color bar pinned to the bottom edge — the reference design's rarity cue.
+        private readonly VisualElement gradeBar;
+        // The stack-quantity count. StrokeFillLabel (8-direction stroke + fill) so the
+        // number reads over any icon, matching the reference's outlined count.
+        private readonly StrokeFillLabel qtyLabel;
         private readonly Label enhLabel;
 
         // The grade modifier currently applied to the root, so Bind can remove exactly
         // the previous one before adding the new (a VisualElement may otherwise
         // accumulate stale modifier classes across re-binds when cells are reused).
         private string currentGradeClass;
+
+        // Last slot height the count/enh fonts were scaled for; skips redundant work when
+        // the geometry event re-fires without a real size change.
+        private float lastSizedHeight = -1f;
 
         // Last-bound visuals, remembered so the click-anchored tooltip can render the same
         // icon (texture + rarity + count) the cell currently shows — the texture often
@@ -68,17 +94,49 @@ namespace FS1.Core.UI
             // chip is non-interactive).
             pickingMode = PickingMode.Ignore;
 
+            glow = new VisualElement { pickingMode = PickingMode.Ignore };
+            glow.AddToClassList(GlowClass);
+            Add(glow);
+
             img = new VisualElement { pickingMode = PickingMode.Ignore };
             img.AddToClassList(ImgClass);
             Add(img);
 
-            qtyLabel = new Label { pickingMode = PickingMode.Ignore };
+            gradeBar = new VisualElement { pickingMode = PickingMode.Ignore };
+            gradeBar.AddToClassList(GradeBarClass);
+            Add(gradeBar);
+
+            qtyLabel = new StrokeFillLabel { strokeOffset = 2f };
             qtyLabel.AddToClassList(QtyClass);
             Add(qtyLabel);
 
             enhLabel = new Label { pickingMode = PickingMode.Ignore };
             enhLabel.AddToClassList(EnhClass);
             Add(enhLabel);
+
+            // The icon auto-fits its slot: %-based USS scales the bar + badge positions; this
+            // scales the count/enh font (no %-based font-size in UI Toolkit) to the icon's
+            // own assigned size — so callers size the slot and never pass a "compact" flag.
+            RegisterCallback<GeometryChangedEvent>(OnGeometryChanged);
+        }
+
+        // Scale the count + enhancement font to this icon's current (fixed-1920-authored)
+        // size. Reads only THIS element's size to style its own internals — not the screen
+        // or a parent — so it is the sanctioned self-sizing control pattern (UI_TOOLKIT.md),
+        // not runtime responsive layout.
+        private void OnGeometryChanged(GeometryChangedEvent evt)
+        {
+            float h = evt.newRect.height;
+            if (h < 1f || Mathf.Abs(h - lastSizedHeight) < 0.5f)
+            {
+                return;
+            }
+            lastSizedHeight = h;
+
+            float qtyPx = h * QtyFontRatio;
+            qtyLabel.style.fontSize = qtyPx;
+            qtyLabel.strokeOffset = Mathf.Clamp(qtyPx * 0.1f, 1.5f, 3f);
+            enhLabel.style.fontSize = h * EnhFontRatio;
         }
 
         /// <summary>
@@ -117,8 +175,8 @@ namespace FS1.Core.UI
             qtyLabel.style.display = showQty ? DisplayStyle.Flex : DisplayStyle.None;
             if (showQty)
             {
-                // Compact (1,234 → "1K") for tight spots like the quest reward icon;
-                // full thousands-separated count elsewhere (storage cells).
+                // `compact` now controls only the NUMBER FORMAT (abbreviated "1.2K" vs full
+                // "1,234") — the icon/bar/count SIZE auto-fits the slot, no compact sizing.
                 qtyLabel.text = compact
                     ? NumberFormatter.FormatCompact(quantity, 0)
                     : quantity.ToString("N0");
@@ -182,7 +240,7 @@ namespace FS1.Core.UI
         }
 
         // Maps an EItemGrade to its USS modifier suffix. Out-of-range / Max values fall
-        // back to "common" so an unexpected grade still renders a neutral border.
+        // back to "common" so an unexpected grade still renders a neutral bar.
         private static string GradeSuffix(EItemGrade grade)
         {
             switch (grade)
@@ -193,11 +251,6 @@ namespace FS1.Core.UI
                 case EItemGrade.Epic: return "epic";
                 case EItemGrade.Legendary: return "legendary";
                 case EItemGrade.Mythic: return "mythic";
-                case EItemGrade.Relic: return "relic";
-                case EItemGrade.Ancient: return "ancient";
-                case EItemGrade.Ultimate: return "ultimate";
-                case EItemGrade.Eternal: return "eternal";
-                case EItemGrade.Divine: return "divine";
                 default: return "common";
             }
         }

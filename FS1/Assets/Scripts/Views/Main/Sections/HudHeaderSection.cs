@@ -295,13 +295,13 @@ namespace FS1.Views.Main.Sections
 
             foreach (QuestRewardVm reward in rewards)
             {
-                // Just the shared item-icon (dark slot + rarity border) with the reward
-                // amount rendered INSIDE it (bottom-right) — no surrounding grey pill and
-                // no separate amount label.
+                // The shared item-icon with ONLY the grade-glow background (item-icon--bg —
+                // a subtle wash lighter than the grade color), no dark tile, the bottom
+                // grade bar, and the reward amount rendered INSIDE it (bottom-right).
                 ItemIconView icon = new ItemIconView();
-                icon.AddToClassList("item-icon--tile");
+                icon.AddToClassList("item-icon--bg");
                 icon.AddToClassList("main-hud__quest-reward-icon");
-                icon.Bind(reward.Icon, EItemGrade.Common, reward.Amount,
+                icon.Bind(reward.Icon, reward.Grade, reward.Amount,
                     enhanceLevel: 0, showQuantity: true, compact: true);
                 questRewards.Add(icon);
             }

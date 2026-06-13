@@ -109,23 +109,16 @@
     --orange: rgb(240, 160, 80);                     /* excess / warm-warning accent */
 
     /* ── Item grade (rarity) palette ──
-     * One color per EItemGrade (Cms/Enum.cs: Common..Divine, 11 tiers). Drives the
-     * shared ItemIconView's border + rarity dot and the storage tooltip accent bar.
-     * Grades 0–5 are anchored to reference/claude_design/inventory.html's observed
-     * tile colors; grades 6–10 (Relic..Divine) have no reference art, so they extend
-     * the ramp into progressively rarer/brighter hues. Single source of truth — the
-     * component only toggles a `.item-icon--grade-*` modifier and never hardcodes a hue. */
-    --grade-common: rgb(170, 182, 196);              /* grey  — Common (matches HTML) */
-    --grade-uncommon: rgb(84, 196, 106);             /* green — Uncommon (matches HTML) */
-    --grade-rare: rgb(63, 166, 255);                 /* blue  — Rare (matches HTML) */
-    --grade-epic: rgb(185, 108, 245);                /* purple— Epic (matches HTML) */
-    --grade-legendary: rgb(255, 178, 46);            /* amber — Legendary (matches HTML) */
-    --grade-mythic: rgb(255, 77, 109);               /* rose  — Mythic (matches HTML) */
-    --grade-relic: rgb(255, 138, 76);                /* orange— Relic (extrapolated) */
-    --grade-ancient: rgb(232, 76, 76);               /* crimson — Ancient (extrapolated) */
-    --grade-ultimate: rgb(80, 224, 208);             /* turquoise — Ultimate (extrapolated) */
-    --grade-eternal: rgb(150, 120, 255);             /* violet — Eternal (extrapolated) */
-    --grade-divine: rgb(255, 236, 170);              /* radiant gold-white — Divine (extrapolated) */
+     * One color per EItemGrade (Cms/Enum.cs: Common..Mythic, 6 tiers). Drives the shared
+     * ItemIconView's bottom grade bar and its optional rarity glow. Single source of truth
+     * — the component only toggles a `.item-icon--grade-*` modifier and never hardcodes a
+     * hue. Hex values are the design-supplied rarity palette. */
+    --grade-common: rgb(209, 213, 219);              /* #D1D5DB grey   — Common */
+    --grade-uncommon: rgb(74, 222, 128);             /* #4ADE80 green  — Uncommon */
+    --grade-rare: rgb(96, 165, 250);                 /* #60A5FA blue   — Rare */
+    --grade-epic: rgb(192, 132, 252);                /* #C084FC purple — Epic */
+    --grade-legendary: rgb(251, 191, 36);            /* #FBBF24 amber  — Legendary */
+    --grade-mythic: rgb(251, 113, 133);              /* #FB7185 rose   — Mythic */
 
     /* Dark slate fill behind an item tile's icon (the inventory grid cell look,
      * approximating the HTML's 45,49,60 → 25,27,34 gradient as a single flat token;
@@ -332,90 +325,125 @@
 }
 
 /* ── Shared ItemIconView (FS1.Core.UI.ItemIconView) ───────────────────────────
- * A reusable rarity-bordered item icon built imperatively in C# (no UXML custom
- * control — matches every other composite widget in this repo). Used by the
- * storage popup grid AND the Main HUD quest-reward chips. The C# only sets the
- * background image, toggles a `.item-icon--grade-*` modifier, and shows/hides the
- * quantity / enhancement badges; all looks live here.
+ * A reusable item icon built imperatively in C# (no UXML custom control — matches
+ * every other composite widget in this repo). Used by the storage popup grid, the
+ * production popup, the reward popup, and the Main HUD quest-reward chips. The C#
+ * only sets the background image, toggles a `.item-icon--grade-*` modifier (which
+ * paints the bottom grade bar + optional glow), toggles `--compact`, and shows/hides
+ * the quantity / enhancement badges; all looks live here.
  *
  * The root fills its parent (the consumer sizes it: a ~160px storage cell, or the
- * 22px quest-reward icon slot), so the border scales with the host. Decorations
- * that don't scale (the rarity dot, the badges) are sized in fixed px and only
- * appear on the storage tile variant (`--tile`) / when the C# enables them, so a
- * tiny quest-reward icon shows just the border + image. */
+ * 22px quest-reward icon slot). Grade is shown as a bottom color bar (not a border),
+ * so the border is reserved for the tooltip-open `--selected` highlight only. */
 .item-icon {
     width: 100%;
     height: 100%;
-    border-width: 2px;
-    border-color: var(--grade-common);              /* default; a grade modifier overrides */
+    border-width: 0;                                 /* no inset border — the grade bar must sit flush
+                                                        to the bottom edge like the HTML cell; --selected
+                                                        adds the 2px gold highlight */
     border-radius: 16px;
-    background-color: rgba(0, 0, 0, 0);             /* transparent unless `--tile` adds a fill */
-    overflow: hidden;                                /* clip the icon image to the rounded corners */
+    background-color: rgba(0, 0, 0, 0);              /* transparent unless `--tile` adds a fill */
+    overflow: hidden;                                /* clip image + grade bar to the rounded corners */
 }
 
-/* Storage-grid variant: adds the dark slate cell fill and reveals the rarity dot.
- * Quest-reward icons omit `--tile`, so they stay transparent and dot-free. */
+/* Storage-grid / production variant: adds the dark slate cell fill behind the icon.
+ * The reward popup and storage rework supply their own cell backing instead. */
 .item-icon--tile {
     background-color: var(--item-icon-bg);
 }
 
-/* The icon image layer — centered, scaled to fit (sprites/textures resolved by
- * IItemIconService and assigned from C#). Inset 10% on every side so the image fills
- * ~80% of the tile, leaving breathing room inside the border. */
+/* Optional rarity glow — a soft grade-tinted fill behind the icon, revealed only when
+ * the consumer adds `item-icon--bg` (the reward popup). USS has no radial gradient
+ * (CLIENT_RULE §12), so this is a flat grade-tinted wash. The color is the single-sourced
+ * `--grade-current` (set per grade on the root, same value the bar uses); `opacity` makes
+ * it a soft wash without a separate rgba. Hidden by default. */
+.item-icon__glow {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: var(--grade-current, var(--grade-common));
+    opacity: 0.5;
+}
+
+.item-icon--bg .item-icon__glow {
+    display: flex;
+}
+
+/* Grade bar — the rarity cue pinned to the bottom edge (reference design). Always
+ * present; per-grade color comes from the `.item-icon--grade-*` rules below. Height is a
+ * % of the slot so the bar auto-scales to whatever size the consumer gives the icon (no
+ * compact variant); min-height keeps it visible on very small slots. */
+.item-icon__grade-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 8%;
+    min-height: 4px;
+    background-color: var(--grade-current, var(--grade-common));
+}
+
+/* The icon image layer — scaled to fit (sprites/textures resolved by IItemIconService
+ * and assigned from C#). Matches storage_popup.html: a 72%-square image centered at 45%
+ * of the height (slightly above center), leaving room at the bottom for the grade bar +
+ * count. (left/right 14% = (100-72)/2; top 9% / bottom 19% places the center at 45%.) */
 .item-icon__img {
     position: absolute;
-    left: 10%;
-    right: 10%;
-    top: 10%;
-    bottom: 10%;
+    left: 14%;
+    right: 14%;
+    top: 9%;
+    bottom: 19%;
     -unity-background-scale-mode: scale-to-fit;
     background-color: rgba(0, 0, 0, 0);
 }
 
 /* Quantity badge — bottom-right, shown by C# only when showQuantity && quantity>=1.
- * White with a heavy shadow so it reads over any icon. */
+ * A StrokeFillLabel (fill + 8-direction stroke from its internals). Position is %-based so
+ * it scales with the slot; font-size is set in C# (ItemIconView geometry handler) since UI
+ * Toolkit has no %-based font-size — the value here is just a pre-layout fallback.
+ * `bottom` clears the 6% grade bar. */
 .item-icon__qty {
     display: none;
     position: absolute;
-    right: 8px;
-    bottom: 6px;
-    font-size: 20px;
+    right: 6%;
+    bottom: 9%;
+    font-size: 18px;                                 /* fallback; C# overrides per slot size */
     -unity-font-style: bold;
     -unity-text-align: middle-right;
-    color: rgb(255, 255, 255);
-    text-shadow: 0 1px 2px rgb(0, 0, 0);
 }
 
-/* Enhancement badge ("+N") — bottom-left, shown by C# only when enhanceLevel>0.
- * Green to read as a positive upgrade (matches the HTML's +15 style). */
+/* Enhancement badge ("+N") — bottom-left, shown by C# only when enhanceLevel>0. Green
+ * to read as a positive upgrade. %-position scales with the slot; font-size set in C#
+ * (value here is a pre-layout fallback). */
 .item-icon__enh {
     display: none;
     position: absolute;
-    left: 9px;
-    bottom: 6px;
-    font-size: 19px;
+    left: 6%;
+    bottom: 9%;
+    font-size: 16px;                                 /* fallback; C# overrides per slot size */
     -unity-font-style: bold;
     -unity-text-align: middle-left;
     color: rgb(126, 224, 138);
     text-shadow: 0 1px 2px rgb(0, 0, 0);
 }
 
-/* Per-grade border color. The C# adds exactly one of these to the root. */
-.item-icon--grade-common { border-color: var(--grade-common); }
-.item-icon--grade-uncommon { border-color: var(--grade-uncommon); }
-.item-icon--grade-rare { border-color: var(--grade-rare); }
-.item-icon--grade-epic { border-color: var(--grade-epic); }
-.item-icon--grade-legendary { border-color: var(--grade-legendary); }
-.item-icon--grade-mythic { border-color: var(--grade-mythic); }
-.item-icon--grade-relic { border-color: var(--grade-relic); }
-.item-icon--grade-ancient { border-color: var(--grade-ancient); }
-.item-icon--grade-ultimate { border-color: var(--grade-ultimate); }
-.item-icon--grade-eternal { border-color: var(--grade-eternal); }
-.item-icon--grade-divine { border-color: var(--grade-divine); }
+/* Per-grade color — single source. The C# adds exactly one `.item-icon--grade-*` to the
+ * root, which maps the palette token to the inherited `--grade-current`. The grade bar and
+ * the rarity glow both read `--grade-current` (bar = solid; glow = same hue softened by its
+ * own `opacity`), so the grade hue lives in ONE place per grade (the `--grade-*` token). */
+.item-icon--grade-common { --grade-current: var(--grade-common); }
+.item-icon--grade-uncommon { --grade-current: var(--grade-uncommon); }
+.item-icon--grade-rare { --grade-current: var(--grade-rare); }
+.item-icon--grade-epic { --grade-current: var(--grade-epic); }
+.item-icon--grade-legendary { --grade-current: var(--grade-legendary); }
+.item-icon--grade-mythic { --grade-current: var(--grade-mythic); }
 
 /* The icon whose click-anchored tooltip is currently open (toggled by ItemTooltip via
- * ItemIconView.SetSelected). Gold border reads as "selected" over any rarity border. */
-.item-icon--selected { border-color: var(--gold); }
+ * ItemIconView.SetSelected). Gold border reads as "selected" over the transparent default. */
+.item-icon--selected { border-width: 2px; border-color: var(--gold); }
 
 /* ── Shared item tooltip ──
  * Read-only card shown by ItemIconView (EnableTooltip) through FS1.Core.UI.ItemTooltip.

@@ -1,0 +1,28 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="reward-popup-view.uss" />
+
+    <!-- PopupViewBase convention: root > backdrop (ElementAt(0)) > panel (ElementAt(0)).
+         Reward acquired (보상 획득!) popup — reference/claude_design/reward_popup3.html, sized
+         to fill the screen (×~1.3 from the 1480×684 stage). The backdrop is the cool-blue
+         radial (approximated with a flat blue + soft glows; UI Toolkit has no radial
+         gradient). The full-screen panel positions the title near the top, the reward
+         cards centered, and the "탭하여 닫기" hint near the bottom; tapping anywhere closes
+         (wired in C#). Cards are built in C#. -->
+    <ui:VisualElement name="reward-popup__backdrop" class="popup__backdrop reward-popup__backdrop">
+        <ui:VisualElement name="reward-popup__panel" class="reward-popup__panel">
+            <!-- Title row near the top: ◆ 보상 획득! ◆ -->
+            <ui:VisualElement name="reward-popup__title-row" class="reward-popup__title-row" picking-mode="Ignore">
+                <ui:VisualElement class="reward-popup__spark" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="reward-popup__title" class="reward-popup__title" stroke-offset="3" picking-mode="Ignore" />
+                <ui:VisualElement class="reward-popup__spark" picking-mode="Ignore" />
+            </ui:VisualElement>
+
+            <!-- Acquired-item cards, vertically centered, wrapping when numerous. -->
+            <ui:VisualElement name="reward-popup__list" class="reward-popup__list" picking-mode="Ignore" />
+
+            <!-- "탭하여 닫기" hint near the bottom (tapping anywhere also closes). -->
+            <ui:Button name="reward-popup__close" class="reward-popup__close" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

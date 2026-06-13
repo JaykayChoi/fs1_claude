@@ -14,14 +14,19 @@ using VContainer;
 namespace FS1.Views.Storage
 {
     /// <summary>
-    /// Warehouse (창고) popup. Lists the player's owned items + facilities (merged by
-    /// <see cref="StoragePopupViewModel"/>) in a 7-column grid, filtered by category
-    /// tabs (전체 sentinel + EInventoryCategory). Parameterless — opened via the generic
-    /// <c>PopupFactory&lt;StoragePopupView&gt;</c>; data is re-read live on every open.
-    /// No 장착/판매 actions (the interaction backend does not exist yet).
+    /// Warehouse (창고) + ship-hold (선창) popup. The warehouse lists the player's owned
+    /// items + facilities (merged by <see cref="StoragePopupViewModel"/>) in an 8-column
+    /// grid filtered by category tabs (전체 sentinel + EInventoryCategory). When the first
+    /// fleet is docked at the homestead (port 1) the popup also shows the narrower ship-hold
+    /// panel to the right; otherwise the warehouse panel shows alone, centered.
     ///
-    /// The per-item tooltip is no longer owned here: each cell's <see cref="ItemIconView"/>
-    /// gets <see cref="ItemIconView.EnableTooltip"/>, so pressing a cell shows the shared
+    /// The ship hold has no cargo backend yet, so it renders an empty grid, a fixed "0 / 0"
+    /// capacity, and no drag (item move between warehouse and ship hold is deferred until
+    /// the move API exists). Parameterless — opened via the generic
+    /// <c>PopupFactory&lt;StoragePopupView&gt;</c>; data is re-read live on every open.
+    ///
+    /// Each warehouse cell's <see cref="ItemIconView"/> gets
+    /// <see cref="ItemIconView.EnableTooltip"/>, so pressing it shows the shared
     /// <see cref="ItemTooltip"/> (click-anchored card) automatically.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
@@ -29,33 +34,42 @@ namespace FS1.Views.Storage
     {
         private const string LocTable = "CommonUI";
         private const string LocStorageTitle = "Loc_Top_Storage";
+        private const string LocShipHoldTitle = "Loc_Storage_ShipHold";
         private const string LocAllTab = "Loc_Top_All";
+        private const string LocCapacityPrefix = "Loc_Storage_Capacity";
+        private const string LocFleet1Tab = "Loc_Storage_Fleet1";
+        private const string LocMoveAll = "Loc_Storage_MoveAll";
 
-        // Grid geometry (must match storage-popup-view.uss): 7 columns; each cell is
-        // 160px tall + 8px margin top/bottom = 176px outer; the grid has 8+16=24px of
-        // vertical padding. Used to compute how many empty slots fill one screen.
-        private const int GridColumns = 7;
-        private const float CellOuterHeight = 176f;
-        private const float GridVerticalPadding = 24f;
+        private const string StorageIconAddress = "Icon_Facility_Storage";
+
+        // Sizes are fixed at the 1920×1080 reference (per UI_TOOLKIT.md); PanelSettings
+        // scales for other devices. Square cells use a fixed width=height (UI Toolkit has no
+        // aspect-ratio). CellSize/CellMargin MUST match the .storage-popup__cell USS
+        // width/height/margin, and the panel widths in storage-popup-view.uss derive from
+        // these: panelWidth = columns * (CellSize + 2*CellMargin) + 18*2 padding + 2*2 border
+        // (창고 6 → 868px, 선창 5 → 730px). CellMargin is used only for the empty-slot pad math.
+        private const float CellSize = 122f;
+        private const float CellMargin = 8f;
+        private const int WarehouseColumns = 6;
+        private const int ShipHoldColumns = 5;
+
+        // Shared vertical gradient (storage_popup3 cell fill), assigned to every cell's
+        // backgroundImage. Created lazily, destroyed in OnDestroy (runtime textures leak
+        // otherwise — CLIENT_RULE §12).
+        private Texture2D cellGradient;
 
         private StoragePopupViewModel viewModel;
         private IItemIconService iconService;
 
-        private Label titleLabel;
-        private Button closeButton;
-        private VisualElement tabsRow;
-        private ScrollView grid;
-        private VisualElement gridInner;
+        private Button warehouseClose;
+        private Button shipHoldClose;
+        private Button moveAllButton;
+        private VisualElement shipHoldPanel;
+        private VisualElement warehouseHeaderIcon;
+        private bool storageIconLoaded;
 
-        private readonly List<Button> tabButtons = new List<Button>();
-        private int selectedTabIndex;
-        // Bumped on every grid rebuild so a deferred empty-slot pad from a superseded
-        // tab/open is dropped instead of polluting the current grid.
-        private int gridGeneration;
-
-        // Cancels in-flight grid icon loads. Replaced on every rebuild (open + each tab
-        // filter), so a fast tab switch can never assign a stale icon to a reused cell.
-        private CancellationTokenSource gridCts;
+        private StoragePanel warehouse;
+        private StoragePanel shipHold;
 
         private bool elementsQueried;
 
@@ -71,74 +85,176 @@ namespace FS1.Views.Storage
             if (!elementsQueried)
             {
                 QueryElements();
-                if (closeButton != null)
+                if (warehouseClose != null)
                 {
-                    closeButton.clicked += RequestClose;
+                    warehouseClose.clicked += RequestClose;
                 }
-                if (grid != null)
+                if (shipHoldClose != null)
                 {
-                    ScrollViewDragScroll.Enable(grid, ScrollAxis.Vertical);
-                    // Hide the scrollbars (drag + wheel still scroll).
-                    grid.verticalScrollerVisibility = ScrollerVisibility.Hidden;
-                    grid.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+                    shipHoldClose.clicked += RequestClose;
                 }
+                ConfigureGrid(warehouse);
+                ConfigureGrid(shipHold);
                 elementsQueried = true;
             }
 
-            if (titleLabel != null)
+            // Load the warehouse header icon once (Addressables-backed, like the top bar).
+            if (!storageIconLoaded && warehouseHeaderIcon != null)
             {
-                titleLabel.text = L(LocStorageTitle);
+                storageIconLoaded = true;
+                LoadStorageHeaderIconAsync().Forget();
             }
-            RebuildTabs();
-            // SelectTab → PopulateGrid rebuilds the grid and resets scrollOffset.
-            SelectTab(0);                                // 전체(All) by default
+
+            // Decide layout: the ship hold appears only when the first fleet is home.
+            bool atHomestead = viewModel.IsFirstFleetAtHomestead();
+            if (shipHoldPanel != null)
+            {
+                shipHoldPanel.style.display = atHomestead ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+            // The close ✕ sits on the rightmost visible panel header — the ship hold when
+            // split, otherwise the warehouse (matching the HTML, which puts it on 선창).
+            if (warehouseClose != null)
+            {
+                warehouseClose.style.display = atHomestead ? DisplayStyle.None : DisplayStyle.Flex;
+            }
+            if (shipHoldClose != null)
+            {
+                shipHoldClose.style.display = atHomestead ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+            if (moveAllButton != null)
+            {
+                moveAllButton.text = L(LocMoveAll);
+            }
+
+            warehouse.Title.text = L(LocStorageTitle);
+            warehouse.Capacity.text = CapacityText(viewModel.WarehouseCapacityText());
+            RebuildTabs(warehouse);
+            SelectTab(warehouse, 0);                         // 전체(All) by default
+
+            if (atHomestead)
+            {
+                shipHold.Title.text = L(LocShipHoldTitle);
+                shipHold.Capacity.text = CapacityText(viewModel.ShipHoldCapacityText());
+                RebuildTabs(shipHold);
+                SelectTab(shipHold, 0);
+            }
         }
 
         protected override void OnPopupClosed()
         {
-            CancelGridLoads();
-            // Dismiss any open tooltip (keyboard/programmatic close doesn't fire the
-            // outside-press dismiss; the grid teardown covers tab/list rebuilds).
+            CancelGridLoads(warehouse);
+            CancelGridLoads(shipHold);
+            // Dismiss any open tooltip (programmatic close doesn't fire the outside-press
+            // dismiss; the grid teardown covers tab/list rebuilds).
             ItemTooltip.Hide();
         }
 
         protected override void OnLocaleChanged()
         {
-            // Re-resolve tab labels + item names (CMS text) and the header on a locale
-            // switch while the popup is open.
-            if (titleLabel != null)
+            // Re-resolve tab labels + item names (CMS text), titles, and capacity on a
+            // locale switch while the popup is open.
+            warehouse.Title.text = L(LocStorageTitle);
+            warehouse.Capacity.text = CapacityText(viewModel.WarehouseCapacityText());
+            RebuildTabs(warehouse);
+            SelectTab(warehouse, warehouse.SelectedTabIndex);
+
+            if (shipHoldPanel != null && shipHoldPanel.style.display == DisplayStyle.Flex)
             {
-                titleLabel.text = L(LocStorageTitle);
+                shipHold.Title.text = L(LocShipHoldTitle);
+                shipHold.Capacity.text = CapacityText(viewModel.ShipHoldCapacityText());
+                RebuildTabs(shipHold);
+                SelectTab(shipHold, shipHold.SelectedTabIndex);
             }
-            RebuildTabs();
-            SelectTab(selectedTabIndex);
         }
 
         private void QueryElements()
         {
-            titleLabel = root.Q<Label>("storage-popup__title");
-            closeButton = root.Q<Button>("storage-popup__close");
-            tabsRow = root.Q<VisualElement>("storage-popup__tabs");
-            grid = root.Q<ScrollView>("storage-popup__grid");
-            gridInner = root.Q<VisualElement>("storage-popup__grid-inner");
+            warehouseClose = root.Q<Button>("storage-popup__wh-close");
+            shipHoldClose = root.Q<Button>("storage-popup__sh-close");
+            moveAllButton = root.Q<Button>("storage-popup__sh-moveall");
+            shipHoldPanel = root.Q<VisualElement>("storage-popup__shiphold");
+            warehouseHeaderIcon = root.Q<VisualElement>("storage-popup__wh-icon");
+
+            warehouse = new StoragePanel
+            {
+                Title = root.Q<StrokeFillLabel>("storage-popup__wh-title"),
+                Capacity = root.Q<Label>("storage-popup__wh-capacity"),
+                TabsRow = root.Q<VisualElement>("storage-popup__wh-tabs"),
+                Grid = root.Q<ScrollView>("storage-popup__wh-grid"),
+                GridInner = root.Q<VisualElement>("storage-popup__wh-grid-inner"),
+                HasItems = true,
+                Columns = WarehouseColumns,
+            };
+            shipHold = new StoragePanel
+            {
+                Title = root.Q<StrokeFillLabel>("storage-popup__sh-title"),
+                Capacity = root.Q<Label>("storage-popup__sh-capacity"),
+                TabsRow = root.Q<VisualElement>("storage-popup__sh-tabs"),
+                Grid = root.Q<ScrollView>("storage-popup__sh-grid"),
+                GridInner = root.Q<VisualElement>("storage-popup__sh-grid-inner"),
+                HasItems = false,
+                Columns = ShipHoldColumns,
+            };
+        }
+
+        private void ConfigureGrid(StoragePanel panel)
+        {
+            if (panel.Grid == null)
+            {
+                return;
+            }
+            ScrollViewDragScroll.Enable(panel.Grid, ScrollAxis.Vertical);
+            panel.Grid.verticalScrollerVisibility = ScrollerVisibility.Hidden;
+            panel.Grid.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            // Re-fill the empty pad cells when the grid viewport resolves / resizes. Cells
+            // are a fixed size from USS — this only adjusts how many filler cells show.
+            panel.Grid.RegisterCallback<GeometryChangedEvent>(_ => PadGrid(panel));
+        }
+
+        private async UniTaskVoid LoadStorageHeaderIconAsync()
+        {
+            Texture2D tex;
+            try
+            {
+                tex = await iconService.LoadIconAsync(StorageIconAddress, this.GetCancellationTokenOnDestroy());
+            }
+            catch (System.OperationCanceledException)
+            {
+                return;
+            }
+            if (tex != null && warehouseHeaderIcon != null)
+            {
+                warehouseHeaderIcon.style.backgroundImage = new StyleBackground(tex);
+            }
         }
 
         // ── Tabs ──────────────────────────────────────────────────────────────────
 
-        private void RebuildTabs()
+        private void RebuildTabs(StoragePanel panel)
         {
-            if (tabsRow == null)
+            if (panel.TabsRow == null)
             {
                 return;
             }
-            tabsRow.Clear();
-            tabButtons.Clear();
+            panel.TabsRow.Clear();
+            panel.TabButtons.Clear();
+
+            // Ship hold: a single non-filtering "1함대" tab — the client has one fleet, and
+            // the hold has no categories.
+            if (!panel.HasItems)
+            {
+                Button fleetTab = CreateTab(L(LocFleet1Tab));
+                fleetTab.clicked += () => SelectTab(panel, 0);
+                panel.TabsRow.Add(fleetTab);
+                panel.TabButtons.Add(fleetTab);
+                return;
+            }
 
             // Index 0 — the 전체(All) sentinel (a client-only tab, not an enum member).
             Button allTab = CreateTab(L(LocAllTab));
-            allTab.clicked += () => SelectTab(0);
-            tabsRow.Add(allTab);
-            tabButtons.Add(allTab);
+            allTab.clicked += () => SelectTab(panel, 0);
+            panel.TabsRow.Add(allTab);
+            panel.TabButtons.Add(allTab);
 
             // Indices 1..N — EInventoryCategory tabs (Facility, Goods, Item).
             IReadOnlyList<EInventoryCategory> cats = viewModel.TabCategories;
@@ -146,9 +262,9 @@ namespace FS1.Views.Storage
             {
                 int tabIndex = i + 1;
                 Button tab = CreateTab(viewModel.CategoryLabel(cats[i]));
-                tab.clicked += () => SelectTab(tabIndex);
-                tabsRow.Add(tab);
-                tabButtons.Add(tab);
+                tab.clicked += () => SelectTab(panel, tabIndex);
+                panel.TabsRow.Add(tab);
+                panel.TabButtons.Add(tab);
             }
         }
 
@@ -160,27 +276,27 @@ namespace FS1.Views.Storage
         }
 
         // Filter mapping (pinned): tab 0 = all; tab i>=1 = TabCategories[i-1].
-        private void SelectTab(int index)
+        private void SelectTab(StoragePanel panel, int index)
         {
-            if (index < 0 || index >= tabButtons.Count)
+            if (index < 0 || index >= panel.TabButtons.Count)
             {
                 index = 0;
             }
-            selectedTabIndex = index;
+            panel.SelectedTabIndex = index;
 
-            for (int i = 0; i < tabButtons.Count; i++)
+            for (int i = 0; i < panel.TabButtons.Count; i++)
             {
-                tabButtons[i].EnableInClassList("storage-popup__tab--selected", i == index);
+                panel.TabButtons[i].EnableInClassList("storage-popup__tab--selected", i == index);
             }
 
-            PopulateGrid();
+            PopulateGrid(panel);
         }
 
         // ── Grid ──────────────────────────────────────────────────────────────────
 
-        private void PopulateGrid()
+        private void PopulateGrid(StoragePanel panel)
         {
-            if (grid == null || gridInner == null)
+            if (panel.Grid == null || panel.GridInner == null)
             {
                 return;
             }
@@ -189,18 +305,32 @@ namespace FS1.Views.Storage
             // dismisses itself, but Hide() here keeps it deterministic across tab switches.
             ItemTooltip.Hide();
 
-            CancelGridLoads();
-            gridCts = new CancellationTokenSource();
-            CancellationToken ct = gridCts.Token;
+            CancelGridLoads(panel);
+            panel.GridCts = new CancellationTokenSource();
+            CancellationToken ct = panel.GridCts.Token;
 
-            gridInner.Clear();
-            int generation = ++gridGeneration;
+            panel.GridInner.Clear();
 
+            int realCount = 0;
+            // The ship hold has no cargo source yet, so it stays empty (only padding slots).
+            if (panel.HasItems)
+            {
+                realCount = BuildItemCells(panel, ct);
+            }
+            panel.RealCount = realCount;
+
+            // Reset on every rebuild (open, tab switch, locale change) per UI_TOOLKIT §3.
+            panel.Grid.scrollOffset = Vector2.zero;
+            PadGrid(panel);
+        }
+
+        private int BuildItemCells(StoragePanel panel, CancellationToken ct)
+        {
             int realCount = 0;
             List<StorageEntryVm> all = viewModel.BuildEntries();
             foreach (StorageEntryVm entry in all)
             {
-                if (selectedTabIndex == 0)
+                if (panel.SelectedTabIndex == 0)
                 {
                     // 전체(All) never shows uncategorized (InventoryCategory == None) entries.
                     if (entry.Category == EInventoryCategory.None)
@@ -210,7 +340,7 @@ namespace FS1.Views.Storage
                 }
                 else
                 {
-                    EInventoryCategory cat = viewModel.TabCategories[selectedTabIndex - 1];
+                    EInventoryCategory cat = viewModel.TabCategories[panel.SelectedTabIndex - 1];
                     if (entry.Category != cat)
                     {
                         continue;
@@ -222,82 +352,74 @@ namespace FS1.Views.Storage
                 // pointer on press, which blocks the ScrollView's drag-to-scroll.
                 var cell = new VisualElement();
                 cell.AddToClassList("storage-popup__cell");
+                cell.style.backgroundImage = CellGradientBackground();
 
+                // Storage cells supply their own dark backing (the cell), so the icon's
+                // grade glow stays off (`item-icon--bg` is reward-only). The icon shows
+                // the image + bottom grade bar + count over the cell.
                 var icon = new ItemIconView();
-                icon.AddToClassList("item-icon--tile");
                 icon.Bind(null, entry.Grade, entry.Quantity, entry.EnhanceLevel,
                     showQuantity: true);
                 // Pressing the icon shows the shared click-anchored tooltip (ClickEvent
                 // doesn't capture the pointer, so drag-to-scroll still works).
                 icon.EnableTooltip(entry.Name, entry.TypeText, entry.Description);
                 cell.Add(icon);
-                gridInner.Add(cell);
+                panel.GridInner.Add(cell);
 
                 LoadCellIconAsync(icon, captured, ct).Forget();
                 realCount++;
             }
-
-            // Reset on every rebuild (open, tab switch, locale change) per UI_TOOLKIT §3.
-            grid.scrollOffset = Vector2.zero;
-            SchedulePad(realCount, generation);
+            return realCount;
         }
 
-        // Pad empty slots once the grid's size is actually known. On a re-open layout is
-        // already resolved, so pad immediately; on the first open the height is not yet
-        // computed, so wait for the grid's first GeometryChangedEvent (reading the height
-        // too early would fall back to a guessed row count). The generation guard drops a
-        // stale pad if the tab changed before the layout pass.
-        private void SchedulePad(int realCount, int generation)
+        // Pad the grid with empty slots so it fills the visible rows (or rounds the real
+        // items up to a full last row) — purely cosmetic filler. Cells are a fixed size from
+        // USS (CellSize), so this only decides HOW MANY filler cells to add for the resolved
+        // viewport height. Re-entry guarded because appending cells can bubble a layout pass.
+        private void PadGrid(StoragePanel panel)
         {
-            if (grid == null)
+            if (panel == null || panel.Grid == null || panel.GridInner == null || panel.RelayingOut)
             {
                 return;
             }
-            if (grid.resolvedStyle.height > 1f)
+            float viewport = panel.Grid.contentRect.height;
+            if (float.IsNaN(viewport) || viewport <= 1f)
             {
-                if (generation == gridGeneration)
+                return;                                  // not laid out yet; grid GeometryChanged re-calls
+            }
+
+            panel.RelayingOut = true;
+            try
+            {
+                // Drop stale empty pad cells.
+                for (int i = panel.GridInner.childCount - 1; i >= 0; i--)
                 {
-                    PadEmptyCells(realCount);
+                    if (panel.GridInner[i].ClassListContains("storage-popup__cell--empty"))
+                    {
+                        panel.GridInner.RemoveAt(i);
+                    }
                 }
-                return;
-            }
 
-            EventCallback<GeometryChangedEvent> cb = null;
-            cb = _ =>
-            {
-                grid.UnregisterCallback(cb);
-                if (generation == gridGeneration)
+                // Fill the visible rows (Ceil — a partial bottom row rounds up to a full row).
+                float cellOuter = CellSize + 2f * CellMargin;
+                int visibleRows = Mathf.Max(1, Mathf.CeilToInt(viewport / cellOuter));
+                int baseCells = visibleRows * panel.Columns;
+                int target = panel.RealCount <= baseCells
+                    ? baseCells
+                    : Mathf.CeilToInt(panel.RealCount / (float)panel.Columns) * panel.Columns;
+
+                for (int i = panel.RealCount; i < target; i++)
                 {
-                    PadEmptyCells(realCount);
+                    var empty = new VisualElement { pickingMode = PickingMode.Ignore };
+                    empty.AddToClassList("storage-popup__cell");
+                    empty.AddToClassList("storage-popup__cell--empty");
+                    empty.style.backgroundImage = CellGradientBackground();
+                    panel.GridInner.Add(empty);
                 }
-            };
-            grid.RegisterCallback(cb);
-        }
-
-        // Append empty slots so the grid never changes height with item count: fill one
-        // screen by default, and once the real items overflow a screen, fill only up to
-        // the end of the last item's row (round the count up to a full row of columns).
-        private void PadEmptyCells(int realCount)
-        {
-            if (grid == null)
-            {
-                return;
             }
-
-            float viewport = grid.resolvedStyle.height - GridVerticalPadding;
-            int visibleRows = Mathf.Max(1, Mathf.CeilToInt(viewport / CellOuterHeight));
-            int baseCells = visibleRows * GridColumns;
-
-            int target = realCount <= baseCells
-                ? baseCells
-                : Mathf.CeilToInt(realCount / (float)GridColumns) * GridColumns;
-
-            for (int i = realCount; i < target; i++)
+            finally
             {
-                var empty = new VisualElement { pickingMode = PickingMode.Ignore };
-                empty.AddToClassList("storage-popup__cell");
-                empty.AddToClassList("storage-popup__cell--empty");
-                gridInner.Add(empty);
+                panel.RelayingOut = false;
             }
         }
 
@@ -321,16 +443,80 @@ namespace FS1.Views.Storage
                 showQuantity: true);
         }
 
-        private void CancelGridLoads()
+        private static void CancelGridLoads(StoragePanel panel)
         {
-            gridCts?.Cancel();
-            gridCts?.Dispose();
-            gridCts = null;
+            if (panel == null)
+            {
+                return;
+            }
+            panel.GridCts?.Cancel();
+            panel.GridCts?.Dispose();
+            panel.GridCts = null;
+        }
+
+        // The shared cell gradient as a StyleBackground (created lazily). storage_popup3
+        // cell fill: a vertical gradient, lighter top → darker bottom (the rgba values
+        // composited over the panel). One texture serves every cell; stretched to fill via
+        // the USS scale-mode.
+        private StyleBackground CellGradientBackground()
+        {
+            if (cellGradient == null)
+            {
+                cellGradient = UssGradient.CreateVertical(
+                    new Color(55f / 255f, 60f / 255f, 59f / 255f),
+                    new Color(39f / 255f, 44f / 255f, 43f / 255f));
+            }
+            return new StyleBackground(cellGradient);
+        }
+
+        protected override void OnDestroy()
+        {
+            // Runtime textures are not GC'd — destroy the cell gradient (CLIENT_RULE §12).
+            if (cellGradient != null)
+            {
+                UnityEngine.Object.Destroy(cellGradient);
+                cellGradient = null;
+            }
+            base.OnDestroy();
+        }
+
+        // Compose "용량 used / max" from the localized prefix + the VM's capacity string.
+        private static string CapacityText(string usedSlashMax)
+        {
+            string prefix = L(LocCapacityPrefix);
+            return string.IsNullOrEmpty(prefix) ? usedSlashMax : $"{prefix} {usedSlashMax}";
         }
 
         private static string L(string key)
         {
             return LocalizationSettings.StringDatabase.GetLocalizedString(LocTable, key);
+        }
+
+        /// <summary>
+        /// Per-panel element + state bundle so the warehouse and ship-hold panels share the
+        /// same tab/grid/pad machinery without duplicating it. Only the warehouse populates
+        /// real item cells (<see cref="HasItems"/>); the ship hold renders empty slots.
+        /// </summary>
+        private sealed class StoragePanel
+        {
+            public StrokeFillLabel Title;
+            public Label Capacity;
+            public VisualElement TabsRow;
+            public ScrollView Grid;
+            public VisualElement GridInner;
+            public bool HasItems;
+            public int Columns;
+
+            public readonly List<Button> TabButtons = new List<Button>();
+            public int SelectedTabIndex;
+            // Number of real (non-pad) cells currently in the grid — drives the empty-slot
+            // pad count in RelayoutGrid.
+            public int RealCount;
+            // Guards RelayoutGrid re-entry (appending pad cells can bubble a layout pass).
+            public bool RelayingOut;
+            // Cancels in-flight grid icon loads; replaced on every rebuild so a fast tab
+            // switch can never assign a stale icon to a reused cell.
+            public CancellationTokenSource GridCts;
         }
     }
 }
