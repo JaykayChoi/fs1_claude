@@ -51,6 +51,15 @@ namespace FS1.Views.Reward
         private const string LocTable = "CommonUI";
         private const string LocRewardTitle = "Loc_Reward_Title";
         private const string LocRewardClose = "Loc_Reward_Close";
+        // Sunburst rays make one full clockwise turn every 26s (reward_popup4: rotate
+        // 0deg -> 360deg, 26000ms, linear, infinite).
+        private const float RaysDegreesPerSecond = 360f / 26f;
+
+        // Texture for the rotating rays Image element. Assigned in the prefab Inspector — an
+        // Image's texture is a C# property, not a USS one. Rendered via a mesh-based Image (not
+        // background-image, which mis-maps its texture under rotation).
+        [SerializeField]
+        private Texture2D raysTexture;
 
         private IItemIconService iconService;
         // Gate read by MainQuestFlowService to defer the next quest's start dialogue while this
@@ -62,6 +71,11 @@ namespace FS1.Views.Reward
         private StrokeFillLabel titleLabel;
         private VisualElement list;
         private Button closeButton;
+        // Rotating sunburst overlay + its scheduled spin driver. The driver runs only while
+        // the popup is open (resumed on open, paused on close) to avoid idle ticks.
+        private VisualElement rays;
+        private Image raysImg;
+        private IVisualElementScheduledItem raysRotation;
 
         private bool elementsQueried;
         // The entries to render on the next OnPopupOpened (set by the parameterized open).
@@ -107,15 +121,44 @@ namespace FS1.Views.Reward
                 closeButton.text = L(LocRewardClose);
             }
             BuildList();
+
+            // Start (or resume) the clockwise sunburst spin while the popup is visible.
+            if (rays != null)
+            {
+                if (raysRotation == null)
+                {
+                    raysRotation = rays.schedule.Execute(UpdateRaysRotation).Every(16);
+                }
+                else
+                {
+                    raysRotation.Resume();
+                }
+            }
         }
 
         protected override void OnPopupClosed()
         {
             CancelIconLoads();
+            // Stop spinning while hidden — the scheduler would otherwise keep ticking on the
+            // still-attached (DontDestroyOnLoad) element.
+            raysRotation?.Pause();
             // Release the deferral so the next quest's start dialogue (held back while this
             // popup was up) opens now. Idempotent if the popup was opened by a path that never
             // set the gate (ReactiveProperty only fires on an actual value change).
             rewardPresentationState?.SetPresenting(false);
+        }
+
+        // Drives the continuous clockwise spin of the sunburst rays. Time.time-based so the
+        // rate is frame-rate independent; wraps at 360 to keep the angle bounded. Positive
+        // degrees rotate clockwise in UI Toolkit (Y-down, as in CSS).
+        private void UpdateRaysRotation()
+        {
+            if (rays == null)
+            {
+                return;
+            }
+            float deg = (UnityEngine.Time.time * RaysDegreesPerSecond) % 360f;
+            rays.style.rotate = new Rotate(Angle.Degrees(deg));
         }
 
         protected override void OnLocaleChanged()
@@ -135,6 +178,13 @@ namespace FS1.Views.Reward
             titleLabel = root.Q<StrokeFillLabel>("reward-popup__title");
             list = root.Q<VisualElement>("reward-popup__list");
             closeButton = root.Q<Button>("reward-popup__close");
+            rays = root.Q<VisualElement>("reward-popup__rays");
+            raysImg = root.Q<Image>("reward-popup__rays-img");
+            if (raysImg != null)
+            {
+                raysImg.image = raysTexture;
+                raysImg.scaleMode = ScaleMode.StretchToFill;
+            }
         }
 
         private void BuildList()
@@ -171,7 +221,9 @@ namespace FS1.Views.Reward
                 slot.Add(icon);
                 card.Add(slot);
 
-                var nameLabel = new Label(entry.Name) { pickingMode = PickingMode.Ignore };
+                // Name uses the 8-direction StrokeFillLabel (same as the title) so it reads
+                // over the bright/varied reward art. strokeOffset 2 suits the 24px size.
+                var nameLabel = new StrokeFillLabel { text = entry.Name, strokeOffset = 2f };
                 nameLabel.AddToClassList("reward-popup__name");
                 card.Add(nameLabel);
 

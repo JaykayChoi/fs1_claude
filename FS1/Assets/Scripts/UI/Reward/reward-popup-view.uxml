@@ -11,7 +11,17 @@
          (wired in C#). Cards are built in C#. -->
     <ui:VisualElement name="reward-popup__backdrop" class="popup__backdrop reward-popup__backdrop">
         <ui:VisualElement name="reward-popup__panel" class="reward-popup__panel">
-            <!-- Title row near the top: ◆ 보상 획득! ◆ -->
+            <!-- Rotating sunburst rays — spun clockwise in C# (RewardPopupView). FIRST child so
+                 it paints behind the title/cards/close (later siblings) yet above the backdrop's
+                 static radial base. picking-mode Ignore so tap-to-close still reaches the panel.
+                 `__rays` is a 0x0 ANCHOR at screen centre that C# rotates (zero-size, so the
+                 pivot is unambiguously screen centre). `__rays-img` is a mesh-based Image
+                 element (NOT a background-image, which mis-maps its texture under rotation);
+                 its texture is set in C# from RewardPopupView.raysTexture. -->
+            <ui:VisualElement name="reward-popup__rays" class="reward-popup__rays" picking-mode="Ignore">
+                <ui:Image name="reward-popup__rays-img" class="reward-popup__rays-img" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <!-- Title row near the top: spark 보상 획득 spark -->
             <ui:VisualElement name="reward-popup__title-row" class="reward-popup__title-row" picking-mode="Ignore">
                 <ui:VisualElement class="reward-popup__spark" picking-mode="Ignore" />
                 <FS1.Core.UI.StrokeFillLabel name="reward-popup__title" class="reward-popup__title" stroke-offset="3" picking-mode="Ignore" />

@@ -23,6 +23,39 @@
     -unity-background-scale-mode: scale-and-crop;
 }
 
+/* 0x0 anchor at screen centre — C# rotates THIS. A zero-size box has its top-left and centre
+ * at the SAME point (screen centre), so the spin pivots on screen centre. The sunburst is a
+ * child centred on this anchor and inherits the rotation. */
+.reward-popup__rays {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+}
+
+/* The spinning sunburst (reward_popup4 feel) — the rays texture spun CLOCKWISE with the
+ * anchor (C#, ~26s/turn). Layered above the static radial base (the backdrop image) and below
+ * the cards (the rays anchor is the panel's FIRST child; later siblings paint on top).
+ *
+ * This is a `<ui:Image>` (mesh-based), NOT a `background-image` VisualElement: UI Toolkit's
+ * background-image mis-maps its texture under rotation (the texture centre drifts off and
+ * ORBITS a corner, worse the bigger the box — the long-hunted "off-centre spin"). An Image
+ * element renders the texture on a transformed quad, so it rotates true about the centre at
+ * any size. The texture itself is assigned in C# (RewardPopupView.raysTexture SerializeField)
+ * since an Image's texture is a C# property, not a USS one.
+ *
+ * 1920 square, centred on the anchor (left/top = -half) so its centre sits on screen centre.
+ * Big enough to fill the screen; the texture's radial alpha mask fades the rays out (~768px
+ * radius) so the rotating square's off-screen corners never show a hard edge. */
+.reward-popup__rays-img {
+    position: absolute;
+    left: -960px;
+    top: -960px;
+    width: 1920px;
+    height: 1920px;
+}
+
 /* Full-screen panel — title near the top, cards centered, close hint near the bottom
  * (children are absolutely positioned to match the HTML stage layout). */
 .reward-popup__panel {
@@ -102,18 +135,17 @@
     opacity: 0.30;
 }
 
-/* Reward item name — white, stroked (HTML 17px ×1.3 = 22, weight 800 + ink stroke). */
+/* Reward item name — StrokeFillLabel (8-direction stroke + fill), 24px. The colour and
+ * outline are drawn by the StrokeFillLabel internals (.stroke-fill-label__fill default
+ * white + .stroke-fill-label__stroke default ink #1a0e04), so no -unity-text-outline /
+ * color here. font-size + bold cascade into those internal labels. */
 .reward-popup__name {
     margin-top: 18px;
-    font-size: 22px;
+    font-size: 24px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     white-space: normal;
     max-width: 210px;
-    color: rgb(255, 255, 255);
-    -unity-text-outline-width: 2px;
-    -unity-text-outline-color: rgb(26, 14, 4);       /* --ink-outline */
-    text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
 }
 
 /* "탭하여 닫기" hint near the bottom — faint cream text, no button chrome (tapping
