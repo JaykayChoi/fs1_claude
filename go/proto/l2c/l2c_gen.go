@@ -21,47 +21,51 @@ type IPacket interface {
 type EL2cType int32
 
 const (
-	L2cLogin                  EL2cType = 0
-	L2cVerify                 EL2cType = 1
-	L2cLogout                 EL2cType = 2
-	L2cDeleteAccount          EL2cType = 3
-	L2cPong                   EL2cType = 4
-	L2cRegisterNickname       EL2cType = 5
-	L2cRegisterChat           EL2cType = 6
-	L2cPrologueCompleted      EL2cType = 7
-	L2cServiceStatus          EL2cType = 8
-	L2cCheatItem              EL2cType = 9
-	L2cCheatNewUniqueItem     EL2cType = 10
-	L2cCheatDelUniqueItem     EL2cType = 11
-	L2cCheatMainQuestGoTo     EL2cType = 12
-	L2cCheatSet               EL2cType = 13
-	L2cItemStatus             EL2cType = 14
-	L2cFacilityStatus         EL2cType = 15
-	L2cFacilityPlace          EL2cType = 16
-	L2cFacilityKeep           EL2cType = 17
-	L2cFacilityMove           EL2cType = 18
-	L2cFacilityBuy            EL2cType = 19
-	L2cFacilityAssignCrew     EL2cType = 20
-	L2cCrewStatus             EL2cType = 21
-	L2cFleetStatus            EL2cType = 22
-	L2cFleetTarget            EL2cType = 23
-	L2cFleetArrive            EL2cType = 24
-	L2cFleetPath              EL2cType = 25
-	L2cFleetAssignCrew        EL2cType = 26
-	L2cMailStatus             EL2cType = 27
-	L2cMailRead               EL2cType = 28
-	L2cMailReceive            EL2cType = 29
-	L2cMailReceiveAll         EL2cType = 30
-	L2cMailDelete             EL2cType = 31
-	L2cCheatMail              EL2cType = 32
-	L2cTrackMainQuestReward   EL2cType = 33
-	L2cTrackStatus            EL2cType = 34
-	L2cTrackMainQuestAccept   EL2cType = 35
-	L2cFacilityLevelUpStorage EL2cType = 36
-	L2cCheatStorageLevel      EL2cType = 37
+	L2cLogin                       EL2cType = 0
+	L2cVerify                      EL2cType = 1
+	L2cLogout                      EL2cType = 2
+	L2cDeleteAccount               EL2cType = 3
+	L2cPong                        EL2cType = 4
+	L2cRegisterNickname            EL2cType = 5
+	L2cRegisterChat                EL2cType = 6
+	L2cPrologueCompleted           EL2cType = 7
+	L2cServiceStatus               EL2cType = 8
+	L2cCheatItem                   EL2cType = 9
+	L2cCheatNewUniqueItem          EL2cType = 10
+	L2cCheatDelUniqueItem          EL2cType = 11
+	L2cCheatMainQuestGoTo          EL2cType = 12
+	L2cCheatSet                    EL2cType = 13
+	L2cItemStatus                  EL2cType = 14
+	L2cFacilityStatus              EL2cType = 15
+	L2cFacilityPlace               EL2cType = 16
+	L2cFacilityKeep                EL2cType = 17
+	L2cFacilityMove                EL2cType = 18
+	L2cFacilityBuy                 EL2cType = 19
+	L2cFacilityAssignCrew          EL2cType = 20
+	L2cCrewStatus                  EL2cType = 21
+	L2cFleetStatus                 EL2cType = 22
+	L2cFleetTarget                 EL2cType = 23
+	L2cFleetArrive                 EL2cType = 24
+	L2cFleetPath                   EL2cType = 25
+	L2cFleetAssignCrew             EL2cType = 26
+	L2cMailStatus                  EL2cType = 27
+	L2cMailRead                    EL2cType = 28
+	L2cMailReceive                 EL2cType = 29
+	L2cMailReceiveAll              EL2cType = 30
+	L2cMailDelete                  EL2cType = 31
+	L2cCheatMail                   EL2cType = 32
+	L2cTrackMainQuestReward        EL2cType = 33
+	L2cTrackStatus                 EL2cType = 34
+	L2cTrackMainQuestAccept        EL2cType = 35
+	L2cFacilityLevelUpStorage      EL2cType = 36
+	L2cFacilityChangeProduction    EL2cType = 37
+	L2cFacilityAddProducedCount    EL2cType = 38
+	L2cFacilityGetProducedItems    EL2cType = 39
+	L2cCheatStorageLevel           EL2cType = 40
+	L2cCheatFacilityProducingStart EL2cType = 41
 )
 
-const L2cMax EL2cType = 38
+const L2cMax EL2cType = 42
 
 var gL2cNames = [...]string{
 	"Login",
@@ -101,7 +105,11 @@ var gL2cNames = [...]string{
 	"TrackStatus",
 	"TrackMainQuestAccept",
 	"FacilityLevelUpStorage",
+	"FacilityChangeProduction",
+	"FacilityAddProducedCount",
+	"FacilityGetProducedItems",
 	"CheatStorageLevel",
+	"CheatFacilityProducingStart",
 }
 
 func (this EL2cType) String() string {
@@ -446,10 +454,44 @@ func (this *FFacilityLevelUpStorage) PacketType() EL2cType {
 	return L2cFacilityLevelUpStorage
 }
 
+type FFacilityChangeProduction struct {
+	Facility co.FFacility
+}
+
+func (this *FFacilityChangeProduction) PacketType() EL2cType {
+	return L2cFacilityChangeProduction
+}
+
+type FFacilityAddProducedCount struct {
+	Facility co.FFacility
+	ItemDiff []co.FItem
+}
+
+func (this *FFacilityAddProducedCount) PacketType() EL2cType {
+	return L2cFacilityAddProducedCount
+}
+
+type FFacilityGetProducedItems struct {
+	Facility co.FFacility
+	ItemDiff []co.FItem
+}
+
+func (this *FFacilityGetProducedItems) PacketType() EL2cType {
+	return L2cFacilityGetProducedItems
+}
+
 type FCheatStorageLevel struct {
 	Facility co.FFacility
 }
 
 func (this *FCheatStorageLevel) PacketType() EL2cType {
 	return L2cCheatStorageLevel
+}
+
+type FCheatFacilityProducingStart struct {
+	Facility co.FFacility
+}
+
+func (this *FCheatFacilityProducingStart) PacketType() EL2cType {
+	return L2cCheatFacilityProducingStart
 }

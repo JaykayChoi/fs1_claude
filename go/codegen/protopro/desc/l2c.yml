@@ -231,7 +231,27 @@ protocols:
         type: array.co.item
       - name: facility
         type: co.facility
+  - name: facility_change_production
+    fields:
+      - name: facility
+        type: co.facility
+  - name: facility_add_produced_count
+    fields:
+      - name: facility
+        type: co.facility
+      - name: item_diff # 소비한 재료 (생산물은 지급하지 않음 — produced_count 에 누적)
+        type: array.co.item
+  - name: facility_get_produced_items
+    fields:
+      - name: facility
+        type: co.facility
+      - name: item_diff # 지급한 생산물
+        type: array.co.item
   - name: cheat_storage_level
+    fields:
+      - name: facility
+        type: co.facility
+  - name: cheat_facility_producing_start
     fields:
       - name: facility
         type: co.facility

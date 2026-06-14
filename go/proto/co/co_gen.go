@@ -60,17 +60,18 @@ type FItem struct {
 }
 
 type FFacility struct {
-	Id               cms.FFacilityId
-	No               cms.FFacilityNo
-	State            cms.EFacilityState
-	PosX             int32
-	PosY             int32
-	Direction        int32
-	ProductionNo     cms.FProductionNo
-	ProducedCount    int32
-	ProducingStartUs cms.FI64Id
-	AssignedCrewNo   cms.FCrewNo
-	Opt              string
+	Id                   cms.FFacilityId
+	No                   cms.FFacilityNo
+	State                cms.EFacilityState
+	PosX                 int32
+	PosY                 int32
+	Direction            int32
+	ProductionNo         cms.FProductionNo
+	ProducedProductionNo cms.FProductionNo
+	ProducedCount        int32
+	ProducingStartUs     cms.FI64Id
+	AssignedCrewNo       cms.FCrewNo
+	Opt                  string
 }
 
 type FCrew struct {

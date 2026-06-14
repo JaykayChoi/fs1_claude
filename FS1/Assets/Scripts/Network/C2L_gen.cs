@@ -55,12 +55,16 @@ namespace FS1.Network.C2L
         TrackStatus = 34,
         TrackMainQuestAccept = 35,
         FacilityLevelUpStorage = 36,
-        CheatStorageLevel = 37,
+        FacilityChangeProduction = 37,
+        FacilityAddProducedCount = 38,
+        FacilityGetProducedItems = 39,
+        CheatStorageLevel = 40,
+        CheatFacilityProducingStart = 41,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 38;
+        public const int Max = 42;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -449,12 +453,54 @@ namespace FS1.Network.C2L
     }
 
     [Serializable]
+    public class FacilityChangeProduction : IC2lPacket
+    {
+        public FacilityId FacilityId { get; set; }
+        public ProductionNo ProductionNo { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FacilityChangeProduction;
+        }
+    }
+
+    [Serializable]
+    public class FacilityAddProducedCount : IC2lPacket
+    {
+        public FacilityId FacilityId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FacilityAddProducedCount;
+        }
+    }
+
+    [Serializable]
+    public class FacilityGetProducedItems : IC2lPacket
+    {
+        public FacilityId FacilityId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FacilityGetProducedItems;
+        }
+    }
+
+    [Serializable]
     public class CheatStorageLevel : IC2lPacket
     {
         public int Level { get; set; }
         public EC2lType PacketType()
         {
             return EC2lType.CheatStorageLevel;
+        }
+    }
+
+    [Serializable]
+    public class CheatFacilityProducingStart : IC2lPacket
+    {
+        public FacilityId FacilityId { get; set; }
+        public int ElapsedSec { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.CheatFacilityProducingStart;
         }
     }
 }

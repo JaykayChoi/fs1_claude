@@ -55,12 +55,16 @@ namespace FS1.Network.L2C
         TrackStatus = 34,
         TrackMainQuestAccept = 35,
         FacilityLevelUpStorage = 36,
-        CheatStorageLevel = 37,
+        FacilityChangeProduction = 37,
+        FacilityAddProducedCount = 38,
+        FacilityGetProducedItems = 39,
+        CheatStorageLevel = 40,
+        CheatFacilityProducingStart = 41,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 38;
+        public const int Max = 42;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -483,12 +487,54 @@ namespace FS1.Network.L2C
     }
 
     [Serializable]
+    public class FacilityChangeProduction : IL2cPacket
+    {
+        public Facility Facility { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityChangeProduction;
+        }
+    }
+
+    [Serializable]
+    public class FacilityAddProducedCount : IL2cPacket
+    {
+        public Facility Facility { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityAddProducedCount;
+        }
+    }
+
+    [Serializable]
+    public class FacilityGetProducedItems : IL2cPacket
+    {
+        public Facility Facility { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityGetProducedItems;
+        }
+    }
+
+    [Serializable]
     public class CheatStorageLevel : IL2cPacket
     {
         public Facility Facility { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.CheatStorageLevel;
+        }
+    }
+
+    [Serializable]
+    public class CheatFacilityProducingStart : IL2cPacket
+    {
+        public Facility Facility { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.CheatFacilityProducingStart;
         }
     }
 }

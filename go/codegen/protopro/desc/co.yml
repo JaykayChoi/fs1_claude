@@ -89,6 +89,8 @@ protocols:
         type: int32 # facility orientation: 0 = default, 1 = flipped (sprite flipX)
       - name: production_no
         type: cms.production_no
+      - name: produced_production_no # produced_count 누적분이 속한 레시피(production_no). production_no=0(중단)이 돼도 보존 — getProducedItems 가 이걸 기준으로 지급
+        type: cms.production_no
       - name: produced_count
         type: int32
       - name: producing_start_us

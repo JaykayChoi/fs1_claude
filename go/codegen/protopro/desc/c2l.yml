@@ -164,7 +164,27 @@ protocols:
     fields:
       - name: facility_id
         type: cms.facility_id
+  - name: facility_change_production
+    fields:
+      - name: facility_id
+        type: cms.facility_id
+      - name: production_no # 변경할 생산 번호 (현재와 같으면 에러)
+        type: cms.production_no
+  - name: facility_add_produced_count
+    fields:
+      - name: facility_id
+        type: cms.facility_id
+  - name: facility_get_produced_items
+    fields:
+      - name: facility_id
+        type: cms.facility_id
   - name: cheat_storage_level
     fields:
       - name: level
+        type: int32
+  - name: cheat_facility_producing_start # 테스트/QA: 생산 시작 시각을 elapsed_sec 만큼 과거로 당김
+    fields:
+      - name: facility_id
+        type: cms.facility_id
+      - name: elapsed_sec # producing_start_dt 를 (현재 - elapsed_sec) 으로 설정해 경과 시간 시뮬레이션
         type: int32
