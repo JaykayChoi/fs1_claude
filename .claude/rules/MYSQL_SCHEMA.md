@@ -161,6 +161,7 @@ CREATE TABLE `facilities` (
 	`facility_no` INT NOT NULL,
     `state` TINYINT NOT NULL DEFAULT '0',
     `production_no` INT NOT NULL DEFAULT '0',
+    `produced_production_no` INT NOT NULL DEFAULT '0',
     `produced_count` INT NOT NULL DEFAULT '0',
     `producing_start_dt` DATETIME NULL DEFAULT NULL,
     `pos_x` INT NOT NULL DEFAULT '0',

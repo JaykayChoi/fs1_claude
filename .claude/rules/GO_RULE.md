@@ -173,9 +173,12 @@ acquisition endpoint**:
 - cheat item (`route/cheat/cheat.go` handleItem)
 - facility buy (`route/facility/buy.go` — hook keys on the facility's **backing ItemNo**
   (`facilityRow.ItemNoRow.No`), never the FacilityNo)
+- facility production collect (`route/facility/get_produced_items.go` — hook keys on the
+  granted **product ItemNos** with the PRE-zero `produced_count`. The sibling
+  `add_produced_count.go` only CONSUMES materials and intentionally does NOT hook.)
 
 Known future hook sites (subsystems not yet ported from `reference/old_japchae_go`):
-comeback rebate diamonds, shop buy, checkin rewards, port trade, facility production collect.
+comeback rebate diamonds, shop buy, checkin rewards, port trade.
 
 ## DB Functions (affected rows)
 

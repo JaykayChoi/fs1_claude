@@ -249,7 +249,13 @@ cheat-relevant numerics the in-memory model wraps in `SecureInt` are `state` / `
 `pos_y` / `produced_count` (placement, production state, produced amount). `facility_id`
 is the plain instance identity, `facility_no` the CMS facility type, `production_no` the
 CMS production (recipe) being run — a production no, NOT an item no (a production can
-yield multiple item kinds). There is NO `assigned_crew_no` column — it was DROPPED for parity
+yield multiple item kinds). `produced_production_no` is the recipe (also a production no)
+the accumulated `produced_count` output belongs to — it is STICKY: it survives
+`production_no` → 0 (the material-exhaust / unassign stop and Keep clear `production_no`
+but the accumulated output still belongs to its recipe), so `getProducedItems` grants the
+right products even after the active recipe has stopped. `changeProduction` sets both to
+the new recipe; `getProducedItems` resyncs `produced_production_no` to `production_no`
+after granting; Keep clears both to 0. There is NO `assigned_crew_no` column — it was DROPPED for parity
 with the server re-homing: a facility's assigned crew is a DERIVED memory view
 (`FacilityModelEntry.AssignedCrewNo`) rebuilt from `crews.assigned_id` by
 `LocalAssignmentRebuilder`, never persisted (keeping the column would reintroduce the
@@ -274,6 +280,7 @@ CREATE TABLE facilities (
     pos_y INTEGER NOT NULL DEFAULT 0,
     direction INTEGER NOT NULL DEFAULT 0,
     production_no INTEGER NOT NULL DEFAULT 0,
+    produced_production_no INTEGER NOT NULL DEFAULT 0,
     produced_count INTEGER NOT NULL DEFAULT 0,
     producing_start_us INTEGER,
     opt TEXT NOT NULL DEFAULT '{}',
@@ -346,7 +353,7 @@ CREATE TABLE IF NOT EXISTS migrations (
 );
 ```
 
-The chain is currently **seven entries**: `Migration_0001_InitialSchema`
+The chain is currently **eight entries**: `Migration_0001_InitialSchema`
 (`20260605120000-initial_schema`, the rewritten baseline the pre-release users refactor
 collapsed the original chain into), `Migration_0002_TrackTables`
 (`20260606220000-track_tables`, the `main_quests` + `play_tracks` tables),
@@ -356,10 +363,15 @@ collapsed the original chain into), `Migration_0002_TrackTables`
 `Migration_0005_CrewAssignmentAndShips` (`20260608120000-crew_assignment_and_ships`, the
 `crews.assigned_id` + `crews.ship_cabin_idx` columns + the `ships` table — additive),
 `Migration_0006_DropFacilityAssignedCrewNo` (`20260608121000-drop_facility_assigned_crew_no`,
-the destructive 12-step rebuild dropping `facilities.assigned_crew_no`), and
-`Migration_0007_RenameFacilityProductionNo` (`20260611112500-rename_facility_production_no`,
+the destructive 12-step rebuild dropping `facilities.assigned_crew_no`), `Migration_0007_RenameFacilityProductionNo` (`20260611112500-rename_facility_production_no`,
 a native `ALTER TABLE … RENAME COLUMN` of `facilities.producing_item_no` → `production_no`
-mirroring the server RDB migration; no backfill — every shipped row holds the DEFAULT 0). A dev DB
+mirroring the server RDB migration; no backfill — every shipped row holds the DEFAULT 0), and
+`Migration_0008_FacilityProducedProductionNo`
+(`20260613120000-facility_produced_production_no`, an additive
+`ALTER TABLE facilities ADD COLUMN produced_production_no INTEGER NOT NULL DEFAULT 0`
+mirroring the server RDB column; no backfill — every shipped row holds the DEFAULT 0, valid
+because `getProducedItems` gates on `produced_count > 0 AND produced_production_no != 0`).
+A dev DB
 created before the baseline rewrite records the old chain's ids in its ledger; those are
 unknown to this registry, so the open **refuses it as TooNew (preserve, never wipe)** —
 even New Game is blocked until the operator deletes the stale `LocalBackend_*.db` under
