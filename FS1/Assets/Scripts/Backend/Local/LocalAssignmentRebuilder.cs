@@ -13,10 +13,11 @@ namespace FS1.Backend.Local
     // NEVER written to the DB.
     //
     // Contract (identical to the go helper — do not weaken):
-    //   - FORCE-LOADS the crew model if it is not loaded for the active save. The facility
-    //     and fleet status emissions (and facility keep) can run before the crew loader
-    //     ever did — ILocalStatusLoader Order (crew 2 < fleet 3) happens to cover the
-    //     post-login pass, but the contract must NOT rely on loader ordering: a direct
+    //   - FORCE-LOADS the crew model if it is not loaded for the active save. The crew loader
+    //     now runs FIRST in the sweep (ILocalStatusLoader Order: crew 1, facility 2, fleet 3),
+    //     so during a normal login the crew model is ALREADY loaded when the facility and fleet
+    //     status emissions derive from it, and this force-load is a no-op there. The force-load
+    //     is RETAINED on purpose: the contract must NOT rely on loader ordering — a direct
     //     test-runner call, a future re-emission, or an assignCrew before any status would
     //     otherwise see silently-empty derived fields, and a keep could strand a crew's
     //     assigned_id in the DB because it couldn't see which crew to clear.

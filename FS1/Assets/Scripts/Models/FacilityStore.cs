@@ -91,6 +91,22 @@ namespace FS1.Models
             // assignCrew carries an ARRAY of affected facilities (target + pulled-from)
             // whose derived AssignedCrewNo changed — every entry upserts into the map.
             eventBus.Subscribe<FacilityAssignCrew>(HandleFacilityAssignCrew);
+            // The four production-flow L2C events each carry the post-mutation Facility (with
+            // its new production_no / produced_count / producing_start_us), exactly like
+            // FacilityBuy carries the post-buy facility — so they are ingested the SAME way
+            // (UpsertFacility by Id + FacilityUpdated). Without these subscriptions the client
+            // cache never reflects the production state change (the recipe set, the produced
+            // count accrued/collected, the producing clock advanced/cleared), so any UI bound
+            // to FacilityStore (the production popup, the producing-vs-idle facility animation
+            // the spawner derives from IsProducing) would stay stale until the next full
+            // FacilityStatus reload. ItemStore needs NO subscription here — the item side of
+            // addProducedCount (consumed materials) and getProducedItems (granted products) is
+            // bridged separately via ItemDiffEvent / ItemStatusEvent (online by
+            // NetworkClientBase.DispatchResponseEffects, offline by the LocalFacilityBackend).
+            eventBus.Subscribe<FacilityChangeProduction>(HandleFacilityChangeProduction);
+            eventBus.Subscribe<FacilityAddProducedCount>(HandleFacilityAddProducedCount);
+            eventBus.Subscribe<FacilityGetProducedItems>(HandleFacilityGetProducedItems);
+            eventBus.Subscribe<CheatFacilityProducingStart>(HandleCheatFacilityProducingStart);
             lobby.OnSessionExpired += HandleSessionExpired;
         }
 
@@ -103,6 +119,10 @@ namespace FS1.Models
             eventBus.Unsubscribe<FacilityLevelUpStorage>(HandleFacilityLevelUpStorage);
             eventBus.Unsubscribe<CheatStorageLevel>(HandleCheatStorageLevel);
             eventBus.Unsubscribe<FacilityAssignCrew>(HandleFacilityAssignCrew);
+            eventBus.Unsubscribe<FacilityChangeProduction>(HandleFacilityChangeProduction);
+            eventBus.Unsubscribe<FacilityAddProducedCount>(HandleFacilityAddProducedCount);
+            eventBus.Unsubscribe<FacilityGetProducedItems>(HandleFacilityGetProducedItems);
+            eventBus.Unsubscribe<CheatFacilityProducingStart>(HandleCheatFacilityProducingStart);
             lobby.OnSessionExpired -= HandleSessionExpired;
         }
 
@@ -138,6 +158,67 @@ namespace FS1.Models
         // storagelevel cheat: same ingestion as level-up — replace the cached
         // facility's Opt and notify. Carries only the Facility (no item diff).
         private void HandleCheatStorageLevel(CheatStorageLevel data)
+        {
+            if (data?.Facility == null)
+            {
+                return;
+            }
+            UpsertFacility(data.Facility);
+            FacilityUpdated?.Invoke();
+        }
+
+        // changeProduction response: the facility's running production_no (and, when a crew
+        // is assigned, its producing_start_us clock) changed — upsert by Id so the cached
+        // entry carries the new recipe, then notify so IsProducing re-evaluates (the spawner
+        // re-derives the producing-vs-idle animation) and the production popup rebinds. Upsert
+        // (not Update) tolerates the rare case where the cache has not yet seen this facility.
+        private void HandleFacilityChangeProduction(FacilityChangeProduction data)
+        {
+            if (data?.Facility == null)
+            {
+                return;
+            }
+            UpsertFacility(data.Facility);
+            FacilityUpdated?.Invoke();
+        }
+
+        // addProducedCount response (stop model): the facility's produced_count advanced (+= the
+        // settled count) and, when time-limited, its producing_start_us advanced. When
+        // material-limited, production_no is set to 0 (the stop) while producing_start_us and
+        // produced_production_no are PRESERVED and the crew stays assigned (the carried Facility
+        // reflects this). Upsert the returned Facility by Id and notify (the consumed-material
+        // item delta rides a SEPARATE ItemDiffEvent; addProducedCount no longer frees a crew, so
+        // there is no crew side-channel — this handler only refreshes the facility cache).
+        private void HandleFacilityAddProducedCount(FacilityAddProducedCount data)
+        {
+            if (data?.Facility == null)
+            {
+                return;
+            }
+            UpsertFacility(data.Facility);
+            FacilityUpdated?.Invoke();
+        }
+
+        // getProducedItems response: the facility's produced_count was zeroed (its output was
+        // collected) while production_no / producing_start_us are preserved (the recipe keeps
+        // running) — upsert the returned Facility by Id so the cache reflects the drained
+        // produced_count, then notify. The granted product items ride a SEPARATE ItemStatusEvent
+        // (ItemStore's concern), so this handler only refreshes the facility cache.
+        private void HandleFacilityGetProducedItems(FacilityGetProducedItems data)
+        {
+            if (data?.Facility == null)
+            {
+                return;
+            }
+            UpsertFacility(data.Facility);
+            FacilityUpdated?.Invoke();
+        }
+
+        // producingStart cheat (dev only): the facility's producing_start_us was backdated so a
+        // collectable amount of time has elapsed — production_no is unchanged but the clock
+        // moved, so upsert the returned Facility by Id and notify (same ingestion as the storage
+        // cheat: carries only the Facility, no item diff).
+        private void HandleCheatFacilityProducingStart(CheatFacilityProducingStart data)
         {
             if (data?.Facility == null)
             {

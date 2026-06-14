@@ -11,8 +11,16 @@ namespace FS1.Backend.Local
     // split: LocalCrewDatabase = DB queries, this = API processing). Crew is load-only
     // (the server `crews` table has no Req* mutation -> no ICrewBackend), so its only
     // API operation is the status load: assemble the L2C CrewStatus from the database
-    // and publish it. Mirrors LocalItemBackend, with Order => 2 (the Crew slot, matching
-    // RemotePostLoginGameStateLoader's Item 0 -> Facility 1 -> Crew 2 -> ... order).
+    // and publish it. Mirrors LocalItemBackend, with Order => 1 — the Crew slot in the
+    // sweep Item 0 -> Crew 1 -> Facility 2 -> Fleet 3 -> Mail 4 -> Track 5. Crew runs
+    // BEFORE facility (2) and fleet (3) on purpose: the derived assigned_crew_no view
+    // (FacilityModelEntry.AssignedCrewNo / ShipModelEntry.AssignedCrewNos) is rebuilt by
+    // LocalAssignmentRebuilder from these crew rows, and that rebuild only fills entries for
+    // models already loaded — so with crew loaded first the facility/fleet loaders derive
+    // straight from the already-loaded crew model. (The facility/fleet loaders also force-load
+    // crew via the rebuilder, so correctness does not strictly depend on this order — but
+    // loading crew first matches the server sweep and keeps the offline and remote
+    // orchestrators identical, and makes the rebuilder's force-load a no-op.)
     public sealed class LocalCrewBackend : ILocalStatusLoader
     {
         private readonly LocalBackend backend;
@@ -36,7 +44,7 @@ namespace FS1.Backend.Local
             this.model = model;
         }
 
-        public int Order => 2;
+        public int Order => 1;
 
         public async UniTask LoadAndPublishAsync()
         {

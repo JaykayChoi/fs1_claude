@@ -119,6 +119,10 @@ namespace FS1.Backend.Local
                 // verbatim so the DTO carries the orientation (the client reads it for flipX).
                 Direction = entry.Direction,
                 ProductionNo = (ProductionNo)entry.ProductionNo,
+                // Plain int -> ProductionNo wrapper, one cast (a production_no value, like
+                // ProductionNo). STICKY across production_no → 0 so the client can still show /
+                // collect the stopped recipe's output.
+                ProducedProductionNo = (ProductionNo)entry.ProducedProductionNo,
                 ProducedCount = (int)entry.ProducedCount,
                 ProducingStartUs = (I64Id)(entry.ProducingStartUs ?? 0L),
                 AssignedCrewNo = (CrewNo)entry.AssignedCrewNo,
@@ -184,6 +188,9 @@ namespace FS1.Backend.Local
             entry.PosY = (SecureInt)0;
             entry.AssignedCrewNo = 0;
             entry.ProductionNo = 0;
+            // Cleared with ProductionNo: a kept-then-re-placed facility is a clean slate, so
+            // no stranded output recipe survives (go handleKeep zeroes produced_production_no).
+            entry.ProducedProductionNo = 0;
         }
 
         // Appends a freshly bought facility to the authoritative model — called ONLY after
@@ -212,6 +219,9 @@ namespace FS1.Backend.Local
                 // matching the DB INSERT's explicit direction 0. Plain int (not Secure*).
                 Direction = 0,
                 ProductionNo = 0,
+                // A freshly bought facility produces nothing and owns no output, so the
+                // produced-output recipe is 0 (matching the DB INSERT's produced_production_no 0).
+                ProducedProductionNo = 0,
                 ProducedCount = (SecureInt)0,
                 ProducingStartUs = null,
                 AssignedCrewNo = 0,
@@ -324,6 +334,77 @@ namespace FS1.Backend.Local
             entry.StorageLevel = (SecureInt)ParseStorageLevel(newOpt);
         }
 
+        // Applies a committed changeProduction to the in-memory authoritative model — called
+        // ONLY after the DB tx commits (mutate-after-commit: a tx throw leaves the model
+        // untouched, so a reject keeps model==DB consistent). The go handleChangeProduction
+        // mirror: set the new running production_no and the producing clock (now when a crew
+        // is assigned, NULL otherwise). produced_count is NOT touched — changeProduction is
+        // gated on produced_count==0, so it is already 0. ProductionNo is a plain identity
+        // int; ProducingStartUs is a plain nullable timestamp — no Secure* re-wrap needed.
+        internal void ApplyChangeProduction(
+            FacilityModelEntry entry, int productionNo, long? producingStartUs)
+        {
+            entry.ProductionNo = productionNo;
+            // changeProduction sets BOTH the active recipe AND the produced-output recipe to
+            // the new production_no: a changeProduction is gated on produced_count == 0, so no
+            // OLD output is stranded, and the new recipe owns whatever this facility produces
+            // next (the go handleChangeProduction sets produced_production_no = production_no).
+            entry.ProducedProductionNo = productionNo;
+            entry.ProducingStartUs = producingStartUs;
+        }
+
+        // Applies a committed addProducedCount settlement to the in-memory authoritative model
+        // — called ONLY after the DB tx commits (mutate-after-commit). The go
+        // handleAddProducedCount mirror: write the new produced_count (the cheat-relevant
+        // amount, re-wrapped through (SecureInt) so it is never left `default`), the
+        // (possibly cleared) production_no, and the advanced/preserved producing clock. The
+        // CALLER computes newProductionNo per the stop model (production_no is cleared to 0 on
+        // the material-limited stop, unchanged when time-limited). produced_production_no is
+        // DELIBERATELY NOT touched here — it is STICKY: a material-limited stop sets
+        // production_no = 0 but the accumulated output still belongs to the recipe in
+        // produced_production_no, so getProducedItems can later grant it. Leaving it as-is is
+        // the whole point of the field.
+        internal void ApplyAddProducedCount(
+            FacilityModelEntry entry, int newProducedCount, int newProductionNo,
+            long? producingStartUs)
+        {
+            entry.ProducedCount = (SecureInt)newProducedCount;
+            entry.ProductionNo = newProductionNo;
+            entry.ProducingStartUs = producingStartUs;
+        }
+
+        // Applies a committed getProducedItems collection to the in-memory authoritative model
+        // — called ONLY after the DB tx commits (mutate-after-commit). The go
+        // handleGetProducedItems mirror: zero produced_count (the produced output was granted),
+        // leaving production_no and the producing clock unchanged (the recipe stays set so the
+        // facility keeps producing). produced_count is re-wrapped through (SecureInt) so the
+        // Secure* field is never left `default`. RESYNC produced_production_no = production_no:
+        // the stranded output was just collected, so the produced-output recipe pointer follows
+        // the ACTIVE recipe again — when production stopped (production_no == 0) this clears it
+        // to 0 too (nothing is producing AND nothing is owed). Mirrors go handleGetProducedItems
+        // setting produced_production_no = production_no after zeroing produced_count.
+        internal void ApplyGetProducedItems(FacilityModelEntry entry)
+        {
+            entry.ProducedCount = (SecureInt)0;
+            entry.ProducedProductionNo = entry.ProductionNo;
+        }
+
+        // Applies a committed assignCrew producing-clock change to the in-memory authoritative
+        // model — called ONLY after the assignCrew DB tx commits (mutate-after-commit). The go
+        // handleAssignCrew facility-clock mirror: an assign-to-crewless stamps the clock (now);
+        // an unassign-from-a-producing-facility sets production_no = 0 (the stop signal) while
+        // leaving producing_start_us UNTOUCHED (the caller passes the current value). Both
+        // fields are plain (production_no identity int / clock nullable timestamp).
+        // produced_production_no is NOT touched here — it is STICKY (any accumulated output
+        // still belongs to its recipe), so the unassign-stop preserves it exactly as the
+        // material-exhaust stop does.
+        internal void ApplyProductionClock(
+            FacilityModelEntry entry, int newProductionNo, long? producingStartUs)
+        {
+            entry.ProductionNo = newProductionNo;
+            entry.ProducingStartUs = producingStartUs;
+        }
+
         // Parses a facility opt JSON blob's `level` field ({"level":N}), the offline mirror of
         // go's storageLevel parse in FFacilityItem.SetOpt. Returns 0 for a null / empty / "{}"
         // / malformed opt (a non-storage facility, or one whose level is unencoded) — matching
@@ -388,6 +469,14 @@ namespace FS1.Backend.Local
         public int Direction { get; set; }
 
         public int ProductionNo { get; set; }
+
+        // The recipe (a production_no value) the accumulated ProducedCount output belongs to.
+        // STICKY: it survives ProductionNo → 0 (material-exhaust stop / Keep) so
+        // getProducedItems can still grant the right products after the active recipe stopped.
+        // Set together with ProductionNo on changeProduction; resynced to ProductionNo on
+        // getProducedItems; cleared to 0 on Keep. PLAIN int (a recipe identity, like
+        // ProductionNo — not a cheat-relevant amount, so not SecureInt).
+        public int ProducedProductionNo { get; set; }
 
         public SecureInt ProducedCount { get; set; }
 

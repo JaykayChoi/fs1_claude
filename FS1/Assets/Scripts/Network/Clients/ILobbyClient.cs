@@ -85,6 +85,30 @@ namespace FS1.Network.Clients
             Action<L2C.FacilityAssignCrew> onSuccess = null,
             Action<Proto> onError = null);
 
+        // facility/changeProduction — set the facility's production_no (recipe). Blocks on
+        // uncollected output / a fully-elapsed cycle, consumes no materials, and stamps the
+        // producing clock only when a crew is assigned. State-mutating — NOT [Idempotent].
+        UniTask<NetworkResponse<L2C.FacilityChangeProduction>> ReqFacilityChangeProduction(
+            FacilityId facilityId, ProductionNo productionNo,
+            Action<L2C.FacilityChangeProduction> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // facility/addProducedCount — settle elapsed production time into produced_count,
+        // consuming the recipe's materials (produced = min(timeCount, materialCount)). The
+        // response carries the consumed-material itemdiff. State-mutating — NOT [Idempotent].
+        UniTask<NetworkResponse<L2C.FacilityAddProducedCount>> ReqFacilityAddProducedCount(
+            FacilityId facilityId,
+            Action<L2C.FacilityAddProducedCount> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // facility/getProducedItems — grant product_amounts[i] * produced_count per product
+        // item then zero produced_count (storage-cap gated, fires the GetItem hook). The
+        // response carries the granted-item itemdiff. State-mutating — NOT [Idempotent].
+        UniTask<NetworkResponse<L2C.FacilityGetProducedItems>> ReqFacilityGetProducedItems(
+            FacilityId facilityId,
+            Action<L2C.FacilityGetProducedItems> onSuccess = null,
+            Action<Proto> onError = null);
+
         [Idempotent]
         UniTask<NetworkResponse<L2C.CrewStatus>> ReqCrewStatus(
             Action<L2C.CrewStatus> onSuccess = null,
@@ -134,6 +158,15 @@ namespace FS1.Network.Clients
         UniTask<NetworkResponse<L2C.CheatStorageLevel>> ReqCheatStorageLevel(
             int level,
             Action<L2C.CheatStorageLevel> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // Cheat — backdate a producing facility's producing_start_us by elapsedSec so that
+        // much production time appears already elapsed (dev only; server route is
+        // gconf.CheatEnabled-gated). The enabler for offline/online addProducedCount &
+        // getProducedItems testing without real-time waiting. State-mutating.
+        UniTask<NetworkResponse<L2C.CheatFacilityProducingStart>> ReqCheatFacilityProducingStart(
+            FacilityId facilityId, int elapsedSec,
+            Action<L2C.CheatFacilityProducingStart> onSuccess = null,
             Action<Proto> onError = null);
 
         // 클라 로그인 직후 1회 호출. lobbyd가 notifier.RegisterUser RPC로 pushd에 세션을 등록한다.

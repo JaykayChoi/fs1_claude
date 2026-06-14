@@ -97,6 +97,33 @@ namespace FS1.Backend.Dev
             => buildMode.Current == BuildMode.Steam
                 ? local.AssignCrewAsync(facilityId, crewNo, onSuccess, onError)
                 : remote.AssignCrewAsync(facilityId, crewNo, onSuccess, onError);
+
+        /// <inheritdoc/>
+        public UniTask<NetworkResponse<FacilityChangeProduction>> ChangeProductionAsync(
+            FacilityId facilityId, ProductionNo productionNo,
+            Action<FacilityChangeProduction> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.ChangeProductionAsync(facilityId, productionNo, onSuccess, onError)
+                : remote.ChangeProductionAsync(facilityId, productionNo, onSuccess, onError);
+
+        /// <inheritdoc/>
+        public UniTask<NetworkResponse<FacilityAddProducedCount>> AddProducedCountAsync(
+            FacilityId facilityId,
+            Action<FacilityAddProducedCount> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.AddProducedCountAsync(facilityId, onSuccess, onError)
+                : remote.AddProducedCountAsync(facilityId, onSuccess, onError);
+
+        /// <inheritdoc/>
+        public UniTask<NetworkResponse<FacilityGetProducedItems>> GetProducedItemsAsync(
+            FacilityId facilityId,
+            Action<FacilityGetProducedItems> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.GetProducedItemsAsync(facilityId, onSuccess, onError)
+                : remote.GetProducedItemsAsync(facilityId, onSuccess, onError);
     }
 }
 #endif

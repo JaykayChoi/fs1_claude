@@ -76,6 +76,12 @@ namespace FS1.Backend.Dev
             Action<CheatStorageLevel> onSuccess = null,
             Action<Proto> onError = null)
             => Active.CheatStorageLevelAsync(level, onSuccess, onError);
+
+        public UniTask<NetworkResponse<CheatFacilityProducingStart>> CheatFacilityProducingStartAsync(
+            FacilityId facilityId, int elapsedSec,
+            Action<CheatFacilityProducingStart> onSuccess = null,
+            Action<Proto> onError = null)
+            => Active.CheatFacilityProducingStartAsync(facilityId, elapsedSec, onSuccess, onError);
     }
 }
 #endif

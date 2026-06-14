@@ -96,6 +96,14 @@ namespace FS1.Network.Core
             public const string FacilityBuy = "/secure/facility/buy";
             public const string FacilityLevelUpStorage = "/secure/facility/levelUpStorage";
             public const string FacilityAssignCrew = "/secure/facility/assignCrew";
+            // Facility production endpoints (lobbyd /secure/facility/*; the offline
+            // mirror lives in LocalFacilityBackend). changeProduction sets the recipe,
+            // addProducedCount settles elapsed time into produced_count (consuming
+            // materials), getProducedItems grants the produced output. The /secure
+            // prefix matches every other facility route.
+            public const string FacilityChangeProduction = "/secure/facility/changeProduction";
+            public const string FacilityAddProducedCount = "/secure/facility/addProducedCount";
+            public const string FacilityGetProducedItems = "/secure/facility/getProducedItems";
             public const string CrewStatus = "/secure/crew/status";
             public const string FleetStatus = "/secure/fleet/status";
             public const string FleetTarget = "/secure/fleet/target";
@@ -107,6 +115,7 @@ namespace FS1.Network.Core
             public const string CheatNewUniqueItem = "/secure/cheat/newUniqueItem";
             public const string CheatDelUniqueItem = "/secure/cheat/delUniqueItem";
             public const string CheatStorageLevel = "/secure/cheat/storageLevel";
+            public const string CheatFacilityProducingStart = "/secure/cheat/facilityProducingStart";
 
             // pushd 등록 (lobbyd 측 라우트). 클라가 로그인 직후 1회 호출 → lobbyd가 notifier.RegisterUser RPC로 pushd에 세션 등록.
             public const string RegisterChat = "/secure/user/registerChat";

@@ -51,5 +51,23 @@ namespace FS1.Backend.Remote
             Action<FacilityAssignCrew> onSuccess = null,
             Action<Proto> onError = null)
             => lobby.ReqFacilityAssignCrew(facilityId, crewNo, onSuccess, onError);
+
+        public UniTask<NetworkResponse<FacilityChangeProduction>> ChangeProductionAsync(
+            FacilityId facilityId, ProductionNo productionNo,
+            Action<FacilityChangeProduction> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqFacilityChangeProduction(facilityId, productionNo, onSuccess, onError);
+
+        public UniTask<NetworkResponse<FacilityAddProducedCount>> AddProducedCountAsync(
+            FacilityId facilityId,
+            Action<FacilityAddProducedCount> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqFacilityAddProducedCount(facilityId, onSuccess, onError);
+
+        public UniTask<NetworkResponse<FacilityGetProducedItems>> GetProducedItemsAsync(
+            FacilityId facilityId,
+            Action<FacilityGetProducedItems> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqFacilityGetProducedItems(facilityId, onSuccess, onError);
     }
 }

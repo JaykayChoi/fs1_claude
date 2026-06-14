@@ -171,6 +171,40 @@ namespace FS1.Network.Clients
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.FacilityChangeProduction>> ReqFacilityChangeProduction(
+            FacilityId facilityId, ProductionNo productionNo,
+            Action<L2C.FacilityChangeProduction> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FacilityChangeProduction;
+            return SendAsync<C2L.FacilityChangeProduction, L2C.FacilityChangeProduction>(
+                url,
+                new C2L.FacilityChangeProduction { FacilityId = facilityId, ProductionNo = productionNo },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FacilityAddProducedCount>> ReqFacilityAddProducedCount(
+            FacilityId facilityId,
+            Action<L2C.FacilityAddProducedCount> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FacilityAddProducedCount;
+            return SendAsync<C2L.FacilityAddProducedCount, L2C.FacilityAddProducedCount>(
+                url, new C2L.FacilityAddProducedCount { FacilityId = facilityId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FacilityGetProducedItems>> ReqFacilityGetProducedItems(
+            FacilityId facilityId,
+            Action<L2C.FacilityGetProducedItems> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FacilityGetProducedItems;
+            return SendAsync<C2L.FacilityGetProducedItems, L2C.FacilityGetProducedItems>(
+                url, new C2L.FacilityGetProducedItems { FacilityId = facilityId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.CrewStatus>> ReqCrewStatus(
             Action<L2C.CrewStatus> onSuccess = null,
             Action<Proto> onError = null)
@@ -282,6 +316,21 @@ namespace FS1.Network.Clients
             string url = config.ServerAddress + NetworkConfig.Routes.CheatStorageLevel;
             return SendAsync<C2L.CheatStorageLevel, L2C.CheatStorageLevel>(
                 url, new C2L.CheatStorageLevel { Level = level },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.CheatFacilityProducingStart>> ReqCheatFacilityProducingStart(
+            FacilityId facilityId, int elapsedSec,
+            Action<L2C.CheatFacilityProducingStart> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.CheatFacilityProducingStart;
+            return SendAsync<C2L.CheatFacilityProducingStart, L2C.CheatFacilityProducingStart>(
+                url, new C2L.CheatFacilityProducingStart
+                {
+                    FacilityId = facilityId,
+                    ElapsedSec = elapsedSec,
+                },
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 

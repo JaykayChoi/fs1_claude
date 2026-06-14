@@ -49,5 +49,30 @@ namespace FS1.Backend
             FacilityId facilityId, CrewNo crewNo,
             Action<FacilityAssignCrew> onSuccess = null,
             Action<Proto> onError = null);
+
+        // facility/changeProduction — set the facility's production_no (recipe). The backend
+        // blocks on uncollected output / a fully-elapsed cycle, consumes no materials, and
+        // stamps the producing clock only when a crew is assigned. Publishes
+        // L2C FacilityChangeProduction.
+        UniTask<NetworkResponse<FacilityChangeProduction>> ChangeProductionAsync(
+            FacilityId facilityId, ProductionNo productionNo,
+            Action<FacilityChangeProduction> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // facility/addProducedCount — settle elapsed production time into produced_count,
+        // consuming the recipe's materials (produced = min(timeCount, materialCount)). The
+        // response carries the consumed-material itemdiff; no GetItem hook (consumption only).
+        UniTask<NetworkResponse<FacilityAddProducedCount>> AddProducedCountAsync(
+            FacilityId facilityId,
+            Action<FacilityAddProducedCount> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // facility/getProducedItems — grant product_amounts[i] * produced_count per product
+        // item then zero produced_count (storage-cap gated; fires the GetItem hook). The
+        // response carries the granted-item itemdiff.
+        UniTask<NetworkResponse<FacilityGetProducedItems>> GetProducedItemsAsync(
+            FacilityId facilityId,
+            Action<FacilityGetProducedItems> onSuccess = null,
+            Action<Proto> onError = null);
     }
 }

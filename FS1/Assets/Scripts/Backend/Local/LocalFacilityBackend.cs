@@ -17,8 +17,8 @@ namespace FS1.Backend.Local
     // facility.go): it implements BOTH
     //   - ILocalStatusLoader (the LOAD half: assemble the L2C FacilityStatus from the
     //     database and publish it) with Order => 1 (the Facility slot, matching
-    //     RemotePostLoginGameStateLoader's Item 0 -> Facility 1 -> Crew 2 -> Fleet 3 ->
-    //     Mail 4 order), and
+    //     RemotePostLoginGameStateLoader's Item 0 -> Facility 1 -> Fleet 2 -> Mail 3 ->
+    //     Crew 4 -> Track 5 order), and
     //   - IFacilityBackend (the MUTATION half: Move / Keep / Buy / AssignCrew /
     //     LevelUpStorage, faithful mirrors of go's facility handlers — plus the dev-only
     //     CheatStorageLevelAsync that LocalCheatBackend delegates to, because this backend
@@ -130,7 +130,7 @@ namespace FS1.Backend.Local
             this.rebuilder = rebuilder;
         }
 
-        public int Order => 1;
+        public int Order => 2;
 
         // The single in-memory model, shared by the load (populates it) and Move (mutates
         // it after its tx commits) on this same backend instance. Exposed internal for the
@@ -156,9 +156,11 @@ namespace FS1.Backend.Local
             model.LoadFrom(rows, backend.ActiveSaveId.GetValueOrDefault());
 
             // AssignedCrewNo is a DERIVED view of crews.assigned_id — rebuild (which
-            // force-loads the crew model) before serializing so the field is correct
-            // regardless of loader ordering (the go facility/status mirror; the helper's
-            // contract must never rely on crew Order 2 < facility Order 1 NOT holding).
+            // force-loads the crew model if needed) before serializing so the field is correct
+            // regardless of loader ordering (the go facility/status mirror). The crew loader
+            // now runs FIRST (Order 1 < facility 2), so at facility-emit time the crew model is
+            // ALREADY loaded by the sweep and this rebuild derives the facility-scoped
+            // assigned_crew_no straight from it (the rebuilder's force-load is a no-op here).
             await rebuilder.EnsureRebuiltAsync();
 
             var status = new FacilityStatus
@@ -220,15 +222,7 @@ namespace FS1.Backend.Local
                     return RejectKeep(EErrorCode.InvalidState, onError);
                 }
 
-                // (4) Produced-count gate — go handleKeep rejects keeping a facility that still
-                // holds produced output (ProducedCount != 0) -> InvalidState. The player must
-                // collect the production first.
-                if ((int)entry.ProducedCount != 0)
-                {
-                    return RejectKeep(EErrorCode.InvalidState, onError);
-                }
-
-                // (5) Keepable gate — go handleKeep requires cmsRow.IsKeepable. A facility_no
+                // (4) Keepable gate — go handleKeep requires cmsRow.IsKeepable. A facility_no
                 // absent from CMS yields a null row, which (like go's `!ok`) rejects
                 // InvalidState — same branch as IsKeepable==false.
                 CmsFacilityRow row = cms.GetFacility((FacilityNo)entry.FacilityNo);
@@ -237,14 +231,28 @@ namespace FS1.Backend.Local
                     return RejectKeep(EErrorCode.InvalidState, onError);
                 }
 
-                // (5b) Derived rebuild BEFORE the keep (the go handleKeep F1 mirror):
-                // entry.AssignedCrewNo is derived from crews.assigned_id — if the crew
-                // model was never loaded this session the field is empty and the keep
-                // would silently strand the crew's assigned_id in the DB. The forced
-                // crew load + rebuild makes the clear target visible; the crew-clear
-                // itself rides the SAME SQLite tx as the facilities UPDATE inside
-                // db.KeepFacilityAsync.
+                // (5) Derived rebuild BEFORE the pending-production gate AND the keep (the go
+                // handleKeep RebuildDerivedAssignments mirror): entry.AssignedCrewNo is derived
+                // from crews.assigned_id — if the crew model was never loaded this session the
+                // field is empty, which would both miscompute the pending-production gate and
+                // silently strand the crew's assigned_id in the DB. The forced crew load + rebuild
+                // makes the gate correct AND the clear target visible; the crew-clear itself rides
+                // the SAME SQLite tx as the facilities UPDATE inside db.KeepFacilityAsync.
                 await rebuilder.EnsureRebuiltAsync();
+
+                // (5b) Pending-production gate (the go handleKeep hasPendingProduction mirror):
+                // reject Keep when the facility has uncollected OR immediately-collectable output —
+                // Keeping it off-map would strand it. This is the shared THREE-condition predicate
+                // (produced_count > 0, OR crew + recipe + elapsed time + materials for >= 1 cycle),
+                // NOT a bare produced_count check: a facility mid-run whose time has elapsed but is
+                // unsettled (and still has crew + materials) must also be blocked, while one with
+                // elapsed time but no crew or no materials must NOT be (the stop-model fix).
+                long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                if (HasPendingProduction(entry, nowSec))
+                {
+                    return RejectKeep(EErrorCode.InvalidState, onError);
+                }
+
                 int assignedCrewNo = entry.AssignedCrewNo;
 
                 // (6) Persist (the FIRST persisting await) — delegate to the DB layer, which
@@ -335,6 +343,14 @@ namespace FS1.Backend.Local
                     return RejectAssign(EErrorCode.InvalidParam, onError);
                 }
 
+                // Snapshot the target's CURRENT crew presence BEFORE the change-set rewrites it —
+                // the producing-clock branch (step 5b) keys on it for BOTH transitions: an
+                // assign-to-crewless stamps the clock (producing_start_us = now), and an
+                // unassign-from-a-crewed-producing-facility STOPS production (production_no = 0,
+                // clock left untouched). entry.AssignedCrewNo is the derived view freshly rebuilt
+                // at step 2.
+                bool wasCrewless = target.AssignedCrewNo == 0;
+
                 int requestedCrewNo = (int)crewNo;
                 var changes = new List<CrewAssignChange>();
                 var affectedFacilities = new List<FacilityModelEntry> { target };
@@ -407,29 +423,77 @@ namespace FS1.Backend.Local
                     }
                 }
 
-                // (6) Persist — ONE tx for the whole change-set (assignCrew touches ONLY
-                // crews; the go SaveCrewAssignments mirror). On a DB throw, reject
-                // InvalidState — the models are untouched (mutate-after-commit).
+                // (5b) Producing-clock change (the go handleAssignCrew facility-clock mirror;
+                // Option A — combined tx). Both crew transitions can touch the facility when it
+                // has a running recipe (ProductionNo != 0):
+                //   - assign branch (request crew != 0, was crewless, a recipe is set): STAMP
+                //     producing_start_us = now — the facility starts ticking. production_no
+                //     unchanged.
+                //   - unassign branch (request crew == 0, was crewed, a recipe is set): STOP —
+                //     set production_no = 0 (no active recipe), leave producing_start_us UNTOUCHED
+                //     (pass the current value through), and leave produced_production_no UNTOUCHED
+                //     (the clock primitive never writes it — STICKY). A re-assign later restarts
+                //     production via changeProduction (which restamps both recipes).
+                //   - else: no facility change (no recipe, or no crew transition that affects it).
+                // The facility write commits in the SAME tx as the crew change-set, facilities
+                // before crews (lock order facilities(11) < crews(12); GO_RULE.md).
+                FacilityProductionClockChange facilityClock = null;
+                if (target.ProductionNo != 0 && requestedCrewNo != 0 && wasCrewless)
+                {
+                    // Assign onto a crewless facility with a recipe — start the clock.
+                    long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                    facilityClock = new FacilityProductionClockChange
+                    {
+                        FacilityId = target.FacilityId,
+                        ProductionNo = target.ProductionNo,
+                        ProducingStartUs = nowSec,
+                    };
+                }
+                else if (target.ProductionNo != 0 && requestedCrewNo == 0 && !wasCrewless)
+                {
+                    // Unassign the crew from a crewed, producing facility — STOP production.
+                    // production_no = 0; producing_start_us UNTOUCHED (current value passed
+                    // through so the primitive's SET is a no-op for that column);
+                    // produced_production_no UNTOUCHED (not written by the clock primitive).
+                    facilityClock = new FacilityProductionClockChange
+                    {
+                        FacilityId = target.FacilityId,
+                        ProductionNo = 0,
+                        ProducingStartUs = target.ProducingStartUs,
+                    };
+                }
+
+                // (6) Persist — ONE tx for the facility clock change (when present) THEN the
+                // crew change-set (Option A — the go SaveCrewAssignmentsWithFacilityClock
+                // mirror; facilities before crews). On a DB throw, reject InvalidState — the
+                // models are untouched (mutate-after-commit).
                 try
                 {
-                    await crewDb.UpdateAssignmentsAsync(userId, changes);
+                    await db.SaveAssignCrewWithFacilityClockAsync(userId, facilityClock, changes);
                 }
                 catch
                 {
                     return RejectAssign(EErrorCode.InvalidState, onError);
                 }
 
-                // (7) After commit: mirror the changes into the crew model, refresh every
-                // derived view through the single sanctioned helper (pure in-memory — the
-                // crew model is loaded), refresh the backup, publish the SAME L2C
-                // FacilityAssignCrew an online response carries (FacilityStore upserts
-                // every entry; CrewStore upserts every crew), fire onSuccess.
+                // (7) After commit: mirror the changes into the crew model, mirror the facility
+                // clock change into the facility model (so the published FacilityAssignCrew —
+                // which already includes `target` in affectedFacilities — carries the new clock
+                // state), refresh every derived view through the single sanctioned helper (pure
+                // in-memory — the crew model is loaded), refresh the backup, publish the SAME
+                // L2C FacilityAssignCrew an online response carries (FacilityStore upserts every
+                // entry; CrewStore upserts every crew), fire onSuccess.
                 foreach (CrewAssignChange change in changes)
                 {
                     if (crewModel.TryGetEntry(change.CrewNo, out CrewModelEntry changed))
                     {
                         crewModel.ApplyAssignment(changed, change.AssignedId, change.ShipCabinIdx);
                     }
+                }
+                if (facilityClock != null)
+                {
+                    model.ApplyProductionClock(
+                        target, facilityClock.ProductionNo, facilityClock.ProducingStartUs);
                 }
                 rebuilder.Rebuild();
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
@@ -451,6 +515,581 @@ namespace FS1.Backend.Local
                 onSuccess?.Invoke(assign);
 
                 return new NetworkResponse<FacilityAssignCrew> { IsSuccess = true, Data = assign };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // The offline Facility-ChangeProduction authority — a faithful mirror of go's
+        // facility/change_production.go handleChangeProduction. Sets the facility's running
+        // production_no (recipe), stamping the producing clock to now only when a crew is
+        // assigned (else NULL). Consumes NO materials. Blocks on uncollected output
+        // (produced_count > 0) OR a fully-elapsed un-settled cycle under the CURRENT recipe
+        // (full-loss prevention). Like Move/Buy, ALL read/validate/decide runs BEFORE the first
+        // await against the in-memory Secure* model; the DB tx is the first await; the model
+        // mutation + BackupVerified + Publish run AFTER commit. On a tx throw the model is
+        // untouched (mutate-after-commit → model==DB).
+        //
+        // Reject codes mirror go: not-found → InvalidParam; not Placed / same-recipe / uncollected
+        // output / elapsed cycle → InvalidState; new production_no absent from CMS or its
+        // FacilityNo != the facility's type → InvalidParam (a bad request param). stale model /
+        // tx throw → InvalidState (the offline convention). The core invariant holds trivially
+        // here: changeProduction is gated on produced_count==0, and it always SETS a valid
+        // (non-zero) production_no, so it never leaves production_no==0 while produced_count>0.
+        public async UniTask<NetworkResponse<FacilityChangeProduction>> ChangeProductionAsync(
+            FacilityId facilityId, ProductionNo productionNo,
+            Action<FacilityChangeProduction> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                // (1) Freshness guard (LOCALBACKEND.md G1).
+                if (model.LoadedForSaveId == null || model.LoadedForSaveId != backend.ActiveSaveId)
+                {
+                    return RejectChangeProduction(EErrorCode.InvalidState, onError);
+                }
+
+                long userId = backend.ActiveSaveId.Value.Value;
+
+                // (2) Exists — not-found rejects InvalidParam (mirror handleMove's not-found).
+                if (!model.TryGetEntry((ulong)facilityId, out FacilityModelEntry entry))
+                {
+                    return RejectChangeProduction(EErrorCode.InvalidParam, onError);
+                }
+
+                // (3) State gate — go changeProduction requires State == Placed (a facility must
+                // be on the map to run production); anything else → InvalidState.
+                var state = (EFacilityState)(int)entry.State;
+                if (state != EFacilityState.Placed)
+                {
+                    return RejectChangeProduction(EErrorCode.InvalidState, onError);
+                }
+
+                int requestedNo = (int)productionNo;
+
+                // (4) Same-recipe guard (AC-CP1) — requesting the production_no the facility
+                // already runs is a no-op error (go's same-recipe reject). InvalidState matches
+                // the go branch (an invalid state transition, not a bad param).
+                if (requestedNo == entry.ProductionNo)
+                {
+                    return RejectChangeProduction(EErrorCode.InvalidState, onError);
+                }
+
+                // (5) Recipe validity (AC-CP3) — the new production_no must exist in CMS AND its
+                // FacilityNo must match this facility's type. A missing row or a mismatch is a
+                // bad request param → InvalidParam (go's `!ok || prod.FacilityNo != f.No`).
+                CmsProductionRow newProd = cms.GetProduction(requestedNo);
+                if (newProd == null || newProd.FacilityNo != entry.FacilityNo)
+                {
+                    return RejectChangeProduction(EErrorCode.InvalidParam, onError);
+                }
+
+                // (6) Derived rebuild BEFORE the pending-production gate AND the clock stamp (the
+                // go handleChangeProduction RebuildDerivedAssignments mirror): entry.AssignedCrewNo
+                // is derived from crews.assigned_id — both the predicate and the AC-CP4 clock
+                // stamp below read it, so it must be current first. Exactly as AssignCrew/Keep do.
+                await rebuilder.EnsureRebuiltAsync();
+
+                // (7) Pending-production gate (AC-CP2, full-loss prevention; the go
+                // handleChangeProduction hasPendingProduction mirror) — block when the CURRENT
+                // recipe has uncollected OR immediately-collectable output, since re-pointing the
+                // recipe now would silently strand it. The shared THREE-condition predicate
+                // (produced_count > 0, OR crew + recipe + elapsed time + materials for >= 1 cycle),
+                // NOT a time-only check: a facility with elapsed time but no crew or no materials
+                // cannot actually produce (AddProducedCount would reject it), so it must NOT be
+                // spuriously blocked from changing recipe. An idle/crewless facility passes (no
+                // crew → predicate false), preserving AC-CP5. → InvalidState.
+                long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                if (HasPendingProduction(entry, nowSec))
+                {
+                    return RejectChangeProduction(EErrorCode.InvalidState, onError);
+                }
+
+                // (8) Compute the new producing clock (AC-CP4): the clock is stamped (now)
+                // ONLY when a crew is assigned, else NULL (a crewless facility holds a recipe
+                // but does not tick).
+                long? newStartUs = entry.AssignedCrewNo != 0 ? nowSec : (long?)null;
+
+                // (9) Persist (the FIRST await) — production_no + producing_start_us UPDATE only
+                // (no material consumption). On a DB throw, reject InvalidState (model untouched).
+                try
+                {
+                    await db.SaveChangeProductionAsync(
+                        userId, entry.FacilityId, requestedNo, newStartUs);
+                }
+                catch
+                {
+                    return RejectChangeProduction(EErrorCode.InvalidState, onError);
+                }
+
+                // (10) After commit: mutate the model, refresh the backup, publish
+                // FacilityChangeProduction { Facility } so FacilityStore ingests the new recipe.
+                model.ApplyChangeProduction(entry, requestedNo, newStartUs);
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                Facility dto = model.ToDto(entry);
+                var ack = new FacilityChangeProduction { Facility = dto };
+                eventBus.Publish<FacilityChangeProduction>(ack);
+                onSuccess?.Invoke(ack);
+
+                return new NetworkResponse<FacilityChangeProduction>
+                {
+                    IsSuccess = true,
+                    Data = ack,
+                };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // The offline Facility-AddProducedCount authority — a faithful mirror of go's
+        // facility/add_produced_count.go handleAddProducedCount (the production STOP model).
+        // Settles elapsed production time into produced_count, consuming materials: produced =
+        // min(timeCount, materialCount) (>= 1 on success). Returns the consumed-material itemdiff.
+        // NO GetItem hook (consumption only — AC-AP5). Like Buy, ALL validate runs BEFORE the
+        // first await against the in-memory Secure* models; the DB tx is first; model mutate +
+        // publish AFTER commit.
+        //
+        // Stop model (the two outcomes):
+        //   - time-limited (materialCount >= timeCount): advance producing_start_us by
+        //     durationSec * produced; production_no unchanged; crew unchanged.
+        //   - material-limited (materialCount < timeCount): produced_count += produced;
+        //     production_no = 0 (the STOP — a stopped facility holds no active recipe);
+        //     producing_start_us PRESERVED (NOT advanced, NOT nulled); produced_production_no
+        //     PRESERVED (STICKY — the accumulated output still belongs to its recipe, so
+        //     getProducedItems can later grant it); crew UNCHANGED (the crew stays assigned —
+        //     the stop signal is production_no = 0, NOT a crew unassign).
+        //
+        // Reject codes mirror go: not-found → InvalidParam; not Placed / production_no == 0 /
+        // CMS recipe missing / no crew assigned / less than one duration elapsed → InvalidState;
+        // zero materials for even one cycle (materialCount < 1) → InsufficientItem (the go
+        // CodeInsufficientItem mirror — a zero-material elapsed-time facility ERRORS); stale
+        // model / tx throw → InvalidState.
+        //
+        // produced_production_no is the bridge that lets production_no go to 0 here: even after
+        // the active recipe stops, the accumulated produced_count is still attributable (via
+        // produced_production_no) to the recipe that produced it, so getProducedItems grants the
+        // right output. produced_production_no != 0 while produced_count > 0 is the invariant.
+        public async UniTask<NetworkResponse<FacilityAddProducedCount>> AddProducedCountAsync(
+            FacilityId facilityId,
+            Action<FacilityAddProducedCount> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                // (1) Freshness guard.
+                if (model.LoadedForSaveId == null || model.LoadedForSaveId != backend.ActiveSaveId)
+                {
+                    return RejectAddProducedCount(EErrorCode.InvalidState, onError);
+                }
+
+                long userId = backend.ActiveSaveId.Value.Value;
+
+                // (2) Exists — not-found rejects InvalidParam.
+                if (!model.TryGetEntry((ulong)facilityId, out FacilityModelEntry entry))
+                {
+                    return RejectAddProducedCount(EErrorCode.InvalidParam, onError);
+                }
+
+                // (3) State gate — must be Placed.
+                var state = (EFacilityState)(int)entry.State;
+                if (state != EFacilityState.Placed)
+                {
+                    return RejectAddProducedCount(EErrorCode.InvalidState, onError);
+                }
+
+                // (4) A recipe must be running (production_no != 0) and exist in CMS.
+                if (entry.ProductionNo == 0)
+                {
+                    return RejectAddProducedCount(EErrorCode.InvalidState, onError);
+                }
+                CmsProductionRow prod = cms.GetProduction(entry.ProductionNo);
+                if (prod == null)
+                {
+                    return RejectAddProducedCount(EErrorCode.InvalidState, onError);
+                }
+
+                // (5) A crew must be assigned (the producing clock only ticks with a crew) —
+                // rebuild the derived view first (the go RebuildDerivedAssignments mirror).
+                await rebuilder.EnsureRebuiltAsync();
+                if (entry.AssignedCrewNo == 0)
+                {
+                    return RejectAddProducedCount(EErrorCode.InvalidState, onError);
+                }
+
+                // (6) The clock must be set and at least one full duration must have elapsed
+                // (AC-AP1) — else there is nothing to settle. ComputeTimeCount returns 0 for a
+                // null clock or < one cycle, so timeCount == 0 rejects InvalidState.
+                int durationSec = prod.DurationSec;
+                long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                int timeCount = ComputeTimeCount(entry.ProducingStartUs, durationSec, nowSec);
+                if (timeCount <= 0)
+                {
+                    return RejectAddProducedCount(EErrorCode.InvalidState, onError);
+                }
+
+                // (7) materialCount = max N with inventory >= N * material_amount[i] for EVERY
+                // material (AC-AP2). Empty materials → materialCount unbounded (= timeCount);
+                // material_amount[i] <= 0 (incl. index out of range when MaterialItemAmounts is
+                // shorter than MaterialItemNos) → treat as 1 (the buy.go:50-53 default). The
+                // max-N is computed by the MULTIPLICATION form (inventory >= N*amount), NEVER by
+                // division (no divide-by-zero). needByNoPerCycle folds the per-cycle requirement
+                // per DISTINCT item_no (a recipe listing the same item_no twice sums it once),
+                // mirroring BuyAsync's needByNo fold so validate/persist/diff agree.
+                List<int> materialNos = prod.MaterialItemNos;
+                List<int> materialAmounts = prod.MaterialItemAmounts;
+                int materialNoCount = materialNos != null ? materialNos.Count : 0;
+
+                var perCycleByNo = new Dictionary<int, long>();
+                for (int i = 0; i < materialNoCount; i++)
+                {
+                    int matNo = materialNos[i];
+                    long amount = (materialAmounts != null && i < materialAmounts.Count)
+                        ? materialAmounts[i]
+                        : 1L;
+                    if (amount <= 0)
+                    {
+                        // material_amount[i] <= 0 is treated as 1 (the buy.go default), keeping
+                        // the multiplication form well-defined (N*1) — never a divide-by-zero.
+                        amount = 1L;
+                    }
+                    perCycleByNo.TryGetValue(matNo, out long running);
+                    perCycleByNo[matNo] = running + amount;
+                }
+
+                // materialCount is the largest N for which the inventory covers N cycles of
+                // EVERY distinct material. With no materials the set is empty, so materialCount
+                // is unbounded → start at timeCount and never lower it (produced = timeCount).
+                int materialCount = timeCount;
+                foreach (KeyValuePair<int, long> need in perCycleByNo)
+                {
+                    long owned = itemModel.OwnedAmount(need.Key);
+                    // Max N with owned >= N * need.Value (need.Value > 0 guaranteed above).
+                    long affordable = owned / need.Value;
+                    if (affordable < materialCount)
+                    {
+                        materialCount = (int)affordable;
+                    }
+                }
+                if (materialCount < 0)
+                {
+                    materialCount = 0;
+                }
+
+                // (7b) Production needs materials as well as time. If the inventory cannot pay
+                // even one full cycle (materialCount < 1), there is nothing to settle — reject
+                // InsufficientItem (the go CodeInsufficientItem mirror). After this guard
+                // produced is ALWAYS >= 1 (timeCount >= 1 AND materialCount >= 1), so the stop
+                // model never settles produced == 0 (a zero-material elapsed-time facility
+                // ERRORS now, rather than silently producing 0). Mirrors go add_produced_count.go's
+                // `if materialCount < 1 { CodeInsufficientItem }`.
+                if (materialCount < 1)
+                {
+                    return RejectAddProducedCount(EErrorCode.InsufficientItem, onError);
+                }
+
+                // (8) produced = min(timeCount, materialCount) (>= 1). The materials actually
+                // consumed are produced * per-cycle for each distinct item_no (folded).
+                int produced = timeCount < materialCount ? timeCount : materialCount;
+
+                var materialSpends = new Dictionary<int, long>();
+                foreach (KeyValuePair<int, long> need in perCycleByNo)
+                {
+                    materialSpends[need.Key] = need.Value * produced;
+                }
+
+                // (9) Stop model (the produced_production_no model). produced_production_no is
+                // never touched here (it is STICKY — the accumulated output keeps belonging to
+                // its recipe). The two outcomes:
+                //   - time-limited (materialCount >= timeCount): every elapsed cycle was
+                //     affordable — CARRY the clock forward by durationSec * produced (preserving
+                //     the leftover sub-cycle time), keep production_no, leave the crew assigned.
+                //     Production keeps running.
+                //   - material-limited (materialCount < timeCount): materials exhausted — produce
+                //     materialCount, set production_no = 0 (the STOP — no active recipe), PRESERVE
+                //     producing_start_us (NOT advanced, NOT nulled) and produced_production_no
+                //     (STICKY), and leave the crew ASSIGNED (the stop signal is production_no = 0,
+                //     not a crew unassign). getProducedItems later grants the output from
+                //     produced_production_no even though production_no is now 0.
+                int newProducedCount = (int)entry.ProducedCount + produced;
+                long? newStartUs;
+                int newProductionNo;
+                if (materialCount >= timeCount)
+                {
+                    // Carry from the ORIGINAL start (not now) so leftover sub-cycle time is
+                    // preserved across settlements. ProducingStartUs is non-null here (timeCount
+                    // > 0 required it). Recipe stays active.
+                    newStartUs = entry.ProducingStartUs.Value + (long)durationSec * produced;
+                    newProductionNo = entry.ProductionNo;
+                }
+                else
+                {
+                    // Material-limited stop: clock PRESERVED, recipe STOPPED (production_no = 0),
+                    // crew left assigned. produced_production_no stays as-is (STICKY) so the
+                    // accumulated produced_count is still attributable to its recipe.
+                    newStartUs = entry.ProducingStartUs;
+                    newProductionNo = 0;
+                }
+
+                // (10) Persist (the FIRST await) — material deductions + facility UPDATE in ONE
+                // tx (lock order items → facilities). No crew write (the crew stays assigned). On
+                // a DB throw, reject InvalidState (models untouched).
+                try
+                {
+                    await db.SaveAddProducedCountAsync(
+                        userId, entry.FacilityId, newProducedCount, newProductionNo,
+                        newStartUs, materialSpends);
+                }
+                catch
+                {
+                    return RejectAddProducedCount(EErrorCode.InvalidState, onError);
+                }
+
+                // (11) After commit: mutate the facility model (ApplyAddProducedCount leaves
+                // produced_production_no untouched — STICKY), deduct the consumed materials from
+                // the shared items model (building the NEGATIVE-delta itemdiff for the packet +
+                // ItemDiffEvent). Refresh the backup, publish FacilityAddProducedCount
+                // { Facility, ItemDiff } ALWAYS, and ItemDiffEvent (negative deltas) ONLY when
+                // the diff is non-empty (the BuyAsync:676 discipline — a material-free recipe
+                // publishes the facility event with an empty ItemDiff and NO ItemDiffEvent). NO
+                // track accumulation (consumption, not acquisition — AC-AP5). NO crew change, so
+                // no Crews publish (addProducedCount no longer frees a crew).
+                model.ApplyAddProducedCount(
+                    entry, newProducedCount, newProductionNo, newStartUs);
+
+                var itemDiff = new List<Item>(materialSpends.Count);
+                foreach (KeyValuePair<int, long> spend in materialSpends)
+                {
+                    ItemModelEntry spent = itemModel.SpendStack(spend.Key, spend.Value);
+                    if (spent != null)
+                    {
+                        itemDiff.Add(new Item
+                        {
+                            Id = (ItemId)(ulong)spent.Id,
+                            No = (ItemNo)spent.No,
+                            Amount = (I64Id)(-spend.Value),
+                            Lv = spent.Lv,
+                            Opt = spent.Opt,
+                        });
+                    }
+                }
+
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                Facility dto = model.ToDto(entry);
+                var ack = new FacilityAddProducedCount
+                {
+                    Facility = dto,
+                    ItemDiff = itemDiff,
+                };
+                eventBus.Publish<FacilityAddProducedCount>(ack);
+                if (itemDiff.Count > 0)
+                {
+                    eventBus.Publish(new ItemDiffEvent(itemDiff));
+                }
+                onSuccess?.Invoke(ack);
+
+                return new NetworkResponse<FacilityAddProducedCount>
+                {
+                    IsSuccess = true,
+                    Data = ack,
+                };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // The offline Facility-GetProducedItems authority — a faithful mirror of go's
+        // facility/get_produced_items.go handleGetProducedItems. Grants product_amounts[i] *
+        // produced_count per product item, then zeroes produced_count. Storage-cap gated; FIRES
+        // the GetItem hook (acquisition — AC-GP4). Like Mail.Receive (a grant), it publishes
+        // ItemStatusEvent (post-state upsert) as the offline item bridge, and drives track
+        // accumulation. Like Buy, ALL validate runs BEFORE the first await; the DB tx is first;
+        // model mutate + publish AFTER commit.
+        //
+        // Reject codes mirror go: not-found → InvalidParam; not Placed / produced_count == 0 /
+        // CMS recipe missing (defensive) → InvalidState; storage overflow →
+        // StorageCapacityExceeded; stale model / tx throw → InvalidState.
+        //
+        // Grants from produced_production_no (the recipe the accumulated output belongs to),
+        // NOT production_no (the active recipe) — so a stopped facility (production_no == 0
+        // after a material-exhaust / unassign stop) still grants the right products from its
+        // sticky produced_production_no. On success: produced_count = 0 AND
+        // produced_production_no resyncs to production_no (follows the active recipe, or clears
+        // to 0 when stopped). production_no itself is left UNCHANGED.
+        public async UniTask<NetworkResponse<FacilityGetProducedItems>> GetProducedItemsAsync(
+            FacilityId facilityId,
+            Action<FacilityGetProducedItems> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                // (1) Freshness guard.
+                if (model.LoadedForSaveId == null || model.LoadedForSaveId != backend.ActiveSaveId)
+                {
+                    return RejectGetProducedItems(EErrorCode.InvalidState, onError);
+                }
+
+                long userId = backend.ActiveSaveId.Value.Value;
+
+                // (2) Exists — not-found rejects InvalidParam.
+                if (!model.TryGetEntry((ulong)facilityId, out FacilityModelEntry entry))
+                {
+                    return RejectGetProducedItems(EErrorCode.InvalidParam, onError);
+                }
+
+                // (3) State gate — must be Placed.
+                var state = (EFacilityState)(int)entry.State;
+                if (state != EFacilityState.Placed)
+                {
+                    return RejectGetProducedItems(EErrorCode.InvalidState, onError);
+                }
+
+                // (4) Produced-count gate (AC-GP1) — nothing to collect → InvalidState.
+                // CAPTURE producedCountBefore HERE, immediately after the guard and BEFORE any
+                // mutation: the model mutate zeroes produced_count, and the track accumulation
+                // must see the PRE-ZERO count (reading it at the hook site would grant the diff
+                // but accumulate nothing, silently killing quest progress — the go track.go:82
+                // Amount<=0 skip). producedCountBefore feeds BOTH the grant diff and the hook.
+                int producedCountBefore = (int)entry.ProducedCount;
+                if (producedCountBefore <= 0)
+                {
+                    return RejectGetProducedItems(EErrorCode.InvalidState, onError);
+                }
+
+                // (5) Recipe lookup — keyed on produced_production_no (the recipe the accumulated
+                // output belongs to), NOT production_no (the active recipe). They diverge after a
+                // stop (material-exhaust / unassign sets production_no = 0 but leaves
+                // produced_production_no pointing at the recipe that produced the output), so the
+                // grant must follow produced_production_no to grant the right products from a
+                // stopped facility. The invariant (produced_production_no != 0 while
+                // produced_count > 0) makes this resolvable; defensively guard a 0 pointer or a
+                // missing row → InvalidState.
+                CmsProductionRow prod = entry.ProducedProductionNo != 0
+                    ? cms.GetProduction(entry.ProducedProductionNo)
+                    : null;
+                if (prod == null)
+                {
+                    return RejectGetProducedItems(EErrorCode.InvalidState, onError);
+                }
+
+                // (6) Build the grant: product_amounts[i] * producedCountBefore per product
+                // item_no, folded by item_no (a recipe listing the same product twice sums it
+                // once — matches the items-table one-row-per-stack invariant). A null/short
+                // ProductAmounts defaults that product's amount to 1 — PINNED to match the go
+                // server (get_produced_items.go: `amount := 1` when the index is out of range)
+                // and the material-side default-to-1 convention used on both sides. The default
+                // MUST stay 1 here; defaulting to 0 would silently grant nothing offline while
+                // go grants 1 for the same short-ProductAmounts recipe (a cross-mode divergence).
+                List<int> productNos = prod.ProductItemNos;
+                List<int> productAmounts = prod.ProductAmounts;
+                int productNoCount = productNos != null ? productNos.Count : 0;
+
+                var grants = new Dictionary<int, long>();
+                for (int i = 0; i < productNoCount; i++)
+                {
+                    int productNo = productNos[i];
+                    long perCount = (productAmounts != null && i < productAmounts.Count)
+                        ? productAmounts[i]
+                        : 1L;
+                    long total = perCount * producedCountBefore;
+                    if (total <= 0)
+                    {
+                        continue;
+                    }
+                    grants.TryGetValue(productNo, out long running);
+                    grants[productNo] = running + total;
+                }
+
+                // (7) Storage-capacity gate (AC-GP2; the offline LocalStorageGuard, the go
+                // ValidateOptionalDiff storage clause mirror) — reject BEFORE persisting if the
+                // Goods grant would push total Goods over the placed storage's capacity.
+                long net = LocalStorageGuard.NetGoodsDelta(grants, cms);
+                long used = LocalStorageGuard.UsedGoods(itemModel, cms);
+                long capacity = model.PlacedStorageCapacity(cms);
+                if (!LocalStorageGuard.Check(used, net, capacity))
+                {
+                    return RejectGetProducedItems(EErrorCode.StorageCapacityExceeded, onError);
+                }
+
+                // (8) GetItem accumulation (AC-GP4) — compute the track delta from the SAME
+                // grant (keyed on the granted product ItemNos) BEFORE the tx (the BuyAsync /
+                // Mail.Receive pattern): Prepare snapshots the model + builds the track upsert
+                // row, which is threaded into the facility tx (same-tx, so the quest progress
+                // commits atomically with the grant), and ApplyAndPublish mirrors the model +
+                // publishes TrackStatus after commit. A hook error never fails the request —
+                // Prepare returns null on an empty/no-op accumulation, a harmless no-op here.
+                TrackUpsertData trackUpsert =
+                    trackBackend.PrepareGetItemAccumulation(
+                        grants, out TrackAccumulationResult trackResult);
+
+                // (9) Persist (the FIRST await) — grant the produced items + zero produced_count
+                // + write the track upsert, all in ONE tx; returns the granted items' post-state.
+                // On a DB throw, reject InvalidState (models untouched).
+                List<ItemRow> granted;
+                try
+                {
+                    granted = await db.SaveGetProducedItemsAsync(
+                        userId, entry.FacilityId, grants, cms, trackUpsert);
+                }
+                catch
+                {
+                    return RejectGetProducedItems(EErrorCode.InvalidState, onError);
+                }
+
+                // (10) After commit: zero produced_count in the facility model, mirror the grant
+                // post-state into the shared items model (building the ItemStatusEvent + the
+                // packet's ItemDiff), refresh the backup, publish FacilityGetProducedItems
+                // { Facility, ItemDiff } AND ItemStatusEvent (the offline grant bridge — the
+                // Mail.Receive precedent; DispatchResponseEffects does not run offline), then
+                // drive the GetItem accumulation (track model mirror + TrackStatus publish).
+                model.ApplyGetProducedItems(entry);
+
+                var itemStatus = new List<Item>(granted != null ? granted.Count : 0);
+                if (granted != null)
+                {
+                    foreach (ItemRow row in granted)
+                    {
+                        ItemModelEntry grantedEntry = itemModel.ApplyGrant(
+                            row.ItemId, row.ItemNo, row.Amount, row.Lv, row.Opt);
+                        itemStatus.Add(itemModel.ToDto(grantedEntry));
+                    }
+                }
+
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                Facility dto = model.ToDto(entry);
+                var ack = new FacilityGetProducedItems
+                {
+                    Facility = dto,
+                    ItemDiff = itemStatus,
+                };
+                // (a) FacilityStore ingests the collected facility (produced_count → 0).
+                eventBus.Publish<FacilityGetProducedItems>(ack);
+                // (b) ItemStore applies the granted post-state (upsert by id) — the manual
+                // bridge the offline path needs (the Mail.Receive grant precedent).
+                if (itemStatus.Count > 0)
+                {
+                    eventBus.Publish(new ItemStatusEvent(itemStatus));
+                }
+                // (c) GetItem 적립 반영: track model mirror + TrackStatus publish (post-commit).
+                trackBackend.ApplyAndPublish(trackResult);
+                onSuccess?.Invoke(ack);
+
+                return new NetworkResponse<FacilityGetProducedItems>
+                {
+                    IsSuccess = true,
+                    Data = ack,
+                };
             }
             finally
             {
@@ -942,6 +1581,97 @@ namespace FS1.Backend.Local
             }
         }
 
+        // The offline cheat-facility-producing-start authority — a faithful mirror of go's
+        // cheat.go handleFacilityProducingStart. Dev cheat: BACKDATE a producing facility's
+        // producing_start_us by elapsedSec (set it to now - elapsedSec) so that much production
+        // time appears already elapsed — the enabler for testing addProducedCount /
+        // getProducedItems without waiting real time. Owned by THIS backend (the facility
+        // authority holds the facility model + DB) and delegated to from LocalCheatBackend,
+        // exactly as CheatStorageLevelAsync is. Like the other mutations: validate BEFORE the
+        // first await against the in-memory Secure* model (never the Store), the tx is the first
+        // await, model mutate + BackupVerified + Publish AFTER commit. On a tx throw the model is
+        // untouched, so the reject leaves model==DB.
+        //
+        // Reject codes: facility not found → InvalidParam (mirror handleMove's not-found); the
+        // facility is NOT producing (production_no == 0 OR producing_start_us == null — a
+        // crewless/idle facility has no clock to backdate) → InvalidState; stale/never-loaded
+        // model / tx throw → InvalidState. Publishes L2C CheatFacilityProducingStart { Facility }
+        // so FacilityStore ingests the backdated facility. production_no is left UNCHANGED (the
+        // recipe keeps running) — only the clock moves, so the core invariant (never
+        // production_no==0 while produced_count>0) is trivially preserved.
+        public async UniTask<NetworkResponse<CheatFacilityProducingStart>>
+            CheatFacilityProducingStartAsync(
+            FacilityId facilityId, int elapsedSec,
+            Action<CheatFacilityProducingStart> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                // (1) Freshness guard.
+                if (model.LoadedForSaveId == null || model.LoadedForSaveId != backend.ActiveSaveId)
+                {
+                    return RejectCheatProducingStart(EErrorCode.InvalidState, onError);
+                }
+
+                long userId = backend.ActiveSaveId.Value.Value;
+
+                // (2) Exists — not-found rejects InvalidParam (mirror handleMove's not-found).
+                if (!model.TryGetEntry((ulong)facilityId, out FacilityModelEntry entry))
+                {
+                    return RejectCheatProducingStart(EErrorCode.InvalidParam, onError);
+                }
+
+                // (3) The facility MUST be producing: a running recipe (production_no != 0) AND a
+                // recorded clock (producing_start_us != null). A crewless/idle facility has no
+                // clock to backdate, so there is nothing to cheat → InvalidState (the go
+                // handleFacilityProducingStart "not producing" reject mirror).
+                if (entry.ProductionNo == 0 || entry.ProducingStartUs == null)
+                {
+                    return RejectCheatProducingStart(EErrorCode.InvalidState, onError);
+                }
+
+                // (4) Backdate: producing_start_us = now - elapsedSec (unix SECONDS; never *1e6).
+                // A negative/zero elapsedSec simply moves the clock forward/keeps it — the cheat
+                // does not clamp (dev tool), but the natural use is elapsedSec >= the recipe
+                // duration so >= 1 cycle is collectable. production_no is UNCHANGED.
+                long backdatedStartUs =
+                    DateTimeOffset.UtcNow.ToUnixTimeSeconds() - elapsedSec;
+
+                // (5) Persist (the FIRST await) — producing_start_us UPDATE only, no material
+                // cost. On a DB throw, reject InvalidState (model untouched).
+                try
+                {
+                    await db.SaveProducingStartAsync(userId, entry.FacilityId, backdatedStartUs);
+                }
+                catch
+                {
+                    return RejectCheatProducingStart(EErrorCode.InvalidState, onError);
+                }
+
+                // (6) After commit: mutate the model (clock only — production_no preserved via
+                // ApplyProductionClock with the SAME production_no), refresh the backup, publish
+                // L2C CheatFacilityProducingStart { Facility } so FacilityStore ingests it.
+                model.ApplyProductionClock(entry, entry.ProductionNo, backdatedStartUs);
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                Facility facilityDto = model.ToDto(entry);
+                var ack = new CheatFacilityProducingStart { Facility = facilityDto };
+                eventBus.Publish<CheatFacilityProducingStart>(ack);
+                onSuccess?.Invoke(ack);
+
+                return new NetworkResponse<CheatFacilityProducingStart>
+                {
+                    IsSuccess = true,
+                    Data = ack,
+                };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
         // The offline Facility-Move authority — a faithful mirror of go's facility.go
         // handleMove (lines ~126-177). All read/validate/decide runs BEFORE the first
         // await, against the in-memory Secure* model (NEVER the Store, NEVER a per-request
@@ -1137,6 +1867,129 @@ namespace FS1.Backend.Local
             EErrorCode code, Action<Proto> onError)
         {
             return LocalReject.Create<CheatStorageLevel>(eventBus, code, onError);
+        }
+
+        private NetworkResponse<CheatFacilityProducingStart> RejectCheatProducingStart(
+            EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<CheatFacilityProducingStart>(eventBus, code, onError);
+        }
+
+        private NetworkResponse<FacilityChangeProduction> RejectChangeProduction(
+            EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<FacilityChangeProduction>(eventBus, code, onError);
+        }
+
+        private NetworkResponse<FacilityAddProducedCount> RejectAddProducedCount(
+            EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<FacilityAddProducedCount>(eventBus, code, onError);
+        }
+
+        private NetworkResponse<FacilityGetProducedItems> RejectGetProducedItems(
+            EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<FacilityGetProducedItems>(eventBus, code, onError);
+        }
+
+        // computeTimeCount — the shared settlement arithmetic (the go computeTimeCount mirror):
+        // floor((now - start)/durationSec), the number of FULL production cycles elapsed since
+        // the producing clock started. Returns 0 when the facility is not producing
+        // (producingStartUs == null — a crewless/idle facility), so changeProduction's
+        // collectable-cycle guard passes for an idle facility instead of computing now - 0; and
+        // 0 when durationSec <= 0 (guard against a malformed recipe / divide-by-zero) or when
+        // now is at/before start. Used by BOTH changeProduction's "≥1 collectable cycle" block
+        // and addProducedCount's settlement. nowSec / start are unix SECONDS.
+        private static int ComputeTimeCount(long? producingStartUs, int durationSec, long nowSec)
+        {
+            if (producingStartUs == null || durationSec <= 0)
+            {
+                return 0;
+            }
+            long elapsed = nowSec - producingStartUs.Value;
+            if (elapsed <= 0)
+            {
+                return 0;
+            }
+            return (int)(elapsed / durationSec);
+        }
+
+        // HasPendingProduction — the offline mirror of go production_util.go hasPendingProduction:
+        // reports whether a placed facility has uncollected OR immediately-collectable production
+        // output. It is the shared THREE-condition predicate that MUST gate any action which
+        // would strand that output (Keep takes the facility off-map; changeProduction re-points
+        // the recipe). True when EITHER:
+        //   - produced_count > 0 (already-settled output waiting for getProducedItems), OR
+        //   - the facility could settle >= 1 cycle right now: a crew is assigned, a recipe is set
+        //     and resolvable in CMS, AND min(timeCount, materialCount) >= 1.
+        //
+        // Time alone is NOT sufficient (the bug the stop model fixes): a facility with elapsed
+        // time but no crew or no materials cannot actually produce (AddProducedCount would reject
+        // it), so it must NOT be spuriously blocked. The caller MUST have rebuilt the derived
+        // assignment view first (entry.AssignedCrewNo current). nowSec is unix SECONDS.
+        private bool HasPendingProduction(FacilityModelEntry entry, long nowSec)
+        {
+            if ((int)entry.ProducedCount > 0)
+            {
+                return true;
+            }
+            if (entry.AssignedCrewNo == 0 || entry.ProductionNo == 0)
+            {
+                return false;
+            }
+            CmsProductionRow prod = cms.GetProduction(entry.ProductionNo);
+            if (prod == null)
+            {
+                return false;
+            }
+            if (ComputeTimeCount(entry.ProducingStartUs, prod.DurationSec, nowSec) < 1)
+            {
+                return false;
+            }
+            return ProductionMaterialCount(prod) >= 1;
+        }
+
+        // ProductionMaterialCount — the offline mirror of go production_util.go
+        // productionMaterialCount: the largest N for which the shared Secure* items model can pay
+        // N copies of EVERY material in the recipe, i.e. min over distinct materials of
+        // floor(owned / perCycleAmount). A recipe with no materials yields int.MaxValue
+        // (unbounded → produced becomes timeCount). material_amount[i] <= 0 (incl. an index past
+        // a short MaterialItemAmounts) defaults to 1 (the buy.go default), folded per DISTINCT
+        // item_no so a recipe listing a material twice sums its per-cycle requirement once —
+        // matching AddProducedCountAsync's perCycleByNo fold so the predicate and the settlement
+        // can never disagree on affordability.
+        private int ProductionMaterialCount(CmsProductionRow prod)
+        {
+            List<int> materialNos = prod.MaterialItemNos;
+            List<int> materialAmounts = prod.MaterialItemAmounts;
+            int materialNoCount = materialNos != null ? materialNos.Count : 0;
+
+            var perCycleByNo = new Dictionary<int, long>();
+            for (int i = 0; i < materialNoCount; i++)
+            {
+                int matNo = materialNos[i];
+                long amount = (materialAmounts != null && i < materialAmounts.Count)
+                    ? materialAmounts[i]
+                    : 1L;
+                if (amount <= 0)
+                {
+                    amount = 1L;
+                }
+                perCycleByNo.TryGetValue(matNo, out long running);
+                perCycleByNo[matNo] = running + amount;
+            }
+
+            long materialCount = int.MaxValue;
+            foreach (KeyValuePair<int, long> need in perCycleByNo)
+            {
+                long affordable = itemModel.OwnedAmount(need.Key) / need.Value;
+                if (affordable < materialCount)
+                {
+                    materialCount = affordable;
+                }
+            }
+            return materialCount > int.MaxValue ? int.MaxValue : (int)materialCount;
         }
     }
 }

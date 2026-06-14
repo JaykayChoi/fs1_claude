@@ -55,6 +55,12 @@ namespace FS1.Backend.Remote
             Action<CheatStorageLevel> onSuccess = null,
             Action<Proto> onError = null)
             => lobby.ReqCheatStorageLevel(level, onSuccess, onError);
+
+        public UniTask<NetworkResponse<CheatFacilityProducingStart>> CheatFacilityProducingStartAsync(
+            FacilityId facilityId, int elapsedSec,
+            Action<CheatFacilityProducingStart> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqCheatFacilityProducingStart(facilityId, elapsedSec, onSuccess, onError);
     }
 }
 #endif

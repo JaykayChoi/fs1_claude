@@ -14,8 +14,11 @@ namespace FS1.Backend.Local
     public interface ILocalStatusLoader
     {
         // Publish order, mirroring RemotePostLoginGameStateLoader
-        // (Item 0 -> Facility 1 -> Crew 2 -> Fleet 3 -> Mail 4) so any
-        // ordering-dependent store code behaves identically across modes.
+        // (Item 0 -> Crew 1 -> Facility 2 -> Fleet 3 -> Mail 4 -> Track 5) so any
+        // ordering-dependent store code behaves identically across modes. Crew runs BEFORE
+        // facility+fleet so each derives its own assigned_crew_no view from the already-loaded
+        // crew model (LocalAssignmentRebuilder rebuilds it from the crew rows); track runs
+        // LAST (it mirrors the server's store-completeness latch).
         int Order { get; }
 
         // Read this domain's rows -> build its L2C status DTO -> publish.

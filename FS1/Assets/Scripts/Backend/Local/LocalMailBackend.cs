@@ -17,8 +17,8 @@ namespace FS1.Backend.Local
     // route/mail/*.go): it implements BOTH
     //   - ILocalStatusLoader (the LOAD half: assemble the L2C MailStatus from the database +
     //     CMS and publish it) with Order => 4 (the Mail slot, matching
-    //     RemotePostLoginGameStateLoader's Item 0 -> Facility 1 -> Crew 2 -> Fleet 3 ->
-    //     Mail 4 order), and
+    //     RemotePostLoginGameStateLoader's Item 0 -> Crew 1 -> Facility 2 -> Fleet 3 ->
+    //     Mail 4 -> Track 5 order), and
     //   - IMailBackend (the MUTATION half: Read / Receive / ReceiveAll / Delete, faithful
     //     mirrors of go handleRead/handleReceive/handleReceiveAll/handleDelete; plus
     //     RefreshStatusAsync which re-runs the load).

@@ -27,9 +27,10 @@ namespace FS1.Backend.Local
             IEnumerable<ILocalStatusLoader> backends, NetworkEventBus eventBus)
         {
             // Real loaders run in Order (mirrors RemotePostLoginGameStateLoader:
-            // Item -> Facility -> Crew -> Fleet -> Mail) so any ordering-dependent store
-            // code is consistent. Transitional empties (below) are placeholders and run
-            // before all of them.
+            // Item -> Crew -> Facility -> Fleet -> Mail -> Track) so any ordering-dependent
+            // store code is consistent — crew before facility+fleet (so each derives its own
+            // assigned_crew_no from the already-loaded crew), track last. Transitional empties
+            // (below) are placeholders and run before all of them.
             this.backends = backends.OrderBy(b => b.Order).ToList();
             this.eventBus = eventBus;
         }
@@ -37,8 +38,8 @@ namespace FS1.Backend.Local
         /// <inheritdoc/>
         public async UniTask LoadAllAsync()
         {
-            // All five status domains (Item / Facility / Crew / Fleet / Mail) now ship a
-            // real loader, so there are no transitional empties left to publish — every
+            // All six status domains (Item / Crew / Facility / Fleet / Mail / Track) now ship
+            // a real loader, so there are no transitional empties left to publish — every
             // domain's LocalXBackend registers as ILocalStatusLoader and runs in the loop
             // below, in Order. (The transitional-empties step existed only while domains
             // were being built out one at a time; the last empty was Facility's, removed

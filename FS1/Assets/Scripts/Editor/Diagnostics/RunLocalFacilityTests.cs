@@ -123,6 +123,55 @@ namespace FS1.Editor.Diagnostics
         // the reject fires regardless of Gold.
         private const int CapNo = 1;
 
+        // --- Production constants (real CMS rows, confirmed against the offline Production /
+        // Facility / Item / Crew / StorageLevel CSVs at write time) ---
+
+        // FacilityNo 101 = a buyable PRODUCTION facility. Its production recipes No 1..7 are
+        // material-FREE (MaterialItemNos empty), so an addProducedCount on No 101 settles
+        // produced = timeCount with NO material consumption (the empty-materials branch).
+        private const int ProductionFacilityNo = 101;
+
+        // Production recipe No 1 (FacilityNo 101): product 3000 (Wheat, a Goods item) x1,
+        // material-FREE, DurationSec 120. The happy-flow + empty-materials recipe.
+        private const int FreeRecipeNo = 1;
+        private const int FreeRecipeProductNo = 3000;
+        private const int FreeRecipeDurationSec = 120;
+
+        // Production recipe No 2 (FacilityNo 101): a DIFFERENT material-free recipe (product
+        // 3001), used by the same-recipe / change-to cases that need a second valid No on 101.
+        private const int FreeRecipeNo2 = 2;
+
+        // FacilityNo 123 = a production facility whose recipes consume materials. Seeded
+        // directly (not bought) — these tests drive its production flow, not its purchase.
+        private const int MaterialFacilityNo = 123;
+
+        // Production recipe No 30 (FacilityNo 123): material 3000 (Wheat) x1 → product 3029
+        // (Flour) x1, DurationSec 168. The single-material recipe for the material-sufficient /
+        // material-limited branches.
+        private const int MaterialRecipeNo = 30;
+        private const int MaterialRecipeMaterialNo = 3000;
+        private const int MaterialRecipeProductNo = 3029;
+        private const int MaterialRecipeDurationSec = 168;
+
+        // Production recipe No 31 (FacilityNo 123): materials 3001 (Bean) + 3002 (Corn) x(1,1)
+        // → product 3030, DurationSec 108. The MULTI-material recipe (consumes both).
+        private const int MultiMaterialRecipeNo = 31;
+        private const int MultiMaterialNoA = 3001;
+        private const int MultiMaterialNoB = 3002;
+        private const int MultiMaterialDurationSec = 108;
+
+        // FacilityNo 30 = the only Storage-type facility (FacilityType=Storage), opt
+        // {"level":N}. Level 1 capacity = 100 Goods (CMS StorageLevel No 1). A Placed storage
+        // is REQUIRED for any Goods grant (getProducedItems products are Goods) to pass the
+        // LocalStorageGuard — every getProducedItems success case seeds one.
+        private const int StorageFacilityNo = 30;
+        private const int StorageLevel1Capacity = 100;
+
+        // Facility-type crew No 2 (CrewAssignType=Facility, AssignableFacilities empty =
+        // wildcard → any facility) — seeded by New Game (item 5001 routes into crews). Used by
+        // every production test that needs a crew (production only ticks WITH a crew assigned).
+        private const int FacilityCrewNo = 2;
+
         [MenuItem("FS1/Test/Run LocalFacility Tests")]
         public static void RunAllTests()
         {
@@ -214,6 +263,97 @@ namespace FS1.Editor.Diagnostics
 
             await Run("Keep reject: 없는 facility → !IsSuccess, InvalidParam",
                 TestKeepRejectNotFound, v => passed += v, e => failed += e);
+
+            // --- Production flow (changeProduction / addProducedCount / getProducedItems /
+            // assignCrew-clock + the producingStart cheat) — the go integration matrix mirror. ---
+
+            await Run("Production HAPPY: buy/seed→assignCrew→changeProduction→cheat backdate k*dur" +
+                "→addProducedCount(+k,materials-,start advanced)→getProducedItems(grant,produced→0)",
+                TestProductionHappyFlow, v => passed += v, e => failed += e);
+
+            await Run("changeProduction reject: 같은 production_no → InvalidState, DB 불변",
+                TestChangeProductionRejectSameRecipe, v => passed += v, e => failed += e);
+
+            await Run("changeProduction: with crew → producing_start 설정(non-null)",
+                TestChangeProductionWithCrewSetsStart, v => passed += v, e => failed += e);
+
+            await Run("changeProduction: without crew → producing_start null",
+                TestChangeProductionWithoutCrewNullStart, v => passed += v, e => failed += e);
+
+            await Run("changeProduction reject: CMS無 production_no → InvalidParam",
+                TestChangeProductionRejectInvalidProductionNo, v => passed += v, e => failed += e);
+
+            await Run("changeProduction reject: FacilityNo 불일치 production → InvalidParam",
+                TestChangeProductionRejectFacilityNoMismatch, v => passed += v, e => failed += e);
+
+            await Run("changeProduction reject: produced_count>0 → InvalidState, DB 불변",
+                TestChangeProductionRejectHasProduced, v => passed += v, e => failed += e);
+
+            await Run("changeProduction reject: ≥1 collectable cycle accrued → InvalidState",
+                TestChangeProductionRejectCollectableCycle, v => passed += v, e => failed += e);
+
+            await Run("changeProduction reject: not Placed(Inventory) → InvalidState, DB 불변",
+                TestChangeProductionRejectNotPlaced, v => passed += v, e => failed += e);
+
+            await Run("changeProduction reject: 없는 facility → InvalidParam",
+                TestChangeProductionRejectNotFound, v => passed += v, e => failed += e);
+
+            await Run("addProducedCount reject: production_no==0 → InvalidState, DB 불변",
+                TestAddProducedCountRejectNoRecipe, v => passed += v, e => failed += e);
+
+            await Run("addProducedCount reject: no crew → InvalidState, DB 불변",
+                TestAddProducedCountRejectNoCrew, v => passed += v, e => failed += e);
+
+            await Run("addProducedCount reject: <1 duration elapsed → InvalidState, DB 불변",
+                TestAddProducedCountRejectNotElapsed, v => passed += v, e => failed += e);
+
+            await Run("addProducedCount material-SUFFICIENT: produced=timeCount, start advanced, " +
+                "production_no 유지", TestAddProducedCountMaterialSufficient,
+                v => passed += v, e => failed += e);
+
+            await Run("addProducedCount material-LIMITED: produced<timeCount, production_no→0, " +
+                "start+produced_production_no PRESERVED, crew KEPT", TestAddProducedCountMaterialLimited,
+                v => passed += v, e => failed += e);
+
+            await Run("STICKY FLOW: changeProduction→addProducedCount material-exhaust→" +
+                "getProducedItems still grants from produced_production_no",
+                TestStickyRecipeStopThenCollect, v => passed += v, e => failed += e);
+
+            await Run("addProducedCount zero-materials + elapsed → InsufficientItem, DB 불변",
+                TestAddProducedCountZeroMaterialsRejects, v => passed += v, e => failed += e);
+
+            await Run("addProducedCount empty-materials: produced=timeCount, no consumption",
+                TestAddProducedCountEmptyMaterials, v => passed += v, e => failed += e);
+
+            await Run("addProducedCount multi-material: 모든 자재 소모(3001,3002)",
+                TestAddProducedCountMultiMaterial, v => passed += v, e => failed += e);
+
+            await Run("getProducedItems reject: produced_count==0 → InvalidState, DB 불변",
+                TestGetProducedItemsRejectNothing, v => passed += v, e => failed += e);
+
+            await Run("getProducedItems: grant=amount*produced_count, produced_count→0, " +
+                "production_no/start preserved", TestGetProducedItemsGrantsAndPreserves,
+                v => passed += v, e => failed += e);
+
+            await Run("getProducedItems reject: storage-cap overflow → StorageCapacityExceeded, 불변",
+                TestGetProducedItemsRejectStorageOverflow, v => passed += v, e => failed += e);
+
+            await Run("assignCrew clock: assign to crewless w/ production_no → producing_start=now",
+                TestAssignCrewClockAssignStampsStart, v => passed += v, e => failed += e);
+
+            await Run("assignCrew unassign(produced==0): STOP → production_no=0, start+sticky UNCHANGED",
+                TestAssignCrewUnassignStopsZeroProduced,
+                v => passed += v, e => failed += e);
+
+            await Run("assignCrew unassign(produced>0): STOP → production_no=0, start+sticky UNCHANGED",
+                TestAssignCrewUnassignStopsHasProduced,
+                v => passed += v, e => failed += e);
+
+            await Run("cheat facilityProducingStart reject: not producing(no recipe) → InvalidState",
+                TestCheatProducingStartRejectNotProducing, v => passed += v, e => failed += e);
+
+            await Run("cheat facilityProducingStart reject: 없는 facility → InvalidParam",
+                TestCheatProducingStartRejectNotFound, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -1963,6 +2103,10 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<CheatStorageLevel>> ReqCheatStorageLevel(
                 int level, Action<CheatStorageLevel> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CheatFacilityProducingStart>> ReqCheatFacilityProducingStart(
+                FacilityId id, int elapsedSec,
+                Action<CheatFacilityProducingStart> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
             public UniTask<NetworkResponse<CrewStatus>> ReqCrewStatus(
                 Action<CrewStatus> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
@@ -1981,6 +2125,18 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<FacilityAssignCrew>> ReqFacilityAssignCrew(
                 FacilityId id, CrewNo crewNo,
                 Action<FacilityAssignCrew> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityChangeProduction>> ReqFacilityChangeProduction(
+                FacilityId id, ProductionNo productionNo,
+                Action<FacilityChangeProduction> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityAddProducedCount>> ReqFacilityAddProducedCount(
+                FacilityId id,
+                Action<FacilityAddProducedCount> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityGetProducedItems>> ReqFacilityGetProducedItems(
+                FacilityId id,
+                Action<FacilityGetProducedItems> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<FleetAssignCrew>> ReqFleetAssignCrew(
                 ShipId shipId, List<CrewNo> crewNos,
@@ -2114,6 +2270,13 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception(
                     $"Keep event ProductionNo={(int)published.Facility.ProductionNo}, want 0");
             }
+            // Keep clears produced_production_no too (a kept facility is a clean slate).
+            if ((int)published.Facility.ProducedProductionNo != 0)
+            {
+                throw new Exception(
+                    $"Keep event ProducedProductionNo={(int)published.Facility.ProducedProductionNo}, " +
+                    "want 0");
+            }
 
             // Raw DB: state=Inventory, pos 0/0, producing zeroed; crew cleared via derived path
             // (crews.assigned_id = 0, not a facility column — dropped in Migration_0006).
@@ -2123,7 +2286,7 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 List<FacilityKeepRow> rows = raw.Query<FacilityKeepRow>(
-                    "SELECT state, pos_x, pos_y, production_no " +
+                    "SELECT state, pos_x, pos_y, production_no, produced_production_no " +
                     "FROM facilities WHERE user_id = ? AND facility_id = ?",
                     userId, facilityId);
                 if (rows.Count != 1)
@@ -2145,6 +2308,11 @@ namespace FS1.Editor.Diagnostics
                 {
                     throw new Exception(
                         $"kept facility production_no={r.ProductionNo}, want 0");
+                }
+                if (r.ProducedProductionNo != 0)
+                {
+                    throw new Exception(
+                        $"kept facility produced_production_no={r.ProducedProductionNo}, want 0");
                 }
 
                 // Verify the derived crew assignment was cleared: Keep must set
@@ -2338,16 +2506,21 @@ namespace FS1.Editor.Diagnostics
         // the Keep cases. assigned_crew_no was dropped in Migration_0006; crew assignment now
         // lives in crews.assigned_id (see TestKeepClearsAssignedCrew). `null` binds SQL NULL for
         // producing_start_us; '{}' is the opt JSON blob.
+        // Seeds produced_production_no = production_no — a producing facility's accumulated
+        // output belongs to its active recipe (the changeProduction invariant), which is the
+        // realistic at-rest state a test loads. The material-limited / unassign stop tests then
+        // assert produced_production_no SURVIVES production_no → 0.
         private static void SeedFacilityFull(
             SQLite.SQLiteConnection raw, long userId, long facilityId, int facilityNo,
             int state, int posX, int posY, int producedCount, int productionNo)
         {
             raw.Execute(
                 "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
-                "pos_y, production_no, produced_count, producing_start_us, opt) " +
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "pos_y, production_no, produced_production_no, produced_count, " +
+                "producing_start_us, opt) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 userId, facilityId, facilityNo, state, posX, posY,
-                productionNo, producedCount, null, "{}");
+                productionNo, productionNo, producedCount, null, "{}");
         }
 
         // The reject code carried by a failed Keep response (ErrorData.Info.Code). Mirrors
@@ -2362,9 +2535,9 @@ namespace FS1.Editor.Diagnostics
             return resp.ErrorData.Info.Code;
         }
 
-        // Row POCO for the Keep raw row read — reads state/pos/production_no to verify Keep
-        // zeroed them. assigned_crew_no was dropped in Migration_0006; crew clearing is now
-        // verified via the crews table (see CrewAssignedIdRow below).
+        // Row POCO for the Keep raw row read — reads state/pos/production_no/produced_production_no
+        // to verify Keep zeroed them. assigned_crew_no was dropped in Migration_0006; crew clearing
+        // is now verified via the crews table (see CrewAssignedIdRow below).
         private sealed class FacilityKeepRow
         {
             [SQLite.Column("state")]
@@ -2378,6 +2551,9 @@ namespace FS1.Editor.Diagnostics
 
             [SQLite.Column("production_no")]
             public int ProductionNo { get; set; }
+
+            [SQLite.Column("produced_production_no")]
+            public int ProducedProductionNo { get; set; }
         }
 
         // Row POCO for verifying crews.assigned_id after Keep — Keep must clear the crew's
@@ -2388,6 +2564,1574 @@ namespace FS1.Editor.Diagnostics
             [SQLite.Column("assigned_id")]
             public long AssignedId { get; set; }
         }
+
+        // =====================================================================================
+        // Production-flow test bodies (changeProduction / addProducedCount / getProducedItems /
+        // assignCrew-clock + the producingStart cheat). The full go integration matrix mirror.
+        //
+        // The core invariant (produced_production_no model) is asserted after EVERY mutating step
+        // via AssertCoreInvariantRaw: a facility must NEVER hold produced_production_no==0 while
+        // produced_count>0 — the accumulated output must always be attributable to a recipe so
+        // getProducedItems can grant it. (production_no MAY be 0 while produced_count>0 — that is
+        // exactly the material-exhaust / unassign STOP.)
+        // =====================================================================================
+
+        // HAPPY FLOW: seed a Placed production facility (No 101) + a Placed storage (No 30, cap
+        // 100 so the Goods product grant fits) → assignCrew(2) (the producing clock starts) →
+        // changeProduction(recipe 1, material-free, 120s) → cheat-backdate the clock by
+        // k*duration → addProducedCount (produced_count += k, producing_start advanced, recipe
+        // kept) → getProducedItems (product 3000 granted = 1*produced_count, produced_count→0,
+        // production_no/producing_start preserved). Asserts the published DTO, the raw facilities
+        // DB row, AND the raw items row at each step, plus AC-INV throughout.
+        private static async UniTask TestProductionHappyFlow()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 600L;
+            const long storageId = 601L;
+            const int k = 3; // collect 3 full cycles.
+
+            // Seed a Placed production facility (No 101) and a Placed storage (No 30, level 1 →
+            // capacity 100) so the later Goods grant fits. The storage opt must be {"level":1}
+            // or its capacity parses to 0 and the grant is rejected.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 5, posY: 5, producedCount: 0, productionNo: 0);
+                SeedStorageFacility(raw, userId, storageId, level: 1, posX: 8, posY: 8);
+            }
+
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend,
+                LocalItemModel itemModel, LocalFacilityModel facilityModel) =
+                await NewProductionBackend(backend);
+
+            // (a) assignCrew(2) — crew 2 is a Facility-type wildcard crew seeded by New Game. The
+            // facility has no recipe yet, so this does NOT stamp the clock (no production_no), but
+            // it makes the facility crewed for the upcoming changeProduction.
+            NetworkResponse<FacilityAssignCrew> assignResp =
+                await facilityBackend.AssignCrewAsync((FacilityId)(ulong)prodId, (CrewNo)FacilityCrewNo);
+            if (!assignResp.IsSuccess)
+            {
+                throw new Exception($"assignCrew IsSuccess=false, Code={CodeOfAssign(assignResp)}");
+            }
+            AssertCoreInvariantRaw(userId, prodId);
+
+            // (b) changeProduction(recipe 1) — with a crew assigned, the producing clock is
+            // stamped to now (non-null). production_no = 1.
+            FacilityChangeProduction cpEvent = null;
+            Action<FacilityChangeProduction> cpHandler = e => cpEvent = e;
+            eventBus.Subscribe(cpHandler);
+            NetworkResponse<FacilityChangeProduction> cpResp;
+            try
+            {
+                cpResp = await facilityBackend.ChangeProductionAsync(
+                    (FacilityId)(ulong)prodId, (ProductionNo)FreeRecipeNo);
+            }
+            finally
+            {
+                eventBus.Unsubscribe(cpHandler);
+            }
+            if (!cpResp.IsSuccess)
+            {
+                throw new Exception(
+                    $"changeProduction IsSuccess=false, Code={CodeOfChangeProduction(cpResp)}");
+            }
+            if (cpEvent == null || cpEvent.Facility == null)
+            {
+                throw new Exception("FacilityChangeProduction event not published");
+            }
+            if ((int)cpEvent.Facility.ProductionNo != FreeRecipeNo)
+            {
+                throw new Exception(
+                    $"changeProduction event ProductionNo={(int)cpEvent.Facility.ProductionNo}, " +
+                    $"want {FreeRecipeNo}");
+            }
+            // With a crew, producing_start_us must be set (non-zero in the DTO / non-null in DB).
+            if ((long)cpEvent.Facility.ProducingStartUs == 0)
+            {
+                throw new Exception(
+                    "changeProduction with crew must stamp producing_start_us (got 0 in DTO)");
+            }
+            AssertRawProductionNo(userId, prodId, FreeRecipeNo);
+            // changeProduction sets BOTH the active recipe AND the produced-output recipe.
+            AssertRawProducedProductionNo(userId, prodId, FreeRecipeNo);
+            AssertRawProducingStartNotNull(userId, prodId);
+            AssertCoreInvariantRaw(userId, prodId);
+
+            // (c) cheat-backdate the producing clock by k*duration so k full cycles are elapsed.
+            NetworkResponse<CheatFacilityProducingStart> cheatResp =
+                await facilityBackend.CheatFacilityProducingStartAsync(
+                    (FacilityId)(ulong)prodId, k * FreeRecipeDurationSec);
+            if (!cheatResp.IsSuccess)
+            {
+                throw new Exception(
+                    $"cheat backdate IsSuccess=false, Code={CodeOfCheatProducing(cheatResp)}");
+            }
+
+            // (d) addProducedCount — material-free recipe, so produced = timeCount = k. The clock
+            // advances (carry leftover sub-cycle time), production_no stays. produced_count = k.
+            FacilityAddProducedCount apEvent = null;
+            Action<FacilityAddProducedCount> apHandler = e => apEvent = e;
+            eventBus.Subscribe(apHandler);
+            NetworkResponse<FacilityAddProducedCount> apResp;
+            try
+            {
+                apResp = await facilityBackend.AddProducedCountAsync((FacilityId)(ulong)prodId);
+            }
+            finally
+            {
+                eventBus.Unsubscribe(apHandler);
+            }
+            if (!apResp.IsSuccess)
+            {
+                throw new Exception(
+                    $"addProducedCount IsSuccess=false, Code={CodeOfAddProduced(apResp)}");
+            }
+            if (apEvent == null || apEvent.Facility == null)
+            {
+                throw new Exception("FacilityAddProducedCount event not published");
+            }
+            if ((int)apEvent.Facility.ProducedCount != k)
+            {
+                throw new Exception(
+                    $"addProducedCount produced_count={(int)apEvent.Facility.ProducedCount}, want {k}");
+            }
+            if ((int)apEvent.Facility.ProductionNo != FreeRecipeNo)
+            {
+                throw new Exception(
+                    "addProducedCount (material-free, sufficient) must KEEP production_no, got " +
+                    $"{(int)apEvent.Facility.ProductionNo}");
+            }
+            // Material-free: producing_start advanced (still non-null).
+            if ((long)apEvent.Facility.ProducingStartUs == 0)
+            {
+                throw new Exception(
+                    "addProducedCount (sufficient) must advance (not clear) producing_start_us");
+            }
+            AssertRawProducedCount(userId, prodId, k);
+            AssertRawProductionNo(userId, prodId, FreeRecipeNo);
+            AssertRawProducingStartNotNull(userId, prodId);
+            AssertCoreInvariantRaw(userId, prodId);
+
+            // (e) getProducedItems — grants product 3000 = amount(1) * producedCount(k) = k,
+            // zeroes produced_count, preserves production_no + producing_start_us.
+            FacilityGetProducedItems gpEvent = null;
+            Action<FacilityGetProducedItems> gpHandler = e => gpEvent = e;
+            eventBus.Subscribe(gpHandler);
+            NetworkResponse<FacilityGetProducedItems> gpResp;
+            try
+            {
+                gpResp = await facilityBackend.GetProducedItemsAsync((FacilityId)(ulong)prodId);
+            }
+            finally
+            {
+                eventBus.Unsubscribe(gpHandler);
+            }
+            if (!gpResp.IsSuccess)
+            {
+                throw new Exception(
+                    $"getProducedItems IsSuccess=false, Code={CodeOfGetProduced(gpResp)}");
+            }
+            if (gpEvent == null || gpEvent.Facility == null)
+            {
+                throw new Exception("FacilityGetProducedItems event not published");
+            }
+            if ((int)gpEvent.Facility.ProducedCount != 0)
+            {
+                throw new Exception(
+                    $"getProducedItems must zero produced_count, got " +
+                    $"{(int)gpEvent.Facility.ProducedCount}");
+            }
+            if ((int)gpEvent.Facility.ProductionNo != FreeRecipeNo)
+            {
+                throw new Exception(
+                    "getProducedItems must PRESERVE production_no, got " +
+                    $"{(int)gpEvent.Facility.ProductionNo}");
+            }
+            if ((long)gpEvent.Facility.ProducingStartUs == 0)
+            {
+                throw new Exception(
+                    "getProducedItems must PRESERVE producing_start_us (got 0 — was cleared)");
+            }
+
+            // Raw DB: produced_count=0, production_no preserved, the granted product row = k.
+            AssertRawProducedCount(userId, prodId, 0);
+            AssertRawProductionNo(userId, prodId, FreeRecipeNo);
+            // getProducedItems resyncs produced_production_no = production_no (still FreeRecipeNo,
+            // the facility kept running).
+            AssertRawProducedProductionNo(userId, prodId, FreeRecipeNo);
+            AssertRawProducingStartNotNull(userId, prodId);
+            AssertCoreInvariantRaw(userId, prodId);
+            await AssertRawItemAmount(userId, FreeRecipeProductNo, k);
+        }
+
+        // STICKY-RECIPE FLOW: the produced_production_no model's whole reason to exist —
+        // getProducedItems must still grant the right products AFTER the active recipe stopped.
+        // Seed a material facility (No 123) running recipe 30 (material 3000 → product 3029),
+        // crewed, clock backdated 5 cycles, but only 2 of material 3000 + a Placed storage so the
+        // grant fits. Run addProducedCount → material-EXHAUST stop: produced_count=2,
+        // production_no=0, produced_production_no STAYS 30. Then run getProducedItems → it grants
+        // product 3029 (= 1 * 2) FROM produced_production_no even though production_no is 0, zeroes
+        // produced_count, and resyncs produced_production_no = production_no = 0.
+        private static async UniTask TestStickyRecipeStopThenCollect()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 660L;
+            const long storageId = 661L;
+            const int k = 5;
+            const long material3000Start = 2L; // < k → material-limited stop.
+
+            await SeedProducingFacilityWithMaterial(
+                backend, userId, prodId, MaterialFacilityNo, MaterialRecipeNo,
+                MaterialRecipeMaterialNo, material3000Start, elapsedCycles: k,
+                durationSec: MaterialRecipeDurationSec);
+            // Add a Placed storage so the later product grant has capacity.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedStorageFacility(raw, userId, storageId, level: 1, posX: 8, posY: 8);
+            }
+
+            // (a) addProducedCount → material-exhaust STOP. production_no → 0, produced_count = 2,
+            // produced_production_no STAYS MaterialRecipeNo.
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend, _, _) =
+                await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityAddProducedCount> apResp =
+                await facilityBackend.AddProducedCountAsync((FacilityId)(ulong)prodId);
+            if (!apResp.IsSuccess)
+            {
+                throw new Exception(
+                    $"flow addProducedCount IsSuccess=false, Code={CodeOfAddProduced(apResp)}");
+            }
+            AssertRawProducedCount(userId, prodId, 2);
+            AssertRawProductionNo(userId, prodId, 0);
+            AssertRawProducedProductionNo(userId, prodId, MaterialRecipeNo);
+            AssertCoreInvariantRaw(userId, prodId);
+
+            // (b) getProducedItems → grants product 3029 = 1 * 2 FROM produced_production_no even
+            // though production_no is now 0. Reload so the model reflects the committed stop.
+            (NetworkEventBus eventBus2, LocalFacilityBackend collectBackend, _, _) =
+                await NewProductionBackend(backend);
+
+            FacilityGetProducedItems gpEvent = null;
+            Action<FacilityGetProducedItems> gpHandler = e => gpEvent = e;
+            eventBus2.Subscribe(gpHandler);
+            NetworkResponse<FacilityGetProducedItems> gpResp;
+            try
+            {
+                gpResp = await collectBackend.GetProducedItemsAsync((FacilityId)(ulong)prodId);
+            }
+            finally
+            {
+                eventBus2.Unsubscribe(gpHandler);
+            }
+            if (!gpResp.IsSuccess)
+            {
+                throw new Exception(
+                    $"flow getProducedItems IsSuccess=false, Code={CodeOfGetProduced(gpResp)} " +
+                    "(must grant from produced_production_no after production_no=0)");
+            }
+            if (gpEvent == null || gpEvent.Facility == null)
+            {
+                throw new Exception("flow getProducedItems event not published");
+            }
+            // produced_count zeroed; production_no stays 0; produced_production_no resyncs to 0.
+            AssertRawProducedCount(userId, prodId, 0);
+            AssertRawProductionNo(userId, prodId, 0);
+            AssertRawProducedProductionNo(userId, prodId, 0);
+            // The product 3029 was granted = 1 * 2 = 2 (proving the grant keyed off the sticky
+            // recipe, not the now-zero active production_no).
+            await AssertRawItemAmount(userId, MaterialRecipeProductNo, 2);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // changeProduction reject (same production_no): seed a Placed facility already running
+        // recipe 1, load, ChangeProductionAsync(recipe 1). Same-recipe → InvalidState, DB unchanged.
+        private static async UniTask TestChangeProductionRejectSameRecipe()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 610L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: FreeRecipeNo);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityChangeProduction> resp =
+                await facilityBackend.ChangeProductionAsync(
+                    (FacilityId)(ulong)prodId, (ProductionNo)FreeRecipeNo);
+
+            AssertRejected(resp.IsSuccess, CodeOfChangeProduction(resp), EErrorCode.InvalidState,
+                "same-recipe changeProduction");
+            AssertRawProductionNo(userId, prodId, FreeRecipeNo);
+        }
+
+        // changeProduction with crew: seed a Placed facility with NO recipe, assign crew 2, then
+        // changeProduction(recipe 1). With a crew, producing_start_us is stamped (non-null).
+        private static async UniTask TestChangeProductionWithCrewSetsStart()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 611L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: 0);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityAssignCrew> assignResp =
+                await facilityBackend.AssignCrewAsync((FacilityId)(ulong)prodId, (CrewNo)FacilityCrewNo);
+            if (!assignResp.IsSuccess)
+            {
+                throw new Exception($"assignCrew IsSuccess=false, Code={CodeOfAssign(assignResp)}");
+            }
+
+            NetworkResponse<FacilityChangeProduction> resp =
+                await facilityBackend.ChangeProductionAsync(
+                    (FacilityId)(ulong)prodId, (ProductionNo)FreeRecipeNo);
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"changeProduction IsSuccess=false, Code={CodeOfChangeProduction(resp)}");
+            }
+            AssertRawProducingStartNotNull(userId, prodId);
+            AssertRawProductionNo(userId, prodId, FreeRecipeNo);
+            // changeProduction sets produced_production_no = production_no too.
+            AssertRawProducedProductionNo(userId, prodId, FreeRecipeNo);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // changeProduction without crew: seed a Placed facility with NO recipe and NO crew, then
+        // changeProduction(recipe 1). Without a crew, producing_start_us stays NULL (the recipe
+        // is set but the facility does not tick).
+        private static async UniTask TestChangeProductionWithoutCrewNullStart()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 612L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: 0);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityChangeProduction> resp =
+                await facilityBackend.ChangeProductionAsync(
+                    (FacilityId)(ulong)prodId, (ProductionNo)FreeRecipeNo);
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"changeProduction IsSuccess=false, Code={CodeOfChangeProduction(resp)}");
+            }
+            // No crew → producing_start_us NULL.
+            AssertRawProducingStartNull(userId, prodId);
+            AssertRawProductionNo(userId, prodId, FreeRecipeNo);
+            // changeProduction sets produced_production_no = production_no too.
+            AssertRawProducedProductionNo(userId, prodId, FreeRecipeNo);
+        }
+
+        // changeProduction reject (invalid production_no): a production_no absent from CMS →
+        // InvalidParam.
+        private static async UniTask TestChangeProductionRejectInvalidProductionNo()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 613L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: 0);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            // 999999 is absent from the Production table → InvalidParam.
+            NetworkResponse<FacilityChangeProduction> resp =
+                await facilityBackend.ChangeProductionAsync(
+                    (FacilityId)(ulong)prodId, (ProductionNo)999999);
+
+            AssertRejected(resp.IsSuccess, CodeOfChangeProduction(resp), EErrorCode.InvalidParam,
+                "invalid-production_no changeProduction");
+            AssertRawProductionNo(userId, prodId, 0);
+        }
+
+        // changeProduction reject (FacilityNo mismatch): recipe 30 belongs to FacilityNo 123, but
+        // the facility is No 101 → the new production's FacilityNo != the facility's type →
+        // InvalidParam.
+        private static async UniTask TestChangeProductionRejectFacilityNoMismatch()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 614L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: 0);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            // recipe 30 is for FacilityNo 123, not 101 → FacilityNo mismatch → InvalidParam.
+            NetworkResponse<FacilityChangeProduction> resp =
+                await facilityBackend.ChangeProductionAsync(
+                    (FacilityId)(ulong)prodId, (ProductionNo)MaterialRecipeNo);
+
+            AssertRejected(resp.IsSuccess, CodeOfChangeProduction(resp), EErrorCode.InvalidParam,
+                "FacilityNo-mismatch changeProduction");
+            AssertRawProductionNo(userId, prodId, 0);
+        }
+
+        // changeProduction reject (produced_count>0): seed a Placed facility running recipe 1 with
+        // produced_count>0, then changeProduction(recipe 2). Uncollected output → InvalidState.
+        private static async UniTask TestChangeProductionRejectHasProduced()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 615L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 5, productionNo: FreeRecipeNo);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityChangeProduction> resp =
+                await facilityBackend.ChangeProductionAsync(
+                    (FacilityId)(ulong)prodId, (ProductionNo)FreeRecipeNo2);
+
+            AssertRejected(resp.IsSuccess, CodeOfChangeProduction(resp), EErrorCode.InvalidState,
+                "produced>0 changeProduction");
+            // Unchanged: still recipe 1, produced_count 5.
+            AssertRawProductionNo(userId, prodId, FreeRecipeNo);
+            AssertRawProducedCount(userId, prodId, 5);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // changeProduction reject (≥1 collectable cycle accrued): seed a Placed facility running
+        // recipe 1 with a crew and a backdated clock so ≥1 full cycle has elapsed but
+        // produced_count is still 0 (un-settled). Changing now would discard that cycle →
+        // InvalidState (full-loss prevention).
+        private static async UniTask TestChangeProductionRejectCollectableCycle()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 616L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: FreeRecipeNo);
+                // Assign crew 2 so the facility is crewed (the cheat requires producing).
+                raw.Execute(
+                    "UPDATE crews SET assigned_id = ?, ship_cabin_idx = 0 " +
+                    "WHERE user_id = ? AND crew_no = ?",
+                    prodId, userId, FacilityCrewNo);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            // Backdate the clock by 2 full durations (≥1 collectable cycle, produced_count still 0).
+            // The facility must have a clock to backdate — set producing_start_us via cheat (it is
+            // crewed + has a recipe, so the cheat preconditions hold once a start exists). Seed the
+            // start first via a direct UPDATE so the cheat has a non-null clock to move.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? " +
+                    "WHERE user_id = ? AND facility_id = ?",
+                    nowSec - 2 * FreeRecipeDurationSec, userId, prodId);
+            }
+
+            // Reload so the model picks up the backdated clock.
+            (_, LocalFacilityBackend reloadBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityChangeProduction> resp =
+                await reloadBackend.ChangeProductionAsync(
+                    (FacilityId)(ulong)prodId, (ProductionNo)FreeRecipeNo2);
+
+            AssertRejected(resp.IsSuccess, CodeOfChangeProduction(resp), EErrorCode.InvalidState,
+                "collectable-cycle changeProduction");
+            AssertRawProductionNo(userId, prodId, FreeRecipeNo);
+        }
+
+        // changeProduction reject (not Placed): seed an Inventory facility, changeProduction →
+        // InvalidState.
+        private static async UniTask TestChangeProductionRejectNotPlaced()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 617L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 0,
+                    posX: 0, posY: 0, producedCount: 0, productionNo: 0);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityChangeProduction> resp =
+                await facilityBackend.ChangeProductionAsync(
+                    (FacilityId)(ulong)prodId, (ProductionNo)FreeRecipeNo);
+
+            AssertRejected(resp.IsSuccess, CodeOfChangeProduction(resp), EErrorCode.InvalidState,
+                "not-Placed changeProduction");
+            AssertRawProductionNo(userId, prodId, 0);
+        }
+
+        // changeProduction reject (unknown id): load a model, changeProduction(absent id) →
+        // InvalidParam.
+        private static async UniTask TestChangeProductionRejectNotFound()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 618L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: 0);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityChangeProduction> resp =
+                await facilityBackend.ChangeProductionAsync(
+                    (FacilityId)(ulong)99999L, (ProductionNo)FreeRecipeNo);
+
+            AssertRejected(resp.IsSuccess, CodeOfChangeProduction(resp), EErrorCode.InvalidParam,
+                "not-found changeProduction");
+        }
+
+        // addProducedCount reject (production_no==0): a Placed facility with no recipe → InvalidState.
+        private static async UniTask TestAddProducedCountRejectNoRecipe()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 620L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: 0);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityAddProducedCount> resp =
+                await facilityBackend.AddProducedCountAsync((FacilityId)(ulong)prodId);
+
+            AssertRejected(resp.IsSuccess, CodeOfAddProduced(resp), EErrorCode.InvalidState,
+                "no-recipe addProducedCount");
+        }
+
+        // addProducedCount reject (no crew): a Placed facility with a recipe but NO crew (so the
+        // clock is null / never ticks) → InvalidState.
+        private static async UniTask TestAddProducedCountRejectNoCrew()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 621L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                // Recipe set, but NO crew (assigned_id stays 0) and producing_start NULL.
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: FreeRecipeNo);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityAddProducedCount> resp =
+                await facilityBackend.AddProducedCountAsync((FacilityId)(ulong)prodId);
+
+            AssertRejected(resp.IsSuccess, CodeOfAddProduced(resp), EErrorCode.InvalidState,
+                "no-crew addProducedCount");
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // addProducedCount reject (<1 duration elapsed): crewed facility with a recipe and a clock
+        // set to NOW (no time elapsed) → timeCount 0 → InvalidState.
+        private static async UniTask TestAddProducedCountRejectNotElapsed()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 622L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: FreeRecipeNo);
+                raw.Execute(
+                    "UPDATE crews SET assigned_id = ?, ship_cabin_idx = 0 " +
+                    "WHERE user_id = ? AND crew_no = ?",
+                    prodId, userId, FacilityCrewNo);
+                // Clock = NOW (no full cycle elapsed yet).
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? " +
+                    "WHERE user_id = ? AND facility_id = ?",
+                    DateTimeOffset.UtcNow.ToUnixTimeSeconds(), userId, prodId);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityAddProducedCount> resp =
+                await facilityBackend.AddProducedCountAsync((FacilityId)(ulong)prodId);
+
+            AssertRejected(resp.IsSuccess, CodeOfAddProduced(resp), EErrorCode.InvalidState,
+                "not-elapsed addProducedCount");
+            AssertRawProducedCount(userId, prodId, 0);
+        }
+
+        // addProducedCount material-SUFFICIENT: facility No 123 running recipe 30 (material 3000
+        // x1), crewed, clock backdated k cycles, with ENOUGH 3000 in inventory → produced =
+        // timeCount = k, materials consumed (k*1), producing_start advanced (not null),
+        // production_no unchanged.
+        private static async UniTask TestAddProducedCountMaterialSufficient()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 623L;
+            const int k = 2;
+            const long material3000Start = 10L; // >= k*1, plenty.
+
+            await SeedProducingFacilityWithMaterial(
+                backend, userId, prodId, MaterialFacilityNo, MaterialRecipeNo,
+                MaterialRecipeMaterialNo, material3000Start, elapsedCycles: k,
+                durationSec: MaterialRecipeDurationSec);
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityAddProducedCount> resp =
+                await facilityBackend.AddProducedCountAsync((FacilityId)(ulong)prodId);
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"addProducedCount IsSuccess=false, Code={CodeOfAddProduced(resp)}");
+            }
+            if ((int)resp.Data.Facility.ProducedCount != k)
+            {
+                throw new Exception(
+                    $"sufficient produced_count={(int)resp.Data.Facility.ProducedCount}, want {k}");
+            }
+            if ((int)resp.Data.Facility.ProductionNo != MaterialRecipeNo)
+            {
+                throw new Exception("sufficient must KEEP production_no");
+            }
+            if ((long)resp.Data.Facility.ProducingStartUs == 0)
+            {
+                throw new Exception("sufficient must advance (not clear) producing_start_us");
+            }
+            AssertRawProducedCount(userId, prodId, k);
+            AssertRawProductionNo(userId, prodId, MaterialRecipeNo);
+            AssertRawProducingStartNotNull(userId, prodId);
+            // Materials consumed: k * 1 = k, so 10 - k remain.
+            await AssertRawItemAmount(userId, MaterialRecipeMaterialNo, material3000Start - k);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // addProducedCount material-LIMITED (produced_production_no stop model): facility No 123
+        // running recipe 30, crewed, clock backdated k=5 cycles, but only 2 of material 3000 in
+        // inventory → produced = 2 < timeCount 5. The STOP: production_no = 0 (no active recipe),
+        // producing_start_us PRESERVED (NOT advanced, NOT nulled), produced_production_no
+        // PRESERVED (sticky — still MaterialRecipeNo, so getProducedItems can later grant), and
+        // the crew STAYS ASSIGNED (the stop signal is production_no = 0, NOT a crew unassign).
+        // No Crews side-channel (the proto no longer carries one).
+        private static async UniTask TestAddProducedCountMaterialLimited()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 624L;
+            const int k = 5;
+            const long material3000Start = 2L; // < k → material-limited.
+
+            await SeedProducingFacilityWithMaterial(
+                backend, userId, prodId, MaterialFacilityNo, MaterialRecipeNo,
+                MaterialRecipeMaterialNo, material3000Start, elapsedCycles: k,
+                durationSec: MaterialRecipeDurationSec);
+
+            // The seed stamps producing_start_us = now - k*duration — capture it so we can assert
+            // the stop model PRESERVES it verbatim (NOT advanced, NOT nulled).
+            long originalStart = ReadRawProducingStart(userId, prodId);
+
+            (_, LocalFacilityBackend facilityBackend, _, _) =
+                await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityAddProducedCount> resp =
+                await facilityBackend.AddProducedCountAsync((FacilityId)(ulong)prodId);
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"addProducedCount IsSuccess=false, Code={CodeOfAddProduced(resp)}");
+            }
+            // produced = min(timeCount=5, materialCount=2) = 2.
+            if ((int)resp.Data.Facility.ProducedCount != 2)
+            {
+                throw new Exception(
+                    $"limited produced_count={(int)resp.Data.Facility.ProducedCount}, want 2");
+            }
+            // Stop model: producing_start_us PRESERVED (unchanged, non-zero).
+            if ((long)resp.Data.Facility.ProducingStartUs != originalStart)
+            {
+                throw new Exception(
+                    "limited must PRESERVE producing_start_us, got " +
+                    $"{(long)resp.Data.Facility.ProducingStartUs}, want {originalStart}");
+            }
+            // production_no = 0 (the STOP — no active recipe after material exhaust).
+            if ((int)resp.Data.Facility.ProductionNo != 0)
+            {
+                throw new Exception(
+                    "limited must STOP (production_no = 0), got " +
+                    $"{(int)resp.Data.Facility.ProductionNo}");
+            }
+            // produced_production_no PRESERVED (sticky — the accumulated output still belongs to
+            // the recipe that produced it, so getProducedItems can later grant from it).
+            if ((int)resp.Data.Facility.ProducedProductionNo != MaterialRecipeNo)
+            {
+                throw new Exception(
+                    "limited must PRESERVE produced_production_no, got " +
+                    $"{(int)resp.Data.Facility.ProducedProductionNo}, want {MaterialRecipeNo}");
+            }
+            // The crew STAYS ASSIGNED → derived AssignedCrewNo on the returned DTO is unchanged.
+            if ((int)resp.Data.Facility.AssignedCrewNo != FacilityCrewNo)
+            {
+                throw new Exception(
+                    "limited must KEEP the facility's crew (derived AssignedCrewNo), got " +
+                    $"{(int)resp.Data.Facility.AssignedCrewNo}, want {FacilityCrewNo}");
+            }
+            // addProducedCount no longer frees a crew — the proto carries no Crews side-channel.
+            AssertRawProducedCount(userId, prodId, 2);
+            AssertRawProductionNo(userId, prodId, 0);
+            AssertRawProducedProductionNo(userId, prodId, MaterialRecipeNo);
+            AssertRawProducingStart(userId, prodId, originalStart);
+            // The facility's crew row is UNCHANGED (crews.assigned_id still points at the facility).
+            AssertRawCrewAssignedId(userId, FacilityCrewNo, prodId);
+            // All 2 materials consumed.
+            await AssertRawItemAmount(userId, MaterialRecipeMaterialNo, 0);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // addProducedCount ZERO-MATERIALS + elapsed time (stop model NEW): facility No 123 running
+        // recipe 30, crewed, clock backdated k cycles, but ZERO of material 3000 in inventory →
+        // materialCount 0 < 1 → reject InsufficientItem (the go CodeInsufficientItem mirror). The
+        // OLD model produced 0 and settled; the stop model ERRORS. Nothing changes in the DB.
+        private static async UniTask TestAddProducedCountZeroMaterialsRejects()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 627L;
+            const int k = 3;
+            const long material3000Start = 0L; // ZERO materials → materialCount 0.
+
+            await SeedProducingFacilityWithMaterial(
+                backend, userId, prodId, MaterialFacilityNo, MaterialRecipeNo,
+                MaterialRecipeMaterialNo, material3000Start, elapsedCycles: k,
+                durationSec: MaterialRecipeDurationSec);
+
+            long originalStart = ReadRawProducingStart(userId, prodId);
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityAddProducedCount> resp =
+                await facilityBackend.AddProducedCountAsync((FacilityId)(ulong)prodId);
+
+            AssertRejected(resp.IsSuccess, CodeOfAddProduced(resp), EErrorCode.InsufficientItem,
+                "zero-materials addProducedCount");
+            // Reject → DB unchanged: produced_count 0, recipe + clock + crew intact.
+            AssertRawProducedCount(userId, prodId, 0);
+            AssertRawProductionNo(userId, prodId, MaterialRecipeNo);
+            AssertRawProducingStart(userId, prodId, originalStart);
+            AssertRawCrewAssignedId(userId, FacilityCrewNo, prodId);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // addProducedCount empty-materials: facility No 101 running material-free recipe 1, crewed,
+        // clock backdated k cycles → produced = timeCount = k, NO consumption.
+        private static async UniTask TestAddProducedCountEmptyMaterials()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 625L;
+            const int k = 4;
+
+            await SeedProducingFacilityNoMaterial(
+                backend, userId, prodId, ProductionFacilityNo, FreeRecipeNo,
+                elapsedCycles: k, durationSec: FreeRecipeDurationSec);
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityAddProducedCount> resp =
+                await facilityBackend.AddProducedCountAsync((FacilityId)(ulong)prodId);
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"addProducedCount IsSuccess=false, Code={CodeOfAddProduced(resp)}");
+            }
+            if ((int)resp.Data.Facility.ProducedCount != k)
+            {
+                throw new Exception(
+                    $"empty-materials produced_count={(int)resp.Data.Facility.ProducedCount}, want {k}");
+            }
+            // Empty materials → never material-limited → clock advanced (non-null), recipe kept.
+            if ((long)resp.Data.Facility.ProducingStartUs == 0)
+            {
+                throw new Exception("empty-materials must advance producing_start_us");
+            }
+            // The published ItemDiff must be empty (nothing consumed).
+            if (resp.Data.ItemDiff != null && resp.Data.ItemDiff.Count != 0)
+            {
+                throw new Exception(
+                    $"empty-materials ItemDiff count={resp.Data.ItemDiff.Count}, want 0 " +
+                    "(no consumption)");
+            }
+            AssertRawProducedCount(userId, prodId, k);
+            AssertRawProductionNo(userId, prodId, FreeRecipeNo);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // addProducedCount multi-material: facility No 123 running recipe 31 (materials 3001 +
+        // 3002, each x1), crewed, clock backdated k cycles, with enough of BOTH → produced = k,
+        // BOTH materials consumed (k each).
+        private static async UniTask TestAddProducedCountMultiMaterial()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 626L;
+            const int k = 3;
+            const long matStart = 10L;
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, MaterialFacilityNo, state: 1,
+                    posX: 2, posY: 2, producedCount: 0, productionNo: MultiMaterialRecipeNo);
+                raw.Execute(
+                    "UPDATE crews SET assigned_id = ?, ship_cabin_idx = 0 " +
+                    "WHERE user_id = ? AND crew_no = ?",
+                    prodId, userId, FacilityCrewNo);
+                long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? " +
+                    "WHERE user_id = ? AND facility_id = ?",
+                    nowSec - k * MultiMaterialDurationSec, userId, prodId);
+                SeedGoodsItem(raw, userId, MultiMaterialNoA, matStart);
+                SeedGoodsItem(raw, userId, MultiMaterialNoB, matStart);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityAddProducedCount> resp =
+                await facilityBackend.AddProducedCountAsync((FacilityId)(ulong)prodId);
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"multi-material addProducedCount IsSuccess=false, Code={CodeOfAddProduced(resp)}");
+            }
+            if ((int)resp.Data.Facility.ProducedCount != k)
+            {
+                throw new Exception(
+                    $"multi-material produced_count={(int)resp.Data.Facility.ProducedCount}, want {k}");
+            }
+            // BOTH materials consumed k each.
+            await AssertRawItemAmount(userId, MultiMaterialNoA, matStart - k);
+            await AssertRawItemAmount(userId, MultiMaterialNoB, matStart - k);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // getProducedItems reject (produced_count==0): nothing to collect → InvalidState.
+        private static async UniTask TestGetProducedItemsRejectNothing()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 630L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: FreeRecipeNo);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityGetProducedItems> resp =
+                await facilityBackend.GetProducedItemsAsync((FacilityId)(ulong)prodId);
+
+            AssertRejected(resp.IsSuccess, CodeOfGetProduced(resp), EErrorCode.InvalidState,
+                "produced==0 getProducedItems");
+        }
+
+        // getProducedItems success: Placed facility No 101 running recipe 1 with produced_count=4,
+        // a Placed storage (cap 100) so the grant fits. Grants product 3000 = 1*4, zeroes
+        // produced_count, preserves production_no + producing_start_us.
+        private static async UniTask TestGetProducedItemsGrantsAndPreserves()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 631L;
+            const long storageId = 632L;
+            const int producedCount = 4;
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: producedCount, productionNo: FreeRecipeNo);
+                // A non-null producing clock so we can assert it is PRESERVED (not zeroed).
+                long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? " +
+                    "WHERE user_id = ? AND facility_id = ?",
+                    nowSec, userId, prodId);
+                SeedStorageFacility(raw, userId, storageId, level: 1, posX: 8, posY: 8);
+            }
+
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend, _, _) =
+                await NewProductionBackend(backend);
+
+            ItemStatusEvent statusEvent = null;
+            Action<ItemStatusEvent> statusHandler = e => statusEvent = e;
+            eventBus.Subscribe(statusHandler);
+            NetworkResponse<FacilityGetProducedItems> resp;
+            try
+            {
+                resp = await facilityBackend.GetProducedItemsAsync((FacilityId)(ulong)prodId);
+            }
+            finally
+            {
+                eventBus.Unsubscribe(statusHandler);
+            }
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"getProducedItems IsSuccess=false, Code={CodeOfGetProduced(resp)}");
+            }
+            if ((int)resp.Data.Facility.ProducedCount != 0)
+            {
+                throw new Exception("getProducedItems must zero produced_count");
+            }
+            if ((int)resp.Data.Facility.ProductionNo != FreeRecipeNo)
+            {
+                throw new Exception("getProducedItems must PRESERVE production_no");
+            }
+            if ((long)resp.Data.Facility.ProducingStartUs == 0)
+            {
+                throw new Exception("getProducedItems must PRESERVE producing_start_us");
+            }
+            // The grant bridge: ItemStatusEvent must carry the granted product post-state.
+            if (statusEvent == null)
+            {
+                throw new Exception("getProducedItems must publish ItemStatusEvent (grant bridge)");
+            }
+            AssertRawProducedCount(userId, prodId, 0);
+            AssertRawProductionNo(userId, prodId, FreeRecipeNo);
+            // getProducedItems resyncs produced_production_no = production_no (FreeRecipeNo).
+            AssertRawProducedProductionNo(userId, prodId, FreeRecipeNo);
+            AssertRawProducingStartNotNull(userId, prodId);
+            // Granted product 3000 = amount(1) * producedCount(4) = 4.
+            await AssertRawItemAmount(userId, FreeRecipeProductNo, producedCount);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // getProducedItems reject (storage-cap overflow): produced_count so large the Goods grant
+        // exceeds the placed storage's level-1 capacity (100). Grant would be amount(1)*produced =
+        // 200 > 100 → StorageCapacityExceeded, nothing granted, produced_count unchanged.
+        private static async UniTask TestGetProducedItemsRejectStorageOverflow()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 633L;
+            const long storageId = 634L;
+            const int producedCount = 200; // 200 * 1 > 100 capacity.
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: producedCount, productionNo: FreeRecipeNo);
+                SeedStorageFacility(raw, userId, storageId, level: 1, posX: 8, posY: 8);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityGetProducedItems> resp =
+                await facilityBackend.GetProducedItemsAsync((FacilityId)(ulong)prodId);
+
+            AssertRejected(resp.IsSuccess, CodeOfGetProduced(resp),
+                EErrorCode.StorageCapacityExceeded, "storage-overflow getProducedItems");
+            // Nothing granted, produced_count unchanged.
+            AssertRawProducedCount(userId, prodId, producedCount);
+            await AssertRawItemMissing(userId, FreeRecipeProductNo);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // assignCrew clock (assign to crewless w/ production_no): a Placed facility with a recipe
+        // set but NO crew (producing_start null), assignCrew(2) → producing_start stamped to now.
+        private static async UniTask TestAssignCrewClockAssignStampsStart()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 640L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                // Recipe set, no crew, clock null.
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: FreeRecipeNo);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityAssignCrew> resp =
+                await facilityBackend.AssignCrewAsync((FacilityId)(ulong)prodId, (CrewNo)FacilityCrewNo);
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"assignCrew IsSuccess=false, Code={CodeOfAssign(resp)}");
+            }
+            // Assign-to-crewless w/ recipe → clock stamped now.
+            AssertRawProducingStartNotNull(userId, prodId);
+            AssertRawProductionNo(userId, prodId, FreeRecipeNo);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // assignCrew unassign (stop model, produced_count==0): a Placed facility with a recipe +
+        // crew + clock + produced_count==0, assignCrew(0) → the crew is removed AND production
+        // STOPS: production_no = 0, while producing_start_us is left UNTOUCHED and
+        // produced_production_no is left UNTOUCHED (sticky). The next changeProduction restarts.
+        private static async UniTask TestAssignCrewUnassignStopsZeroProduced()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 641L;
+            long startUs;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: FreeRecipeNo);
+                raw.Execute(
+                    "UPDATE crews SET assigned_id = ?, ship_cabin_idx = 0 " +
+                    "WHERE user_id = ? AND crew_no = ?",
+                    prodId, userId, FacilityCrewNo);
+                startUs = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? " +
+                    "WHERE user_id = ? AND facility_id = ?",
+                    startUs, userId, prodId);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityAssignCrew> resp =
+                await facilityBackend.AssignCrewAsync((FacilityId)(ulong)prodId, (CrewNo)0);
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"unassign IsSuccess=false, Code={CodeOfAssign(resp)}");
+            }
+            // Unassign STOPS production: production_no = 0, clock UNTOUCHED, sticky recipe UNTOUCHED.
+            AssertRawProducingStart(userId, prodId, startUs);
+            AssertRawProductionNo(userId, prodId, 0);
+            AssertRawProducedProductionNo(userId, prodId, FreeRecipeNo);
+            // The crew was removed (crews.assigned_id == 0).
+            AssertRawCrewAssignedId(userId, FacilityCrewNo, 0);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // assignCrew unassign (stop model, produced_count>0): a Placed facility with a recipe +
+        // crew + clock + produced_count>0, assignCrew(0) → the crew is removed AND production STOPS
+        // (production_no = 0), while producing_start_us and produced_production_no are UNTOUCHED.
+        // produced_production_no stays non-zero (the accumulated output is still collectable), so
+        // the core invariant holds even with production_no == 0.
+        private static async UniTask TestAssignCrewUnassignStopsHasProduced()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 642L;
+            long startUs;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 3, productionNo: FreeRecipeNo);
+                raw.Execute(
+                    "UPDATE crews SET assigned_id = ?, ship_cabin_idx = 0 " +
+                    "WHERE user_id = ? AND crew_no = ?",
+                    prodId, userId, FacilityCrewNo);
+                startUs = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? " +
+                    "WHERE user_id = ? AND facility_id = ?",
+                    startUs, userId, prodId);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityAssignCrew> resp =
+                await facilityBackend.AssignCrewAsync((FacilityId)(ulong)prodId, (CrewNo)0);
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"unassign IsSuccess=false, Code={CodeOfAssign(resp)}");
+            }
+            // Unassign STOPS production: production_no = 0; clock + sticky recipe UNTOUCHED.
+            AssertRawProducingStart(userId, prodId, startUs);
+            AssertRawProductionNo(userId, prodId, 0);
+            AssertRawProducedProductionNo(userId, prodId, FreeRecipeNo);
+            AssertRawProducedCount(userId, prodId, 3);
+            AssertRawCrewAssignedId(userId, FacilityCrewNo, 0);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // cheat facilityProducingStart reject (not producing): a Placed facility with NO recipe
+        // (production_no==0) → InvalidState (nothing to backdate).
+        private static async UniTask TestCheatProducingStartRejectNotProducing()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 650L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: 0);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<CheatFacilityProducingStart> resp =
+                await facilityBackend.CheatFacilityProducingStartAsync(
+                    (FacilityId)(ulong)prodId, 100);
+
+            AssertRejected(resp.IsSuccess, CodeOfCheatProducing(resp), EErrorCode.InvalidState,
+                "not-producing cheat backdate");
+        }
+
+        // cheat facilityProducingStart reject (unknown id): InvalidParam.
+        private static async UniTask TestCheatProducingStartRejectNotFound()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 651L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: FreeRecipeNo);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<CheatFacilityProducingStart> resp =
+                await facilityBackend.CheatFacilityProducingStartAsync(
+                    (FacilityId)(ulong)99999L, 100);
+
+            AssertRejected(resp.IsSuccess, CodeOfCheatProducing(resp), EErrorCode.InvalidParam,
+                "not-found cheat backdate");
+        }
+
+        // --- Production helpers ---
+
+        // Builds the full production-capable backend graph over the shared item + facility + crew
+        // models (the DI-singleton arrangement, mirroring TestBuyAccumulatesBackingItemQuest), and
+        // LOADS the item + facility models for the active save so the mutation authority validates
+        // against populated models. Returns the bus + facility backend + the two shared models so a
+        // production test can assign crew, change production, settle, collect, and backdate. The
+        // crew model is force-loaded lazily by LocalAssignmentRebuilder, so it is not loaded here.
+        private static async UniTask<(NetworkEventBus, LocalFacilityBackend, LocalItemModel,
+            LocalFacilityModel)> NewProductionBackend(LocalBackendImpl backend)
+        {
+            var eventBus = new NetworkEventBus();
+            var cms = new CmsProvider();
+            var itemModel = new LocalItemModel();
+            var facilityModel = new LocalFacilityModel();
+            var itemDb = new LocalItemDatabase(backend);
+            var crewDb = new LocalCrewDatabase(backend);
+            var crewModel = new LocalCrewModel();
+            var fleetModel = new LocalFleetModel();
+
+            // Load the items model for the active save (Buy/addProducedCount spend against it).
+            var itemBackend = new LocalItemBackend(backend, eventBus, itemDb, itemModel);
+            await itemBackend.LoadAndPublishAsync();
+
+            var rebuilder = new LocalAssignmentRebuilder(
+                backend, crewDb, crewModel, facilityModel, fleetModel, cms);
+            var trackBackend = new LocalTrackBackend(
+                backend, eventBus, new LocalTrackDatabase(backend, itemDb), cms,
+                new LocalTrackModel(), itemModel, facilityModel);
+            var facilityBackend = new LocalFacilityBackend(
+                backend, new LocalFacilityDatabase(backend, itemDb, crewDb),
+                eventBus, cms, itemModel, facilityModel, trackBackend,
+                crewModel, crewDb, rebuilder);
+
+            // Load the facility model (stamps LoadedForSaveId for the mutation freshness guard).
+            await facilityBackend.LoadAndPublishAsync();
+            return (eventBus, facilityBackend, itemModel, facilityModel);
+        }
+
+        // Seeds a Placed producing facility (recipe set, crew assigned, clock backdated
+        // elapsedCycles*durationSec) AND a single material stack of `materialStart`. Used by the
+        // material-sufficient / material-limited addProducedCount cases.
+        private static async UniTask SeedProducingFacilityWithMaterial(
+            LocalBackendImpl backend, long userId, long facilityId, int facilityNo,
+            int productionNo, int materialNo, long materialStart, int elapsedCycles, int durationSec)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, facilityId, facilityNo, state: 1,
+                    posX: 2, posY: 2, producedCount: 0, productionNo: productionNo);
+                raw.Execute(
+                    "UPDATE crews SET assigned_id = ?, ship_cabin_idx = 0 " +
+                    "WHERE user_id = ? AND crew_no = ?",
+                    facilityId, userId, FacilityCrewNo);
+                long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? " +
+                    "WHERE user_id = ? AND facility_id = ?",
+                    nowSec - (long)elapsedCycles * durationSec, userId, facilityId);
+                SeedGoodsItem(raw, userId, materialNo, materialStart);
+            }
+        }
+
+        // Seeds a Placed producing facility (material-free recipe, crew assigned, clock backdated
+        // elapsedCycles*durationSec). Used by the empty-materials addProducedCount case.
+        private static async UniTask SeedProducingFacilityNoMaterial(
+            LocalBackendImpl backend, long userId, long facilityId, int facilityNo,
+            int productionNo, int elapsedCycles, int durationSec)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, facilityId, facilityNo, state: 1,
+                    posX: 2, posY: 2, producedCount: 0, productionNo: productionNo);
+                raw.Execute(
+                    "UPDATE crews SET assigned_id = ?, ship_cabin_idx = 0 " +
+                    "WHERE user_id = ? AND crew_no = ?",
+                    facilityId, userId, FacilityCrewNo);
+                long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? " +
+                    "WHERE user_id = ? AND facility_id = ?",
+                    nowSec - (long)elapsedCycles * durationSec, userId, facilityId);
+            }
+        }
+
+        // Inserts a Placed Storage facility (FacilityNo 30) at the given level so its
+        // PlacedStorageCapacity is non-zero (level 1 → 100). opt MUST be {"level":N} or the
+        // capacity parses to 0. The getProducedItems success cases need a placed storage so the
+        // Goods product grant fits.
+        private static void SeedStorageFacility(
+            SQLite.SQLiteConnection raw, long userId, long facilityId, int level, int posX, int posY)
+        {
+            raw.Execute(
+                "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
+                "pos_y, production_no, produced_count, producing_start_us, opt) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                userId, facilityId, StorageFacilityNo, 1, posX, posY,
+                0, 0, null, $"{{\"level\":{level}}}");
+        }
+
+        // Inserts a fresh stack item row (item_id minted MAX+1 per save) of a Goods item_no at the
+        // given amount. New Game does NOT seed production materials/products (only Gold + crew
+        // items), so the production tests INSERT them here rather than SetItemAmount (which
+        // requires a pre-existing row). One row per item_no (the stack-fold invariant).
+        private static void SeedGoodsItem(
+            SQLite.SQLiteConnection raw, long userId, int itemNo, long amount)
+        {
+            long itemId = raw.ExecuteScalar<long>(
+                "SELECT IFNULL(MAX(item_id), 0) + 1 FROM items WHERE user_id = ?", userId);
+            raw.Execute(
+                "INSERT INTO items (user_id, item_id, item_no, amount, lv, opt) " +
+                "VALUES (?, ?, ?, ?, 0, '{}')",
+                userId, itemId, itemNo, amount);
+        }
+
+        // --- Production raw-DB assertion helpers (each DrainAndResetPoolAsync FIRST — a preceding
+        // mutation ran a tx + BackupVerifiedAsync on the shared pool, and a bare OpenRaw mid-write
+        // crashes the editor) ---
+
+        private static void AssertRawProductionNo(long userId, long facilityId, int expect)
+        {
+            int actual;
+            using (var raw = OpenRaw())
+            {
+                actual = raw.ExecuteScalar<int>(
+                    "SELECT production_no FROM facilities WHERE user_id = ? AND facility_id = ?",
+                    userId, facilityId);
+            }
+            if (actual != expect)
+            {
+                throw new Exception(
+                    $"raw production_no={actual}, want {expect} (facility {facilityId})");
+            }
+        }
+
+        private static void AssertRawProducedCount(long userId, long facilityId, int expect)
+        {
+            int actual;
+            using (var raw = OpenRaw())
+            {
+                actual = raw.ExecuteScalar<int>(
+                    "SELECT produced_count FROM facilities WHERE user_id = ? AND facility_id = ?",
+                    userId, facilityId);
+            }
+            if (actual != expect)
+            {
+                throw new Exception(
+                    $"raw produced_count={actual}, want {expect} (facility {facilityId})");
+            }
+        }
+
+        // Asserts producing_start_us IS NULL (a crewless/idle facility, or a material-limited stop).
+        private static void AssertRawProducingStartNull(long userId, long facilityId)
+        {
+            int nonNullCount;
+            using (var raw = OpenRaw())
+            {
+                nonNullCount = raw.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM facilities WHERE user_id = ? AND facility_id = ? " +
+                    "AND producing_start_us IS NOT NULL",
+                    userId, facilityId);
+            }
+            if (nonNullCount != 0)
+            {
+                throw new Exception(
+                    $"raw producing_start_us is NOT NULL, want NULL (facility {facilityId})");
+            }
+        }
+
+        // Asserts producing_start_us IS NOT NULL (a crewed, ticking facility).
+        private static void AssertRawProducingStartNotNull(long userId, long facilityId)
+        {
+            int nonNullCount;
+            using (var raw = OpenRaw())
+            {
+                nonNullCount = raw.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM facilities WHERE user_id = ? AND facility_id = ? " +
+                    "AND producing_start_us IS NOT NULL",
+                    userId, facilityId);
+            }
+            if (nonNullCount != 1)
+            {
+                throw new Exception(
+                    $"raw producing_start_us IS NULL, want NOT NULL (facility {facilityId})");
+            }
+        }
+
+        // Reads the raw producing_start_us (a non-null clock is expected; the caller seeds one).
+        // Returns the unix-seconds value so a test can capture it pre-mutation and assert the
+        // stop model PRESERVES it verbatim.
+        private static long ReadRawProducingStart(long userId, long facilityId)
+        {
+            using (var raw = OpenRaw())
+            {
+                return raw.ExecuteScalar<long>(
+                    "SELECT producing_start_us FROM facilities WHERE user_id = ? AND facility_id = ?",
+                    userId, facilityId);
+            }
+        }
+
+        // Asserts producing_start_us equals the expected unix-seconds value (the stop model's
+        // PRESERVE assertion — the clock is neither advanced nor nulled).
+        private static void AssertRawProducingStart(long userId, long facilityId, long expect)
+        {
+            long actual = ReadRawProducingStart(userId, facilityId);
+            if (actual != expect)
+            {
+                throw new Exception(
+                    $"raw producing_start_us={actual}, want {expect} (facility {facilityId})");
+            }
+        }
+
+        // Asserts a crew's crews.assigned_id equals the expected value (0 = unassigned). Used by
+        // the stop-model material-limited / unassign cases to verify the crew row was (or was not)
+        // cleared. DrainAndResetPoolAsync is NOT done here — callers run it via the surrounding
+        // assertion flow; OpenRaw after a committed mutation is safe once the pool is drained.
+        private static void AssertRawCrewAssignedId(long userId, int crewNo, long expect)
+        {
+            long actual;
+            using (var raw = OpenRaw())
+            {
+                actual = raw.ExecuteScalar<long>(
+                    "SELECT assigned_id FROM crews WHERE user_id = ? AND crew_no = ?",
+                    userId, crewNo);
+            }
+            if (actual != expect)
+            {
+                throw new Exception(
+                    $"raw crew {crewNo} assigned_id={actual}, want {expect}");
+            }
+        }
+
+        // The core invariant on the RAW DB row (the produced_production_no model): a facility
+        // must NEVER hold produced_production_no==0 while produced_count>0 — the accumulated
+        // output must always be attributable to a recipe so getProducedItems can grant it.
+        // (production_no MAY be 0 while produced_count>0 — that is exactly the material-exhaust /
+        // unassign STOP, where the active recipe stopped but the sticky produced_production_no
+        // still owns the output.) Asserted after every mutating step.
+        private static void AssertCoreInvariantRaw(long userId, long facilityId)
+        {
+            int producedProductionNo;
+            int producedCount;
+            using (var raw = OpenRaw())
+            {
+                producedProductionNo = raw.ExecuteScalar<int>(
+                    "SELECT produced_production_no FROM facilities " +
+                    "WHERE user_id = ? AND facility_id = ?",
+                    userId, facilityId);
+                producedCount = raw.ExecuteScalar<int>(
+                    "SELECT produced_count FROM facilities WHERE user_id = ? AND facility_id = ?",
+                    userId, facilityId);
+            }
+            if (producedProductionNo == 0 && producedCount > 0)
+            {
+                throw new Exception(
+                    $"CORE-INV VIOLATED (raw): produced_production_no==0 while " +
+                    $"produced_count={producedCount} (facility {facilityId})");
+            }
+        }
+
+        // Reads + asserts the raw produced_production_no (the sticky produced-output recipe).
+        private static void AssertRawProducedProductionNo(long userId, long facilityId, int expect)
+        {
+            int actual;
+            using (var raw = OpenRaw())
+            {
+                actual = raw.ExecuteScalar<int>(
+                    "SELECT produced_production_no FROM facilities " +
+                    "WHERE user_id = ? AND facility_id = ?",
+                    userId, facilityId);
+            }
+            if (actual != expect)
+            {
+                throw new Exception(
+                    $"raw produced_production_no={actual}, want {expect} (facility {facilityId})");
+            }
+        }
+
+        // Asserts a Goods item stack row exists at the exact amount (DrainAndResetPoolAsync FIRST).
+        private static async UniTask AssertRawItemAmount(long userId, int itemNo, long expect)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            long actual;
+            int rowCount;
+            using (var raw = OpenRaw())
+            {
+                rowCount = raw.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM items WHERE user_id = ? AND item_no = ?", userId, itemNo);
+                actual = rowCount > 0
+                    ? raw.ExecuteScalar<long>(
+                        "SELECT amount FROM items WHERE user_id = ? AND item_no = ?", userId, itemNo)
+                    : 0L;
+            }
+            if (expect == 0)
+            {
+                // A consumed-to-zero stack may either keep a 0-amount row or be absent — both OK.
+                if (rowCount > 0 && actual != 0)
+                {
+                    throw new Exception(
+                        $"raw item_no {itemNo} amount={actual}, want 0 (consumed to empty)");
+                }
+                return;
+            }
+            if (rowCount != 1 || actual != expect)
+            {
+                throw new Exception(
+                    $"raw item_no {itemNo} amount={actual} (rows={rowCount}), want {expect}");
+            }
+        }
+
+        // Asserts NO stack row exists for the item_no (used by the storage-overflow reject — the
+        // grant must not have inserted the product row). DrainAndResetPoolAsync FIRST.
+        private static async UniTask AssertRawItemMissing(long userId, int itemNo)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            int rowCount;
+            using (var raw = OpenRaw())
+            {
+                rowCount = raw.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM items WHERE user_id = ? AND item_no = ?", userId, itemNo);
+            }
+            if (rowCount != 0)
+            {
+                throw new Exception(
+                    $"raw item_no {itemNo} row count={rowCount}, want 0 (reject must not grant)");
+            }
+        }
+
+        // Shared reject assertion: the response must have failed with the expected code.
+        private static void AssertRejected(
+            bool isSuccess, EErrorCode actual, EErrorCode expect, string what)
+        {
+            if (isSuccess)
+            {
+                throw new Exception($"{what} IsSuccess=true (want false)");
+            }
+            if (actual != expect)
+            {
+                throw new Exception($"{what} Code={actual}, want {expect}");
+            }
+        }
+
+        // Typed reject-code extractors for the production L2C payloads (mirror CodeOf/CodeOfBuy).
+        private static EErrorCode CodeOfChangeProduction(NetworkResponse<FacilityChangeProduction> r)
+            => (r.ErrorData?.Info != null) ? r.ErrorData.Info.Code : EErrorCode.NoError;
+
+        private static EErrorCode CodeOfAddProduced(NetworkResponse<FacilityAddProducedCount> r)
+            => (r.ErrorData?.Info != null) ? r.ErrorData.Info.Code : EErrorCode.NoError;
+
+        private static EErrorCode CodeOfGetProduced(NetworkResponse<FacilityGetProducedItems> r)
+            => (r.ErrorData?.Info != null) ? r.ErrorData.Info.Code : EErrorCode.NoError;
+
+        private static EErrorCode CodeOfAssign(NetworkResponse<FacilityAssignCrew> r)
+            => (r.ErrorData?.Info != null) ? r.ErrorData.Info.Code : EErrorCode.NoError;
+
+        private static EErrorCode CodeOfCheatProducing(NetworkResponse<CheatFacilityProducingStart> r)
+            => (r.ErrorData?.Info != null) ? r.ErrorData.Info.Code : EErrorCode.NoError;
 
         // Constructs a real LocalSaveDatabase (the Save domain's DB half) over the test
         // LocalBackend, wired with the 5 domain DBs its New-Game seed composite needs — the

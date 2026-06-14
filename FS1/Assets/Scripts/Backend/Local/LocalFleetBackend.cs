@@ -18,9 +18,9 @@ namespace FS1.Backend.Local
     // offline authority for the Fleet domain (LOCALBACKEND.md §4 Layer 3 / the go server's
     // route/fleet/fleet.go): it implements BOTH
     //   - ILocalStatusLoader (the LOAD half: assemble the L2C FleetStatus from the database
-    //     and publish it) with Order => 3 (the Fleet slot, matching
-    //     RemotePostLoginGameStateLoader's Item 0 -> Facility 1 -> Crew 2 -> Fleet 3 ->
-    //     Mail 4 order), and
+    //     and publish it) with Order => 2 (the Fleet slot, matching
+    //     RemotePostLoginGameStateLoader's Item 0 -> Facility 1 -> Fleet 2 -> Mail 3 ->
+    //     Crew 4 -> Track 5 order), and
     //   - IFleetBackend (the MUTATION half: Target / Path / Arrive, faithful mirrors of go's
     //     handleTarget / handleFleetPath / handleArrive).
     //
@@ -146,9 +146,11 @@ namespace FS1.Backend.Local
 
             // Ships ride the fleet status surface (the go fleet/status mirror): load the
             // ship rows into the SHARED fleet model's ship entries, then rebuild the derived
-            // rosters — the rebuilder force-loads the crew model, so assigned_crew_nos is
-            // correct regardless of ILocalStatusLoader ordering (crew Order 2 < fleet Order 3
-            // happens to hold today but the contract must NOT rely on it).
+            // rosters — the rebuilder force-loads the crew model if needed, so assigned_crew_nos
+            // is correct regardless of ILocalStatusLoader ordering. The crew loader now runs
+            // FIRST (Order 1 < fleet 3), so at fleet-emit time the crew model is ALREADY loaded
+            // by the sweep and this rebuild derives the ship-scoped rosters straight from it
+            // (the rebuilder's force-load is a no-op here).
             List<ShipRow> shipRows = await db.GetActiveSaveShipRowsAsync();
             model.LoadShipsFrom(shipRows, backend.ActiveSaveId);
             await rebuilder.EnsureRebuiltAsync();

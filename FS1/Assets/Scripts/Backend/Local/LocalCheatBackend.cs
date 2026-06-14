@@ -421,6 +421,16 @@ namespace FS1.Backend.Local
             Action<Proto> onError = null)
             => facilityBackend.CheatStorageLevelAsync(level, onSuccess, onError);
 
+        // cheat facilityProducingStart — 검증/영속화/publish 전부 facility 권위
+        // (LocalFacilityBackend)에 위임 (cheat storageLevel 과 같은 구도; facility 모델/DB 는
+        // facility backend 가 소유).
+        public UniTask<NetworkResponse<CheatFacilityProducingStart>> CheatFacilityProducingStartAsync(
+            FacilityId facilityId, int elapsedSec,
+            Action<CheatFacilityProducingStart> onSuccess = null,
+            Action<Proto> onError = null)
+            => facilityBackend.CheatFacilityProducingStartAsync(
+                facilityId, elapsedSec, onSuccess, onError);
+
         // Grants one item_no of `amount` (unique branch yields `amount` rows; here always the
         // single unique grant). Routes through the items DB's GrantAttachments tx primitive via a
         // one-entry grants dict, returning every affected row's post-state.

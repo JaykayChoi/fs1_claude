@@ -3,9 +3,10 @@ using FS1.Network.Clients;
 
 namespace FS1.Backend.Remote
 {
-    // ILobbyClient 의 4개 [Idempotent] status fetch (Item/Facility/Crew/Fleet) 를
-    // 순차 호출하여 모든 Store 를 채운다. 각 fetch 는 NetworkClientBase 의
-    // SendWithRetry 로 5xx jitter retry 자동 적용 (AC #27).
+    // ILobbyClient 의 [Idempotent] status fetch 들을 순차 호출하여 모든 Store 를 채운다
+    // (item -> crew -> facility -> fleet -> mail -> track). 각 fetch 는 NetworkClientBase 의
+    // SendWithRetry 로 5xx jitter retry 자동 적용 (AC #27). 순서는 부하 의존적이다 —
+    // LoadAllAsync 본문 주석 참조 (crew 는 facility+fleet 앞, track 은 store 완료 래치로 마지막).
     //
     // 추가 status (e.g. 향후 Skill/Quest) 가 생기면 본 클래스에 한 줄씩 추가하면
     // LoginViewModel 과 SessionRecoveryManager 둘 다 자동으로 새 fetch 를 받는다.
@@ -24,9 +25,20 @@ namespace FS1.Backend.Remote
 
         public async UniTask LoadAllAsync()
         {
+            // SERIAL by ordering constraint — each status MUST be awaited before the next
+            // (never fire-and-forget / parallel). The server derives state across domains
+            // during this sweep, so the order is load-bearing:
+            //   item -> crew -> facility -> fleet -> mail -> track
+            //   - crew/status loads FIRST (before facility AND fleet): the facility and fleet
+            //     status responses derive each entity's assigned_crew_no from the already-loaded
+            //     crew, so crew must land before either.
+            //   - track/status runs LAST: it latches store.IsComplete (the whole post-login
+            //     store is only "complete" once every preceding domain has landed). Sending
+            //     track early, or in parallel, would latch completeness before the store is
+            //     actually filled.
             await lobby.ReqItemStatus();
-            await lobby.ReqFacilityStatus();
             await lobby.ReqCrewStatus();
+            await lobby.ReqFacilityStatus();
             await lobby.ReqFleetStatus();
             await lobby.ReqMailStatus();
             await lobby.ReqTrackStatus();

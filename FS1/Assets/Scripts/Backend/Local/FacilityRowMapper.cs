@@ -61,6 +61,14 @@ namespace FS1.Backend.Local
         [Column("production_no")]
         public int ProductionNo { get; set; }
 
+        // The recipe (a production_no value, NOT an item_no) the accumulated produced_count
+        // output belongs to. STICKY: it survives production_no → 0 (material-exhaust stop /
+        // Keep) so getProducedItems can still grant the right products after the active recipe
+        // stopped. Plain int like production_no (a recipe identity, not a cheat-relevant
+        // amount). Column name `produced_production_no`.
+        [Column("produced_production_no")]
+        public int ProducedProductionNo { get; set; }
+
         [Column("produced_count")]
         public int ProducedCount { get; set; }
 
@@ -118,6 +126,9 @@ namespace FS1.Backend.Local
                 // numeric, so it carries over un-wrapped (no SecureInt).
                 Direction = row.Direction,
                 ProductionNo = row.ProductionNo,
+                // PLAIN — produced_production_no is a recipe identity (production_no value),
+                // not a cheat-relevant amount, so it carries over un-wrapped like ProductionNo.
+                ProducedProductionNo = row.ProducedProductionNo,
                 ProducedCount = (SecureInt)row.ProducedCount,
                 ProducingStartUs = row.ProducingStartUs,
                 // AssignedCrewNo deliberately NOT mapped (no DB column anymore) — it is

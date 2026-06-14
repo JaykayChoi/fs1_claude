@@ -95,6 +95,15 @@ namespace FS1.Backend.Local
         // error this throws and the backend's catch rejects with its model untouched.
         UniTask SaveFacilityOptAsync(long userId, long facilityId, string newOpt);
 
+        // Cheat facilityProducingStart persist — UPDATE producing_start_us ONLY (no other
+        // column, no material cost; dev cheat). producingStartUs is the BACKDATED unix-seconds
+        // value the backend computed (now - elapsedSec); production_no / produced_count are
+        // left untouched so the facility keeps its running recipe and only its clock moves.
+        // producing_start_us is unix SECONDS (never *1e6 — the _us = unix-seconds convention).
+        // tx-owning — the backend has no conn / no SQL; on a DB error this throws and the
+        // backend's catch rejects with its model untouched (mutate-after-commit → model == DB).
+        UniTask SaveProducingStartAsync(long userId, long facilityId, long producingStartUs);
+
         // The New-Game starter-facility seed primitive, mirroring the OUTCOME of lobbyd
         // giveDefaultFacilities (auth/defaults.go). Conn-TAKING: it participates in the
         // CALLER-owned New-Game transaction (LocalSaveDatabase's composite) and NEVER opens
@@ -103,6 +112,83 @@ namespace FS1.Backend.Local
         // save) is SQL, so it lives here. Only IsOwned default-facility rows are seeded
         // (the server's `if !df.IsOwned { continue }`).
         void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultFacilityRow> rows);
+
+        // changeProduction persist (the go SaveFacilityChangeProduction mirror) — UPDATE the
+        // facility's production_no + produced_production_no + producing_start_us in ONE tx. No
+        // item diff (changeProduction consumes no materials). changeProduction sets BOTH the
+        // active recipe (production_no) AND the produced-output recipe (produced_production_no)
+        // to the new value: it is gated on produced_count == 0, so no old output is stranded
+        // and the new recipe owns whatever this facility produces next. producingStartUs is null
+        // when no crew is assigned (the clock is stamped only with a crew), written as NULL.
+        // tx-owning — the backend has no conn / no SQL; on a DB error this throws and the
+        // backend's catch rejects with its model untouched (mutate-after-commit → model == DB).
+        UniTask SaveChangeProductionAsync(
+            long userId, long facilityId, int productionNo, long? producingStartUs);
+
+        // addProducedCount persist (the go SaveFacilityAddProducedCount mirror, stop model) —
+        // deduct each distinct material stack by its folded total via the items DB
+        // (itemDb.DeductStack on the SAME conn — the DB→DB edge), THEN UPDATE the facility's
+        // produced_count + production_no + producing_start_us, all in ONE tx (lock order
+        // items(8) → facilities(11)). `materialSpends` is the already-folded per-item_no
+        // consumption totals (empty when the recipe has no materials). The stop model does NOT
+        // touch the crew (the crew stays assigned through a material-exhaust stop — the facility
+        // simply stops by clearing production_no = 0). produced_production_no is DELIBERATELY
+        // NOT in the SET: it is STICKY, so the material-exhaust stop leaves it pointing at the
+        // recipe the accumulated produced_count belongs to (getProducedItems later grants from
+        // it). The caller passes the new production_no (0 on the material-limited stop, unchanged
+        // when time-limited) and producingStartUs (carried-forward when time-limited, the
+        // unchanged current value when material-limited — the stop model never nulls it here).
+        // tx-owning.
+        UniTask SaveAddProducedCountAsync(
+            long userId, long facilityId, int newProducedCount, int productionNo,
+            long? producingStartUs, IReadOnlyDictionary<int, long> materialSpends);
+
+        // getProducedItems persist (the go SaveFacilityGetProducedItems mirror) — grant the
+        // produced output items via the items DB (itemDb.GrantAttachments on the SAME conn —
+        // the DB→DB edge) THEN UPDATE the facility's produced_count = 0 AND resync
+        // produced_production_no = production_no, all in ONE tx (lock order items(8) →
+        // facilities(11)). The resync follows the active recipe: when the facility is still
+        // running (production_no != 0) the produced-output pointer tracks it again; when
+        // production stopped (production_no == 0, the material-exhaust / unassign case) the just-
+        // collected output was the last owed, so produced_production_no clears to 0 too.
+        // `grants` is the per-item_no grant totals
+        // (product_amounts[i] * produced_count, folded by item_no). Returns each granted row's
+        // POST-STATE so the backend mirrors it into the shared items model + builds the
+        // ItemStatusEvent (the offline grant bridge). `trackUpsert` (null 허용): the GetItem
+        // accumulation track-row upsert is written at the END of this tx (same-tx, lock-order
+        // mirror: items/facilities < main_quests/play_tracks) so the granted output's quest
+        // progress commits atomically with the grant. tx-owning.
+        UniTask<List<ItemRow>> SaveGetProducedItemsAsync(
+            long userId, long facilityId, IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
+            TrackUpsertData trackUpsert = null);
+
+        // assignCrew combined-tx persist (Option A — the go SaveCrewAssignmentsWithFacilityClock
+        // mirror) — open ONE tx and, when `facilityClock != null`, issue the facilities
+        // production-clock UPDATE FIRST (lock order facilities(11) before crews(12)), then the
+        // crews change-set via crewDb.UpdateAssignments(conn, …) on the SAME conn. A null
+        // facilityClock behaves identically to UpdateAssignmentsAsync (crews only). The facility
+        // write and the crew write commit atomically — a crash window between them would leave
+        // the producing clock inconsistent with crew presence (the dual-write divergence Option
+        // A removes). tx-owning. An empty change-set with a null clock is a no-op (no tx).
+        UniTask SaveAssignCrewWithFacilityClockAsync(
+            long userId, FacilityProductionClockChange facilityClock,
+            IReadOnlyList<CrewAssignChange> changes);
+    }
+
+    // One facility's producing-clock change for the assignCrew combined tx (Option A). Mirrors
+    // the go FFacilityProductionClockChange. A nil/null instance means "no facility change"
+    // (the crew-only path); a non-null instance MUST carry FacilityId != 0 — the primitive
+    // asserts this (a zero FacilityId would silently UPDATE the wrong row). ProductionNo is the
+    // recipe to write: the current recipe (with ProducingStartUs = now-seconds) on an
+    // assign-to-crewless start, or 0 (with ProducingStartUs = the unchanged current value) on an
+    // unassign-while-producing STOP. The primitive writes production_no + producing_start_us
+    // only; produced_production_no is NEVER touched here (STICKY — the accumulated output keeps
+    // belonging to its recipe even after the active recipe stops).
+    public sealed class FacilityProductionClockChange
+    {
+        public long FacilityId { get; set; }
+        public int ProductionNo { get; set; }
+        public long? ProducingStartUs { get; set; }
     }
 
     public sealed class LocalFacilityDatabase : ILocalFacilityDatabase
@@ -146,7 +232,7 @@ namespace FS1.Backend.Local
             // LocalAssignmentRebuilder.
             return await backend.Db.QueryAsync<FacilityRow>(
                 "SELECT user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
-                "production_no, produced_count, producing_start_us, " +
+                "production_no, produced_production_no, produced_count, producing_start_us, " +
                 "opt FROM facilities WHERE user_id = ?",
                 backend.ActiveSaveId.Value.Value);
         }
@@ -190,7 +276,7 @@ namespace FS1.Backend.Local
             {
                 conn.Execute(
                     "UPDATE facilities SET state = ?, pos_x = 0, pos_y = 0, " +
-                    "production_no = 0 " +
+                    "production_no = 0, produced_production_no = 0 " +
                     "WHERE user_id = ? AND facility_id = ?",
                     state, userId, facilityId);
 
@@ -233,8 +319,9 @@ namespace FS1.Backend.Local
                 conn.Execute(
                     "INSERT INTO facilities " +
                     "(user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
-                    "production_no, produced_count, producing_start_us, opt) " +
-                    "VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, NULL, ?)",
+                    "production_no, produced_production_no, produced_count, " +
+                    "producing_start_us, opt) " +
+                    "VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, 0, NULL, ?)",
                     userId, minted, facilityNo, (int)EFacilityState.Inventory, opt);
 
                 // One DeductStack per DISTINCT material, deducting its folded total — so a
@@ -286,6 +373,153 @@ namespace FS1.Backend.Local
                 conn.Execute(
                     "UPDATE facilities SET opt = ? WHERE user_id = ? AND facility_id = ?",
                     newOpt, userId, facilityId));
+        }
+
+        // Cheat facilityProducingStart persist — UPDATE producing_start_us ONLY (the go
+        // cheat SaveFacilityProducingStart mirror). No material cost, no other column changed:
+        // production_no / produced_count are left as-is so only the producing clock is
+        // backdated. producingStartUs is a plain long (NOT null — the cheat is gated on the
+        // facility already producing, so it always has a recorded start to backdate); it is
+        // unix SECONDS (never *1e6). A DB error throws out of here and the backend's catch
+        // rejects InvalidState with its model untouched (mutate-after-commit → model == DB).
+        public async UniTask SaveProducingStartAsync(
+            long userId, long facilityId, long producingStartUs)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+                conn.Execute(
+                    "UPDATE facilities SET producing_start_us = ? " +
+                    "WHERE user_id = ? AND facility_id = ?",
+                    producingStartUs, userId, facilityId));
+        }
+
+        // changeProduction persist — UPDATE production_no + producing_start_us in ONE tx (no
+        // item diff; changeProduction consumes no materials). producingStartUs is a long? bound
+        // directly: sqlite-net binds a null long? as SQL NULL, matching the column's NULLABLE
+        // shape (a crewless facility has no recorded start). producing_start_us is unix SECONDS
+        // (never *1e6 — the _us = unix-seconds convention). A DB error throws out of here and the
+        // backend's catch rejects InvalidState with its model untouched (mutate-after-commit).
+        public async UniTask SaveChangeProductionAsync(
+            long userId, long facilityId, int productionNo, long? producingStartUs)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+                conn.Execute(
+                    "UPDATE facilities SET production_no = ?, produced_production_no = ?, " +
+                    "producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    productionNo, productionNo, producingStartUs, userId, facilityId));
+        }
+
+        // addProducedCount persist (stop model) — deduct each distinct material once at its
+        // folded total via itemDb.DeductStack on THIS conn (the DB→DB edge), THEN UPDATE
+        // produced_count + production_no + producing_start_us — all in ONE atomic tx (lock order
+        // items(8) → facilities(11); GO_RULE.md). `materialSpends` is empty when the recipe has
+        // no materials, so the loop is a no-op and only the facilities UPDATE runs.
+        // producingStartUs is a long? bound directly (the carried-forward value when
+        // time-limited, or the unchanged current value when material-limited — the stop model
+        // never nulls it here). The crew is NOT touched (it stays assigned through a
+        // material-exhaust stop). produced_production_no is NOT in the SET — it is STICKY, so the
+        // stop leaves it pointing at the recipe the accumulated output belongs to. A DB error
+        // throws and the backend's catch rejects with its models untouched (mutate-after-commit).
+        public async UniTask SaveAddProducedCountAsync(
+            long userId, long facilityId, int newProducedCount, int productionNo,
+            long? producingStartUs, IReadOnlyDictionary<int, long> materialSpends)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                if (materialSpends != null)
+                {
+                    foreach (KeyValuePair<int, long> kv in materialSpends)
+                    {
+                        itemDb.DeductStack(conn, userId, kv.Key, kv.Value);
+                    }
+                }
+
+                conn.Execute(
+                    "UPDATE facilities SET produced_count = ?, production_no = ?, " +
+                    "producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    newProducedCount, productionNo, producingStartUs, userId, facilityId);
+            });
+        }
+
+        // getProducedItems persist — grant the produced output items via itemDb.GrantAttachments
+        // on THIS conn (the DB→DB edge; stack-merge by item_no, unique items one row each, the
+        // shared grant routing), THEN UPDATE produced_count = 0, all in ONE atomic tx (lock order
+        // items(8) → facilities(11)). The minted/merged items' POST-STATE is captured in a closure
+        // var and returned so the backend mirrors it into the shared items model (model == DB). A
+        // DB error throws and the backend's catch rejects with its models untouched.
+        public async UniTask<List<ItemRow>> SaveGetProducedItemsAsync(
+            long userId, long facilityId, IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
+            TrackUpsertData trackUpsert = null)
+        {
+            List<ItemRow> granted = null;
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                granted = itemDb.GrantAttachments(conn, userId, grants, cms);
+
+                // Zero the collected output AND resync the produced-output recipe to the active
+                // recipe (produced_production_no = production_no) — column-to-column so a stopped
+                // facility (production_no == 0) clears it to 0 and a still-running one re-points
+                // it at the live recipe, with no extra bound param needed.
+                conn.Execute(
+                    "UPDATE facilities SET produced_count = 0, " +
+                    "produced_production_no = production_no " +
+                    "WHERE user_id = ? AND facility_id = ?",
+                    userId, facilityId);
+
+                // GetItem 적립 track upsert — the last write in this tx (items/facilities <
+                // main_quests/play_tracks lock order). null is a no-op (the SaveBuyAsync mirror).
+                LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
+            });
+            return granted;
+        }
+
+        // assignCrew combined-tx persist (Option A) — ONE tx writing facilities THEN crews. When
+        // facilityClock != null, the facilities production-clock UPDATE runs FIRST (lock order
+        // facilities(11) before crews(12); GO_RULE.md § RDB Locking Order), then the crew
+        // change-set via crewDb.UpdateAssignments(conn, …) on the SAME conn. The
+        // facilityClock.FacilityId != 0 assert is the defensive guard against a zero-struct
+        // silently clearing production_no=0 / clock=NULL on a producing facility (the core
+        // invariant). A null clock with an empty change-set is a no-op (no tx opened). A DB error
+        // throws and the backend's catch rejects with its models untouched (mutate-after-commit).
+        public async UniTask SaveAssignCrewWithFacilityClockAsync(
+            long userId, FacilityProductionClockChange facilityClock,
+            IReadOnlyList<CrewAssignChange> changes)
+        {
+            bool hasClock = facilityClock != null;
+            bool hasChanges = changes != null && changes.Count > 0;
+            if (!hasClock && !hasChanges)
+            {
+                // No facility clock change AND no crew change — nothing to persist (the
+                // crew-only no-op path, e.g. unassigning a crewless facility). Mirrors
+                // UpdateAssignmentsAsync's empty-change-set short-circuit.
+                return;
+            }
+
+            if (hasClock && facilityClock.FacilityId == 0)
+            {
+                // Defensive guard: a non-null clock MUST identify a real facility. A zero
+                // FacilityId would UPDATE no row at best, or (with a zero ProductionNo /
+                // null clock) silently violate the invariant — reject by throwing so the
+                // backend's catch surfaces InvalidState rather than committing a bad write.
+                throw new System.InvalidOperationException(
+                    "FacilityProductionClockChange.FacilityId must be non-zero.");
+            }
+
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                if (hasClock)
+                {
+                    conn.Execute(
+                        "UPDATE facilities SET production_no = ?, producing_start_us = ? " +
+                        "WHERE user_id = ? AND facility_id = ?",
+                        facilityClock.ProductionNo, facilityClock.ProducingStartUs,
+                        userId, facilityClock.FacilityId);
+                }
+
+                if (hasChanges)
+                {
+                    crewDb.UpdateAssignments(conn, userId, changes);
+                }
+            });
         }
 
         // Seeds the New-Game starter facilities into the facilities table inside the CALLER's
@@ -344,8 +578,9 @@ namespace FS1.Backend.Local
                 conn.Execute(
                     "INSERT INTO facilities " +
                     "(user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
-                    "production_no, produced_count, producing_start_us, opt) " +
-                    "VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, NULL, ?)",
+                    "production_no, produced_production_no, produced_count, " +
+                    "producing_start_us, opt) " +
+                    "VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, 0, NULL, ?)",
                     userId,
                     nextFacilityId++,
                     d.FacilityNo,

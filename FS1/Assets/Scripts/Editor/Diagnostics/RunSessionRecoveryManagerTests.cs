@@ -763,6 +763,11 @@ namespace FS1.Editor.Diagnostics
                 Action<CheatStorageLevel> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqCheatStorageLevel should not be called");
 
+            public UniTask<NetworkResponse<CheatFacilityProducingStart>> ReqCheatFacilityProducingStart(
+                FacilityId facilityId, int elapsedSec,
+                Action<CheatFacilityProducingStart> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqCheatFacilityProducingStart should not be called");
+
             public UniTask<NetworkResponse<CrewStatus>> ReqCrewStatus(
                 Action<CrewStatus> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqCrewStatus should not be called");
@@ -789,6 +794,21 @@ namespace FS1.Editor.Diagnostics
                 FacilityId facilityId, CrewNo crewNo,
                 Action<FacilityAssignCrew> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqFacilityAssignCrew should not be called");
+
+            public UniTask<NetworkResponse<FacilityChangeProduction>> ReqFacilityChangeProduction(
+                FacilityId facilityId, ProductionNo productionNo,
+                Action<FacilityChangeProduction> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqFacilityChangeProduction should not be called");
+
+            public UniTask<NetworkResponse<FacilityAddProducedCount>> ReqFacilityAddProducedCount(
+                FacilityId facilityId,
+                Action<FacilityAddProducedCount> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqFacilityAddProducedCount should not be called");
+
+            public UniTask<NetworkResponse<FacilityGetProducedItems>> ReqFacilityGetProducedItems(
+                FacilityId facilityId,
+                Action<FacilityGetProducedItems> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqFacilityGetProducedItems should not be called");
 
             public UniTask<NetworkResponse<FleetAssignCrew>> ReqFleetAssignCrew(
                 ShipId shipId, List<CrewNo> crewNos,
