@@ -17,6 +17,13 @@ func Route(secure *gin.RouterGroup) {
 }
 
 // handleStatus is a READ endpoint: load-from-DB → cache-in-memory → respond.
+//
+// crew/status is sent BEFORE facility/status and fleet/status in the client's login
+// sweep (item → crew → facility → fleet → mail → track). That ordering is REQUIRED: the
+// derived assigned_crew_no on each facility, and each ship's roster, are filled by
+// facility/status and fleet/status respectively from the crew store loaded HERE — so crew
+// must already be in the store when those status calls derive their views. crew/status
+// itself derives nothing (it runs first; no facility/fleet store to derive into yet).
 func handleStatus(c *gin.Context) {
 	s := session.Default(c)
 

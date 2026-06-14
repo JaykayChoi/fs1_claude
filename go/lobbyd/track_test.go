@@ -100,11 +100,17 @@ func TestTrackStatusFreshUser(t *testing.T) {
 	}
 }
 
-// TestTrackGetItemPendingAndAccumulation — fake GetItem 퀘스트로 전체 적립 파이프라인 검증:
-//  1. Track 미로드 상태의 치트 지급 → PendingTrackDiffs 보관 (DB 무접근)
-//  2. 다음 track/status 에서 resolve — japchae 의 인자 순서 버그가 고쳐졌는지(R4)
-//     count 가 실제 지급량과 일치하는 것으로 검증
-//  3. Track 로드 후 지급 → 즉시 적립 + QuestCount 캡
+// TestTrackGetItemPendingAndAccumulation — fake GetItem 퀘스트로 적립 파이프라인 검증.
+//
+// Stage-2 store-completeness 이후로 모든 mutation API(치트 포함)는
+// ValidateStoreComplete 게이트를 통과해야 하며, IsComplete 는 track/status(로그인
+// 스윕의 마지막)에서야 latch 된다. 즉 어떤 치트 지급도 Track 이 이미 로드된 상태에서만
+// 실행되므로, AccumulateGetItems 의 "Track 미로드 → 보관" 경로는 더 이상 필요 없어
+// 제거됐다. 따라서 본 테스트는 Track 로드 상태의 *즉시 적립* 만 검증한다 (AccumulateToDiff
+// 의 R4 인자 순서 회귀는 wtrack 단위 테스트 TestAccumulateToDiffArgOrder 가 직접 가드한다).
+//
+//  1. 최초 지급(행 없는 유저) → 즉시 적립 + main_quests 최초 upsert + 파생 state 기록
+//  2. 추가 지급 → 누적 + QuestCount 캡
 func TestTrackGetItemPendingAndAccumulation(t *testing.T) {
 	const questCount = int32(5)
 	restore := swapMainQuestCms([]*cms.FMainQuestRow{
@@ -113,54 +119,42 @@ func TestTrackGetItemPendingAndAccumulation(t *testing.T) {
 	})
 	defer restore()
 
-	// prepareDevToPlay 는 ReqStatus(=track/status 포함)까지 해버리므로
-	// Track 미로드 상태를 만들기 위해 저수준 로그인만 수행한다
-	config := &kaiju.FConfig{HttpClient: newTestHttpClient()}
-	k := kaiju.New(config)
-	k.DevLogin(random.Alphabet(6), "Pa1234$!")
-	if k.GetLastErr() != nil {
-		t.Fatalf(color.Red("dev login failed: %v"), k.GetLastErr())
+	// 전체 status 스윕을 수행해 IsComplete 가 latch 되게 한다 — 그래야 치트가
+	// ValidateStoreComplete 를 통과한다 (Stage-2).
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
 	}
 	if !gKeepTestDb {
 		defer removeKaijuFromDb(k)
 	}
 
-	// cheat/item 은 인벤토리 로드가 선행되어야 한다 (Track 은 여전히 미로드)
-	k.ItemStatus()
-	if k.GetLastErr() != nil {
-		t.Fatalf(color.Red("item/status failed: %v"), k.GetLastErr())
-	}
-
-	// 1) Track 미로드 지급 → pending 보관, DB 행 없음
+	// 1) 최초 지급 → Track 이 로드돼 있으므로 즉시 적립 (pending 경유 아님).
+	//    행 없는 유저의 최초 적립이 main_quests 1행 upsert + 파생 state 기록인지 확인.
 	k.CheatItem(cms.ItemNoGold, 3)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("cheat/item failed: %v"), k.GetLastErr())
 	}
-	if cnt := countTrackRows(t, "main_quests", k.UserId()); cnt != 0 {
-		t.Fatalf(color.Red("pending grant must not write main_quests, found %d rows"), cnt)
-	}
-
-	// 2) track/status 에서 pending resolve — 올바른 인자 순서면 count == 3
 	k.ReqTrackStatus()
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("track/status failed: %v"), k.GetLastErr())
 	}
 	packet := k.LastL2cPacket().(*l2c.FTrackStatus)
 	if packet.MainQuest.Count != 3 {
-		t.Fatalf(color.Red("pending resolve expected count 3 (R4 arg-order fix), got %d"),
+		t.Fatalf(color.Red("immediate accumulation expected count 3, got %d"),
 			packet.MainQuest.Count)
 	}
 	if cnt := countTrackRows(t, "main_quests", k.UserId()); cnt != 1 {
-		t.Fatalf(color.Red("pending resolve should upsert exactly 1 row, found %d"), cnt)
+		t.Fatalf(color.Red("first accumulation should upsert exactly 1 row, found %d"), cnt)
 	}
-	// 행 없는 유저의 최초 INSERT 가 pending resolve 경로일 때도 파생 state 가 함께
+	// 행 없는 유저의 최초 INSERT 가 즉시-적립 경로일 때도 파생 state 가 함께
 	// 기록된다 (fake 퀘스트 PrevStartDialogueNo==0 → in_progress)
 	if state := queryMainQuestState(t, k.UserId()); state != int(cms.QuestStateInProgress) {
-		t.Fatalf(color.Red("pending-resolve INSERT must carry derived in_progress(1), got %d"),
+		t.Fatalf(color.Red("first-accumulation INSERT must carry derived in_progress(1), got %d"),
 			state)
 	}
 
-	// 3) Track 로드 후 지급 → 즉시 적립, QuestCount 캡
+	// 2) 추가 지급 → 누적 + QuestCount 캡
 	k.CheatItem(cms.ItemNoGold, 10)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("cheat/item failed: %v"), k.GetLastErr())

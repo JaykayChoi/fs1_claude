@@ -193,7 +193,7 @@ func SaveFleets(userId cms.FUserId, items []*genv.FFleetItem) error {
 // collection (not nil), mirroring LoadFleet's behavior.
 //
 // AssignedCrewNos is NOT loaded here — it is a derived view rebuilt from the
-// crews map by RebuildDerivedAssignments (the ships table has no crew column).
+// crews map by DeriveShipRosters (the ships table has no crew column).
 func LoadShips(userId cms.FUserId) (*genv.FShip, error) {
 	const query string = `
 	SELECT ship_id, ship_no, fleet_idx FROM ships WHERE user_id = ? ORDER BY ship_id

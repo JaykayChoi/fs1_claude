@@ -35,12 +35,6 @@ func handleMainQuestAccept(c *gin.Context) {
 		return
 	}
 
-	// 클라이언트는 track/status 를 먼저 호출해야 한다
-	if s.Store().Track == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
-		return
-	}
-
 	mainQuest := s.Store().Track.MainQuest
 
 	// 전체 완료(마지막 퀘스트 보상 수령) 후에는 수락할 퀘스트가 없다

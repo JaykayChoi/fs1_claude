@@ -319,6 +319,39 @@ func TestAccumulateToPlayTrackDiff(t *testing.T) {
 	})
 }
 
+// TestAccumulateToDiffArgOrder — R4 회귀 가드.
+//
+// AccumulateToDiff(s, trackingType, addCnt, cond1Target, cond2Target, diff) 의 인자
+// 순서를 가드한다. japchae 는 이 매핑이 어긋나(addCnt←Cond1, cond1←Cond2, cond2←Added)
+// 항상 잘못된 값을 적립했다. addCnt(=3) 가 적립 카운트로, cond1Target(=ItemNo) 이 조건으로
+// 매핑되는지 검증한다.
+func TestAccumulateToDiffArgOrder(t *testing.T) {
+	const goldNo = int32(100)
+	row1 := getItemRow(1, goldNo, 5, false)
+	withFakeMainQuestRows(t, []*cms.FMainQuestRow{row1}, func() {
+		s := newFakeSession()
+
+		diff := genv.NewTrackDiff()
+		// addCnt=3 (지급량), cond1Target=goldNo (조건 ItemNo).
+		AccumulateToDiff(s, cms.TrackingTypeGetItem, 3, int(goldNo), 0, diff)
+
+		// addCnt 가 올바르게 매핑되면 count == 3, 조건(cond1) 일치로 row1 적립.
+		if diff.MainQuest.Row != row1 || diff.MainQuest.Count != 3 {
+			t.Fatalf("R4: expected addCnt→count 3 on row1, got row=%v count=%d",
+				diff.MainQuest.Row, diff.MainQuest.Count)
+		}
+
+		// 조건이 다른 아이템(Cond1 불일치)이면 적립되지 않아야 한다 — Cond1 이 정말
+		// 조건 인자로 쓰였는지 교차 확인.
+		s2 := newFakeSession()
+		diff2 := genv.NewTrackDiff()
+		AccumulateToDiff(s2, cms.TrackingTypeGetItem, 3, int(goldNo)+1, 0, diff2)
+		if diff2.MainQuest.Row != nil {
+			t.Fatal("R4: Cond1 mismatch must not accumulate (cond1 used as condition)")
+		}
+	})
+}
+
 func TestIsPlayTrackQuestCompleted(t *testing.T) {
 	rows := []*cms.FMainQuestRow{getItemRow(1, 100, 5, true)}
 	withFakeMainQuestRows(t, rows, func() {

@@ -37,9 +37,9 @@ func ToProtoShips(ship *genv.FShip) []co.FShip {
 }
 
 // ToProtoShip serializes one ship. AssignedCrewNos is copied (not aliased) so
-// a later in-memory rebuild cannot mutate a response already being encoded.
+// a later in-memory derive cannot mutate a response already being encoded.
 // The slice is already cabin-ordered (1-based, first = captain) by
-// wdb.RebuildDerivedAssignments — every emission site runs it first.
+// wfleet.DeriveShipRosters — every emission site runs it first.
 func ToProtoShip(s *genv.FShipItem) co.FShip {
 	return co.FShip{
 		Id:              s.Id,

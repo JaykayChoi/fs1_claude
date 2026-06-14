@@ -47,10 +47,6 @@ func handleReceive(c *gin.Context) {
 	}
 
 	mailbox := s.Store().Mailbox
-	if mailbox == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
-		return
-	}
 
 	// Validate mail exists
 	mail, ok := mailbox.Mails[packet.MailId]

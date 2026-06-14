@@ -179,7 +179,7 @@ type FShipItem struct {
 	// never persisted. Rebuilt from the crews map (crews whose AssignedId ==
 	// this ship's Id, sorted by ShipCabinIdx ASC; cabins are 1-based, so the
 	// first element is the captain in cabin 1). Populate ONLY through
-	// wdb.RebuildDerivedAssignments — never hand-roll a rebuild loop.
+	// wfleet.DeriveShipRosters — never hand-roll a rebuild loop.
 	AssignedCrewNos []cms.FCrewNo
 }
 

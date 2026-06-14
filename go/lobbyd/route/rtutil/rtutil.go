@@ -39,14 +39,33 @@ var GErrNoTicket = errors.New("no ticket")
 var GErrNotMaseki = errors.New("not maseki")
 var GErrInvalidItemType = errors.New("invalid item type")
 
+var gErrIncompleteStore = errors.New("incomplete store")
+
+// RevalidateStoreComplete is called by the LAST status endpoint (track/status) once
+// every domain store has been loaded by its own status call. It verifies that all
+// required stores are populated and, if so, latches IsComplete = true. After this, every
+// mutation API can trust the store is fully loaded (ValidateStoreComplete) instead of
+// lazily force-loading a domain mid-request (the old derived-assignment force-load path).
+//
+// Load order is load-bearing: the client sends status serially as
+//
+//	item → crew → facility → fleet → mail → track
+//
+// crew/status MUST come BEFORE facility + fleet because each of those derives its own
+// view (facility AssignedCrewNo / ship rosters) from the ALREADY-LOADED crew store via
+// wfacility.DeriveAssignedCrew / wfleet.DeriveShipRosters. track/status is LAST and
+// calls this; if any earlier status was skipped/out-of-order the store is incomplete and
+// this latches nothing (mutation APIs keep rejecting until a correct status sweep runs).
 func RevalidateStoreComplete(c *gin.Context, store *genv.FStore) bool {
 	if store.IsComplete {
 		return true
 	}
 
-	// FS1: FStore 필드 축소로 User만 체크. 나머지 게임 시스템 미구현.
-	if store.User == nil {
-		JsonSerrWithError(c, serr.CodeInvalidState, GErrNoUser)
+	// Every store a mutation API may read must be present (mirrors the FStore
+	// "should not be nil after all status requests" fields).
+	if store.User == nil || store.Inven == nil || store.Facility == nil ||
+		store.Fleet == nil || store.Crew == nil || store.Mailbox == nil || store.Track == nil {
+		JsonSerrWithError(c, serr.CodeInvalidState, gErrIncompleteStore)
 		return false
 	}
 
@@ -54,9 +73,18 @@ func RevalidateStoreComplete(c *gin.Context, store *genv.FStore) bool {
 	return true
 }
 
+// ValidateStoreComplete gates every mutation API: the store must already be fully loaded
+// (IsComplete latched by the track/status RevalidateStoreComplete). A request arriving
+// before the client finished its login status sweep is rejected — the handler must not
+// read a half-loaded store (e.g. a nil Crew, or a Facility whose derived assigned_crew_no
+// was never filled).
 func ValidateStoreComplete(c *gin.Context, store *genv.FStore) bool {
-	// TODO: 로그인 흐름 정리한 후에 return true 제거해야 됨
-	return true
+	if store.IsComplete {
+		return true
+	}
+
+	JsonSerrWithError(c, serr.CodeInvalidState, gErrIncompleteStore)
+	return false
 }
 
 func JsonSerr(c *gin.Context, code serr.ECodeType) {

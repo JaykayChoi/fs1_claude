@@ -30,6 +30,10 @@ func handlePrologueCompleted(c *gin.Context) {
 
 	s := session.Default(c)
 
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
+		return
+	}
+
 	out := &l2c.FPrologueCompleted{}
 
 	// Already seen — idempotent no-op (a replayed completion call must not error or

@@ -49,6 +49,10 @@ func handleRegisterChat(c *gin.Context) {
 
 	s := session.Default(c)
 
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
+		return
+	}
+
 	if len(s.Store().User.Name) == 0 {
 		rtutil.JsonSerr(c, serr.CodeInvalidNickname)
 		return

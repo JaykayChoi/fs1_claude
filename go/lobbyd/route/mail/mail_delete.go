@@ -31,11 +31,11 @@ func handleDelete(c *gin.Context) {
 
 	s := session.Default(c)
 
-	mailbox := s.Store().Mailbox
-	if mailbox == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
 		return
 	}
+
+	mailbox := s.Store().Mailbox
 
 	// Validate all mails before making any changes (fail-fast on first error)
 	for _, mailId := range packet.MailIds {

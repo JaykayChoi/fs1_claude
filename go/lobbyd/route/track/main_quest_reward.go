@@ -95,12 +95,6 @@ func validateMainQuestReward(c *gin.Context) *fMainQuestRewardYard {
 		return nil
 	}
 
-	// 클라이언트는 track/status (+ item/status) 를 먼저 호출해야 한다
-	if s.Store().Track == nil || s.Store().Inven == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
-		return nil
-	}
-
 	mainQuest := s.Store().Track.MainQuest
 	if mainQuest.Rewarded {
 		rtutil.JsonSerr(c, serr.CodeAlreadyRewarded)

@@ -40,8 +40,8 @@ func GetTrack(userId cms.FUserId, s *session.FSession) (*genv.FTrack, error) {
 }
 
 // 적립형 트래킹의 단일 진입점. 행동(아이템 획득 등) 발생 시 각 적립 대상에 diff 를 쌓는다.
-// 호출 측 계약: s.Store().Track 이 nil 이면 이 함수를 부르지 말고 PendingTrackDiffs 에
-// append 할 것 (다음 track/status 에서 resolve — GO_RULE.md GetItem 훅 규칙 참조).
+// 호출 측 계약: 적립을 호출하는 모든 mutation 은 ValidateStoreComplete 게이트라
+// (IsComplete = track/status 가 Track 을 로드한 뒤 latch) Track 이 항상 로드돼 있다.
 func AccumulateToDiff(s genv.ISession, trackingType cms.ETrackingType, addCnt int,
 	cond1Target, cond2Target int, trackDiff *genv.FTrackDiff) {
 
@@ -71,27 +71,13 @@ func ApplyTrackDiff(s *session.FSession, diff *genv.FTrackDiff) {
 // GetItem 적립 훅. 아이템 획득 write API 가 자기 저장/메모리 반영 뒤 명시적으로 호출한다 —
 // default~ 지급(유저 생성 시 defaultItem/defaultFacility)만 제외. 누락 방지 규칙과
 // 유지 목록은 GO_RULE.md "GetItem accumulation hook" 절 참조.
-//   - Track 로드됨: diff 적립 → main_quests 저장(별도 tx; play track 은 지연 flush) → 메모리 반영
-//   - Track 미로드: PendingTrackDiffs 에 보관만 (DB 무접근; 다음 track/status 에서 resolve)
+//
+// 호출부(획득 mutation)는 전부 ValidateStoreComplete 게이트라 Track 이 항상 로드돼 있다:
+// diff 적립 → main_quests 저장(별도 tx; play track 은 지연 flush) → 메모리 반영.
 //
 // 반환 에러는 적립 저장 실패 — 호출측 본 트랜잭션은 이미 커밋된 뒤이므로
 // 요청을 실패시키지 말고 로그만 남기는 것을 권장한다.
 func AccumulateGetItems(s *session.FSession, items []*genv.FItem) error {
-	if s.Store().Track == nil {
-		for _, item := range items {
-			if item.Row == nil || item.Amount <= 0 {
-				continue
-			}
-			s.Store().PendingTrackDiffs = append(s.Store().PendingTrackDiffs, genv.FPendingTrackDiff{
-				TrackingType: cms.TrackingTypeGetItem,
-				Cond1:        int(item.Row.No),
-				Cond2:        0,
-				Added:        item.Amount,
-			})
-		}
-		return nil
-	}
-
 	trackDiff := genv.NewTrackDiff()
 	for _, item := range items {
 		if item.Row == nil || item.Amount <= 0 {

@@ -41,6 +41,12 @@ func handleRegisterNickname(c *gin.Context) {
 
 	s := session.Default(c)
 
+	// NOTE: registerNickname is part of the login/onboarding flow — the client
+	// (and the test bot's prepareDevToPlay / harness boot) calls it BEFORE the
+	// status sweep, so the store is intentionally NOT yet complete here. It is
+	// therefore EXEMPT from ValidateStoreComplete (gating it would reject every
+	// fresh registration with incomplete-store and break bot boot).
+
 	if len(s.Store().User.Name) != 0 {
 		rtutil.JsonSerr(c, serr.CodeAlreadyHaveNickname)
 		return

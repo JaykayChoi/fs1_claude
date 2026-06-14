@@ -14,7 +14,6 @@ import (
 	"fs1/lobbyd/world/wtrack"
 	"fs1/proto/co"
 	"fs1/proto/l2c"
-	"fs1/serr"
 	"net/http"
 	"slices"
 	"time"
@@ -49,10 +48,6 @@ func handleReceiveAll(c *gin.Context) {
 	}
 
 	mailbox := s.Store().Mailbox
-	if mailbox == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
-		return
-	}
 
 	now := timeop.UnixSecNow()
 

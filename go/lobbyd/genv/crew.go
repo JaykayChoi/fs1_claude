@@ -7,7 +7,7 @@ import "fs1/cms"
 // AssignedId/ShipCabinIdx are the SINGLE persisted source of truth for crew
 // assignment. The entity-side views (FFacilityItem.AssignedCrewNo,
 // FShipItem.AssignedCrewNos) are derived from these fields and never written
-// to DB — see wdb.RebuildDerivedAssignments.
+// to DB — see wfacility.DeriveAssignedCrew / wfleet.DeriveShipRosters.
 type FCrewItem struct {
 	No cms.FCrewNo
 

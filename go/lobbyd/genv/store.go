@@ -18,14 +18,11 @@ type FStore struct {
 
 	IsComplete bool
 
-	// can be nil after all status requests
-	PendingTrackDiffs []FPendingTrackDiff // Track 미로드 상태의 적립 보관 — track/status 에서 resolve
-
 	// should not be nil after all status requests
 	Inven    *FInven
 	User     *FUser
 	Facility *FFacility // loaded by facility.handleStatus; updated by write APIs
-	Crew     *FCrew     // loaded by crew.handleStatus OR force-loaded by wdb.RebuildDerivedAssignments; updated by write APIs
+	Crew     *FCrew     // loaded by crew.handleStatus (FIRST in the sweep, before facility/fleet derive their views from it); updated by write APIs
 	Fleet    *FFleet    // loaded by fleet.handleStatus; updated by write APIs. OWNS the ships (Fleet.Ships) — ships ride the fleet surface, no peer Ship field
 	Mailbox  *FMailbox  // lazy-loaded by mail/status; updated by write APIs
 	Track    *FTrack    // lazy-loaded by track.handleStatus; play track 은 FlushDirty 지연 저장
@@ -34,8 +31,7 @@ type FStore struct {
 
 func NewStore() *FStore {
 	return &FStore{
-		shouldNotCache:    !gconf.CacheEnabled,
-		PendingTrackDiffs: []FPendingTrackDiff{},
+		shouldNotCache: !gconf.CacheEnabled,
 	}
 }
 

@@ -11,7 +11,6 @@ import (
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/social/server"
-	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wtrack"
 	"fs1/proto/c2l"
 	"fs1/proto/l2c"
@@ -66,21 +65,14 @@ func handleStatus(c *gin.Context) {
 		dailyResetTimer = int32(todayResetTime.Add(24 * time.Hour).Sub(now).Seconds())
 	}
 
-	// resolve pending track diffs — Track 미로드 상태에서 적립된 분량을 여기서 반영한다.
-	// NOTE: japchae 의 resolver 는 인자 순서가 어긋나(addCnt←Cond1, cond1←Cond2, cond2←Added)
-	// 항상 잘못된 값을 적립하는 버그가 있었다 — fs1 은 올바른 순서로 전달한다 (R4)
-	if len(s.Store().PendingTrackDiffs) > 0 {
-		trackDiff := genv.NewTrackDiff()
-		for _, pendingDiff := range s.Store().PendingTrackDiffs {
-			wtrack.AccumulateToDiff(s, pendingDiff.TrackingType, pendingDiff.Added,
-				pendingDiff.Cond1, pendingDiff.Cond2, trackDiff)
-		}
-		s.Store().PendingTrackDiffs = []genv.FPendingTrackDiff{}
-		if err := wdb.SaveTrackDiff(s.UserId(), trackDiff); err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeTrackSaveFailed, err)
-			return
-		}
-		wtrack.ApplyTrackDiff(s, trackDiff)
+	// track/status is the LAST status in the client's login sweep
+	// (item → facility → fleet → mail → crew → track). Latch store completeness here:
+	// RevalidateStoreComplete verifies every domain store is loaded and sets IsComplete,
+	// after which every mutation API passes ValidateStoreComplete (and trusts the derived
+	// assigned_crew_no that crew/status filled, instead of force-loading crew mid-request).
+	// If the sweep was incomplete/out-of-order, this rejects and IsComplete stays false.
+	if !rtutil.RevalidateStoreComplete(c, s.Store()) {
+		return
 	}
 
 	// resp

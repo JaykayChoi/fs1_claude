@@ -38,15 +38,6 @@ type FTrackDiff struct {
 	MainQuest  *FMainQuest
 }
 
-// Track 이 아직 메모리에 로드되지 않은 상태(track/status 호출 전)에서 발생한 적립을
-// 보관했다가 다음 track/status 에서 resolve 한다 (route/track/status.go)
-type FPendingTrackDiff struct {
-	TrackingType cms.ETrackingType
-	Cond1        int
-	Cond2        int
-	Added        int
-}
-
 func NewTrack() *FTrack {
 	return &FTrack{
 		PlayTracks:         make(map[string]int32),

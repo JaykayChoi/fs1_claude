@@ -77,9 +77,9 @@ func handleStatus(c *gin.Context) {
 	repairStuckPositionsIfNeeded(fleet, s.UserId(), nowFn())
 
 	// Ships ride the fleet status surface (no standalone /ship/status). Lazy-
-	// load like the fleet store, then rebuild derived views — the helper
-	// force-loads the crew store, so assigned_crew_nos is correct even if
-	// /crew/status never ran this session.
+	// load like the fleet store, then derive each ship's roster from the crew
+	// store loaded earlier in the sweep (crew → facility → fleet). nil-guarded —
+	// a never-loaded crew store yields empty rosters.
 	if fleet.Ships == nil {
 		loadedShips, err := wdb.LoadShips(s.UserId())
 		if err != nil {
@@ -88,10 +88,7 @@ func handleStatus(c *gin.Context) {
 		}
 		fleet.Ships = loadedShips
 	}
-	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeCrewLoadFailed, err)
-		return
-	}
+	wfleet.DeriveShipRosters(s.Store().Fleet, s.Store().Crew)
 
 	out := &l2c.FFleetStatus{
 		Fleets: wfleet.ToProtoFleets(fleet, nowFn()),
@@ -184,14 +181,11 @@ func handleTarget(c *gin.Context) {
 
 	s := session.Default(c)
 
-	// fleet == nil is session corruption (status was never called) —
-	// CodeInvalidState is correct here (Handle.Close → client quit),
-	// matching the existing semantics for fleet-not-found.
-	fleet := s.Store().Fleet
-	if fleet == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
 		return
 	}
+
+	fleet := s.Store().Fleet
 
 	item, ok := fleet.MapByIdx[packet.FleetIdx]
 	if !ok {
@@ -267,8 +261,7 @@ func handleTarget(c *gin.Context) {
 // walk the full A* path before applying the arrival. The reject paths
 // MUST use CodeArriveTooEarly / CodePathUnreachable (Handle.None — no
 // client quit) and never CodeInvalidState (Handle.Close) for these
-// anti-hack failures. The existing CodeInvalidState guards for
-// session-corruption cases (fleet == nil) remain unchanged.
+// anti-hack failures.
 func handleArrive(c *gin.Context) {
 	packet := &c2l.FFleetArrive{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -278,11 +271,11 @@ func handleArrive(c *gin.Context) {
 
 	s := session.Default(c)
 
-	fleet := s.Store().Fleet
-	if fleet == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
 		return
 	}
+
+	fleet := s.Store().Fleet
 
 	item, ok := fleet.MapByIdx[packet.FleetIdx]
 	if !ok {
@@ -411,11 +404,11 @@ func handleFleetPath(c *gin.Context) {
 
 	s := session.Default(c)
 
-	fleet := s.Store().Fleet
-	if fleet == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
 		return
 	}
+
+	fleet := s.Store().Fleet
 
 	item, ok := fleet.MapByIdx[packet.FleetIdx]
 	if !ok {
@@ -497,19 +490,13 @@ func handleAssignCrew(c *gin.Context) {
 
 	s := session.Default(c)
 
-	// Ships live under the fleet domain (store.Fleet.Ships), so ensure the
-	// fleet store is loaded, then lazy-load its ships — assignCrew works
-	// without a prior /fleet/status call.
-	fleet := s.Store().Fleet
-	if fleet == nil {
-		loaded, err := wdb.LoadFleet(s.UserId())
-		if err != nil {
-			rtutil.JsonSerrWithError(c, serr.CodeFleetLoadFailed, err)
-			return
-		}
-		s.Store().Fleet = loaded
-		fleet = loaded
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
+		return
 	}
+
+	// Ships live under the fleet domain (store.Fleet.Ships), so lazy-load the
+	// ships — assignCrew works without a prior /fleet/status call.
+	fleet := s.Store().Fleet
 	if fleet.Ships == nil {
 		loadedShips, err := wdb.LoadShips(s.UserId())
 		if err != nil {
@@ -518,12 +505,11 @@ func handleAssignCrew(c *gin.Context) {
 		}
 		fleet.Ships = loadedShips
 	}
-	// Force-load crew + bring every ship's derived roster current — the
-	// change-set below diffs against the target's CURRENT roster.
-	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeCrewLoadFailed, err)
-		return
-	}
+	// The crew store is loaded and every ship's derived roster is current
+	// (filled at crew/status, gated here by ValidateStoreComplete). The
+	// change-set below diffs against the target's CURRENT roster — no
+	// pre-write force-load needed; the POST-write rebuild below refreshes
+	// the derived view for the response.
 	crew := s.Store().Crew
 	ship := fleet.Ships
 
@@ -591,18 +577,15 @@ func handleAssignCrew(c *gin.Context) {
 		return
 	}
 
-	// Memory mirror + derived refresh through the single sanctioned helper
-	// (crew already loaded — pure in-memory rebuild of every roster).
+	// Memory mirror + re-derive every ship roster from the mutated crew store
+	// (already loaded — pure in-memory derive) for the response.
 	for _, ch := range changes {
 		if item, ok := crew.Map[ch.No]; ok {
 			item.AssignedId = ch.AssignedId
 			item.ShipCabinIdx = ch.ShipCabinIdx
 		}
 	}
-	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeCrewLoadFailed, err)
-		return
-	}
+	wfleet.DeriveShipRosters(s.Store().Fleet, s.Store().Crew)
 
 	out := &l2c.FFleetAssignCrew{
 		Ships: make([]co.FShip, 0, len(affectedShips)),

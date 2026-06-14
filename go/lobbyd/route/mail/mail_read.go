@@ -30,12 +30,12 @@ func handleRead(c *gin.Context) {
 
 	s := session.Default(c)
 
-	// Write APIs require mailbox to be pre-loaded via mail/status
-	mailbox := s.Store().Mailbox
-	if mailbox == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
 		return
 	}
+
+	// Write APIs require mailbox to be pre-loaded via mail/status
+	mailbox := s.Store().Mailbox
 
 	now := timeop.UnixSecNow()
 

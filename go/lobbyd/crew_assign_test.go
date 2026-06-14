@@ -7,6 +7,7 @@ import (
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
+	"fs1/lobbyd/world/wfacility"
 	"fs1/lobbyd/world/wfleet"
 	"fs1/proto/l2c"
 	"fs1/serr"
@@ -60,9 +61,9 @@ func grantCrew(k *kaiju.FKaiju, row *cms.FCrewRow) error {
 }
 
 // newRawDevClone logs a FRESH session into the existing bot's account WITHOUT
-// running the status sequence — the call-order tests need a session whose very
-// first request is facility/status or fleet/status (crew/status never ran), to
-// regression-lock the forced-crew-load contract of RebuildDerivedAssignments.
+// running the status sequence — the call-order tests drive the status calls
+// themselves (in the new crew → facility → fleet order) to regression-lock that
+// facility/fleet derive their views from the already-loaded crew store.
 func newRawDevClone(exist *kaiju.FKaiju) (*kaiju.FKaiju, error) {
 	config := &kaiju.FConfig{
 		HttpClient: newTestHttpClient(),
@@ -465,9 +466,13 @@ func TestFleetAssignCrew(t *testing.T) {
 	}
 	freshStore.Fleet = genv.NewFleet()
 	freshStore.Fleet.Ships = loadedShips
-	if err := wdb.RebuildDerivedAssignments(k.UserId(), freshStore); err != nil {
-		t.Fatalf(color.Red("RebuildDerivedAssignments failed: %v"), err)
+	// Crew loads BEFORE fleet in the new sweep; reconstruct that order here, then
+	// derive the ship rosters from the loaded crew (the login sweep's fleet/status step).
+	freshStore.Crew, err = wdb.LoadCrew(k.UserId())
+	if err != nil {
+		t.Fatalf(color.Red("LoadCrew failed: %v"), err)
 	}
+	wfleet.DeriveShipRosters(freshStore.Fleet, freshStore.Crew)
 	reloaded := freshStore.Fleet.Ships.MapById[shipB]
 	if reloaded == nil || len(reloaded.AssignedCrewNos) != 1 ||
 		reloaded.AssignedCrewNos[0] != crewNo {
@@ -508,9 +513,9 @@ func TestFleetAssignCrew(t *testing.T) {
 }
 
 // TestAssignCrewCallOrder regression-locks the derived-field load-order
-// contract: facility/status and fleet/status must emit correct derived
-// assignment fields even when /crew/status NEVER ran in the session
-// (RebuildDerivedAssignments force-loads the crew store).
+// contract: crew/status runs FIRST in the sweep (crew → facility → fleet), and
+// facility/status / fleet/status each derive their own assignment view
+// (facility AssignedCrewNo / ship roster) from that already-loaded crew store.
 func TestAssignCrewCallOrder(t *testing.T) {
 	shipCrew := findCrewByAssignType(cms.CrewAssignTypeShip)
 	facilityCrew := findCrewByAssignType(cms.CrewAssignTypeFacility)
@@ -553,51 +558,59 @@ func TestAssignCrewCallOrder(t *testing.T) {
 		t.Fatalf(color.Red("assign ship crew failed: %v"), k.GetLastErr())
 	}
 
-	// Fresh session #1: FIRST request is facility/status (no crew/status ever).
+	// Fresh session #1: crew/status THEN facility/status (the new sweep order).
+	// facility/status derives AssignedCrewNo from the crew store loaded first.
 	rawA, err := newRawDevClone(k)
 	if err != nil {
 		t.Fatalf(color.Red("%v"), err)
 	}
+	rawA.ReqCrewStatus()
+	if rawA.GetLastErr() != nil {
+		t.Fatalf(color.Red("crew/status failed: %v"), rawA.GetLastErr())
+	}
 	rawA.ReqFacilityStatus()
 	if rawA.GetLastErr() != nil {
-		t.Fatalf(color.Red("facility/status (crew never loaded) failed: %v"), rawA.GetLastErr())
+		t.Fatalf(color.Red("facility/status failed: %v"), rawA.GetLastErr())
 	}
 	item, ok := rawA.GetFacility().MapByFacilityId[facilityId]
 	if !ok || item.AssignedCrewNo != facilityCrew.No {
-		t.Fatalf(color.Red("derived assigned_crew_no missing without prior crew/status: %+v"), item)
+		t.Fatalf(color.Red("derived assigned_crew_no missing after crew→facility status: %+v"), item)
 	}
 
-	// Fresh session #2: FIRST request is fleet/status.
+	// Fresh session #2: crew/status THEN fleet/status.
 	rawB, err := newRawDevClone(k)
 	if err != nil {
 		t.Fatalf(color.Red("%v"), err)
 	}
+	rawB.ReqCrewStatus()
+	if rawB.GetLastErr() != nil {
+		t.Fatalf(color.Red("crew/status failed: %v"), rawB.GetLastErr())
+	}
 	rawB.ReqFleetStatus()
 	if rawB.GetLastErr() != nil {
-		t.Fatalf(color.Red("fleet/status (crew never loaded) failed: %v"), rawB.GetLastErr())
+		t.Fatalf(color.Red("fleet/status failed: %v"), rawB.GetLastErr())
 	}
 	ship := rawB.GetShips().MapById[shipId]
 	if ship == nil || len(ship.AssignedCrewNos) != 1 || ship.AssignedCrewNos[0] != shipCrew.No {
-		t.Fatalf(color.Red("derived assigned_crew_nos missing without prior crew/status: %+v"), ship)
+		t.Fatalf(color.Red("derived assigned_crew_nos missing after crew→fleet status: %+v"), ship)
 	}
 
 	// The HTTP probes above can be satisfied by the per-account session-store
-	// cache (gCache.GetStore hands a relogin its previous in-memory store, crew
-	// already loaded) — so ALSO regression-lock the forced-crew-load contract
-	// directly: a brand-new store with ONLY facility/ship loaded (Crew == nil)
-	// must come out of RebuildDerivedAssignments with correct derived fields.
+	// cache (gCache.GetStore hands a relogin its previous in-memory store) — so
+	// ALSO regression-lock the derive split directly against what a future
+	// session reconstructs from DB: crew loaded FIRST, then each domain derives
+	// its own view from that crew store.
 	facStore := &genv.FStore{}
 	loadedFacility, err := wdb.LoadFacility(k.UserId())
 	if err != nil {
 		t.Fatalf(color.Red("LoadFacility failed: %v"), err)
 	}
 	facStore.Facility = loadedFacility
-	if err := wdb.RebuildDerivedAssignments(k.UserId(), facStore); err != nil {
-		t.Fatalf(color.Red("RebuildDerivedAssignments (facility-only) failed: %v"), err)
+	facStore.Crew, err = wdb.LoadCrew(k.UserId())
+	if err != nil {
+		t.Fatalf(color.Red("LoadCrew failed: %v"), err)
 	}
-	if facStore.Crew == nil {
-		t.Fatal(color.Red("helper must force-load the crew store"))
-	}
+	wfacility.DeriveAssignedCrew(facStore.Facility, facStore.Crew)
 	facItem, ok := facStore.Facility.MapByFacilityId[facilityId]
 	if !ok || facItem.AssignedCrewNo != facilityCrew.No {
 		t.Fatalf(color.Red("fresh-store facility derived field wrong: %+v"), facItem)
@@ -610,9 +623,11 @@ func TestAssignCrewCallOrder(t *testing.T) {
 	}
 	shipStore.Fleet = genv.NewFleet()
 	shipStore.Fleet.Ships = loadedShips
-	if err := wdb.RebuildDerivedAssignments(k.UserId(), shipStore); err != nil {
-		t.Fatalf(color.Red("RebuildDerivedAssignments (ship-only) failed: %v"), err)
+	shipStore.Crew, err = wdb.LoadCrew(k.UserId())
+	if err != nil {
+		t.Fatalf(color.Red("LoadCrew failed: %v"), err)
 	}
+	wfleet.DeriveShipRosters(shipStore.Fleet, shipStore.Crew)
 	shipItem := shipStore.Fleet.Ships.MapById[shipId]
 	if shipItem == nil || len(shipItem.AssignedCrewNos) != 1 ||
 		shipItem.AssignedCrewNos[0] != shipCrew.No {
@@ -703,11 +718,16 @@ func TestFacilityKeepWhileAssigned(t *testing.T) {
 		t.Fatalf(color.Red("assign failed: %v"), k.GetLastErr())
 	}
 
-	// Keep from a FRESH session whose crew store was never loaded — the keep
-	// must still find + clear the assignment (forced rebuild inside handleKeep).
+	// Keep from a FRESH session, running the sweep in its new order
+	// (crew → facility): crew/status loads the crew store, facility/status then
+	// derives AssignedCrewNo, and keep clears the assignment atomically.
 	rawK, err := newRawDevClone(k)
 	if err != nil {
 		t.Fatalf(color.Red("%v"), err)
+	}
+	rawK.ReqCrewStatus() // load crew first so facility/status can derive AssignedCrewNo
+	if rawK.GetLastErr() != nil {
+		t.Fatalf(color.Red("crew/status failed: %v"), rawK.GetLastErr())
 	}
 	rawK.ReqFacilityStatus() // keep requires the facility store (InvalidState otherwise)
 	if rawK.GetLastErr() != nil {
