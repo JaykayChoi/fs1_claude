@@ -1,4 +1,4 @@
-﻿package kaiju
+package kaiju
 
 import (
 	"bytes"
@@ -94,10 +94,10 @@ type FKaiju struct {
 	// timestamp through Pong.ClientUs, but that field was removed from the
 	// protocol because the production client doesn't need server-side echo
 	// for its GameClock diff calculation.
-	lastPingSentTime  time.Time
-	lastPingStat      *FPingStat
-	email             string
-	accessToken       string
+	lastPingSentTime time.Time
+	lastPingStat     *FPingStat
+	email            string
+	accessToken      string
 
 	// game data
 	store              *genv.FStore
@@ -383,11 +383,17 @@ func (this *FKaiju) ReqStatus() {
 	// FS1-LOADTEST: walking-skeleton 의 PostLoginGameStateLoader.cs 와 1:1 미러.
 	// 새 ReqXxxStatus 추가 시 본 sequence 에 한 줄 추가 → 모든 caller (in-process
 	// tests + integration tests + load test 봇) 자동 통합. 정책: `.claude/rules/GO_TEST_POLICY.md`.
-	this.ReqFacilityStatus()
+	// Order is load-bearing (server RevalidateStoreComplete): item → crew →
+	// facility → fleet → mail → track. crew/status MUST come BEFORE facility +
+	// fleet because each of those derives its own assigned_crew_no view (facility
+	// AssignedCrewNo / ship rosters) from the ALREADY-LOADED crew store.
+	// track/status is LAST — it latches IsComplete once every domain store is
+	// present, so every subsequent mutation API passes ValidateStoreComplete.
+	this.ReqCrewStatus()
 	if this.GetLastErr() != nil {
 		return
 	}
-	this.ReqCrewStatus()
+	this.ReqFacilityStatus()
 	if this.GetLastErr() != nil {
 		return
 	}
@@ -480,7 +486,6 @@ func (this *FKaiju) ItemStatus() {
 
 // FS1: MateStatus/HeroStatus/AdvStatus/HuntStatus/SummonStatus/JobStatus/MailStatus/
 // TrackStatus/CheckInStatus/ShopStatus 미구현. 구현 시 ReqStatus() 에 한 줄 추가.
-
 
 func (this *FKaiju) ClearRes() {
 	this.lastRes.err = nil

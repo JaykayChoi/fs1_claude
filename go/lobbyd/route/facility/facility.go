@@ -2,6 +2,7 @@ package facility
 
 import (
 	"fs1/cms"
+	"fs1/common/timeop"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
@@ -25,6 +26,9 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/facility/buy", handleBuy)
 	secure.POST("/facility/levelUpStorage", handleLevelUpStorage)
 	secure.POST("/facility/assignCrew", handleAssignCrew)
+	secure.POST("/facility/changeProduction", handleChangeProduction)
+	secure.POST("/facility/addProducedCount", handleAddProducedCount)
+	secure.POST("/facility/getProducedItems", handleGetProducedItems)
 }
 
 // handleStatus is a READ endpoint: load-from-DB → cache-in-memory → respond.
@@ -44,13 +48,11 @@ func handleStatus(c *gin.Context) {
 		facility = loaded
 	}
 
-	// assigned_crew_no is a derived view of crews.assigned_id — the rebuild
-	// (which force-loads the crew store) must run before serializing so the
-	// field is correct even when /crew/status was never called this session.
-	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeCrewLoadFailed, err)
-		return
-	}
+	// assigned_crew_no is a derived view of crews.assigned_id. Crew was loaded
+	// earlier in the login sweep (crew → facility → fleet), so derive the
+	// facility-side view from the already-loaded crew store before serializing.
+	// nil-guarded — a never-loaded crew store yields empty derived fields.
+	wfacility.DeriveAssignedCrew(s.Store().Facility, s.Store().Crew)
 
 	out := &l2c.FFacilityStatus{
 		Facilities: wfacility.ToProtoFacilities(facility),
@@ -68,11 +70,11 @@ func handleKeep(c *gin.Context) {
 
 	s := session.Default(c)
 
-	facility := s.Store().Facility
-	if facility == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
 		return
 	}
+
+	facility := s.Store().Facility
 
 	item, ok := facility.MapByFacilityId[packet.FacilityId]
 	if !ok {
@@ -85,26 +87,27 @@ func handleKeep(c *gin.Context) {
 		return
 	}
 
-	if item.ProducedCount > 0 {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
-		return
-	}
-
 	cmsRow, ok := cms.Facility[item.No]
 	if !ok || !cmsRow.IsKeepable {
 		rtutil.JsonSerr(c, serr.CodeInvalidState)
 		return
 	}
 
-	// item.AssignedCrewNo is derived from crews.assigned_id. The rebuild
-	// (force-loading the crew store) must run BEFORE the keep — if
-	// /crew/status never ran this session the field is empty and the keep
-	// would silently strand the crew's assigned_id in DB. The crew-clear
-	// itself rides the SAME batch as the facilities UPDATE inside
-	// wdb.KeepFacility (crash between two txs would leave a dangling
+	// item.AssignedCrewNo is the DERIVED view of crews.assigned_id, filled at
+	// crew/status (gated here by ValidateStoreComplete — the store is fully
+	// loaded). The crew-clear rides the SAME batch as the facilities UPDATE
+	// inside wdb.KeepFacility (crash between two txs would leave a dangling
 	// assignment that a later facility-delete via item Dec makes permanent).
-	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeCrewLoadFailed, err)
+	// AssignedCrewNo is also read by the pending-production gate below.
+
+	// Reject Keep when the facility has uncollected OR immediately-collectable
+	// production output — Keeping it (off-map into inventory) would strand it. This is
+	// the shared three-condition predicate (produced_count > 0, OR crew + recipe +
+	// elapsed time + materials for >=1 cycle), NOT a bare produced_count check: a
+	// facility mid-run whose time has elapsed but is unsettled must also be blocked.
+	now := timeop.UnixSecNow().Unix()
+	if hasPendingProduction(item, s.Store().Inven, now) {
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
 		return
 	}
 	assignedCrewNo := item.AssignedCrewNo
@@ -119,6 +122,10 @@ func handleKeep(c *gin.Context) {
 	item.PosX = 0
 	item.PosY = 0
 	item.ProductionNo = cms.FProductionNo(0)
+	// produced_production_no is cleared alongside production_no: a kept facility holds
+	// no pending output (the hasPendingProduction gate above guarantees produced_count
+	// == 0), so the sticky recipe pointer is reset too (matches KeepFacility's DB write).
+	item.ProducedProductionNo = cms.FProductionNo(0)
 
 	// Memory mirror of the batch's crews UPDATE.
 	if assignedCrewNo != 0 {
@@ -137,8 +144,8 @@ func handleKeep(c *gin.Context) {
 // facility, auto-moving it off any other facility and auto-unassigning the
 // target's previous crew; crew_no == 0 unassigns the target's current crew.
 // crews.assigned_id is the only persisted state — the facility-side
-// assigned_crew_no is a derived memory view refreshed via
-// wdb.RebuildDerivedAssignments after the write.
+// assigned_crew_no is a derived memory view re-derived via
+// wfacility.DeriveAssignedCrew after the write.
 //
 // Response carries EVERY facility whose derived assigned_crew_no changed and
 // EVERY crew whose assigned_id changed (assigned / displaced / unassigned) —
@@ -152,19 +159,16 @@ func handleAssignCrew(c *gin.Context) {
 
 	s := session.Default(c)
 
-	facility := s.Store().Facility
-	if facility == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
 		return
 	}
 
-	// Force-load the crew store + bring every derived view current. The
+	facility := s.Store().Facility
+
+	// The crew store is already loaded and every derived view is current
+	// (filled at crew/status, gated here by ValidateStoreComplete). The
 	// change-set below reads the target facility's CURRENT crew from the
-	// derived field, so this must run before any validation that uses it.
-	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeCrewLoadFailed, err)
-		return
-	}
+	// derived field — no pre-write force-load needed.
 	crew := s.Store().Crew
 
 	target, ok := facility.MapByFacilityId[packet.FacilityId]
@@ -177,6 +181,11 @@ func handleAssignCrew(c *gin.Context) {
 	var changes []wdb.FCrewAssignChange
 	affectedFacilities := []*genv.FFacilityItem{target}
 	var affectedCrews []*genv.FCrewItem
+
+	// Snapshot the target's crew presence BEFORE the change-set mutates anything —
+	// the production-clock branch below keys on whether the target was crewless.
+	// Read from the derived view (filled at facility/status from the loaded crew).
+	wasCrewless := target.AssignedCrewNo == 0
 
 	if packet.CrewNo != 0 {
 		crewItem, ok := crew.Map[packet.CrewNo]
@@ -230,24 +239,55 @@ func handleAssignCrew(c *gin.Context) {
 		}
 	}
 
-	if err := wdb.SaveCrewAssignments(s.UserId(), changes); err != nil {
+	// Production-clock side effect — both branches change the facility ATOMICALLY with
+	// the crew row via the combined Option-A primitive (writes facilities BEFORE crews,
+	// lock order facilities(11) → crews(12)). The primitive's UPDATE sets only
+	// production_no + producing_start_dt, so produced_production_no is preserved in
+	// either case (the accumulated produced_count's recipe survives the stop). A nil
+	// facilityChange ⇒ crews-only write.
+	//   - ASSIGN onto a crewless facility that already has a recipe STARTS the clock
+	//     (producing_start_dt = now); production_no unchanged.
+	//   - UNASSIGN from a producing facility STOPS it: production_no = 0 while leaving
+	//     producing_start_dt at its CURRENT value (passed through, not advanced/NULLed).
+	var facilityChange *wdb.FFacilityProductionClockChange
+	if packet.CrewNo != 0 && wasCrewless && target.ProductionNo != 0 {
+		facilityChange = &wdb.FFacilityProductionClockChange{
+			FacilityId:         target.Id,
+			ProductionNo:       target.ProductionNo,
+			ProducingStartTime: timeop.UnixSecNow(),
+		}
+	} else if packet.CrewNo == 0 && !wasCrewless && target.ProductionNo != 0 {
+		facilityChange = &wdb.FFacilityProductionClockChange{
+			FacilityId:         target.Id,
+			ProductionNo:       cms.FProductionNo(0),
+			ProducingStartTime: target.ProducingStartTime,
+		}
+	}
+
+	if err := wdb.SaveCrewAssignmentsWithFacilityClock(s.UserId(), facilityChange, changes); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeCrewSaveFailed, err)
 		return
 	}
 
-	// Memory mirror: apply the same changes to the crew items, then refresh
-	// every derived view through the single sanctioned helper (crew store is
-	// already loaded, so this is a pure in-memory rebuild).
+	// Memory mirror of the facility clock change (kept BEFORE the crew mirror to
+	// match the DB batch ordering, though order is irrelevant in memory). The
+	// affected facility `target` is already in affectedFacilities, so the response
+	// below serializes the updated clock state.
+	if facilityChange != nil {
+		target.ProductionNo = facilityChange.ProductionNo
+		target.ProducingStartTime = facilityChange.ProducingStartTime
+	}
+
+	// Memory mirror: apply the same changes to the crew items, then re-derive
+	// the facility-side view from the mutated crew store (already loaded, so a
+	// pure in-memory derive) for the response.
 	for _, ch := range changes {
 		if item, ok := crew.Map[ch.No]; ok {
 			item.AssignedId = ch.AssignedId
 			item.ShipCabinIdx = ch.ShipCabinIdx
 		}
 	}
-	if err := wdb.RebuildDerivedAssignments(s.UserId(), s.Store()); err != nil {
-		rtutil.JsonSerrWithError(c, serr.CodeCrewLoadFailed, err)
-		return
-	}
+	wfacility.DeriveAssignedCrew(s.Store().Facility, s.Store().Crew)
 
 	out := &l2c.FFacilityAssignCrew{
 		Facilities: make([]co.FFacility, 0, len(affectedFacilities)),
@@ -280,11 +320,11 @@ func handleMove(c *gin.Context) {
 
 	s := session.Default(c)
 
-	facility := s.Store().Facility
-	if facility == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
 		return
 	}
+
+	facility := s.Store().Facility
 
 	item, ok := facility.MapByFacilityId[packet.FacilityId]
 	if !ok {

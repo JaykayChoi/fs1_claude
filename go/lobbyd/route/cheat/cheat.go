@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"fs1/cms"
+	"fs1/common/timeop"
 	"fs1/common/zapper"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
@@ -16,6 +17,7 @@ import (
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -31,6 +33,7 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/cheat/pendingMail", handlePendingMail)
 	secure.POST("/cheat/mainQuestGoTo", handleMainQuestGoTo)
 	secure.POST("/cheat/storageLevel", handleStorageLevel)
+	secure.POST("/cheat/facilityProducingStart", handleFacilityProducingStart)
 }
 
 func handleItem(c *gin.Context) {
@@ -191,7 +194,6 @@ func handleDelUniqueItem(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-
 // japchae handleGuideQuestGoTo 포팅 (guide quest → main quest).
 // 지정한 메인 퀘스트의 미보상 상태로 점프시키는 치트 — 보상 통합 테스트의 enabler (R9).
 func handleMainQuestGoTo(c *gin.Context) {
@@ -203,13 +205,6 @@ func handleMainQuestGoTo(c *gin.Context) {
 
 	s := validateCheatInProgress(c)
 	if s == nil {
-		return
-	}
-
-	// japchae 는 Track 미로드 상태에서 그대로 역참조해 패닉했다(cheat.go:754) —
-	// fs1 은 명시적으로 거부한다 (클라이언트는 track/status 를 먼저 호출)
-	if s.Store().Track == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
 		return
 	}
 
@@ -274,10 +269,6 @@ func handleStorageLevel(c *gin.Context) {
 	}
 
 	facility := s.Store().Facility
-	if facility == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
-		return
-	}
 
 	// Find the user's storage-typed facility (any state). Scanning the player's
 	// own in-memory collection is fine — the CmsEx no-scan rule targets CMS
@@ -310,6 +301,81 @@ func handleStorageLevel(c *gin.Context) {
 
 	c.JSON(http.StatusOK, &l2c.FCheatStorageLevel{
 		Facility: wfacility.ToProtoFacility(storage),
+	})
+}
+
+// handleFacilityProducingStart is a DEV-ONLY cheat that BACKDATES a producing
+// facility's producing_start_dt by `elapsed_sec` seconds, simulating that much
+// elapsed production time WITHOUT having to wait in real time. It is the test/QA
+// enabler for the whole production-settlement flow (changeProduction →
+// addProducedCount → getProducedItems): a recipe's DurationSec can be hours, so
+// without backdating there is no way to exercise "≥1 cycle elapsed" in a test.
+//
+// Semantics of elapsed_sec: the new producing_start_dt becomes (now - elapsed_sec).
+// Since the settlement math is floor((now - producing_start_dt) / duration_sec),
+// backdating by elapsed_sec makes the facility behave as if it had been producing
+// for elapsed_sec seconds. Pass elapsed_sec = k * recipe.DurationSec to accrue
+// exactly k collectable cycles.
+//
+// It mutates ONLY producing_start_dt; production_no, produced_count, the crew and
+// the recipe are left exactly as they are — this cheat does not start production,
+// it only fast-forwards an ALREADY-producing facility's clock.
+//
+// Preconditions (mirrors handleStorageLevel's nil/exists guards): the facility
+// must exist, AND it must currently be producing — production_no != 0 AND a
+// non-NULL producing_start_dt (a crew is/was assigned and a recipe is set). A
+// crewless/idle facility (NULL clock) is rejected with CodeInvalidState because
+// there is no running clock to advance.
+//
+// INVARIANT: every failure path returns BEFORE any DB write or memory mutation.
+func handleFacilityProducingStart(c *gin.Context) {
+	packet := &c2l.FCheatFacilityProducingStart{}
+	if err := c.ShouldBindJSON(packet); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeInvalidParam, err)
+		return
+	}
+
+	s := validateCheatInProgress(c)
+	if s == nil {
+		return
+	}
+
+	facility := s.Store().Facility
+
+	f, ok := facility.MapByFacilityId[packet.FacilityId]
+	if !ok {
+		rtutil.JsonSerr(c, serr.CodeInvalidParam)
+		return
+	}
+
+	// Must be actively producing: a recipe set (production_no != 0) AND a running
+	// clock (producing_start_dt not NULL). Otherwise there is nothing to advance.
+	if f.ProductionNo == 0 || f.ProducingStartTime.IsZero() {
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		return
+	}
+
+	// Backdate the clock by elapsed_sec seconds. UnixSecNow truncates to whole
+	// seconds (DATETIME(0) precision), matching how the production settlement reads
+	// `now` — so the resulting cycle count is exact.
+	backdated := time.Unix(timeop.UnixSecNow().Unix()-int64(packet.ElapsedSec), 0)
+
+	// Persist via the existing changeProduction primitive: production_no AND
+	// produced_production_no UNCHANGED (pass their current values), only
+	// producing_start_dt = backdated. Single-table facilities UPDATE.
+	if err := wdb.SaveFacilityChangeProduction(s.UserId(), f.Id, f.ProductionNo, f.ProducedProductionNo, backdated); err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
+		return
+	}
+
+	// Memory mirror (GO_RULE.md §API Coding Flow step 5) — the next API in this
+	// session settles against the in-memory clock, so it must reflect the DB write.
+	f.ProducingStartTime = backdated
+
+	rtutil.Log(c, zapper.Int("FacilityId", int(f.Id)), zapper.Int("ElapsedSec", int(packet.ElapsedSec)))
+
+	c.JSON(http.StatusOK, &l2c.FCheatFacilityProducingStart{
+		Facility: wfacility.ToProtoFacility(f),
 	})
 }
 
@@ -392,4 +458,3 @@ func makeStackItemDiff(c *gin.Context, s *session.FSession,
 
 	return itemDiff
 }
-

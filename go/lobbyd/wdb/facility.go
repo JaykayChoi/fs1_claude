@@ -3,12 +3,14 @@ package wdb
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"fs1/cms"
 	"fs1/common/dbe"
 	"fs1/common/timeop"
 	"fs1/common/zapper"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/world/wfacility"
+	"time"
 )
 
 // LoadFacility reads every facility row owned by the user from DB and builds
@@ -16,7 +18,7 @@ import (
 // collection (not nil), mirroring witem.LoadInventory's behavior.
 func LoadFacility(userId cms.FUserId) (*genv.FFacility, error) {
 	const query string = `
-	SELECT facility_id, facility_no, state, production_no, produced_count, producing_start_dt, pos_x, pos_y, direction, opt
+	SELECT facility_id, facility_no, state, production_no, produced_production_no, produced_count, producing_start_dt, pos_x, pos_y, direction, opt
 	FROM facilities WHERE user_id = ? ORDER BY facility_id
 	`
 
@@ -39,9 +41,9 @@ func LoadFacility(userId cms.FUserId) (*genv.FFacility, error) {
 		var opt string
 		// item.AssignedCrewNo is NOT scanned — the column was dropped from the
 		// facilities table. It is a derived memory-only view rebuilt from the
-		// crews map (see RebuildDerivedAssignments).
+		// crews map (see DeriveFacilityAssignedCrew).
 		if err := rows.Scan(&item.Id, &item.No, &item.State, &item.ProductionNo,
-			&item.ProducedCount, &producingStartDt, &item.PosX, &item.PosY, &item.Direction, &opt); err != nil {
+			&item.ProducedProductionNo, &item.ProducedCount, &producingStartDt, &item.PosX, &item.PosY, &item.Direction, &opt); err != nil {
 			return nil, err
 		}
 		item.SetOpt(opt)
@@ -80,7 +82,7 @@ func SaveFacilities(userId cms.FUserId, items []*genv.FFacilityItem) error {
 
 	builder := dbe.NewInsUpdBuilder("facilities", []string{
 		"user_id", "facility_id", "facility_no", "state",
-		"production_no", "produced_count", "producing_start_dt",
+		"production_no", "produced_production_no", "produced_count", "producing_start_dt",
 		"pos_x", "pos_y", "direction", "opt", "updated_dt",
 	})
 
@@ -98,7 +100,7 @@ func SaveFacilities(userId cms.FUserId, items []*genv.FFacilityItem) error {
 			producingStartDt = nil
 		}
 		builder.AddValues(userId, f.Id, f.No, f.State,
-			f.ProductionNo, f.ProducedCount, producingStartDt,
+			f.ProductionNo, f.ProducedProductionNo, f.ProducedCount, producingStartDt,
 			f.PosX, f.PosY, f.Direction, opt, curTime)
 	}
 
@@ -130,7 +132,7 @@ func PlaceFacility(userId cms.FUserId, facilityId cms.FFacilityId, posX, posY, d
 
 // KeepFacility changes a facility's state from placed back to inventory and
 // clears its fields. assignedCrewNo is the crew currently assigned to this
-// facility (derived view — the caller must have run RebuildDerivedAssignments
+// facility (derived view — the caller must have run DeriveFacilityAssignedCrew
 // first, or it cannot know which crew to clear); 0 = no crew, skip the clear.
 //
 // The crew-clear MUST share this batch with the facilities UPDATE (lock order
@@ -144,7 +146,7 @@ func KeepFacility(userId cms.FUserId, facilityId cms.FFacilityId, assignedCrewNo
 		return err
 	}
 	batch.ModifySingle(
-		`UPDATE facilities SET state = ?, pos_x = 0, pos_y = 0, production_no = 0, updated_dt = CURRENT_TIMESTAMP()
+		`UPDATE facilities SET state = ?, pos_x = 0, pos_y = 0, production_no = 0, produced_production_no = 0, updated_dt = CURRENT_TIMESTAMP()
 		 WHERE user_id = ? AND facility_id = ? AND state = ?`,
 		cms.FacilityStateInventory, userId, facilityId, cms.FacilityStatePlaced,
 	)
@@ -184,13 +186,15 @@ func SaveFacilityBuy(userId cms.FUserId, newFacility *genv.FFacilityItem, itemDi
 
 	builder := dbe.NewInsUpdBuilder("facilities", []string{
 		"user_id", "facility_id", "facility_no", "state",
-		"production_no", "produced_count", "producing_start_dt",
+		"production_no", "produced_production_no", "produced_count", "producing_start_dt",
 		"pos_x", "pos_y", "direction", "opt", "updated_dt",
 	})
 	// Persist the facility's own opt (e.g. `{"level":1}` for a storage facility)
 	// rather than a hardcoded "{}", otherwise the level is lost across a relog.
+	// A freshly-bought facility has no recipe yet → production_no AND
+	// produced_production_no both 0.
 	builder.AddValues(userId, newFacility.Id, newFacility.No, newFacility.State,
-		cms.FProductionNo(0), int32(0), nil,
+		cms.FProductionNo(0), cms.FProductionNo(0), int32(0), nil,
 		int32(0), int32(0), int32(0), newFacility.Opt, timeop.UnixSecNow())
 	builder.AddUpdate("updated_dt = VALUES(updated_dt)")
 
@@ -242,6 +246,188 @@ func SaveFacilityOpt(userId cms.FUserId, facilityId cms.FFacilityId, newOpt stri
 	return batch.End()
 }
 
+// producingStartDtArg converts a Go in-memory producing-start time into the
+// value bound to the `producing_start_dt` DATETIME column. The column is
+// NULL-able and NULL means "facility is not producing"; the established zero==NULL
+// pattern (see GO_RULE.md §Time and SaveFacilities above) maps a zero time.Time
+// to a SQL NULL via an interface{} carrying nil. A non-zero time binds directly.
+func producingStartDtArg(t time.Time) interface{} {
+	if !t.IsZero() {
+		return t
+	}
+	return nil
+}
+
+// SaveFacilityChangeProduction persists a changeProduction settlement: a single
+// facilities UPDATE setting production_no + produced_production_no +
+// producing_start_dt for one instance. No item diff (changeProduction consumes no
+// materials, plan AC-CP3).
+//
+// producedProductionNo is the recipe the accumulated produced_count belongs to.
+// On a true recipe change handleChangeProduction passes the SAME value as
+// productionNo (the new recipe). The clock cheat (handleFacilityProducingStart)
+// passes the facility's CURRENT produced_production_no so a pure clock backdate
+// leaves it untouched.
+//
+// producingStartTime is the new clock: a non-zero time when a crew is assigned
+// (production has started), or the zero time when crewless (column → NULL). The
+// caller (handleChangeProduction) decides which per AC-CP4.
+//
+// Single-table write (facilities only) — no cross-table lock-order concern.
+// ModifySingle expects exactly one matched (user_id, facility_id) row.
+func SaveFacilityChangeProduction(userId cms.FUserId, facilityId cms.FFacilityId,
+	productionNo cms.FProductionNo, producedProductionNo cms.FProductionNo, producingStartTime time.Time) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+	batch.ModifySingle(
+		`UPDATE facilities SET production_no = ?, produced_production_no = ?, producing_start_dt = ?, updated_dt = CURRENT_TIMESTAMP()
+		 WHERE user_id = ? AND facility_id = ?`,
+		productionNo, producedProductionNo, producingStartDtArg(producingStartTime), userId, facilityId,
+	)
+	return batch.End()
+}
+
+// SaveFacilityAddProducedCount persists an addProducedCount settlement: it
+// deducts the consumed materials (itemDiff) and writes the facility's new
+// produced_count / production_no / producing_start_dt, in ONE batch.
+//
+// DB lock order: items (via saveInventoryBatch) FIRST, then facilities —
+// matches the defined order …→ items(8) → facilities(11).
+//
+// Stop model: the caller passes the post-settlement production_no — the CURRENT
+// recipe on the time-limited branch (materials cover all elapsed cycles), or 0 on
+// the material-limited branch (materials exhausted: production stops). The crew is
+// NEVER touched here (the material-exhaust stop is signalled by production_no = 0,
+// NOT by unassigning the crew). produced_production_no is NOT written here — it is
+// sticky and survives production_no → 0 so getProducedItems can still grant the
+// right products after the stop. producing_start_dt is the caller's value: advanced
+// (time-limited) or the unchanged current value (material-limited).
+func SaveFacilityAddProducedCount(userId cms.FUserId, facilityId cms.FFacilityId,
+	newProducedCount int32, productionNo cms.FProductionNo, producingStartTime time.Time,
+	itemDiff *genv.FItemDiff) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	// items first (lock order)
+	saveInventoryBatch(userId, itemDiff, batch)
+
+	// then facilities: settle the produced count; production_no is the post-settlement
+	// recipe (current on time-limited, 0 on material-limited). produced_production_no
+	// is intentionally NOT in the SET list — it must survive production_no → 0.
+	batch.ModifySingle(
+		`UPDATE facilities SET produced_count = ?, production_no = ?, producing_start_dt = ?, updated_dt = CURRENT_TIMESTAMP()
+		 WHERE user_id = ? AND facility_id = ?`,
+		newProducedCount, productionNo, producingStartDtArg(producingStartTime), userId, facilityId,
+	)
+
+	return batch.End()
+}
+
+// SaveFacilityGetProducedItems persists a getProducedItems collection: it grants
+// the produced items (itemDiff, Inc actions), zeroes the facility's produced_count,
+// and resyncs produced_production_no — in ONE batch.
+//
+// DB lock order: items (via saveInventoryBatch) FIRST, then facilities. The
+// facilities UPDATE sets produced_count = 0 and produced_production_no to the
+// caller's resync value (= the current production_no): it keeps pointing at the
+// active recipe when production is still running, and clears to 0 once production
+// has stopped. production_no and producing_start_dt are left untouched (AC-GP3) so a
+// facility that is still crewed keeps producing the same recipe after the collect.
+func SaveFacilityGetProducedItems(userId cms.FUserId, facilityId cms.FFacilityId,
+	producedProductionNo cms.FProductionNo, itemDiff *genv.FItemDiff) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	// items first (lock order) — grant the produced output.
+	saveInventoryBatch(userId, itemDiff, batch)
+
+	// then facilities: produced_count is reset and produced_production_no resynced to
+	// the active recipe (0 when stopped); recipe + clock are preserved.
+	batch.ModifySingle(
+		`UPDATE facilities SET produced_count = 0, produced_production_no = ?, updated_dt = CURRENT_TIMESTAMP()
+		 WHERE user_id = ? AND facility_id = ?`,
+		producedProductionNo, userId, facilityId,
+	)
+
+	return batch.End()
+}
+
+// FFacilityProductionClockChange describes the facility-side clock mutation that
+// rides the assignCrew transaction (Option A — combined facilities+crews batch).
+// It is passed as a *pointer*; a nil pointer means "no facility change" and the
+// combined primitive degrades to a crews-only write identical to today's
+// SaveCrewAssignments.
+//
+// FacilityId MUST be non-zero when the pointer is non-nil — a zero-value struct
+// passed by value would otherwise silently UPDATE production_no = 0,
+// producing_start_dt = NULL on a producing facility, violating the core invariant
+// (production_no stays non-zero while produced_count > 0). The primitive asserts
+// this defensively.
+type FFacilityProductionClockChange struct {
+	FacilityId         cms.FFacilityId
+	ProductionNo       cms.FProductionNo
+	ProducingStartTime time.Time // zero == DB NULL (not producing)
+}
+
+// SaveCrewAssignmentsWithFacilityClock persists, in ONE transaction, an optional
+// facility production-clock UPDATE followed by the crew assignment UPDATEs. This
+// is the Option-A combined primitive for assignCrew: when a crew is assigned to /
+// unassigned from a producing facility, the facility's producing_start_dt (and on
+// unassign, possibly production_no) must change atomically with the crew row.
+//
+// Lock order: facilities(11) BEFORE crews(12). The facilities UPDATE is issued
+// first in the batch by construction (mirrors the KeepFacility precedent). A torn
+// write between the two tables would leave the clock state inconsistent with the
+// crew assignment — exactly the dual-write divergence Option A exists to prevent.
+//
+// facilityChange == nil ⇒ behaviour identical to SaveCrewAssignments (crews only).
+// facilityChange != nil with FacilityId == 0 ⇒ error (defensive invariant guard:
+// a zero FacilityId would match no row at best, or — worse, with a zero-value
+// struct — silently clear a producing facility's recipe/clock).
+func SaveCrewAssignmentsWithFacilityClock(userId cms.FUserId,
+	facilityChange *FFacilityProductionClockChange, changes []FCrewAssignChange) error {
+	// Nothing to do at all — preserve SaveCrewAssignments' empty-changes no-op.
+	if facilityChange == nil && len(changes) == 0 {
+		return nil
+	}
+
+	if facilityChange != nil && facilityChange.FacilityId == 0 {
+		return fmt.Errorf("facility clock change with zero facility_id (invariant guard)")
+	}
+
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	// facilities FIRST (lock order facilities(11) → crews(12)).
+	if facilityChange != nil {
+		batch.ModifySingle(
+			`UPDATE facilities SET production_no = ?, producing_start_dt = ?, updated_dt = CURRENT_TIMESTAMP()
+			 WHERE user_id = ? AND facility_id = ?`,
+			facilityChange.ProductionNo, producingStartDtArg(facilityChange.ProducingStartTime),
+			userId, facilityChange.FacilityId,
+		)
+	}
+
+	// then crews — same per-change UPDATE body as SaveCrewAssignments.
+	for _, ch := range changes {
+		batch.ModifySingle(
+			`UPDATE crews SET assigned_id = ?, ship_cabin_idx = ?, updated_dt = CURRENT_TIMESTAMP()
+			 WHERE user_id = ? AND crew_no = ?`,
+			ch.AssignedId, ch.ShipCabinIdx, userId, ch.No,
+		)
+	}
+
+	return batch.End()
+}
+
 // saveFacilitiesBatch handles ItemType=Facility actions from an ItemDiff.
 // Each stacked/unique entry becomes one row with a freshly generated facility_id.
 // state=Inventory until the user places the facility on a tile.
@@ -254,7 +440,7 @@ func SaveFacilityOpt(userId cms.FUserId, facilityId cms.FFacilityId, newOpt stri
 func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe.IBatch) int {
 	builder := dbe.NewInsUpdBuilder("facilities", []string{
 		"user_id", "facility_id", "facility_no", "state",
-		"production_no", "produced_count", "producing_start_dt",
+		"production_no", "produced_production_no", "produced_count", "producing_start_dt",
 		"pos_x", "pos_y", "direction", "opt", "updated_dt",
 	})
 
@@ -286,7 +472,7 @@ func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe
 			for i := 0; i < ia.Amount; i++ {
 				facilityId := wfacility.GenId()
 				builder.AddValues(userId, facilityId, facilityNo,
-					cms.FacilityStateInventory, cms.FProductionNo(0), int32(0),
+					cms.FacilityStateInventory, cms.FProductionNo(0), cms.FProductionNo(0), int32(0),
 					nil, int32(0), int32(0), int32(0), "{}", curTime)
 			}
 		case genv.ItemActionTypeIncUnique:
@@ -294,7 +480,7 @@ func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe
 			for range ia.Entries {
 				facilityId := wfacility.GenId()
 				builder.AddValues(userId, facilityId, facilityNo,
-					cms.FacilityStateInventory, cms.FProductionNo(0), int32(0),
+					cms.FacilityStateInventory, cms.FProductionNo(0), cms.FProductionNo(0), int32(0),
 					nil, int32(0), int32(0), int32(0), "{}", curTime)
 			}
 		case genv.ItemActionTypeDecStack:

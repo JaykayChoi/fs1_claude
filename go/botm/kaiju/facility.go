@@ -159,6 +159,106 @@ func (this *FKaiju) onCheatStorageLevel() (l2c.IPacket, error) {
 	return packet, nil
 }
 
+// ReqFacilityChangeProduction drives /secure/facility/changeProduction — set the
+// recipe (production_no) on a placed facility. On success the response Facility
+// carries the new recipe and, when a crew is assigned, a started producing clock.
+func (this *FKaiju) ReqFacilityChangeProduction(facilityId cms.FFacilityId, productionNo cms.FProductionNo) {
+	packet := &c2l.FFacilityChangeProduction{
+		FacilityId:   facilityId,
+		ProductionNo: productionNo,
+	}
+	this.request("/secure/facility/changeProduction", packet, this.onFacilityChangeProduction)
+}
+
+func (this *FKaiju) onFacilityChangeProduction() (l2c.IPacket, error) {
+	packet := &l2c.FFacilityChangeProduction{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	if item, ok := this.store.Facility.MapByFacilityId[packet.Facility.Id]; ok {
+		applyFacilityProto(item, packet.Facility)
+	}
+
+	return packet, nil
+}
+
+// ReqFacilityAddProducedCount drives /secure/facility/addProducedCount — settle
+// elapsed production into produced_count, consuming materials. The response
+// carries the updated Facility (produced_count / clock / recipe — production_no is
+// 0 on the material-exhaust stop) and the consumed-material ItemDiff (negative
+// deltas), applied to the bot mirror. No crew change (the crew is never unassigned).
+func (this *FKaiju) ReqFacilityAddProducedCount(facilityId cms.FFacilityId) {
+	packet := &c2l.FFacilityAddProducedCount{FacilityId: facilityId}
+	this.request("/secure/facility/addProducedCount", packet, this.onFacilityAddProducedCount)
+}
+
+func (this *FKaiju) onFacilityAddProducedCount() (l2c.IPacket, error) {
+	packet := &l2c.FFacilityAddProducedCount{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	// Consumed materials are negative deltas in ItemDiff — apply to the mirror.
+	this.facilityApplyItemDiff(packet.ItemDiff)
+
+	if item, ok := this.store.Facility.MapByFacilityId[packet.Facility.Id]; ok {
+		applyFacilityProto(item, packet.Facility)
+	}
+
+	return packet, nil
+}
+
+// ReqFacilityGetProducedItems drives /secure/facility/getProducedItems — collect
+// the settled output: grants product_amounts[i]*produced_count, zeroes
+// produced_count, preserves recipe + clock. The response carries the updated
+// Facility and the granted-item ItemDiff (positive deltas), applied to the mirror.
+func (this *FKaiju) ReqFacilityGetProducedItems(facilityId cms.FFacilityId) {
+	packet := &c2l.FFacilityGetProducedItems{FacilityId: facilityId}
+	this.request("/secure/facility/getProducedItems", packet, this.onFacilityGetProducedItems)
+}
+
+func (this *FKaiju) onFacilityGetProducedItems() (l2c.IPacket, error) {
+	packet := &l2c.FFacilityGetProducedItems{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	// Granted products are positive deltas in ItemDiff — apply to the mirror.
+	this.facilityApplyItemDiff(packet.ItemDiff)
+
+	if item, ok := this.store.Facility.MapByFacilityId[packet.Facility.Id]; ok {
+		applyFacilityProto(item, packet.Facility)
+	}
+
+	return packet, nil
+}
+
+// ReqCheatFacilityProducingStart drives /secure/cheat/facilityProducingStart — a
+// dev cheat that backdates a producing facility's clock by elapsedSec seconds
+// (simulating that much elapsed production time). The response carries the updated
+// Facility with the backdated producing clock.
+func (this *FKaiju) ReqCheatFacilityProducingStart(facilityId cms.FFacilityId, elapsedSec int32) {
+	packet := &c2l.FCheatFacilityProducingStart{
+		FacilityId: facilityId,
+		ElapsedSec: elapsedSec,
+	}
+	this.request("/secure/cheat/facilityProducingStart", packet, this.onCheatFacilityProducingStart)
+}
+
+func (this *FKaiju) onCheatFacilityProducingStart() (l2c.IPacket, error) {
+	packet := &l2c.FCheatFacilityProducingStart{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	if item, ok := this.store.Facility.MapByFacilityId[packet.Facility.Id]; ok {
+		applyFacilityProto(item, packet.Facility)
+	}
+
+	return packet, nil
+}
+
 func (this *FKaiju) onFacilityStatus() (l2c.IPacket, error) {
 	packet := &l2c.FFacilityStatus{}
 	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
@@ -215,16 +315,17 @@ func (this *FKaiju) onFacilityBuy() (l2c.IPacket, error) {
 
 func facilityFromProto(src co.FFacility) *genv.FFacilityItem {
 	item := &genv.FFacilityItem{
-		Id:              src.Id,
-		No:              src.No,
-		State:           src.State,
-		ProductionNo:    src.ProductionNo,
-		ProducedCount:   src.ProducedCount,
-		AssignedCrewNo:  src.AssignedCrewNo,
-		PosX:            src.PosX,
-		PosY:            src.PosY,
-		Direction:       src.Direction,
-		Opt:             "{}",
+		Id:                   src.Id,
+		No:                   src.No,
+		State:                src.State,
+		ProductionNo:         src.ProductionNo,
+		ProducedProductionNo: src.ProducedProductionNo,
+		ProducedCount:        src.ProducedCount,
+		AssignedCrewNo:       src.AssignedCrewNo,
+		PosX:                 src.PosX,
+		PosY:                 src.PosY,
+		Direction:            src.Direction,
+		Opt:                  "{}",
 	}
 	if src.ProducingStartUs != 0 {
 		item.ProducingStartTime = time.Unix(int64(src.ProducingStartUs), 0)
@@ -238,5 +339,15 @@ func applyFacilityProto(dst *genv.FFacilityItem, src co.FFacility) {
 	dst.PosY = src.PosY
 	dst.Direction = src.Direction
 	dst.ProductionNo = src.ProductionNo
+	dst.ProducedProductionNo = src.ProducedProductionNo
 	dst.AssignedCrewNo = src.AssignedCrewNo
+	// Production-settlement fields — the production tests assert these on the bot
+	// mirror after changeProduction / addProducedCount / getProducedItems /
+	// cheatFacilityProducingStart. ProducingStartUs == 0 ⇒ NULL clock ⇒ zero time.
+	dst.ProducedCount = src.ProducedCount
+	if src.ProducingStartUs != 0 {
+		dst.ProducingStartTime = time.Unix(int64(src.ProducingStartUs), 0)
+	} else {
+		dst.ProducingStartTime = time.Time{}
+	}
 }

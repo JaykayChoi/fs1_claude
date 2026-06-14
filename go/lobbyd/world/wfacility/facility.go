@@ -48,7 +48,7 @@ func ToProtoFacilities(facility *genv.FFacility) []co.FFacility {
 
 // ToProtoFacility serializes one facility item for the wire. AssignedCrewNo is
 // a DERIVED view of crews.assigned_id — callers must run
-// wdb.RebuildDerivedAssignments before serializing so the field is current.
+// wfacility.DeriveAssignedCrew before serializing so the field is current.
 // ProducingStartTime (DB DATETIME, zero == NULL) converts to a Unix-epoch
 // `_us` field per the three-layer time convention.
 func ToProtoFacility(f *genv.FFacilityItem) co.FFacility {
@@ -57,16 +57,17 @@ func ToProtoFacility(f *genv.FFacilityItem) co.FFacility {
 		producingStartUs = cms.FI64Id(f.ProducingStartTime.Unix())
 	}
 	return co.FFacility{
-		Id:               f.Id,
-		No:               f.No,
-		State:            f.State,
-		PosX:             f.PosX,
-		PosY:             f.PosY,
-		Direction:        f.Direction,
-		ProductionNo:     f.ProductionNo,
-		ProducedCount:    f.ProducedCount,
-		ProducingStartUs: producingStartUs,
-		AssignedCrewNo:   f.AssignedCrewNo,
-		Opt:              f.Opt,
+		Id:                   f.Id,
+		No:                   f.No,
+		State:                f.State,
+		PosX:                 f.PosX,
+		PosY:                 f.PosY,
+		Direction:            f.Direction,
+		ProductionNo:         f.ProductionNo,
+		ProducedProductionNo: f.ProducedProductionNo,
+		ProducedCount:        f.ProducedCount,
+		ProducingStartUs:     producingStartUs,
+		AssignedCrewNo:       f.AssignedCrewNo,
+		Opt:                  f.Opt,
 	}
 }

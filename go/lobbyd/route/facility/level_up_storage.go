@@ -32,11 +32,11 @@ func handleLevelUpStorage(c *gin.Context) {
 
 	s := session.Default(c)
 
-	facility := s.Store().Facility
-	if facility == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+	if !rtutil.ValidateStoreComplete(c, s.Store()) {
 		return
 	}
+
+	facility := s.Store().Facility
 
 	f, ok := facility.MapByFacilityId[packet.FacilityId]
 	if !ok {

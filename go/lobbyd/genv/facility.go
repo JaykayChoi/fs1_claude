@@ -10,16 +10,23 @@ import (
 // FFacilityItem is the in-memory representation of one row of the facilities
 // table. Mirrors the `facilities` DB schema field-for-field.
 type FFacilityItem struct {
-	Id                 cms.FFacilityId
-	No                 cms.FFacilityNo
-	State              cms.EFacilityState
-	ProductionNo       cms.FProductionNo
-	ProducedCount      int32
-	ProducingStartTime time.Time // zero value == DB NULL (facility is not producing)
-	AssignedCrewNo     cms.FCrewNo
-	PosX               int32
-	PosY               int32
-	Direction          int32 // facility orientation: 0 = default, 1 = flipped (client sprite flipX)
+	Id           cms.FFacilityId
+	No           cms.FFacilityNo
+	State        cms.EFacilityState
+	ProductionNo cms.FProductionNo
+	// ProducedProductionNo is the recipe (a production_no value, NOT an item_no) that
+	// the accumulated ProducedCount output belongs to. It is STICKY: it survives
+	// ProductionNo → 0 (material-exhaust stop, Keep) so getProducedItems can still
+	// grant the right products after the active recipe has stopped. Set together
+	// with ProductionNo on changeProduction; resynced to ProductionNo (or cleared to
+	// 0) on getProducedItems; cleared to 0 on Keep.
+	ProducedProductionNo cms.FProductionNo
+	ProducedCount        int32
+	ProducingStartTime   time.Time // zero value == DB NULL (facility is not producing)
+	AssignedCrewNo       cms.FCrewNo
+	PosX                 int32
+	PosY                 int32
+	Direction            int32 // facility orientation: 0 = default, 1 = flipped (client sprite flipX)
 
 	// Opt is the JSON blob persisted in the facilities.opt column and is the
 	// source of truth for all per-instance facility opt state. Assign it ONLY
