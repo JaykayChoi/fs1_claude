@@ -15,8 +15,68 @@ MonoBehaviour:
   m_GroupName: Art_Crew
   m_GUID: 78bad008f4ae51342a0f6a9ba6aee2b0
   m_SerializeEntries:
+  - m_GUID: 00c34bd6b376b5b41a1b55583e6bf1c1
+    m_Address: john_dee
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 03c9ff05b0929b248bb6226d8c5ecb4e
+    m_Address: hannah_woolley
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 09517e11fc1417c4a84172a61b4077d9
     m_Address: artemisia_gentileschi
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1071cd620af4a2e46a9c1ab6b229f040
+    m_Address: benjamin_huntsman
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 10d1e935b94e1794ca270654eed5aab1
+    m_Address: richard_arkwright
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 137967ceeeb400e42a5d3f3e8018f645
+    m_Address: edward_teach
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 16d54e2fb6afb8b4e989399e346186be
+    m_Address: duhamel_du_monceau
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 17211c687a05e0b458b03ee06624a021
+    m_Address: isabella_cortese
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1b13301fe03d0e04fb87985ce0339d95
+    m_Address: james_brindley
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 20816e7c9b4bdf143be5c48116c30f6e
+    m_Address: wenzel_jamnitzer
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 23c5464b0a97e4e46b6f18bf7e1aa371
+    m_Address: pappenheim
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2d2842d691d82b24ebbd0a19c8a679f8
+    m_Address: john_hadley
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 34b0eb80676489b43a8e3b7005120d8e
+    m_Address: edmund_cartwright
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -25,8 +85,93 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 36a0e038aa0761f49b9ee1751dbe9c0e
+    m_Address: jeanne_de_clisson
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3b75c0c48e80ab949aadbd45371fb455
+    m_Address: john_harrison
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3d86a1ed0c097f64a887bed2277a91b8
+    m_Address: john_smeaton
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 3e2f81aae8228b14a9124c1fc0e72cf2
+    m_Address: pierre_bouguer
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 403c2e5fbfe064444a82f1e01b1b75c4
+    m_Address: onorata_rodiana
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 46bdbbcd891c42849aa099d9a2ef68a1
+    m_Address: camilla_erculiani
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4c2709cd75c5ea6488b77578b72b1b37
+    m_Address: georgius_agricola
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5a1bc7e0a262b3a4f8de70d16524347a
+    m_Address: cornelis_uitgeest
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5aa6ded6fef85db4abc11f23e701ce5b
+    m_Address: robert_bakewell
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5bb8c1b0bc86d504886333a26fc1ddf5
+    m_Address: william_cookworthy
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5d5d4a21106304441bbe9613342bebd3
+    m_Address: galileo_galilei
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6284a2668fdd3ac4092052692e1264a5
+    m_Address: robert_boyle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 64776e3caf42c384aade212d5acbd208
+    m_Address: francis_drake
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 665b0f06f11a893409ef6a64ff58b095
+    m_Address: jeanne_hachette
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 666bcd3b59926f94fb9eb4564c2e7f00
+    m_Address: thomas_newcomen
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 666f2cd5115a8e546a63ba6739734b4a
+    m_Address: rembrandt
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 66bfbe6bf5a26a24ea6b49e3695e08dc
     m_Address: woman1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 725120b85f7b7eb46b8a9d90f8302355
+    m_Address: lavinia_fontana
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -35,8 +180,58 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7440e3b03c1d66e4d9644e2b1881cad3
+    m_Address: reaumur
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 755724f6c8b36fd48aee023e53fb6876
+    m_Address: don_juan_of_austria
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 776f48f07dc42844abbb925f3c2b3c5b
+    m_Address: donatello
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 77d51eaca3ca0154b8a1f8a38173425d
     m_Address: antonie_van_leeuwenhoek
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 798f148a0bc1a4e4b9eeff0c47160752
+    m_Address: katharina_von_bora
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7eb3b217a04c7a64a9f15a0c63de0cbe
+    m_Address: onorata_visconti
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 800dd5d7db575bb43b912a5403b48f95
+    m_Address: anna_maria_van_schurman
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 84d9143ebbfea944284cb5f0d99b86a4
+    m_Address: arthur_young
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 85668c700b3191046810188314f99069
+    m_Address: joseph_montgolfier
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8efed2e3506e1354a828943bd701b851
+    m_Address: hans_sachs
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9055a720d0150904698050e91ecad2c7
+    m_Address: abraham_louis_breguet
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -45,8 +240,63 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 962495b39feec654ab12826fc7684da2
+    m_Address: caterina_sforza
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 96dbb016a5cf872459c3f46fcfbd02ad
+    m_Address: anna_roemers_visscher
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 9eadd8ba56704084cb1cdd36a133f078
+    m_Address: lucrezia_marinella
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a6b7b305477e65040b151c39efe51428
     m_Address: sofonisba_anguissola
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a712e5a32b03ce1469de98c26ff76901
+    m_Address: jacques_de_vaucanson
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: aa55d3a563f814741ad928b5c5335e78
+    m_Address: anne_bonny
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: abb6fc10c1162814baa937f208e08261
+    m_Address: john_wilkinson
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ac31b8cc3b944bb4090f6290a304fca9
+    m_Address: marie_meurdrac
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: adbfba16c7d98054bb675a64bbf94a95
+    m_Address: joseph_priestley
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ae83484bdaac8a441a139fe0cd98288d
+    m_Address: gian_lorenzo_bernini
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b22b4408f2d3c8c4690b865666d3b646
+    m_Address: rachel_ruysch
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b336d2fe43ff529418beffc48c51431c
+    m_Address: felice_fontana
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -55,8 +305,48 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b6a434fe4b539c9458fff5d36a550a39
+    m_Address: johann_friedrich_bottger
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b816ae8c2144b294ebe24b49573ba8ef
+    m_Address: christian_davies
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: b9a17781dc82f804c95aaf01491e4d64
     m_Address: maria_sibylla_merian
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bd41b5f1d87a217439084dfc6150c121
+    m_Address: elisabetta_sirani
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: be96f9ebeb5cfca45b405ae4fa3c13ed
+    m_Address: john_evelyn
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: beb1ae0ff0447234793e48a0a62a0c37
+    m_Address: andre_charles_boulle
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: bed724bae22d0ec4281e45da9639c01c
+    m_Address: abraham_darby
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c1c71661f55d24d4db0a72499e9932e9
+    m_Address: arcangela_paladini
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c257121dbdb7b0647bbf87e054ff3817
+    m_Address: christopher_polhem
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -70,8 +360,68 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cf99e898027ea3041afc415dcbdc7b98
+    m_Address: julie_daubigny
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: cff00f2e6943ef0458a9a5296432d8d6
+    m_Address: fahrenheit
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: d8e8e67769769054f979bdf7f83c2968
+    m_Address: joseph_bramah
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: dafc3db930dcff64392198a7ec0d3bbd
     m_Address: xicohtencatl
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dbe5115419439974891c616b5dd2c2f0
+    m_Address: mary_read
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e01881f6f7238c643b2a329592e5a6ab
+    m_Address: george_ravenscroft
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e0eacccc89cc5a7408cb6eeeaa424e22
+    m_Address: antoine_parmentier
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ecb89d10a0f988845b35828c68c392b8
+    m_Address: tesselschade_visscher
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f2d8b4dc22c14994e994e56b98b56dc4
+    m_Address: caterina_vitale
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f7d410eb4c288104c8122a4aba9f8448
+    m_Address: jethro_tull
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fafa1a0f6fcf3b14ebf1cf48c0e32b67
+    m_Address: giovanna_garzoni
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fd2d28b78ec39c24fab91ce562fbeacb
+    m_Address: antoine_lavoisier
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: feb325dcb8a4f63489bd6fc0dde239c7
+    m_Address: carl_wilhelm_scheele
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
