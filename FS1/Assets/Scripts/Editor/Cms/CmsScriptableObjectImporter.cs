@@ -1881,7 +1881,7 @@ namespace FS1.Editor.Cms
         
         private static CmsProductionRow ParseProductionRow(string[] values)
         {
-            // production.csv format: no,facility_no,product_item_nos,product_amounts,material_item_nos,material_item_amounts,duration_sec
+            // production.csv format: no,facility_no,product_item_nos,product_amounts,material_item_nos,material_item_amounts,duration_sec,grow_image
             var row = new CmsProductionRow
             {
                 
@@ -1905,6 +1905,9 @@ namespace FS1.Editor.Cms
                 
                 
                 DurationSec = ParseInt(values[7]),
+                
+                
+                GrowImage = values[8],
                 
                 
             };

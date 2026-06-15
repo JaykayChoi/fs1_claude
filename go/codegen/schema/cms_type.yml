@@ -279,6 +279,8 @@ production:
       type: int32.array
     - name: duration_sec
       type: int32
+    - name: grow_image
+      type: name
 
 region:
   export: all
