@@ -26,11 +26,19 @@ namespace FS1.Backend.Local
         public LocalPostLoginGameStateLoader(
             IEnumerable<ILocalStatusLoader> backends, NetworkEventBus eventBus)
         {
-            // Real loaders run in Order (mirrors RemotePostLoginGameStateLoader:
-            // Item -> Crew -> Facility -> Fleet -> Mail -> Track) so any ordering-dependent
-            // store code is consistent — crew before facility+fleet (so each derives its own
-            // assigned_crew_no from the already-loaded crew), track last. Transitional empties
-            // (below) are placeholders and run before all of them.
+            // Real loaders run in Order (mirrors RemotePostLoginGameStateLoader's
+            // Item(0) -> Crew(1) -> Facility(2) -> Fleet(3) -> Mail(4) -> Track(5) sweep). The
+            // Order is LOAD-BEARING — the same ordering constraints the online sweep documents:
+            //   - Item BEFORE Facility: Facility's loader (LocalFacilityBackend, Order 2) now
+            //     SETTLES elapsed production on load and CONSUMES materials against the shared
+            //     LocalItemModel, so the item model must be loaded first (it asserts this and
+            //     skips settlement otherwise).
+            //   - Crew BEFORE Facility (+ Fleet): each derives its own assigned_crew_no from the
+            //     already-loaded crew; the facility batch settlement only settles a crewed
+            //     facility, so it needs the derived AssignedCrewNo current.
+            //   - Track LAST: it latches store completeness once every preceding domain landed.
+            // Each domain encodes its slot via its ILocalStatusLoader.Order; do NOT renumber a
+            // backend's Order without re-checking these dependencies.
             this.backends = backends.OrderBy(b => b.Order).ToList();
             this.eventBus = eventBus;
         }
@@ -45,6 +53,9 @@ namespace FS1.Backend.Local
             // were being built out one at a time; the last empty was Facility's, removed
             // when its loader shipped.) Per-domain query/business logic still lives in each
             // backend, never here.
+            // `backends` is pre-sorted by Order in the ctor — this loop runs item -> crew ->
+            // facility -> fleet -> mail -> track. The order is load-bearing (see ctor): facility's
+            // load-time settlement needs item + crew already published. Do not reorder.
             foreach (ILocalStatusLoader backend in backends)
             {
                 await backend.LoadAndPublishAsync();

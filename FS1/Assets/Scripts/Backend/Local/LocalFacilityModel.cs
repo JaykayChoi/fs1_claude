@@ -49,6 +49,22 @@ namespace FS1.Backend.Local
         // injects the concrete backend in 3b). LoadFrom is the only mutator today.
         internal IReadOnlyList<FacilityModelEntry> Entries => entries;
 
+        // The model's entries in facility_id ASCENDING order — the deterministic iteration
+        // order the facility/status batch settlement requires (the go settleAllFacilities
+        // `slices.Sort(ids)` mirror). Materials are a contested finite pool across all placed
+        // facilities in one pass, and Go map iteration / the offline list insertion order are
+        // both arbitrary, so a fixed facility_id-asc order makes "which facility wins the scarce
+        // material" reproducible AND byte-identical between the server and this offline backend.
+        // Returns a fresh sorted snapshot (the caller does not mutate the underlying list during
+        // the pass — it folds spends into a side accumulator and persists after). internal —
+        // only same-assembly LocalFacilityBackend.SettleAllFacilities consumes it.
+        internal List<FacilityModelEntry> EntriesByFacilityIdAsc()
+        {
+            var sorted = new List<FacilityModelEntry>(entries);
+            sorted.Sort((a, b) => a.FacilityId.CompareTo(b.FacilityId));
+            return sorted;
+        }
+
         // Replaces the model with the active save's rows — CLEAR-THEN-LOAD, never append,
         // so a reload (e.g. switching saves) cannot leave stale entries behind (full
         // replace is the only freshness guarantee). Each entry is built via

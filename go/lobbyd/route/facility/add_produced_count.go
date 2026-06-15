@@ -13,7 +13,6 @@ import (
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
-	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -113,29 +112,22 @@ func handleAddProducedCount(c *gin.Context) {
 		return
 	}
 
-	// Settle: produced = min(timeCount, materialCount) (>= 1) + the carry-vs-stop
-	// decision (AdvanceClock) — IO-free helper.
-	settlement := settleProduction(f.ProducedCount, timeCount, materialCount)
-	produced := settlement.Produced
+	// Settle: produced = min(timeCount, materialCount) (>= 1), the per-material spends,
+	// and the carry-vs-stop clock model — the shared IO-free core (also used by the
+	// facility/status batch path, so this arithmetic lives in exactly one place).
+	settle := buildFacilitySettlement(f, prod, timeCount, materialCount)
 
-	// Build the consume diff for the materials actually spent (produced copies of each).
+	// Build the consume diff for the materials actually spent. The GetStackable nil-check
+	// keeps the single-facility CodeInsufficientItem toast path: materialCount accounting
+	// guaranteed sufficiency, so an absent stack here means a concurrent drain — fail safe.
 	itemDiff := genv.NewItemDiff()
-	for i, matItemNo := range prod.MaterialItemNos {
-		// Re-derive the per-material amount (default 1; index-range guarded —
-		// MaterialItemAmounts may be shorter than MaterialItemNos). Matches
-		// productionMaterialCount.
-		amount := int32(1)
-		if i < len(prod.MaterialItemAmounts) && prod.MaterialItemAmounts[i] > 0 {
-			amount = prod.MaterialItemAmounts[i]
-		}
-		stackItem := witem.GetStackable(s.Store().Inven, matItemNo)
+	for _, spend := range settle.Spends {
+		stackItem := witem.GetStackable(s.Store().Inven, spend.ItemNo)
 		if stackItem == nil {
-			// materialCount accounting guaranteed sufficiency; an absent stack here
-			// means the count was wrong (or concurrent drain) — fail safe.
 			rtutil.JsonSerr(c, serr.CodeInsufficientItem)
 			return
 		}
-		witem.ConsumeStackItemToDiff(stackItem, int(produced*amount), itemDiff)
+		witem.ConsumeStackItemToDiff(stackItem, int(spend.Amount), itemDiff)
 	}
 	// Validate the accumulated consume diff ONCE (insufficient-item / storage gate).
 	// Skipped only for a material-free recipe (empty diff — ValidateDiff would treat
@@ -147,28 +139,8 @@ func handleAddProducedCount(c *gin.Context) {
 		}
 	}
 
-	newProducedCount := settlement.NewProducedCount
-
-	// Stop model. The two outcomes (the crew is NEVER touched here — material
-	// exhaust is signalled by production_no = 0, not by unassigning the crew):
-	//   - time-limited (AdvanceClock): materials covered every elapsed cycle. Carry
-	//     producing_start forward by duration*produced; production_no stays the
-	//     current recipe — production keeps running.
-	//   - material-limited: materials exhausted before all elapsed cycles. Set
-	//     production_no = 0 (production stops) while leaving producing_start UNTOUCHED
-	//     (pass the current value — neither advanced nor NULLed). produced_production_no
-	//     is sticky and is NOT written, so getProducedItems can still grant the right
-	//     products for the produced_count accumulated under the now-stopped recipe.
-	newStart := f.ProducingStartTime
-	newProductionNo := f.ProductionNo
-	if settlement.AdvanceClock {
-		newStart = f.ProducingStartTime.Add(time.Duration(prod.DurationSec) * time.Duration(produced) * time.Second)
-	} else {
-		newProductionNo = cms.FProductionNo(0)
-	}
-
 	if err := wdb.SaveFacilityAddProducedCount(s.UserId(), packet.FacilityId,
-		newProducedCount, newProductionNo, newStart, itemDiff); err != nil {
+		settle.NewProducedCount, settle.NewProductionNo, settle.NewProducingStart, itemDiff); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 		return
 	}
@@ -178,10 +150,10 @@ func handleAddProducedCount(c *gin.Context) {
 
 	// Memory mirror (GO_RULE.md §API Coding Flow step 5). production_no is the
 	// post-settlement recipe (0 on the material-limited stop); produced_production_no
-	// is untouched.
-	f.ProducedCount = newProducedCount
-	f.ProductionNo = newProductionNo
-	f.ProducingStartTime = newStart
+	// is untouched (sticky).
+	f.ProducedCount = settle.NewProducedCount
+	f.ProductionNo = settle.NewProductionNo
+	f.ProducingStartTime = settle.NewProducingStart
 
 	// NO GetItem accumulation hook (AC-AP5): this API only CONSUMES materials; the
 	// produced items are granted later by getProducedItems, which hooks then.

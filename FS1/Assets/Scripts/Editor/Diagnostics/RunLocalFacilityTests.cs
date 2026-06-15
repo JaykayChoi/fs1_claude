@@ -355,6 +355,27 @@ namespace FS1.Editor.Diagnostics
             await Run("cheat facilityProducingStart reject: 없는 facility → InvalidParam",
                 TestCheatProducingStartRejectNotFound, v => passed += v, e => failed += e);
 
+            // --- facility/status BATCH settlement (the go settleAllFacilities offline mirror) ---
+
+            await Run("status batch contested: wheat=10, mill A(낮은id)+B 각 ≥10cycle → A 우선 소진, " +
+                "총 10, ItemDiffEvent net -10",
+                TestStatusBatchContestedMaterial, v => passed += v, e => failed += e);
+
+            await Run("status batch partial: wheat=10, mill A 9cycle → A 9 소진, B owned 1 → B 1 소진, 총 10",
+                TestStatusBatchContestedMaterialPartial, v => passed += v, e => failed += e);
+
+            await Run("status batch material-limited STOP: wheat=2, mill 5cycle → produced 2, " +
+                "production_no→0(STOP), produced_production_no STICKY, start PRESERVED, ItemDiff -2, DB 0",
+                TestStatusBatchMaterialLimitedStop, v => passed += v, e => failed += e);
+
+            await Run("status batch skip non-settleable: settleable mill 1개만 정산, crew無/recipe無는 0, " +
+                "무에러 통과",
+                TestStatusBatchSkipsNonSettleable, v => passed += v, e => failed += e);
+
+            await Run("status batch idempotent reload: 1차 정산 후 2차 LoadAndPublish 는 무정산 " +
+                "(produced_count 불변, 2차 ItemDiffEvent 미발행/빈)",
+                TestStatusBatchIdempotentReload, v => passed += v, e => failed += e);
+
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             string summary = $"=== LocalFacility 테스트 완료: {passed} passed, {failed} failed ===";
@@ -3773,6 +3794,590 @@ namespace FS1.Editor.Diagnostics
                 "not-found cheat backdate");
         }
 
+        // --- facility/status BATCH settlement (the go settleAllFacilities offline mirror) ---
+
+        // A SECOND facility-type crew (CrewNo 14 — confirmed CrewAssignType=Facility, empty
+        // AssignableFacilities = wildcard, like CrewNo 2) so the contested-material batch test can
+        // crew TWO mills at once (a crew's assigned_id points at one facility, so two producing
+        // facilities need two distinct crews). New Game seeds only CrewNo 2's row, so the batch
+        // tests INSERT this second crews row directly; the rebuilder force-loads it from crews at
+        // settlement time. Kept local to the batch tests (the per-facility tests need only one crew).
+        private const int FacilityCrewNo2 = 14;
+
+        // Inserts a crews row already ASSIGNED to a facility (assigned_id = facilityId, a facility
+        // assignment so ship_cabin_idx = 0). The crews table keys on (user_id, crew_no); New Game
+        // seeds CrewNo 2's row, so the second crew (CrewNo 14) is INSERTed here. The rebuilder reads
+        // crews.assigned_id to derive the facility-side AssignedCrewNo the settlement gates on.
+        private static void SeedCrewAssignedToFacility(
+            SQLite.SQLiteConnection raw, long userId, int crewNo, long facilityId)
+        {
+            // CrewNo 2 already exists (New Game) → UPDATE; CrewNo 14 does not → INSERT. Use an
+            // upsert-style: try UPDATE, INSERT when no row was affected.
+            int updated = raw.Execute(
+                "UPDATE crews SET assigned_id = ?, ship_cabin_idx = 0 " +
+                "WHERE user_id = ? AND crew_no = ?",
+                facilityId, userId, crewNo);
+            if (updated == 0)
+            {
+                raw.Execute(
+                    "INSERT INTO crews (user_id, crew_no, assigned_id, ship_cabin_idx) " +
+                    "VALUES (?, ?, ?, 0)",
+                    userId, crewNo, facilityId);
+            }
+        }
+
+        // status batch CONTESTED material (the go T-AC3 offline mirror, AC-3/AC-9): wheat = 10, two
+        // mills (FacilityNo 123, recipe 30 = 1 wheat/cycle) — a LOWER facility_id mill A and a
+        // HIGHER facility_id mill B — both crewed and clock-backdated ≥10 cycles. After
+        // LoadAndPublishAsync runs the batch settlement: A settles FIRST (facility_id-asc), consuming
+        // its full affordable share (timeCount 10, materialCount 10 → produced 10, all 10 wheat);
+        // B then sees ownedNet = 10 - 10 = 0 → materialCount 0 → SKIPPED (settles nothing). Total
+        // wheat consumed across both = exactly 10 (no double-spend), and the published ItemDiffEvent
+        // carries the net -10. Asserts the lower id won, the higher settled nothing, and the raw DB
+        // wheat is 0.
+        private static async UniTask TestStatusBatchContestedMaterial()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long millLowId = 700L;  // settles FIRST (lower facility_id).
+            const long millHighId = 701L; // settles SECOND — should be starved.
+            const int elapsed = 10;       // >= 10 cycles each so time is not the limiter.
+            const long wheatStart = 10L;  // the single contested pool.
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, millLowId, MaterialFacilityNo, state: 1,
+                    posX: 2, posY: 2, producedCount: 0, productionNo: MaterialRecipeNo);
+                SeedFacilityFull(raw, userId, millHighId, MaterialFacilityNo, state: 1,
+                    posX: 3, posY: 3, producedCount: 0, productionNo: MaterialRecipeNo);
+
+                // Crew each mill (two distinct facility crews) and backdate both clocks 10 cycles.
+                SeedCrewAssignedToFacility(raw, userId, FacilityCrewNo, millLowId);
+                SeedCrewAssignedToFacility(raw, userId, FacilityCrewNo2, millHighId);
+                long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                long backdated = nowSec - (long)elapsed * MaterialRecipeDurationSec;
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    backdated, userId, millLowId);
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    backdated, userId, millHighId);
+
+                // The single contested wheat pool (item_no 3000 = Wheat).
+                SeedGoodsItem(raw, userId, MaterialRecipeMaterialNo, wheatStart);
+            }
+
+            // The full production-capable graph; LoadAndPublishAsync (NOT WithoutSettle) RUNS the
+            // batch settlement — this is the behavior under test. Capture FacilityStatus + the
+            // cumulative ItemDiffEvent the settle publishes.
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
+                await NewSettlingBackend(backend);
+
+            FacilityStatus statusEvent = null;
+            ItemDiffEvent diffEvent = null;
+            Action<FacilityStatus> statusHandler = s => statusEvent = s;
+            Action<ItemDiffEvent> diffHandler = d => diffEvent = d;
+            eventBus.Subscribe(statusHandler);
+            eventBus.Subscribe(diffHandler);
+            try
+            {
+                await facilityBackend.LoadAndPublishAsync();
+            }
+            finally
+            {
+                eventBus.Unsubscribe(statusHandler);
+                eventBus.Unsubscribe(diffHandler);
+            }
+
+            // The published status must reflect the SETTLED state: A produced 10 (production_no
+            // kept — time-limited), B produced 0 (skipped — starved).
+            if (statusEvent == null || statusEvent.Facilities == null)
+            {
+                throw new Exception("batch settle did not publish a FacilityStatus");
+            }
+            Facility low = FindById(statusEvent, millLowId);
+            Facility high = FindById(statusEvent, millHighId);
+            if ((int)low.ProducedCount != elapsed)
+            {
+                throw new Exception(
+                    $"contested: lower-id mill produced_count={(int)low.ProducedCount}, want {elapsed} " +
+                    "(it settles first and takes the full pool)");
+            }
+            if ((int)high.ProducedCount != 0)
+            {
+                throw new Exception(
+                    $"contested: higher-id mill produced_count={(int)high.ProducedCount}, want 0 " +
+                    "(starved — no wheat left)");
+            }
+
+            // The cumulative ItemDiffEvent: exactly the net -10 wheat (no double-spend).
+            if (diffEvent == null || diffEvent.Items == null)
+            {
+                throw new Exception("batch settle did not publish an ItemDiffEvent");
+            }
+            long wheatDelta = 0;
+            foreach (Item it in diffEvent.Items)
+            {
+                if ((int)it.No == MaterialRecipeMaterialNo)
+                {
+                    wheatDelta += (long)it.Amount;
+                }
+            }
+            if (wheatDelta != -wheatStart)
+            {
+                throw new Exception(
+                    $"contested: published ItemDiffEvent wheat delta={wheatDelta}, want {-wheatStart}");
+            }
+
+            // Raw DB: total wheat consumed across both = 10 (the pool is empty), each mill's
+            // produced_count persisted, A still running (production_no kept), B unchanged.
+            AssertRawProducedCount(userId, millLowId, elapsed);
+            AssertRawProducedCount(userId, millHighId, 0);
+            AssertRawProductionNo(userId, millLowId, MaterialRecipeNo);
+            await AssertRawItemAmount(userId, MaterialRecipeMaterialNo, 0);
+            AssertCoreInvariantRaw(userId, millLowId);
+            AssertCoreInvariantRaw(userId, millHighId);
+        }
+
+        // status batch PARTIAL contested (the go partial-share mirror): wheat = 10, mill A
+        // (lower id) backdated only 9 cycles → A is TIME-limited to 9 (produced 9, consumes 9,
+        // production_no kept). Mill B (higher id) backdated ≥10 cycles → after A leaves 1 wheat,
+        // B sees ownedNet = 1 → produced 1 (material-limited STOP: production_no = 0, sticky
+        // produced_production_no preserved). Total consumed = exactly 10. Proves the cumulative
+        // accounting hands the leftover to the next facility (not a flat skip).
+        private static async UniTask TestStatusBatchContestedMaterialPartial()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long millLowId = 710L;   // 9 cycles → time-limited to 9.
+            const long millHighId = 711L;  // 10 cycles → material-limited to the 1 leftover.
+            const long wheatStart = 10L;
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, millLowId, MaterialFacilityNo, state: 1,
+                    posX: 2, posY: 2, producedCount: 0, productionNo: MaterialRecipeNo);
+                SeedFacilityFull(raw, userId, millHighId, MaterialFacilityNo, state: 1,
+                    posX: 3, posY: 3, producedCount: 0, productionNo: MaterialRecipeNo);
+
+                SeedCrewAssignedToFacility(raw, userId, FacilityCrewNo, millLowId);
+                SeedCrewAssignedToFacility(raw, userId, FacilityCrewNo2, millHighId);
+                long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    nowSec - 9L * MaterialRecipeDurationSec, userId, millLowId);
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    nowSec - 10L * MaterialRecipeDurationSec, userId, millHighId);
+
+                SeedGoodsItem(raw, userId, MaterialRecipeMaterialNo, wheatStart);
+            }
+
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
+                await NewSettlingBackend(backend);
+
+            ItemDiffEvent diffEvent = null;
+            Action<ItemDiffEvent> diffHandler = d => diffEvent = d;
+            eventBus.Subscribe(diffHandler);
+            try
+            {
+                await facilityBackend.LoadAndPublishAsync();
+            }
+            finally
+            {
+                eventBus.Unsubscribe(diffHandler);
+            }
+
+            // A: time-limited 9 (production_no kept). B: material-limited 1 (production_no → 0,
+            // sticky produced_production_no preserved). Total wheat consumed = 10.
+            AssertRawProducedCount(userId, millLowId, 9);
+            AssertRawProductionNo(userId, millLowId, MaterialRecipeNo);
+            AssertRawProducedCount(userId, millHighId, 1);
+            AssertRawProductionNo(userId, millHighId, 0);
+            AssertRawProducedProductionNo(userId, millHighId, MaterialRecipeNo);
+            await AssertRawItemAmount(userId, MaterialRecipeMaterialNo, 0);
+            AssertCoreInvariantRaw(userId, millLowId);
+            AssertCoreInvariantRaw(userId, millHighId);
+
+            // The cumulative ItemDiffEvent carries the net -10 wheat (9 + 1).
+            if (diffEvent == null || diffEvent.Items == null)
+            {
+                throw new Exception("partial batch settle did not publish an ItemDiffEvent");
+            }
+            long wheatDelta = 0;
+            foreach (Item it in diffEvent.Items)
+            {
+                if ((int)it.No == MaterialRecipeMaterialNo)
+                {
+                    wheatDelta += (long)it.Amount;
+                }
+            }
+            if (wheatDelta != -wheatStart)
+            {
+                throw new Exception(
+                    $"partial contested: ItemDiffEvent wheat delta={wheatDelta}, want {-wheatStart}");
+            }
+        }
+
+        // status batch MATERIAL-LIMITED STOP (the go TestFacilityStatusSettlement_MaterialLimitedStop
+        // offline mirror): ONE mill (FacilityNo 123, recipe 30 = 1 wheat/cycle), crewed, clock
+        // backdated 5 cycles, but only 2 wheat seeded. The batch settle (run by LoadAndPublishAsync)
+        // produces materialCount(2) < timeCount(5): a material-limited STOP. Asserts the full stop
+        // model on the published FacilityStatus AND the raw DB — produced_count == 2, production_no
+        // == 0 (STOP, no active recipe), produced_production_no == recipe 30 (STICKY, so a later
+        // collect still attributes the output), producing_start PRESERVED (neither advanced nor
+        // nulled — still the backdated non-null clock), the cumulative ItemDiffEvent net wheat == -2,
+        // and the raw DB wheat consumed to 0.
+        private static async UniTask TestStatusBatchMaterialLimitedStop()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long millId = 720L;
+            const int elapsed = 5;        // timeCount 5 — the time the clock has run.
+            const long wheatStart = 2L;   // materialCount 2 < timeCount 5 → material-limited.
+
+            long originalStart;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, millId, MaterialFacilityNo, state: 1,
+                    posX: 2, posY: 2, producedCount: 0, productionNo: MaterialRecipeNo);
+                SeedCrewAssignedToFacility(raw, userId, FacilityCrewNo, millId);
+                long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                originalStart = nowSec - (long)elapsed * MaterialRecipeDurationSec;
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    originalStart, userId, millId);
+                SeedGoodsItem(raw, userId, MaterialRecipeMaterialNo, wheatStart);
+            }
+
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
+                await NewSettlingBackend(backend);
+
+            FacilityStatus statusEvent = null;
+            ItemDiffEvent diffEvent = null;
+            Action<FacilityStatus> statusHandler = s => statusEvent = s;
+            Action<ItemDiffEvent> diffHandler = d => diffEvent = d;
+            eventBus.Subscribe(statusHandler);
+            eventBus.Subscribe(diffHandler);
+            try
+            {
+                await facilityBackend.LoadAndPublishAsync();
+            }
+            finally
+            {
+                eventBus.Unsubscribe(statusHandler);
+                eventBus.Unsubscribe(diffHandler);
+            }
+
+            // The published status carries the STOP model: produced 2 (materialCount), no active
+            // recipe (production_no 0), sticky produced_production_no, and a preserved clock.
+            if (statusEvent == null || statusEvent.Facilities == null)
+            {
+                throw new Exception("material-limited batch settle did not publish a FacilityStatus");
+            }
+            Facility mill = FindById(statusEvent, millId);
+            if ((int)mill.ProducedCount != (int)wheatStart)
+            {
+                throw new Exception(
+                    $"material-limited: produced_count={(int)mill.ProducedCount}, want {wheatStart} " +
+                    "(materialCount, NOT the 5 elapsed cycles)");
+            }
+            if ((int)mill.ProductionNo != 0)
+            {
+                throw new Exception(
+                    $"material-limited must STOP (production_no 0), got {(int)mill.ProductionNo}");
+            }
+            if ((int)mill.ProducedProductionNo != MaterialRecipeNo)
+            {
+                throw new Exception(
+                    "material-limited must keep produced_production_no STICKY, got " +
+                    $"{(int)mill.ProducedProductionNo}, want {MaterialRecipeNo}");
+            }
+            // producing_start PRESERVED: not nulled (still the seeded non-zero backdated clock) and
+            // not advanced (still exactly originalStart).
+            if ((long)mill.ProducingStartUs != originalStart)
+            {
+                throw new Exception(
+                    "material-limited must PRESERVE producing_start_us (not null, not advanced), got " +
+                    $"{(long)mill.ProducingStartUs}, want {originalStart}");
+            }
+
+            // The cumulative ItemDiffEvent: exactly the net -2 wheat consumed.
+            if (diffEvent == null || diffEvent.Items == null)
+            {
+                throw new Exception("material-limited batch settle did not publish an ItemDiffEvent");
+            }
+            long wheatDelta = 0;
+            foreach (Item it in diffEvent.Items)
+            {
+                if ((int)it.No == MaterialRecipeMaterialNo)
+                {
+                    wheatDelta += (long)it.Amount;
+                }
+            }
+            if (wheatDelta != -wheatStart)
+            {
+                throw new Exception(
+                    $"material-limited: ItemDiffEvent wheat delta={wheatDelta}, want {-wheatStart}");
+            }
+
+            // Raw DB mirrors the stop model + the consumed-to-zero wheat pool.
+            AssertRawProducedCount(userId, millId, (int)wheatStart);
+            AssertRawProductionNo(userId, millId, 0);
+            AssertRawProducedProductionNo(userId, millId, MaterialRecipeNo);
+            AssertRawProducingStart(userId, millId, originalStart);
+            await AssertRawItemAmount(userId, MaterialRecipeMaterialNo, 0);
+            AssertCoreInvariantRaw(userId, millId);
+        }
+
+        // status batch SKIPS NON-SETTLEABLE (the go TestFacilityStatusSettlement_SkipsNonSettleable
+        // offline mirror): one SETTLEABLE mill (crew + recipe + elapsed time + materials) alongside
+        // non-settleable facilities — one with NO crew, one with NO recipe (production_no 0). After
+        // the settling LoadAndPublishAsync the settleable one's produced_count advances while the
+        // others stay 0, with NO exception/error (the pass completes — settle silently skips the rest,
+        // it does NOT toast/throw like the single-facility path). Uses recipe 30 (1 wheat/cycle) with
+        // ample wheat so the settleable mill is TIME-limited, not material-limited.
+        private static async UniTask TestStatusBatchSkipsNonSettleable()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long settleableId = 730L; // crew + recipe + elapsed time + materials → settles.
+            const long noRecipeId = 731L;   // placed, but production_no 0 → skipped.
+            const long noCrewId = 732L;     // recipe set, but no crew (clock NULL) → skipped.
+            const int elapsed = 3;          // time-limited to 3 cycles.
+            const long wheatStart = 100L;   // ample → the settleable mill is never material-limited.
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                // (1) SETTLEABLE: recipe 30, crewed, clock backdated 3 cycles.
+                SeedFacilityFull(raw, userId, settleableId, MaterialFacilityNo, state: 1,
+                    posX: 2, posY: 2, producedCount: 0, productionNo: MaterialRecipeNo);
+                SeedCrewAssignedToFacility(raw, userId, FacilityCrewNo, settleableId);
+                long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    nowSec - (long)elapsed * MaterialRecipeDurationSec, userId, settleableId);
+
+                // (2) NO RECIPE: placed, production_no 0 (SeedFacility leaves it 0).
+                SeedFacility(raw, userId, noRecipeId, MaterialFacilityNo, state: 1, posX: 3, posY: 3);
+
+                // (3) NO CREW: recipe set + clock backdated, but no crews row points at it (so the
+                // rebuilder derives no AssignedCrewNo → timeCount 0 → not settleable).
+                SeedFacilityFull(raw, userId, noCrewId, MaterialFacilityNo, state: 1,
+                    posX: 4, posY: 4, producedCount: 0, productionNo: MaterialRecipeNo);
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    nowSec - (long)elapsed * MaterialRecipeDurationSec, userId, noCrewId);
+
+                SeedGoodsItem(raw, userId, MaterialRecipeMaterialNo, wheatStart);
+            }
+
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
+                await NewSettlingBackend(backend);
+
+            FacilityStatus statusEvent = null;
+            Action<FacilityStatus> statusHandler = s => statusEvent = s;
+            eventBus.Subscribe(statusHandler);
+            try
+            {
+                // The settling load MUST NOT throw on the mixed set (a thrown exception would be
+                // caught by Run and fail the scenario — that is exactly the no-error guarantee).
+                await facilityBackend.LoadAndPublishAsync();
+            }
+            finally
+            {
+                eventBus.Unsubscribe(statusHandler);
+            }
+
+            if (statusEvent == null || statusEvent.Facilities == null)
+            {
+                throw new Exception("mixed-set batch settle did not publish a FacilityStatus");
+            }
+            Facility settleable = FindById(statusEvent, settleableId);
+            Facility noRecipe = FindById(statusEvent, noRecipeId);
+            Facility noCrew = FindById(statusEvent, noCrewId);
+            if ((int)settleable.ProducedCount != elapsed)
+            {
+                throw new Exception(
+                    $"settleable mill produced_count={(int)settleable.ProducedCount}, want {elapsed}");
+            }
+            if ((int)noRecipe.ProducedCount != 0)
+            {
+                throw new Exception(
+                    "no-recipe facility must be skipped (produced_count 0), got " +
+                    $"{(int)noRecipe.ProducedCount}");
+            }
+            if ((int)noCrew.ProducedCount != 0)
+            {
+                throw new Exception(
+                    "no-crew facility must be skipped (produced_count 0), got " +
+                    $"{(int)noCrew.ProducedCount}");
+            }
+
+            // Raw DB mirrors: only the settleable mill advanced; the others are untouched.
+            AssertRawProducedCount(userId, settleableId, elapsed);
+            AssertRawProducedCount(userId, noRecipeId, 0);
+            AssertRawProducedCount(userId, noCrewId, 0);
+            AssertCoreInvariantRaw(userId, settleableId);
+            AssertCoreInvariantRaw(userId, noRecipeId);
+            AssertCoreInvariantRaw(userId, noCrewId);
+        }
+
+        // status batch IDEMPOTENT RELOAD (the go TestFacilityStatusSettlement_Idempotent offline
+        // mirror): after a settling LoadAndPublishAsync that produces N, a SECOND settling load —
+        // built fresh over the now-settled DB (a clean reload, like a relogin) — settles nothing
+        // further: produced_count is unchanged and the second pass publishes NO ItemDiffEvent (or an
+        // empty one). Uses recipe 30 with ample wheat so the first pass is TIME-limited (keeps the
+        // recipe + advances the clock); the time-limited branch then has timeCount<1 on the second
+        // pass, so it is a no-op. The clean double-load IS supported here: NewSettlingBackend builds a
+        // fresh item+facility graph each call and the settled state is already persisted, so a second
+        // NewSettlingBackend reloads from the settled DB exactly as a relogin would.
+        private static async UniTask TestStatusBatchIdempotentReload()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long millId = 740L;
+            const int elapsed = 4;        // produces 4 on the first pass.
+            const long wheatStart = 100L; // ample → time-limited (recipe kept, clock advanced).
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, millId, MaterialFacilityNo, state: 1,
+                    posX: 2, posY: 2, producedCount: 0, productionNo: MaterialRecipeNo);
+                SeedCrewAssignedToFacility(raw, userId, FacilityCrewNo, millId);
+                long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    nowSec - (long)elapsed * MaterialRecipeDurationSec, userId, millId);
+                SeedGoodsItem(raw, userId, MaterialRecipeMaterialNo, wheatStart);
+            }
+
+            // First settling pass: produces `elapsed`, keeps the recipe (time-limited), advances the
+            // clock, consumes `elapsed` wheat.
+            (NetworkEventBus firstBus, LocalFacilityBackend firstBackend) =
+                await NewSettlingBackend(backend);
+            FacilityStatus firstStatus = null;
+            Action<FacilityStatus> firstHandler = s => firstStatus = s;
+            firstBus.Subscribe(firstHandler);
+            try
+            {
+                await firstBackend.LoadAndPublishAsync();
+            }
+            finally
+            {
+                firstBus.Unsubscribe(firstHandler);
+            }
+            if (firstStatus == null || firstStatus.Facilities == null)
+            {
+                throw new Exception("idempotent: first settle did not publish a FacilityStatus");
+            }
+            int firstProduced = (int)FindById(firstStatus, millId).ProducedCount;
+            if (firstProduced != elapsed)
+            {
+                throw new Exception(
+                    $"idempotent: first pass produced_count={firstProduced}, want {elapsed}");
+            }
+            AssertRawProducedCount(userId, millId, elapsed);
+            await AssertRawItemAmount(userId, MaterialRecipeMaterialNo, wheatStart - elapsed);
+
+            // Second settling pass over the now-settled DB (a clean reload). Nothing left to settle:
+            // the time-limited branch sees timeCount<1, so produced_count is unchanged and NO
+            // ItemDiffEvent is published (consumes nothing).
+            (NetworkEventBus secondBus, LocalFacilityBackend secondBackend) =
+                await NewSettlingBackend(backend);
+            FacilityStatus secondStatus = null;
+            ItemDiffEvent secondDiff = null;
+            Action<FacilityStatus> secondStatusHandler = s => secondStatus = s;
+            Action<ItemDiffEvent> secondDiffHandler = d => secondDiff = d;
+            secondBus.Subscribe(secondStatusHandler);
+            secondBus.Subscribe(secondDiffHandler);
+            try
+            {
+                await secondBackend.LoadAndPublishAsync();
+            }
+            finally
+            {
+                secondBus.Unsubscribe(secondStatusHandler);
+                secondBus.Unsubscribe(secondDiffHandler);
+            }
+            if (secondStatus == null || secondStatus.Facilities == null)
+            {
+                throw new Exception("idempotent: second settle did not publish a FacilityStatus");
+            }
+            int secondProduced = (int)FindById(secondStatus, millId).ProducedCount;
+            if (secondProduced != firstProduced)
+            {
+                throw new Exception(
+                    $"idempotent: second pass changed produced_count {firstProduced} → {secondProduced} " +
+                    "(a re-settle must be a no-op)");
+            }
+            // The second pass must consume nothing: either no ItemDiffEvent at all, or one whose net
+            // wheat delta is 0. A non-zero decrement would mean a double-settle.
+            if (secondDiff != null && secondDiff.Items != null)
+            {
+                long wheatDelta = 0;
+                foreach (Item it in secondDiff.Items)
+                {
+                    if ((int)it.No == MaterialRecipeMaterialNo)
+                    {
+                        wheatDelta += (long)it.Amount;
+                    }
+                }
+                if (wheatDelta != 0)
+                {
+                    throw new Exception(
+                        $"idempotent: second pass ItemDiffEvent wheat delta={wheatDelta}, want 0 " +
+                        "(re-settle must consume nothing)");
+                }
+            }
+            // Raw DB: wheat unchanged from after the first pass (no further consumption).
+            await AssertRawItemAmount(userId, MaterialRecipeMaterialNo, wheatStart - elapsed);
+            AssertRawProducedCount(userId, millId, elapsed);
+            AssertCoreInvariantRaw(userId, millId);
+        }
+
+        // Builds the full production-capable backend graph over the shared item + facility + crew
+        // models (like NewProductionBackend) but does NOT pre-load the facility model — the caller
+        // drives LoadAndPublishAsync itself so the BATCH settlement runs as the behavior under test
+        // (NewProductionBackend uses the non-settling load for the isolated per-facility tests).
+        // Loads only the shared items model up front (the settlement consumes against it).
+        private static async UniTask<(NetworkEventBus, LocalFacilityBackend)> NewSettlingBackend(
+            LocalBackendImpl backend)
+        {
+            var eventBus = new NetworkEventBus();
+            var cms = new CmsProvider();
+            var itemModel = new LocalItemModel();
+            var facilityModel = new LocalFacilityModel();
+            var itemDb = new LocalItemDatabase(backend);
+            var crewDb = new LocalCrewDatabase(backend);
+            var crewModel = new LocalCrewModel();
+            var fleetModel = new LocalFleetModel();
+
+            var itemBackend = new LocalItemBackend(backend, eventBus, itemDb, itemModel);
+            await itemBackend.LoadAndPublishAsync();
+
+            var rebuilder = new LocalAssignmentRebuilder(
+                backend, crewDb, crewModel, facilityModel, fleetModel, cms);
+            var trackBackend = new LocalTrackBackend(
+                backend, eventBus, new LocalTrackDatabase(backend, itemDb), cms,
+                new LocalTrackModel(), itemModel, facilityModel);
+            var facilityBackend = new LocalFacilityBackend(
+                backend, new LocalFacilityDatabase(backend, itemDb, crewDb),
+                eventBus, cms, itemModel, facilityModel, trackBackend,
+                crewModel, crewDb, rebuilder);
+            return (eventBus, facilityBackend);
+        }
+
         // --- Production helpers ---
 
         // Builds the full production-capable backend graph over the shared item + facility + crew
@@ -3807,8 +4412,13 @@ namespace FS1.Editor.Diagnostics
                 eventBus, cms, itemModel, facilityModel, trackBackend,
                 crewModel, crewDb, rebuilder);
 
-            // Load the facility model (stamps LoadedForSaveId for the mutation freshness guard).
-            await facilityBackend.LoadAndPublishAsync();
+            // Load the facility model (stamps LoadedForSaveId for the mutation freshness guard)
+            // WITHOUT running the batch settlement: these per-facility production tests seed a
+            // producing facility then exercise ONE endpoint in isolation (the server analog of
+            // calling that endpoint with no preceding facility/status), so the load must not settle
+            // their seeded state. The batch-settlement-on-load behavior is covered by the dedicated
+            // TestStatusBatch* cases via LoadAndPublishAsync.
+            await facilityBackend.LoadAndPublishWithoutSettleAsync();
             return (eventBus, facilityBackend, itemModel, facilityModel);
         }
 

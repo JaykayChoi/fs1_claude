@@ -16,9 +16,10 @@ namespace FS1.Backend.Local
     // offline authority for the Facility domain (LOCALBACKEND.md §4 Layer 3 / the go server's
     // facility.go): it implements BOTH
     //   - ILocalStatusLoader (the LOAD half: assemble the L2C FacilityStatus from the
-    //     database and publish it) with Order => 1 (the Facility slot, matching
-    //     RemotePostLoginGameStateLoader's Item 0 -> Facility 1 -> Fleet 2 -> Mail 3 ->
-    //     Crew 4 -> Track 5 order), and
+    //     database and publish it) with Order => 2 (the Facility slot, matching
+    //     RemotePostLoginGameStateLoader's item 0 -> crew 1 -> facility 2 -> fleet 3 ->
+    //     mail 4 -> track 5 order — item + crew load BEFORE facility so the load-time
+    //     batch settlement below can consume materials and read the derived crew), and
     //   - IFacilityBackend (the MUTATION half: Move / Keep / Buy / AssignCrew /
     //     LevelUpStorage, faithful mirrors of go's facility handlers — plus the dev-only
     //     CheatStorageLevelAsync that LocalCheatBackend delegates to, because this backend
@@ -142,32 +143,333 @@ namespace FS1.Backend.Local
         // injected here (the cheat-defense invariant: one model, two backends).
         public LocalCrewModel CrewModel => crewModel;
 
+        // The offline facility/status authority — a faithful mirror of go's facility.go
+        // handleStatus (the BATCH production-settlement write path). HISTORICALLY a pure load
+        // (rows → model → publish), it is now ALSO a WRITE path: after loading the model it
+        // settles elapsed production for EVERY placed, production-capable facility in ONE
+        // deterministic pass (a batch addProducedCount), consuming materials cumulatively so no
+        // double-spend, then publishes the SETTLED FacilityStatus (plus a cumulative
+        // ItemDiffEvent) — so a returning offline player gets all elapsed production settled in
+        // one pass instead of firing N per-facility AddProducedCount calls. This is the offline
+        // analog of the server serving facility/status: it is the "status-equivalent point".
+        //
+        // The whole settle → persist → publish block runs under mutationLock (like every other
+        // mutation here) — without it a concurrent Buy/Move/Keep during the login sweep could
+        // validate against a half-settled model. The settlement byte-for-byte mirrors the server
+        // settleAllFacilities + AddProducedCountAsync steps (4)-(9): facility_id-asc order, the
+        // cumulative `consumed` accounting, the carry-vs-stop clock model, sticky
+        // produced_production_no, NO GetItem hook (consumption only). See SettleAllFacilities.
+        //
+        // FORCED LOADER ORDER (the offline nil-guard mirror): item (Order 0) + crew (Order 1)
+        // load BEFORE facility (Order 2), so at settlement time the shared item model is
+        // populated (to consume materials) and the crew model is loaded (so EnsureRebuiltAsync
+        // can derive AssignedCrewNo). Defensively, if the crew model is not loaded we SKIP
+        // settlement and publish the unsettled status (the server's CodeInvalidState analog —
+        // offline we never crash a login, we just emit the load-only status).
         public async UniTask LoadAndPublishAsync()
         {
-            // Load the raw rows into the authoritative model (clear-then-replace), stamping
-            // the active save id for 3b's freshness guard, then publish the PLAIN L2C status
-            // the model emits. LoadAndPublishAsync only runs with an active save context
-            // (the post-login orchestrator runs after a save is loaded), so
-            // GetValueOrDefault() yields the real active save id. A new save loads whatever
-            // facilities were seeded (or none), so Facilities is simply that list. The
-            // published FacilityStatus is identical to a server response, so FacilityStore is
-            // unchanged across modes.
+            // Hold the lock across the whole load → settle → persist → publish block (see
+            // mutationLock): the settlement mutates the item + facility models and persists, so a
+            // concurrent Buy/Move/Keep must not validate against a half-settled model. Every path
+            // below stays inside the try so the finally always releases.
+            await mutationLock.WaitAsync();
+            try
+            {
+                // Load the model + rebuild the derived crew view (the shared load helper).
+                await LoadModelAsync();
+
+                // Batch settlement (the go handleStatus write path). Defensive guard: only settle
+                // when the crew model is loaded (EnsureRebuiltAsync force-loads it, so this should
+                // always hold post-rebuild — but skip-and-publish rather than mis-settle if not).
+                // The item model is load-only (no stamp); the facility model's freshly-stamped
+                // LoadedForSaveId is the proxy that the post-login pass populated the shared models.
+                List<Item> itemDiff = null;
+                if (crewModel.LoadedForSaveId != null)
+                {
+                    itemDiff = await SettleAllFacilities();
+                }
+
+                // Build the response from the (now SETTLED) model and publish it — identical in
+                // shape to a server response, so FacilityStore is unchanged across modes.
+                var status = new FacilityStatus
+                {
+                    Facilities = model.ToStatusDtos(),
+                };
+                eventBus.Publish<FacilityStatus>(status);
+
+                // ADDITIONALLY publish the cumulative ItemDiffEvent (negative deltas) so ItemStore
+                // reflects the consumed materials — the offline item bridge (the AddProducedCountAsync
+                // discipline; DispatchResponseEffects does not run offline). Only when non-empty.
+                if (itemDiff != null && itemDiff.Count > 0)
+                {
+                    eventBus.Publish(new ItemDiffEvent(itemDiff));
+                }
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // Loads the active save's facility rows into the authoritative model (clear-then-replace,
+        // stamping the active save id for the mutation freshness guard) and rebuilds the derived
+        // AssignedCrewNo view (the go DeriveAssignedCrew mirror; EnsureRebuiltAsync force-loads the
+        // crew model if needed). Shared by LoadAndPublishAsync (which then settles + publishes) and
+        // the test-only load path below. LoadAndPublishAsync only runs with an active save context,
+        // so GetValueOrDefault() yields the real active save id.
+        private async UniTask LoadModelAsync()
+        {
             List<FacilityRow> rows = await db.GetActiveSaveFacilityRowsAsync();
             model.LoadFrom(rows, backend.ActiveSaveId.GetValueOrDefault());
-
-            // AssignedCrewNo is a DERIVED view of crews.assigned_id — rebuild (which
-            // force-loads the crew model if needed) before serializing so the field is correct
-            // regardless of loader ordering (the go facility/status mirror). The crew loader
-            // now runs FIRST (Order 1 < facility 2), so at facility-emit time the crew model is
-            // ALREADY loaded by the sweep and this rebuild derives the facility-scoped
-            // assigned_crew_no straight from it (the rebuilder's force-load is a no-op here).
             await rebuilder.EnsureRebuiltAsync();
+        }
 
-            var status = new FacilityStatus
+        // TEST-ONLY load path: load the model + rebuild + publish the (UN-settled) FacilityStatus,
+        // WITHOUT running the batch settlement. The per-facility production endpoint tests
+        // (AddProducedCount / GetProducedItems / ChangeProduction / AssignCrew) seed a producing
+        // facility then load and exercise ONE endpoint in isolation — the server analog is calling
+        // that endpoint without a preceding facility/status, so those tests must NOT have the load
+        // settle their seeded state out from under them. Production code always uses
+        // LoadAndPublishAsync (which DOES settle); this exists solely so the legacy per-facility
+        // tests keep their isolated semantics. public (not internal) because the editor test
+        // assembly cannot see Assembly-CSharp internals (no [InternalsVisibleTo]); it is on the
+        // concrete class only, NOT on IFacilityBackend / ILocalStatusLoader, so the production port
+        // surface is unchanged and no production caller can reach it.
+        public async UniTask LoadAndPublishWithoutSettleAsync()
+        {
+            await mutationLock.WaitAsync();
+            try
             {
-                Facilities = model.ToStatusDtos(),
-            };
-            eventBus.Publish<FacilityStatus>(status);
+                await LoadModelAsync();
+                var status = new FacilityStatus
+                {
+                    Facilities = model.ToStatusDtos(),
+                };
+                eventBus.Publish<FacilityStatus>(status);
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // Runs the offline facility/status BATCH production settlement — the byte-for-byte mirror
+        // of go's settleAllFacilities + the per-facility AddProducedCountAsync steps (4)-(9).
+        // Settles EVERY placed, production-capable facility in ONE pass, consuming shared
+        // materials cumulatively (no double-spend), persists all changes in ONE atomic tx, mutates
+        // the in-memory models post-commit, and returns the cumulative consumed-material itemDiff
+        // (negative deltas; null/empty when nothing settled) for the caller to publish as an
+        // ItemDiffEvent. Caller holds mutationLock. NO GetItem hook (consumption only).
+        //
+        // Determinism + no double-spend (the cumulative invariant): facilities settle in
+        // facility_id ASCENDING order; `consumed` is the ONLY running state. ownedByNo(no) =
+        // itemModel.OwnedAmount(no) - consumed[no] returns the LIVE owned amount MINUS what
+        // earlier (lower facility_id) facilities already consumed THIS pass, so a facility's
+        // affordability is net of its predecessors — facility B can only use the material facility
+        // A left. The shared itemModel is NEVER mutated mid-pass; the merged spends are applied
+        // ONCE, post-commit (SpendStack), keeping a mid-pass tx failure model-clean (mutate-after-
+        // commit → model == DB). Each facility's spends fold into BOTH the pass-wide mergedSpends
+        // (the single persisted/published total) and `consumed` (so the next facility sees the
+        // reduction), each exactly once.
+        //
+        // Per-facility decision (the AddProducedCountAsync silent-skip mirror): ProductionNo == 0
+        // or CMS recipe missing → skip; AssignedCrewNo == 0 → skip; timeCount <= 0 → skip;
+        // materialCount < 1 (against the cumulative ownedByNo) → skip. A skipped facility settles
+        // nothing and the pass continues (AC-4). produced = min(timeCount, materialCount); the
+        // stop model is time-limited (advance producing_start_us by durationSec*produced, keep
+        // production_no) vs material-limited (production_no = 0, producing_start_us PRESERVED,
+        // produced_production_no STICKY). A facility that settles nothing leaves no row.
+        private async UniTask<List<Item>> SettleAllFacilities()
+        {
+            long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+            // The ONLY running state: per-item_no amount already consumed by earlier (lower
+            // facility_id) facilities this pass. ownedByNo subtracts it from the live owned amount
+            // so each facility's affordability is net of its predecessors (no double-spend).
+            var consumed = new Dictionary<int, long>();
+            // The pass-wide merged spends (per distinct item_no) — the single total persisted +
+            // applied + published. Folds every facility's per-material consumption by item_no.
+            var mergedSpends = new Dictionary<int, long>();
+            // One row per facility that actually settled (the per-UPDATE payload + the post-commit
+            // memory-mirror source). Built in facility_id-asc order (deterministic).
+            var settlementRows = new List<FacilitySettlementRow>();
+            // The settled entries paired with their row, so the post-commit model mirror can call
+            // ApplyAddProducedCount on the right entry without a second lookup.
+            var settledEntries = new List<(FacilityModelEntry Entry, FacilitySettlementRow Row)>();
+
+            foreach (FacilityModelEntry entry in model.EntriesByFacilityIdAsc())
+            {
+                // Caller's placed check (settleFacilityOnce assumes placed) — skip anything else.
+                if ((EFacilityState)(int)entry.State != EFacilityState.Placed)
+                {
+                    continue;
+                }
+
+                // (4) A recipe must be running and resolvable — else nothing to settle (skip).
+                if (entry.ProductionNo == 0)
+                {
+                    continue;
+                }
+                CmsProductionRow prod = cms.GetProduction(entry.ProductionNo);
+                if (prod == null)
+                {
+                    continue;
+                }
+
+                // (5) A crew must be assigned (the clock only ticks with a crew) — skip if none.
+                if (entry.AssignedCrewNo == 0)
+                {
+                    continue;
+                }
+
+                // (6) At least one full duration must have elapsed — else nothing to settle.
+                int timeCount = ComputeTimeCount(entry.ProducingStartUs, prod.DurationSec, nowSec);
+                if (timeCount <= 0)
+                {
+                    continue;
+                }
+
+                // (7) materialCount against the CUMULATIVE owned amount: fold the per-cycle
+                // requirement per DISTINCT item_no (a recipe listing the same item_no twice sums
+                // once — the offline fold-by-distinct-item_no convention, matching
+                // AddProducedCountAsync), then take min over materials of floor(ownedNet /
+                // perCycle). Empty materials → unbounded (= timeCount). ownedNet subtracts
+                // `consumed` so facility B sees what facility A left.
+                List<int> materialNos = prod.MaterialItemNos;
+                List<int> materialAmounts = prod.MaterialItemAmounts;
+                int materialNoCount = materialNos != null ? materialNos.Count : 0;
+
+                var perCycleByNo = new Dictionary<int, long>();
+                for (int i = 0; i < materialNoCount; i++)
+                {
+                    int matNo = materialNos[i];
+                    long amount = (materialAmounts != null && i < materialAmounts.Count)
+                        ? materialAmounts[i]
+                        : 1L;
+                    if (amount <= 0)
+                    {
+                        amount = 1L;
+                    }
+                    perCycleByNo.TryGetValue(matNo, out long running);
+                    perCycleByNo[matNo] = running + amount;
+                }
+
+                int materialCount = timeCount;
+                foreach (KeyValuePair<int, long> need in perCycleByNo)
+                {
+                    consumed.TryGetValue(need.Key, out long already);
+                    long ownedNet = itemModel.OwnedAmount(need.Key) - already;
+                    long affordable = ownedNet / need.Value;
+                    if (affordable < materialCount)
+                    {
+                        materialCount = (int)affordable;
+                    }
+                }
+                if (materialCount < 1)
+                {
+                    // Cannot pay even one cycle (net of prior consumption) — silent skip (AC-4).
+                    continue;
+                }
+
+                // (8) produced = min(timeCount, materialCount) (>= 1). The materials consumed are
+                // perCycle * produced per distinct item_no — folded into mergedSpends AND consumed
+                // (each exactly once) so the next facility's ownedByNo sees the reduction.
+                int produced = timeCount < materialCount ? timeCount : materialCount;
+                foreach (KeyValuePair<int, long> need in perCycleByNo)
+                {
+                    long spend = need.Value * produced;
+                    mergedSpends.TryGetValue(need.Key, out long mergedRunning);
+                    mergedSpends[need.Key] = mergedRunning + spend;
+                    consumed.TryGetValue(need.Key, out long consumedRunning);
+                    consumed[need.Key] = consumedRunning + spend;
+                }
+
+                // (9) Stop model (produced_production_no never written here — STICKY):
+                //   - time-limited (materialCount >= timeCount): carry the clock forward from the
+                //     ORIGINAL start by durationSec * produced (leftover sub-cycle preserved), keep
+                //     production_no — production keeps running.
+                //   - material-limited (materialCount < timeCount): production_no = 0 (the STOP),
+                //     producing_start_us PRESERVED (NOT advanced, NOT nulled), crew left assigned.
+                int newProducedCount = (int)entry.ProducedCount + produced;
+                long? newStartUs;
+                int newProductionNo;
+                if (materialCount >= timeCount)
+                {
+                    // ProducingStartUs is non-null here (timeCount > 0 required it).
+                    newStartUs = entry.ProducingStartUs.Value + (long)prod.DurationSec * produced;
+                    newProductionNo = entry.ProductionNo;
+                }
+                else
+                {
+                    newStartUs = entry.ProducingStartUs;
+                    newProductionNo = 0;
+                }
+
+                var row = new FacilitySettlementRow
+                {
+                    FacilityId = entry.FacilityId,
+                    NewProducedCount = newProducedCount,
+                    NewProductionNo = newProductionNo,
+                    NewProducingStartUs = newStartUs,
+                };
+                settlementRows.Add(row);
+                settledEntries.Add((entry, row));
+            }
+
+            // Nothing settled AND nothing to spend → skip the tx entirely (idempotency / no-op
+            // pass; the go len(settled)==0 short-circuit). Return null so the caller publishes no
+            // ItemDiffEvent.
+            if (settlementRows.Count == 0 && mergedSpends.Count == 0)
+            {
+                return null;
+            }
+
+            // (10) Persist (the FIRST await) — merged material deductions + one facility UPDATE
+            // per settled row, in ONE atomic tx (lock order items → facilities). On a DB throw,
+            // leave both models untouched (mutate-after-commit) and skip publishing — the published
+            // status below still reflects the loaded (unsettled) model, so model == DB holds.
+            try
+            {
+                await db.SaveStatusBatchSettlementAsync(
+                    backend.ActiveSaveId.Value.Value, settlementRows, mergedSpends);
+            }
+            catch
+            {
+                return null;
+            }
+
+            // (11) After commit (main thread via the resumed SyncContext): mirror each settled
+            // facility's post-settlement fields into the model (ApplyAddProducedCount leaves
+            // produced_production_no untouched — STICKY), then deduct the merged spends from the
+            // shared items model ONCE, building the cumulative NEGATIVE-delta itemDiff for the
+            // ItemDiffEvent. Refresh the write-driven backup ONCE for the whole tx (LOCALBACKEND.md
+            // §6 step 5). NO GetItem accumulation (consumption only). NO crew change.
+            foreach ((FacilityModelEntry entry, FacilitySettlementRow row) in settledEntries)
+            {
+                model.ApplyAddProducedCount(
+                    entry, row.NewProducedCount, row.NewProductionNo, row.NewProducingStartUs);
+            }
+
+            var itemDiff = new List<Item>(mergedSpends.Count);
+            foreach (KeyValuePair<int, long> spend in mergedSpends)
+            {
+                ItemModelEntry spent = itemModel.SpendStack(spend.Key, spend.Value);
+                if (spent != null)
+                {
+                    itemDiff.Add(new Item
+                    {
+                        Id = (ItemId)(ulong)spent.Id,
+                        No = (ItemNo)spent.No,
+                        Amount = (I64Id)(-spend.Value),
+                        Lv = spent.Lv,
+                        Opt = spent.Opt,
+                    });
+                }
+            }
+
+            await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+            return itemDiff;
         }
 
         // The offline Facility-Keep authority — a faithful mirror of go's facility.go

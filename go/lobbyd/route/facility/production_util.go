@@ -153,3 +153,104 @@ func hasPendingProduction(f *genv.FFacilityItem, inven *genv.FInven, now int64) 
 	}
 	return productionMaterialCount(prod, ownedByNo) >= 1
 }
+
+// fMaterialSpend is one material's TOTAL consumption for a single facility settlement
+// (Amount = produced * per-cycle amount). The caller folds each spend into the consume
+// diff via witem.ConsumeStackItemToDiff. Returned as plain data (not a pre-built diff) so
+// the batch path can fold every facility's spends into ONE pass-wide merged diff and the
+// single-facility handler can fold into its own diff — without either re-deriving the math.
+type fMaterialSpend struct {
+	ItemNo cms.FItemNo
+	Amount int32
+}
+
+// fFacilitySettleResult is the IO-free outcome of settling ONE facility: the per-material
+// spends to consume plus the post-settlement facility fields. produced_production_no is NEVER
+// part of this result — it is sticky and the persistence layer leaves it untouched.
+type fFacilitySettleResult struct {
+	Spends            []fMaterialSpend
+	NewProducedCount  int32
+	NewProductionNo   cms.FProductionNo
+	NewProducingStart time.Time
+}
+
+// buildFacilitySettlement is the single shared home of the settle/consume/stop-model arithmetic.
+// It runs AFTER the caller's guards have already confirmed the facility is production-capable
+// (recipe resolved, crew assigned, timeCount>=1, materialCount>=1) and does NO IO and NO
+// mutation. Both handleAddProducedCount (which maps its guards to specific toast codes) and the
+// facility/status batch (which maps its guards to silent skips) call this, so the produced =
+// min(timeCount, materialCount) settlement, the per-material spend amounts (index-guarded,
+// amount default 1 — matching productionMaterialCount), and the carry-vs-stop clock model live
+// in exactly ONE place (no copy-pasted block — plan AC-1).
+//
+// Stop model (settleProduction.AdvanceClock):
+//   - time-limited  (materials covered every elapsed cycle): advance producing_start by
+//     duration*produced; production_no stays the current recipe.
+//   - material-limited: production_no = 0 (production stops); producing_start is left UNTOUCHED.
+//     produced_production_no is never written here (sticky), so getProducedItems can still grant
+//     the products accumulated under the now-stopped recipe.
+func buildFacilitySettlement(f *genv.FFacilityItem, prod *cms.FProductionRow, timeCount, materialCount int32) fFacilitySettleResult {
+	settlement := settleProduction(f.ProducedCount, timeCount, materialCount)
+	produced := settlement.Produced
+
+	spends := make([]fMaterialSpend, 0, len(prod.MaterialItemNos))
+	for i, matItemNo := range prod.MaterialItemNos {
+		amount := int32(1)
+		if i < len(prod.MaterialItemAmounts) && prod.MaterialItemAmounts[i] > 0 {
+			amount = prod.MaterialItemAmounts[i]
+		}
+		spends = append(spends, fMaterialSpend{ItemNo: matItemNo, Amount: produced * amount})
+	}
+
+	newStart := f.ProducingStartTime
+	newProductionNo := f.ProductionNo
+	if settlement.AdvanceClock {
+		newStart = f.ProducingStartTime.Add(time.Duration(prod.DurationSec) * time.Duration(produced) * time.Second)
+	} else {
+		newProductionNo = cms.FProductionNo(0)
+	}
+
+	return fFacilitySettleResult{
+		Spends:            spends,
+		NewProducedCount:  settlement.NewProducedCount,
+		NewProductionNo:   newProductionNo,
+		NewProducingStart: newStart,
+	}
+}
+
+// settleFacilityOnce runs the full per-facility settlement for the facility/status BATCH path:
+// it applies the SAME production-capable guards as handleAddProducedCount but maps every failure
+// to a SILENT skip (settled=false) rather than a specific error code, then returns the shared
+// buildFacilitySettlement result. The caller (settleAllFacilities) must have already confirmed
+// f.State == Placed.
+//
+// ownedByNo is the cumulative owned-amount adapter: in a batch pass it returns liveStack minus
+// the amount already consumed by EARLIER (lower facility_id) facilities this pass, so a facility's
+// affordability is net of its predecessors (no double-spend). It is the ONLY running state — the
+// live inventory is never mutated mid-pass.
+//
+// An absent material stack does NOT need a separate signal here: a missing stack makes
+// ownedByNo(no)=0 -> materialCount<1 -> settled=false (a silent skip), exactly the desired batch
+// behavior. The single-facility handler keeps its own GetStackable nil-check -> CodeInsufficientItem
+// for the toast path (plan AC-13). IO-free: it computes spends; the caller folds them into the diff.
+func settleFacilityOnce(f *genv.FFacilityItem, now int64, ownedByNo func(cms.FItemNo) int32) (fFacilitySettleResult, bool) {
+	if f.ProductionNo == 0 {
+		return fFacilitySettleResult{}, false
+	}
+	prod, ok := cms.Production[f.ProductionNo]
+	if !ok {
+		return fFacilitySettleResult{}, false
+	}
+	if f.AssignedCrewNo == 0 {
+		return fFacilitySettleResult{}, false
+	}
+	timeCount := computeTimeCount(f.ProducingStartTime, prod.DurationSec, now)
+	if timeCount < 1 {
+		return fFacilitySettleResult{}, false
+	}
+	materialCount := productionMaterialCount(prod, ownedByNo)
+	if materialCount < 1 {
+		return fFacilitySettleResult{}, false
+	}
+	return buildFacilitySettlement(f, prod, timeCount, materialCount), true
+}

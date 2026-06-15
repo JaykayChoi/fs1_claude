@@ -275,6 +275,7 @@ namespace FS1.Network.L2C
     public class FacilityStatus : IL2cPacket
     {
         public List<Facility> Facilities { get; set; }
+        public List<Item> ItemDiff { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.FacilityStatus;

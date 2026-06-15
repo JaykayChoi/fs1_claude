@@ -327,6 +327,54 @@ func SaveFacilityAddProducedCount(userId cms.FUserId, facilityId cms.FFacilityId
 	return batch.End()
 }
 
+// FFacilitySettlementRow is one settled facility's persisted fields — the per-UPDATE payload
+// for SaveFacilityStatusBatchSettlement. NewProductionNo is the post-settlement recipe (current
+// on the time-limited branch, 0 on the material-limited stop); NewProducingStart is advanced
+// (time-limited) or the unchanged current value (material-limited). produced_production_no is
+// intentionally absent — it is sticky and must survive production_no → 0.
+type FFacilitySettlementRow struct {
+	FacilityId        cms.FFacilityId
+	NewProducedCount  int32
+	NewProductionNo   cms.FProductionNo
+	NewProducingStart time.Time
+}
+
+// SaveFacilityStatusBatchSettlement persists a whole facility/status batch settlement in ONE
+// batch: the MERGED material decrements (every settled facility's consumption folded into one
+// itemDiff) FIRST, then one facilities UPDATE per settled facility. All-or-nothing — a partial
+// settlement would desync produced_count from the consumed materials.
+//
+// DB lock order: items (via saveInventoryBatch over the merged diff) FIRST, then facilities —
+// matches the global …→ items(8) → facilities(11) order, same as SaveFacilityAddProducedCount.
+// produced_production_no is NOT in any SET clause (sticky). The facility UPDATEs are issued as a
+// loop of ModifySingle (each targets one distinct facility_id row) — the established idiom for
+// "facility UPDATE(s) + other rows in one batch" (cf. SaveCrewAssignmentsWithFacilityClock).
+//
+// The caller must skip invoking this entirely when there is nothing to persist (empty settlements
+// AND empty diff) — gDbe.End() warns on an empty batch.
+func SaveFacilityStatusBatchSettlement(userId cms.FUserId,
+	settlements []FFacilitySettlementRow, mergedDiff *genv.FItemDiff) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	// items first (lock order) — ONE saveInventoryBatch over the merged consume diff, so
+	// the contested-material decrement lands as a single net deduction per item stack.
+	saveInventoryBatch(userId, mergedDiff, batch)
+
+	// then facilities — one UPDATE per settled facility (caller iterates facility_id ascending).
+	for _, st := range settlements {
+		batch.ModifySingle(
+			`UPDATE facilities SET produced_count = ?, production_no = ?, producing_start_dt = ?, updated_dt = CURRENT_TIMESTAMP()
+			 WHERE user_id = ? AND facility_id = ?`,
+			st.NewProducedCount, st.NewProductionNo, producingStartDtArg(st.NewProducingStart), userId, st.FacilityId,
+		)
+	}
+
+	return batch.End()
+}
+
 // SaveFacilityGetProducedItems persists a getProducedItems collection: it grants
 // the produced items (itemDiff, Inc actions), zeroes the facility's produced_count,
 // and resyncs produced_production_no — in ONE batch.

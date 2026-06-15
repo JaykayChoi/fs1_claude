@@ -9,6 +9,7 @@ import (
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wcrew"
 	"fs1/lobbyd/world/wfacility"
+	"fs1/lobbyd/world/witem"
 	"fs1/proto/c2l"
 	"fs1/proto/co"
 	"fs1/proto/l2c"
@@ -31,9 +32,19 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/facility/getProducedItems", handleGetProducedItems)
 }
 
-// handleStatus is a READ endpoint: load-from-DB → cache-in-memory → respond.
-// Memory is used as a cache here; write APIs maintain the memory as the source
-// of truth (see .claude/memory/go.md API Coding Flow).
+// handleStatus serves facility/status. HISTORICALLY a pure read (load→cache→respond), it is now
+// ALSO a WRITE path: it settles elapsed production for EVERY placed, production-capable facility in
+// one pass (a batch addProducedCount) so a returning client need not fire many per-facility
+// addProducedCount calls on reconnect. It follows the GO_RULE write flow (build merged consume diff
+// → save DB → mirror memory → respond). It is idempotent and retriable: a second call right after
+// the first settles nothing (each just-settled facility now has timeCount<1 on the time-limited
+// branch or production_no=0 on the material-limited branch). It CONSUMES materials only — it does
+// NOT grant produced items (that stays getProducedItems) and fires NO GetItem accumulation hook.
+//
+// FORCED LOGIN ORDER: item/status and crew/status MUST precede facility/status. The settlement needs
+// the Inven store (to consume materials) and the derived AssignedCrewNo (from the loaded crew store).
+// The client login sweep (RemotePostLoginGameStateLoader) guarantees this; if either store is nil we
+// reject with CodeInvalidState — the sanctioned store-not-loaded use per GO_RULE error convention.
 func handleStatus(c *gin.Context) {
 	s := session.Default(c)
 
@@ -48,17 +59,141 @@ func handleStatus(c *gin.Context) {
 		facility = loaded
 	}
 
-	// assigned_crew_no is a derived view of crews.assigned_id. Crew was loaded
-	// earlier in the login sweep (crew → facility → fleet), so derive the
-	// facility-side view from the already-loaded crew store before serializing.
-	// nil-guarded — a never-loaded crew store yields empty derived fields.
+	// Batch-settlement preconditions (see FORCED LOGIN ORDER above). Inven is required to consume
+	// materials; Crew backs the derived AssignedCrewNo. handleStatus lazy-loads only Facility itself,
+	// so this targeted nil-guard (not ValidateStoreComplete) is the precondition this path needs.
+	if s.Store().Inven == nil || s.Store().Crew == nil {
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		return
+	}
+
+	// assigned_crew_no is a derived view of crews.assigned_id. Derive it from the already-loaded
+	// crew store BEFORE settling — settleAllFacilities reads f.AssignedCrewNo for production-capability.
 	wfacility.DeriveAssignedCrew(s.Store().Facility, s.Store().Crew)
 
+	now := timeop.UnixSecNow().Unix()
+	settled, mergedDiff := settleAllFacilities(s, now)
+
+	if len(settled) > 0 {
+		// Validate the merged consume diff ONCE, only when non-empty (ValidateDiff returns
+		// CodeUnavailable on an empty diff). Hard-fail on error for atomicity — this is a
+		// defensive guard: the affordability math guarantees sufficiency and the storage clause
+		// is a no-op for a consume-only diff, so it should be unreachable.
+		if !genv.IsEmptyItemDiff(mergedDiff) {
+			if err := witem.ValidateDiff(c, s, mergedDiff); err != nil {
+				rtutil.JsonSerrFull(c, err)
+				return
+			}
+		}
+
+		if err := wdb.SaveFacilityStatusBatchSettlement(s.UserId(), settled, mergedDiff); err != nil {
+			rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
+			return
+		}
+
+		// Mirror consumption to the in-memory inventory ONCE, post-commit (no-op for an empty diff).
+		witem.ApplyToInventory(s, mergedDiff)
+
+		// Mirror each settled facility's post-settlement fields (GO_RULE step 5).
+		// produced_production_no is left untouched (sticky).
+		for _, row := range settled {
+			if f, ok := facility.MapByFacilityId[row.FacilityId]; ok {
+				f.ProducedCount = row.NewProducedCount
+				f.ProductionNo = row.NewProductionNo
+				f.ProducingStartTime = row.NewProducingStart
+			}
+		}
+	}
+
+	// Response carries the cumulative consumed-material itemDiff (empty when nothing settled). The
+	// ONLINE client applies it to its item store automatically via DispatchResponseEffects reflection
+	// (no extra wiring); the offline backend publishes its own ItemDiffEvent. NO GetItem hook here.
 	out := &l2c.FFacilityStatus{
 		Facilities: wfacility.ToProtoFacilities(facility),
+		ItemDiff:   witem.ItemDiffToProtoItems(s, mergedDiff),
 	}
 
 	c.JSON(http.StatusOK, out)
+}
+
+// settleAllFacilities runs the facility/status batch production settlement: it settles EVERY placed,
+// production-capable facility in ONE pass and returns the per-facility persisted rows plus the single
+// merged consume diff. It performs NO IO and does NOT mutate the facility items or the inventory — the
+// caller persists (one atomic batch) then mirrors memory.
+//
+// Determinism: facilities are settled in facility_id ASCENDING order. Go map iteration is random and
+// materials are contested, so a fixed order makes "which facility wins the scarce material"
+// reproducible and identical to the offline LocalFacilityBackend.
+//
+// No double-spend (the cumulative invariant): `consumed` is the ONLY running state. ownedByNo(no)
+// returns the LIVE stack amount MINUS what earlier (lower facility_id) facilities already consumed
+// this pass, so productionMaterialCount sees the net-available amount — facility B can only use the
+// material facility A left. Each settled facility's spends are folded into ONE pass-wide mergedDiff
+// via witem.ConsumeStackItemToDiff (which folds repeated same-itemNo calls into a single DecStack
+// validated against the live stack) and added to `consumed`, each exactly once. The live Inven is
+// NEVER mutated here; the caller applies the merged diff once, post-commit. Do NOT pre-decrement the
+// stacks AND subtract `consumed` — that double-counts.
+//
+// ASSUMPTION (mirrors productionMaterialCount): a recipe never lists the same material item_no twice.
+// The index-by-index spends would over-count a duplicated material's affordability, but
+// ConsumeStackItemToDiff folds the consume by item_no and witem.ValidateDiff would then reject — so
+// the worst case is a legitimate settle rejected, never an over-spend. No current recipe duplicates a
+// material; the offline backend folds by distinct item_no (a documented, pre-existing divergence).
+func settleAllFacilities(s *session.FSession, now int64) ([]wdb.FFacilitySettlementRow, *genv.FItemDiff) {
+	facility := s.Store().Facility
+	inven := s.Store().Inven
+
+	// facility_id ascending — deterministic contested-material order.
+	ids := make([]cms.FFacilityId, 0, len(facility.MapByFacilityId))
+	for id := range facility.MapByFacilityId {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+
+	consumed := make(map[cms.FItemNo]int32)
+	ownedByNo := func(itemNo cms.FItemNo) int32 {
+		base := int32(0)
+		if stackItem := witem.GetStackable(inven, itemNo); stackItem != nil {
+			base = int32(stackItem.GetAmount())
+		}
+		return base - consumed[itemNo]
+	}
+
+	var settled []wdb.FFacilitySettlementRow
+	mergedDiff := genv.NewItemDiff()
+
+	for _, id := range ids {
+		f := facility.MapByFacilityId[id]
+		// settleFacilityOnce assumes the facility is placed; the placed check is the caller's.
+		if f.State != cms.FacilityStatePlaced {
+			continue
+		}
+
+		res, ok := settleFacilityOnce(f, now, ownedByNo)
+		if !ok {
+			continue // silently skip a non-settleable facility (no recipe/crew/time/materials).
+		}
+
+		// Fold this facility's spends into the ONE merged diff and the `consumed` accumulator,
+		// each exactly once, so the next (higher facility_id) facility's ownedByNo sees the
+		// reduction. Every material stack is guaranteed present: settleFacilityOnce only returned
+		// ok==true because materialCount>=1, i.e. ownedByNo(no) = liveStack − consumed >= amount >= 1
+		// for every material, so liveStack >= 1 (GetStackable non-nil). No mutation happened since,
+		// so the same stacks are still there.
+		for _, spend := range res.Spends {
+			witem.ConsumeStackItemToDiff(witem.GetStackable(inven, spend.ItemNo), int(spend.Amount), mergedDiff)
+			consumed[spend.ItemNo] += spend.Amount
+		}
+
+		settled = append(settled, wdb.FFacilitySettlementRow{
+			FacilityId:        f.Id,
+			NewProducedCount:  res.NewProducedCount,
+			NewProductionNo:   res.NewProductionNo,
+			NewProducingStart: res.NewProducingStart,
+		})
+	}
+
+	return settled, mergedDiff
 }
 
 func handleKeep(c *gin.Context) {

@@ -277,6 +277,7 @@ func (this *FFacilityPlace) PacketType() EL2cType {
 
 type FFacilityStatus struct {
 	Facilities []co.FFacility
+	ItemDiff   []co.FItem
 }
 
 func (this *FFacilityStatus) PacketType() EL2cType {

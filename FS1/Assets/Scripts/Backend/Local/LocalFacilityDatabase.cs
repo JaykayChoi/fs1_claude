@@ -173,6 +173,38 @@ namespace FS1.Backend.Local
         UniTask SaveAssignCrewWithFacilityClockAsync(
             long userId, FacilityProductionClockChange facilityClock,
             IReadOnlyList<CrewAssignChange> changes);
+
+        // facility/status BATCH settlement persist (the go SaveFacilityStatusBatchSettlement
+        // mirror) — apply the MERGED material deductions (every settled facility's consumption
+        // folded into one per-item_no total) AND one facilities UPDATE per settled row, all in
+        // ONE atomic tx (lock order items(8) → facilities(11); GO_RULE.md). `mergedSpends` is the
+        // pass-wide per-distinct-item_no total — each material is deducted exactly ONCE at its
+        // summed amount via itemDb.DeductStack on the SAME conn (the DB→DB edge), so the contested
+        // material lands as a single net deduction per stack (NOT per facility). Each settlement
+        // row is the stop-model result for one facility: produced_count + production_no
+        // (0 on the material-limited stop, unchanged when time-limited) + producing_start_us
+        // (advanced when time-limited, the unchanged current value when material-limited).
+        // produced_production_no is DELIBERATELY NOT in any SET — it is STICKY (the
+        // SaveAddProducedCountAsync discipline). The crew is NOT touched (a material-exhaust stop
+        // leaves the crew assigned). tx-owning — on a DB error this throws and the backend's catch
+        // path leaves both models untouched (mutate-after-commit → model == DB). The caller MUST
+        // skip this entirely when there is nothing to persist (no rows AND no spends).
+        UniTask SaveStatusBatchSettlementAsync(
+            long userId, IReadOnlyList<FacilitySettlementRow> rows,
+            IReadOnlyDictionary<int, long> mergedSpends);
+    }
+
+    // One settled facility's persisted fields for the facility/status batch settlement (the
+    // per-UPDATE payload; the go wdb.FFacilitySettlementRow mirror). FacilityId identifies the
+    // row; NewProducedCount / NewProductionNo / NewProducingStartUs are the stop-model result.
+    // produced_production_no is intentionally absent — it is STICKY and never written by the
+    // batch path.
+    public sealed class FacilitySettlementRow
+    {
+        public long FacilityId { get; set; }
+        public int NewProducedCount { get; set; }
+        public int NewProductionNo { get; set; }
+        public long? NewProducingStartUs { get; set; }
     }
 
     // One facility's producing-clock change for the assignCrew combined tx (Option A). Mirrors
@@ -518,6 +550,51 @@ namespace FS1.Backend.Local
                 if (hasChanges)
                 {
                     crewDb.UpdateAssignments(conn, userId, changes);
+                }
+            });
+        }
+
+        // facility/status BATCH settlement persist (the go SaveFacilityStatusBatchSettlement
+        // mirror, stop model). ONE atomic tx: every settled facility's MERGED material spends
+        // first (lock order items(8) → facilities(11)), then one facilities UPDATE per settled
+        // row. Each distinct material is deducted EXACTLY ONCE at its pass-wide folded total via
+        // itemDb.DeductStack on THIS conn (the DB→DB edge), so the contested material lands as a
+        // single net deduction per stack (the no-double-spend invariant the in-memory cumulative
+        // `ownedByNo` accounting computed). produced_production_no is NOT in any SET — it is
+        // STICKY (the SaveAddProducedCountAsync discipline), so a material-limited stop leaves it
+        // pointing at the recipe the accumulated output belongs to. The crew is NOT touched. A DB
+        // error throws and the backend's catch leaves both models untouched (mutate-after-commit).
+        public async UniTask SaveStatusBatchSettlementAsync(
+            long userId, IReadOnlyList<FacilitySettlementRow> rows,
+            IReadOnlyDictionary<int, long> mergedSpends)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                // Items first (lock order) — ONE DeductStack per DISTINCT item_no over the merged
+                // total, so a material contested by several facilities is deducted once at its sum.
+                if (mergedSpends != null)
+                {
+                    foreach (KeyValuePair<int, long> kv in mergedSpends)
+                    {
+                        itemDb.DeductStack(conn, userId, kv.Key, kv.Value);
+                    }
+                }
+
+                // Then facilities — one UPDATE per settled facility (rows are facility_id-asc,
+                // matching the deterministic settlement order). producing_start_us is a long?
+                // bound directly (sqlite-net binds null as SQL NULL — though the stop model never
+                // nulls it here: it is advanced when time-limited, the unchanged value when
+                // material-limited). produced_production_no is intentionally absent (sticky).
+                if (rows != null)
+                {
+                    foreach (FacilitySettlementRow row in rows)
+                    {
+                        conn.Execute(
+                            "UPDATE facilities SET produced_count = ?, production_no = ?, " +
+                            "producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                            row.NewProducedCount, row.NewProductionNo,
+                            row.NewProducingStartUs, userId, row.FacilityId);
+                    }
                 }
             });
         }

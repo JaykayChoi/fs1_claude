@@ -92,6 +92,8 @@ protocols:
     fields:
       - name: facilities
         type: array.co.facility
+      - name: item_diff # 배치 정산으로 소비한 재료 (생산물은 지급 안 함 — produced_count 에 누적)
+        type: array.co.item
   - name: fleet_arrive
     fields:
       - name: fleet

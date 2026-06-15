@@ -29,19 +29,26 @@ namespace FS1.Backend.Remote
             // (never fire-and-forget / parallel). The server derives state across domains
             // during this sweep, so the order is load-bearing:
             //   item -> crew -> facility -> fleet -> mail -> track
+            //   - item/status loads BEFORE facility/status: facility/status is now ALSO a write
+            //     path — it settles elapsed production for all facilities in one batch, CONSUMING
+            //     materials. The server needs the inventory loaded to compute/consume, and rejects
+            //     facility/status with CodeInvalidState if the item (or crew) store is not yet loaded.
             //   - crew/status loads FIRST (before facility AND fleet): the facility and fleet
             //     status responses derive each entity's assigned_crew_no from the already-loaded
-            //     crew, so crew must land before either.
+            //     crew, so crew must land before either. facility/status's batch settlement reads
+            //     that derived AssignedCrewNo (only a crewed facility produces), so crew must precede
+            //     facility for that reason too.
             //   - track/status runs LAST: it latches store.IsComplete (the whole post-login
             //     store is only "complete" once every preceding domain has landed). Sending
             //     track early, or in parallel, would latch completeness before the store is
             //     actually filled.
-            await lobby.ReqItemStatus();
-            await lobby.ReqCrewStatus();
-            await lobby.ReqFacilityStatus();
+            // ORDER IS LOAD-BEARING — do not reorder (see the block comment above):
+            await lobby.ReqItemStatus();     // MUST precede facility (facility/status consumes inventory)
+            await lobby.ReqCrewStatus();     // MUST precede facility + fleet (they derive assigned_crew_no)
+            await lobby.ReqFacilityStatus(); // settles production: needs item + crew loaded, else CodeInvalidState
             await lobby.ReqFleetStatus();
             await lobby.ReqMailStatus();
-            await lobby.ReqTrackStatus();
+            await lobby.ReqTrackStatus();    // MUST be LAST — latches store.IsComplete
         }
     }
 }

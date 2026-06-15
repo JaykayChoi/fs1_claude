@@ -259,3 +259,319 @@ func TestProductionMaterialCount(t *testing.T) {
 		}
 	})
 }
+
+// spendByNo flattens a []fMaterialSpend into a map for order-independent assertions
+// (the spends slice follows MaterialItemNos order; the merge fold downstream is by item_no).
+func spendByNo(spends []fMaterialSpend) map[cms.FItemNo]int32 {
+	out := make(map[cms.FItemNo]int32, len(spends))
+	for _, s := range spends {
+		out[s.ItemNo] += s.Amount
+	}
+	return out
+}
+
+// TestBuildFacilitySettlement covers the shared post-guard settlement arithmetic (the ONE
+// home of produced=min(timeCount,materialCount), the per-material spends, and the carry-vs-stop
+// clock model — plan AC-1). It is IO-free and takes the recipe row directly, so no CMS load is
+// needed. Each case pins: produced (via NewProducedCount-before), the per-material spend amounts
+// (produced * per-cycle, index-guarded amount-default-1), the post-settlement production_no
+// (kept on time-limited, 0 on material-limited), the producing_start (advanced by
+// duration*produced on time-limited, PRESERVED on material-limited), and that the input
+// FFacilityItem is never mutated (produced_production_no is sticky — not even a field on the
+// result).
+func TestBuildFacilitySettlement(t *testing.T) {
+	const recipeNo = cms.FProductionNo(424242)
+	start := time.Unix(1_000_000, 0)
+	// Advanced start for a time-limited settle of `produced` cycles at durationSec=60.
+	advanced := func(produced int32) time.Time {
+		return start.Add(time.Duration(60) * time.Duration(produced) * time.Second)
+	}
+
+	tests := []struct {
+		name          string
+		before        int32
+		timeCount     int32
+		materialCount int32
+		prod          *cms.FProductionRow
+		wantProduced  int32
+		wantSpends    map[cms.FItemNo]int32
+		wantProdNo    cms.FProductionNo // post-settlement production_no
+		wantStart     time.Time
+	}{
+		{
+			name:          "time-limited single material carries clock + keeps recipe",
+			before:        0,
+			timeCount:     3,
+			materialCount: 10,
+			prod: &cms.FProductionRow{
+				No: recipeNo, DurationSec: 60,
+				MaterialItemNos: []cms.FItemNo{100}, MaterialItemAmounts: []int32{2},
+			},
+			wantProduced: 3,
+			wantSpends:   map[cms.FItemNo]int32{100: 6}, // 3 cycles * 2/cycle
+			wantProdNo:   recipeNo,
+			wantStart:    advanced(3),
+		},
+		{
+			name:          "material-limited stops recipe + preserves clock",
+			before:        2,
+			timeCount:     5,
+			materialCount: 3,
+			prod: &cms.FProductionRow{
+				No: recipeNo, DurationSec: 60,
+				MaterialItemNos: []cms.FItemNo{100}, MaterialItemAmounts: []int32{1},
+			},
+			wantProduced: 3, // min(5,3)
+			wantSpends:   map[cms.FItemNo]int32{100: 3},
+			wantProdNo:   0,     // STOP
+			wantStart:    start, // PRESERVED (not advanced, not nulled)
+		},
+		{
+			name:          "equal counts is time-limited (>= boundary keeps recipe)",
+			before:        0,
+			timeCount:     4,
+			materialCount: 4,
+			prod: &cms.FProductionRow{
+				No: recipeNo, DurationSec: 60,
+				MaterialItemNos: []cms.FItemNo{100}, MaterialItemAmounts: []int32{1},
+			},
+			wantProduced: 4,
+			wantSpends:   map[cms.FItemNo]int32{100: 4},
+			wantProdNo:   recipeNo, // materialCount >= timeCount → AdvanceClock
+			wantStart:    advanced(4),
+		},
+		{
+			name:          "multi-material spends each scaled by produced",
+			before:        0,
+			timeCount:     2,
+			materialCount: 10,
+			prod: &cms.FProductionRow{
+				No: recipeNo, DurationSec: 60,
+				MaterialItemNos: []cms.FItemNo{100, 200}, MaterialItemAmounts: []int32{2, 5},
+			},
+			wantProduced: 2,
+			wantSpends:   map[cms.FItemNo]int32{100: 4, 200: 10},
+			wantProdNo:   recipeNo,
+			wantStart:    advanced(2),
+		},
+		{
+			name:          "short MaterialItemAmounts defaults missing index to 1",
+			before:        0,
+			timeCount:     3,
+			materialCount: 9,
+			prod: &cms.FProductionRow{
+				No: recipeNo, DurationSec: 60,
+				MaterialItemNos: []cms.FItemNo{100, 200}, MaterialItemAmounts: []int32{2}, // 200 missing → 1
+			},
+			wantProduced: 3,
+			wantSpends:   map[cms.FItemNo]int32{100: 6, 200: 3},
+			wantProdNo:   recipeNo,
+			wantStart:    advanced(3),
+		},
+		{
+			name:          "zero MaterialItemAmount treated as 1",
+			before:        0,
+			timeCount:     4,
+			materialCount: 9,
+			prod: &cms.FProductionRow{
+				No: recipeNo, DurationSec: 60,
+				MaterialItemNos: []cms.FItemNo{100}, MaterialItemAmounts: []int32{0},
+			},
+			wantProduced: 4,
+			wantSpends:   map[cms.FItemNo]int32{100: 4},
+			wantProdNo:   recipeNo,
+			wantStart:    advanced(4),
+		},
+		{
+			name:          "material-free recipe produces timeCount with no spends, carries clock",
+			before:        1,
+			timeCount:     7,
+			materialCount: 1<<31 - 1, // unbounded sentinel from productionMaterialCount
+			prod:          &cms.FProductionRow{No: recipeNo, DurationSec: 60},
+			wantProduced:  7,
+			wantSpends:    map[cms.FItemNo]int32{}, // empty
+			wantProdNo:    recipeNo,
+			wantStart:     advanced(7),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := &genv.FFacilityItem{
+				ProductionNo:         recipeNo,
+				ProducedProductionNo: recipeNo, // sticky — must never change
+				ProducedCount:        tt.before,
+				ProducingStartTime:   start,
+			}
+			got := buildFacilitySettlement(f, tt.prod, tt.timeCount, tt.materialCount)
+
+			if produced := got.NewProducedCount - tt.before; produced != tt.wantProduced {
+				t.Errorf("produced = %d, want %d", produced, tt.wantProduced)
+			}
+			if got.NewProducedCount != tt.before+tt.wantProduced {
+				t.Errorf("NewProducedCount = %d, want %d", got.NewProducedCount, tt.before+tt.wantProduced)
+			}
+			if got.NewProductionNo != tt.wantProdNo {
+				t.Errorf("NewProductionNo = %d, want %d", got.NewProductionNo, tt.wantProdNo)
+			}
+			if !got.NewProducingStart.Equal(tt.wantStart) {
+				t.Errorf("NewProducingStart = %v, want %v", got.NewProducingStart, tt.wantStart)
+			}
+			if gotSpends := spendByNo(got.Spends); !mapsEqual(gotSpends, tt.wantSpends) {
+				t.Errorf("spends = %v, want %v", gotSpends, tt.wantSpends)
+			}
+			// IO-free / no-mutation guarantee: the input facility is never touched, and
+			// produced_production_no stays sticky (it is not even a field on the result).
+			if f.ProducedProductionNo != recipeNo {
+				t.Errorf("buildFacilitySettlement mutated produced_production_no to %d", f.ProducedProductionNo)
+			}
+			if f.ProducedCount != tt.before || !f.ProducingStartTime.Equal(start) || f.ProductionNo != recipeNo {
+				t.Errorf("buildFacilitySettlement mutated the input facility")
+			}
+		})
+	}
+}
+
+// mapsEqual reports whether two item_no→amount maps hold the same entries (treating an absent
+// key and a zero value as equal, so an empty spends map matches an empty want).
+func mapsEqual(a, b map[cms.FItemNo]int32) bool {
+	for no, v := range a {
+		if v != 0 && b[no] != v {
+			return false
+		}
+	}
+	for no, v := range b {
+		if v != 0 && a[no] != v {
+			return false
+		}
+	}
+	return true
+}
+
+// TestSettleFacilityOnce covers the batch-path per-facility decision: it runs the SAME guards as
+// handleAddProducedCount but maps every miss to a SILENT skip (ok=false), then returns the shared
+// buildFacilitySettlement result. A CMS recipe is injected (this package has no TestMain). The
+// cumulative-accounting seam is exercised by passing an ownedByNo closure whose returned amount is
+// already reduced (as if an earlier facility consumed it this pass).
+func TestSettleFacilityOnce(t *testing.T) {
+	const recipeNo = cms.FProductionNo(424243)
+	const matNo = cms.FItemNo(7779)
+	cms.Production[recipeNo] = &cms.FProductionRow{
+		No:                  recipeNo,
+		MaterialItemNos:     []cms.FItemNo{matNo},
+		MaterialItemAmounts: []int32{1},
+		DurationSec:         60,
+	}
+	defer delete(cms.Production, recipeNo)
+
+	base := time.Unix(1_000_000, 0)
+	// now is 10 full cycles past base → computeTimeCount == 10 for a clock at base.
+	now := base.Unix() + 10*60
+
+	// ownedFn builds the cumulative owned-amount adapter (the closure settleAllFacilities passes).
+	ownedFn := func(amount int32) func(cms.FItemNo) int32 {
+		return func(no cms.FItemNo) int32 {
+			if no == matNo {
+				return amount
+			}
+			return 0
+		}
+	}
+
+	t.Run("production_no 0 skips before any recipe lookup", func(t *testing.T) {
+		f := &genv.FFacilityItem{ProductionNo: 0, AssignedCrewNo: 1, ProducingStartTime: base}
+		if _, ok := settleFacilityOnce(f, now, ownedFn(100)); ok {
+			t.Error("expected skip (ok=false) for production_no 0")
+		}
+	})
+
+	t.Run("recipe absent from CMS skips", func(t *testing.T) {
+		f := &genv.FFacilityItem{ProductionNo: cms.FProductionNo(999999), AssignedCrewNo: 1, ProducingStartTime: base}
+		if _, ok := settleFacilityOnce(f, now, ownedFn(100)); ok {
+			t.Error("expected skip for unresolvable recipe")
+		}
+	})
+
+	t.Run("no crew skips", func(t *testing.T) {
+		f := &genv.FFacilityItem{ProductionNo: recipeNo, AssignedCrewNo: 0, ProducingStartTime: base}
+		if _, ok := settleFacilityOnce(f, now, ownedFn(100)); ok {
+			t.Error("expected skip for unassigned crew")
+		}
+	})
+
+	t.Run("sub-cycle elapsed time skips (timeCount < 1)", func(t *testing.T) {
+		// Clock stamped at `now` → zero elapsed → timeCount 0.
+		f := &genv.FFacilityItem{ProductionNo: recipeNo, AssignedCrewNo: 1, ProducingStartTime: time.Unix(now, 0)}
+		if _, ok := settleFacilityOnce(f, now, ownedFn(100)); ok {
+			t.Error("expected skip for timeCount < 1")
+		}
+	})
+
+	t.Run("zero owned material skips (materialCount < 1)", func(t *testing.T) {
+		f := &genv.FFacilityItem{ProductionNo: recipeNo, AssignedCrewNo: 1, ProducingStartTime: base}
+		if _, ok := settleFacilityOnce(f, now, ownedFn(0)); ok {
+			t.Error("expected skip for materialCount < 1")
+		}
+	})
+
+	t.Run("time-limited settle: materials cover all elapsed cycles, recipe kept", func(t *testing.T) {
+		// 10 elapsed cycles, 100 wheat → materialCount 100 >= timeCount 10 → produced 10, recipe kept.
+		f := &genv.FFacilityItem{ProductionNo: recipeNo, ProducedProductionNo: recipeNo,
+			AssignedCrewNo: 1, ProducingStartTime: base}
+		res, ok := settleFacilityOnce(f, now, ownedFn(100))
+		if !ok {
+			t.Fatal("expected ok=true")
+		}
+		if res.NewProducedCount != 10 {
+			t.Errorf("produced = %d, want 10", res.NewProducedCount)
+		}
+		if res.NewProductionNo != recipeNo {
+			t.Errorf("time-limited must KEEP recipe, got production_no %d", res.NewProductionNo)
+		}
+		if sp := spendByNo(res.Spends); sp[matNo] != 10 {
+			t.Errorf("spend = %d, want 10", sp[matNo])
+		}
+		if !res.NewProducingStart.After(base) {
+			t.Error("time-limited must advance producing_start")
+		}
+	})
+
+	t.Run("material-limited settle: fewer materials than time, recipe stopped", func(t *testing.T) {
+		// 10 elapsed cycles but only 4 wheat → materialCount 4 < timeCount 10 → produced 4, STOP.
+		f := &genv.FFacilityItem{ProductionNo: recipeNo, ProducedProductionNo: recipeNo,
+			AssignedCrewNo: 1, ProducingStartTime: base}
+		res, ok := settleFacilityOnce(f, now, ownedFn(4))
+		if !ok {
+			t.Fatal("expected ok=true")
+		}
+		if res.NewProducedCount != 4 {
+			t.Errorf("produced = %d, want 4", res.NewProducedCount)
+		}
+		if res.NewProductionNo != 0 {
+			t.Errorf("material-limited must STOP (production_no 0), got %d", res.NewProductionNo)
+		}
+		if !res.NewProducingStart.Equal(base) {
+			t.Error("material-limited must PRESERVE producing_start (not advance/null)")
+		}
+		if sp := spendByNo(res.Spends); sp[matNo] != 4 {
+			t.Errorf("spend = %d, want 4", sp[matNo])
+		}
+	})
+
+	t.Run("cumulative ownedByNo limits a later facility (no double-spend seam)", func(t *testing.T) {
+		// Simulate an earlier facility having consumed 7 of 10: the closure returns 3. With 10
+		// elapsed cycles, materialCount is now 3 (not 10) → produced 3, material-limited stop.
+		f := &genv.FFacilityItem{ProductionNo: recipeNo, ProducedProductionNo: recipeNo,
+			AssignedCrewNo: 1, ProducingStartTime: base}
+		res, ok := settleFacilityOnce(f, now, ownedFn(3))
+		if !ok {
+			t.Fatal("expected ok=true")
+		}
+		if res.NewProducedCount != 3 {
+			t.Errorf("cumulative-reduced produced = %d, want 3 (only 3 left after prior consumption)", res.NewProducedCount)
+		}
+		if sp := spendByNo(res.Spends); sp[matNo] != 3 {
+			t.Errorf("spend = %d, want 3", sp[matNo])
+		}
+	})
+}
