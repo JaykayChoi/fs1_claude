@@ -110,6 +110,22 @@ Read APIs (`status` endpoints) are the only exception: they just `load → cache
 - Non-status APIs: if Store field is nil, return `CodeInvalidState` (client must call `status` first)
 - **Every write API must mirror its DB change into `s.Store()` before responding.**
 
+## Error Code Convention — specific reason, not generic invalid_state
+
+`invalid_state` (`CodeInvalidState`, `handle:close` → the client toasts AND **quits the app**) is
+ONLY for "the player's session / store-load state makes this impossible right now, or the state is
+genuinely invalid/unexpected" — e.g. a non-status API called before `status` loaded the Store
+(above), a `selector.RefreshVersion()` failure, an already-authorized session re-authorizing, or an
+unreachable `switch` default. It is NEVER for a routine, recoverable validation rejection.
+
+A normal rejection — a precondition the player can act on (facility not placed, no recipe set, no
+crew, output uncollected, storage at max level, …) — MUST use a **specific reason code** with
+`handle:toast`, so the player is told exactly why and the game keeps running (closing the app on a
+production mis-click was the bug this convention prevents). Add the code to
+`go/codegen/protopro/desc/error.yml` (append at the end — positional integers, never reorder) and
+re-run codegen. The header comment on `invalid_state` in `error.yml` is the authority; mirror the
+same specific codes in the offline `LocalXxxBackend` (`LOCALBACKEND.md`).
+
 ## RDB Locking Order — CRITICAL (deadlock prevention)
 
 **Before writing ANY transaction code (`gDbe.NewBatch`) that touches multiple tables — verify the access order listed below.**

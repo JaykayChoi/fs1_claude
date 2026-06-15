@@ -284,8 +284,14 @@ The permanent pattern for porting a server domain to offline mode. For domain `X
    request **against its in-memory `Secure*` model** (never the Store) — the
    cheat-relevant invariants; on success mutate the model and persist in a transaction;
    then **publish the resulting L2C event(s)** so the existing Store ingests them; a
-   failed check rejects like lobbyd, without persisting (mirror the go reject codes —
-   e.g. not-found → `InvalidParam`, bad-state → `InvalidState`).
+   failed check rejects like lobbyd, without persisting — **mirror the go reject codes, using
+   a SPECIFIC reason code per distinct rejection** (e.g. not-found → `InvalidParam`,
+   facility-not-placed → `FacilityNotPlaced`, uncollected-output blocking a recipe switch →
+   `FacilityOutputUncollected`, storage-at-max-level → `StorageMaxLevel`). `InvalidState` is
+   reserved for the offline-only guards with no go analogue — the freshness guard
+   (stale/never-loaded model) and the tx-throw path — and for a genuinely invalid/unexpected
+   state; it is NEVER used for a routine, recoverable validation rejection (those each map to a
+   specific `handle:toast` reason code so the player is told why and the game is never closed).
    **Never add methods or `Secure*` to a Store.** Mutate the model + publish **after**
    the tx commits (so a tx throw leaves model == DB); the continuation resumes on the
    main thread via the captured SyncContext (the established `LocalItemBackend` pattern —
