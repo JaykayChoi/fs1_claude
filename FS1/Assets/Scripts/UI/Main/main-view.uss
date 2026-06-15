@@ -628,6 +628,17 @@
     background-image: url("../../../Resources/Art/UI/Icons/icon-unfold.png");
 }
 
+/* Crew (동료) + Fleet (함대) — the two buttons revealed by the unfold toggle.
+   Sticker glyphs authored in design/icon_candidates/final_icons.mjs (crew = two
+   companion figures, fleet = sailing ship). */
+#main-hud__crew-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-crew.png");
+}
+
+#main-hud__fleet-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-fleet.png");
+}
+
 /* ── Bottom-right: medal navigation buttons ────────
  * Bare-glyph sticker buttons that switch the player between major sub-modes
  * (homestead build, ocean view, port list, …). */

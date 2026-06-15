@@ -79,8 +79,8 @@ namespace FS1.Views.Main.Sections
 
         private VisualElement expandRow;
         private StrokeFillLabel unfoldLabel;
-        private StrokeFillLabel companionLabel;
-        private StrokeFillLabel skillLabel;
+        private StrokeFillLabel crewLabel;
+        private StrokeFillLabel fleetLabel;
         private StrokeFillLabel eventLabel;
         private StrokeFillLabel mailLabel;
         private StrokeFillLabel storageLabel;
@@ -148,8 +148,8 @@ namespace FS1.Views.Main.Sections
 
             expandRow = root.Q<VisualElement>("main-hud__expand-row");
             unfoldLabel = root.Q<StrokeFillLabel>("main-hud__unfold-label");
-            companionLabel = root.Q<StrokeFillLabel>("main-hud__companion-label");
-            skillLabel = root.Q<StrokeFillLabel>("main-hud__skill-label");
+            crewLabel = root.Q<StrokeFillLabel>("main-hud__crew-label");
+            fleetLabel = root.Q<StrokeFillLabel>("main-hud__fleet-label");
             eventLabel = root.Q<StrokeFillLabel>("main-hud__event-label");
             mailLabel = root.Q<StrokeFillLabel>("main-hud__mail-label");
             storageLabel = root.Q<StrokeFillLabel>("main-hud__storage-label");
@@ -229,8 +229,8 @@ namespace FS1.Views.Main.Sections
 
         private void RefreshLabels()
         {
-            SetLabel(companionLabel, "Loc_Top_Companion");
-            SetLabel(skillLabel, "Loc_Top_Skill");
+            SetLabel(crewLabel, "Loc_Top_Crew");
+            SetLabel(fleetLabel, "Loc_Top_Fleet");
             SetLabel(eventLabel, "Loc_Top_Event");
             SetLabel(mailLabel, "Loc_Top_Mail");
             SetLabel(storageLabel, "Loc_Top_Storage");

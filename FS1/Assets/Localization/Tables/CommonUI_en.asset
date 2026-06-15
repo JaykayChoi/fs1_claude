@@ -59,11 +59,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 6930501569863681
-    m_Localized: Companion
+    m_Localized: Crew
     m_Metadata:
       m_Items: []
   - m_Id: 6930501569863682
-    m_Localized: Skill
+    m_Localized: Fleet
     m_Metadata:
       m_Items: []
   - m_Id: 6930501569863683

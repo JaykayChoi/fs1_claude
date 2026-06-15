@@ -46,6 +46,12 @@ const FIT = {
   'port-list': { s: 1.45, dy: 3.2 },
   'homestead': { s: 1.48, dy: -2.0 },
   'cur-pos': { s: 1.51, dy: -0.3 },
+  // Two-figure glyph: tall-ish target (people read narrow). Refined from the
+  // measured alpha bbox after the first render.
+  'crew': { s: 1.52, dx: 0.95, dy: -3.8 },
+  // Ship: width-and-height balanced; sails+hull silhouette reads big, so a
+  // mid target keeps the halo off the button edge.
+  'fleet': { s: 1.36, dx: 0, dy: 0.3 },
 };
 
 // Shape props: fillC (fill), strokeC (stroke color override), inner (detail
@@ -195,6 +201,29 @@ export const FINAL = {
   'cur-pos': [
     { t: 'path', a: { d: 'M48 26 C58 26 65 33 65 43 C65 54 48 71 48 71 C48 71 31 54 31 43 C31 33 38 26 48 26 Z' }, accent: true, fillC: '#b6452c' },
     { t: 'circle', a: { cx: 48, cy: 42, r: 7 }, fillC: '#f6ecd2', sw: SW.thin },
+  ],
+  // 동료 (crew): two companion figures, head + bust. Two-tone so they read as
+  // distinct people — back figure (right) in wood, front figure (left) in
+  // cream, drawn last so it overlaps. Bust = flat-bottomed semicircle whose
+  // arc peak meets the head, giving a neckless silhouette that stays legible
+  // at 40px (separate neck/limbs vanish at that size).
+  'crew': [
+    { t: 'circle', a: { cx: 59, cy: 39, r: 8.5 }, fillC: '#c98f4e' },
+    { t: 'path', a: { d: 'M47 71 V60 a12 12 0 0 1 24 0 V71 Z' }, fillC: '#c98f4e' },
+    { t: 'circle', a: { cx: 37, cy: 39, r: 9 }, fillC: '#f6ecd2' },
+    { t: 'path', a: { d: 'M24 71 V59 a13 13 0 0 1 26 0 V71 Z' }, fillC: '#f6ecd2' },
+  ],
+  // 함대 (fleet): a single sailing ship reads as the fleet. Mast drawn first
+  // (its mid-section is hidden by the sails; only the masthead spar and the
+  // segment into the deck show); two billowing sails (main right, jib left)
+  // in two cream tones; wood hull over the mast foot; a red pennant at the
+  // masthead for the accent pop the other warm icons carry.
+  'fleet': [
+    { t: 'path', a: { d: 'M48 23 V61' }, sw: 5 },
+    { t: 'path', a: { d: 'M48 27 L48 57 L64 57 C58 43 53 34 48 27 Z' }, fillC: '#f6ecd2' },
+    { t: 'path', a: { d: 'M48 31 L48 56 L35 56 C40 45 44 38 48 31 Z' }, fillC: '#f2e3bb' },
+    { t: 'path', a: { d: 'M24 61 H72 L66 71 Q48 75 30 71 Z' }, fillC: '#c98f4e' },
+    { t: 'path', a: { d: 'M48 23 L58 26.5 L48 30 Z' }, accent: true, fillC: '#b6452c' },
   ],
 };
 

@@ -56,11 +56,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 6930501569863681
-    m_Key: Loc_Top_Companion
+    m_Key: Loc_Top_Crew
     m_Metadata:
       m_Items: []
   - m_Id: 6930501569863682
-    m_Key: Loc_Top_Skill
+    m_Key: Loc_Top_Fleet
     m_Metadata:
       m_Items: []
   - m_Id: 6930501569863683

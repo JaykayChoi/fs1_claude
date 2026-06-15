@@ -64,12 +64,12 @@
                 </ui:VisualElement>
                 <ui:VisualElement name="main-hud__expand-row" class="main-hud__expand-row hidden" picking-mode="Ignore">
                     <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
-                        <ui:Button class="main-hud__circle-btn main-hud__circle-btn--md" />
-                        <FS1.Core.UI.StrokeFillLabel name="main-hud__companion-label" class="main-hud__btn-label" />
+                        <ui:Button name="main-hud__crew-button" class="main-hud__circle-btn main-hud__circle-btn--md" />
+                        <FS1.Core.UI.StrokeFillLabel name="main-hud__crew-label" class="main-hud__btn-label" />
                     </ui:VisualElement>
                     <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
-                        <ui:Button class="main-hud__circle-btn main-hud__circle-btn--md" />
-                        <FS1.Core.UI.StrokeFillLabel name="main-hud__skill-label" class="main-hud__btn-label" />
+                        <ui:Button name="main-hud__fleet-button" class="main-hud__circle-btn main-hud__circle-btn--md" />
+                        <FS1.Core.UI.StrokeFillLabel name="main-hud__fleet-label" class="main-hud__btn-label" />
                     </ui:VisualElement>
                 </ui:VisualElement>
             </ui:VisualElement>
