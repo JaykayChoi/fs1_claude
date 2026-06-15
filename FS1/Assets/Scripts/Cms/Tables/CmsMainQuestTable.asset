@@ -68,7 +68,7 @@ MonoBehaviour:
     ConditionValue2: 0
     QuestCount: 1
     PrevStartDialogueNo: 500
-    PrevEndDialogueNo: 512
+    PrevEndDialogueNo: 511
     IsAutoFinishOnComplete: 0
     RewardItemNos: 0300000001000000
     RewardItemAmounts: 64000000e8030000
