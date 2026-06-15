@@ -28,7 +28,14 @@ errors:
     handle: close
   - name: cheat_forbidden
     handle: close
-  - name: invalid_state     # cannot be called in the current state of player or game
+  # invalid_state = the SESSION / STORE / SERVER is in a state that prevents the request
+  # (store not loaded yet, already-authorized when it must not be, version refresh failure,
+  # an impossible/illegal state transition). handle:close — the client must recover.
+  # Do NOT use it for a normal, recoverable validation rejection of a user action ("not
+  # placed", "no crew", "already producing", "nothing to collect", "max level", …): those
+  # must use a SPECIFIC reason code below (handle:toast) so the player sees WHY and keeps
+  # playing — close would force-quit the client on an ordinary mis-click.
+  - name: invalid_state     # cannot be called in the current SESSION/STORE/SERVER state
     handle: close
   - name: invalid_param_ignored
     handle: toast
@@ -110,4 +117,29 @@ errors:
   - name: login_failed
     handle: toast
   - name: chat_register_failed
+    handle: toast
+  # Facility action rejections — specific reasons (handle:toast, player keeps playing).
+  # These replace the previous overly-broad invalid_state at these sites so the client can
+  # show WHY and so a normal mis-click never force-closes the game.
+  - name: facility_not_placed            # the facility is not in the Placed state
+    handle: toast
+  - name: facility_no_recipe             # no (valid) production recipe is set on the facility
+    handle: toast
+  - name: facility_no_crew               # no crew is assigned, so production cannot run
+    handle: toast
+  - name: facility_not_ready             # no full production cycle has elapsed yet (nothing to settle)
+    handle: toast
+  - name: facility_nothing_to_collect    # no produced output to collect
+    handle: toast
+  - name: facility_already_producing     # the requested recipe is already the active one
+    handle: toast
+  - name: facility_output_uncollected    # uncollected output blocks this action (collect first)
+    handle: toast
+  - name: facility_not_keepable          # this facility cannot be kept (stored to inventory)
+    handle: toast
+  - name: facility_not_movable           # this facility cannot be moved
+    handle: toast
+  - name: storage_max_level              # storage is already at the maximum level
+    handle: toast
+  - name: storage_unlock_required        # the user level required for the next storage level is not met
     handle: toast

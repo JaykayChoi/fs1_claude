@@ -484,8 +484,8 @@ func TestLevelUpStorage_Fails(t *testing.T) {
 		}
 
 		k.ReqFacilityLevelUpStorage(storageId)
-		if k.GetLastSerr() != serr.CodeInvalidState {
-			t.Fatalf(color.Red("expected CodeInvalidState (unlock unmet), got %v (err=%v)"),
+		if k.GetLastSerr() != serr.CodeStorageUnlockRequired {
+			t.Fatalf(color.Red("expected CodeStorageUnlockRequired (unlock unmet), got %v (err=%v)"),
 				k.GetLastSerr(), k.GetLastErr())
 		}
 		assertUnchanged(t, k, storageId, 1, materials)
@@ -510,8 +510,8 @@ func TestLevelUpStorage_Fails(t *testing.T) {
 		}
 
 		k.ReqFacilityLevelUpStorage(storageId)
-		if k.GetLastSerr() != serr.CodeInvalidState {
-			t.Fatalf(color.Red("expected CodeInvalidState (max level), got %v (err=%v)"),
+		if k.GetLastSerr() != serr.CodeStorageMaxLevel {
+			t.Fatalf(color.Red("expected CodeStorageMaxLevel (max level), got %v (err=%v)"),
 				k.GetLastSerr(), k.GetLastErr())
 		}
 		assertUnchanged(t, k, storageId, int(maxLv), nil)

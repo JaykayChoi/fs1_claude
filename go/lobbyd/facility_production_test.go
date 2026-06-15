@@ -479,15 +479,15 @@ func TestProduction_ChangeProductionEdges(t *testing.T) {
 		if facilityField(t, k, facilityId).ProducingStartZ {
 			t.Fatal(color.Red("producing_start must be set with a crew"))
 		}
-		// Same production_no → CodeInvalidState.
+		// Same production_no (already producing it) → CodeFacilityAlreadyProducing.
 		kr, err := prepareDevCloneToPlay(k)
 		if err != nil {
 			t.Fatalf(color.Red("clone failed: %v"), err)
 		}
 		kr.ReqFacilityStatus()
 		kr.ReqFacilityChangeProduction(facilityId, cropRecipe1No)
-		if kr.GetLastSerr() != serr.CodeInvalidState {
-			t.Fatalf(color.Red("same recipe: want InvalidState, got %v"), kr.GetLastSerr())
+		if kr.GetLastSerr() != serr.CodeFacilityAlreadyProducing {
+			t.Fatalf(color.Red("same recipe: want FacilityAlreadyProducing, got %v"), kr.GetLastSerr())
 		}
 		t.Log(color.Green("✓ 크루 있을 때 클럭 설정 + 동일 레시피 거부"))
 	})
@@ -582,8 +582,8 @@ func TestProduction_ChangeProductionEdges(t *testing.T) {
 		}
 		kr.ReqFacilityStatus()
 		kr.ReqFacilityChangeProduction(facilityId, cropRecipe2No)
-		if kr.GetLastSerr() != serr.CodeInvalidState {
-			t.Fatalf(color.Red("change blocked by produced_count: want InvalidState, got %v"), kr.GetLastSerr())
+		if kr.GetLastSerr() != serr.CodeFacilityOutputUncollected {
+			t.Fatalf(color.Red("change blocked by produced_count: want FacilityOutputUncollected, got %v"), kr.GetLastSerr())
 		}
 		t.Log(color.Green("✓ produced_count>0 일 때 레시피 변경 차단"))
 	})
@@ -614,8 +614,8 @@ func TestProduction_ChangeProductionEdges(t *testing.T) {
 		}
 		kr.ReqFacilityStatus()
 		kr.ReqFacilityChangeProduction(facilityId, cropRecipe2No)
-		if kr.GetLastSerr() != serr.CodeInvalidState {
-			t.Fatalf(color.Red("change blocked by collectable cycle: want InvalidState, got %v"), kr.GetLastSerr())
+		if kr.GetLastSerr() != serr.CodeFacilityOutputUncollected {
+			t.Fatalf(color.Red("change blocked by collectable cycle: want FacilityOutputUncollected, got %v"), kr.GetLastSerr())
 		}
 		t.Log(color.Green("✓ 수령 가능(크루+재료+시간) 시 레시피 변경 차단"))
 	})
@@ -724,8 +724,8 @@ func TestProduction_ChangeProductionEdges(t *testing.T) {
 		}
 		kr.ReqFacilityStatus()
 		kr.ReqFacilityChangeProduction(invFacilityId, cropRecipe1No)
-		if kr.GetLastSerr() != serr.CodeInvalidState {
-			t.Fatalf(color.Red("not placed: want InvalidState, got %v"), kr.GetLastSerr())
+		if kr.GetLastSerr() != serr.CodeFacilityNotPlaced {
+			t.Fatalf(color.Red("not placed: want FacilityNotPlaced, got %v"), kr.GetLastSerr())
 		}
 		t.Log(color.Green("✓ 미배치 시설 레시피 변경 거부"))
 	})
@@ -765,8 +765,8 @@ func TestProduction_AddProducedCountEdges(t *testing.T) {
 		facilityId := buyAndPlaceProductionFacility(t, k, cropRow, 10, 10)
 		// No changeProduction → production_no == 0.
 		k.ReqFacilityAddProducedCount(facilityId)
-		if k.GetLastSerr() != serr.CodeInvalidState {
-			t.Fatalf(color.Red("no recipe: want InvalidState, got %v"), k.GetLastSerr())
+		if k.GetLastSerr() != serr.CodeFacilityNoRecipe {
+			t.Fatalf(color.Red("no recipe: want FacilityNoRecipe, got %v"), k.GetLastSerr())
 		}
 		t.Log(color.Green("✓ production_no==0 거부"))
 	})
@@ -784,8 +784,8 @@ func TestProduction_AddProducedCountEdges(t *testing.T) {
 			t.Fatalf(color.Red("changeProduction failed: %v"), k.GetLastErr())
 		}
 		k.ReqFacilityAddProducedCount(facilityId)
-		if k.GetLastSerr() != serr.CodeInvalidState {
-			t.Fatalf(color.Red("no crew: want InvalidState, got %v"), k.GetLastSerr())
+		if k.GetLastSerr() != serr.CodeFacilityNoCrew {
+			t.Fatalf(color.Red("no crew: want FacilityNoCrew, got %v"), k.GetLastSerr())
 		}
 		t.Log(color.Green("✓ 크루 미할당 거부"))
 	})
@@ -804,8 +804,8 @@ func TestProduction_AddProducedCountEdges(t *testing.T) {
 		}
 		// Clock just started (now) → < 1 cycle elapsed.
 		k.ReqFacilityAddProducedCount(facilityId)
-		if k.GetLastSerr() != serr.CodeInvalidState {
-			t.Fatalf(color.Red("sub-cycle: want InvalidState, got %v"), k.GetLastSerr())
+		if k.GetLastSerr() != serr.CodeFacilityNotReady {
+			t.Fatalf(color.Red("sub-cycle: want FacilityNotReady, got %v"), k.GetLastSerr())
 		}
 		t.Log(color.Green("✓ 1사이클 미만 경과 거부"))
 	})
@@ -1139,6 +1139,81 @@ func TestProduction_MaterialExhaustStopThenCollectFlow(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
+// changeProduction same-recipe RESUME (D2) — re-selecting the recipe the pending
+// output belongs to (production_no == 0 after a material-exhaust stop, but
+// produced_production_no still holds it and produced_count > 0) is ALLOWED: it
+// resumes that recipe and restamps the clock without stranding the uncollected
+// output. Only switching to a DIFFERENT recipe while output is pending is blocked
+// (CodeFacilityOutputUncollected). This pins the AC-CP2 same-recipe exception.
+// ---------------------------------------------------------------------------
+
+func TestProduction_ChangeProductionSameRecipeResume(t *testing.T) {
+	recipe30 := requireProductionRecipe(t, millRecipe30No, millFacilityNo)
+	millRow := requireBuyableProductionFacility(t, millFacilityNo)
+	if len(recipe30.MaterialItemNos) == 0 {
+		t.Skip("expected material recipe 30")
+	}
+
+	k, crewNo := prepareProductionBot(t)
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+	facilityId := buyAndPlaceProductionFacility(t, k, millRow, 12, 12)
+	k.ReqFacilityAssignCrew(facilityId, crewNo)
+
+	// changeProduction → both production_no and produced_production_no = recipe 30.
+	k.ReqFacilityChangeProduction(facilityId, millRecipe30No)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("changeProduction failed: %v"), k.GetLastErr())
+	}
+
+	// Drive a material-exhaust stop: materials for 2 cycles but time for 5 →
+	// produced_count = 2, production_no → 0, produced_production_no sticks at 30.
+	const tc = int32(5)
+	const matFor = int(2)
+	matNo := recipe30.MaterialItemNos[0]
+	if authoritativeCount(t, k, matNo) != 0 {
+		t.Skipf("bot already owns material %d — cannot pin material-limited ceiling", matNo)
+	}
+	cheatMaterials(t, k, recipe30, matFor)
+	k.ReqCheatFacilityProducingStart(facilityId, tc*recipe30.DurationSec)
+	k.ReqFacilityAddProducedCount(facilityId)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("addProducedCount failed: %v"), k.GetLastErr())
+	}
+	stopSnap := facilityField(t, k, facilityId)
+	if stopSnap.ProductionNo != 0 || stopSnap.ProducedProductionNo != millRecipe30No || stopSnap.ProducedCount != int32(matFor) {
+		t.Fatalf(color.Red("precondition: want production_no=0, produced_production_no=%d, produced_count=%d; got %d/%d/%d"),
+			millRecipe30No, matFor, stopSnap.ProductionNo, stopSnap.ProducedProductionNo, stopSnap.ProducedCount)
+	}
+
+	// D2: re-select the SAME recipe (== produced_production_no) with pending output.
+	// Must be ALLOWED — it resumes recipe 30 and restamps the clock; the pending
+	// produced_count stays collectable (produced_production_no unchanged).
+	kr, err := prepareDevCloneToPlay(k)
+	if err != nil {
+		t.Fatalf(color.Red("clone failed: %v"), err)
+	}
+	kr.ReqFacilityStatus()
+	kr.ReqFacilityChangeProduction(facilityId, millRecipe30No)
+	if kr.GetLastErr() != nil {
+		t.Fatalf(color.Red("same-recipe resume must be allowed, got %v"), kr.GetLastErr())
+	}
+	resumeSnap := facilityField(t, kr, facilityId)
+	if resumeSnap.ProductionNo != millRecipe30No {
+		t.Fatalf(color.Red("resume must set production_no=%d, got %d"), millRecipe30No, resumeSnap.ProductionNo)
+	}
+	if resumeSnap.ProducedProductionNo != millRecipe30No {
+		t.Fatalf(color.Red("resume must keep produced_production_no=%d, got %d"), millRecipe30No, resumeSnap.ProducedProductionNo)
+	}
+	if resumeSnap.ProducedCount != int32(matFor) {
+		t.Fatalf(color.Red("resume must preserve produced_count=%d (output not stranded), got %d"), matFor, resumeSnap.ProducedCount)
+	}
+	assertNoProductionInvariantViolation(t, kr, facilityId, "after same-recipe resume")
+	t.Log(color.Green("✓ 재료소진 정지 후 동일 레시피 재선택 허용(출력 보존)"))
+}
+
+// ---------------------------------------------------------------------------
 // getProducedItems EDGES
 // ---------------------------------------------------------------------------
 
@@ -1166,8 +1241,8 @@ func TestProduction_GetProducedItemsEdges(t *testing.T) {
 		}
 		// produced_count is 0 (never settled).
 		k.ReqFacilityGetProducedItems(facilityId)
-		if k.GetLastSerr() != serr.CodeInvalidState {
-			t.Fatalf(color.Red("nothing to collect: want InvalidState, got %v"), k.GetLastSerr())
+		if k.GetLastSerr() != serr.CodeFacilityNothingToCollect {
+			t.Fatalf(color.Red("nothing to collect: want FacilityNothingToCollect, got %v"), k.GetLastSerr())
 		}
 		t.Log(color.Green("✓ produced_count==0 수령 거부"))
 	})
@@ -1403,8 +1478,8 @@ func TestProduction_KeepProductionGateEdges(t *testing.T) {
 		}
 		kr.ReqFacilityStatus()
 		kr.ReqFacilityKeep(facilityId)
-		if kr.GetLastSerr() != serr.CodeInvalidState {
-			t.Fatalf(color.Red("keep blocked by producible cycle: want InvalidState, got %v"), kr.GetLastSerr())
+		if kr.GetLastSerr() != serr.CodeFacilityOutputUncollected {
+			t.Fatalf(color.Red("keep blocked by producible cycle: want FacilityOutputUncollected, got %v"), kr.GetLastSerr())
 		}
 		t.Log(color.Green("✓ 생산 가능(크루+재료+시간, produced_count==0) 시 Keep 차단"))
 	})
@@ -1468,7 +1543,7 @@ func TestProduction_CheatProducingStartGuards(t *testing.T) {
 	recipe1 := requireProductionRecipe(t, cropRecipe1No, cropFacilityNo)
 	cropRow := requireBuyableProductionFacility(t, cropFacilityNo)
 
-	// --- idle facility (no recipe / NULL clock) → CodeInvalidState ---
+	// --- idle facility (no recipe / NULL clock) → CodeFacilityNoRecipe ---
 	t.Run("idle facility rejected", func(t *testing.T) {
 		k, _ := prepareProductionBot(t)
 		if !gKeepTestDb {
@@ -1476,8 +1551,8 @@ func TestProduction_CheatProducingStartGuards(t *testing.T) {
 		}
 		facilityId := buyAndPlaceProductionFacility(t, k, cropRow, 10, 10)
 		k.ReqCheatFacilityProducingStart(facilityId, recipe1.DurationSec)
-		if k.GetLastSerr() != serr.CodeInvalidState {
-			t.Fatalf(color.Red("idle facility: want InvalidState, got %v"), k.GetLastSerr())
+		if k.GetLastSerr() != serr.CodeFacilityNoRecipe {
+			t.Fatalf(color.Red("idle facility: want FacilityNoRecipe, got %v"), k.GetLastSerr())
 		}
 		t.Log(color.Green("✓ 비생산(idle) 시설 치트 거부"))
 	})

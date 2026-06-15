@@ -59,18 +59,18 @@ func handleAddProducedCount(c *gin.Context) {
 	}
 
 	if f.State != cms.FacilityStatePlaced {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityNotPlaced)
 		return
 	}
 
 	// A recipe must be set and resolvable; without one there is nothing to settle.
 	if f.ProductionNo == 0 {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityNoRecipe)
 		return
 	}
 	prod, ok := cms.Production[f.ProductionNo]
 	if !ok {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityNoRecipe)
 		return
 	}
 
@@ -78,7 +78,7 @@ func handleAddProducedCount(c *gin.Context) {
 	// crew/status (gated here by ValidateStoreComplete). Only a crewed facility
 	// produces; a crewless one has a NULL clock and cannot settle.
 	if f.AssignedCrewNo == 0 {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityNoCrew)
 		return
 	}
 
@@ -87,7 +87,7 @@ func handleAddProducedCount(c *gin.Context) {
 	now := timeop.UnixSecNow().Unix()
 	timeCount := computeTimeCount(f.ProducingStartTime, prod.DurationSec, now)
 	if timeCount < 1 {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityNotReady)
 		return
 	}
 

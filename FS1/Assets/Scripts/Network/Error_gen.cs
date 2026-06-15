@@ -73,6 +73,17 @@ namespace FS1.Network.Errors
         UserSaveFailed = 50,
         LoginFailed = 51,
         ChatRegisterFailed = 52,
+        FacilityNotPlaced = 53,
+        FacilityNoRecipe = 54,
+        FacilityNoCrew = 55,
+        FacilityNotReady = 56,
+        FacilityNothingToCollect = 57,
+        FacilityAlreadyProducing = 58,
+        FacilityOutputUncollected = 59,
+        FacilityNotKeepable = 60,
+        FacilityNotMovable = 61,
+        StorageMaxLevel = 62,
+        StorageUnlockRequired = 63,
     }
 
     [Serializable]
@@ -155,6 +166,17 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.UserSaveFailed, CodeStr = "UserSaveFailed", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.LoginFailed, CodeStr = "LoginFailed", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.ChatRegisterFailed, CodeStr = "ChatRegisterFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FacilityNotPlaced, CodeStr = "FacilityNotPlaced", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FacilityNoRecipe, CodeStr = "FacilityNoRecipe", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FacilityNoCrew, CodeStr = "FacilityNoCrew", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FacilityNotReady, CodeStr = "FacilityNotReady", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FacilityNothingToCollect, CodeStr = "FacilityNothingToCollect", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FacilityAlreadyProducing, CodeStr = "FacilityAlreadyProducing", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FacilityOutputUncollected, CodeStr = "FacilityOutputUncollected", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FacilityNotKeepable, CodeStr = "FacilityNotKeepable", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FacilityNotMovable, CodeStr = "FacilityNotMovable", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.StorageMaxLevel, CodeStr = "StorageMaxLevel", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.StorageUnlockRequired, CodeStr = "StorageUnlockRequired", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

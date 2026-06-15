@@ -282,7 +282,7 @@ func handleStorageLevel(c *gin.Context) {
 		}
 	}
 	if storage == nil {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityNotPlaced)
 		return
 	}
 
@@ -324,8 +324,8 @@ func handleStorageLevel(c *gin.Context) {
 // Preconditions (mirrors handleStorageLevel's nil/exists guards): the facility
 // must exist, AND it must currently be producing — production_no != 0 AND a
 // non-NULL producing_start_dt (a crew is/was assigned and a recipe is set). A
-// crewless/idle facility (NULL clock) is rejected with CodeInvalidState because
-// there is no running clock to advance.
+// crewless/idle facility (NULL clock) is rejected with CodeFacilityNoRecipe because
+// there is no recipe/running clock to advance.
 //
 // INVARIANT: every failure path returns BEFORE any DB write or memory mutation.
 func handleFacilityProducingStart(c *gin.Context) {
@@ -349,9 +349,10 @@ func handleFacilityProducingStart(c *gin.Context) {
 	}
 
 	// Must be actively producing: a recipe set (production_no != 0) AND a running
-	// clock (producing_start_dt not NULL). Otherwise there is nothing to advance.
+	// clock (producing_start_dt not NULL). Otherwise there is nothing to advance —
+	// the facility has no recipe/clock to fast-forward.
 	if f.ProductionNo == 0 || f.ProducingStartTime.IsZero() {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityNoRecipe)
 		return
 	}
 

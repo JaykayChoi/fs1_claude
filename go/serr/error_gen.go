@@ -32,61 +32,72 @@ func (this EHandleType) String() string {
 }
 
 const (
-	CodeNoError                 ECodeType = 0
-	CodeGeneral                 ECodeType = 1
-	CodePanic                   ECodeType = 2
-	CodeInvalidParam            ECodeType = 3
-	CodeInvalidAccessToken      ECodeType = 4
-	CodeAccountPasswordMismatch ECodeType = 5
-	CodeProtocolVersionMismatch ECodeType = 6
-	CodeInvalidAppVersion       ECodeType = 7
-	CodePrelaunchGmAccess       ECodeType = 8
-	CodeBannedAccount           ECodeType = 9
-	CodeSuspendedAccount        ECodeType = 10
-	CodeDeletedAccount          ECodeType = 11
-	CodeCheatForbidden          ECodeType = 12
-	CodeInvalidState            ECodeType = 13
-	CodeInvalidParamIgnored     ECodeType = 14
-	CodeUnavailable             ECodeType = 15
-	CodeInsufficientItem        ECodeType = 16
-	CodeItemNotFound            ECodeType = 17
-	CodeItemLimitExceeded       ECodeType = 18
-	CodeDuplicateNickname       ECodeType = 19
-	CodeAlreadyHaveNickname     ECodeType = 20
-	CodeInvalidNickname         ECodeType = 21
-	CodeNoAvailablePreference   ECodeType = 22
-	CodePreferenceUploadFailed  ECodeType = 23
-	CodeNicknameForbidden       ECodeType = 24
-	CodePushdError              ECodeType = 25
-	CodeChatMsgMaxLength        ECodeType = 26
-	CodeArriveTooEarly          ECodeType = 27
-	CodePathUnreachable         ECodeType = 28
-	CodeMailNotFound            ECodeType = 29
-	CodeMailAlreadyReceived     ECodeType = 30
-	CodeMailExpired             ECodeType = 31
-	CodeMailHasAttachment       ECodeType = 32
-	CodeMailNoAttachment        ECodeType = 33
-	CodeQuestIncomplete         ECodeType = 34
-	CodeAlreadyRewarded         ECodeType = 35
-	CodeStorageCapacityExceeded ECodeType = 36
-	CodeFleetLoadFailed         ECodeType = 37
-	CodeFleetSaveFailed         ECodeType = 38
-	CodeFacilityLoadFailed      ECodeType = 39
-	CodeFacilitySaveFailed      ECodeType = 40
-	CodeCrewLoadFailed          ECodeType = 41
-	CodeCrewSaveFailed          ECodeType = 42
-	CodeInventoryLoadFailed     ECodeType = 43
-	CodeInventorySaveFailed     ECodeType = 44
-	CodeMailLoadFailed          ECodeType = 45
-	CodeMailSaveFailed          ECodeType = 46
-	CodeTrackLoadFailed         ECodeType = 47
-	CodeTrackSaveFailed         ECodeType = 48
-	CodeUserLoadFailed          ECodeType = 49
-	CodeUserSaveFailed          ECodeType = 50
-	CodeLoginFailed             ECodeType = 51
-	CodeChatRegisterFailed      ECodeType = 52
+	CodeNoError                   ECodeType = 0
+	CodeGeneral                   ECodeType = 1
+	CodePanic                     ECodeType = 2
+	CodeInvalidParam              ECodeType = 3
+	CodeInvalidAccessToken        ECodeType = 4
+	CodeAccountPasswordMismatch   ECodeType = 5
+	CodeProtocolVersionMismatch   ECodeType = 6
+	CodeInvalidAppVersion         ECodeType = 7
+	CodePrelaunchGmAccess         ECodeType = 8
+	CodeBannedAccount             ECodeType = 9
+	CodeSuspendedAccount          ECodeType = 10
+	CodeDeletedAccount            ECodeType = 11
+	CodeCheatForbidden            ECodeType = 12
+	CodeInvalidState              ECodeType = 13
+	CodeInvalidParamIgnored       ECodeType = 14
+	CodeUnavailable               ECodeType = 15
+	CodeInsufficientItem          ECodeType = 16
+	CodeItemNotFound              ECodeType = 17
+	CodeItemLimitExceeded         ECodeType = 18
+	CodeDuplicateNickname         ECodeType = 19
+	CodeAlreadyHaveNickname       ECodeType = 20
+	CodeInvalidNickname           ECodeType = 21
+	CodeNoAvailablePreference     ECodeType = 22
+	CodePreferenceUploadFailed    ECodeType = 23
+	CodeNicknameForbidden         ECodeType = 24
+	CodePushdError                ECodeType = 25
+	CodeChatMsgMaxLength          ECodeType = 26
+	CodeArriveTooEarly            ECodeType = 27
+	CodePathUnreachable           ECodeType = 28
+	CodeMailNotFound              ECodeType = 29
+	CodeMailAlreadyReceived       ECodeType = 30
+	CodeMailExpired               ECodeType = 31
+	CodeMailHasAttachment         ECodeType = 32
+	CodeMailNoAttachment          ECodeType = 33
+	CodeQuestIncomplete           ECodeType = 34
+	CodeAlreadyRewarded           ECodeType = 35
+	CodeStorageCapacityExceeded   ECodeType = 36
+	CodeFleetLoadFailed           ECodeType = 37
+	CodeFleetSaveFailed           ECodeType = 38
+	CodeFacilityLoadFailed        ECodeType = 39
+	CodeFacilitySaveFailed        ECodeType = 40
+	CodeCrewLoadFailed            ECodeType = 41
+	CodeCrewSaveFailed            ECodeType = 42
+	CodeInventoryLoadFailed       ECodeType = 43
+	CodeInventorySaveFailed       ECodeType = 44
+	CodeMailLoadFailed            ECodeType = 45
+	CodeMailSaveFailed            ECodeType = 46
+	CodeTrackLoadFailed           ECodeType = 47
+	CodeTrackSaveFailed           ECodeType = 48
+	CodeUserLoadFailed            ECodeType = 49
+	CodeUserSaveFailed            ECodeType = 50
+	CodeLoginFailed               ECodeType = 51
+	CodeChatRegisterFailed        ECodeType = 52
+	CodeFacilityNotPlaced         ECodeType = 53
+	CodeFacilityNoRecipe          ECodeType = 54
+	CodeFacilityNoCrew            ECodeType = 55
+	CodeFacilityNotReady          ECodeType = 56
+	CodeFacilityNothingToCollect  ECodeType = 57
+	CodeFacilityAlreadyProducing  ECodeType = 58
+	CodeFacilityOutputUncollected ECodeType = 59
+	CodeFacilityNotKeepable       ECodeType = 60
+	CodeFacilityNotMovable        ECodeType = 61
+	CodeStorageMaxLevel           ECodeType = 62
+	CodeStorageUnlockRequired     ECodeType = 63
 )
-const CodeMax ECodeType = 53
+const CodeMax ECodeType = 64
 
 var gStrsCode = [...]string{
 	"NoError",
@@ -142,6 +153,17 @@ var gStrsCode = [...]string{
 	"UserSaveFailed",
 	"LoginFailed",
 	"ChatRegisterFailed",
+	"FacilityNotPlaced",
+	"FacilityNoRecipe",
+	"FacilityNoCrew",
+	"FacilityNotReady",
+	"FacilityNothingToCollect",
+	"FacilityAlreadyProducing",
+	"FacilityOutputUncollected",
+	"FacilityNotKeepable",
+	"FacilityNotMovable",
+	"StorageMaxLevel",
+	"StorageUnlockRequired",
 }
 
 func (this ECodeType) String() string {
@@ -415,6 +437,61 @@ var gErrorList = []*FError{
 	},
 	{
 		CodeChatRegisterFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFacilityNotPlaced,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFacilityNoRecipe,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFacilityNoCrew,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFacilityNotReady,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFacilityNothingToCollect,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFacilityAlreadyProducing,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFacilityOutputUncollected,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFacilityNotKeepable,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFacilityNotMovable,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeStorageMaxLevel,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeStorageUnlockRequired,
 		HandleToast,
 		nil,
 	},

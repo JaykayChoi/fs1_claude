@@ -57,7 +57,7 @@ func handleLevelUpStorage(c *gin.Context) {
 	next := f.StorageLevel() + 1
 	nextRow, ok := cms.StorageLevel[cms.FStorageLevelNo(next)]
 	if !ok {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeStorageMaxLevel)
 		return
 	}
 
@@ -71,7 +71,7 @@ func handleLevelUpStorage(c *gin.Context) {
 			totalExp = int64(expGroup.GetAmount())
 		}
 		if cms.UserLevelFromExp(totalExp) < nextRow.UnlockLevel {
-			rtutil.JsonSerr(c, serr.CodeInvalidState)
+			rtutil.JsonSerr(c, serr.CodeStorageUnlockRequired)
 			return
 		}
 	}

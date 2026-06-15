@@ -54,13 +54,13 @@ func handleGetProducedItems(c *gin.Context) {
 	}
 
 	if f.State != cms.FacilityStatePlaced {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityNotPlaced)
 		return
 	}
 
 	// AC-GP1: nothing collectable.
 	if f.ProducedCount <= 0 {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityNothingToCollect)
 		return
 	}
 
@@ -78,12 +78,12 @@ func handleGetProducedItems(c *gin.Context) {
 	// must be a valid, resolvable recipe; 0 or a missing CMS row means there is
 	// nothing coherent to grant.
 	if f.ProducedProductionNo == 0 {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityNothingToCollect)
 		return
 	}
 	prod, ok := cms.Production[f.ProducedProductionNo]
 	if !ok {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityNothingToCollect)
 		return
 	}
 

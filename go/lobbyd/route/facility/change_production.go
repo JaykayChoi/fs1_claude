@@ -27,10 +27,13 @@ import (
 // Guards (plan AC-CP1..CP5):
 //   - same recipe already set → reject (no-op change is a client bug, AC-CP1).
 //   - new recipe must exist and its FacilityNo must match this facility (AC-CP3).
-//   - reject if there is uncollected output: produced_count > 0, OR ≥1 full cycle
-//     has already elapsed under the CURRENT recipe (changing now would silently
-//     discard a collectable cycle — AC-CP2). On a crewless facility the clock is
-//     NULL so computeTimeCount returns 0 and this guard passes (AC-CP5).
+//   - reject if there is uncollected output AND the requested recipe DIFFERS from the
+//     one the output belongs to (produced_production_no): produced_count > 0, OR ≥1 full
+//     cycle has already elapsed under the CURRENT recipe (switching now would silently
+//     discard a collectable cycle — AC-CP2). Re-selecting the SAME recipe
+//     (production_no == produced_production_no) is allowed — it resumes without stranding
+//     the output. On a crewless facility the clock is NULL so computeTimeCount returns 0
+//     and this guard passes (AC-CP5).
 //
 // Core invariant: this path never clears production_no to 0 while
 // produced_count > 0 — it is blocked outright when produced_count > 0, and on the
@@ -57,14 +60,14 @@ func handleChangeProduction(c *gin.Context) {
 	}
 
 	if f.State != cms.FacilityStatePlaced {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityNotPlaced)
 		return
 	}
 
 	// AC-CP1: requesting the recipe already set is a no-op the client should not
 	// have sent — reject so callers cannot accidentally restamp the clock.
 	if packet.ProductionNo == f.ProductionNo {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityAlreadyProducing)
 		return
 	}
 
@@ -88,9 +91,15 @@ func handleChangeProduction(c *gin.Context) {
 	// no crew or no materials cannot actually produce (addProducedCount would reject
 	// it), so it must not be spuriously blocked from changing recipe. An idle/crewless
 	// facility passes (no crew → predicate false), preserving AC-CP5.
+	// Re-selecting the SAME recipe that the pending output belongs to
+	// (production_no == produced_production_no) is ALLOWED even with uncollected output:
+	// it just resumes that recipe and restamps the clock, never stranding the output
+	// (produced_production_no stays the same). Only switching to a DIFFERENT recipe while
+	// output is pending is blocked.
 	now := timeop.UnixSecNow().Unix()
-	if hasPendingProduction(f, s.Store().Inven, now) {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+	if packet.ProductionNo != f.ProducedProductionNo &&
+		hasPendingProduction(f, s.Store().Inven, now) {
+		rtutil.JsonSerr(c, serr.CodeFacilityOutputUncollected)
 		return
 	}
 

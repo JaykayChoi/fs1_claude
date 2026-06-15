@@ -83,13 +83,13 @@ func handleKeep(c *gin.Context) {
 	}
 
 	if item.State != cms.FacilityStatePlaced {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityNotPlaced)
 		return
 	}
 
 	cmsRow, ok := cms.Facility[item.No]
 	if !ok || !cmsRow.IsKeepable {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityNotKeepable)
 		return
 	}
 
@@ -107,7 +107,7 @@ func handleKeep(c *gin.Context) {
 	// facility mid-run whose time has elapsed but is unsettled must also be blocked.
 	now := timeop.UnixSecNow().Unix()
 	if hasPendingProduction(item, s.Store().Inven, now) {
-		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		rtutil.JsonSerr(c, serr.CodeFacilityOutputUncollected)
 		return
 	}
 	assignedCrewNo := item.AssignedCrewNo
@@ -349,7 +349,7 @@ func handleMove(c *gin.Context) {
 		}
 		cmsRow, ok := cms.Facility[item.No]
 		if !ok || !cmsRow.IsMovable {
-			rtutil.JsonSerr(c, serr.CodeInvalidState)
+			rtutil.JsonSerr(c, serr.CodeFacilityNotMovable)
 			return
 		}
 		if err := wdb.MoveFacility(s.UserId(), packet.FacilityId, packet.PosX, packet.PosY, packet.Direction); err != nil {
