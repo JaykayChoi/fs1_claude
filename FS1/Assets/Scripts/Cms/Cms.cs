@@ -464,6 +464,7 @@ namespace FS1.Cms
         public List<int> MaterialItemNos;
         public List<int> MaterialItemAmounts;
         public int DurationSec;
+        public string GrowImage;
         
         // Foreign Key References
         [System.NonSerialized]

@@ -387,6 +387,7 @@ type FProductionRow struct {
 	MaterialItemNos     []FItemNo
 	MaterialItemAmounts []int32
 	DurationSec         int32
+	GrowImage           string
 	FacilityNoRow       *FFacilityRow
 	ProductItemNosRows  []*FItemRow
 	MaterialItemNosRows []*FItemRow

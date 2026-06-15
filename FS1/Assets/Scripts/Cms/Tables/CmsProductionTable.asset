@@ -20,6 +20,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 120
+    GrowImage: GoodsGrow_Wheat
   - No: 2
     FacilityNo: 101
     ProductItemNos: b90b0000
@@ -27,6 +28,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 180
+    GrowImage: GoodsGrow_Bean
   - No: 3
     FacilityNo: 101
     ProductItemNos: ba0b0000
@@ -34,6 +36,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 204
+    GrowImage: GoodsGrow_Corn
   - No: 4
     FacilityNo: 101
     ProductItemNos: bb0b0000
@@ -41,6 +44,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 252
+    GrowImage: 
   - No: 5
     FacilityNo: 101
     ProductItemNos: bc0b0000
@@ -48,6 +52,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 276
+    GrowImage: 
   - No: 6
     FacilityNo: 101
     ProductItemNos: bd0b0000
@@ -55,6 +60,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 318
+    GrowImage: 
   - No: 7
     FacilityNo: 101
     ProductItemNos: be0b0000
@@ -62,6 +68,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 330
+    GrowImage: GoodsGrow_Potato
   - No: 8
     FacilityNo: 101
     ProductItemNos: bf0b0000
@@ -69,6 +76,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 402
+    GrowImage: 
   - No: 9
     FacilityNo: 101
     ProductItemNos: c00b0000
@@ -76,6 +84,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 366
+    GrowImage: GoodsGrow_Chili
   - No: 10
     FacilityNo: 101
     ProductItemNos: c10b0000
@@ -83,6 +92,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 492
+    GrowImage: GoodsGrow_Tomato
   - No: 11
     FacilityNo: 101
     ProductItemNos: c20b0000
@@ -90,6 +100,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 570
+    GrowImage: 
   - No: 12
     FacilityNo: 101
     ProductItemNos: c30b0000
@@ -97,6 +108,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 612
+    GrowImage: 
   - No: 13
     FacilityNo: 101
     ProductItemNos: c40b0000
@@ -104,6 +116,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 612
+    GrowImage: GoodsGrow_Rice
   - No: 14
     FacilityNo: 101
     ProductItemNos: c50b0000
@@ -111,6 +124,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 804
+    GrowImage: GoodsGrow_Cotton
   - No: 15
     FacilityNo: 101
     ProductItemNos: c60b0000
@@ -118,6 +132,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 708
+    GrowImage: 
   - No: 16
     FacilityNo: 101
     ProductItemNos: c70b0000
@@ -125,6 +140,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 1050
+    GrowImage: 
   - No: 17
     FacilityNo: 101
     ProductItemNos: c80b0000
@@ -132,6 +148,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 1110
+    GrowImage: 
   - No: 18
     FacilityNo: 101
     ProductItemNos: c90b0000
@@ -139,6 +156,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 1368
+    GrowImage: GoodsGrow_SugarCane
   - No: 19
     FacilityNo: 101
     ProductItemNos: ca0b0000
@@ -146,6 +164,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 9900
+    GrowImage: GoodsGrow_Vanilla
   - No: 20
     FacilityNo: 102
     ProductItemNos: cb0b0000
@@ -153,6 +172,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 330
+    GrowImage: 
   - No: 21
     FacilityNo: 103
     ProductItemNos: cc0b0000
@@ -160,6 +180,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 474
+    GrowImage: 
   - No: 22
     FacilityNo: 104
     ProductItemNos: cd0b0000
@@ -167,6 +188,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 540
+    GrowImage: 
   - No: 23
     FacilityNo: 105
     ProductItemNos: ce0b0000
@@ -174,6 +196,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 546
+    GrowImage: 
   - No: 24
     FacilityNo: 106
     ProductItemNos: cf0b0000
@@ -181,6 +204,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 588
+    GrowImage: 
   - No: 25
     FacilityNo: 107
     ProductItemNos: d00b0000
@@ -188,6 +212,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 714
+    GrowImage: 
   - No: 26
     FacilityNo: 108
     ProductItemNos: d10b0000
@@ -195,6 +220,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 732
+    GrowImage: 
   - No: 27
     FacilityNo: 109
     ProductItemNos: d20b0000
@@ -202,6 +228,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 810
+    GrowImage: 
   - No: 28
     FacilityNo: 110
     ProductItemNos: d30b0000
@@ -209,6 +236,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 1278
+    GrowImage: 
   - No: 29
     FacilityNo: 111
     ProductItemNos: d40b0000
@@ -216,6 +244,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 816
+    GrowImage: 
   - No: 30
     FacilityNo: 123
     ProductItemNos: d50b0000
@@ -223,6 +252,7 @@ MonoBehaviour:
     MaterialItemNos: b80b0000
     MaterialItemAmounts: 01000000
     DurationSec: 168
+    GrowImage: 
   - No: 31
     FacilityNo: 123
     ProductItemNos: d60b0000
@@ -230,6 +260,7 @@ MonoBehaviour:
     MaterialItemNos: b90b0000ba0b0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 108
+    GrowImage: 
   - No: 32
     FacilityNo: 123
     ProductItemNos: d70b0000
@@ -237,6 +268,7 @@ MonoBehaviour:
     MaterialItemNos: ba0b0000
     MaterialItemAmounts: 01000000
     DurationSec: 702
+    GrowImage: 
   - No: 33
     FacilityNo: 112
     ProductItemNos: d80b0000
@@ -244,6 +276,7 @@ MonoBehaviour:
     MaterialItemNos: d60b0000
     MaterialItemAmounts: 01000000
     DurationSec: 294
+    GrowImage: 
   - No: 34
     FacilityNo: 113
     ProductItemNos: d80b00003a0c0000
@@ -251,6 +284,7 @@ MonoBehaviour:
     MaterialItemNos: d60b0000
     MaterialItemAmounts: 01000000
     DurationSec: 732
+    GrowImage: 
   - No: 35
     FacilityNo: 114
     ProductItemNos: d80b00003a0c00003d0c0000
@@ -258,6 +292,7 @@ MonoBehaviour:
     MaterialItemNos: d60b0000
     MaterialItemAmounts: 01000000
     DurationSec: 1368
+    GrowImage: 
   - No: 36
     FacilityNo: 115
     ProductItemNos: d80b00003a0c00003e0c0000
@@ -265,6 +300,7 @@ MonoBehaviour:
     MaterialItemNos: d60b0000
     MaterialItemAmounts: 01000000
     DurationSec: 1644
+    GrowImage: 
   - No: 37
     FacilityNo: 116
     ProductItemNos: d90b00003b0c0000
@@ -272,6 +308,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 2220
+    GrowImage: 
   - No: 38
     FacilityNo: 117
     ProductItemNos: da0b0000
@@ -279,6 +316,7 @@ MonoBehaviour:
     MaterialItemNos: d40b0000
     MaterialItemAmounts: 01000000
     DurationSec: 1050
+    GrowImage: 
   - No: 39
     FacilityNo: 118
     ProductItemNos: db0b0000
@@ -286,6 +324,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 798
+    GrowImage: 
   - No: 41
     FacilityNo: 120
     ProductItemNos: dd0b0000
@@ -293,6 +332,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 948
+    GrowImage: 
   - No: 44
     FacilityNo: 124
     ProductItemNos: e00b0000
@@ -300,6 +340,7 @@ MonoBehaviour:
     MaterialItemNos: d80b0000320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 1332
+    GrowImage: 
   - No: 45
     FacilityNo: 124
     ProductItemNos: e10b0000
@@ -307,6 +348,7 @@ MonoBehaviour:
     MaterialItemNos: 3a0c0000
     MaterialItemAmounts: 01000000
     DurationSec: 408
+    GrowImage: 
   - No: 46
     FacilityNo: 124
     ProductItemNos: e20b00003c0c0000
@@ -314,6 +356,7 @@ MonoBehaviour:
     MaterialItemNos: cb0b0000
     MaterialItemAmounts: 01000000
     DurationSec: 666
+    GrowImage: 
   - No: 47
     FacilityNo: 124
     ProductItemNos: e30b0000
@@ -321,6 +364,7 @@ MonoBehaviour:
     MaterialItemNos: cc0b0000
     MaterialItemAmounts: 01000000
     DurationSec: 1794
+    GrowImage: 
   - No: 48
     FacilityNo: 124
     ProductItemNos: e40b0000
@@ -328,6 +372,7 @@ MonoBehaviour:
     MaterialItemNos: cf0b0000
     MaterialItemAmounts: 01000000
     DurationSec: 450
+    GrowImage: 
   - No: 49
     FacilityNo: 124
     ProductItemNos: e50b0000
@@ -335,6 +380,7 @@ MonoBehaviour:
     MaterialItemNos: c70b0000
     MaterialItemAmounts: 01000000
     DurationSec: 10080
+    GrowImage: 
   - No: 50
     FacilityNo: 124
     ProductItemNos: e60b0000
@@ -342,6 +388,7 @@ MonoBehaviour:
     MaterialItemNos: d80b00002f0c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 882
+    GrowImage: 
   - No: 51
     FacilityNo: 124
     ProductItemNos: e70b0000
@@ -349,6 +396,7 @@ MonoBehaviour:
     MaterialItemNos: c80b0000
     MaterialItemAmounts: 01000000
     DurationSec: 2034
+    GrowImage: 
   - No: 52
     FacilityNo: 124
     ProductItemNos: e80b0000
@@ -356,6 +404,7 @@ MonoBehaviour:
     MaterialItemNos: d80b00002f0c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 2532
+    GrowImage: 
   - No: 53
     FacilityNo: 124
     ProductItemNos: e90b0000
@@ -363,6 +412,7 @@ MonoBehaviour:
     MaterialItemNos: ca0b0000
     MaterialItemAmounts: 01000000
     DurationSec: 13980
+    GrowImage: 
   - No: 54
     FacilityNo: 125
     ProductItemNos: ea0b0000
@@ -370,6 +420,7 @@ MonoBehaviour:
     MaterialItemNos: 3c0c0000
     MaterialItemAmounts: 01000000
     DurationSec: 150
+    GrowImage: 
   - No: 55
     FacilityNo: 125
     ProductItemNos: eb0b0000
@@ -377,6 +428,7 @@ MonoBehaviour:
     MaterialItemNos: bf0b0000
     MaterialItemAmounts: 01000000
     DurationSec: 438
+    GrowImage: 
   - No: 56
     FacilityNo: 125
     ProductItemNos: ec0b0000
@@ -384,6 +436,7 @@ MonoBehaviour:
     MaterialItemNos: c30b0000
     MaterialItemAmounts: 01000000
     DurationSec: 234
+    GrowImage: 
   - No: 57
     FacilityNo: 125
     ProductItemNos: ed0b0000
@@ -391,6 +444,7 @@ MonoBehaviour:
     MaterialItemNos: c50b0000
     MaterialItemAmounts: 01000000
     DurationSec: 126
+    GrowImage: 
   - No: 58
     FacilityNo: 125
     ProductItemNos: ee0b0000
@@ -398,6 +452,7 @@ MonoBehaviour:
     MaterialItemNos: da0b0000
     MaterialItemAmounts: 01000000
     DurationSec: 39420
+    GrowImage: 
   - No: 59
     FacilityNo: 129
     ProductItemNos: ef0b0000
@@ -405,6 +460,7 @@ MonoBehaviour:
     MaterialItemNos: ea0b0000
     MaterialItemAmounts: 01000000
     DurationSec: 540
+    GrowImage: 
   - No: 60
     FacilityNo: 129
     ProductItemNos: f00b0000
@@ -412,6 +468,7 @@ MonoBehaviour:
     MaterialItemNos: eb0b0000
     MaterialItemAmounts: 01000000
     DurationSec: 2208
+    GrowImage: 
   - No: 61
     FacilityNo: 129
     ProductItemNos: f10b0000
@@ -419,6 +476,7 @@ MonoBehaviour:
     MaterialItemNos: 3d0c0000
     MaterialItemAmounts: 01000000
     DurationSec: 2436
+    GrowImage: 
   - No: 62
     FacilityNo: 129
     ProductItemNos: f20b0000
@@ -426,6 +484,7 @@ MonoBehaviour:
     MaterialItemNos: ec0b0000
     MaterialItemAmounts: 01000000
     DurationSec: 3570
+    GrowImage: 
   - No: 63
     FacilityNo: 129
     ProductItemNos: f30b0000
@@ -433,6 +492,7 @@ MonoBehaviour:
     MaterialItemNos: ed0b0000
     MaterialItemAmounts: 01000000
     DurationSec: 4620
+    GrowImage: 
   - No: 64
     FacilityNo: 129
     ProductItemNos: f40b0000
@@ -440,6 +500,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 01000000
     DurationSec: 43320
+    GrowImage: 
   - No: 65
     FacilityNo: 129
     ProductItemNos: f50b0000
@@ -447,6 +508,7 @@ MonoBehaviour:
     MaterialItemNos: ee0b0000
     MaterialItemAmounts: 01000000
     DurationSec: 45360
+    GrowImage: 
   - No: 66
     FacilityNo: 129
     ProductItemNos: f60b0000
@@ -454,6 +516,7 @@ MonoBehaviour:
     MaterialItemNos: ee0b0000
     MaterialItemAmounts: 01000000
     DurationSec: 15120
+    GrowImage: 
   - No: 67
     FacilityNo: 129
     ProductItemNos: f70b0000
@@ -461,6 +524,7 @@ MonoBehaviour:
     MaterialItemNos: 3d0c0000f50b0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 15480
+    GrowImage: 
   - No: 68
     FacilityNo: 129
     ProductItemNos: f80b0000
@@ -468,6 +532,7 @@ MonoBehaviour:
     MaterialItemNos: f60b0000
     MaterialItemAmounts: 01000000
     DurationSec: 39120
+    GrowImage: 
   - No: 69
     FacilityNo: 129
     ProductItemNos: f90b0000
@@ -475,6 +540,7 @@ MonoBehaviour:
     MaterialItemNos: f70b0000070c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 25380
+    GrowImage: 
   - No: 70
     FacilityNo: 130
     ProductItemNos: fa0b0000
@@ -482,6 +548,7 @@ MonoBehaviour:
     MaterialItemNos: bb0b0000320c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 900
+    GrowImage: 
   - No: 71
     FacilityNo: 130
     ProductItemNos: fb0b0000
@@ -489,6 +556,7 @@ MonoBehaviour:
     MaterialItemNos: bc0b0000320c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 882
+    GrowImage: 
   - No: 72
     FacilityNo: 130
     ProductItemNos: fc0b0000
@@ -496,6 +564,7 @@ MonoBehaviour:
     MaterialItemNos: c60b0000320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 2082
+    GrowImage: 
   - No: 73
     FacilityNo: 130
     ProductItemNos: fd0b0000
@@ -503,6 +572,7 @@ MonoBehaviour:
     MaterialItemNos: cf0b0000320c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 2502
+    GrowImage: 
   - No: 74
     FacilityNo: 130
     ProductItemNos: fe0b0000
@@ -510,6 +580,7 @@ MonoBehaviour:
     MaterialItemNos: c90b0000320c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 1584
+    GrowImage: 
   - No: 75
     FacilityNo: 130
     ProductItemNos: ff0b0000
@@ -517,6 +588,7 @@ MonoBehaviour:
     MaterialItemNos: bc0b0000320c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 4740
+    GrowImage: 
   - No: 76
     FacilityNo: 130
     ProductItemNos: 000c0000
@@ -524,6 +596,7 @@ MonoBehaviour:
     MaterialItemNos: fd0b0000320c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 20580
+    GrowImage: 
   - No: 77
     FacilityNo: 126
     ProductItemNos: 010c0000
@@ -531,6 +604,7 @@ MonoBehaviour:
     MaterialItemNos: dc0b0000320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 3720
+    GrowImage: 
   - No: 78
     FacilityNo: 126
     ProductItemNos: 020c0000
@@ -538,6 +612,7 @@ MonoBehaviour:
     MaterialItemNos: dd0b0000320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 4740
+    GrowImage: 
   - No: 79
     FacilityNo: 126
     ProductItemNos: 030c0000
@@ -545,6 +620,7 @@ MonoBehaviour:
     MaterialItemNos: db0b0000dd0b0000320c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 4200
+    GrowImage: 
   - No: 80
     FacilityNo: 126
     ProductItemNos: 040c0000
@@ -552,6 +628,7 @@ MonoBehaviour:
     MaterialItemNos: db0b0000de0b0000320c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 4440
+    GrowImage: 
   - No: 81
     FacilityNo: 126
     ProductItemNos: 050c0000
@@ -559,6 +636,7 @@ MonoBehaviour:
     MaterialItemNos: df0b0000320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 4620
+    GrowImage: 
   - No: 82
     FacilityNo: 126
     ProductItemNos: 060c0000
@@ -566,6 +644,7 @@ MonoBehaviour:
     MaterialItemNos: 2c0c0000320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 30660
+    GrowImage: 
   - No: 83
     FacilityNo: 126
     ProductItemNos: 070c0000
@@ -573,6 +652,7 @@ MonoBehaviour:
     MaterialItemNos: 2d0c0000320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 60960
+    GrowImage: 
   - No: 84
     FacilityNo: 127
     ProductItemNos: 080c0000
@@ -580,6 +660,7 @@ MonoBehaviour:
     MaterialItemNos: ce0b0000
     MaterialItemAmounts: 01000000
     DurationSec: 2322
+    GrowImage: 
   - No: 85
     FacilityNo: 127
     ProductItemNos: 090c00003c0c0000
@@ -587,6 +668,7 @@ MonoBehaviour:
     MaterialItemNos: cb0b0000
     MaterialItemAmounts: 01000000
     DurationSec: 3312
+    GrowImage: 
   - No: 86
     FacilityNo: 127
     ProductItemNos: 0a0c0000
@@ -594,6 +676,7 @@ MonoBehaviour:
     MaterialItemNos: 3b0c0000
     MaterialItemAmounts: 01000000
     DurationSec: 4980
+    GrowImage: 
   - No: 87
     FacilityNo: 127
     ProductItemNos: 0b0c0000
@@ -601,6 +684,7 @@ MonoBehaviour:
     MaterialItemNos: d30b0000
     MaterialItemAmounts: 01000000
     DurationSec: 2844
+    GrowImage: 
   - No: 88
     FacilityNo: 127
     ProductItemNos: 0c0c0000
@@ -608,6 +692,7 @@ MonoBehaviour:
     MaterialItemNos: c90b0000
     MaterialItemAmounts: 01000000
     DurationSec: 4200
+    GrowImage: 
   - No: 89
     FacilityNo: 127
     ProductItemNos: 0d0c0000
@@ -615,6 +700,7 @@ MonoBehaviour:
     MaterialItemNos: 320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 2790
+    GrowImage: 
   - No: 90
     FacilityNo: 131
     ProductItemNos: 0e0c0000
@@ -622,6 +708,7 @@ MonoBehaviour:
     MaterialItemNos: e10b0000
     MaterialItemAmounts: 01000000
     DurationSec: 8280
+    GrowImage: 
   - No: 91
     FacilityNo: 132
     ProductItemNos: 0f0c0000
@@ -629,6 +716,7 @@ MonoBehaviour:
     MaterialItemNos: 010c0000320c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 7320
+    GrowImage: 
   - No: 92
     FacilityNo: 132
     ProductItemNos: 100c0000
@@ -636,6 +724,7 @@ MonoBehaviour:
     MaterialItemNos: 010c0000320c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 19440
+    GrowImage: 
   - No: 93
     FacilityNo: 132
     ProductItemNos: 110c0000
@@ -643,6 +732,7 @@ MonoBehaviour:
     MaterialItemNos: 030c0000320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 4440
+    GrowImage: 
   - No: 94
     FacilityNo: 132
     ProductItemNos: 120c0000
@@ -650,6 +740,7 @@ MonoBehaviour:
     MaterialItemNos: 010c0000320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 12960
+    GrowImage: 
   - No: 95
     FacilityNo: 132
     ProductItemNos: 130c0000
@@ -657,6 +748,7 @@ MonoBehaviour:
     MaterialItemNos: 010c0000320c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 40320
+    GrowImage: 
   - No: 96
     FacilityNo: 132
     ProductItemNos: 140c0000
@@ -664,6 +756,7 @@ MonoBehaviour:
     MaterialItemNos: 010c0000320c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 36300
+    GrowImage: 
   - No: 97
     FacilityNo: 133
     ProductItemNos: 150c0000
@@ -671,6 +764,7 @@ MonoBehaviour:
     MaterialItemNos: 3e0c0000
     MaterialItemAmounts: 01000000
     DurationSec: 678
+    GrowImage: 
   - No: 98
     FacilityNo: 133
     ProductItemNos: 160c0000
@@ -678,6 +772,7 @@ MonoBehaviour:
     MaterialItemNos: 3e0c0000
     MaterialItemAmounts: 01000000
     DurationSec: 1770
+    GrowImage: 
   - No: 99
     FacilityNo: 134
     ProductItemNos: 170c0000
@@ -685,6 +780,7 @@ MonoBehaviour:
     MaterialItemNos: 0a0c0000
     MaterialItemAmounts: 01000000
     DurationSec: 1314
+    GrowImage: 
   - No: 100
     FacilityNo: 135
     ProductItemNos: 180c0000
@@ -692,6 +788,7 @@ MonoBehaviour:
     MaterialItemNos: dd0b0000320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 9300
+    GrowImage: 
   - No: 101
     FacilityNo: 135
     ProductItemNos: 190c0000
@@ -699,6 +796,7 @@ MonoBehaviour:
     MaterialItemNos: 040c0000
     MaterialItemAmounts: 01000000
     DurationSec: 38160
+    GrowImage: 
   - No: 102
     FacilityNo: 135
     ProductItemNos: 1a0c0000
@@ -706,6 +804,7 @@ MonoBehaviour:
     MaterialItemNos: 380c0000
     MaterialItemAmounts: 01000000
     DurationSec: 22920
+    GrowImage: 
   - No: 103
     FacilityNo: 135
     ProductItemNos: 1b0c0000
@@ -713,6 +812,7 @@ MonoBehaviour:
     MaterialItemNos: 060c0000320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 47340
+    GrowImage: 
   - No: 104
     FacilityNo: 135
     ProductItemNos: 1c0c0000
@@ -720,6 +820,7 @@ MonoBehaviour:
     MaterialItemNos: 060c0000
     MaterialItemAmounts: 01000000
     DurationSec: 74940
+    GrowImage: 
   - No: 105
     FacilityNo: 135
     ProductItemNos: 1d0c0000
@@ -727,6 +828,7 @@ MonoBehaviour:
     MaterialItemNos: 390c0000
     MaterialItemAmounts: 01000000
     DurationSec: 41160
+    GrowImage: 
   - No: 106
     FacilityNo: 135
     ProductItemNos: 1e0c0000
@@ -734,6 +836,7 @@ MonoBehaviour:
     MaterialItemNos: 070c0000
     MaterialItemAmounts: 01000000
     DurationSec: 143280
+    GrowImage: 
   - No: 107
     FacilityNo: 135
     ProductItemNos: 1f0c0000
@@ -741,6 +844,7 @@ MonoBehaviour:
     MaterialItemNos: 260c0000320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 44460
+    GrowImage: 
   - No: 108
     FacilityNo: 136
     ProductItemNos: 200c0000
@@ -748,6 +852,7 @@ MonoBehaviour:
     MaterialItemNos: 030c0000
     MaterialItemAmounts: 01000000
     DurationSec: 25980
+    GrowImage: 
   - No: 109
     FacilityNo: 136
     ProductItemNos: 210c0000
@@ -755,6 +860,7 @@ MonoBehaviour:
     MaterialItemNos: 2a0c0000
     MaterialItemAmounts: 01000000
     DurationSec: 68640
+    GrowImage: 
   - No: 110
     FacilityNo: 137
     ProductItemNos: 220c0000
@@ -762,6 +868,7 @@ MonoBehaviour:
     MaterialItemNos: d80b00000d0c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 3276
+    GrowImage: 
   - No: 111
     FacilityNo: 138
     ProductItemNos: 230c0000
@@ -769,6 +876,7 @@ MonoBehaviour:
     MaterialItemNos: d10b00000c0c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 6420
+    GrowImage: 
   - No: 112
     FacilityNo: 138
     ProductItemNos: 240c0000
@@ -776,6 +884,7 @@ MonoBehaviour:
     MaterialItemNos: d20b00000c0c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 7140
+    GrowImage: 
   - No: 113
     FacilityNo: 138
     ProductItemNos: 250c0000
@@ -783,6 +892,7 @@ MonoBehaviour:
     MaterialItemNos: e30b00000c0c0000ca0b0000
     MaterialItemAmounts: 010000000100000001000000
     DurationSec: 6060
+    GrowImage: 
   - No: 114
     FacilityNo: 139
     ProductItemNos: 260c0000
@@ -790,6 +900,7 @@ MonoBehaviour:
     MaterialItemNos: 0d0c0000320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 11640
+    GrowImage: 
   - No: 115
     FacilityNo: 139
     ProductItemNos: 270c0000
@@ -797,6 +908,7 @@ MonoBehaviour:
     MaterialItemNos: 260c0000320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 57600
+    GrowImage: 
   - No: 116
     FacilityNo: 139
     ProductItemNos: 280c0000
@@ -804,6 +916,7 @@ MonoBehaviour:
     MaterialItemNos: 260c0000320c0000
     MaterialItemAmounts: 0100000001000000
     DurationSec: 60360
+    GrowImage: 
   - No: 117
     FacilityNo: 139
     ProductItemNos: 290c0000
@@ -811,6 +924,7 @@ MonoBehaviour:
     MaterialItemNos: 260c0000320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 81180
+    GrowImage: 
   - No: 118
     FacilityNo: 140
     ProductItemNos: 2a0c0000
@@ -818,6 +932,7 @@ MonoBehaviour:
     MaterialItemNos: f20b0000
     MaterialItemAmounts: 01000000
     DurationSec: 7140
+    GrowImage: 
   - No: 119
     FacilityNo: 128
     ProductItemNos: 2b0c0000
@@ -825,6 +940,7 @@ MonoBehaviour:
     MaterialItemNos: 320c0000
     MaterialItemAmounts: 01000000
     DurationSec: 552
+    GrowImage: 
   - No: 120
     FacilityNo: 0
     ProductItemNos: 2c0c0000
@@ -832,6 +948,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 10800
+    GrowImage: 
   - No: 121
     FacilityNo: 0
     ProductItemNos: 2d0c0000
@@ -839,6 +956,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 17760
+    GrowImage: 
   - No: 122
     FacilityNo: 0
     ProductItemNos: 2e0c0000
@@ -846,6 +964,7 @@ MonoBehaviour:
     MaterialItemNos: 340c0000300c00002b0c0000
     MaterialItemAmounts: 010000000100000001000000
     DurationSec: 24540
+    GrowImage: 
   - No: 123
     FacilityNo: 0
     ProductItemNos: 2f0c0000
@@ -853,6 +972,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 930
+    GrowImage: 
   - No: 124
     FacilityNo: 0
     ProductItemNos: 300c0000
@@ -860,6 +980,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 1758
+    GrowImage: 
   - No: 125
     FacilityNo: 0
     ProductItemNos: 310c0000
@@ -867,6 +988,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 81060
+    GrowImage: 
   - No: 126
     FacilityNo: 0
     ProductItemNos: 320c0000
@@ -874,6 +996,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 270
+    GrowImage: 
   - No: 127
     FacilityNo: 0
     ProductItemNos: 330c0000
@@ -881,6 +1004,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 179820
+    GrowImage: 
   - No: 128
     FacilityNo: 0
     ProductItemNos: 340c0000
@@ -888,6 +1012,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 3366
+    GrowImage: 
   - No: 129
     FacilityNo: 0
     ProductItemNos: 350c0000
@@ -895,6 +1020,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 60840
+    GrowImage: 
   - No: 130
     FacilityNo: 0
     ProductItemNos: 360c0000
@@ -902,6 +1028,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 159000
+    GrowImage: 
   - No: 131
     FacilityNo: 0
     ProductItemNos: 370c0000
@@ -909,6 +1036,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 1716
+    GrowImage: 
   - No: 132
     FacilityNo: 0
     ProductItemNos: 380c0000
@@ -916,6 +1044,7 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 102060
+    GrowImage: 
   - No: 133
     FacilityNo: 0
     ProductItemNos: 390c0000
@@ -923,3 +1052,4 @@ MonoBehaviour:
     MaterialItemNos: 
     MaterialItemAmounts: 
     DurationSec: 56460
+    GrowImage: 

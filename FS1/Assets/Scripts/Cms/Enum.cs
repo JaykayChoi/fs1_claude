@@ -1323,7 +1323,9 @@ namespace FS1.Cms
         PlaceFacility = 3,
         ArrivePort = 4,
         HasCargo = 5,
-        Max = 6
+        RecruitCrew = 6,
+        EnterInn = 7,
+        Max = 8
     }
 
     public static class ETrackingTypeExtensions
@@ -1336,6 +1338,8 @@ namespace FS1.Cms
             { "PlaceFacility", ETrackingType.PlaceFacility },
             { "ArrivePort", ETrackingType.ArrivePort },
             { "HasCargo", ETrackingType.HasCargo },
+            { "RecruitCrew", ETrackingType.RecruitCrew },
+            { "EnterInn", ETrackingType.EnterInn },
         };
         
         private static readonly Dictionary<ETrackingType, string> valueToName = new Dictionary<ETrackingType, string>
@@ -1346,9 +1350,11 @@ namespace FS1.Cms
             { ETrackingType.PlaceFacility, "PlaceFacility" },
             { ETrackingType.ArrivePort, "ArrivePort" },
             { ETrackingType.HasCargo, "HasCargo" },
+            { ETrackingType.RecruitCrew, "RecruitCrew" },
+            { ETrackingType.EnterInn, "EnterInn" },
         };
         
-        public const int Max = 6;
+        public const int Max = 8;
         
         public static bool IsValid(this ETrackingType value)
         {
@@ -1371,6 +1377,60 @@ namespace FS1.Cms
         }
         
         public static ETrackingType Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum EUnlockType : byte
+    {
+        MainQuest = 0,
+        UserLevel = 1,
+        Max = 2
+    }
+
+    public static class EUnlockTypeExtensions
+    {
+        private static readonly Dictionary<string, EUnlockType> nameToValue = new Dictionary<string, EUnlockType>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "MainQuest", EUnlockType.MainQuest },
+            { "UserLevel", EUnlockType.UserLevel },
+        };
+        
+        private static readonly Dictionary<EUnlockType, string> valueToName = new Dictionary<EUnlockType, string>
+        {
+            { EUnlockType.MainQuest, "MainQuest" },
+            { EUnlockType.UserLevel, "UserLevel" },
+        };
+        
+        public const int Max = 2;
+        
+        public static bool IsValid(this EUnlockType value)
+        {
+            return value < EUnlockType.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EUnlockType value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EUnlockType value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EUnlockType Parse(string name)
         {
             if (nameToValue.TryGetValue(name, out var value))
             {

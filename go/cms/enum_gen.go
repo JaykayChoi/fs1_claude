@@ -1243,8 +1243,10 @@ const (
 	TrackingTypePlaceFacility ETrackingType = 3
 	TrackingTypeArrivePort    ETrackingType = 4
 	TrackingTypeHasCargo      ETrackingType = 5
+	TrackingTypeRecruitCrew   ETrackingType = 6
+	TrackingTypeEnterInn      ETrackingType = 7
 )
-const TrackingTypeMax ETrackingType = 6
+const TrackingTypeMax ETrackingType = 8
 
 var gTrackingTypeValues = map[string]ETrackingType{
 	"Production":    TrackingTypeProduction,
@@ -1253,6 +1255,8 @@ var gTrackingTypeValues = map[string]ETrackingType{
 	"PlaceFacility": TrackingTypePlaceFacility,
 	"ArrivePort":    TrackingTypeArrivePort,
 	"HasCargo":      TrackingTypeHasCargo,
+	"RecruitCrew":   TrackingTypeRecruitCrew,
+	"EnterInn":      TrackingTypeEnterInn,
 }
 
 var gTrackingTypeNames = map[ETrackingType]string{
@@ -1262,6 +1266,8 @@ var gTrackingTypeNames = map[ETrackingType]string{
 	TrackingTypePlaceFacility: "PlaceFacility",
 	TrackingTypeArrivePort:    "ArrivePort",
 	TrackingTypeHasCargo:      "HasCargo",
+	TrackingTypeRecruitCrew:   "RecruitCrew",
+	TrackingTypeEnterInn:      "EnterInn",
 }
 
 func (this ETrackingType) String() string {
@@ -1293,4 +1299,54 @@ func (this *ETrackingType) UnmarshalJSON(data []byte) error {
 
 func IsValidTrackingType(val int32) bool {
 	return val >= int32(TrackingTypeProduction) && val < int32(TrackingTypeMax)
+}
+
+// EUnlockType is enumeration
+type EUnlockType uint8
+
+const (
+	UnlockTypeMainQuest EUnlockType = 0
+	UnlockTypeUserLevel EUnlockType = 1
+)
+const UnlockTypeMax EUnlockType = 2
+
+var gUnlockTypeValues = map[string]EUnlockType{
+	"MainQuest": UnlockTypeMainQuest,
+	"UserLevel": UnlockTypeUserLevel,
+}
+
+var gUnlockTypeNames = map[EUnlockType]string{
+	UnlockTypeMainQuest: "MainQuest",
+	UnlockTypeUserLevel: "UserLevel",
+}
+
+func (this EUnlockType) String() string {
+	if s, ok := gUnlockTypeNames[this]; ok {
+		return s
+	}
+	return "EUnlockType(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *EUnlockType) Set(name string) error {
+	if e, ok := gUnlockTypeValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("EUnlockType: undefined enum name")
+}
+
+func (this EUnlockType) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *EUnlockType) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidUnlockType(val int32) bool {
+	return val >= int32(UnlockTypeMainQuest) && val < int32(UnlockTypeMax)
 }
