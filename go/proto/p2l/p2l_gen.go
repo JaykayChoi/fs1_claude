@@ -58,7 +58,6 @@ func (this EP2lType) String() string {
 type FChangeProfile struct {
 	UserId    cms.FUserId
 	SessionId uint64
-	UserName  string
 }
 
 func (this *FChangeProfile) PacketType() EP2lType {
@@ -66,7 +65,7 @@ func (this *FChangeProfile) PacketType() EP2lType {
 }
 
 type FCheckForbiddenName struct {
-	Nickname string
+	Passed bool
 }
 
 func (this *FCheckForbiddenName) PacketType() EP2lType {
@@ -74,7 +73,7 @@ func (this *FCheckForbiddenName) PacketType() EP2lType {
 }
 
 type FCreateChannel struct {
-	ChanName string
+	ChatChannel co.FChatChannel
 }
 
 func (this *FCreateChannel) PacketType() EP2lType {
@@ -119,9 +118,6 @@ func (this *FPersonalMsg) PacketType() EP2lType {
 type FRegisterUser struct {
 	UserId    cms.FUserId
 	SessionId uint64
-	UserName  string
-	RegServer co.FRegServer
-	GuildId   cms.FGuildId
 }
 
 func (this *FRegisterUser) PacketType() EP2lType {
