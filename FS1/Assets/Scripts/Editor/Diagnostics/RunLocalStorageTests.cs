@@ -673,7 +673,7 @@ namespace FS1.Editor.Diagnostics
         // (e) LevelUpStorage failures (each leaves the facility unmutated):
         //   - insufficient materials -> InsufficientItem;
         //   - user level below the next level's UnlockLevel -> InvalidState;
-        //   - at max level (cheat to the last row) -> InvalidState (no next row);
+        //   - at max level (cheat to the last row) -> StorageMaxLevel (no next row);
         //   - non-storage facilityId -> InvalidParam.
         private static async UniTask TestLevelUpFailures()
         {
@@ -741,10 +741,10 @@ namespace FS1.Editor.Diagnostics
                     await LoadModels(backend);
                 NetworkResponse<FacilityLevelUpStorage> resp =
                     await fac.LevelUpStorageAsync((FacilityId)(ulong)storageId);
-                if (resp.IsSuccess || CodeOfLevelUp(resp) != EErrorCode.InvalidState)
+                if (resp.IsSuccess || CodeOfLevelUp(resp) != EErrorCode.StorageUnlockRequired)
                 {
                     throw new Exception(
-                        $"below-unlock level-up Code={CodeOfLevelUp(resp)}, want InvalidState");
+                        $"below-unlock level-up Code={CodeOfLevelUp(resp)}, want StorageUnlockRequired");
                 }
                 if (await ReadFacilityOptById(userId, storageId) != "{\"level\":1}")
                 {
@@ -779,10 +779,10 @@ namespace FS1.Editor.Diagnostics
                 }
                 NetworkResponse<FacilityLevelUpStorage> resp =
                     await fac.LevelUpStorageAsync((FacilityId)(ulong)storageId);
-                if (resp.IsSuccess || CodeOfLevelUp(resp) != EErrorCode.InvalidState)
+                if (resp.IsSuccess || CodeOfLevelUp(resp) != EErrorCode.StorageMaxLevel)
                 {
                     throw new Exception(
-                        $"max-level level-up Code={CodeOfLevelUp(resp)}, want InvalidState");
+                        $"max-level level-up Code={CodeOfLevelUp(resp)}, want StorageMaxLevel");
                 }
                 if (await ReadFacilityOptById(userId, storageId) != $"{{\"level\":{maxLevel}}}")
                 {

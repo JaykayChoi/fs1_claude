@@ -208,7 +208,7 @@ namespace FS1.Editor.Diagnostics
             await Run("Move reject: 없는 facility → !IsSuccess, InvalidParam",
                 TestMoveRejectNotFound, v => passed += v, e => failed += e);
 
-            await Run("Move reject: 이동불가(IsMovable/CMS無) → !IsSuccess, InvalidState, DB 불변",
+            await Run("Move reject: 이동불가(IsMovable/CMS無) → !IsSuccess, FacilityNotMovable, DB 불변",
                 TestMoveRejectNotMovable, v => passed += v, e => failed += e);
 
             await Run("Move no-op: Placed 동일좌표 → IsSuccess, 동일 시설로 FacilityMove 발행(온라인 동등), DB 불변",
@@ -252,13 +252,13 @@ namespace FS1.Editor.Diagnostics
             await Run("Keep: Placed/생산0/Keepable 시설 → 성공 + 이벤트(State=Inventory,0,0) + DB(crew/producing 0)",
                 TestKeepSuccess, v => passed += v, e => failed += e);
 
-            await Run("Keep reject: Placed 아님(Inventory) → !IsSuccess, InvalidState, DB 불변",
+            await Run("Keep reject: Placed 아님(Inventory) → !IsSuccess, FacilityNotPlaced, DB 불변",
                 TestKeepRejectNotPlaced, v => passed += v, e => failed += e);
 
-            await Run("Keep reject: ProducedCount>0 → !IsSuccess, InvalidState, DB 불변",
+            await Run("Keep reject: ProducedCount>0 → !IsSuccess, FacilityOutputUncollected, DB 불변",
                 TestKeepRejectHasProduced, v => passed += v, e => failed += e);
 
-            await Run("Keep reject: 보관불가(IsKeepable/CMS無) → !IsSuccess, InvalidState, DB 불변",
+            await Run("Keep reject: 보관불가(IsKeepable/CMS無) → !IsSuccess, FacilityNotKeepable, DB 불변",
                 TestKeepRejectNotKeepable, v => passed += v, e => failed += e);
 
             await Run("Keep reject: 없는 facility → !IsSuccess, InvalidParam",
@@ -271,7 +271,7 @@ namespace FS1.Editor.Diagnostics
                 "→addProducedCount(+k,materials-,start advanced)→getProducedItems(grant,produced→0)",
                 TestProductionHappyFlow, v => passed += v, e => failed += e);
 
-            await Run("changeProduction reject: 같은 production_no → InvalidState, DB 불변",
+            await Run("changeProduction reject: 같은 production_no → FacilityAlreadyProducing, DB 불변",
                 TestChangeProductionRejectSameRecipe, v => passed += v, e => failed += e);
 
             await Run("changeProduction: with crew → producing_start 설정(non-null)",
@@ -286,25 +286,25 @@ namespace FS1.Editor.Diagnostics
             await Run("changeProduction reject: FacilityNo 불일치 production → InvalidParam",
                 TestChangeProductionRejectFacilityNoMismatch, v => passed += v, e => failed += e);
 
-            await Run("changeProduction reject: produced_count>0 → InvalidState, DB 불변",
+            await Run("changeProduction reject: produced_count>0 → FacilityOutputUncollected, DB 불변",
                 TestChangeProductionRejectHasProduced, v => passed += v, e => failed += e);
 
-            await Run("changeProduction reject: ≥1 collectable cycle accrued → InvalidState",
+            await Run("changeProduction reject: ≥1 collectable cycle accrued → FacilityOutputUncollected",
                 TestChangeProductionRejectCollectableCycle, v => passed += v, e => failed += e);
 
-            await Run("changeProduction reject: not Placed(Inventory) → InvalidState, DB 불변",
+            await Run("changeProduction reject: not Placed(Inventory) → FacilityNotPlaced, DB 불변",
                 TestChangeProductionRejectNotPlaced, v => passed += v, e => failed += e);
 
             await Run("changeProduction reject: 없는 facility → InvalidParam",
                 TestChangeProductionRejectNotFound, v => passed += v, e => failed += e);
 
-            await Run("addProducedCount reject: production_no==0 → InvalidState, DB 불변",
+            await Run("addProducedCount reject: production_no==0 → FacilityNoRecipe, DB 불변",
                 TestAddProducedCountRejectNoRecipe, v => passed += v, e => failed += e);
 
-            await Run("addProducedCount reject: no crew → InvalidState, DB 불변",
+            await Run("addProducedCount reject: no crew → FacilityNoCrew, DB 불변",
                 TestAddProducedCountRejectNoCrew, v => passed += v, e => failed += e);
 
-            await Run("addProducedCount reject: <1 duration elapsed → InvalidState, DB 불변",
+            await Run("addProducedCount reject: <1 duration elapsed → FacilityNotReady, DB 불변",
                 TestAddProducedCountRejectNotElapsed, v => passed += v, e => failed += e);
 
             await Run("addProducedCount material-SUFFICIENT: produced=timeCount, start advanced, " +
@@ -328,7 +328,7 @@ namespace FS1.Editor.Diagnostics
             await Run("addProducedCount multi-material: 모든 자재 소모(3001,3002)",
                 TestAddProducedCountMultiMaterial, v => passed += v, e => failed += e);
 
-            await Run("getProducedItems reject: produced_count==0 → InvalidState, DB 불변",
+            await Run("getProducedItems reject: produced_count==0 → FacilityNothingToCollect, DB 불변",
                 TestGetProducedItemsRejectNothing, v => passed += v, e => failed += e);
 
             await Run("getProducedItems: grant=amount*produced_count, produced_count→0, " +
@@ -349,7 +349,7 @@ namespace FS1.Editor.Diagnostics
                 TestAssignCrewUnassignStopsHasProduced,
                 v => passed += v, e => failed += e);
 
-            await Run("cheat facilityProducingStart reject: not producing(no recipe) → InvalidState",
+            await Run("cheat facilityProducingStart reject: not producing(no recipe) → FacilityNoRecipe",
                 TestCheatProducingStartRejectNotProducing, v => passed += v, e => failed += e);
 
             await Run("cheat facilityProducingStart reject: 없는 facility → InvalidParam",
@@ -761,9 +761,9 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception("Move IsSuccess=true for a not-movable facility (want false)");
             }
             EErrorCode code = CodeOf(resp);
-            if (code != EErrorCode.InvalidState)
+            if (code != EErrorCode.FacilityNotMovable)
             {
-                throw new Exception($"not-movable Code={code}, want InvalidState");
+                throw new Exception($"not-movable Code={code}, want FacilityNotMovable");
             }
             // The reject must NOT have written: the DB row stays at its seeded coords/state.
             AssertRawFacility(userId, facilityId, expectState: 1,
@@ -2363,9 +2363,9 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception("Keep IsSuccess=true for a non-Placed facility (want false)");
             }
             EErrorCode code = CodeOfKeep(resp);
-            if (code != EErrorCode.InvalidState)
+            if (code != EErrorCode.FacilityNotPlaced)
             {
-                throw new Exception($"not-Placed Keep Code={code}, want InvalidState");
+                throw new Exception($"not-Placed Keep Code={code}, want FacilityNotPlaced");
             }
             // The reject must NOT have written: still Inventory at its seeded coords.
             AssertRawFacility(userId, facilityId, expectState: 0, expectPosX: 0, expectPosY: 0);
@@ -2410,9 +2410,9 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception("Keep IsSuccess=true with ProducedCount>0 (want false)");
             }
             EErrorCode code = CodeOfKeep(resp);
-            if (code != EErrorCode.InvalidState)
+            if (code != EErrorCode.FacilityOutputUncollected)
             {
-                throw new Exception($"produced>0 Keep Code={code}, want InvalidState");
+                throw new Exception($"produced>0 Keep Code={code}, want FacilityOutputUncollected");
             }
             // The reject must NOT have written: still Placed at its seeded coords.
             AssertRawFacility(userId, facilityId, expectState: 1,
@@ -2445,9 +2445,9 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception("Keep IsSuccess=true for a not-keepable facility (want false)");
             }
             EErrorCode code = CodeOfKeep(resp);
-            if (code != EErrorCode.InvalidState)
+            if (code != EErrorCode.FacilityNotKeepable)
             {
-                throw new Exception($"not-keepable Keep Code={code}, want InvalidState");
+                throw new Exception($"not-keepable Keep Code={code}, want FacilityNotKeepable");
             }
             // The reject must NOT have written: the DB row stays at its seeded coords/state.
             AssertRawFacility(userId, facilityId, expectState: 1,
@@ -2871,7 +2871,7 @@ namespace FS1.Editor.Diagnostics
                 await facilityBackend.ChangeProductionAsync(
                     (FacilityId)(ulong)prodId, (ProductionNo)FreeRecipeNo);
 
-            AssertRejected(resp.IsSuccess, CodeOfChangeProduction(resp), EErrorCode.InvalidState,
+            AssertRejected(resp.IsSuccess, CodeOfChangeProduction(resp), EErrorCode.FacilityAlreadyProducing,
                 "same-recipe changeProduction");
             AssertRawProductionNo(userId, prodId, FreeRecipeNo);
         }
@@ -3024,7 +3024,7 @@ namespace FS1.Editor.Diagnostics
                 await facilityBackend.ChangeProductionAsync(
                     (FacilityId)(ulong)prodId, (ProductionNo)FreeRecipeNo2);
 
-            AssertRejected(resp.IsSuccess, CodeOfChangeProduction(resp), EErrorCode.InvalidState,
+            AssertRejected(resp.IsSuccess, CodeOfChangeProduction(resp), EErrorCode.FacilityOutputUncollected,
                 "produced>0 changeProduction");
             // Unchanged: still recipe 1, produced_count 5.
             AssertRawProductionNo(userId, prodId, FreeRecipeNo);
@@ -3077,7 +3077,7 @@ namespace FS1.Editor.Diagnostics
                 await reloadBackend.ChangeProductionAsync(
                     (FacilityId)(ulong)prodId, (ProductionNo)FreeRecipeNo2);
 
-            AssertRejected(resp.IsSuccess, CodeOfChangeProduction(resp), EErrorCode.InvalidState,
+            AssertRejected(resp.IsSuccess, CodeOfChangeProduction(resp), EErrorCode.FacilityOutputUncollected,
                 "collectable-cycle changeProduction");
             AssertRawProductionNo(userId, prodId, FreeRecipeNo);
         }
@@ -3103,7 +3103,7 @@ namespace FS1.Editor.Diagnostics
                 await facilityBackend.ChangeProductionAsync(
                     (FacilityId)(ulong)prodId, (ProductionNo)FreeRecipeNo);
 
-            AssertRejected(resp.IsSuccess, CodeOfChangeProduction(resp), EErrorCode.InvalidState,
+            AssertRejected(resp.IsSuccess, CodeOfChangeProduction(resp), EErrorCode.FacilityNotPlaced,
                 "not-Placed changeProduction");
             AssertRawProductionNo(userId, prodId, 0);
         }
@@ -3152,7 +3152,7 @@ namespace FS1.Editor.Diagnostics
             NetworkResponse<FacilityAddProducedCount> resp =
                 await facilityBackend.AddProducedCountAsync((FacilityId)(ulong)prodId);
 
-            AssertRejected(resp.IsSuccess, CodeOfAddProduced(resp), EErrorCode.InvalidState,
+            AssertRejected(resp.IsSuccess, CodeOfAddProduced(resp), EErrorCode.FacilityNoRecipe,
                 "no-recipe addProducedCount");
         }
 
@@ -3177,7 +3177,7 @@ namespace FS1.Editor.Diagnostics
             NetworkResponse<FacilityAddProducedCount> resp =
                 await facilityBackend.AddProducedCountAsync((FacilityId)(ulong)prodId);
 
-            AssertRejected(resp.IsSuccess, CodeOfAddProduced(resp), EErrorCode.InvalidState,
+            AssertRejected(resp.IsSuccess, CodeOfAddProduced(resp), EErrorCode.FacilityNoCrew,
                 "no-crew addProducedCount");
             AssertCoreInvariantRaw(userId, prodId);
         }
@@ -3211,7 +3211,7 @@ namespace FS1.Editor.Diagnostics
             NetworkResponse<FacilityAddProducedCount> resp =
                 await facilityBackend.AddProducedCountAsync((FacilityId)(ulong)prodId);
 
-            AssertRejected(resp.IsSuccess, CodeOfAddProduced(resp), EErrorCode.InvalidState,
+            AssertRejected(resp.IsSuccess, CodeOfAddProduced(resp), EErrorCode.FacilityNotReady,
                 "not-elapsed addProducedCount");
             AssertRawProducedCount(userId, prodId, 0);
         }
@@ -3495,7 +3495,7 @@ namespace FS1.Editor.Diagnostics
             NetworkResponse<FacilityGetProducedItems> resp =
                 await facilityBackend.GetProducedItemsAsync((FacilityId)(ulong)prodId);
 
-            AssertRejected(resp.IsSuccess, CodeOfGetProduced(resp), EErrorCode.InvalidState,
+            AssertRejected(resp.IsSuccess, CodeOfGetProduced(resp), EErrorCode.FacilityNothingToCollect,
                 "produced==0 getProducedItems");
         }
 
@@ -3745,7 +3745,7 @@ namespace FS1.Editor.Diagnostics
                 await facilityBackend.CheatFacilityProducingStartAsync(
                     (FacilityId)(ulong)prodId, 100);
 
-            AssertRejected(resp.IsSuccess, CodeOfCheatProducing(resp), EErrorCode.InvalidState,
+            AssertRejected(resp.IsSuccess, CodeOfCheatProducing(resp), EErrorCode.FacilityNoRecipe,
                 "not-producing cheat backdate");
         }
 

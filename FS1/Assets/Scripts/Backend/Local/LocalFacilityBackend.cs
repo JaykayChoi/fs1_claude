@@ -180,14 +180,13 @@ namespace FS1.Backend.Local
         // the model is still untouched (we mutate only after commit), so the reject leaves
         // model==DB consistent.
         //
-        // Reject codes mirror go: not-found -> InvalidParam (go conflates the missing-facility
-        // case to InvalidParam, as handleMove does); bad-state (not Placed, or already
-        // produced, or the CMS row says not-keepable) -> InvalidState; stale/never-loaded
-        // model -> InvalidState (the offline freshness guard, no go analogue — go's genv is
-        // always the live session); a tx throw -> InvalidState (the established offline
-        // tx-throw reject — see Move). go gates Keep on State==Placed && ProducedCount==0 &&
-        // cmsRow.IsKeepable; a facility_no absent from CMS yields a null row, which (like go's
-        // `!ok`) rejects InvalidState — same branch as IsKeepable==false.
+        // Reject codes mirror go (specific reason per rejection): not-found -> InvalidParam (go
+        // conflates the missing-facility case to InvalidParam, as handleMove does); not Placed ->
+        // FacilityNotPlaced; CMS row says not-keepable (or row absent) -> FacilityNotKeepable;
+        // uncollected/collectable output -> FacilityOutputUncollected; stale/never-loaded model ->
+        // InvalidState (the offline freshness guard, no go analogue — go's genv is always the live
+        // session); a tx throw -> InvalidState (the established offline tx-throw reject — see Move).
+        // go gates Keep on State==Placed && cmsRow.IsKeepable && no pending production.
         public async UniTask<NetworkResponse<FacilityKeep>> KeepAsync(
             FacilityId facilityId,
             Action<FacilityKeep> onSuccess = null,
@@ -215,20 +214,20 @@ namespace FS1.Backend.Local
                 }
 
                 // (3) State gate — go handleKeep keeps ONLY a Placed facility; anything else
-                // (Inventory, Producing, …) -> InvalidState.
+                // (Inventory, Producing, …) -> FacilityNotPlaced (specific reason).
                 var state = (EFacilityState)(int)entry.State;
                 if (state != EFacilityState.Placed)
                 {
-                    return RejectKeep(EErrorCode.InvalidState, onError);
+                    return RejectKeep(EErrorCode.FacilityNotPlaced, onError);
                 }
 
                 // (4) Keepable gate — go handleKeep requires cmsRow.IsKeepable. A facility_no
                 // absent from CMS yields a null row, which (like go's `!ok`) rejects
-                // InvalidState — same branch as IsKeepable==false.
+                // FacilityNotKeepable — same branch as IsKeepable==false.
                 CmsFacilityRow row = cms.GetFacility((FacilityNo)entry.FacilityNo);
                 if (row == null || !row.IsKeepable)
                 {
-                    return RejectKeep(EErrorCode.InvalidState, onError);
+                    return RejectKeep(EErrorCode.FacilityNotKeepable, onError);
                 }
 
                 // (5) Derived rebuild BEFORE the pending-production gate AND the keep (the go
@@ -250,7 +249,7 @@ namespace FS1.Backend.Local
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 if (HasPendingProduction(entry, nowSec))
                 {
-                    return RejectKeep(EErrorCode.InvalidState, onError);
+                    return RejectKeep(EErrorCode.FacilityOutputUncollected, onError);
                 }
 
                 int assignedCrewNo = entry.AssignedCrewNo;
@@ -532,12 +531,16 @@ namespace FS1.Backend.Local
         // mutation + BackupVerified + Publish run AFTER commit. On a tx throw the model is
         // untouched (mutate-after-commit → model==DB).
         //
-        // Reject codes mirror go: not-found → InvalidParam; not Placed / same-recipe / uncollected
-        // output / elapsed cycle → InvalidState; new production_no absent from CMS or its
-        // FacilityNo != the facility's type → InvalidParam (a bad request param). stale model /
-        // tx throw → InvalidState (the offline convention). The core invariant holds trivially
-        // here: changeProduction is gated on produced_count==0, and it always SETS a valid
-        // (non-zero) production_no, so it never leaves production_no==0 while produced_count>0.
+        // Reject codes mirror go (specific reason per rejection): not-found → InvalidParam; not
+        // Placed → FacilityNotPlaced; same active recipe → FacilityAlreadyProducing; uncollected
+        // output while switching to a DIFFERENT recipe → FacilityOutputUncollected; new
+        // production_no absent from CMS or its FacilityNo != the facility's type → InvalidParam (a
+        // bad request param). stale model / tx throw → InvalidState (the offline freshness /
+        // tx-throw convention, no go analogue). The core invariant holds: changeProduction always
+        // SETS a valid (non-zero) production_no, so it never leaves production_no==0 while
+        // produced_count>0. D2 exception: re-selecting the recipe the pending output belongs to
+        // (requestedNo == produced_production_no) is allowed even with produced_count>0 — it
+        // resumes that recipe without stranding the output.
         public async UniTask<NetworkResponse<FacilityChangeProduction>> ChangeProductionAsync(
             FacilityId facilityId, ProductionNo productionNo,
             Action<FacilityChangeProduction> onSuccess = null,
@@ -561,21 +564,24 @@ namespace FS1.Backend.Local
                 }
 
                 // (3) State gate — go changeProduction requires State == Placed (a facility must
-                // be on the map to run production); anything else → InvalidState.
+                // be on the map to run production); anything else → FacilityNotPlaced.
                 var state = (EFacilityState)(int)entry.State;
                 if (state != EFacilityState.Placed)
                 {
-                    return RejectChangeProduction(EErrorCode.InvalidState, onError);
+                    return RejectChangeProduction(EErrorCode.FacilityNotPlaced, onError);
                 }
 
                 int requestedNo = (int)productionNo;
 
-                // (4) Same-recipe guard (AC-CP1) — requesting the production_no the facility
-                // already runs is a no-op error (go's same-recipe reject). InvalidState matches
-                // the go branch (an invalid state transition, not a bad param).
+                // (4) Same-recipe guard (AC-CP1) — requesting the production_no the facility is
+                // already actively running is a no-op error (go's same-recipe reject) →
+                // FacilityAlreadyProducing. NOTE this is the ACTIVE production_no, distinct from
+                // produced_production_no: re-selecting the recipe a STOPPED facility's pending
+                // output belongs to (production_no == 0 but produced_production_no == requestedNo)
+                // is the D2 resume case and is ALLOWED — it falls through (requestedNo != 0).
                 if (requestedNo == entry.ProductionNo)
                 {
-                    return RejectChangeProduction(EErrorCode.InvalidState, onError);
+                    return RejectChangeProduction(EErrorCode.FacilityAlreadyProducing, onError);
                 }
 
                 // (5) Recipe validity (AC-CP3) — the new production_no must exist in CMS AND its
@@ -601,11 +607,17 @@ namespace FS1.Backend.Local
                 // NOT a time-only check: a facility with elapsed time but no crew or no materials
                 // cannot actually produce (AddProducedCount would reject it), so it must NOT be
                 // spuriously blocked from changing recipe. An idle/crewless facility passes (no
-                // crew → predicate false), preserving AC-CP5. → InvalidState.
+                // crew → predicate false), preserving AC-CP5.
+                // D2 same-recipe-resume exception (mirrors go): re-selecting the SAME recipe the
+                // pending output belongs to (requestedNo == produced_production_no) is ALLOWED even
+                // with uncollected output — it resumes that recipe and restamps the clock without
+                // stranding the output (produced_production_no stays the same, produced_count
+                // preserved). Only switching to a DIFFERENT recipe while output is pending is
+                // blocked → FacilityOutputUncollected.
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-                if (HasPendingProduction(entry, nowSec))
+                if (requestedNo != entry.ProducedProductionNo && HasPendingProduction(entry, nowSec))
                 {
-                    return RejectChangeProduction(EErrorCode.InvalidState, onError);
+                    return RejectChangeProduction(EErrorCode.FacilityOutputUncollected, onError);
                 }
 
                 // (8) Compute the new producing clock (AC-CP4): the clock is stamped (now)
@@ -665,11 +677,11 @@ namespace FS1.Backend.Local
         //     getProducedItems can later grant it); crew UNCHANGED (the crew stays assigned —
         //     the stop signal is production_no = 0, NOT a crew unassign).
         //
-        // Reject codes mirror go: not-found → InvalidParam; not Placed / production_no == 0 /
-        // CMS recipe missing / no crew assigned / less than one duration elapsed → InvalidState;
-        // zero materials for even one cycle (materialCount < 1) → InsufficientItem (the go
-        // CodeInsufficientItem mirror — a zero-material elapsed-time facility ERRORS); stale
-        // model / tx throw → InvalidState.
+        // Reject codes mirror go (specific reason per rejection): not-found → InvalidParam; not
+        // Placed → FacilityNotPlaced; production_no == 0 or CMS recipe missing → FacilityNoRecipe;
+        // no crew assigned → FacilityNoCrew; less than one duration elapsed → FacilityNotReady;
+        // not enough materials for even one cycle (materialCount < 1) → InsufficientItem (the go
+        // CodeInsufficientItem mirror); stale model / tx throw → InvalidState.
         //
         // produced_production_no is the bridge that lets production_no go to 0 here: even after
         // the active recipe stops, the accumulated produced_count is still attributable (via
@@ -701,18 +713,19 @@ namespace FS1.Backend.Local
                 var state = (EFacilityState)(int)entry.State;
                 if (state != EFacilityState.Placed)
                 {
-                    return RejectAddProducedCount(EErrorCode.InvalidState, onError);
+                    return RejectAddProducedCount(EErrorCode.FacilityNotPlaced, onError);
                 }
 
-                // (4) A recipe must be running (production_no != 0) and exist in CMS.
+                // (4) A recipe must be running (production_no != 0) and exist in CMS — else there
+                // is no recipe to settle → FacilityNoRecipe.
                 if (entry.ProductionNo == 0)
                 {
-                    return RejectAddProducedCount(EErrorCode.InvalidState, onError);
+                    return RejectAddProducedCount(EErrorCode.FacilityNoRecipe, onError);
                 }
                 CmsProductionRow prod = cms.GetProduction(entry.ProductionNo);
                 if (prod == null)
                 {
-                    return RejectAddProducedCount(EErrorCode.InvalidState, onError);
+                    return RejectAddProducedCount(EErrorCode.FacilityNoRecipe, onError);
                 }
 
                 // (5) A crew must be assigned (the producing clock only ticks with a crew) —
@@ -720,18 +733,18 @@ namespace FS1.Backend.Local
                 await rebuilder.EnsureRebuiltAsync();
                 if (entry.AssignedCrewNo == 0)
                 {
-                    return RejectAddProducedCount(EErrorCode.InvalidState, onError);
+                    return RejectAddProducedCount(EErrorCode.FacilityNoCrew, onError);
                 }
 
                 // (6) The clock must be set and at least one full duration must have elapsed
                 // (AC-AP1) — else there is nothing to settle. ComputeTimeCount returns 0 for a
-                // null clock or < one cycle, so timeCount == 0 rejects InvalidState.
+                // null clock or < one cycle, so timeCount == 0 rejects FacilityNotReady.
                 int durationSec = prod.DurationSec;
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 int timeCount = ComputeTimeCount(entry.ProducingStartUs, durationSec, nowSec);
                 if (timeCount <= 0)
                 {
-                    return RejectAddProducedCount(EErrorCode.InvalidState, onError);
+                    return RejectAddProducedCount(EErrorCode.FacilityNotReady, onError);
                 }
 
                 // (7) materialCount = max N with inventory >= N * material_amount[i] for EVERY
@@ -915,9 +928,10 @@ namespace FS1.Backend.Local
         // accumulation. Like Buy, ALL validate runs BEFORE the first await; the DB tx is first;
         // model mutate + publish AFTER commit.
         //
-        // Reject codes mirror go: not-found → InvalidParam; not Placed / produced_count == 0 /
-        // CMS recipe missing (defensive) → InvalidState; storage overflow →
-        // StorageCapacityExceeded; stale model / tx throw → InvalidState.
+        // Reject codes mirror go (specific reason per rejection): not-found → InvalidParam; not
+        // Placed → FacilityNotPlaced; produced_count == 0 or CMS recipe missing (defensive) →
+        // FacilityNothingToCollect; storage overflow → StorageCapacityExceeded; stale model / tx
+        // throw → InvalidState.
         //
         // Grants from produced_production_no (the recipe the accumulated output belongs to),
         // NOT production_no (the active recipe) — so a stopped facility (production_no == 0
@@ -951,10 +965,10 @@ namespace FS1.Backend.Local
                 var state = (EFacilityState)(int)entry.State;
                 if (state != EFacilityState.Placed)
                 {
-                    return RejectGetProducedItems(EErrorCode.InvalidState, onError);
+                    return RejectGetProducedItems(EErrorCode.FacilityNotPlaced, onError);
                 }
 
-                // (4) Produced-count gate (AC-GP1) — nothing to collect → InvalidState.
+                // (4) Produced-count gate (AC-GP1) — nothing to collect → FacilityNothingToCollect.
                 // CAPTURE producedCountBefore HERE, immediately after the guard and BEFORE any
                 // mutation: the model mutate zeroes produced_count, and the track accumulation
                 // must see the PRE-ZERO count (reading it at the hook site would grant the diff
@@ -963,7 +977,7 @@ namespace FS1.Backend.Local
                 int producedCountBefore = (int)entry.ProducedCount;
                 if (producedCountBefore <= 0)
                 {
-                    return RejectGetProducedItems(EErrorCode.InvalidState, onError);
+                    return RejectGetProducedItems(EErrorCode.FacilityNothingToCollect, onError);
                 }
 
                 // (5) Recipe lookup — keyed on produced_production_no (the recipe the accumulated
@@ -973,13 +987,13 @@ namespace FS1.Backend.Local
                 // grant must follow produced_production_no to grant the right products from a
                 // stopped facility. The invariant (produced_production_no != 0 while
                 // produced_count > 0) makes this resolvable; defensively guard a 0 pointer or a
-                // missing row → InvalidState.
+                // missing row → FacilityNothingToCollect (defensive — nothing coherent to grant).
                 CmsProductionRow prod = entry.ProducedProductionNo != 0
                     ? cms.GetProduction(entry.ProducedProductionNo)
                     : null;
                 if (prod == null)
                 {
-                    return RejectGetProducedItems(EErrorCode.InvalidState, onError);
+                    return RejectGetProducedItems(EErrorCode.FacilityNothingToCollect, onError);
                 }
 
                 // (6) Build the grant: product_amounts[i] * producedCountBefore per product
@@ -1338,14 +1352,14 @@ namespace FS1.Backend.Local
         // BackupVerified + Publish run AFTER the tx commits, on the main thread. On a tx throw
         // both models are still untouched, so the reject leaves model==DB consistent.
         //
-        // Reject codes mirror go handleLevelUpStorage: facility-not-found -> InvalidParam
-        // (level_up_storage.go:41); not a storage-type facility -> InvalidParam (go:49); missing
-        // next-level row (already at max level — generic last-row, no hardcoded cap) ->
-        // InvalidState (go:59); user level below the next level's UnlockLevel -> InvalidState
-        // (go:72); insufficient material -> InsufficientItem (go:88); stale/never-loaded model
-        // / tx throw -> InvalidState (the offline freshness guard + the established offline
-        // tx-throw reject). The user-level unlock gate is skipped when no Exp item is defined
-        // (CmsEx.ExpItemNo == 0), mirroring go's `!cms.ExpItemNo.IsInvalid()` guard.
+        // Reject codes mirror go handleLevelUpStorage (specific reason per rejection):
+        // facility-not-found -> InvalidParam (level_up_storage.go:41); not a storage-type facility
+        // -> InvalidParam (go:49); missing next-level row (already at max level — generic last-row,
+        // no hardcoded cap) -> StorageMaxLevel (go:60); user level below the next level's
+        // UnlockLevel -> StorageUnlockRequired (go:74); insufficient material -> InsufficientItem
+        // (go:89); stale/never-loaded model / tx throw -> InvalidState (the offline freshness guard
+        // + the established offline tx-throw reject). The user-level unlock gate is skipped when no
+        // Exp item is defined (CmsEx.ExpItemNo == 0), mirroring go's `!cms.ExpItemNo.IsInvalid()`.
         public async UniTask<NetworkResponse<FacilityLevelUpStorage>> LevelUpStorageAsync(
             FacilityId facilityId,
             Action<FacilityLevelUpStorage> onSuccess = null,
@@ -1380,12 +1394,12 @@ namespace FS1.Backend.Local
 
                 // (4) Next level row — go:56-61. cur = the parsed Secure* storage level; the
                 // target is cur+1. A missing next-level row means max level (the generic
-                // last-row, no hardcoded cap) -> InvalidState.
+                // last-row, no hardcoded cap) -> StorageMaxLevel.
                 int nextLevel = (int)entry.StorageLevel + 1;
                 CmsStorageLevelRow nextRow = cms.GetStorageLevel(nextLevel);
                 if (nextRow == null)
                 {
-                    return RejectLevelUp(EErrorCode.InvalidState, onError);
+                    return RejectLevelUp(EErrorCode.StorageMaxLevel, onError);
                 }
 
                 // (5) User-level unlock gate — go:67-76. The user level derives from cumulative
@@ -1400,7 +1414,7 @@ namespace FS1.Backend.Local
                     long totalExp = itemModel.OwnedAmount(expItemNo);
                     if (FS1.Cms.CmsEx.UserLevelFromExp(totalExp) < nextRow.UnlockLevel)
                     {
-                        return RejectLevelUp(EErrorCode.InvalidState, onError);
+                        return RejectLevelUp(EErrorCode.StorageUnlockRequired, onError);
                     }
                 }
 
@@ -1594,8 +1608,9 @@ namespace FS1.Backend.Local
         //
         // Reject codes: facility not found → InvalidParam (mirror handleMove's not-found); the
         // facility is NOT producing (production_no == 0 OR producing_start_us == null — a
-        // crewless/idle facility has no clock to backdate) → InvalidState; stale/never-loaded
-        // model / tx throw → InvalidState. Publishes L2C CheatFacilityProducingStart { Facility }
+        // crewless/idle facility has no recipe/clock to backdate) → FacilityNoRecipe (go
+        // cheat.go's mirror); stale/never-loaded model / tx throw → InvalidState. Publishes L2C
+        // CheatFacilityProducingStart { Facility }
         // so FacilityStore ingests the backdated facility. production_no is left UNCHANGED (the
         // recipe keeps running) — only the clock moves, so the core invariant (never
         // production_no==0 while produced_count>0) is trivially preserved.
@@ -1624,11 +1639,11 @@ namespace FS1.Backend.Local
 
                 // (3) The facility MUST be producing: a running recipe (production_no != 0) AND a
                 // recorded clock (producing_start_us != null). A crewless/idle facility has no
-                // clock to backdate, so there is nothing to cheat → InvalidState (the go
+                // recipe/clock to backdate, so there is nothing to cheat → FacilityNoRecipe (the go
                 // handleFacilityProducingStart "not producing" reject mirror).
                 if (entry.ProductionNo == 0 || entry.ProducingStartUs == null)
                 {
-                    return RejectCheatProducingStart(EErrorCode.InvalidState, onError);
+                    return RejectCheatProducingStart(EErrorCode.FacilityNoRecipe, onError);
                 }
 
                 // (4) Backdate: producing_start_us = now - elapsedSec (unix SECONDS; never *1e6).
@@ -1682,12 +1697,12 @@ namespace FS1.Backend.Local
         // untouched (we mutate only after commit), so the reject leaves model==DB
         // consistent.
         //
-        // Reject codes mirror go: not-found -> InvalidParam (facility.go:143); a bad direction
-        // (not 0/1) -> InvalidParam (the go server's direction column is a 0/1 TINYINT); every
-        // other failure (no active/stale model, bad state, no-CMS-row / not-movable) ->
-        // InvalidState (facility.go:137,161,169). go conflates "no CMS row" and
-        // "not movable" into one InvalidState via `!ok || !cmsRow.IsMovable`
-        // (facility.go:159-162); this does the same with `row == null || !row.IsMovable`.
+        // Reject codes mirror go (specific reason per rejection): not-found -> InvalidParam
+        // (facility.go:143); a bad direction (not 0/1) -> InvalidParam (the go server's direction
+        // column is a 0/1 TINYINT); no-CMS-row / not-movable -> FacilityNotMovable (go's
+        // `!ok || !cmsRow.IsMovable`); an unexpected facility state (the switch default) ->
+        // InvalidState (genuinely invalid state, go facility.go's default branch); no active/stale
+        // model + tx throw -> InvalidState (the offline freshness / tx-throw convention).
         //
         // direction is a 0/1 cosmetic orientation flag (the client renders it as sprite flipX).
         // It is threaded through to the model + the DB UPDATE and carried on the published
@@ -1774,13 +1789,14 @@ namespace FS1.Backend.Local
                         return new NetworkResponse<FacilityMove> { IsSuccess = true, Data = noopMove };
                     }
 
-                    // IsMovable gate on a real reposition (go facility.go:159-163). A facility_no
-                    // absent from CMS yields a null row, which (like go's `!ok`) rejects
-                    // InvalidState — same branch as IsMovable==false.
+                    // IsMovable gate on a real reposition (go facility.go's `!ok || !cmsRow.IsMovable`
+                    // -> CodeFacilityNotMovable). A facility_no absent from CMS yields a null row,
+                    // which (like go's `!ok`) rejects FacilityNotMovable — same branch as
+                    // IsMovable==false.
                     CmsFacilityRow row = cms.GetFacility((FacilityNo)entry.FacilityNo);
                     if (row == null || !row.IsMovable)
                     {
-                        return Reject(EErrorCode.InvalidState, onError);
+                        return Reject(EErrorCode.FacilityNotMovable, onError);
                     }
 
                     newState = EFacilityState.Placed;

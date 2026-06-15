@@ -338,9 +338,12 @@ namespace FS1.Backend.Local
         // ONLY after the DB tx commits (mutate-after-commit: a tx throw leaves the model
         // untouched, so a reject keeps model==DB consistent). The go handleChangeProduction
         // mirror: set the new running production_no and the producing clock (now when a crew
-        // is assigned, NULL otherwise). produced_count is NOT touched — changeProduction is
-        // gated on produced_count==0, so it is already 0. ProductionNo is a plain identity
-        // int; ProducingStartUs is a plain nullable timestamp — no Secure* re-wrap needed.
+        // is assigned, NULL otherwise). produced_count is NOT touched — it is preserved across
+        // a changeProduction. Normally it is already 0 (a recipe switch is gated on no pending
+        // output), but the D2 same-recipe-resume case re-selects the recipe the pending output
+        // belongs to WITH produced_count>0, and that output must survive the resume. ProductionNo
+        // is a plain identity int; ProducingStartUs is a plain nullable timestamp — no Secure*
+        // re-wrap needed.
         internal void ApplyChangeProduction(
             FacilityModelEntry entry, int productionNo, long? producingStartUs)
         {
