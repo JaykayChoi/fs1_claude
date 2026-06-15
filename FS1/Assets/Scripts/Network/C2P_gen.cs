@@ -18,12 +18,12 @@ namespace FS1.Network.C2P
     }
     public enum EC2pType
     {
-        Status = 0,
+        Channels = 0,
         Fetch = 1,
-        Message = 2,
-        Channels = 3,
-        Join = 4,
-        Leave = 5,
+        Join = 2,
+        Leave = 3,
+        Message = 4,
+        Status = 5,
     }
 
     public static class EC2pTypeExtensions
@@ -42,11 +42,12 @@ namespace FS1.Network.C2P
     }
 
     [Serializable]
-    public class Status : IC2pPacket
+    public class Channels : IC2pPacket
     {
+        public bool All { get; set; }
         public EC2pType PacketType()
         {
-            return EC2pType.Status;
+            return EC2pType.Channels;
         }
     }
 
@@ -57,27 +58,6 @@ namespace FS1.Network.C2P
         public EC2pType PacketType()
         {
             return EC2pType.Fetch;
-        }
-    }
-
-    [Serializable]
-    public class Message : IC2pPacket
-    {
-        public ChannelId ChanId { get; set; }
-        public string Msg { get; set; }
-        public EC2pType PacketType()
-        {
-            return EC2pType.Message;
-        }
-    }
-
-    [Serializable]
-    public class Channels : IC2pPacket
-    {
-        public bool All { get; set; }
-        public EC2pType PacketType()
-        {
-            return EC2pType.Channels;
         }
     }
 
@@ -98,6 +78,26 @@ namespace FS1.Network.C2P
         public EC2pType PacketType()
         {
             return EC2pType.Leave;
+        }
+    }
+
+    [Serializable]
+    public class Message : IC2pPacket
+    {
+        public ChannelId ChanId { get; set; }
+        public string Msg { get; set; }
+        public EC2pType PacketType()
+        {
+            return EC2pType.Message;
+        }
+    }
+
+    [Serializable]
+    public class Status : IC2pPacket
+    {
+        public EC2pType PacketType()
+        {
+            return EC2pType.Status;
         }
     }
 }

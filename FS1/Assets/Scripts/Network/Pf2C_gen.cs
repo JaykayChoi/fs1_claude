@@ -18,9 +18,9 @@ namespace FS1.Network.Pf2C
     }
     public enum EPf2cType
     {
-        Read = 0,
-        Write = 1,
-        Delete = 2,
+        Delete = 0,
+        Read = 1,
+        Write = 2,
     }
 
     public static class EPf2cTypeExtensions
@@ -36,6 +36,15 @@ namespace FS1.Network.Pf2C
     public interface IPf2cPacket
     {
         EPf2cType PacketType();
+    }
+
+    [Serializable]
+    public class Delete : IPf2cPacket
+    {
+        public EPf2cType PacketType()
+        {
+            return EPf2cType.Delete;
+        }
     }
 
     [Serializable]
@@ -56,15 +65,6 @@ namespace FS1.Network.Pf2C
         public EPf2cType PacketType()
         {
             return EPf2cType.Write;
-        }
-    }
-
-    [Serializable]
-    public class Delete : IPf2cPacket
-    {
-        public EPf2cType PacketType()
-        {
-            return EPf2cType.Delete;
         }
     }
 }

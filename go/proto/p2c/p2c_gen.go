@@ -21,23 +21,23 @@ type IPacket interface {
 type EP2cType int32
 
 const (
-	P2cStatus   EP2cType = 0
+	P2cChannels EP2cType = 0
 	P2cFetch    EP2cType = 1
-	P2cMsg      EP2cType = 2
-	P2cChannels EP2cType = 3
-	P2cJoin     EP2cType = 4
-	P2cLeave    EP2cType = 5
+	P2cJoin     EP2cType = 2
+	P2cLeave    EP2cType = 3
+	P2cMsg      EP2cType = 4
+	P2cStatus   EP2cType = 5
 )
 
 const P2cMax EP2cType = 6
 
 var gP2cNames = [...]string{
-	"Status",
-	"Fetch",
-	"Msg",
 	"Channels",
+	"Fetch",
 	"Join",
 	"Leave",
+	"Msg",
+	"Status",
 }
 
 func (this EP2cType) String() string {
@@ -47,13 +47,12 @@ func (this EP2cType) String() string {
 	return "EP2cType(" + strconv.FormatInt(int64(this), 10) + ")"
 }
 
-type FStatus struct {
-	FetchIntervalInSec int32
-	Channels           []co.FChatChannel
+type FChannels struct {
+	ChannelList []co.FChatChannel
 }
 
-func (this *FStatus) PacketType() EP2cType {
-	return P2cStatus
+func (this *FChannels) PacketType() EP2cType {
+	return P2cChannels
 }
 
 type FFetch struct {
@@ -63,21 +62,6 @@ type FFetch struct {
 
 func (this *FFetch) PacketType() EP2cType {
 	return P2cFetch
-}
-
-type FMsg struct {
-}
-
-func (this *FMsg) PacketType() EP2cType {
-	return P2cMsg
-}
-
-type FChannels struct {
-	ChannelList []co.FChatChannel
-}
-
-func (this *FChannels) PacketType() EP2cType {
-	return P2cChannels
 }
 
 type FJoin struct {
@@ -94,4 +78,20 @@ type FLeave struct {
 
 func (this *FLeave) PacketType() EP2cType {
 	return P2cLeave
+}
+
+type FMsg struct {
+}
+
+func (this *FMsg) PacketType() EP2cType {
+	return P2cMsg
+}
+
+type FStatus struct {
+	FetchIntervalInSec int32
+	Channels           []co.FChatChannel
+}
+
+func (this *FStatus) PacketType() EP2cType {
+	return P2cStatus
 }

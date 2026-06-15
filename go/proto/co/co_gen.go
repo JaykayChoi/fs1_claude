@@ -11,25 +11,6 @@ import (
 	"fs1/serr"
 )
 
-type FError struct {
-	Info serr.FProto
-}
-
-type FKvPair struct {
-	Key   string
-	Value string
-}
-
-type FLoginClient struct {
-	C2LVersion int32
-	L2CVersion int32
-	DeviceId   string
-	Platform   string
-	AppVersion string
-	Lang       cms.EClientLanguage
-	Region     string
-}
-
 type FAccountSummary struct {
 	AccountId       cms.FAccountId
 	UserId          cms.FUserId
@@ -38,9 +19,24 @@ type FAccountSummary struct {
 	HeroLv          int32
 }
 
+type FAssumeGuildMasterMsg struct {
+	OldMasterId   cms.FUserId
+	OldMasterName string
+}
+
+type FChatChannel struct {
+	ChanId   cms.FChannelId
+	ChanName string
+}
+
 type FClientCacheJson struct {
 	Name    cms.EClientCacheJson
 	JsonStr string
+}
+
+type FCrew struct {
+	No         cms.FCrewNo
+	AssignedId cms.FUi64Id
 }
 
 type FDgScore struct {
@@ -51,12 +47,8 @@ type FDgScore struct {
 	HasPendingRewards bool
 }
 
-type FItem struct {
-	Id     cms.FItemId
-	No     cms.FItemNo
-	Amount cms.FI64Id
-	Lv     int32
-	Opt    string
+type FError struct {
+	Info serr.FProto
 }
 
 type FFacility struct {
@@ -74,17 +66,6 @@ type FFacility struct {
 	Opt                  string
 }
 
-type FCrew struct {
-	No         cms.FCrewNo
-	AssignedId cms.FUi64Id
-}
-
-type FFleetCargo struct {
-	ItemNo      cms.FItemNo
-	Amount      int64
-	AverageCost int32
-}
-
 type FFleet struct {
 	No            cms.FDefaultFleetNo
 	PosX          int32
@@ -98,49 +79,52 @@ type FFleet struct {
 	Cargos        []FFleetCargo
 }
 
+type FFleetCargo struct {
+	ItemNo      cms.FItemNo
+	Amount      int64
+	AverageCost int32
+}
+
 type FFleetWaypoints struct {
 	No    cms.FDefaultFleetNo
 	PathX []int32
 	PathY []int32
 }
 
-type FShip struct {
-	Id              cms.FShipId
-	No              cms.FShipNo
-	FleetIdx        int32
-	AssignedCrewNos []cms.FCrewNo
-}
-
-type FStackDropItem struct {
-	No     cms.FItemNo
-	Amount cms.FI64Id
-}
-
-type FMonDropInfo struct {
-	Items []FItem
-}
-
-type FReward struct {
-	OkItems []FItem
-	NgItems []cms.FItemNo
-	Lv      int32
-}
-
-type FUniqueItemOptTc struct {
-	StartUs cms.FI64Id
-	EndUs   cms.FI64Id
-}
-
 type FHeroStat struct {
 	StatVal float64
 }
 
-type FUniqueItemOptMs struct {
-	DecomposeLocked bool
-	EnchantLocked   bool
-	Native          []FHeroStat
-	Bonus           []FHeroStat
-	Enchant         []FHeroStat
+type FItem struct {
+	Id     cms.FItemId
+	No     cms.FItemNo
+	Amount cms.FI64Id
+	Lv     int32
+	Opt    string
+}
+
+type FKvPair struct {
+	Key   string
+	Value string
+}
+
+type FL10NMsg struct {
+	Content []FLocalText
+}
+
+type FLocalText struct {
+	Locale  string
+	Content string
+}
+
+type FLoginClient struct {
+	C2LVersion int32
+	L2CVersion int32
+	DeviceId   string
+	Platform   string
+	AppVersion string
+	Lang       cms.EClientLanguage
+	Region     string
 }
 
 type FMail struct {
@@ -159,26 +143,30 @@ type FMail struct {
 	SenderProfile         string
 }
 
+type FMainQuest struct {
+	No       cms.FMainQuestNo
+	Count    int32
+	Rewarded bool
+	State    cms.EQuestState
+}
+
+type FMonDropInfo struct {
+	Items []FItem
+}
+
 type FNewMailMsg struct {
 	MailCount int32
 }
 
-type FRegServer struct {
-	ServerId   cms.FServerId
-	ClusterId  cms.FClusterId
-	ServerFlag int8
-	ServerAge  int32
+type FPlayTrack struct {
+	Key   string
+	Value int32
 }
 
-type FPvpAttackMults struct {
-	Girl []float64
-	Lord []float64
-	Mate []float64
-}
-
-type FChatChannel struct {
-	ChanId   cms.FChannelId
-	ChanName string
+type FPushdEvent struct {
+	Category cms.EPushdCategory
+	Type     int8
+	Msg      FPushdMsg
 }
 
 type FPushdMsg struct {
@@ -188,22 +176,35 @@ type FPushdMsg struct {
 	Payload  string
 }
 
-type FPushdEvent struct {
-	Category cms.EPushdCategory
-	Type     int8
-	Msg      FPushdMsg
+type FPvpAttackMults struct {
+	Girl []float64
+	Lord []float64
+	Mate []float64
 }
 
-type FPlayTrack struct {
-	Key   string
-	Value int32
+type FRegServer struct {
+	ServerId   cms.FServerId
+	ClusterId  cms.FClusterId
+	ServerFlag int8
+	ServerAge  int32
 }
 
-type FMainQuest struct {
-	No       cms.FMainQuestNo
-	Count    int32
-	Rewarded bool
-	State    cms.EQuestState
+type FReward struct {
+	OkItems []FItem
+	NgItems []cms.FItemNo
+	Lv      int32
+}
+
+type FShip struct {
+	Id              cms.FShipId
+	No              cms.FShipNo
+	FleetIdx        int32
+	AssignedCrewNos []cms.FCrewNo
+}
+
+type FStackDropItem struct {
+	No     cms.FItemNo
+	Amount cms.FI64Id
 }
 
 type FSystemItemMsg struct {
@@ -213,28 +214,27 @@ type FSystemItemMsg struct {
 	ServerId   cms.FServerId
 }
 
-type FAssumeGuildMasterMsg struct {
-	OldMasterId   cms.FUserId
-	OldMasterName string
+type FUniqueItemOptMs struct {
+	DecomposeLocked bool
+	EnchantLocked   bool
+	Native          []FHeroStat
+	Bonus           []FHeroStat
+	Enchant         []FHeroStat
 }
 
-type FLocalText struct {
-	Locale  string
-	Content string
-}
-
-type FL10NMsg struct {
-	Content []FLocalText
-}
-
-type FVersionRedirection struct {
-	Review      string
-	Required    string
-	Recommended string
+type FUniqueItemOptTc struct {
+	StartUs cms.FI64Id
+	EndUs   cms.FI64Id
 }
 
 type FVersionInfo struct {
 	Ios FVersionRedirection
 	Aos FVersionRedirection
 	Etc FVersionRedirection
+}
+
+type FVersionRedirection struct {
+	Review      string
+	Required    string
+	Recommended string
 }

@@ -18,12 +18,12 @@ namespace FS1.Network.P2C
     }
     public enum EP2cType
     {
-        Status = 0,
+        Channels = 0,
         Fetch = 1,
-        Msg = 2,
-        Channels = 3,
-        Join = 4,
-        Leave = 5,
+        Join = 2,
+        Leave = 3,
+        Msg = 4,
+        Status = 5,
     }
 
     public static class EP2cTypeExtensions
@@ -42,13 +42,12 @@ namespace FS1.Network.P2C
     }
 
     [Serializable]
-    public class Status : IP2cPacket
+    public class Channels : IP2cPacket
     {
-        public int FetchIntervalInSec { get; set; }
-        public List<ChatChannel> Channels { get; set; }
+        public List<ChatChannel> ChannelList { get; set; }
         public EP2cType PacketType()
         {
-            return EP2cType.Status;
+            return EP2cType.Channels;
         }
     }
 
@@ -60,25 +59,6 @@ namespace FS1.Network.P2C
         public EP2cType PacketType()
         {
             return EP2cType.Fetch;
-        }
-    }
-
-    [Serializable]
-    public class Msg : IP2cPacket
-    {
-        public EP2cType PacketType()
-        {
-            return EP2cType.Msg;
-        }
-    }
-
-    [Serializable]
-    public class Channels : IP2cPacket
-    {
-        public List<ChatChannel> ChannelList { get; set; }
-        public EP2cType PacketType()
-        {
-            return EP2cType.Channels;
         }
     }
 
@@ -99,6 +79,26 @@ namespace FS1.Network.P2C
         public EP2cType PacketType()
         {
             return EP2cType.Leave;
+        }
+    }
+
+    [Serializable]
+    public class Msg : IP2cPacket
+    {
+        public EP2cType PacketType()
+        {
+            return EP2cType.Msg;
+        }
+    }
+
+    [Serializable]
+    public class Status : IP2cPacket
+    {
+        public int FetchIntervalInSec { get; set; }
+        public List<ChatChannel> Channels { get; set; }
+        public EP2cType PacketType()
+        {
+            return EP2cType.Status;
         }
     }
 }

@@ -12,12 +12,6 @@ import (
 
 var ProtocolVersion int32 = 1
 
-type FVersionStatus struct {
-	BucketName  string
-	ObjectKey   string
-	VersionInfo co.FVersionInfo
-}
-
 type FMaintenanceStatus struct {
 	BucketName             string
 	ObjectKey              string
@@ -26,4 +20,10 @@ type FMaintenanceStatus struct {
 	ScheduledDurationInMin int32
 	TemporaryStart         int64
 	TemporaryEnd           int64
+}
+
+type FVersionStatus struct {
+	BucketName  string
+	ObjectKey   string
+	VersionInfo co.FVersionInfo
 }

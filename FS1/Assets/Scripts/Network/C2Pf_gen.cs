@@ -18,9 +18,9 @@ namespace FS1.Network.C2Pf
     }
     public enum EC2pfType
     {
-        Read = 0,
-        Write = 1,
-        Delete = 2,
+        Delete = 0,
+        Read = 1,
+        Write = 2,
     }
 
     public static class EC2pfTypeExtensions
@@ -39,6 +39,15 @@ namespace FS1.Network.C2Pf
     }
 
     [Serializable]
+    public class Delete : IC2pfPacket
+    {
+        public EC2pfType PacketType()
+        {
+            return EC2pfType.Delete;
+        }
+    }
+
+    [Serializable]
     public class Read : IC2pfPacket
     {
         public EC2pfType PacketType()
@@ -54,15 +63,6 @@ namespace FS1.Network.C2Pf
         public EC2pfType PacketType()
         {
             return EC2pfType.Write;
-        }
-    }
-
-    [Serializable]
-    public class Delete : IC2pfPacket
-    {
-        public EC2pfType PacketType()
-        {
-            return EC2pfType.Delete;
         }
     }
 }

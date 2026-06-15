@@ -18,48 +18,48 @@ namespace FS1.Network.C2L
     }
     public enum EC2lType
     {
-        DevLogin = 0,
-        Verify = 1,
-        Logout = 2,
-        DeleteAccount = 3,
-        Ping = 4,
-        RegisterNickname = 5,
-        RegisterChat = 6,
-        PrologueCompleted = 7,
-        ServiceStatus = 8,
-        CheatItem = 9,
-        CheatNewUniqueItem = 10,
-        CheatDelUniqueItem = 11,
-        CheatMail = 12,
-        CheatMainQuestGoTo = 13,
-        CheatSetBoolVar = 14,
-        ItemStatus = 15,
-        FacilityStatus = 16,
-        FacilityPlace = 17,
-        FacilityKeep = 18,
-        FacilityMove = 19,
-        FacilityBuy = 20,
-        FacilityAssignCrew = 21,
-        CrewStatus = 22,
-        FleetStatus = 23,
-        FleetTarget = 24,
-        FleetPath = 25,
-        FleetArrive = 26,
-        FleetAssignCrew = 27,
-        MailStatus = 28,
+        CheatDelUniqueItem = 0,
+        CheatFacilityProducingStart = 1,
+        CheatItem = 2,
+        CheatMail = 3,
+        CheatMainQuestGoTo = 4,
+        CheatNewUniqueItem = 5,
+        CheatSetBoolVar = 6,
+        CheatStorageLevel = 7,
+        CrewStatus = 8,
+        DeleteAccount = 9,
+        DevLogin = 10,
+        FacilityAddProducedCount = 11,
+        FacilityAssignCrew = 12,
+        FacilityBuy = 13,
+        FacilityChangeProduction = 14,
+        FacilityGetProducedItems = 15,
+        FacilityKeep = 16,
+        FacilityLevelUpStorage = 17,
+        FacilityMove = 18,
+        FacilityPlace = 19,
+        FacilityStatus = 20,
+        FleetArrive = 21,
+        FleetAssignCrew = 22,
+        FleetPath = 23,
+        FleetStatus = 24,
+        FleetTarget = 25,
+        ItemStatus = 26,
+        Logout = 27,
+        MailDelete = 28,
         MailRead = 29,
         MailReceive = 30,
         MailReceiveAll = 31,
-        MailDelete = 32,
-        TrackMainQuestReward = 33,
-        TrackStatus = 34,
-        TrackMainQuestAccept = 35,
-        FacilityLevelUpStorage = 36,
-        FacilityChangeProduction = 37,
-        FacilityAddProducedCount = 38,
-        FacilityGetProducedItems = 39,
-        CheatStorageLevel = 40,
-        CheatFacilityProducingStart = 41,
+        MailStatus = 32,
+        Ping = 33,
+        PrologueCompleted = 34,
+        RegisterChat = 35,
+        RegisterNickname = 36,
+        ServiceStatus = 37,
+        TrackMainQuestAccept = 38,
+        TrackMainQuestReward = 39,
+        TrackStatus = 40,
+        Verify = 41,
     }
 
     public static class EC2lTypeExtensions
@@ -78,89 +78,23 @@ namespace FS1.Network.C2L
     }
 
     [Serializable]
-    public class DevLogin : IC2lPacket
+    public class CheatDelUniqueItem : IC2lPacket
     {
-        public string Account { get; set; }
-        public string Password { get; set; }
-        public string Credential { get; set; }
-        public LoginClient Client { get; set; }
+        public ItemId Id { get; set; }
         public EC2lType PacketType()
         {
-            return EC2lType.DevLogin;
+            return EC2lType.CheatDelUniqueItem;
         }
     }
 
     [Serializable]
-    public class Verify : IC2lPacket
+    public class CheatFacilityProducingStart : IC2lPacket
     {
+        public FacilityId FacilityId { get; set; }
+        public int ElapsedSec { get; set; }
         public EC2lType PacketType()
         {
-            return EC2lType.Verify;
-        }
-    }
-
-    [Serializable]
-    public class Logout : IC2lPacket
-    {
-        public EC2lType PacketType()
-        {
-            return EC2lType.Logout;
-        }
-    }
-
-    [Serializable]
-    public class DeleteAccount : IC2lPacket
-    {
-        public EC2lType PacketType()
-        {
-            return EC2lType.DeleteAccount;
-        }
-    }
-
-    [Serializable]
-    public class Ping : IC2lPacket
-    {
-        public I64Id CurrentUs { get; set; }
-        public EC2lType PacketType()
-        {
-            return EC2lType.Ping;
-        }
-    }
-
-    [Serializable]
-    public class RegisterNickname : IC2lPacket
-    {
-        public string Nickname { get; set; }
-        public EC2lType PacketType()
-        {
-            return EC2lType.RegisterNickname;
-        }
-    }
-
-    [Serializable]
-    public class RegisterChat : IC2lPacket
-    {
-        public EC2lType PacketType()
-        {
-            return EC2lType.RegisterChat;
-        }
-    }
-
-    [Serializable]
-    public class PrologueCompleted : IC2lPacket
-    {
-        public EC2lType PacketType()
-        {
-            return EC2lType.PrologueCompleted;
-        }
-    }
-
-    [Serializable]
-    public class ServiceStatus : IC2lPacket
-    {
-        public EC2lType PacketType()
-        {
-            return EC2lType.ServiceStatus;
+            return EC2lType.CheatFacilityProducingStart;
         }
     }
 
@@ -173,26 +107,6 @@ namespace FS1.Network.C2L
         public EC2lType PacketType()
         {
             return EC2lType.CheatItem;
-        }
-    }
-
-    [Serializable]
-    public class CheatNewUniqueItem : IC2lPacket
-    {
-        public ItemNo No { get; set; }
-        public EC2lType PacketType()
-        {
-            return EC2lType.CheatNewUniqueItem;
-        }
-    }
-
-    [Serializable]
-    public class CheatDelUniqueItem : IC2lPacket
-    {
-        public ItemId Id { get; set; }
-        public EC2lType PacketType()
-        {
-            return EC2lType.CheatDelUniqueItem;
         }
     }
 
@@ -221,6 +135,16 @@ namespace FS1.Network.C2L
     }
 
     [Serializable]
+    public class CheatNewUniqueItem : IC2lPacket
+    {
+        public ItemNo No { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.CheatNewUniqueItem;
+        }
+    }
+
+    [Serializable]
     public class CheatSetBoolVar : IC2lPacket
     {
         public string Var { get; set; }
@@ -232,32 +156,95 @@ namespace FS1.Network.C2L
     }
 
     [Serializable]
-    public class ItemStatus : IC2lPacket
+    public class CheatStorageLevel : IC2lPacket
     {
+        public int Level { get; set; }
         public EC2lType PacketType()
         {
-            return EC2lType.ItemStatus;
+            return EC2lType.CheatStorageLevel;
         }
     }
 
     [Serializable]
-    public class FacilityStatus : IC2lPacket
+    public class CrewStatus : IC2lPacket
     {
         public EC2lType PacketType()
         {
-            return EC2lType.FacilityStatus;
+            return EC2lType.CrewStatus;
         }
     }
 
     [Serializable]
-    public class FacilityPlace : IC2lPacket
+    public class DeleteAccount : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.DeleteAccount;
+        }
+    }
+
+    [Serializable]
+    public class DevLogin : IC2lPacket
+    {
+        public string Account { get; set; }
+        public string Password { get; set; }
+        public string Credential { get; set; }
+        public LoginClient Client { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.DevLogin;
+        }
+    }
+
+    [Serializable]
+    public class FacilityAddProducedCount : IC2lPacket
     {
         public FacilityId FacilityId { get; set; }
-        public int PosX { get; set; }
-        public int PosY { get; set; }
         public EC2lType PacketType()
         {
-            return EC2lType.FacilityPlace;
+            return EC2lType.FacilityAddProducedCount;
+        }
+    }
+
+    [Serializable]
+    public class FacilityAssignCrew : IC2lPacket
+    {
+        public FacilityId FacilityId { get; set; }
+        public CrewNo CrewNo { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FacilityAssignCrew;
+        }
+    }
+
+    [Serializable]
+    public class FacilityBuy : IC2lPacket
+    {
+        public FacilityNo FacilityNo { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FacilityBuy;
+        }
+    }
+
+    [Serializable]
+    public class FacilityChangeProduction : IC2lPacket
+    {
+        public FacilityId FacilityId { get; set; }
+        public ProductionNo ProductionNo { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FacilityChangeProduction;
+        }
+    }
+
+    [Serializable]
+    public class FacilityGetProducedItems : IC2lPacket
+    {
+        public FacilityId FacilityId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FacilityGetProducedItems;
         }
     }
 
@@ -268,6 +255,16 @@ namespace FS1.Network.C2L
         public EC2lType PacketType()
         {
             return EC2lType.FacilityKeep;
+        }
+    }
+
+    [Serializable]
+    public class FacilityLevelUpStorage : IC2lPacket
+    {
+        public FacilityId FacilityId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FacilityLevelUpStorage;
         }
     }
 
@@ -285,63 +282,23 @@ namespace FS1.Network.C2L
     }
 
     [Serializable]
-    public class FacilityBuy : IC2lPacket
-    {
-        public FacilityNo FacilityNo { get; set; }
-        public EC2lType PacketType()
-        {
-            return EC2lType.FacilityBuy;
-        }
-    }
-
-    [Serializable]
-    public class FacilityAssignCrew : IC2lPacket
+    public class FacilityPlace : IC2lPacket
     {
         public FacilityId FacilityId { get; set; }
-        public CrewNo CrewNo { get; set; }
+        public int PosX { get; set; }
+        public int PosY { get; set; }
         public EC2lType PacketType()
         {
-            return EC2lType.FacilityAssignCrew;
+            return EC2lType.FacilityPlace;
         }
     }
 
     [Serializable]
-    public class CrewStatus : IC2lPacket
+    public class FacilityStatus : IC2lPacket
     {
         public EC2lType PacketType()
         {
-            return EC2lType.CrewStatus;
-        }
-    }
-
-    [Serializable]
-    public class FleetStatus : IC2lPacket
-    {
-        public EC2lType PacketType()
-        {
-            return EC2lType.FleetStatus;
-        }
-    }
-
-    [Serializable]
-    public class FleetTarget : IC2lPacket
-    {
-        public DefaultFleetNo FleetIdx { get; set; }
-        public int TargetPosX { get; set; }
-        public int TargetPosY { get; set; }
-        public EC2lType PacketType()
-        {
-            return EC2lType.FleetTarget;
-        }
-    }
-
-    [Serializable]
-    public class FleetPath : IC2lPacket
-    {
-        public DefaultFleetNo FleetIdx { get; set; }
-        public EC2lType PacketType()
-        {
-            return EC2lType.FleetPath;
+            return EC2lType.FacilityStatus;
         }
     }
 
@@ -367,11 +324,61 @@ namespace FS1.Network.C2L
     }
 
     [Serializable]
-    public class MailStatus : IC2lPacket
+    public class FleetPath : IC2lPacket
+    {
+        public DefaultFleetNo FleetIdx { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FleetPath;
+        }
+    }
+
+    [Serializable]
+    public class FleetStatus : IC2lPacket
     {
         public EC2lType PacketType()
         {
-            return EC2lType.MailStatus;
+            return EC2lType.FleetStatus;
+        }
+    }
+
+    [Serializable]
+    public class FleetTarget : IC2lPacket
+    {
+        public DefaultFleetNo FleetIdx { get; set; }
+        public int TargetPosX { get; set; }
+        public int TargetPosY { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FleetTarget;
+        }
+    }
+
+    [Serializable]
+    public class ItemStatus : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.ItemStatus;
+        }
+    }
+
+    [Serializable]
+    public class Logout : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.Logout;
+        }
+    }
+
+    [Serializable]
+    public class MailDelete : IC2lPacket
+    {
+        public List<MailId> MailIds { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.MailDelete;
         }
     }
 
@@ -405,12 +412,68 @@ namespace FS1.Network.C2L
     }
 
     [Serializable]
-    public class MailDelete : IC2lPacket
+    public class MailStatus : IC2lPacket
     {
-        public List<MailId> MailIds { get; set; }
         public EC2lType PacketType()
         {
-            return EC2lType.MailDelete;
+            return EC2lType.MailStatus;
+        }
+    }
+
+    [Serializable]
+    public class Ping : IC2lPacket
+    {
+        public I64Id CurrentUs { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.Ping;
+        }
+    }
+
+    [Serializable]
+    public class PrologueCompleted : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.PrologueCompleted;
+        }
+    }
+
+    [Serializable]
+    public class RegisterChat : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.RegisterChat;
+        }
+    }
+
+    [Serializable]
+    public class RegisterNickname : IC2lPacket
+    {
+        public string Nickname { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.RegisterNickname;
+        }
+    }
+
+    [Serializable]
+    public class ServiceStatus : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.ServiceStatus;
+        }
+    }
+
+    [Serializable]
+    public class TrackMainQuestAccept : IC2lPacket
+    {
+        public MainQuestNo MainQuestNo { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.TrackMainQuestAccept;
         }
     }
 
@@ -433,74 +496,11 @@ namespace FS1.Network.C2L
     }
 
     [Serializable]
-    public class TrackMainQuestAccept : IC2lPacket
+    public class Verify : IC2lPacket
     {
-        public MainQuestNo MainQuestNo { get; set; }
         public EC2lType PacketType()
         {
-            return EC2lType.TrackMainQuestAccept;
-        }
-    }
-
-    [Serializable]
-    public class FacilityLevelUpStorage : IC2lPacket
-    {
-        public FacilityId FacilityId { get; set; }
-        public EC2lType PacketType()
-        {
-            return EC2lType.FacilityLevelUpStorage;
-        }
-    }
-
-    [Serializable]
-    public class FacilityChangeProduction : IC2lPacket
-    {
-        public FacilityId FacilityId { get; set; }
-        public ProductionNo ProductionNo { get; set; }
-        public EC2lType PacketType()
-        {
-            return EC2lType.FacilityChangeProduction;
-        }
-    }
-
-    [Serializable]
-    public class FacilityAddProducedCount : IC2lPacket
-    {
-        public FacilityId FacilityId { get; set; }
-        public EC2lType PacketType()
-        {
-            return EC2lType.FacilityAddProducedCount;
-        }
-    }
-
-    [Serializable]
-    public class FacilityGetProducedItems : IC2lPacket
-    {
-        public FacilityId FacilityId { get; set; }
-        public EC2lType PacketType()
-        {
-            return EC2lType.FacilityGetProducedItems;
-        }
-    }
-
-    [Serializable]
-    public class CheatStorageLevel : IC2lPacket
-    {
-        public int Level { get; set; }
-        public EC2lType PacketType()
-        {
-            return EC2lType.CheatStorageLevel;
-        }
-    }
-
-    [Serializable]
-    public class CheatFacilityProducingStart : IC2lPacket
-    {
-        public FacilityId FacilityId { get; set; }
-        public int ElapsedSec { get; set; }
-        public EC2lType PacketType()
-        {
-            return EC2lType.CheatFacilityProducingStart;
+            return EC2lType.Verify;
         }
     }
 }

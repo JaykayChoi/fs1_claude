@@ -15,31 +15,6 @@ namespace FS1.Network
 {
 
     [Serializable]
-    public class Error
-    {
-        public Proto Info { get; set; }
-    }
-
-    [Serializable]
-    public class KvPair
-    {
-        public string Key { get; set; }
-        public string Value { get; set; }
-    }
-
-    [Serializable]
-    public class LoginClient
-    {
-        public int C2LVersion { get; set; }
-        public int L2CVersion { get; set; }
-        public string DeviceId { get; set; }
-        public string Platform { get; set; }
-        public string AppVersion { get; set; }
-        public EClientLanguage Lang { get; set; }
-        public string Region { get; set; }
-    }
-
-    [Serializable]
     public class AccountSummary
     {
         public AccountId AccountId { get; set; }
@@ -50,10 +25,31 @@ namespace FS1.Network
     }
 
     [Serializable]
+    public class AssumeGuildMasterMsg
+    {
+        public UserId OldMasterId { get; set; }
+        public string OldMasterName { get; set; }
+    }
+
+    [Serializable]
+    public class ChatChannel
+    {
+        public ChannelId ChanId { get; set; }
+        public string ChanName { get; set; }
+    }
+
+    [Serializable]
     public class ClientCacheJson
     {
         public EClientCacheJson Name { get; set; }
         public string JsonStr { get; set; }
+    }
+
+    [Serializable]
+    public class Crew
+    {
+        public CrewNo No { get; set; }
+        public Ui64Id AssignedId { get; set; }
     }
 
     [Serializable]
@@ -67,13 +63,9 @@ namespace FS1.Network
     }
 
     [Serializable]
-    public class Item
+    public class Error
     {
-        public ItemId Id { get; set; }
-        public ItemNo No { get; set; }
-        public I64Id Amount { get; set; }
-        public int Lv { get; set; }
-        public string Opt { get; set; }
+        public Proto Info { get; set; }
     }
 
     [Serializable]
@@ -94,21 +86,6 @@ namespace FS1.Network
     }
 
     [Serializable]
-    public class Crew
-    {
-        public CrewNo No { get; set; }
-        public Ui64Id AssignedId { get; set; }
-    }
-
-    [Serializable]
-    public class FleetCargo
-    {
-        public ItemNo ItemNo { get; set; }
-        public long Amount { get; set; }
-        public int AverageCost { get; set; }
-    }
-
-    [Serializable]
     public class Fleet
     {
         public DefaultFleetNo No { get; set; }
@@ -124,48 +101,19 @@ namespace FS1.Network
     }
 
     [Serializable]
+    public class FleetCargo
+    {
+        public ItemNo ItemNo { get; set; }
+        public long Amount { get; set; }
+        public int AverageCost { get; set; }
+    }
+
+    [Serializable]
     public class FleetWaypoints
     {
         public DefaultFleetNo No { get; set; }
         public List<int> PathX { get; set; }
         public List<int> PathY { get; set; }
-    }
-
-    [Serializable]
-    public class Ship
-    {
-        public ShipId Id { get; set; }
-        public ShipNo No { get; set; }
-        public int FleetIdx { get; set; }
-        public List<CrewNo> AssignedCrewNos { get; set; }
-    }
-
-    [Serializable]
-    public class StackDropItem
-    {
-        public ItemNo No { get; set; }
-        public I64Id Amount { get; set; }
-    }
-
-    [Serializable]
-    public class MonDropInfo
-    {
-        public List<Item> Items { get; set; }
-    }
-
-    [Serializable]
-    public class Reward
-    {
-        public List<Item> OkItems { get; set; }
-        public List<ItemNo> NgItems { get; set; }
-        public int Lv { get; set; }
-    }
-
-    [Serializable]
-    public class UniqueItemOptTc
-    {
-        public I64Id StartUs { get; set; }
-        public I64Id EndUs { get; set; }
     }
 
     [Serializable]
@@ -175,13 +123,45 @@ namespace FS1.Network
     }
 
     [Serializable]
-    public class UniqueItemOptMs
+    public class Item
     {
-        public bool DecomposeLocked { get; set; }
-        public bool EnchantLocked { get; set; }
-        public List<HeroStat> Native { get; set; }
-        public List<HeroStat> Bonus { get; set; }
-        public List<HeroStat> Enchant { get; set; }
+        public ItemId Id { get; set; }
+        public ItemNo No { get; set; }
+        public I64Id Amount { get; set; }
+        public int Lv { get; set; }
+        public string Opt { get; set; }
+    }
+
+    [Serializable]
+    public class KvPair
+    {
+        public string Key { get; set; }
+        public string Value { get; set; }
+    }
+
+    [Serializable]
+    public class L10NMsg
+    {
+        public List<LocalText> Content { get; set; }
+    }
+
+    [Serializable]
+    public class LocalText
+    {
+        public string Locale { get; set; }
+        public string Content { get; set; }
+    }
+
+    [Serializable]
+    public class LoginClient
+    {
+        public int C2LVersion { get; set; }
+        public int L2CVersion { get; set; }
+        public string DeviceId { get; set; }
+        public string Platform { get; set; }
+        public string AppVersion { get; set; }
+        public EClientLanguage Lang { get; set; }
+        public string Region { get; set; }
     }
 
     [Serializable]
@@ -203,33 +183,39 @@ namespace FS1.Network
     }
 
     [Serializable]
+    public class MainQuest
+    {
+        public MainQuestNo No { get; set; }
+        public int Count { get; set; }
+        public bool Rewarded { get; set; }
+        public EQuestState State { get; set; }
+    }
+
+    [Serializable]
+    public class MonDropInfo
+    {
+        public List<Item> Items { get; set; }
+    }
+
+    [Serializable]
     public class NewMailMsg
     {
         public int MailCount { get; set; }
     }
 
     [Serializable]
-    public class RegServer
+    public class PlayTrack
     {
-        public ServerId ServerId { get; set; }
-        public ClusterId ClusterId { get; set; }
-        public short ServerFlag { get; set; }
-        public int ServerAge { get; set; }
+        public string Key { get; set; }
+        public int Value { get; set; }
     }
 
     [Serializable]
-    public class PvpAttackMults
+    public class PushdEvent
     {
-        public List<double> Girl { get; set; }
-        public List<double> Lord { get; set; }
-        public List<double> Mate { get; set; }
-    }
-
-    [Serializable]
-    public class ChatChannel
-    {
-        public ChannelId ChanId { get; set; }
-        public string ChanName { get; set; }
+        public EPushdCategory Category { get; set; }
+        public short Type { get; set; }
+        public PushdMsg Msg { get; set; }
     }
 
     [Serializable]
@@ -242,27 +228,44 @@ namespace FS1.Network
     }
 
     [Serializable]
-    public class PushdEvent
+    public class PvpAttackMults
     {
-        public EPushdCategory Category { get; set; }
-        public short Type { get; set; }
-        public PushdMsg Msg { get; set; }
+        public List<double> Girl { get; set; }
+        public List<double> Lord { get; set; }
+        public List<double> Mate { get; set; }
     }
 
     [Serializable]
-    public class PlayTrack
+    public class RegServer
     {
-        public string Key { get; set; }
-        public int Value { get; set; }
+        public ServerId ServerId { get; set; }
+        public ClusterId ClusterId { get; set; }
+        public short ServerFlag { get; set; }
+        public int ServerAge { get; set; }
     }
 
     [Serializable]
-    public class MainQuest
+    public class Reward
     {
-        public MainQuestNo No { get; set; }
-        public int Count { get; set; }
-        public bool Rewarded { get; set; }
-        public EQuestState State { get; set; }
+        public List<Item> OkItems { get; set; }
+        public List<ItemNo> NgItems { get; set; }
+        public int Lv { get; set; }
+    }
+
+    [Serializable]
+    public class Ship
+    {
+        public ShipId Id { get; set; }
+        public ShipNo No { get; set; }
+        public int FleetIdx { get; set; }
+        public List<CrewNo> AssignedCrewNos { get; set; }
+    }
+
+    [Serializable]
+    public class StackDropItem
+    {
+        public ItemNo No { get; set; }
+        public I64Id Amount { get; set; }
     }
 
     [Serializable]
@@ -275,31 +278,20 @@ namespace FS1.Network
     }
 
     [Serializable]
-    public class AssumeGuildMasterMsg
+    public class UniqueItemOptMs
     {
-        public UserId OldMasterId { get; set; }
-        public string OldMasterName { get; set; }
+        public bool DecomposeLocked { get; set; }
+        public bool EnchantLocked { get; set; }
+        public List<HeroStat> Native { get; set; }
+        public List<HeroStat> Bonus { get; set; }
+        public List<HeroStat> Enchant { get; set; }
     }
 
     [Serializable]
-    public class LocalText
+    public class UniqueItemOptTc
     {
-        public string Locale { get; set; }
-        public string Content { get; set; }
-    }
-
-    [Serializable]
-    public class L10NMsg
-    {
-        public List<LocalText> Content { get; set; }
-    }
-
-    [Serializable]
-    public class VersionRedirection
-    {
-        public string Review { get; set; }
-        public string Required { get; set; }
-        public string Recommended { get; set; }
+        public I64Id StartUs { get; set; }
+        public I64Id EndUs { get; set; }
     }
 
     [Serializable]
@@ -308,5 +300,13 @@ namespace FS1.Network
         public VersionRedirection Ios { get; set; }
         public VersionRedirection Aos { get; set; }
         public VersionRedirection Etc { get; set; }
+    }
+
+    [Serializable]
+    public class VersionRedirection
+    {
+        public string Review { get; set; }
+        public string Required { get; set; }
+        public string Recommended { get; set; }
     }
 }

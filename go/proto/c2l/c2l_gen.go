@@ -21,95 +21,95 @@ type IPacket interface {
 type EC2lType int32
 
 const (
-	C2lDevLogin                    EC2lType = 0
-	C2lVerify                      EC2lType = 1
-	C2lLogout                      EC2lType = 2
-	C2lDeleteAccount               EC2lType = 3
-	C2lPing                        EC2lType = 4
-	C2lRegisterNickname            EC2lType = 5
-	C2lRegisterChat                EC2lType = 6
-	C2lPrologueCompleted           EC2lType = 7
-	C2lServiceStatus               EC2lType = 8
-	C2lCheatItem                   EC2lType = 9
-	C2lCheatNewUniqueItem          EC2lType = 10
-	C2lCheatDelUniqueItem          EC2lType = 11
-	C2lCheatMail                   EC2lType = 12
-	C2lCheatMainQuestGoTo          EC2lType = 13
-	C2lCheatSetBoolVar             EC2lType = 14
-	C2lItemStatus                  EC2lType = 15
-	C2lFacilityStatus              EC2lType = 16
-	C2lFacilityPlace               EC2lType = 17
-	C2lFacilityKeep                EC2lType = 18
-	C2lFacilityMove                EC2lType = 19
-	C2lFacilityBuy                 EC2lType = 20
-	C2lFacilityAssignCrew          EC2lType = 21
-	C2lCrewStatus                  EC2lType = 22
-	C2lFleetStatus                 EC2lType = 23
-	C2lFleetTarget                 EC2lType = 24
-	C2lFleetPath                   EC2lType = 25
-	C2lFleetArrive                 EC2lType = 26
-	C2lFleetAssignCrew             EC2lType = 27
-	C2lMailStatus                  EC2lType = 28
+	C2lCheatDelUniqueItem          EC2lType = 0
+	C2lCheatFacilityProducingStart EC2lType = 1
+	C2lCheatItem                   EC2lType = 2
+	C2lCheatMail                   EC2lType = 3
+	C2lCheatMainQuestGoTo          EC2lType = 4
+	C2lCheatNewUniqueItem          EC2lType = 5
+	C2lCheatSetBoolVar             EC2lType = 6
+	C2lCheatStorageLevel           EC2lType = 7
+	C2lCrewStatus                  EC2lType = 8
+	C2lDeleteAccount               EC2lType = 9
+	C2lDevLogin                    EC2lType = 10
+	C2lFacilityAddProducedCount    EC2lType = 11
+	C2lFacilityAssignCrew          EC2lType = 12
+	C2lFacilityBuy                 EC2lType = 13
+	C2lFacilityChangeProduction    EC2lType = 14
+	C2lFacilityGetProducedItems    EC2lType = 15
+	C2lFacilityKeep                EC2lType = 16
+	C2lFacilityLevelUpStorage      EC2lType = 17
+	C2lFacilityMove                EC2lType = 18
+	C2lFacilityPlace               EC2lType = 19
+	C2lFacilityStatus              EC2lType = 20
+	C2lFleetArrive                 EC2lType = 21
+	C2lFleetAssignCrew             EC2lType = 22
+	C2lFleetPath                   EC2lType = 23
+	C2lFleetStatus                 EC2lType = 24
+	C2lFleetTarget                 EC2lType = 25
+	C2lItemStatus                  EC2lType = 26
+	C2lLogout                      EC2lType = 27
+	C2lMailDelete                  EC2lType = 28
 	C2lMailRead                    EC2lType = 29
 	C2lMailReceive                 EC2lType = 30
 	C2lMailReceiveAll              EC2lType = 31
-	C2lMailDelete                  EC2lType = 32
-	C2lTrackMainQuestReward        EC2lType = 33
-	C2lTrackStatus                 EC2lType = 34
-	C2lTrackMainQuestAccept        EC2lType = 35
-	C2lFacilityLevelUpStorage      EC2lType = 36
-	C2lFacilityChangeProduction    EC2lType = 37
-	C2lFacilityAddProducedCount    EC2lType = 38
-	C2lFacilityGetProducedItems    EC2lType = 39
-	C2lCheatStorageLevel           EC2lType = 40
-	C2lCheatFacilityProducingStart EC2lType = 41
+	C2lMailStatus                  EC2lType = 32
+	C2lPing                        EC2lType = 33
+	C2lPrologueCompleted           EC2lType = 34
+	C2lRegisterChat                EC2lType = 35
+	C2lRegisterNickname            EC2lType = 36
+	C2lServiceStatus               EC2lType = 37
+	C2lTrackMainQuestAccept        EC2lType = 38
+	C2lTrackMainQuestReward        EC2lType = 39
+	C2lTrackStatus                 EC2lType = 40
+	C2lVerify                      EC2lType = 41
 )
 
 const C2lMax EC2lType = 42
 
 var gC2lNames = [...]string{
-	"DevLogin",
-	"Verify",
-	"Logout",
-	"DeleteAccount",
-	"Ping",
-	"RegisterNickname",
-	"RegisterChat",
-	"PrologueCompleted",
-	"ServiceStatus",
-	"CheatItem",
-	"CheatNewUniqueItem",
 	"CheatDelUniqueItem",
+	"CheatFacilityProducingStart",
+	"CheatItem",
 	"CheatMail",
 	"CheatMainQuestGoTo",
+	"CheatNewUniqueItem",
 	"CheatSetBoolVar",
-	"ItemStatus",
-	"FacilityStatus",
-	"FacilityPlace",
-	"FacilityKeep",
-	"FacilityMove",
-	"FacilityBuy",
-	"FacilityAssignCrew",
+	"CheatStorageLevel",
 	"CrewStatus",
-	"FleetStatus",
-	"FleetTarget",
-	"FleetPath",
+	"DeleteAccount",
+	"DevLogin",
+	"FacilityAddProducedCount",
+	"FacilityAssignCrew",
+	"FacilityBuy",
+	"FacilityChangeProduction",
+	"FacilityGetProducedItems",
+	"FacilityKeep",
+	"FacilityLevelUpStorage",
+	"FacilityMove",
+	"FacilityPlace",
+	"FacilityStatus",
 	"FleetArrive",
 	"FleetAssignCrew",
-	"MailStatus",
+	"FleetPath",
+	"FleetStatus",
+	"FleetTarget",
+	"ItemStatus",
+	"Logout",
+	"MailDelete",
 	"MailRead",
 	"MailReceive",
 	"MailReceiveAll",
-	"MailDelete",
+	"MailStatus",
+	"Ping",
+	"PrologueCompleted",
+	"RegisterChat",
+	"RegisterNickname",
+	"ServiceStatus",
+	"TrackMainQuestAccept",
 	"TrackMainQuestReward",
 	"TrackStatus",
-	"TrackMainQuestAccept",
-	"FacilityLevelUpStorage",
-	"FacilityChangeProduction",
-	"FacilityAddProducedCount",
-	"FacilityGetProducedItems",
-	"CheatStorageLevel",
-	"CheatFacilityProducingStart",
+	"Verify",
 }
 
 func (this EC2lType) String() string {
@@ -119,73 +119,21 @@ func (this EC2lType) String() string {
 	return "EC2lType(" + strconv.FormatInt(int64(this), 10) + ")"
 }
 
-type FDevLogin struct {
-	Account    string
-	Password   string
-	Credential string
-	Client     co.FLoginClient
+type FCheatDelUniqueItem struct {
+	Id cms.FItemId
 }
 
-func (this *FDevLogin) PacketType() EC2lType {
-	return C2lDevLogin
+func (this *FCheatDelUniqueItem) PacketType() EC2lType {
+	return C2lCheatDelUniqueItem
 }
 
-type FVerify struct {
+type FCheatFacilityProducingStart struct {
+	FacilityId cms.FFacilityId
+	ElapsedSec int32
 }
 
-func (this *FVerify) PacketType() EC2lType {
-	return C2lVerify
-}
-
-type FLogout struct {
-}
-
-func (this *FLogout) PacketType() EC2lType {
-	return C2lLogout
-}
-
-type FDeleteAccount struct {
-}
-
-func (this *FDeleteAccount) PacketType() EC2lType {
-	return C2lDeleteAccount
-}
-
-type FPing struct {
-	CurrentUs cms.FI64Id
-}
-
-func (this *FPing) PacketType() EC2lType {
-	return C2lPing
-}
-
-type FRegisterNickname struct {
-	Nickname string
-}
-
-func (this *FRegisterNickname) PacketType() EC2lType {
-	return C2lRegisterNickname
-}
-
-type FRegisterChat struct {
-}
-
-func (this *FRegisterChat) PacketType() EC2lType {
-	return C2lRegisterChat
-}
-
-type FPrologueCompleted struct {
-}
-
-func (this *FPrologueCompleted) PacketType() EC2lType {
-	return C2lPrologueCompleted
-}
-
-type FServiceStatus struct {
-}
-
-func (this *FServiceStatus) PacketType() EC2lType {
-	return C2lServiceStatus
+func (this *FCheatFacilityProducingStart) PacketType() EC2lType {
+	return C2lCheatFacilityProducingStart
 }
 
 type FCheatItem struct {
@@ -196,22 +144,6 @@ type FCheatItem struct {
 
 func (this *FCheatItem) PacketType() EC2lType {
 	return C2lCheatItem
-}
-
-type FCheatNewUniqueItem struct {
-	No cms.FItemNo
-}
-
-func (this *FCheatNewUniqueItem) PacketType() EC2lType {
-	return C2lCheatNewUniqueItem
-}
-
-type FCheatDelUniqueItem struct {
-	Id cms.FItemId
-}
-
-func (this *FCheatDelUniqueItem) PacketType() EC2lType {
-	return C2lCheatDelUniqueItem
 }
 
 type FCheatMail struct {
@@ -234,6 +166,14 @@ func (this *FCheatMainQuestGoTo) PacketType() EC2lType {
 	return C2lCheatMainQuestGoTo
 }
 
+type FCheatNewUniqueItem struct {
+	No cms.FItemNo
+}
+
+func (this *FCheatNewUniqueItem) PacketType() EC2lType {
+	return C2lCheatNewUniqueItem
+}
+
 type FCheatSetBoolVar struct {
 	Var string
 	On  bool
@@ -243,28 +183,79 @@ func (this *FCheatSetBoolVar) PacketType() EC2lType {
 	return C2lCheatSetBoolVar
 }
 
-type FItemStatus struct {
+type FCheatStorageLevel struct {
+	Level int32
 }
 
-func (this *FItemStatus) PacketType() EC2lType {
-	return C2lItemStatus
+func (this *FCheatStorageLevel) PacketType() EC2lType {
+	return C2lCheatStorageLevel
 }
 
-type FFacilityStatus struct {
+type FCrewStatus struct {
 }
 
-func (this *FFacilityStatus) PacketType() EC2lType {
-	return C2lFacilityStatus
+func (this *FCrewStatus) PacketType() EC2lType {
+	return C2lCrewStatus
 }
 
-type FFacilityPlace struct {
+type FDeleteAccount struct {
+}
+
+func (this *FDeleteAccount) PacketType() EC2lType {
+	return C2lDeleteAccount
+}
+
+type FDevLogin struct {
+	Account    string
+	Password   string
+	Credential string
+	Client     co.FLoginClient
+}
+
+func (this *FDevLogin) PacketType() EC2lType {
+	return C2lDevLogin
+}
+
+type FFacilityAddProducedCount struct {
 	FacilityId cms.FFacilityId
-	PosX       int32
-	PosY       int32
 }
 
-func (this *FFacilityPlace) PacketType() EC2lType {
-	return C2lFacilityPlace
+func (this *FFacilityAddProducedCount) PacketType() EC2lType {
+	return C2lFacilityAddProducedCount
+}
+
+type FFacilityAssignCrew struct {
+	FacilityId cms.FFacilityId
+	CrewNo     cms.FCrewNo
+}
+
+func (this *FFacilityAssignCrew) PacketType() EC2lType {
+	return C2lFacilityAssignCrew
+}
+
+type FFacilityBuy struct {
+	FacilityNo cms.FFacilityNo
+}
+
+func (this *FFacilityBuy) PacketType() EC2lType {
+	return C2lFacilityBuy
+}
+
+type FFacilityChangeProduction struct {
+	FacilityId   cms.FFacilityId
+	ProductionNo cms.FProductionNo
+}
+
+func (this *FFacilityChangeProduction) PacketType() EC2lType {
+	return C2lFacilityChangeProduction
+}
+
+type FFacilityGetProducedItems struct {
+	FacilityId cms.FFacilityId
+}
+
+func (this *FFacilityGetProducedItems) PacketType() EC2lType {
+	return C2lFacilityGetProducedItems
 }
 
 type FFacilityKeep struct {
@@ -273,6 +264,14 @@ type FFacilityKeep struct {
 
 func (this *FFacilityKeep) PacketType() EC2lType {
 	return C2lFacilityKeep
+}
+
+type FFacilityLevelUpStorage struct {
+	FacilityId cms.FFacilityId
+}
+
+func (this *FFacilityLevelUpStorage) PacketType() EC2lType {
+	return C2lFacilityLevelUpStorage
 }
 
 type FFacilityMove struct {
@@ -286,53 +285,21 @@ func (this *FFacilityMove) PacketType() EC2lType {
 	return C2lFacilityMove
 }
 
-type FFacilityBuy struct {
-	FacilityNo cms.FFacilityNo
-}
-
-func (this *FFacilityBuy) PacketType() EC2lType {
-	return C2lFacilityBuy
-}
-
-type FFacilityAssignCrew struct {
+type FFacilityPlace struct {
 	FacilityId cms.FFacilityId
-	CrewNo     cms.FCrewNo
+	PosX       int32
+	PosY       int32
 }
 
-func (this *FFacilityAssignCrew) PacketType() EC2lType {
-	return C2lFacilityAssignCrew
+func (this *FFacilityPlace) PacketType() EC2lType {
+	return C2lFacilityPlace
 }
 
-type FCrewStatus struct {
+type FFacilityStatus struct {
 }
 
-func (this *FCrewStatus) PacketType() EC2lType {
-	return C2lCrewStatus
-}
-
-type FFleetStatus struct {
-}
-
-func (this *FFleetStatus) PacketType() EC2lType {
-	return C2lFleetStatus
-}
-
-type FFleetTarget struct {
-	FleetIdx   cms.FDefaultFleetNo
-	TargetPosX int32
-	TargetPosY int32
-}
-
-func (this *FFleetTarget) PacketType() EC2lType {
-	return C2lFleetTarget
-}
-
-type FFleetPath struct {
-	FleetIdx cms.FDefaultFleetNo
-}
-
-func (this *FFleetPath) PacketType() EC2lType {
-	return C2lFleetPath
+func (this *FFacilityStatus) PacketType() EC2lType {
+	return C2lFacilityStatus
 }
 
 type FFleetArrive struct {
@@ -352,11 +319,51 @@ func (this *FFleetAssignCrew) PacketType() EC2lType {
 	return C2lFleetAssignCrew
 }
 
-type FMailStatus struct {
+type FFleetPath struct {
+	FleetIdx cms.FDefaultFleetNo
 }
 
-func (this *FMailStatus) PacketType() EC2lType {
-	return C2lMailStatus
+func (this *FFleetPath) PacketType() EC2lType {
+	return C2lFleetPath
+}
+
+type FFleetStatus struct {
+}
+
+func (this *FFleetStatus) PacketType() EC2lType {
+	return C2lFleetStatus
+}
+
+type FFleetTarget struct {
+	FleetIdx   cms.FDefaultFleetNo
+	TargetPosX int32
+	TargetPosY int32
+}
+
+func (this *FFleetTarget) PacketType() EC2lType {
+	return C2lFleetTarget
+}
+
+type FItemStatus struct {
+}
+
+func (this *FItemStatus) PacketType() EC2lType {
+	return C2lItemStatus
+}
+
+type FLogout struct {
+}
+
+func (this *FLogout) PacketType() EC2lType {
+	return C2lLogout
+}
+
+type FMailDelete struct {
+	MailIds []cms.FMailId
+}
+
+func (this *FMailDelete) PacketType() EC2lType {
+	return C2lMailDelete
 }
 
 type FMailRead struct {
@@ -382,12 +389,56 @@ func (this *FMailReceiveAll) PacketType() EC2lType {
 	return C2lMailReceiveAll
 }
 
-type FMailDelete struct {
-	MailIds []cms.FMailId
+type FMailStatus struct {
 }
 
-func (this *FMailDelete) PacketType() EC2lType {
-	return C2lMailDelete
+func (this *FMailStatus) PacketType() EC2lType {
+	return C2lMailStatus
+}
+
+type FPing struct {
+	CurrentUs cms.FI64Id
+}
+
+func (this *FPing) PacketType() EC2lType {
+	return C2lPing
+}
+
+type FPrologueCompleted struct {
+}
+
+func (this *FPrologueCompleted) PacketType() EC2lType {
+	return C2lPrologueCompleted
+}
+
+type FRegisterChat struct {
+}
+
+func (this *FRegisterChat) PacketType() EC2lType {
+	return C2lRegisterChat
+}
+
+type FRegisterNickname struct {
+	Nickname string
+}
+
+func (this *FRegisterNickname) PacketType() EC2lType {
+	return C2lRegisterNickname
+}
+
+type FServiceStatus struct {
+}
+
+func (this *FServiceStatus) PacketType() EC2lType {
+	return C2lServiceStatus
+}
+
+type FTrackMainQuestAccept struct {
+	MainQuestNo cms.FMainQuestNo
+}
+
+func (this *FTrackMainQuestAccept) PacketType() EC2lType {
+	return C2lTrackMainQuestAccept
 }
 
 type FTrackMainQuestReward struct {
@@ -404,60 +455,9 @@ func (this *FTrackStatus) PacketType() EC2lType {
 	return C2lTrackStatus
 }
 
-type FTrackMainQuestAccept struct {
-	MainQuestNo cms.FMainQuestNo
+type FVerify struct {
 }
 
-func (this *FTrackMainQuestAccept) PacketType() EC2lType {
-	return C2lTrackMainQuestAccept
-}
-
-type FFacilityLevelUpStorage struct {
-	FacilityId cms.FFacilityId
-}
-
-func (this *FFacilityLevelUpStorage) PacketType() EC2lType {
-	return C2lFacilityLevelUpStorage
-}
-
-type FFacilityChangeProduction struct {
-	FacilityId   cms.FFacilityId
-	ProductionNo cms.FProductionNo
-}
-
-func (this *FFacilityChangeProduction) PacketType() EC2lType {
-	return C2lFacilityChangeProduction
-}
-
-type FFacilityAddProducedCount struct {
-	FacilityId cms.FFacilityId
-}
-
-func (this *FFacilityAddProducedCount) PacketType() EC2lType {
-	return C2lFacilityAddProducedCount
-}
-
-type FFacilityGetProducedItems struct {
-	FacilityId cms.FFacilityId
-}
-
-func (this *FFacilityGetProducedItems) PacketType() EC2lType {
-	return C2lFacilityGetProducedItems
-}
-
-type FCheatStorageLevel struct {
-	Level int32
-}
-
-func (this *FCheatStorageLevel) PacketType() EC2lType {
-	return C2lCheatStorageLevel
-}
-
-type FCheatFacilityProducingStart struct {
-	FacilityId cms.FFacilityId
-	ElapsedSec int32
-}
-
-func (this *FCheatFacilityProducingStart) PacketType() EC2lType {
-	return C2lCheatFacilityProducingStart
+func (this *FVerify) PacketType() EC2lType {
+	return C2lVerify
 }

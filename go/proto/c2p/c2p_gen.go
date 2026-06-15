@@ -20,23 +20,23 @@ type IPacket interface {
 type EC2pType int32
 
 const (
-	C2pStatus   EC2pType = 0
+	C2pChannels EC2pType = 0
 	C2pFetch    EC2pType = 1
-	C2pMessage  EC2pType = 2
-	C2pChannels EC2pType = 3
-	C2pJoin     EC2pType = 4
-	C2pLeave    EC2pType = 5
+	C2pJoin     EC2pType = 2
+	C2pLeave    EC2pType = 3
+	C2pMessage  EC2pType = 4
+	C2pStatus   EC2pType = 5
 )
 
 const C2pMax EC2pType = 6
 
 var gC2pNames = [...]string{
-	"Status",
-	"Fetch",
-	"Message",
 	"Channels",
+	"Fetch",
 	"Join",
 	"Leave",
+	"Message",
+	"Status",
 }
 
 func (this EC2pType) String() string {
@@ -46,11 +46,12 @@ func (this EC2pType) String() string {
 	return "EC2pType(" + strconv.FormatInt(int64(this), 10) + ")"
 }
 
-type FStatus struct {
+type FChannels struct {
+	All bool
 }
 
-func (this *FStatus) PacketType() EC2pType {
-	return C2pStatus
+func (this *FChannels) PacketType() EC2pType {
+	return C2pChannels
 }
 
 type FFetch struct {
@@ -59,23 +60,6 @@ type FFetch struct {
 
 func (this *FFetch) PacketType() EC2pType {
 	return C2pFetch
-}
-
-type FMessage struct {
-	ChanId cms.FChannelId
-	Msg    string
-}
-
-func (this *FMessage) PacketType() EC2pType {
-	return C2pMessage
-}
-
-type FChannels struct {
-	All bool
-}
-
-func (this *FChannels) PacketType() EC2pType {
-	return C2pChannels
 }
 
 type FJoin struct {
@@ -92,4 +76,20 @@ type FLeave struct {
 
 func (this *FLeave) PacketType() EC2pType {
 	return C2pLeave
+}
+
+type FMessage struct {
+	ChanId cms.FChannelId
+	Msg    string
+}
+
+func (this *FMessage) PacketType() EC2pType {
+	return C2pMessage
+}
+
+type FStatus struct {
+}
+
+func (this *FStatus) PacketType() EC2pType {
+	return C2pStatus
 }

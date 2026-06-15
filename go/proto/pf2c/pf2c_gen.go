@@ -19,17 +19,17 @@ type IPacket interface {
 type EPf2cType int32
 
 const (
-	Pf2cRead   EPf2cType = 0
-	Pf2cWrite  EPf2cType = 1
-	Pf2cDelete EPf2cType = 2
+	Pf2cDelete EPf2cType = 0
+	Pf2cRead   EPf2cType = 1
+	Pf2cWrite  EPf2cType = 2
 )
 
 const Pf2cMax EPf2cType = 3
 
 var gPf2cNames = [...]string{
+	"Delete",
 	"Read",
 	"Write",
-	"Delete",
 }
 
 func (this EPf2cType) String() string {
@@ -37,6 +37,13 @@ func (this EPf2cType) String() string {
 		return gPf2cNames[this]
 	}
 	return "EPf2cType(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+type FDelete struct {
+}
+
+func (this *FDelete) PacketType() EPf2cType {
+	return Pf2cDelete
 }
 
 type FRead struct {
@@ -54,11 +61,4 @@ type FWrite struct {
 
 func (this *FWrite) PacketType() EPf2cType {
 	return Pf2cWrite
-}
-
-type FDelete struct {
-}
-
-func (this *FDelete) PacketType() EPf2cType {
-	return Pf2cDelete
 }

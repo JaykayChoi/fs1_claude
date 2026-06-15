@@ -18,48 +18,48 @@ namespace FS1.Network.L2C
     }
     public enum EL2cType
     {
-        Login = 0,
-        Verify = 1,
-        Logout = 2,
-        DeleteAccount = 3,
-        Pong = 4,
-        RegisterNickname = 5,
-        RegisterChat = 6,
-        PrologueCompleted = 7,
-        ServiceStatus = 8,
-        CheatItem = 9,
-        CheatNewUniqueItem = 10,
-        CheatDelUniqueItem = 11,
-        CheatMainQuestGoTo = 12,
-        CheatSet = 13,
-        ItemStatus = 14,
-        FacilityStatus = 15,
-        FacilityPlace = 16,
-        FacilityKeep = 17,
-        FacilityMove = 18,
-        FacilityBuy = 19,
-        FacilityAssignCrew = 20,
-        CrewStatus = 21,
-        FleetStatus = 22,
-        FleetTarget = 23,
-        FleetArrive = 24,
-        FleetPath = 25,
-        FleetAssignCrew = 26,
-        MailStatus = 27,
-        MailRead = 28,
-        MailReceive = 29,
-        MailReceiveAll = 30,
-        MailDelete = 31,
-        CheatMail = 32,
-        TrackMainQuestReward = 33,
-        TrackStatus = 34,
-        TrackMainQuestAccept = 35,
-        FacilityLevelUpStorage = 36,
-        FacilityChangeProduction = 37,
-        FacilityAddProducedCount = 38,
-        FacilityGetProducedItems = 39,
-        CheatStorageLevel = 40,
-        CheatFacilityProducingStart = 41,
+        CheatDelUniqueItem = 0,
+        CheatFacilityProducingStart = 1,
+        CheatItem = 2,
+        CheatMail = 3,
+        CheatMainQuestGoTo = 4,
+        CheatNewUniqueItem = 5,
+        CheatSet = 6,
+        CheatStorageLevel = 7,
+        CrewStatus = 8,
+        DeleteAccount = 9,
+        FacilityAddProducedCount = 10,
+        FacilityAssignCrew = 11,
+        FacilityBuy = 12,
+        FacilityChangeProduction = 13,
+        FacilityGetProducedItems = 14,
+        FacilityKeep = 15,
+        FacilityLevelUpStorage = 16,
+        FacilityMove = 17,
+        FacilityPlace = 18,
+        FacilityStatus = 19,
+        FleetArrive = 20,
+        FleetAssignCrew = 21,
+        FleetPath = 22,
+        FleetStatus = 23,
+        FleetTarget = 24,
+        ItemStatus = 25,
+        Login = 26,
+        Logout = 27,
+        MailDelete = 28,
+        MailRead = 29,
+        MailReceive = 30,
+        MailReceiveAll = 31,
+        MailStatus = 32,
+        Pong = 33,
+        PrologueCompleted = 34,
+        RegisterChat = 35,
+        RegisterNickname = 36,
+        ServiceStatus = 37,
+        TrackMainQuestAccept = 38,
+        TrackMainQuestReward = 39,
+        TrackStatus = 40,
+        Verify = 41,
     }
 
     public static class EL2cTypeExtensions
@@ -75,6 +75,273 @@ namespace FS1.Network.L2C
     public interface IL2cPacket
     {
         EL2cType PacketType();
+    }
+
+    [Serializable]
+    public class CheatDelUniqueItem : IL2cPacket
+    {
+        public List<Item> ItemStatus { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.CheatDelUniqueItem;
+        }
+    }
+
+    [Serializable]
+    public class CheatFacilityProducingStart : IL2cPacket
+    {
+        public Facility Facility { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.CheatFacilityProducingStart;
+        }
+    }
+
+    [Serializable]
+    public class CheatItem : IL2cPacket
+    {
+        public List<Item> ItemStatus { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.CheatItem;
+        }
+    }
+
+    [Serializable]
+    public class CheatMail : IL2cPacket
+    {
+        public Mail Mail { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.CheatMail;
+        }
+    }
+
+    [Serializable]
+    public class CheatMainQuestGoTo : IL2cPacket
+    {
+        public MainQuestNo NewMainQuestNo { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.CheatMainQuestGoTo;
+        }
+    }
+
+    [Serializable]
+    public class CheatNewUniqueItem : IL2cPacket
+    {
+        public List<Item> ItemStatus { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.CheatNewUniqueItem;
+        }
+    }
+
+    [Serializable]
+    public class CheatSet : IL2cPacket
+    {
+        public string Msg { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.CheatSet;
+        }
+    }
+
+    [Serializable]
+    public class CheatStorageLevel : IL2cPacket
+    {
+        public Facility Facility { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.CheatStorageLevel;
+        }
+    }
+
+    [Serializable]
+    public class CrewStatus : IL2cPacket
+    {
+        public List<Crew> Crews { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.CrewStatus;
+        }
+    }
+
+    [Serializable]
+    public class DeleteAccount : IL2cPacket
+    {
+        public EL2cType PacketType()
+        {
+            return EL2cType.DeleteAccount;
+        }
+    }
+
+    [Serializable]
+    public class FacilityAddProducedCount : IL2cPacket
+    {
+        public Facility Facility { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityAddProducedCount;
+        }
+    }
+
+    [Serializable]
+    public class FacilityAssignCrew : IL2cPacket
+    {
+        public List<Facility> Facilities { get; set; }
+        public List<Crew> Crews { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityAssignCrew;
+        }
+    }
+
+    [Serializable]
+    public class FacilityBuy : IL2cPacket
+    {
+        public Facility Facility { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityBuy;
+        }
+    }
+
+    [Serializable]
+    public class FacilityChangeProduction : IL2cPacket
+    {
+        public Facility Facility { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityChangeProduction;
+        }
+    }
+
+    [Serializable]
+    public class FacilityGetProducedItems : IL2cPacket
+    {
+        public Facility Facility { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityGetProducedItems;
+        }
+    }
+
+    [Serializable]
+    public class FacilityKeep : IL2cPacket
+    {
+        public Facility Facility { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityKeep;
+        }
+    }
+
+    [Serializable]
+    public class FacilityLevelUpStorage : IL2cPacket
+    {
+        public List<Item> ItemDiff { get; set; }
+        public Facility Facility { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityLevelUpStorage;
+        }
+    }
+
+    [Serializable]
+    public class FacilityMove : IL2cPacket
+    {
+        public Facility Facility { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityMove;
+        }
+    }
+
+    [Serializable]
+    public class FacilityPlace : IL2cPacket
+    {
+        public Facility Facility { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityPlace;
+        }
+    }
+
+    [Serializable]
+    public class FacilityStatus : IL2cPacket
+    {
+        public List<Facility> Facilities { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityStatus;
+        }
+    }
+
+    [Serializable]
+    public class FleetArrive : IL2cPacket
+    {
+        public Fleet Fleet { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FleetArrive;
+        }
+    }
+
+    [Serializable]
+    public class FleetAssignCrew : IL2cPacket
+    {
+        public List<Ship> Ships { get; set; }
+        public List<Crew> Crews { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FleetAssignCrew;
+        }
+    }
+
+    [Serializable]
+    public class FleetPath : IL2cPacket
+    {
+        public FleetWaypoints Path { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FleetPath;
+        }
+    }
+
+    [Serializable]
+    public class FleetStatus : IL2cPacket
+    {
+        public List<Fleet> Fleets { get; set; }
+        public List<Ship> Ships { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FleetStatus;
+        }
+    }
+
+    [Serializable]
+    public class FleetTarget : IL2cPacket
+    {
+        public Fleet Fleet { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FleetTarget;
+        }
+    }
+
+    [Serializable]
+    public class ItemStatus : IL2cPacket
+    {
+        public List<Item> Items { get; set; }
+        public List<ItemNo> DpTransformedItems { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.ItemStatus;
+        }
     }
 
     [Serializable]
@@ -111,23 +378,6 @@ namespace FS1.Network.L2C
     }
 
     [Serializable]
-    public class Verify : IL2cPacket
-    {
-        public string Status { get; set; }
-        public string SessionId { get; set; }
-        public AccountId AccountId { get; set; }
-        public string DevAccount { get; set; }
-        public string CreatedDeviceId { get; set; }
-        public string CreatedTime { get; set; }
-        public string CreatedPlatform { get; set; }
-        public bool Cached { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.Verify;
-        }
-    }
-
-    [Serializable]
     public class Logout : IL2cPacket
     {
         public string Status { get; set; }
@@ -138,256 +388,11 @@ namespace FS1.Network.L2C
     }
 
     [Serializable]
-    public class DeleteAccount : IL2cPacket
+    public class MailDelete : IL2cPacket
     {
         public EL2cType PacketType()
         {
-            return EL2cType.DeleteAccount;
-        }
-    }
-
-    [Serializable]
-    public class Pong : IL2cPacket
-    {
-        public I64Id ServerUs { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.Pong;
-        }
-    }
-
-    [Serializable]
-    public class RegisterNickname : IL2cPacket
-    {
-        public string Nickname { get; set; }
-        public int NicknameChangeCount { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.RegisterNickname;
-        }
-    }
-
-    [Serializable]
-    public class RegisterChat : IL2cPacket
-    {
-        public string PushdUrl { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.RegisterChat;
-        }
-    }
-
-    [Serializable]
-    public class PrologueCompleted : IL2cPacket
-    {
-        public EL2cType PacketType()
-        {
-            return EL2cType.PrologueCompleted;
-        }
-    }
-
-    [Serializable]
-    public class ServiceStatus : IL2cPacket
-    {
-        public List<ClientCacheJson> ClientCacheJsons { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.ServiceStatus;
-        }
-    }
-
-    [Serializable]
-    public class CheatItem : IL2cPacket
-    {
-        public List<Item> ItemStatus { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.CheatItem;
-        }
-    }
-
-    [Serializable]
-    public class CheatNewUniqueItem : IL2cPacket
-    {
-        public List<Item> ItemStatus { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.CheatNewUniqueItem;
-        }
-    }
-
-    [Serializable]
-    public class CheatDelUniqueItem : IL2cPacket
-    {
-        public List<Item> ItemStatus { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.CheatDelUniqueItem;
-        }
-    }
-
-    [Serializable]
-    public class CheatMainQuestGoTo : IL2cPacket
-    {
-        public MainQuestNo NewMainQuestNo { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.CheatMainQuestGoTo;
-        }
-    }
-
-    [Serializable]
-    public class CheatSet : IL2cPacket
-    {
-        public string Msg { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.CheatSet;
-        }
-    }
-
-    [Serializable]
-    public class ItemStatus : IL2cPacket
-    {
-        public List<Item> Items { get; set; }
-        public List<ItemNo> DpTransformedItems { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.ItemStatus;
-        }
-    }
-
-    [Serializable]
-    public class FacilityStatus : IL2cPacket
-    {
-        public List<Facility> Facilities { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.FacilityStatus;
-        }
-    }
-
-    [Serializable]
-    public class FacilityPlace : IL2cPacket
-    {
-        public Facility Facility { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.FacilityPlace;
-        }
-    }
-
-    [Serializable]
-    public class FacilityKeep : IL2cPacket
-    {
-        public Facility Facility { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.FacilityKeep;
-        }
-    }
-
-    [Serializable]
-    public class FacilityMove : IL2cPacket
-    {
-        public Facility Facility { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.FacilityMove;
-        }
-    }
-
-    [Serializable]
-    public class FacilityBuy : IL2cPacket
-    {
-        public Facility Facility { get; set; }
-        public List<Item> ItemDiff { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.FacilityBuy;
-        }
-    }
-
-    [Serializable]
-    public class FacilityAssignCrew : IL2cPacket
-    {
-        public List<Facility> Facilities { get; set; }
-        public List<Crew> Crews { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.FacilityAssignCrew;
-        }
-    }
-
-    [Serializable]
-    public class CrewStatus : IL2cPacket
-    {
-        public List<Crew> Crews { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.CrewStatus;
-        }
-    }
-
-    [Serializable]
-    public class FleetStatus : IL2cPacket
-    {
-        public List<Fleet> Fleets { get; set; }
-        public List<Ship> Ships { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.FleetStatus;
-        }
-    }
-
-    [Serializable]
-    public class FleetTarget : IL2cPacket
-    {
-        public Fleet Fleet { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.FleetTarget;
-        }
-    }
-
-    [Serializable]
-    public class FleetArrive : IL2cPacket
-    {
-        public Fleet Fleet { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.FleetArrive;
-        }
-    }
-
-    [Serializable]
-    public class FleetPath : IL2cPacket
-    {
-        public FleetWaypoints Path { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.FleetPath;
-        }
-    }
-
-    [Serializable]
-    public class FleetAssignCrew : IL2cPacket
-    {
-        public List<Ship> Ships { get; set; }
-        public List<Crew> Crews { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.FleetAssignCrew;
-        }
-    }
-
-    [Serializable]
-    public class MailStatus : IL2cPacket
-    {
-        public List<Mail> Mails { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.MailStatus;
+            return EL2cType.MailDelete;
         }
     }
 
@@ -421,21 +426,72 @@ namespace FS1.Network.L2C
     }
 
     [Serializable]
-    public class MailDelete : IL2cPacket
+    public class MailStatus : IL2cPacket
     {
+        public List<Mail> Mails { get; set; }
         public EL2cType PacketType()
         {
-            return EL2cType.MailDelete;
+            return EL2cType.MailStatus;
         }
     }
 
     [Serializable]
-    public class CheatMail : IL2cPacket
+    public class Pong : IL2cPacket
     {
-        public Mail Mail { get; set; }
+        public I64Id ServerUs { get; set; }
         public EL2cType PacketType()
         {
-            return EL2cType.CheatMail;
+            return EL2cType.Pong;
+        }
+    }
+
+    [Serializable]
+    public class PrologueCompleted : IL2cPacket
+    {
+        public EL2cType PacketType()
+        {
+            return EL2cType.PrologueCompleted;
+        }
+    }
+
+    [Serializable]
+    public class RegisterChat : IL2cPacket
+    {
+        public string PushdUrl { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.RegisterChat;
+        }
+    }
+
+    [Serializable]
+    public class RegisterNickname : IL2cPacket
+    {
+        public string Nickname { get; set; }
+        public int NicknameChangeCount { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.RegisterNickname;
+        }
+    }
+
+    [Serializable]
+    public class ServiceStatus : IL2cPacket
+    {
+        public List<ClientCacheJson> ClientCacheJsons { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.ServiceStatus;
+        }
+    }
+
+    [Serializable]
+    public class TrackMainQuestAccept : IL2cPacket
+    {
+        public MainQuest MainQuest { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.TrackMainQuestAccept;
         }
     }
 
@@ -466,75 +522,19 @@ namespace FS1.Network.L2C
     }
 
     [Serializable]
-    public class TrackMainQuestAccept : IL2cPacket
+    public class Verify : IL2cPacket
     {
-        public MainQuest MainQuest { get; set; }
+        public string Status { get; set; }
+        public string SessionId { get; set; }
+        public AccountId AccountId { get; set; }
+        public string DevAccount { get; set; }
+        public string CreatedDeviceId { get; set; }
+        public string CreatedTime { get; set; }
+        public string CreatedPlatform { get; set; }
+        public bool Cached { get; set; }
         public EL2cType PacketType()
         {
-            return EL2cType.TrackMainQuestAccept;
-        }
-    }
-
-    [Serializable]
-    public class FacilityLevelUpStorage : IL2cPacket
-    {
-        public List<Item> ItemDiff { get; set; }
-        public Facility Facility { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.FacilityLevelUpStorage;
-        }
-    }
-
-    [Serializable]
-    public class FacilityChangeProduction : IL2cPacket
-    {
-        public Facility Facility { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.FacilityChangeProduction;
-        }
-    }
-
-    [Serializable]
-    public class FacilityAddProducedCount : IL2cPacket
-    {
-        public Facility Facility { get; set; }
-        public List<Item> ItemDiff { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.FacilityAddProducedCount;
-        }
-    }
-
-    [Serializable]
-    public class FacilityGetProducedItems : IL2cPacket
-    {
-        public Facility Facility { get; set; }
-        public List<Item> ItemDiff { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.FacilityGetProducedItems;
-        }
-    }
-
-    [Serializable]
-    public class CheatStorageLevel : IL2cPacket
-    {
-        public Facility Facility { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.CheatStorageLevel;
-        }
-    }
-
-    [Serializable]
-    public class CheatFacilityProducingStart : IL2cPacket
-    {
-        public Facility Facility { get; set; }
-        public EL2cType PacketType()
-        {
-            return EL2cType.CheatFacilityProducingStart;
+            return EL2cType.Verify;
         }
     }
 }

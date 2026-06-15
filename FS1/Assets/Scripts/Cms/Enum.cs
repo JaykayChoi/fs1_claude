@@ -67,60 +67,6 @@ namespace FS1.Cms
     }
     
 
-    public enum ECrewAssignType : byte
-    {
-        Ship = 0,
-        Facility = 1,
-        Max = 2
-    }
-
-    public static class ECrewAssignTypeExtensions
-    {
-        private static readonly Dictionary<string, ECrewAssignType> nameToValue = new Dictionary<string, ECrewAssignType>(StringComparer.OrdinalIgnoreCase)
-        {
-            { "Ship", ECrewAssignType.Ship },
-            { "Facility", ECrewAssignType.Facility },
-        };
-        
-        private static readonly Dictionary<ECrewAssignType, string> valueToName = new Dictionary<ECrewAssignType, string>
-        {
-            { ECrewAssignType.Ship, "Ship" },
-            { ECrewAssignType.Facility, "Facility" },
-        };
-        
-        public const int Max = 2;
-        
-        public static bool IsValid(this ECrewAssignType value)
-        {
-            return value < ECrewAssignType.Max;
-        }
-        
-        public static bool IsValid(int value)
-        {
-            return value >= 0 && value < Max;
-        }
-        
-        public static string ToName(this ECrewAssignType value)
-        {
-            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
-        }
-        
-        public static bool TryParse(string name, out ECrewAssignType value)
-        {
-            return nameToValue.TryGetValue(name, out value);
-        }
-        
-        public static ECrewAssignType Parse(string name)
-        {
-            if (nameToValue.TryGetValue(name, out var value))
-            {
-                return value;
-            }
-            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
-        }
-    }
-    
-
     public enum EChatCategoryType : byte
     {
         System = 0,
@@ -174,6 +120,117 @@ namespace FS1.Cms
         }
         
         public static EChatCategoryType Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum EChatEventType : byte
+    {
+        SystemMsg = 0,
+        ChatMsg = 1,
+        RefreshChannel = 2,
+        Max = 3
+    }
+
+    public static class EChatEventTypeExtensions
+    {
+        private static readonly Dictionary<string, EChatEventType> nameToValue = new Dictionary<string, EChatEventType>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "SystemMsg", EChatEventType.SystemMsg },
+            { "ChatMsg", EChatEventType.ChatMsg },
+            { "RefreshChannel", EChatEventType.RefreshChannel },
+        };
+        
+        private static readonly Dictionary<EChatEventType, string> valueToName = new Dictionary<EChatEventType, string>
+        {
+            { EChatEventType.SystemMsg, "SystemMsg" },
+            { EChatEventType.ChatMsg, "ChatMsg" },
+            { EChatEventType.RefreshChannel, "RefreshChannel" },
+        };
+        
+        public const int Max = 3;
+        
+        public static bool IsValid(this EChatEventType value)
+        {
+            return value < EChatEventType.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EChatEventType value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EChatEventType value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EChatEventType Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum EClientCacheJson : byte
+    {
+        MonStatAccCache = 0,
+        MonStatIncCache = 1,
+        Max = 2
+    }
+
+    public static class EClientCacheJsonExtensions
+    {
+        private static readonly Dictionary<string, EClientCacheJson> nameToValue = new Dictionary<string, EClientCacheJson>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "MonStatAccCache", EClientCacheJson.MonStatAccCache },
+            { "MonStatIncCache", EClientCacheJson.MonStatIncCache },
+        };
+        
+        private static readonly Dictionary<EClientCacheJson, string> valueToName = new Dictionary<EClientCacheJson, string>
+        {
+            { EClientCacheJson.MonStatAccCache, "MonStatAccCache" },
+            { EClientCacheJson.MonStatIncCache, "MonStatIncCache" },
+        };
+        
+        public const int Max = 2;
+        
+        public static bool IsValid(this EClientCacheJson value)
+        {
+            return value < EClientCacheJson.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EClientCacheJson value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EClientCacheJson value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EClientCacheJson Parse(string name)
         {
             if (nameToValue.TryGetValue(name, out var value))
             {
@@ -322,32 +379,59 @@ namespace FS1.Cms
     }
     
 
-    public enum EClientCacheJson : byte
+    public enum EConstructCategory : byte
     {
-        MonStatAccCache = 0,
-        MonStatIncCache = 1,
-        Max = 2
+        None = 0,
+        Infra = 1,
+        PrimarySite = 2,
+        SecondarySite = 3,
+        TertiarySite = 4,
+        Mine = 5,
+        DecoPlant = 6,
+        DecoTile = 7,
+        DecoObject = 8,
+        DecoBuilding = 9,
+        DecoSeason = 10,
+        Max = 11
     }
 
-    public static class EClientCacheJsonExtensions
+    public static class EConstructCategoryExtensions
     {
-        private static readonly Dictionary<string, EClientCacheJson> nameToValue = new Dictionary<string, EClientCacheJson>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EConstructCategory> nameToValue = new Dictionary<string, EConstructCategory>(StringComparer.OrdinalIgnoreCase)
         {
-            { "MonStatAccCache", EClientCacheJson.MonStatAccCache },
-            { "MonStatIncCache", EClientCacheJson.MonStatIncCache },
+            { "None", EConstructCategory.None },
+            { "Infra", EConstructCategory.Infra },
+            { "PrimarySite", EConstructCategory.PrimarySite },
+            { "SecondarySite", EConstructCategory.SecondarySite },
+            { "TertiarySite", EConstructCategory.TertiarySite },
+            { "Mine", EConstructCategory.Mine },
+            { "DecoPlant", EConstructCategory.DecoPlant },
+            { "DecoTile", EConstructCategory.DecoTile },
+            { "DecoObject", EConstructCategory.DecoObject },
+            { "DecoBuilding", EConstructCategory.DecoBuilding },
+            { "DecoSeason", EConstructCategory.DecoSeason },
         };
         
-        private static readonly Dictionary<EClientCacheJson, string> valueToName = new Dictionary<EClientCacheJson, string>
+        private static readonly Dictionary<EConstructCategory, string> valueToName = new Dictionary<EConstructCategory, string>
         {
-            { EClientCacheJson.MonStatAccCache, "MonStatAccCache" },
-            { EClientCacheJson.MonStatIncCache, "MonStatIncCache" },
+            { EConstructCategory.None, "None" },
+            { EConstructCategory.Infra, "Infra" },
+            { EConstructCategory.PrimarySite, "PrimarySite" },
+            { EConstructCategory.SecondarySite, "SecondarySite" },
+            { EConstructCategory.TertiarySite, "TertiarySite" },
+            { EConstructCategory.Mine, "Mine" },
+            { EConstructCategory.DecoPlant, "DecoPlant" },
+            { EConstructCategory.DecoTile, "DecoTile" },
+            { EConstructCategory.DecoObject, "DecoObject" },
+            { EConstructCategory.DecoBuilding, "DecoBuilding" },
+            { EConstructCategory.DecoSeason, "DecoSeason" },
         };
         
-        public const int Max = 2;
+        public const int Max = 11;
         
-        public static bool IsValid(this EClientCacheJson value)
+        public static bool IsValid(this EConstructCategory value)
         {
-            return value < EClientCacheJson.Max;
+            return value < EConstructCategory.Max;
         }
         
         public static bool IsValid(int value)
@@ -355,17 +439,125 @@ namespace FS1.Cms
             return value >= 0 && value < Max;
         }
         
-        public static string ToName(this EClientCacheJson value)
+        public static string ToName(this EConstructCategory value)
         {
             return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
-        public static bool TryParse(string name, out EClientCacheJson value)
+        public static bool TryParse(string name, out EConstructCategory value)
         {
             return nameToValue.TryGetValue(name, out value);
         }
         
-        public static EClientCacheJson Parse(string name)
+        public static EConstructCategory Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum EControlEventType : byte
+    {
+        FetchCanceled = 0,
+        FetchTimeout = 1,
+        Max = 2
+    }
+
+    public static class EControlEventTypeExtensions
+    {
+        private static readonly Dictionary<string, EControlEventType> nameToValue = new Dictionary<string, EControlEventType>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "FetchCanceled", EControlEventType.FetchCanceled },
+            { "FetchTimeout", EControlEventType.FetchTimeout },
+        };
+        
+        private static readonly Dictionary<EControlEventType, string> valueToName = new Dictionary<EControlEventType, string>
+        {
+            { EControlEventType.FetchCanceled, "FetchCanceled" },
+            { EControlEventType.FetchTimeout, "FetchTimeout" },
+        };
+        
+        public const int Max = 2;
+        
+        public static bool IsValid(this EControlEventType value)
+        {
+            return value < EControlEventType.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EControlEventType value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EControlEventType value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EControlEventType Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum ECrewAssignType : byte
+    {
+        Ship = 0,
+        Facility = 1,
+        Max = 2
+    }
+
+    public static class ECrewAssignTypeExtensions
+    {
+        private static readonly Dictionary<string, ECrewAssignType> nameToValue = new Dictionary<string, ECrewAssignType>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Ship", ECrewAssignType.Ship },
+            { "Facility", ECrewAssignType.Facility },
+        };
+        
+        private static readonly Dictionary<ECrewAssignType, string> valueToName = new Dictionary<ECrewAssignType, string>
+        {
+            { ECrewAssignType.Ship, "Ship" },
+            { ECrewAssignType.Facility, "Facility" },
+        };
+        
+        public const int Max = 2;
+        
+        public static bool IsValid(this ECrewAssignType value)
+        {
+            return value < ECrewAssignType.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this ECrewAssignType value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out ECrewAssignType value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static ECrewAssignType Parse(string name)
         {
             if (nameToValue.TryGetValue(name, out var value))
             {
@@ -499,59 +691,29 @@ namespace FS1.Cms
     }
     
 
-    public enum EConstructCategory : byte
+    public enum EGameEventType : byte
     {
-        None = 0,
-        Infra = 1,
-        PrimarySite = 2,
-        SecondarySite = 3,
-        TertiarySite = 4,
-        Mine = 5,
-        DecoPlant = 6,
-        DecoTile = 7,
-        DecoObject = 8,
-        DecoBuilding = 9,
-        DecoSeason = 10,
-        Max = 11
+        NewMail = 0,
+        Max = 1
     }
 
-    public static class EConstructCategoryExtensions
+    public static class EGameEventTypeExtensions
     {
-        private static readonly Dictionary<string, EConstructCategory> nameToValue = new Dictionary<string, EConstructCategory>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, EGameEventType> nameToValue = new Dictionary<string, EGameEventType>(StringComparer.OrdinalIgnoreCase)
         {
-            { "None", EConstructCategory.None },
-            { "Infra", EConstructCategory.Infra },
-            { "PrimarySite", EConstructCategory.PrimarySite },
-            { "SecondarySite", EConstructCategory.SecondarySite },
-            { "TertiarySite", EConstructCategory.TertiarySite },
-            { "Mine", EConstructCategory.Mine },
-            { "DecoPlant", EConstructCategory.DecoPlant },
-            { "DecoTile", EConstructCategory.DecoTile },
-            { "DecoObject", EConstructCategory.DecoObject },
-            { "DecoBuilding", EConstructCategory.DecoBuilding },
-            { "DecoSeason", EConstructCategory.DecoSeason },
+            { "NewMail", EGameEventType.NewMail },
         };
         
-        private static readonly Dictionary<EConstructCategory, string> valueToName = new Dictionary<EConstructCategory, string>
+        private static readonly Dictionary<EGameEventType, string> valueToName = new Dictionary<EGameEventType, string>
         {
-            { EConstructCategory.None, "None" },
-            { EConstructCategory.Infra, "Infra" },
-            { EConstructCategory.PrimarySite, "PrimarySite" },
-            { EConstructCategory.SecondarySite, "SecondarySite" },
-            { EConstructCategory.TertiarySite, "TertiarySite" },
-            { EConstructCategory.Mine, "Mine" },
-            { EConstructCategory.DecoPlant, "DecoPlant" },
-            { EConstructCategory.DecoTile, "DecoTile" },
-            { EConstructCategory.DecoObject, "DecoObject" },
-            { EConstructCategory.DecoBuilding, "DecoBuilding" },
-            { EConstructCategory.DecoSeason, "DecoSeason" },
+            { EGameEventType.NewMail, "NewMail" },
         };
         
-        public const int Max = 11;
+        public const int Max = 1;
         
-        public static bool IsValid(this EConstructCategory value)
+        public static bool IsValid(this EGameEventType value)
         {
-            return value < EConstructCategory.Max;
+            return value < EGameEventType.Max;
         }
         
         public static bool IsValid(int value)
@@ -559,17 +721,17 @@ namespace FS1.Cms
             return value >= 0 && value < Max;
         }
         
-        public static string ToName(this EConstructCategory value)
+        public static string ToName(this EGameEventType value)
         {
             return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
-        public static bool TryParse(string name, out EConstructCategory value)
+        public static bool TryParse(string name, out EGameEventType value)
         {
             return nameToValue.TryGetValue(name, out value);
         }
         
-        public static EConstructCategory Parse(string name)
+        public static EGameEventType Parse(string name)
         {
             if (nameToValue.TryGetValue(name, out var value))
             {
@@ -627,6 +789,66 @@ namespace FS1.Cms
         }
         
         public static EGmBanStatus Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum EInventoryCategory : byte
+    {
+        None = 0,
+        Goods = 1,
+        Facility = 2,
+        Item = 3,
+        Max = 4
+    }
+
+    public static class EInventoryCategoryExtensions
+    {
+        private static readonly Dictionary<string, EInventoryCategory> nameToValue = new Dictionary<string, EInventoryCategory>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "None", EInventoryCategory.None },
+            { "Goods", EInventoryCategory.Goods },
+            { "Facility", EInventoryCategory.Facility },
+            { "Item", EInventoryCategory.Item },
+        };
+        
+        private static readonly Dictionary<EInventoryCategory, string> valueToName = new Dictionary<EInventoryCategory, string>
+        {
+            { EInventoryCategory.None, "None" },
+            { EInventoryCategory.Goods, "Goods" },
+            { EInventoryCategory.Facility, "Facility" },
+            { EInventoryCategory.Item, "Item" },
+        };
+        
+        public const int Max = 4;
+        
+        public static bool IsValid(this EInventoryCategory value)
+        {
+            return value < EInventoryCategory.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EInventoryCategory value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EInventoryCategory value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EInventoryCategory Parse(string name)
         {
             if (nameToValue.TryGetValue(name, out var value))
             {
@@ -796,66 +1018,6 @@ namespace FS1.Cms
     }
     
 
-    public enum EInventoryCategory : byte
-    {
-        None = 0,
-        Goods = 1,
-        Facility = 2,
-        Item = 3,
-        Max = 4
-    }
-
-    public static class EInventoryCategoryExtensions
-    {
-        private static readonly Dictionary<string, EInventoryCategory> nameToValue = new Dictionary<string, EInventoryCategory>(StringComparer.OrdinalIgnoreCase)
-        {
-            { "None", EInventoryCategory.None },
-            { "Goods", EInventoryCategory.Goods },
-            { "Facility", EInventoryCategory.Facility },
-            { "Item", EInventoryCategory.Item },
-        };
-        
-        private static readonly Dictionary<EInventoryCategory, string> valueToName = new Dictionary<EInventoryCategory, string>
-        {
-            { EInventoryCategory.None, "None" },
-            { EInventoryCategory.Goods, "Goods" },
-            { EInventoryCategory.Facility, "Facility" },
-            { EInventoryCategory.Item, "Item" },
-        };
-        
-        public const int Max = 4;
-        
-        public static bool IsValid(this EInventoryCategory value)
-        {
-            return value < EInventoryCategory.Max;
-        }
-        
-        public static bool IsValid(int value)
-        {
-            return value >= 0 && value < Max;
-        }
-        
-        public static string ToName(this EInventoryCategory value)
-        {
-            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
-        }
-        
-        public static bool TryParse(string name, out EInventoryCategory value)
-        {
-            return nameToValue.TryGetValue(name, out value);
-        }
-        
-        public static EInventoryCategory Parse(string name)
-        {
-            if (nameToValue.TryGetValue(name, out var value))
-            {
-                return value;
-            }
-            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
-        }
-    }
-    
-
     public enum EMailBodyFormatType : byte
     {
         None = 0,
@@ -916,6 +1078,66 @@ namespace FS1.Cms
     }
     
 
+    public enum EMailState : byte
+    {
+        Unread = 0,
+        Read = 1,
+        RewardReceived = 2,
+        Deleted = 3,
+        Max = 4
+    }
+
+    public static class EMailStateExtensions
+    {
+        private static readonly Dictionary<string, EMailState> nameToValue = new Dictionary<string, EMailState>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Unread", EMailState.Unread },
+            { "Read", EMailState.Read },
+            { "RewardReceived", EMailState.RewardReceived },
+            { "Deleted", EMailState.Deleted },
+        };
+        
+        private static readonly Dictionary<EMailState, string> valueToName = new Dictionary<EMailState, string>
+        {
+            { EMailState.Unread, "Unread" },
+            { EMailState.Read, "Read" },
+            { EMailState.RewardReceived, "RewardReceived" },
+            { EMailState.Deleted, "Deleted" },
+        };
+        
+        public const int Max = 4;
+        
+        public static bool IsValid(this EMailState value)
+        {
+            return value < EMailState.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EMailState value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EMailState value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EMailState Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
     public enum EPushdCategory : byte
     {
         Chat = 0,
@@ -963,168 +1185,6 @@ namespace FS1.Cms
         }
         
         public static EPushdCategory Parse(string name)
-        {
-            if (nameToValue.TryGetValue(name, out var value))
-            {
-                return value;
-            }
-            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
-        }
-    }
-    
-
-    public enum EChatEventType : byte
-    {
-        SystemMsg = 0,
-        ChatMsg = 1,
-        RefreshChannel = 2,
-        Max = 3
-    }
-
-    public static class EChatEventTypeExtensions
-    {
-        private static readonly Dictionary<string, EChatEventType> nameToValue = new Dictionary<string, EChatEventType>(StringComparer.OrdinalIgnoreCase)
-        {
-            { "SystemMsg", EChatEventType.SystemMsg },
-            { "ChatMsg", EChatEventType.ChatMsg },
-            { "RefreshChannel", EChatEventType.RefreshChannel },
-        };
-        
-        private static readonly Dictionary<EChatEventType, string> valueToName = new Dictionary<EChatEventType, string>
-        {
-            { EChatEventType.SystemMsg, "SystemMsg" },
-            { EChatEventType.ChatMsg, "ChatMsg" },
-            { EChatEventType.RefreshChannel, "RefreshChannel" },
-        };
-        
-        public const int Max = 3;
-        
-        public static bool IsValid(this EChatEventType value)
-        {
-            return value < EChatEventType.Max;
-        }
-        
-        public static bool IsValid(int value)
-        {
-            return value >= 0 && value < Max;
-        }
-        
-        public static string ToName(this EChatEventType value)
-        {
-            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
-        }
-        
-        public static bool TryParse(string name, out EChatEventType value)
-        {
-            return nameToValue.TryGetValue(name, out value);
-        }
-        
-        public static EChatEventType Parse(string name)
-        {
-            if (nameToValue.TryGetValue(name, out var value))
-            {
-                return value;
-            }
-            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
-        }
-    }
-    
-
-    public enum EGameEventType : byte
-    {
-        NewMail = 0,
-        Max = 1
-    }
-
-    public static class EGameEventTypeExtensions
-    {
-        private static readonly Dictionary<string, EGameEventType> nameToValue = new Dictionary<string, EGameEventType>(StringComparer.OrdinalIgnoreCase)
-        {
-            { "NewMail", EGameEventType.NewMail },
-        };
-        
-        private static readonly Dictionary<EGameEventType, string> valueToName = new Dictionary<EGameEventType, string>
-        {
-            { EGameEventType.NewMail, "NewMail" },
-        };
-        
-        public const int Max = 1;
-        
-        public static bool IsValid(this EGameEventType value)
-        {
-            return value < EGameEventType.Max;
-        }
-        
-        public static bool IsValid(int value)
-        {
-            return value >= 0 && value < Max;
-        }
-        
-        public static string ToName(this EGameEventType value)
-        {
-            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
-        }
-        
-        public static bool TryParse(string name, out EGameEventType value)
-        {
-            return nameToValue.TryGetValue(name, out value);
-        }
-        
-        public static EGameEventType Parse(string name)
-        {
-            if (nameToValue.TryGetValue(name, out var value))
-            {
-                return value;
-            }
-            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
-        }
-    }
-    
-
-    public enum EControlEventType : byte
-    {
-        FetchCanceled = 0,
-        FetchTimeout = 1,
-        Max = 2
-    }
-
-    public static class EControlEventTypeExtensions
-    {
-        private static readonly Dictionary<string, EControlEventType> nameToValue = new Dictionary<string, EControlEventType>(StringComparer.OrdinalIgnoreCase)
-        {
-            { "FetchCanceled", EControlEventType.FetchCanceled },
-            { "FetchTimeout", EControlEventType.FetchTimeout },
-        };
-        
-        private static readonly Dictionary<EControlEventType, string> valueToName = new Dictionary<EControlEventType, string>
-        {
-            { EControlEventType.FetchCanceled, "FetchCanceled" },
-            { EControlEventType.FetchTimeout, "FetchTimeout" },
-        };
-        
-        public const int Max = 2;
-        
-        public static bool IsValid(this EControlEventType value)
-        {
-            return value < EControlEventType.Max;
-        }
-        
-        public static bool IsValid(int value)
-        {
-            return value >= 0 && value < Max;
-        }
-        
-        public static string ToName(this EControlEventType value)
-        {
-            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
-        }
-        
-        public static bool TryParse(string name, out EControlEventType value)
-        {
-            return nameToValue.TryGetValue(name, out value);
-        }
-        
-        public static EControlEventType Parse(string name)
         {
             if (nameToValue.TryGetValue(name, out var value))
             {
@@ -1195,72 +1255,6 @@ namespace FS1.Cms
     }
     
 
-    public enum ETrackingType : byte
-    {
-        Production = 0,
-        HasItem = 1,
-        GetItem = 2,
-        PlaceFacility = 3,
-        ArrivePort = 4,
-        HasCargo = 5,
-        Max = 6
-    }
-
-    public static class ETrackingTypeExtensions
-    {
-        private static readonly Dictionary<string, ETrackingType> nameToValue = new Dictionary<string, ETrackingType>(StringComparer.OrdinalIgnoreCase)
-        {
-            { "Production", ETrackingType.Production },
-            { "HasItem", ETrackingType.HasItem },
-            { "GetItem", ETrackingType.GetItem },
-            { "PlaceFacility", ETrackingType.PlaceFacility },
-            { "ArrivePort", ETrackingType.ArrivePort },
-            { "HasCargo", ETrackingType.HasCargo },
-        };
-        
-        private static readonly Dictionary<ETrackingType, string> valueToName = new Dictionary<ETrackingType, string>
-        {
-            { ETrackingType.Production, "Production" },
-            { ETrackingType.HasItem, "HasItem" },
-            { ETrackingType.GetItem, "GetItem" },
-            { ETrackingType.PlaceFacility, "PlaceFacility" },
-            { ETrackingType.ArrivePort, "ArrivePort" },
-            { ETrackingType.HasCargo, "HasCargo" },
-        };
-        
-        public const int Max = 6;
-        
-        public static bool IsValid(this ETrackingType value)
-        {
-            return value < ETrackingType.Max;
-        }
-        
-        public static bool IsValid(int value)
-        {
-            return value >= 0 && value < Max;
-        }
-        
-        public static string ToName(this ETrackingType value)
-        {
-            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
-        }
-        
-        public static bool TryParse(string name, out ETrackingType value)
-        {
-            return nameToValue.TryGetValue(name, out value);
-        }
-        
-        public static ETrackingType Parse(string name)
-        {
-            if (nameToValue.TryGetValue(name, out var value))
-            {
-                return value;
-            }
-            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
-        }
-    }
-    
-
     public enum ESystemMsgType : byte
     {
         Gm = 0,
@@ -1321,38 +1315,44 @@ namespace FS1.Cms
     }
     
 
-    public enum EMailState : byte
+    public enum ETrackingType : byte
     {
-        Unread = 0,
-        Read = 1,
-        RewardReceived = 2,
-        Deleted = 3,
-        Max = 4
+        Production = 0,
+        HasItem = 1,
+        GetItem = 2,
+        PlaceFacility = 3,
+        ArrivePort = 4,
+        HasCargo = 5,
+        Max = 6
     }
 
-    public static class EMailStateExtensions
+    public static class ETrackingTypeExtensions
     {
-        private static readonly Dictionary<string, EMailState> nameToValue = new Dictionary<string, EMailState>(StringComparer.OrdinalIgnoreCase)
+        private static readonly Dictionary<string, ETrackingType> nameToValue = new Dictionary<string, ETrackingType>(StringComparer.OrdinalIgnoreCase)
         {
-            { "Unread", EMailState.Unread },
-            { "Read", EMailState.Read },
-            { "RewardReceived", EMailState.RewardReceived },
-            { "Deleted", EMailState.Deleted },
+            { "Production", ETrackingType.Production },
+            { "HasItem", ETrackingType.HasItem },
+            { "GetItem", ETrackingType.GetItem },
+            { "PlaceFacility", ETrackingType.PlaceFacility },
+            { "ArrivePort", ETrackingType.ArrivePort },
+            { "HasCargo", ETrackingType.HasCargo },
         };
         
-        private static readonly Dictionary<EMailState, string> valueToName = new Dictionary<EMailState, string>
+        private static readonly Dictionary<ETrackingType, string> valueToName = new Dictionary<ETrackingType, string>
         {
-            { EMailState.Unread, "Unread" },
-            { EMailState.Read, "Read" },
-            { EMailState.RewardReceived, "RewardReceived" },
-            { EMailState.Deleted, "Deleted" },
+            { ETrackingType.Production, "Production" },
+            { ETrackingType.HasItem, "HasItem" },
+            { ETrackingType.GetItem, "GetItem" },
+            { ETrackingType.PlaceFacility, "PlaceFacility" },
+            { ETrackingType.ArrivePort, "ArrivePort" },
+            { ETrackingType.HasCargo, "HasCargo" },
         };
         
-        public const int Max = 4;
+        public const int Max = 6;
         
-        public static bool IsValid(this EMailState value)
+        public static bool IsValid(this ETrackingType value)
         {
-            return value < EMailState.Max;
+            return value < ETrackingType.Max;
         }
         
         public static bool IsValid(int value)
@@ -1360,17 +1360,17 @@ namespace FS1.Cms
             return value >= 0 && value < Max;
         }
         
-        public static string ToName(this EMailState value)
+        public static string ToName(this ETrackingType value)
         {
             return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
         }
         
-        public static bool TryParse(string name, out EMailState value)
+        public static bool TryParse(string name, out ETrackingType value)
         {
             return nameToValue.TryGetValue(name, out value);
         }
         
-        public static EMailState Parse(string name)
+        public static ETrackingType Parse(string name)
         {
             if (nameToValue.TryGetValue(name, out var value))
             {

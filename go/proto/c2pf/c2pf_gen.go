@@ -19,17 +19,17 @@ type IPacket interface {
 type EC2pfType int32
 
 const (
-	C2pfRead   EC2pfType = 0
-	C2pfWrite  EC2pfType = 1
-	C2pfDelete EC2pfType = 2
+	C2pfDelete EC2pfType = 0
+	C2pfRead   EC2pfType = 1
+	C2pfWrite  EC2pfType = 2
 )
 
 const C2pfMax EC2pfType = 3
 
 var gC2pfNames = [...]string{
+	"Delete",
 	"Read",
 	"Write",
-	"Delete",
 }
 
 func (this EC2pfType) String() string {
@@ -37,6 +37,13 @@ func (this EC2pfType) String() string {
 		return gC2pfNames[this]
 	}
 	return "EC2pfType(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+type FDelete struct {
+}
+
+func (this *FDelete) PacketType() EC2pfType {
+	return C2pfDelete
 }
 
 type FRead struct {
@@ -52,11 +59,4 @@ type FWrite struct {
 
 func (this *FWrite) PacketType() EC2pfType {
 	return C2pfWrite
-}
-
-type FDelete struct {
-}
-
-func (this *FDelete) PacketType() EC2pfType {
-	return C2pfDelete
 }
