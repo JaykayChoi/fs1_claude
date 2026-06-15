@@ -53,6 +53,12 @@ namespace FS1.Editor.Addressables
             new RegistrationRule("Assets/Content/Shared/Art/Crew/",           "Art_Crew",         true, ".png"),
             new RegistrationRule("Assets/Content/Shared/Config/",             "Config",           ".asset"),
             new RegistrationRule("Assets/Content/Homestead/Art/Facility/",    "Art_Facility",     ".png", ".controller", ".prefab"),
+            // Crop-growth overlays for facility 101 (the 4x4 cropland). One composite PNG per
+            // CMS Production.GrowImage value per growth stage (GoodsGrow_<crop>_1..4), each four
+            // 2x2-field tiles assembled onto the 4x4 iso diamond, anchored bottom-center to overlay
+            // exactly on Facility_Cropland. ForceSingleSprite — each file is one overlay sprite
+            // loaded by filename, so it must import as spriteMode=Single (no sub-asset ambiguity).
+            new RegistrationRule("Assets/Content/Homestead/Art/ProductionGrow/","Art_ProductionGrow", true, ".png"),
             new RegistrationRule("Assets/Content/Homestead/Art/FacilityEdit/","Art_FacilityEdit", ".png", ".prefab"),
             new RegistrationRule("Assets/Content/Homestead/Art/Characters/",  "Art_Characters",   ".png", ".prefab", ".controller"),
             new RegistrationRule("Assets/Content/Homestead/Art/BoundaryFence/","Art_Fences",      ".png", ".prefab"),

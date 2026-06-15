@@ -4,12 +4,14 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.Rendering;
+using FS1.Backend;
 using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Utility;
 using FS1.Models;
 using FS1.Models.Application;
 using FS1.Network;
+using FS1.Network.Core;
 using VContainer;
 using VContainer.Unity;
 
@@ -42,7 +44,20 @@ namespace FS1.Game.World.Homestead
         private IObjectResolver resolver;
         private IAssetLoader assetLoader;
         private ISceneReadinessGate readinessGate;
+        // Production deps handed to each owned facility's FacilityProductionTicker.
+        private IFacilityBackend facilityBackend;
+        private IGameClock gameClock;
         private bool spawned;
+
+        // Homestead-scoped in-flight guard for the per-facility auto-settle tick. Owned HERE
+        // (the spawner is not destroyed on a per-facility respawn), so the guard survives a
+        // Despawn/SpawnOwnedFacility cycle and a recreated ticker cannot double-fire a settle
+        // that is still in flight. Injected into every ticker via Init.
+        private readonly HashSet<FacilityId> inFlightSettles = new HashSet<FacilityId>();
+        // Spawner-lifetime token for the ticker settle calls: cancelled in OnDestroy (Homestead
+        // teardown / scene unload), NOT on a per-facility respawn — so a respawn never cancels
+        // an in-flight settle. Created in Construct.
+        private CancellationTokenSource settleCts;
 
         // Pending token held from SpawnAll() (synchronous registration window) until the
         // true completion point at the end of SpawnAllOnce(). Null when no gate attempt
@@ -102,7 +117,9 @@ namespace FS1.Game.World.Homestead
             PassabilityManager passability,
             IObjectResolver resolver,
             IAssetLoader assetLoader,
-            ISceneReadinessGate readinessGate)
+            ISceneReadinessGate readinessGate,
+            IFacilityBackend facilityBackend,
+            IGameClock gameClock)
         {
             this.cms = cms;
             this.facilityStore = facilityStore;
@@ -112,6 +129,9 @@ namespace FS1.Game.World.Homestead
             this.resolver = resolver;
             this.assetLoader = assetLoader;
             this.readinessGate = readinessGate;
+            this.facilityBackend = facilityBackend;
+            this.gameClock = gameClock;
+            settleCts = new CancellationTokenSource();
         }
 
         public bool TryGetFacilityObject(FacilityId id, out GameObject go)
@@ -633,6 +653,30 @@ namespace FS1.Game.World.Homestead
                 FacilitySmoke smoke = AttachSmokeIfNeeded(instance, facility, direction);
                 var productionVisual = instance.AddComponent<FacilityProductionVisual>();
                 productionVisual.Initialize(smoke, animator);
+
+                // Per-facility auto-settle tick. This site is reached by BOTH the initial spawn
+                // AND the SpawnOwnedFacility respawn path, so guard against re-adding a second
+                // ticker onto a retained GameObject (today resolver.Instantiate always yields a
+                // fresh GameObject, so this is belt-and-suspenders — it keeps the code correct
+                // under any future GameObject pooling). The in-flight guard set + spawner token
+                // are Homestead-scoped so they survive the respawn (see field comments).
+                if (instance.GetComponent<FacilityProductionTicker>() == null)
+                {
+                    var ticker = instance.AddComponent<FacilityProductionTicker>();
+                    ticker.Init(
+                        facilityId, facilityBackend, facilityStore, itemStore, cms, gameClock,
+                        inFlightSettles, settleCts.Token);
+                }
+
+                // Crop-growth overlay: shows the GrowImage stage sprite (advancing with the
+                // production clock) on facilities whose running recipe carries a GrowImage —
+                // today only the 4x4 cropland. Dormant (no child renderer) on every other
+                // facility. Same belt-and-suspenders no-double-add guard as the ticker.
+                if (instance.GetComponent<FacilityProductionGrowOverlay>() == null)
+                {
+                    var growOverlay = instance.AddComponent<FacilityProductionGrowOverlay>();
+                    growOverlay.Init(facilityId, facilityStore, cms, gameClock, assetLoader);
+                }
             }
 
             Vector3Int anchor = new Vector3Int(posX, posY, 0);
@@ -773,6 +817,14 @@ namespace FS1.Game.World.Homestead
             if (itemStore != null)
             {
                 itemStore.ItemsChanged -= RefreshProductionVisuals;
+            }
+            // Homestead teardown: cancel any in-flight ticker settles (their awaits unwind and
+            // each finally clears its guard entry), then drop the token source.
+            if (settleCts != null)
+            {
+                settleCts.Cancel();
+                settleCts.Dispose();
+                settleCts = null;
             }
         }
     }

@@ -1,0 +1,559 @@
+fileFormatVersion: 2
+guid: 8461752c1898f6c4caa4148fed2c567d
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4678948635711619511
+    second: GoodsGrow_Tomato_1_0
+  - first:
+      213: -1715693130043721871
+    second: GoodsGrow_Tomato_1_1
+  - first:
+      213: 3096863460430138506
+    second: GoodsGrow_Tomato_1_2
+  - first:
+      213: 3901481601028421890
+    second: GoodsGrow_Tomato_1_3
+  - first:
+      213: -4000765712242980168
+    second: GoodsGrow_Tomato_1_4
+  - first:
+      213: -5627864466749782766
+    second: GoodsGrow_Tomato_1_5
+  - first:
+      213: -8996145206006822187
+    second: GoodsGrow_Tomato_1_6
+  - first:
+      213: -2330747444523893538
+    second: GoodsGrow_Tomato_1_7
+  - first:
+      213: -710858694946451447
+    second: GoodsGrow_Tomato_1_8
+  - first:
+      213: -6197774491042191796
+    second: GoodsGrow_Tomato_1_9
+  - first:
+      213: -5173427319842123035
+    second: GoodsGrow_Tomato_1_10
+  - first:
+      213: -3210295281057048407
+    second: GoodsGrow_Tomato_1_11
+  - first:
+      213: -2899393862185412093
+    second: GoodsGrow_Tomato_1_12
+  - first:
+      213: -2153814085077870584
+    second: GoodsGrow_Tomato_1_13
+  - first:
+      213: -3468489364100705148
+    second: GoodsGrow_Tomato_1_14
+  - first:
+      213: 5271678528709644924
+    second: GoodsGrow_Tomato_1_15
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_0
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 84
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94e3c168109011fb0800000000000000
+      internalID: -4678948635711619511
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_1
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 99
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1777a283032a038e0800000000000000
+      internalID: -1715693130043721871
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_2
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 84
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8c43dcc8e44afa20800000000000000
+      internalID: 3096863460430138506
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_3
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 52
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 209750f58d8d42630800000000000000
+      internalID: 3901481601028421890
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_4
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 67
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8bac13c18cc6a78c0800000000000000
+      internalID: -4000765712242980168
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_5
+      rect:
+        serializedVersion: 2
+        x: 75
+        y: 52
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 215065fc51fc5e1b0800000000000000
+      internalID: -5627864466749782766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_6
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 69
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5da41284995472380800000000000000
+      internalID: -8996145206006822187
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_7
+      rect:
+        serializedVersion: 2
+        x: 143
+        y: 52
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: edcf00c4c8587afd0800000000000000
+      internalID: -2330747444523893538
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_8
+      rect:
+        serializedVersion: 2
+        x: 173
+        y: 67
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 900183288c58226f0800000000000000
+      internalID: -710858694946451447
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_9
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 52
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c46e37700f41df9a0800000000000000
+      internalID: -6197774491042191796
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_10
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 37
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5e25289334b4438b0800000000000000
+      internalID: -5173427319842123035
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_11
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 20
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a85b74637db273d0800000000000000
+      internalID: -3210295281057048407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_12
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 35
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30a9d7cd4a843c7d0800000000000000
+      internalID: -2899393862185412093
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_13
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 20
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 80853b2408d1c12e0800000000000000
+      internalID: -2153814085077870584
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_14
+      rect:
+        serializedVersion: 2
+        x: 173
+        y: 37
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4849e89dc437ddfc0800000000000000
+      internalID: -3468489364100705148
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Tomato_1_15
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 5
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c72dac9f0b3c82940800000000000000
+      internalID: 5271678528709644924
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      GoodsGrow_Tomato_1_0: -4678948635711619511
+      GoodsGrow_Tomato_1_1: -1715693130043721871
+      GoodsGrow_Tomato_1_10: -5173427319842123035
+      GoodsGrow_Tomato_1_11: -3210295281057048407
+      GoodsGrow_Tomato_1_12: -2899393862185412093
+      GoodsGrow_Tomato_1_13: -2153814085077870584
+      GoodsGrow_Tomato_1_14: -3468489364100705148
+      GoodsGrow_Tomato_1_15: 5271678528709644924
+      GoodsGrow_Tomato_1_2: 3096863460430138506
+      GoodsGrow_Tomato_1_3: 3901481601028421890
+      GoodsGrow_Tomato_1_4: -4000765712242980168
+      GoodsGrow_Tomato_1_5: -5627864466749782766
+      GoodsGrow_Tomato_1_6: -8996145206006822187
+      GoodsGrow_Tomato_1_7: -2330747444523893538
+      GoodsGrow_Tomato_1_8: -710858694946451447
+      GoodsGrow_Tomato_1_9: -6197774491042191796
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

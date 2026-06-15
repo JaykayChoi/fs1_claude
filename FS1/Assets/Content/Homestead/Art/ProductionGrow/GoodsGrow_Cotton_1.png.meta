@@ -1,0 +1,559 @@
+fileFormatVersion: 2
+guid: 4d1e252ffac957e49a8cfe64b6f904c4
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 5358955219668157406
+    second: GoodsGrow_Cotton_1_0
+  - first:
+      213: -6381797205895675494
+    second: GoodsGrow_Cotton_1_1
+  - first:
+      213: -2649917809168538857
+    second: GoodsGrow_Cotton_1_2
+  - first:
+      213: 1114924439852332243
+    second: GoodsGrow_Cotton_1_3
+  - first:
+      213: 3942109238228093689
+    second: GoodsGrow_Cotton_1_4
+  - first:
+      213: -3273755914303314662
+    second: GoodsGrow_Cotton_1_5
+  - first:
+      213: -2500771494153052674
+    second: GoodsGrow_Cotton_1_6
+  - first:
+      213: -8995693920643031913
+    second: GoodsGrow_Cotton_1_7
+  - first:
+      213: -8720696203505350352
+    second: GoodsGrow_Cotton_1_8
+  - first:
+      213: 7250464052304729372
+    second: GoodsGrow_Cotton_1_9
+  - first:
+      213: 4932665736567873189
+    second: GoodsGrow_Cotton_1_10
+  - first:
+      213: -5155739288069689852
+    second: GoodsGrow_Cotton_1_11
+  - first:
+      213: 4462233340757447208
+    second: GoodsGrow_Cotton_1_12
+  - first:
+      213: -6929955324733212293
+    second: GoodsGrow_Cotton_1_13
+  - first:
+      213: 4383009928104884701
+    second: GoodsGrow_Cotton_1_14
+  - first:
+      213: 6731000115926763576
+    second: GoodsGrow_Cotton_1_15
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_0
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 84
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed3cb8b1165de5a40800000000000000
+      internalID: 5358955219668157406
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_1
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 99
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a910202e04d4f67a0800000000000000
+      internalID: -6381797205895675494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_2
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 84
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 713278cdac9993bd0800000000000000
+      internalID: -2649917809168538857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_3
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 52
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d4bcc4fed1097f00800000000000000
+      internalID: 1114924439852332243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_4
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 67
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9fa0f5a477f25b630800000000000000
+      internalID: 3942109238228093689
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_5
+      rect:
+        serializedVersion: 2
+        x: 75
+        y: 52
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a15ed9e47584192d0800000000000000
+      internalID: -3273755914303314662
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_6
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 69
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: efd959263997b4dd0800000000000000
+      internalID: -2500771494153052674
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_7
+      rect:
+        serializedVersion: 2
+        x: 143
+        y: 52
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79c5ee75a00e82380800000000000000
+      internalID: -8995693920643031913
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_8
+      rect:
+        serializedVersion: 2
+        x: 173
+        y: 67
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 03947f3d10dd9f680800000000000000
+      internalID: -8720696203505350352
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_9
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 52
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c15dc5614a2de9460800000000000000
+      internalID: 7250464052304729372
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_10
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 37
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5ae5edf5a59547440800000000000000
+      internalID: 4932665736567873189
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_11
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 20
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 40ea41c0f622378b0800000000000000
+      internalID: -5155739288069689852
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_12
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 35
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 82290ccd4990ded30800000000000000
+      internalID: 4462233340757447208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_13
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 20
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7933ff395ad3df90800000000000000
+      internalID: -6929955324733212293
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_14
+      rect:
+        serializedVersion: 2
+        x: 173
+        y: 37
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd9b3b3be4493dc30800000000000000
+      internalID: 4383009928104884701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_Cotton_1_15
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 5
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8388dec61f0596d50800000000000000
+      internalID: 6731000115926763576
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      GoodsGrow_Cotton_1_0: 5358955219668157406
+      GoodsGrow_Cotton_1_1: -6381797205895675494
+      GoodsGrow_Cotton_1_10: 4932665736567873189
+      GoodsGrow_Cotton_1_11: -5155739288069689852
+      GoodsGrow_Cotton_1_12: 4462233340757447208
+      GoodsGrow_Cotton_1_13: -6929955324733212293
+      GoodsGrow_Cotton_1_14: 4383009928104884701
+      GoodsGrow_Cotton_1_15: 6731000115926763576
+      GoodsGrow_Cotton_1_2: -2649917809168538857
+      GoodsGrow_Cotton_1_3: 1114924439852332243
+      GoodsGrow_Cotton_1_4: 3942109238228093689
+      GoodsGrow_Cotton_1_5: -3273755914303314662
+      GoodsGrow_Cotton_1_6: -2500771494153052674
+      GoodsGrow_Cotton_1_7: -8995693920643031913
+      GoodsGrow_Cotton_1_8: -8720696203505350352
+      GoodsGrow_Cotton_1_9: 7250464052304729372
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,0 +1,559 @@
+fileFormatVersion: 2
+guid: 229862c959fe1f641827131ae7f14b6d
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -4016473302020875303
+    second: GoodsGrow_SugarCane_1_0
+  - first:
+      213: -7965383061965425269
+    second: GoodsGrow_SugarCane_1_1
+  - first:
+      213: 5962416347105774937
+    second: GoodsGrow_SugarCane_1_2
+  - first:
+      213: 7658156836509663386
+    second: GoodsGrow_SugarCane_1_3
+  - first:
+      213: 4615174455619349823
+    second: GoodsGrow_SugarCane_1_4
+  - first:
+      213: 5158333718646889564
+    second: GoodsGrow_SugarCane_1_5
+  - first:
+      213: -8821687772272248464
+    second: GoodsGrow_SugarCane_1_6
+  - first:
+      213: -558851191305368814
+    second: GoodsGrow_SugarCane_1_7
+  - first:
+      213: -8120896071424783957
+    second: GoodsGrow_SugarCane_1_8
+  - first:
+      213: 8316111279106043542
+    second: GoodsGrow_SugarCane_1_9
+  - first:
+      213: -5384744644759874522
+    second: GoodsGrow_SugarCane_1_10
+  - first:
+      213: -6351159981060393409
+    second: GoodsGrow_SugarCane_1_11
+  - first:
+      213: -7456617360276536318
+    second: GoodsGrow_SugarCane_1_12
+  - first:
+      213: 2865375433864994016
+    second: GoodsGrow_SugarCane_1_13
+  - first:
+      213: 55353421377489481
+    second: GoodsGrow_SugarCane_1_14
+  - first:
+      213: 3836962525916650874
+    second: GoodsGrow_SugarCane_1_15
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 7
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 64
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_0
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 84
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9db943fdfce9248c0800000000000000
+      internalID: -4016473302020875303
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_1
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 99
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8533abbe46457190800000000000000
+      internalID: -7965383061965425269
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_2
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 84
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 95dc834d312ceb250800000000000000
+      internalID: 5962416347105774937
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_3
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 52
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a904362711d374a60800000000000000
+      internalID: 7658156836509663386
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_4
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 67
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f3de5a317b46c0040800000000000000
+      internalID: 4615174455619349823
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_5
+      rect:
+        serializedVersion: 2
+        x: 75
+        y: 52
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c5c1ed4ef25169740800000000000000
+      internalID: 5158333718646889564
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_6
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 69
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0793e4ed5b1139580800000000000000
+      internalID: -8821687772272248464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_7
+      rect:
+        serializedVersion: 2
+        x: 143
+        y: 52
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 21b80fb6dcf8e38f0800000000000000
+      internalID: -558851191305368814
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_8
+      rect:
+        serializedVersion: 2
+        x: 173
+        y: 67
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba94cd4ac08cc4f80800000000000000
+      internalID: -8120896071424783957
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_9
+      rect:
+        serializedVersion: 2
+        x: 203
+        y: 52
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 69e2cbfc523c86370800000000000000
+      internalID: 8316111279106043542
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_10
+      rect:
+        serializedVersion: 2
+        x: 45
+        y: 37
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62496e2764b8545b0800000000000000
+      internalID: -5384744644759874522
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_11
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 20
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f36f739a5a52cd7a0800000000000000
+      internalID: -6351159981060393409
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_12
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 35
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 204c4b68406c48890800000000000000
+      internalID: -7456617360276536318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_13
+      rect:
+        serializedVersion: 2
+        x: 139
+        y: 20
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0ec57a396cbd3c720800000000000000
+      internalID: 2865375433864994016
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_14
+      rect:
+        serializedVersion: 2
+        x: 173
+        y: 37
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94ace4ab4a7a4c000800000000000000
+      internalID: 55353421377489481
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: GoodsGrow_SugarCane_1_15
+      rect:
+        serializedVersion: 2
+        x: 109
+        y: 5
+        width: 39
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a7d5fb59611af3530800000000000000
+      internalID: 3836962525916650874
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      GoodsGrow_SugarCane_1_0: -4016473302020875303
+      GoodsGrow_SugarCane_1_1: -7965383061965425269
+      GoodsGrow_SugarCane_1_10: -5384744644759874522
+      GoodsGrow_SugarCane_1_11: -6351159981060393409
+      GoodsGrow_SugarCane_1_12: -7456617360276536318
+      GoodsGrow_SugarCane_1_13: 2865375433864994016
+      GoodsGrow_SugarCane_1_14: 55353421377489481
+      GoodsGrow_SugarCane_1_15: 3836962525916650874
+      GoodsGrow_SugarCane_1_2: 5962416347105774937
+      GoodsGrow_SugarCane_1_3: 7658156836509663386
+      GoodsGrow_SugarCane_1_4: 4615174455619349823
+      GoodsGrow_SugarCane_1_5: 5158333718646889564
+      GoodsGrow_SugarCane_1_6: -8821687772272248464
+      GoodsGrow_SugarCane_1_7: -558851191305368814
+      GoodsGrow_SugarCane_1_8: -8120896071424783957
+      GoodsGrow_SugarCane_1_9: 8316111279106043542
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

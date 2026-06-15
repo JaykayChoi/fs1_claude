@@ -1,0 +1,223 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bbb281ee3bf0b054c82ac2347e9e782c, type: 3}
+  m_Name: Art_ProductionGrow
+  m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
+  m_GroupName: Art_ProductionGrow
+  m_GUID: 7c6f494ef77761e43aae9f3446f4d822
+  m_SerializeEntries:
+  - m_GUID: 05ced31e93aa0d3488631a939b8ffdf0
+    m_Address: GoodsGrow_Chili_4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0868346ef78d58641a35371079f0fe8b
+    m_Address: GoodsGrow_Corn_1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0871232066ce0d841b7b7601d09018dd
+    m_Address: GoodsGrow_Rice_1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0c8193d687c2ab74996b3ec5c7509e57
+    m_Address: GoodsGrow_Chili_3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0fba67d816924aa4885df11f9965898d
+    m_Address: GoodsGrow_Rice_3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 184f80c3453af69488c2268257b58535
+    m_Address: GoodsGrow_Wheat_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 19f88d4814fbc134db545ff23ad9e10e
+    m_Address: GoodsGrow_Bean_4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 1b0db52e56cd9a84aa7be21c5c8f679b
+    m_Address: GoodsGrow_Potato_3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 229862c959fe1f641827131ae7f14b6d
+    m_Address: GoodsGrow_SugarCane_1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 279d92ca5b07dcf46a7c7d4ca9b75633
+    m_Address: GoodsGrow_Vanilla_4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2bd9ad96cdeec05429c3dd4fe8081db5
+    m_Address: GoodsGrow_Vanilla_1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 2d67f9b14d7df114889360d1fb98fcf3
+    m_Address: GoodsGrow_SugarCane_4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 32901a3e6f98f4a49a3ad49f1c938d73
+    m_Address: GoodsGrow_Potato_4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 33f89a8cda876ec4797cbaab0b14d905
+    m_Address: GoodsGrow_Potato_1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 48fd5f5b938fdcf4a857e802e6be5f24
+    m_Address: GoodsGrow_Vanilla_3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4bc00052b4a4a7841ac220bace84365a
+    m_Address: GoodsGrow_Wheat_1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4d1e252ffac957e49a8cfe64b6f904c4
+    m_Address: GoodsGrow_Cotton_1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 4e13574f0417ce64e94435f449f26269
+    m_Address: GoodsGrow_Chili_1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 50865c99785a95e44992b049b10158d0
+    m_Address: GoodsGrow_Rice_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 5661ae9808e306643b3e040e9c056bdd
+    m_Address: GoodsGrow_Tomato_4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6bb497287ef61df419504e3c4c3cd199
+    m_Address: GoodsGrow_Corn_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6d79efe5ade01f44ea9ac9ff17d1fb6b
+    m_Address: GoodsGrow_Cotton_4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 6e5a40c522b5713469f55a0eb997f567
+    m_Address: GoodsGrow_Tomato_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7364c5eaba90da145aba5ed48f23cce0
+    m_Address: GoodsGrow_SugarCane_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 77bac70ef738ea441b685f57c8dbb3e3
+    m_Address: GoodsGrow_Tomato_3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8461752c1898f6c4caa4148fed2c567d
+    m_Address: GoodsGrow_Tomato_1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 8b9f01569c90117458a0d12ecfc56583
+    m_Address: GoodsGrow_Wheat_4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 928367fac1c31424da4e3680fe94ac4b
+    m_Address: GoodsGrow_Bean_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a2aeb6b4977880546bc20a88d7ec1dc0
+    m_Address: GoodsGrow_SugarCane_3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: aca0c89a794aa8e4dadd34c5cf8878de
+    m_Address: GoodsGrow_Bean_3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: adf738fff6664c74ea4f49e0d1677f1f
+    m_Address: GoodsGrow_Vanilla_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b0fa14355f58f264e82e762234d24af9
+    m_Address: GoodsGrow_Chili_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b6e81ef34fb868c4a97c6bf8649df133
+    m_Address: GoodsGrow_Cotton_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c22aa098112820b47b412e927ffa1eff
+    m_Address: GoodsGrow_Rice_4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: dd011597f2ac1024d9888b4d22c2d48c
+    m_Address: GoodsGrow_Cotton_3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: e318002da7749694daae6cd0137abf5a
+    m_Address: GoodsGrow_Corn_3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ede548579a54ef848851fa5c49a33567
+    m_Address: GoodsGrow_Potato_2
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f5545ba659a99ef40ade77b2078d8e7b
+    m_Address: GoodsGrow_Corn_4
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: fc7e2c9c7e5b09a4d9766ac8cb06998c
+    m_Address: GoodsGrow_Wheat_3
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: ffb7ea995dce27e49a94d7dbe6613f92
+    m_Address: GoodsGrow_Bean_1
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  m_ReadOnly: 0
+  m_Settings: {fileID: 11400000, guid: 53616dff07ce0d545867d1dd400b9680, type: 2}
+  m_SchemaSet:
+    m_Schemas:
+    - {fileID: 11400000, guid: b5ce5b1371c311d4c85d827991a05c5d, type: 2}
+    - {fileID: 11400000, guid: 380d83d8e385f2f419925eec542d2490, type: 2}
