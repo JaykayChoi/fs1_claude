@@ -36,36 +36,37 @@ const (
 	C2lFacilityAssignCrew          EC2lType = 12
 	C2lFacilityBuy                 EC2lType = 13
 	C2lFacilityChangeProduction    EC2lType = 14
-	C2lFacilityGetProducedItems    EC2lType = 15
-	C2lFacilityKeep                EC2lType = 16
-	C2lFacilityLevelUpStorage      EC2lType = 17
-	C2lFacilityMove                EC2lType = 18
-	C2lFacilityPlace               EC2lType = 19
-	C2lFacilityStatus              EC2lType = 20
-	C2lFleetArrive                 EC2lType = 21
-	C2lFleetAssignCrew             EC2lType = 22
-	C2lFleetPath                   EC2lType = 23
-	C2lFleetStatus                 EC2lType = 24
-	C2lFleetTarget                 EC2lType = 25
-	C2lItemStatus                  EC2lType = 26
-	C2lLogout                      EC2lType = 27
-	C2lMailDelete                  EC2lType = 28
-	C2lMailRead                    EC2lType = 29
-	C2lMailReceive                 EC2lType = 30
-	C2lMailReceiveAll              EC2lType = 31
-	C2lMailStatus                  EC2lType = 32
-	C2lPing                        EC2lType = 33
-	C2lPrologueCompleted           EC2lType = 34
-	C2lRegisterChat                EC2lType = 35
-	C2lRegisterNickname            EC2lType = 36
-	C2lServiceStatus               EC2lType = 37
-	C2lTrackMainQuestAccept        EC2lType = 38
-	C2lTrackMainQuestReward        EC2lType = 39
-	C2lTrackStatus                 EC2lType = 40
-	C2lVerify                      EC2lType = 41
+	C2lFacilityGetAllProducedItems EC2lType = 15
+	C2lFacilityGetProducedItems    EC2lType = 16
+	C2lFacilityKeep                EC2lType = 17
+	C2lFacilityLevelUpStorage      EC2lType = 18
+	C2lFacilityMove                EC2lType = 19
+	C2lFacilityPlace               EC2lType = 20
+	C2lFacilityStatus              EC2lType = 21
+	C2lFleetArrive                 EC2lType = 22
+	C2lFleetAssignCrew             EC2lType = 23
+	C2lFleetPath                   EC2lType = 24
+	C2lFleetStatus                 EC2lType = 25
+	C2lFleetTarget                 EC2lType = 26
+	C2lItemStatus                  EC2lType = 27
+	C2lLogout                      EC2lType = 28
+	C2lMailDelete                  EC2lType = 29
+	C2lMailRead                    EC2lType = 30
+	C2lMailReceive                 EC2lType = 31
+	C2lMailReceiveAll              EC2lType = 32
+	C2lMailStatus                  EC2lType = 33
+	C2lPing                        EC2lType = 34
+	C2lPrologueCompleted           EC2lType = 35
+	C2lRegisterChat                EC2lType = 36
+	C2lRegisterNickname            EC2lType = 37
+	C2lServiceStatus               EC2lType = 38
+	C2lTrackMainQuestAccept        EC2lType = 39
+	C2lTrackMainQuestReward        EC2lType = 40
+	C2lTrackStatus                 EC2lType = 41
+	C2lVerify                      EC2lType = 42
 )
 
-const C2lMax EC2lType = 42
+const C2lMax EC2lType = 43
 
 var gC2lNames = [...]string{
 	"CheatDelUniqueItem",
@@ -83,6 +84,7 @@ var gC2lNames = [...]string{
 	"FacilityAssignCrew",
 	"FacilityBuy",
 	"FacilityChangeProduction",
+	"FacilityGetAllProducedItems",
 	"FacilityGetProducedItems",
 	"FacilityKeep",
 	"FacilityLevelUpStorage",
@@ -248,6 +250,13 @@ type FFacilityChangeProduction struct {
 
 func (this *FFacilityChangeProduction) PacketType() EC2lType {
 	return C2lFacilityChangeProduction
+}
+
+type FFacilityGetAllProducedItems struct {
+}
+
+func (this *FFacilityGetAllProducedItems) PacketType() EC2lType {
+	return C2lFacilityGetAllProducedItems
 }
 
 type FFacilityGetProducedItems struct {

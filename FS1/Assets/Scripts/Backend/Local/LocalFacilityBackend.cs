@@ -1413,6 +1413,366 @@ namespace FS1.Backend.Local
             }
         }
 
+        // The offline Facility-GetAllProducedItems authority — a faithful, byte-for-byte mirror of
+        // go's facility/get_all_produced_items.go handleGetAllProducedItems (the "모두 획득" /
+        // harvest-all batch counterpart of GetProducedItemsAsync). It collects the settled output of
+        // EVERY eligible placed facility in ONE call: walk facility_id ASCENDING, spend a single
+        // Goods-headroom scalar greedily, granting each facility fully if its whole Goods output
+        // fits else only the whole cycles that fit (the frontier facility), and continue past the
+        // frontier so a later pure-non-Goods facility still collects. Storage overflow is a
+        // Goods-headroom PARTIAL FILL realized at facility-cycle granularity — NOT an all-or-nothing
+        // reject. Fires the GetItem hook ONCE over the aggregated grant (GO_RULE.md §GetItem
+        // Accumulation Hook). Like GetProducedItemsAsync, ALL validate runs BEFORE the first await;
+        // the DB tx is first; model mutate + publish AFTER commit.
+        //
+        // The request has NO facilityId (cf. GetProducedItemsAsync). Reject codes mirror the go
+        // batch handler: nothing collectable across all facilities → FacilityNothingToCollect
+        // (the single-path code, no popup); storage too full to admit even one whole Goods cycle and
+        // no pure-non-Goods facility → StorageCapacityExceeded (no save); stale model / tx throw →
+        // InvalidState (the offline freshness / tx-throw convention).
+        //
+        // Each facility grants from its produced_production_no (the recipe the accumulated output
+        // belongs to), so a stopped facility (production_no == 0) still grants the right products.
+        // produced_count is decremented by the collected cycles; produced_production_no resyncs to
+        // production_no only when FULLY collected (remainder 0), else the sticky recipe is kept so
+        // the frontier facility's leftover output still grants.
+        public async UniTask<NetworkResponse<FacilityGetAllProducedItems>> GetAllProducedItemsAsync(
+            Action<FacilityGetAllProducedItems> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                // (1) Freshness guard.
+                if (model.LoadedForSaveId == null || model.LoadedForSaveId != backend.ActiveSaveId)
+                {
+                    return RejectGetAllProducedItems(EErrorCode.InvalidState, onError);
+                }
+
+                long userId = backend.ActiveSaveId.Value.Value;
+
+                // (2) Filter pass — enumerate facilities facility_id ASCENDING (the deterministic
+                // frontier order; the go slices.Sort(ids) mirror, via the model's EntriesByFacilityIdAsc),
+                // keeping those with the same gate as the single-facility path: Placed,
+                // produced_count > 0, a valid sticky produced_production_no resolvable in CMS. An
+                // ineligible facility is silently skipped (never aborts the batch). For each, resolve
+                // once: the recipe, the PRE-mutation produced_count snapshot (load-bearing — see
+                // below), and goodsPerCycle (the per-cycle Goods capacity cost).
+                var elig = new List<EligibleFacility>();
+                foreach (FacilityModelEntry entry in model.EntriesByFacilityIdAsc())
+                {
+                    if ((EFacilityState)(int)entry.State != EFacilityState.Placed)
+                    {
+                        continue;
+                    }
+                    int producedCountBefore = (int)entry.ProducedCount;
+                    if (producedCountBefore <= 0)
+                    {
+                        continue;
+                    }
+                    if (entry.ProducedProductionNo == 0)
+                    {
+                        continue;
+                    }
+                    CmsProductionRow prod = cms.GetProduction(entry.ProducedProductionNo);
+                    if (prod == null)
+                    {
+                        continue;
+                    }
+
+                    // goodsPerCycle: the capacity cost of one production cycle — sum over the
+                    // recipe's product rows where ItemType == Goods of (ProductAmounts[i] default 1).
+                    // Non-Goods products (Material/Money/Exp) add NOTHING (they are ungated). The
+                    // per-product item type is resolved via cms.GetItem(productNo) keyed on the SAME
+                    // ProductItemNos[i] used for the grant below (index-safe; the go handler reads
+                    // ProductItemNosRows[i].ItemType, but resolving by item_no avoids any FK-row
+                    // misalignment and matches LocalStorageGuard.NetGoodsDelta's Goods resolution).
+                    // A short/missing ProductAmounts defaults that product's amount to 1 — PINNED to
+                    // the go default and the single GetProducedItemsAsync default.
+                    int goodsPerCycle = 0;
+                    List<int> productNos = prod.ProductItemNos;
+                    List<int> productAmounts = prod.ProductAmounts;
+                    int productNoCount = productNos != null ? productNos.Count : 0;
+                    for (int i = 0; i < productNoCount; i++)
+                    {
+                        CmsItemRow itemRow = cms.GetItem(productNos[i]);
+                        if (itemRow == null || itemRow.ItemType != EItemType.Goods)
+                        {
+                            continue;
+                        }
+                        int amount = (productAmounts != null && i < productAmounts.Count)
+                            ? productAmounts[i]
+                            : 1;
+                        goodsPerCycle += amount;
+                    }
+
+                    elig.Add(new EligibleFacility
+                    {
+                        Entry = entry,
+                        Prod = prod,
+                        ProducedCountBefore = producedCountBefore,
+                        GoodsPerCycle = goodsPerCycle,
+                    });
+                }
+
+                // (3) Nothing collectable across all facilities → FacilityNothingToCollect (the
+                // single-path code; no popup, nothing opened). Mirrors the go len(elig) == 0 branch.
+                if (elig.Count == 0)
+                {
+                    return RejectGetAllProducedItems(EErrorCode.FacilityNothingToCollect, onError);
+                }
+
+                // CRITICAL (same reason as GetProducedItemsAsync step 4): ProducedCountBefore was
+                // snapshotted BEFORE any mutation, and the GetItem hook silently SKIPS items with
+                // Amount <= 0. Both the grant diff and the hook key on the snapshot, never on the
+                // post-decrement value.
+
+                // (4) Goods headroom is a single scalar (the gate has no per-item notion) — the
+                // offline analog of go witem.GoodsHeadroom: PlacedStorageCapacity - UsedGoods,
+                // clamped at 0. We spend it greedily in facility_id order: earlier facilities fill
+                // first, the frontier takes whole cycles that fit, later facilities get only what
+                // room remains (and pure-non-Goods facilities always fully collect).
+                long capacity = model.PlacedStorageCapacity(cms);
+                long usedGoods = LocalStorageGuard.UsedGoods(itemModel, cms);
+                long remainingGoodsRoom = capacity - usedGoods;
+                if (remainingGoodsRoom < 0)
+                {
+                    remainingGoodsRoom = 0;
+                }
+
+                // The aggregated grant (per item_no, folded across every collected facility) applied
+                // to inventory; the per-facility UPDATE rows; and the touched entries paired with the
+                // new produced_production_no so the post-commit model mirror writes the right value.
+                var grants = new Dictionary<int, long>();
+                var saveRows = new List<FacilityGetAllRow>(elig.Count);
+                var touched = new List<(FacilityModelEntry Entry, FacilityGetAllRow Row)>(elig.Count);
+
+                foreach (EligibleFacility e in elig)
+                {
+                    // cyclesToGrant: how many of this facility's ProducedCountBefore cycles fit.
+                    int cyclesToGrant;
+                    if (e.GoodsPerCycle == 0)
+                    {
+                        // Pure non-Goods output: never gated, always fully collected. GoodsPerCycle
+                        // is 0 here so the frontier division below is never reached (no div-by-zero).
+                        cyclesToGrant = e.ProducedCountBefore;
+                    }
+                    else
+                    {
+                        long fullGoods = (long)e.GoodsPerCycle * e.ProducedCountBefore;
+                        if (fullGoods <= remainingGoodsRoom)
+                        {
+                            // Whole output fits.
+                            cyclesToGrant = e.ProducedCountBefore;
+                            remainingGoodsRoom -= fullGoods;
+                        }
+                        else
+                        {
+                            // Frontier facility: grant only the whole cycles that fit (integer
+                            // division → exact whole-cycle remainder). Do NOT break — a later
+                            // pure-non-Goods facility must still collect.
+                            long cycles = remainingGoodsRoom / e.GoodsPerCycle;
+                            cyclesToGrant = (int)cycles;
+                            remainingGoodsRoom -= cycles * e.GoodsPerCycle;
+                        }
+                    }
+
+                    // Zero cycles fit (Goods didn't fit and there is no non-Goods output): leave the
+                    // facility entirely untouched, keep its produced_count for a later collect.
+                    if (cyclesToGrant <= 0)
+                    {
+                        continue;
+                    }
+
+                    // Build this facility's grant for cyclesToGrant cycles — each product (Goods or
+                    // non-Goods) grants amount * cyclesToGrant, folded by item_no into the aggregate
+                    // (default-to-1 PINNED, the same default the single GetProducedItemsAsync uses).
+                    List<int> productNos = e.Prod.ProductItemNos;
+                    List<int> productAmounts = e.Prod.ProductAmounts;
+                    int productNoCount = productNos != null ? productNos.Count : 0;
+                    for (int i = 0; i < productNoCount; i++)
+                    {
+                        int productNo = productNos[i];
+                        // Parity with the go grant loop (which skips a nil ProductItemNosRows[i]):
+                        // an item_no with no CMS row grants nothing on either side. Without this the
+                        // unknown no would fold into `grants` and only be dropped later by
+                        // GrantAttachments — making the match incidental rather than structural.
+                        if (cms.GetItem(productNo) == null)
+                        {
+                            continue;
+                        }
+                        long perCount = (productAmounts != null && i < productAmounts.Count)
+                            ? productAmounts[i]
+                            : 1L;
+                        long total = perCount * cyclesToGrant;
+                        if (total <= 0)
+                        {
+                            continue;
+                        }
+                        grants.TryGetValue(productNo, out long running);
+                        grants[productNo] = running + total;
+                    }
+
+                    // produced_count remainder + produced_production_no resync (mirrors the single
+                    // path): fully collected → 0 + resync to the active recipe; partially collected
+                    // (frontier) → integer leftover + keep the sticky recipe (still has output).
+                    int newProducedCount = e.ProducedCountBefore - cyclesToGrant;
+                    int newProducedProductionNo = newProducedCount == 0
+                        ? e.Entry.ProductionNo
+                        : e.Entry.ProducedProductionNo;
+
+                    var row = new FacilityGetAllRow
+                    {
+                        FacilityId = e.Entry.FacilityId,
+                        NewProducedCount = newProducedCount,
+                        NewProducedProductionNo = newProducedProductionNo,
+                    };
+                    saveRows.Add(row);
+                    touched.Add((e.Entry, row));
+                }
+
+                // (5) Storage was too full to admit even one whole Goods cycle and no facility
+                // produced pure non-Goods → nothing granted → StorageCapacityExceeded (no save, no
+                // popup). Mirrors the go len(saveRows) == 0 branch. The headroom clamp above
+                // guarantees the granted Goods total never pushes used over capacity, so we do NOT
+                // separately ride LocalStorageGuard.Check (which is all-or-nothing and would defeat
+                // the partial fill); the gate invariant is honored by construction.
+                if (saveRows.Count == 0)
+                {
+                    return RejectGetAllProducedItems(EErrorCode.StorageCapacityExceeded, onError);
+                }
+
+                // (6) GetItem accumulation (the BuyAsync / GetProducedItemsAsync pattern): compute
+                // the track delta from the SAME aggregated grant BEFORE the tx, threaded into the
+                // facility tx (same-tx atomic commit). null on an empty/no-op accumulation — harmless.
+                TrackUpsertData trackUpsert =
+                    trackBackend.PrepareGetItemAccumulation(
+                        grants, out TrackAccumulationResult trackResult);
+
+                // (7) Persist (the FIRST await) — grant the aggregated items + write every touched
+                // facility's produced_count + produced_production_no + the track upsert, all in ONE
+                // tx; returns the granted items' post-state. On a DB throw, reject InvalidState
+                // (models untouched).
+                List<ItemRow> granted;
+                try
+                {
+                    granted = await db.SaveGetAllProducedItemsAsync(
+                        userId, saveRows, grants, cms, trackUpsert);
+                }
+                catch
+                {
+                    return RejectGetAllProducedItems(EErrorCode.InvalidState, onError);
+                }
+
+                // (8) After commit: mirror each touched facility's new produced_count +
+                // produced_production_no into the facility model, mirror the aggregated grant
+                // post-state into the shared items model (building the ItemStatusEvent + the packet's
+                // ItemDiff), refresh the backup, publish FacilityGetAllProducedItems
+                // { Facilities, ItemDiff } AND ItemStatusEvent (the offline grant bridge — the
+                // GetProducedItemsAsync precedent; DispatchResponseEffects does not run offline), then
+                // drive the GetItem accumulation (track model mirror + TrackStatus publish).
+                foreach ((FacilityModelEntry entry, FacilityGetAllRow row) in touched)
+                {
+                    model.ApplyGetAllProducedItems(
+                        entry, row.NewProducedCount, row.NewProducedProductionNo);
+                }
+
+                // itemStatus = the granted items' POST-STATE stack totals — used ONLY for the
+                // ItemStatusEvent that upserts ItemStore (which legitimately needs the post-state).
+                // grantedByNo lets the response ItemDiff borrow each item's id/lv/opt while carrying
+                // the granted DELTA (built below).
+                var itemStatus = new List<Item>(granted != null ? granted.Count : 0);
+                var grantedByNo = new Dictionary<int, ItemRow>(granted != null ? granted.Count : 0);
+                if (granted != null)
+                {
+                    foreach (ItemRow row in granted)
+                    {
+                        ItemModelEntry grantedEntry = itemModel.ApplyGrant(
+                            row.ItemId, row.ItemNo, row.Amount, row.Lv, row.Opt);
+                        itemStatus.Add(itemModel.ToDto(grantedEntry));
+                        grantedByNo[row.ItemNo] = row;
+                    }
+                }
+
+                // The response ItemDiff must carry the DELTA granted by THIS harvest (so the reward
+                // popup shows the harvested "+N", not the cumulative stack), matching the online
+                // handler whose ItemDiffToProtoItems emits the IncStack delta. The post-state
+                // GrantAttachments stack-merge returns row.Amount + delta, so reusing it here would
+                // inflate the popup for any item the player already holds. `grants` already holds the
+                // per-item_no aggregated delta; borrow id/lv/opt from the post-state granted row.
+                //
+                // DROP gate: build the diff ONLY for item_nos present in grantedByNo (i.e. actually
+                // granted). GrantAttachments drops any item whose aggregated grant would breach its
+                // MaxAmount cap (the go finalizeItemActionInc OverflowItems mirror), and such an
+                // item_no never lands in `granted` / grantedByNo. Iterating `grants` (the requested
+                // delta) instead would re-surface a dropped over-cap item in the response (and the
+                // reward popup) even though nothing was granted and nothing persisted — so we key on
+                // grantedByNo, carrying the requested delta only for item_nos that survived the cap.
+                // The saveRows / produced_count are UNCHANGED on a drop (the output is lost, exactly
+                // like go consumes produced_count regardless of overflow). Unreachable today — all
+                // CMS Goods are uncapped — but structurally correct for any future capped product.
+                var responseItemDiff = new List<Item>(grantedByNo.Count);
+                foreach (KeyValuePair<int, long> g in grants)
+                {
+                    if (g.Value <= 0)
+                    {
+                        continue;
+                    }
+                    // Skip any item_no dropped by the GrantAttachments cap (absent from grantedByNo):
+                    // it was not persisted, so it must not appear in the response ItemDiff.
+                    if (!grantedByNo.TryGetValue(g.Key, out ItemRow gr))
+                    {
+                        continue;
+                    }
+                    responseItemDiff.Add(new Item
+                    {
+                        Id = (ItemId)(ulong)gr.ItemId,
+                        No = (ItemNo)g.Key,
+                        Amount = (I64Id)g.Value,
+                        Lv = gr.Lv,
+                        Opt = gr.Opt,
+                    });
+                }
+
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                // Build the touched facilities' post-mutation DTOs (the L2C Facilities array
+                // FacilityStore upserts), facility_id-asc (the saveRows order).
+                var facilitiesOut = new List<Facility>(touched.Count);
+                foreach ((FacilityModelEntry entry, FacilityGetAllRow _) in touched)
+                {
+                    facilitiesOut.Add(model.ToDto(entry));
+                }
+
+                var ack = new FacilityGetAllProducedItems
+                {
+                    Facilities = facilitiesOut,
+                    ItemDiff = responseItemDiff,
+                };
+                // (a) FacilityStore ingests every touched facility (produced_count decremented).
+                eventBus.Publish<FacilityGetAllProducedItems>(ack);
+                // (b) ItemStore applies the granted post-state (upsert by id) — the manual bridge the
+                // offline path needs (the GetProducedItemsAsync grant precedent).
+                if (itemStatus.Count > 0)
+                {
+                    eventBus.Publish(new ItemStatusEvent(itemStatus));
+                }
+                // (c) GetItem 적립 반영: track model mirror + TrackStatus publish (post-commit, ONCE).
+                trackBackend.ApplyAndPublish(trackResult);
+                onSuccess?.Invoke(ack);
+
+                return new NetworkResponse<FacilityGetAllProducedItems>
+                {
+                    IsSuccess = true,
+                    Data = ack,
+                };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
         // The offline Facility-Buy authority — a faithful mirror of go's facility.go handleBuy.
         // Buy is the milestone's only cross-domain mutation: it spends material STACK items
         // (from the SHARED items model) AND inserts a new facility, in ONE atomic tx, then
@@ -2211,6 +2571,12 @@ namespace FS1.Backend.Local
             return LocalReject.Create<FacilityGetProducedItems>(eventBus, code, onError);
         }
 
+        private NetworkResponse<FacilityGetAllProducedItems> RejectGetAllProducedItems(
+            EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<FacilityGetAllProducedItems>(eventBus, code, onError);
+        }
+
         // computeTimeCount — the shared settlement arithmetic (the go computeTimeCount mirror):
         // floor((now - start)/durationSec), the number of FULL production cycles elapsed since
         // the producing clock started. Returns 0 when the facility is not producing
@@ -2308,6 +2674,22 @@ namespace FS1.Backend.Local
                 }
             }
             return materialCount > int.MaxValue ? int.MaxValue : (int)materialCount;
+        }
+
+        // One harvestable facility plus the per-facility values resolved once in the
+        // GetAllProducedItemsAsync filter pass — the offline mirror of the go handler's local
+        // `eligible` struct. Entry is the live model entry (mutated post-commit); Prod is the
+        // sticky recipe; ProducedCountBefore is the PRE-mutation produced_count snapshot
+        // (load-bearing — the grant + the GetItem hook key on it, never on the post-decrement
+        // value); GoodsPerCycle is the sum of this recipe's Goods product amounts (the per-cycle
+        // capacity cost — non-Goods products add nothing). Private nested struct, used only inside
+        // GetAllProducedItemsAsync.
+        private struct EligibleFacility
+        {
+            public FacilityModelEntry Entry;
+            public CmsProductionRow Prod;
+            public int ProducedCountBefore;
+            public int GoodsPerCycle;
         }
     }
 }

@@ -74,5 +74,16 @@ namespace FS1.Backend
             FacilityId facilityId,
             Action<FacilityGetProducedItems> onSuccess = null,
             Action<Proto> onError = null);
+
+        // facility/getAllProducedItems — the "모두 획득" (harvest-all) batch counterpart of
+        // getProducedItems: collect EVERY eligible placed facility's settled output in one call,
+        // walking facility_id ascending and spending a single Goods-headroom scalar (partial fill
+        // at facility-cycle granularity; non-Goods products always fully collected). Storage-cap
+        // gated; fires the GetItem hook ONCE over the aggregated grant. The request has NO
+        // facilityId param (cf. GetProducedItemsAsync); the response carries the touched facilities
+        // + the aggregated granted-item itemdiff.
+        UniTask<NetworkResponse<FacilityGetAllProducedItems>> GetAllProducedItemsAsync(
+            Action<FacilityGetAllProducedItems> onSuccess = null,
+            Action<Proto> onError = null);
     }
 }

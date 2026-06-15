@@ -234,6 +234,35 @@ func (this *FKaiju) onFacilityGetProducedItems() (l2c.IPacket, error) {
 	return packet, nil
 }
 
+// ReqFacilityGetAllProducedItems drives /secure/facility/getAllProducedItems — the
+// "모두 획득" (harvest-all) batch collect. The field-less request harvests every
+// eligible placed facility (produced_count>0, valid sticky recipe) in one call. The
+// response carries the harvested Facilities (plural) and the aggregated granted-item
+// ItemDiff (positive deltas), both applied to the bot mirror.
+func (this *FKaiju) ReqFacilityGetAllProducedItems() {
+	packet := &c2l.FFacilityGetAllProducedItems{}
+	this.request("/secure/facility/getAllProducedItems", packet, this.onFacilityGetAllProducedItems)
+}
+
+func (this *FKaiju) onFacilityGetAllProducedItems() (l2c.IPacket, error) {
+	packet := &l2c.FFacilityGetAllProducedItems{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	// Aggregated granted products are positive deltas in ItemDiff — apply to the mirror.
+	this.facilityApplyItemDiff(packet.ItemDiff)
+
+	// Each harvested facility's updated state (new produced_count + resynced recipe).
+	for _, proto := range packet.Facilities {
+		if item, ok := this.store.Facility.MapByFacilityId[proto.Id]; ok {
+			applyFacilityProto(item, proto)
+		}
+	}
+
+	return packet, nil
+}
+
 // ReqCheatFacilityProducingStart drives /secure/cheat/facilityProducingStart — a
 // dev cheat that backdates a producing facility's clock by elapsedSec seconds
 // (simulating that much elapsed production time). The response carries the updated

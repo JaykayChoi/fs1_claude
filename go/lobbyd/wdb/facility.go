@@ -406,6 +406,57 @@ func SaveFacilityGetProducedItems(userId cms.FUserId, facilityId cms.FFacilityId
 	return batch.End()
 }
 
+// FFacilityGetAllRow is one harvested facility's persisted fields for the batch
+// getAllProducedItems collect. Unlike FFacilitySettlementRow (which leaves
+// produced_production_no sticky), this DOES write produced_production_no — a
+// fully-collected facility resyncs it to its active recipe (NewProducedCount == 0,
+// NewProducedProductionNo = current production_no), while a partially-collected
+// frontier facility keeps its sticky recipe (NewProducedCount > 0, unchanged
+// produced_production_no), exactly mirroring the single-facility
+// SaveFacilityGetProducedItems semantics.
+type FFacilityGetAllRow struct {
+	FacilityId              cms.FFacilityId
+	NewProducedCount        int32
+	NewProducedProductionNo cms.FProductionNo
+}
+
+// SaveFacilityGetAllProducedItems persists a whole "모두 획득" (harvest-all) collect
+// in ONE batch: the aggregated produced-item grant (itemDiff, Inc actions) FIRST,
+// then one facilities UPDATE per harvested facility setting produced_count +
+// produced_production_no. This is the combined-clamp single-transaction variant —
+// it deviates BY DESIGN from mail_receive_all.go's per-unit independent tx because
+// harvest-all WANTS one storage clamp across the aggregate rather than N
+// all-or-nothing units (the headroom clamp is computed by the handler before this).
+//
+// DB lock order: items (via saveInventoryBatch over the granted diff) FIRST, then
+// facilities — matches the global …→ items(8) → facilities(11) order, same as
+// SaveFacilityGetProducedItems / SaveFacilityStatusBatchSettlement. The facility
+// UPDATEs are issued as a loop of ModifySingle (each targets one distinct
+// facility_id row). The caller must skip invoking this entirely when there is
+// nothing to persist (gDbe.End() warns on an empty batch).
+func SaveFacilityGetAllProducedItems(userId cms.FUserId, rows []FFacilityGetAllRow, itemDiff *genv.FItemDiff) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	// items first (lock order) — grant the aggregated produced output.
+	saveInventoryBatch(userId, itemDiff, batch)
+
+	// then facilities — one UPDATE per harvested facility (caller iterates facility_id
+	// ascending). produced_production_no IS written here (unlike the status-settlement
+	// batch): fully-collected facilities resync it, partially-collected ones keep it.
+	for _, r := range rows {
+		batch.ModifySingle(
+			`UPDATE facilities SET produced_count = ?, produced_production_no = ?, updated_dt = CURRENT_TIMESTAMP()
+			 WHERE user_id = ? AND facility_id = ?`,
+			r.NewProducedCount, r.NewProducedProductionNo, userId, r.FacilityId,
+		)
+	}
+
+	return batch.End()
+}
+
 // FFacilityProductionClockChange describes the facility-side clock mutation that
 // rides the assignCrew transaction (Option A — combined facilities+crews batch).
 // It is passed as a *pointer*; a nil pointer means "no facility change" and the

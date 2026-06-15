@@ -30,6 +30,7 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/facility/changeProduction", handleChangeProduction)
 	secure.POST("/facility/addProducedCount", handleAddProducedCount)
 	secure.POST("/facility/getProducedItems", handleGetProducedItems)
+	secure.POST("/facility/getAllProducedItems", handleGetAllProducedItems)
 }
 
 // handleStatus serves facility/status. HISTORICALLY a pure read (load→cache→respond), it is now

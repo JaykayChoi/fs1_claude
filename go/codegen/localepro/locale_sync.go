@@ -137,7 +137,11 @@ func parseSharedEntries(path string) (entries []fSharedEntry, maxID int, err err
 		return nil, 0, err
 	}
 
-	lines := strings.Split(string(data), "\n")
+	// Unity serializes these .asset files with CRLF on Windows. Normalize to LF so the
+	// exact line-marker comparisons here and in updateSharedData/updateLocaleFile match
+	// (a trailing "\r" otherwise makes `line == "  m_Entries:"` silently fail, so the
+	// sync reports "Add: N" but writes the file back unchanged).
+	lines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
 	inEntries := false
 	var cur *fSharedEntry
 
@@ -193,7 +197,12 @@ func updateSharedData(path string, existing []fSharedEntry, removedIDs map[int]b
 		return err
 	}
 
-	lines := strings.Split(string(data), "\n")
+	// Normalize CRLF→LF for line-marker matching. On write, if the input held ANY CRLF the
+	// whole file is re-emitted with uniform CRLF (Unity writes uniform EOLs, so this is exact
+	// for these assets; a hypothetical mixed-EOL input would be normalized to CRLF, not
+	// per-line preserved). See parseSharedEntries.
+	crlf := strings.Contains(string(data), "\r\n")
+	lines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
 	var out []string
 	processed := false
 
@@ -224,7 +233,19 @@ func updateSharedData(path string, existing []fSharedEntry, removedIDs map[int]b
 		i++
 	}
 
-	return os.WriteFile(path, []byte(strings.Join(out, "\n")), 0644)
+	// Fail loud if the section marker was never matched (malformed/unexpected asset): the
+	// loop would otherwise copy every line verbatim and write the file unchanged while
+	// Sync() already logged "Add: N" — the exact silent no-op the CRLF normalization above
+	// fixes. Surfacing it as an error stops a "success but nothing synced" outcome.
+	if !processed {
+		return fmt.Errorf("m_Entries marker not found in %s (nothing synced)", path)
+	}
+
+	result := strings.Join(out, "\n")
+	if crlf {
+		result = strings.ReplaceAll(result, "\n", "\r\n")
+	}
+	return os.WriteFile(path, []byte(result), 0644)
 }
 
 func updateLocaleFile(path string, removedIDs map[int]bool, newIDs []int) error {
@@ -233,7 +254,12 @@ func updateLocaleFile(path string, removedIDs map[int]bool, newIDs []int) error 
 		return err
 	}
 
-	lines := strings.Split(string(data), "\n")
+	// Normalize CRLF→LF for line-marker matching. On write, if the input held ANY CRLF the
+	// whole file is re-emitted with uniform CRLF (Unity writes uniform EOLs, so this is exact
+	// for these assets; a hypothetical mixed-EOL input would be normalized to CRLF, not
+	// per-line preserved). See parseSharedEntries.
+	crlf := strings.Contains(string(data), "\r\n")
+	lines := strings.Split(strings.ReplaceAll(string(data), "\r\n", "\n"), "\n")
 
 	// First pass: collect existing locale entries to preserve original translated text
 	var localeEntries []fLocaleEntry
@@ -299,5 +325,14 @@ func updateLocaleFile(path string, removedIDs map[int]bool, newIDs []int) error 
 		i++
 	}
 
-	return os.WriteFile(path, []byte(strings.Join(out, "\n")), 0644)
+	// Fail loud if the m_TableData marker was never matched (see updateSharedData).
+	if !processed {
+		return fmt.Errorf("m_TableData marker not found in %s (nothing synced)", path)
+	}
+
+	result := strings.Join(out, "\n")
+	if crlf {
+		result = strings.ReplaceAll(result, "\n", "\r\n")
+	}
+	return os.WriteFile(path, []byte(result), 0644)
 }

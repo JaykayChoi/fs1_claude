@@ -104,6 +104,10 @@ namespace FS1.Network.Core
             public const string FacilityChangeProduction = "/secure/facility/changeProduction";
             public const string FacilityAddProducedCount = "/secure/facility/addProducedCount";
             public const string FacilityGetProducedItems = "/secure/facility/getProducedItems";
+            // facility/getAllProducedItems — the "모두 획득" (harvest-all) batch counterpart of
+            // getProducedItems: it collects EVERY eligible placed facility's settled output in one
+            // round trip (Goods-headroom partial fill across the aggregate). Field-less request.
+            public const string FacilityGetAllProducedItems = "/secure/facility/getAllProducedItems";
             public const string CrewStatus = "/secure/crew/status";
             public const string FleetStatus = "/secure/fleet/status";
             public const string FleetTarget = "/secure/fleet/target";

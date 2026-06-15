@@ -810,6 +810,10 @@ namespace FS1.Editor.Diagnostics
                 Action<FacilityGetProducedItems> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqFacilityGetProducedItems should not be called");
 
+            public UniTask<NetworkResponse<FacilityGetAllProducedItems>> ReqFacilityGetAllProducedItems(
+                Action<FacilityGetAllProducedItems> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqFacilityGetAllProducedItems should not be called");
+
             public UniTask<NetworkResponse<FleetAssignCrew>> ReqFleetAssignCrew(
                 ShipId shipId, List<CrewNo> crewNos,
                 Action<FleetAssignCrew> onSuccess = null, Action<Proto> onError = null) =>

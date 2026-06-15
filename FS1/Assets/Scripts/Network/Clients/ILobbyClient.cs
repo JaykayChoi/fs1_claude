@@ -109,6 +109,15 @@ namespace FS1.Network.Clients
             Action<L2C.FacilityGetProducedItems> onSuccess = null,
             Action<Proto> onError = null);
 
+        // facility/getAllProducedItems — the "모두 획득" (harvest-all) batch counterpart: collect
+        // EVERY eligible placed facility's settled output in one round trip (storage-cap gated as a
+        // Goods-headroom partial fill across the aggregate; fires the GetItem hook ONCE). The
+        // request carries NO fields. The response carries the touched facilities + the aggregated
+        // granted-item itemdiff. State-mutating — NOT [Idempotent].
+        UniTask<NetworkResponse<L2C.FacilityGetAllProducedItems>> ReqFacilityGetAllProducedItems(
+            Action<L2C.FacilityGetAllProducedItems> onSuccess = null,
+            Action<Proto> onError = null);
+
         [Idempotent]
         UniTask<NetworkResponse<L2C.CrewStatus>> ReqCrewStatus(
             Action<L2C.CrewStatus> onSuccess = null,

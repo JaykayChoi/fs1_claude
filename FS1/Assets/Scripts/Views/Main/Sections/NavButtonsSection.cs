@@ -17,6 +17,7 @@ namespace FS1.Views.Main.Sections
         private readonly IBottomTrayService bottomTrayService;
         private readonly ICameraFollowService cameraFollowService;
 
+        private Button harvestAllButton;
         private Button constructButton;
         private Button oceanButton;
         private VisualElement oceanRedDot;
@@ -77,6 +78,7 @@ namespace FS1.Views.Main.Sections
 
         private void QueryElements()
         {
+            harvestAllButton = root.Q<Button>("main-hud__harvest-all-button");
             constructButton = root.Q<Button>("main-hud__construct-button");
             oceanButton = root.Q<Button>("main-hud__ocean-button");
             oceanRedDot = root.Q<VisualElement>("main-hud__ocean-red-dot");
@@ -99,6 +101,7 @@ namespace FS1.Views.Main.Sections
 
         private void BindEvents()
         {
+            if (harvestAllButton != null) harvestAllButton.clicked += OnHarvestAllButtonClicked;
             if (constructButton != null) constructButton.clicked += viewModel.OnConstructClicked;
             if (oceanButton != null) oceanButton.clicked += OnOceanButtonClicked;
             if (homesteadButton != null) homesteadButton.clicked += OnHomesteadButtonClicked;
@@ -113,6 +116,7 @@ namespace FS1.Views.Main.Sections
 
         private void UnbindEvents()
         {
+            if (harvestAllButton != null) harvestAllButton.clicked -= OnHarvestAllButtonClicked;
             if (constructButton != null) constructButton.clicked -= viewModel.OnConstructClicked;
             if (oceanButton != null) oceanButton.clicked -= OnOceanButtonClicked;
             if (homesteadButton != null) homesteadButton.clicked -= OnHomesteadButtonClicked;
@@ -128,6 +132,22 @@ namespace FS1.Views.Main.Sections
         private void OnOceanRedDotChanged(bool visible)
         {
             oceanRedDot?.EnableInClassList("hidden", !visible);
+        }
+
+        // "모두 획득" (harvest-all). UI event handler → async void with try/catch
+        // (CLIENT_RULE §10.7): the VM call awaits the batch endpoint and opens the reward
+        // popup on success. Swallow + log any unexpected exception so a click can never
+        // escape into Unity's UI event loop.
+        private async void OnHarvestAllButtonClicked()
+        {
+            try
+            {
+                await viewModel.OnHarvestAllClicked();
+            }
+            catch (System.Exception e)
+            {
+                UnityEngine.Debug.LogException(e);
+            }
         }
 
         // Manual Home→Ocean nav. Fire-and-forget the gated async transition (overlay

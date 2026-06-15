@@ -124,6 +124,14 @@ namespace FS1.Backend.Dev
             => buildMode.Current == BuildMode.Steam
                 ? local.GetProducedItemsAsync(facilityId, onSuccess, onError)
                 : remote.GetProducedItemsAsync(facilityId, onSuccess, onError);
+
+        /// <inheritdoc/>
+        public UniTask<NetworkResponse<FacilityGetAllProducedItems>> GetAllProducedItemsAsync(
+            Action<FacilityGetAllProducedItems> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.GetAllProducedItemsAsync(onSuccess, onError)
+                : remote.GetAllProducedItemsAsync(onSuccess, onError);
     }
 }
 #endif

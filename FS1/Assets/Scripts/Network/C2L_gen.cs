@@ -33,38 +33,39 @@ namespace FS1.Network.C2L
         FacilityAssignCrew = 12,
         FacilityBuy = 13,
         FacilityChangeProduction = 14,
-        FacilityGetProducedItems = 15,
-        FacilityKeep = 16,
-        FacilityLevelUpStorage = 17,
-        FacilityMove = 18,
-        FacilityPlace = 19,
-        FacilityStatus = 20,
-        FleetArrive = 21,
-        FleetAssignCrew = 22,
-        FleetPath = 23,
-        FleetStatus = 24,
-        FleetTarget = 25,
-        ItemStatus = 26,
-        Logout = 27,
-        MailDelete = 28,
-        MailRead = 29,
-        MailReceive = 30,
-        MailReceiveAll = 31,
-        MailStatus = 32,
-        Ping = 33,
-        PrologueCompleted = 34,
-        RegisterChat = 35,
-        RegisterNickname = 36,
-        ServiceStatus = 37,
-        TrackMainQuestAccept = 38,
-        TrackMainQuestReward = 39,
-        TrackStatus = 40,
-        Verify = 41,
+        FacilityGetAllProducedItems = 15,
+        FacilityGetProducedItems = 16,
+        FacilityKeep = 17,
+        FacilityLevelUpStorage = 18,
+        FacilityMove = 19,
+        FacilityPlace = 20,
+        FacilityStatus = 21,
+        FleetArrive = 22,
+        FleetAssignCrew = 23,
+        FleetPath = 24,
+        FleetStatus = 25,
+        FleetTarget = 26,
+        ItemStatus = 27,
+        Logout = 28,
+        MailDelete = 29,
+        MailRead = 30,
+        MailReceive = 31,
+        MailReceiveAll = 32,
+        MailStatus = 33,
+        Ping = 34,
+        PrologueCompleted = 35,
+        RegisterChat = 36,
+        RegisterNickname = 37,
+        ServiceStatus = 38,
+        TrackMainQuestAccept = 39,
+        TrackMainQuestReward = 40,
+        TrackStatus = 41,
+        Verify = 42,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 42;
+        public const int Max = 43;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -235,6 +236,15 @@ namespace FS1.Network.C2L
         public EC2lType PacketType()
         {
             return EC2lType.FacilityChangeProduction;
+        }
+    }
+
+    [Serializable]
+    public class FacilityGetAllProducedItems : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.FacilityGetAllProducedItems;
         }
     }
 

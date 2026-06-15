@@ -69,5 +69,14 @@ namespace FS1.Backend.Remote
             Action<FacilityGetProducedItems> onSuccess = null,
             Action<Proto> onError = null)
             => lobby.ReqFacilityGetProducedItems(facilityId, onSuccess, onError);
+
+        // Field-less harvest-all: pass straight through to the lobby (no facilityId). SendAsync
+        // publishes the L2C FacilityGetAllProducedItems on NetworkEventBus + bridges the ItemDiff
+        // via DispatchResponseEffects, so FacilityStore / ItemStore update themselves — nothing to
+        // do here (the RemoteFacilityBackend.GetProducedItemsAsync precedent, just no facilityId).
+        public UniTask<NetworkResponse<FacilityGetAllProducedItems>> GetAllProducedItemsAsync(
+            Action<FacilityGetAllProducedItems> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqFacilityGetAllProducedItems(onSuccess, onError);
     }
 }

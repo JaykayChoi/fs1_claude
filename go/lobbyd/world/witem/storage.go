@@ -131,6 +131,25 @@ func GoodsNetIncreaseOf(diff *genv.FItemDiff) int64 {
 	return net
 }
 
+// GoodsHeadroom returns the remaining placed-storage capacity in Goods units:
+// StorageCapacity(store) minus the Goods amount already held (UsedCapacity), clamped
+// at 0. It reuses the EXACT two terms CheckStorageCapacity compares, so it can never
+// drift from the gate — it is just the gate's "<=" slack expressed as a number.
+//
+// This is the scalar the batch harvest-all handler (route/facility/get_all_produced_items.go)
+// consumes to decide how many whole production cycles of Goods output fit. The gate has
+// NO per-item notion of "how many of item X fit" — only this single total-Goods slack —
+// so the per-facility fill/attribution that spends this headroom is economy logic and
+// lives in the handler, NOT here. Non-Goods products never consume this room
+// (GoodsNetIncreaseOf counts only Goods), so the handler always grants them in full.
+//
+// The offline authority (LocalFacilityBackend) mirrors this as
+// PlacedStorageCapacity − LocalStorageGuard.UsedGoods, clamped at 0 — the same two
+// already-mirrored quantities, so parity is structural.
+func GoodsHeadroom(store *genv.FStore, inven *genv.FInven) int64 {
+	return max(0, StorageCapacity(store)-UsedCapacity(inven))
+}
+
 // CheckStorageCapacity is the pure storage-gate predicate. It returns a
 // CodeStorageCapacityExceeded error iff the diff would push total Goods over the
 // placed storage facility's capacity:

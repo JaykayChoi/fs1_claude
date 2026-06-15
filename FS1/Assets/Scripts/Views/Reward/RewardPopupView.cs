@@ -16,8 +16,15 @@ namespace FS1.Views.Reward
     /// <summary>
     /// One acquired-reward line for the reward popup: the item's icon address, localized
     /// name, grade (drives the rarity glow + bar), and amount. Built by the caller (e.g.
-    /// MainViewModel from a main-quest row) so the popup itself holds no CMS dependency —
-    /// any item-acquisition path can construct these and open the popup.
+    /// MainViewModel from a main-quest row, or the harvest-all aggregate grant) so the popup
+    /// itself holds no CMS dependency — any item-acquisition path can construct these and
+    /// open the popup.
+    ///
+    /// <see cref="TypeText"/> and <see cref="Description"/> feed the shared
+    /// <see cref="ItemTooltip"/> shown when the card icon is tapped (see
+    /// <see cref="BuildList"/> → <see cref="ItemIconView.EnableTooltip"/>). They default to
+    /// empty so a call site that has no tooltip data (e.g. an early quest-reward path) keeps
+    /// compiling and simply shows a name-only / no tooltip card.
     /// </summary>
     public readonly struct RewardEntry
     {
@@ -25,13 +32,21 @@ namespace FS1.Views.Reward
         public readonly string Name;
         public readonly EItemGrade Grade;
         public readonly long Amount;
+        // Tooltip-only fields (localized CMS text resolved by the caller). Empty = the
+        // tooltip simply has no type line / description.
+        public readonly string TypeText;
+        public readonly string Description;
 
-        public RewardEntry(string iconAddress, string name, EItemGrade grade, long amount)
+        public RewardEntry(
+            string iconAddress, string name, EItemGrade grade, long amount,
+            string typeText = "", string description = "")
         {
             IconAddress = iconAddress;
             Name = name;
             Grade = grade;
             Amount = amount;
+            TypeText = typeText;
+            Description = description;
         }
     }
 
@@ -69,8 +84,16 @@ namespace FS1.Views.Reward
         private IRewardPresentationState rewardPresentationState;
 
         private StrokeFillLabel titleLabel;
+        private ScrollView scroll;
         private VisualElement list;
         private Button closeButton;
+        // Pointer ids whose press (PointerDown) started INSIDE the scroll viewport. Keyed
+        // per-pointer (NOT a shared bool) mirroring ScrollViewDragScroll's per-pointer
+        // discipline: a second finger releasing on the panel chrome must not close the popup
+        // while the first finger is mid-scroll inside the list. The release handler consults
+        // this to suppress the backdrop-close for a gesture that began inside the list.
+        private readonly System.Collections.Generic.HashSet<int> pressStartedInsideScroll
+            = new System.Collections.Generic.HashSet<int>();
         // Rotating sunburst overlay + its scheduled spin driver. The driver runs only while
         // the popup is open (resumed on open, paused on close) to avoid idle ticks.
         private VisualElement rays;
@@ -106,9 +129,56 @@ namespace FS1.Views.Reward
                 {
                     closeButton.clicked += RequestClose;
                 }
-                // "탭하여 닫기" — tapping anywhere on the popup closes it (the bottom hint is
-                // just the visible cue). The panel fills the screen.
-                panel.RegisterCallback<ClickEvent>(_ => RequestClose());
+                // Mouse drag-to-scroll on the item area (UI_TOOLKIT.md §3 — mandatory on every
+                // ScrollView). Registered ONCE here: a drag past the 8px threshold captures the
+                // pointer and StopPropagation()s its PointerUp, so the backdrop-close below never
+                // sees a drag gesture (AC-12).
+                if (scroll != null)
+                {
+                    FS1.Core.UI.ScrollViewDragScroll.Enable(scroll, FS1.Core.UI.ScrollAxis.Vertical);
+                }
+
+                // Release-based backdrop close (replaces the old tap-anywhere ClickEvent close).
+                // The panel fills the whole screen and now contains a PICKABLE ScrollView, so a
+                // tap inside the list would otherwise bubble to the panel and close the popup.
+                // We close ONLY on a genuine tap that neither started NOR ended inside the scroll
+                // viewport — and only on RELEASE (PointerUp), not press.
+                //
+                // The four gesture cases this partitions (with the helpers above):
+                //  (a) drag over the list      → ScrollViewDragScroll StopPropagation()s its
+                //                                 PointerUp, so it never reaches here (AC-12).
+                //  (b) icon tap                → ItemIconView.OnTooltipClick StopPropagation()s,
+                //                                 so it never reaches here (AC-16 coexists).
+                //  (c) sub-threshold tap that starts AND ends inside the list → suppressed by the
+                //                                 inside-scroll checks below (AC-14).
+                //  (d) tap on the panel outside the list → passes both checks, closes (AC-15).
+                panel.RegisterCallback<PointerDownEvent>(evt =>
+                {
+                    if (IsInsideScroll(evt.target))
+                    {
+                        pressStartedInsideScroll.Add(evt.pointerId);
+                    }
+                    else
+                    {
+                        pressStartedInsideScroll.Remove(evt.pointerId);
+                    }
+                });
+                panel.RegisterCallback<PointerUpEvent>(evt =>
+                {
+                    bool startedInside = pressStartedInsideScroll.Contains(evt.pointerId);
+                    pressStartedInsideScroll.Remove(evt.pointerId);
+                    // Press began inside the list (a tap or an interrupted drag) — never close.
+                    if (startedInside)
+                    {
+                        return;
+                    }
+                    // Release landed inside the list viewport — never close.
+                    if (IsInsideScroll(evt.target))
+                    {
+                        return;
+                    }
+                    RequestClose();
+                });
                 elementsQueried = true;
             }
 
@@ -121,6 +191,13 @@ namespace FS1.Views.Reward
                 closeButton.text = L(LocRewardClose);
             }
             BuildList();
+
+            // Reset the cached ScrollView to the top on every open (popups are cached prefab
+            // instances, so scrollOffset persists across open/close — UI_TOOLKIT.md §3).
+            if (scroll != null)
+            {
+                scroll.scrollOffset = Vector2.zero;
+            }
 
             // Start (or resume) the clockwise sunburst spin while the popup is visible.
             if (rays != null)
@@ -139,6 +216,11 @@ namespace FS1.Views.Reward
         protected override void OnPopupClosed()
         {
             CancelIconLoads();
+            // Dismiss any open item tooltip (programmatic close doesn't fire the outside-press
+            // dismiss) — parity with StoragePopupView / ProductionPopupView.
+            ItemTooltip.Hide();
+            // Drop any stale per-pointer press-inside flags so a re-open starts clean.
+            pressStartedInsideScroll.Clear();
             // Stop spinning while hidden — the scheduler would otherwise keep ticking on the
             // still-attached (DontDestroyOnLoad) element.
             raysRotation?.Pause();
@@ -176,6 +258,7 @@ namespace FS1.Views.Reward
         private void QueryElements()
         {
             titleLabel = root.Q<StrokeFillLabel>("reward-popup__title");
+            scroll = root.Q<ScrollView>("reward-popup__scroll");
             list = root.Q<VisualElement>("reward-popup__list");
             closeButton = root.Q<Button>("reward-popup__close");
             rays = root.Q<VisualElement>("reward-popup__rays");
@@ -218,6 +301,10 @@ namespace FS1.Views.Reward
                 var icon = new ItemIconView();
                 icon.AddToClassList("item-icon--bg");
                 icon.Bind(null, entry.Grade, entry.Amount, enhanceLevel: 0, showQuantity: true);
+                // Pressing the icon shows the shared click-anchored tooltip (mirrors
+                // StoragePopupView). The icon StopPropagation()s its ClickEvent, so the tap
+                // never reaches the panel backdrop-close.
+                icon.EnableTooltip(entry.Name, entry.TypeText, entry.Description);
                 slot.Add(icon);
                 card.Add(slot);
 
@@ -260,6 +347,28 @@ namespace FS1.Views.Reward
             iconCts?.Cancel();
             iconCts?.Dispose();
             iconCts = null;
+        }
+
+        // True when the event target is the scroll viewport or any descendant of it. Uses the
+        // TARGET-ANCESTOR walk (not a geometric worldBound.Contains test): the geometric test
+        // misfires on the ScrollView's elastic-overscroll padding and on children that overflow
+        // the viewport bounds, so the backdrop-close suppression must be hit-test based.
+        private bool IsInsideScroll(IEventHandler target)
+        {
+            if (scroll == null)
+            {
+                return false;
+            }
+            var element = target as VisualElement;
+            while (element != null)
+            {
+                if (element == scroll)
+                {
+                    return true;
+                }
+                element = element.parent;
+            }
+            return false;
         }
 
         private static string L(string key)

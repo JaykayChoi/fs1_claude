@@ -64,6 +64,12 @@ protocols:
     fields:
       - name: facility
         type: co.facility
+  - name: facility_get_all_produced_items # 모두 획득 응답: 수확된 시설물들 + 합산 지급 아이템
+    fields:
+      - name: facilities # produced_count 가 변경된(수확된) 시설물들
+        type: array.co.facility
+      - name: item_diff # 지급한 생산물 (전체 합산)
+        type: array.co.item
   - name: facility_get_produced_items
     fields:
       - name: facility

@@ -599,6 +599,81 @@ namespace FS1.ViewModels.Main
             storagePopupFactory.Open();
         }
 
+        // "모두 획득" (harvest-all): collect EVERY eligible facility's settled output in one
+        // call, then show the aggregate grant in the reward popup. Eligibility + what-actually-
+        // fit are authority (server / offline) decisions, so the client never pre-judges:
+        // - On success it maps each granted co.Item in the response ItemDiff to a RewardEntry
+        //   (icon / name / grade / type / description resolved from CMS exactly as
+        //   StoragePopupViewModel does) and opens the popup. An empty mapped list opens nothing.
+        // - On error it does NOT open the popup. Both the nothing-to-collect and storage-full
+        //   rejects are EErrorHandle.Toast codes, so ServerErrorService already auto-toasts the
+        //   reason (US-006) — this method must not toast again or it would double-toast.
+        // The facility-state delta in the response is ingested by FacilityStore via the
+        // published L2C event (RemoteFacilityBackend bridges it); we never mutate a Store here.
+        public async UniTask OnHarvestAllClicked()
+        {
+            NetworkResponse<FS1.Network.L2C.FacilityGetAllProducedItems> resp =
+                await facilityBackend.GetAllProducedItemsAsync();
+            if (!resp.IsSuccess || resp.Data == null)
+            {
+                return;
+            }
+
+            List<FS1.Views.Reward.RewardEntry> entries = BuildHarvestRewardEntries(resp.Data.ItemDiff);
+            if (entries.Count == 0)
+            {
+                return;
+            }
+            rewardPopupFactory.Open(entries);
+        }
+
+        // Map the harvest-all aggregated ItemDiff (granted co.Item rows) to reward-popup
+        // entries. Mirrors StoragePopupViewModel's CMS resolution (icon address / localized
+        // name / grade / category type text / tooltip description). Rows whose CMS item is
+        // missing, or with a non-positive amount, are skipped defensively.
+        private List<FS1.Views.Reward.RewardEntry> BuildHarvestRewardEntries(
+            List<FS1.Network.Item> itemDiff)
+        {
+            var entries = new List<FS1.Views.Reward.RewardEntry>();
+            if (itemDiff == null)
+            {
+                return entries;
+            }
+            foreach (FS1.Network.Item item in itemDiff)
+            {
+                if (item == null || item.Amount == null || item.Amount.Value <= 0)
+                {
+                    continue;
+                }
+                CmsItemRow row = cmsProvider.GetItem(item.No);
+                if (row == null)
+                {
+                    continue;
+                }
+                string typeText = CmsEx.GetLocalizedEnumText(
+                    nameof(EInventoryCategory), (int)row.InventoryCategory);
+                entries.Add(new FS1.Views.Reward.RewardEntry(
+                    row.Image, row.Name, row.ItemGrade, item.Amount.Value,
+                    typeText, ResolveItemDescription(row)));
+            }
+            return entries;
+        }
+
+        // Prefer the dedicated tooltip description, falling back to the plain item
+        // description, then empty (mirrors StoragePopupViewModel.ResolveItemDescription).
+        private static string ResolveItemDescription(CmsItemRow row)
+        {
+            if (!string.IsNullOrEmpty(row.TooltipDescriptionTextSource))
+            {
+                return row.TooltipDescriptionText;
+            }
+            if (!string.IsNullOrEmpty(row.DescriptionTextSource))
+            {
+                return row.DescriptionText;
+            }
+            return string.Empty;
+        }
+
         public void OnConstructClicked()
         {
             bottomTrayService.OpenBuild();

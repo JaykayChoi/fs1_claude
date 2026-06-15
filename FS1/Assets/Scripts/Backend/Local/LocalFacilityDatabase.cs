@@ -162,6 +162,28 @@ namespace FS1.Backend.Local
             long userId, long facilityId, IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
             TrackUpsertData trackUpsert = null);
 
+        // getAllProducedItems (harvest-all "모두 획득") batch persist (the go
+        // SaveFacilityGetAllProducedItems mirror) — grant the AGGREGATED produced output items via
+        // the items DB (itemDb.GrantAttachments on the SAME conn — the DB→DB edge; stack-merge by
+        // item_no across ALL collected facilities), THEN issue one facilities UPDATE per touched
+        // row writing the new produced_count remainder + new produced_production_no, all in ONE
+        // atomic tx (lock order items(8) → facilities(11)). Unlike SaveGetProducedItemsAsync (a
+        // single facility, column-resync produced_production_no = production_no), the batch path
+        // writes the produced_production_no the caller computed per the partial-fill stop model
+        // (fully collected → resync to production_no; frontier-partial → keep the sticky recipe),
+        // so it is an explicit bound param, NOT a column-to-column SET. `grants` is the per-item_no
+        // aggregated grant totals (folded across every collected facility); `rows` is one entry per
+        // touched facility. Returns each granted row's POST-STATE so the backend mirrors it into the
+        // shared items model + builds the ItemStatusEvent (the offline grant bridge). `trackUpsert`
+        // (null 허용): the GetItem accumulation track-row upsert is written at the END of this tx
+        // (same-tx, lock-order mirror: items/facilities < main_quests/play_tracks) so the granted
+        // output's quest progress commits atomically with the grant. tx-owning — on a DB error this
+        // throws and the backend's catch leaves both models untouched (mutate-after-commit).
+        UniTask<List<ItemRow>> SaveGetAllProducedItemsAsync(
+            long userId, IReadOnlyList<FacilityGetAllRow> rows,
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
+            TrackUpsertData trackUpsert = null);
+
         // assignCrew combined-tx persist (Option A — the go SaveCrewAssignmentsWithFacilityClock
         // mirror) — open ONE tx and, when `facilityClock != null`, issue the facilities
         // production-clock UPDATE FIRST (lock order facilities(11) before crews(12)), then the
@@ -205,6 +227,21 @@ namespace FS1.Backend.Local
         public int NewProducedCount { get; set; }
         public int NewProductionNo { get; set; }
         public long? NewProducingStartUs { get; set; }
+    }
+
+    // One touched facility's persisted fields for the getAllProducedItems (harvest-all) batch — the
+    // per-UPDATE payload (the go wdb.FFacilityGetAllRow mirror). FacilityId identifies the row;
+    // NewProducedCount is the leftover remainder after this facility's collected cycles
+    // (0 = fully collected, > 0 = the frontier facility's whole-cycle leftover);
+    // NewProducedProductionNo is the produced-output recipe pointer the caller computed per the
+    // partial-fill stop model (resynced to production_no when fully collected, the sticky recipe
+    // kept when partially collected). production_no and the producing clock are NOT in the SET —
+    // harvest-all only collects output; it never changes the active recipe or the clock.
+    public sealed class FacilityGetAllRow
+    {
+        public long FacilityId { get; set; }
+        public int NewProducedCount { get; set; }
+        public int NewProducedProductionNo { get; set; }
     }
 
     // One facility's producing-clock change for the assignCrew combined tx (Option A). Mirrors
@@ -496,6 +533,50 @@ namespace FS1.Backend.Local
                     "produced_production_no = production_no " +
                     "WHERE user_id = ? AND facility_id = ?",
                     userId, facilityId);
+
+                // GetItem 적립 track upsert — the last write in this tx (items/facilities <
+                // main_quests/play_tracks lock order). null is a no-op (the SaveBuyAsync mirror).
+                LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
+            });
+            return granted;
+        }
+
+        // getAllProducedItems (harvest-all) batch persist — grant the AGGREGATED produced output
+        // items via itemDb.GrantAttachments on THIS conn (the DB→DB edge; stack-merge by item_no
+        // across ALL collected facilities, unique items one row each), THEN one facilities UPDATE
+        // per touched row writing produced_count + produced_production_no — all in ONE atomic tx
+        // (lock order items(8) → facilities(11)). Unlike SaveGetProducedItemsAsync, the
+        // produced_production_no is the caller's pre-computed value (fully collected → resync to
+        // production_no; frontier-partial → keep the sticky recipe), so it is a bound param, NOT a
+        // column-to-column SET. production_no / producing_start_us are NOT touched (harvest-all only
+        // collects output; the recipe keeps running). The minted/merged items' POST-STATE is
+        // captured in a closure var and returned so the backend mirrors it into the shared items
+        // model (model == DB). A DB error throws and the backend's catch rejects with both models
+        // untouched (mutate-after-commit).
+        public async UniTask<List<ItemRow>> SaveGetAllProducedItemsAsync(
+            long userId, IReadOnlyList<FacilityGetAllRow> rows,
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
+            TrackUpsertData trackUpsert = null)
+        {
+            List<ItemRow> granted = null;
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                granted = itemDb.GrantAttachments(conn, userId, grants, cms);
+
+                // One UPDATE per touched facility — rows are built facility_id-asc (the
+                // deterministic harvest order), each writing the produced_count remainder + the
+                // produced_production_no the caller computed per the partial-fill stop model.
+                if (rows != null)
+                {
+                    foreach (FacilityGetAllRow row in rows)
+                    {
+                        conn.Execute(
+                            "UPDATE facilities SET produced_count = ?, " +
+                            "produced_production_no = ? WHERE user_id = ? AND facility_id = ?",
+                            row.NewProducedCount, row.NewProducedProductionNo,
+                            userId, row.FacilityId);
+                    }
+                }
 
                 // GetItem 적립 track upsert — the last write in this tx (items/facilities <
                 // main_quests/play_tracks lock order). null is a no-op (the SaveBuyAsync mirror).

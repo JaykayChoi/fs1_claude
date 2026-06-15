@@ -98,13 +98,32 @@
     --sfl-fill-color: rgb(255, 233, 176);            /* cream (HTML rgb(255,233,176)) */
 }
 
-/* Item card row — vertically centered, wrapping to multiple rows when numerous. */
-.reward-popup__list {
+/* Scrollable viewport hosting the card list — absolutely positioned and vertically
+ * centered over the panel (taking over the centering the old .reward-popup__list did),
+ * with a capped max-height so a large grant overflows and scrolls instead of spilling off
+ * the screen. Transparent so the cool-blue radial backdrop shows through; the scrollbar is
+ * the shared common.uss style. max-height 60% of the 1080 reference leaves room for the
+ * title row (top 14%) and the close hint (bottom 13%). */
+.reward-popup__scroll {
     position: absolute;
     top: 50%;
     left: 0;
     right: 0;
     translate: 0 -50%;
+    max-height: 60%;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* The ScrollView's content container is transparent too (its default is opaque-ish in some
+ * skins); keep the radial backdrop visible behind the cards. */
+.reward-popup__scroll .unity-scroll-view__content-container {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* Item card row — INSIDE the scroll viewport now (no longer absolutely positioned). Keeps
+ * the flex-row-wrap layout so cards wrap to multiple rows when numerous; the rows then grow
+ * the content height and the ScrollView scrolls. */
+.reward-popup__list {
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;

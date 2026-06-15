@@ -32,39 +32,40 @@ namespace FS1.Network.L2C
         FacilityAssignCrew = 11,
         FacilityBuy = 12,
         FacilityChangeProduction = 13,
-        FacilityGetProducedItems = 14,
-        FacilityKeep = 15,
-        FacilityLevelUpStorage = 16,
-        FacilityMove = 17,
-        FacilityPlace = 18,
-        FacilityStatus = 19,
-        FleetArrive = 20,
-        FleetAssignCrew = 21,
-        FleetPath = 22,
-        FleetStatus = 23,
-        FleetTarget = 24,
-        ItemStatus = 25,
-        Login = 26,
-        Logout = 27,
-        MailDelete = 28,
-        MailRead = 29,
-        MailReceive = 30,
-        MailReceiveAll = 31,
-        MailStatus = 32,
-        Pong = 33,
-        PrologueCompleted = 34,
-        RegisterChat = 35,
-        RegisterNickname = 36,
-        ServiceStatus = 37,
-        TrackMainQuestAccept = 38,
-        TrackMainQuestReward = 39,
-        TrackStatus = 40,
-        Verify = 41,
+        FacilityGetAllProducedItems = 14,
+        FacilityGetProducedItems = 15,
+        FacilityKeep = 16,
+        FacilityLevelUpStorage = 17,
+        FacilityMove = 18,
+        FacilityPlace = 19,
+        FacilityStatus = 20,
+        FleetArrive = 21,
+        FleetAssignCrew = 22,
+        FleetPath = 23,
+        FleetStatus = 24,
+        FleetTarget = 25,
+        ItemStatus = 26,
+        Login = 27,
+        Logout = 28,
+        MailDelete = 29,
+        MailRead = 30,
+        MailReceive = 31,
+        MailReceiveAll = 32,
+        MailStatus = 33,
+        Pong = 34,
+        PrologueCompleted = 35,
+        RegisterChat = 36,
+        RegisterNickname = 37,
+        ServiceStatus = 38,
+        TrackMainQuestAccept = 39,
+        TrackMainQuestReward = 40,
+        TrackStatus = 41,
+        Verify = 42,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 42;
+        public const int Max = 43;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -216,6 +217,17 @@ namespace FS1.Network.L2C
         public EL2cType PacketType()
         {
             return EL2cType.FacilityChangeProduction;
+        }
+    }
+
+    [Serializable]
+    public class FacilityGetAllProducedItems : IL2cPacket
+    {
+        public List<Facility> Facilities { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FacilityGetAllProducedItems;
         }
     }
 

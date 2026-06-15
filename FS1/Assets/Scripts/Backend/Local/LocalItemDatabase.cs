@@ -58,6 +58,14 @@ namespace FS1.Backend.Local
         // `grants` is the per-item_no requested totals (already folded across all attachments
         // being granted in this call). cms classifies each item_no's EItemType. A nonexistent
         // CMS item_no is skipped (no row to type — same as the seed's null-row skip).
+        //
+        // PER-ITEM MaxAmount CAP (the single offline chokepoint, mirroring the go server's
+        // per-grant cms.CanIncItemAmount in witem.finalizeItemActionInc): before granting each
+        // item_no, an over-cap grant (current held + requested > MaxAmount; MaxAmount == 0 =
+        // unlimited) is DROPPED WHOLE — not inserted, not in the returned list — so the caller's
+        // model mirror and response (both built from the returned `granted`) auto-exclude it. The
+        // source consumption is NOT reverted (the over-cap output is lost), exactly like go. Full
+        // semantics + the accepted multi-source edge: see the impl.
         List<ItemRow> GrantAttachments(
             SQLiteConnection conn, long userId,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms);
@@ -179,6 +187,58 @@ namespace FS1.Backend.Local
                     // No CMS row to classify — skip (mirrors the seed's null-row skip). A
                     // reward referencing an unknown item_no grants nothing rather than
                     // inserting an untyped row.
+                    continue;
+                }
+
+                // Per-item MaxAmount cap — the offline mirror of the go server's per-grant cap
+                // check (witem.finalizeItemActionInc -> cms.CanIncItemAmount(totalOwned, amount,
+                // GetItemMaxAmount(row)) at world/witem/item.go:609/626, invoked for EVERY grant
+                // via IncItemGroupToDiff). This is the SINGLE chokepoint that makes the offline
+                // grant path enforce caps IDENTICALLY to the server: every offline grant — mail
+                // receive, track reward, cheat item, facility produced-items/harvest-all — routes
+                // through GrantAttachments, so dropping here auto-propagates to the in-memory model
+                // mirror AND the published response (both are built from the RETURNED `granted`
+                // list, NOT from the caller's pre-grant amounts).
+                //
+                // Semantics, mirrored verbatim from go (cms/support_item.go):
+                //   - GetItemMaxAmount: MaxAmount == 0 means UNLIMITED (go returns math.MaxInt);
+                //     here that is long.MaxValue so the cap test below can never reject it.
+                //   - CanIncItemAmount: reject when `owned + amount > max` (the post-grant total
+                //     would EXCEED the cap; `owned + amount == max` PASSES, landing exactly at the
+                //     cap), OR when `owned + amount` overflows (candi <= owned — the int64 guard).
+                //   - `owned` is the current DB total HELD for this item_no — the offline analog of
+                //     go finalizeItemActionInc's `totalOwned` (the item group's GetAmount()). One
+                //     folded row for a stack item; N amount-1 rows for a unique item — SUM(amount)
+                //     yields the held total in both cases. Reading the DB (not the in-memory model)
+                //     keeps the check correct even when an earlier grant in THIS same tx already
+                //     bumped the row (stack-merge updates the row before the next item_no's check).
+                //
+                // On overflow the WHOLE grant of THIS item_no is DROPPED (all-or-nothing per item,
+                // NOT clamped to the cap), exactly like go's action.Raise(err) + OverflowItems path
+                // that skips the errored action from the DB save, the model apply, and the response.
+                // It is NOT added to `result`, so the caller's model mirror + response exclude it.
+                // The SOURCE consumption is intentionally NOT reverted (produced_count already
+                // decremented, mail already marked received, etc.) — the over-cap output is simply
+                // LOST, mirroring the server (the consuming side commits regardless of overflow).
+                //
+                // ACCEPTED EDGE (unreachable today): online IncItemGroupToDiff runs per source
+                // product-row with an incrementally-updated `owned`, while offline aggregates all
+                // sources for one item_no into `grants` before this single check. For a SINGLE
+                // source this is identical. The ONLY divergence is a multi-source-same-capped-item
+                // grant in ONE call (e.g. two facilities producing the same capped Goods in one
+                // harvest): online may partially grant the first source then drop the rest, while
+                // offline drops the whole aggregate. This is unreachable in current CMS data — all
+                // 135 Goods items are uncapped (MaxAmount == 0) — so per-source incremental
+                // semantics are intentionally NOT replicated.
+                long max = ir.MaxAmount == 0 ? long.MaxValue : ir.MaxAmount;
+                long owned = conn.ExecuteScalar<long>(
+                    "SELECT IFNULL(SUM(amount), 0) FROM items WHERE user_id = ? AND item_no = ?",
+                    userId, itemNo);
+                long candi = owned + amount;
+                if (candi <= owned || candi > max)
+                {
+                    // Over cap (or int64 overflow) — drop the whole grant of this item_no: no
+                    // INSERT/UPDATE, and not added to `result` (so the model + response exclude it).
                     continue;
                 }
 

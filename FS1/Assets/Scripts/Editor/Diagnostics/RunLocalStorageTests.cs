@@ -138,6 +138,8 @@ namespace FS1.Editor.Diagnostics
                 TestModelParseViaCapacity, v => passed += v, e => failed += e);
             await Run("(j) Fleet cargo: migration 적용 + unknown key 포함 JSON 파싱 + NULL→빈",
                 TestFleetCargoMigrationAndParse, v => passed += v, e => failed += e);
+            await Run("(l) GrantAttachments cap: at-cap +1 grant dropped (go MaxAmount mirror)",
+                TestGrantAttachmentsCapDrop, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -1330,6 +1332,139 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        // GrantAttachments per-item MaxAmount cap (the offline chokepoint mirroring go's
+        // finalizeItemActionInc -> cms.CanIncItemAmount): seed a finite-cap stackable item AT its
+        // cap, then grant +1 through GrantItemsAsync (the tx-owning GrantAttachments wrapper). The
+        // over-cap grant must be DROPPED WHOLE — the DB amount stays AT the cap (no INSERT/UPDATE)
+        // and the returned `granted` list contains NO row for that item_no (so a caller's model
+        // mirror + response auto-exclude it). Then prove the gate is not a blanket reject: from an
+        // EMPTY slate a grant of exactly `cap` lands fully (owned+amount == cap PASSES, the go
+        // boundary). Data-reachable scan (mirrors TestBuyRejectCapExceeded): pick the smallest
+        // finite-cap (MaxAmount > 0) NON-unique item so seeding `cap` rows is one folded row; if
+        // CMS has none (all stackable items uncapped), the branch is unreachable and the test
+        // passes vacuously with a Debug.Log (never a fabricated pass).
+        private static async UniTask TestGrantAttachmentsCapDrop()
+        {
+            // Find the smallest finite-cap stackable (non-unique) item — a small cap keeps the
+            // at-cap seed a single folded row (stack items are one row per item_no).
+            int cappedItemNo = 0;
+            long cap = 0L;
+            foreach (CmsItemRow row in CmsManager.GetAllItemRows())
+            {
+                if (row == null || row.IsInvalid())
+                {
+                    continue;
+                }
+                if (ItemTypeEx.IsUniqueType(row.ItemType))
+                {
+                    continue; // stackable only (one folded row makes the at-cap seed trivial)
+                }
+                if (row.MaxAmount <= 0)
+                {
+                    continue; // MaxAmount == 0 is unlimited (go GetItemMaxAmount) — skip
+                }
+                if (cappedItemNo == 0 || row.MaxAmount < cap)
+                {
+                    cappedItemNo = row.No;
+                    cap = row.MaxAmount;
+                }
+            }
+
+            if (cappedItemNo == 0)
+            {
+                Debug.Log(
+                    "[GrantCap] no finite-cap stackable CMS item — cap-drop branch not " +
+                    "data-reachable (all stackable items MaxAmount=0 / unlimited)");
+                return;
+            }
+
+            var cms = new CmsProvider();
+
+            // --- Case 1: at-cap +1 is dropped whole ---
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                // Seed the player AT the cap (one folded stack row holding `cap`).
+                SetItemAmount(raw, userId, cappedItemNo, cap);
+            }
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var itemDb = new LocalItemDatabase(backend);
+            var overGrant = new Dictionary<int, long> { { cappedItemNo, 1L } };
+            List<ItemRow> overGranted = await itemDb.GrantItemsAsync(userId, overGrant, cms);
+
+            // The returned granted list must carry NO row for the dropped item_no.
+            if (overGranted != null)
+            {
+                foreach (ItemRow gr in overGranted)
+                {
+                    if (gr.ItemNo == cappedItemNo)
+                    {
+                        throw new Exception(
+                            $"over-cap grant of item_no {cappedItemNo} returned a granted row " +
+                            "(want dropped — not in granted list)");
+                    }
+                }
+            }
+
+            // The DB amount must be UNCHANGED (still exactly the cap — no INSERT/UPDATE happened).
+            long afterOver = await ItemAmountFromDb(userId, cappedItemNo);
+            if (afterOver != cap)
+            {
+                throw new Exception(
+                    $"over-cap grant changed the DB amount to {afterOver}, want {cap} " +
+                    "(the whole grant must be dropped, the row left at the cap)");
+            }
+
+            // --- Case 2: a grant landing exactly AT the cap from empty PASSES (the go boundary
+            // owned+amount == max). Proves the gate is a cap, not a blanket reject. ---
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend2, long userId2) = await NewSaveAsync();
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                // Empty slate for the capped item_no (the New-Game seed may or may not grant it).
+                DeleteItem(raw, userId2, cappedItemNo);
+            }
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var itemDb2 = new LocalItemDatabase(backend2);
+            var atCapGrant = new Dictionary<int, long> { { cappedItemNo, cap } };
+            List<ItemRow> atCapGranted = await itemDb2.GrantItemsAsync(userId2, atCapGrant, cms);
+
+            bool found = false;
+            if (atCapGranted != null)
+            {
+                foreach (ItemRow gr in atCapGranted)
+                {
+                    if (gr.ItemNo == cappedItemNo)
+                    {
+                        found = true;
+                    }
+                }
+            }
+            if (!found)
+            {
+                throw new Exception(
+                    $"at-cap grant (0 + {cap} == cap) was dropped, want granted " +
+                    "(owned+amount == max must PASS — the go CanIncItemAmount boundary)");
+            }
+            long afterAtCap = await ItemAmountFromDb(userId2, cappedItemNo);
+            if (afterAtCap != cap)
+            {
+                throw new Exception(
+                    $"at-cap grant landed {afterAtCap}, want {cap} (exact-cap grant must persist)");
+            }
+
+            Debug.Log(
+                $"[GrantCap] item_no {cappedItemNo} (MaxAmount {cap}): at-cap +1 dropped, " +
+                "exact-cap grant landed");
+        }
+
         // =====================================================================
         // Harness helpers
         // =====================================================================
@@ -1999,6 +2134,9 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<FacilityGetProducedItems>> ReqFacilityGetProducedItems(
                 FacilityId id,
                 Action<FacilityGetProducedItems> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityGetAllProducedItems>> ReqFacilityGetAllProducedItems(
+                Action<FacilityGetAllProducedItems> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<FleetAssignCrew>> ReqFleetAssignCrew(
                 ShipId shipId, List<CrewNo> crewNos,

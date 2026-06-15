@@ -28,8 +28,13 @@
                 <ui:VisualElement class="reward-popup__spark" picking-mode="Ignore" />
             </ui:VisualElement>
 
-            <!-- Acquired-item cards, vertically centered, wrapping when numerous. -->
-            <ui:VisualElement name="reward-popup__list" class="reward-popup__list" picking-mode="Ignore" />
+            <!-- Acquired-item cards in a vertical ScrollView so a large grant overflows and
+                 scrolls instead of spilling off-screen. The ScrollView is the pickable
+                 viewport (drag-scroll + tooltip taps land on it); the inner list keeps the
+                 flex-row-wrap card layout. touch-scroll-type Elastic per UI_TOOLKIT.md. -->
+            <ui:ScrollView name="reward-popup__scroll" class="reward-popup__scroll" touch-scroll-type="Elastic">
+                <ui:VisualElement name="reward-popup__list" class="reward-popup__list" />
+            </ui:ScrollView>
 
             <!-- "탭하여 닫기" hint near the bottom (tapping anywhere also closes). -->
             <ui:Button name="reward-popup__close" class="reward-popup__close" />

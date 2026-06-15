@@ -106,6 +106,14 @@ namespace FS1.Models
             eventBus.Subscribe<FacilityChangeProduction>(HandleFacilityChangeProduction);
             eventBus.Subscribe<FacilityAddProducedCount>(HandleFacilityAddProducedCount);
             eventBus.Subscribe<FacilityGetProducedItems>(HandleFacilityGetProducedItems);
+            // getAllProducedItems (harvest-all "모두 획득") carries an ARRAY of touched facilities
+            // (every collected facility's drained produced_count), exactly like assignCrew's array
+            // — every entry upserts into the map. Without this subscription the cache never reflects
+            // a batch collect (each touched facility's produced_count stays stale until the next full
+            // FacilityStatus reload). The aggregated granted items ride a SEPARATE ItemStatusEvent
+            // (online via DispatchResponseEffects, offline published by LocalFacilityBackend), so
+            // this handler only refreshes the facility cache.
+            eventBus.Subscribe<FacilityGetAllProducedItems>(HandleFacilityGetAllProducedItems);
             eventBus.Subscribe<CheatFacilityProducingStart>(HandleCheatFacilityProducingStart);
             lobby.OnSessionExpired += HandleSessionExpired;
         }
@@ -122,6 +130,7 @@ namespace FS1.Models
             eventBus.Unsubscribe<FacilityChangeProduction>(HandleFacilityChangeProduction);
             eventBus.Unsubscribe<FacilityAddProducedCount>(HandleFacilityAddProducedCount);
             eventBus.Unsubscribe<FacilityGetProducedItems>(HandleFacilityGetProducedItems);
+            eventBus.Unsubscribe<FacilityGetAllProducedItems>(HandleFacilityGetAllProducedItems);
             eventBus.Unsubscribe<CheatFacilityProducingStart>(HandleCheatFacilityProducingStart);
             lobby.OnSessionExpired -= HandleSessionExpired;
         }
@@ -211,6 +220,26 @@ namespace FS1.Models
                 return;
             }
             UpsertFacility(data.Facility);
+            FacilityUpdated?.Invoke();
+        }
+
+        // getAllProducedItems (harvest-all) response: EVERY carried facility's produced_count was
+        // drained (fully collected → 0, or the frontier facility → its whole-cycle leftover) while
+        // production_no / producing_start_us are preserved (the recipes keep running) — upsert each
+        // into the map, rebuild the view once, notify once (the assignCrew array-handler shape). The
+        // aggregated granted product items ride a SEPARATE ItemStatusEvent (ItemStore's concern), so
+        // this handler only refreshes the facility cache.
+        private void HandleFacilityGetAllProducedItems(FacilityGetAllProducedItems data)
+        {
+            if (data?.Facilities == null || data.Facilities.Count == 0)
+            {
+                return;
+            }
+            foreach (Facility f in data.Facilities)
+            {
+                facilitiesById[f.Id] = f;
+            }
+            RebuildView();
             FacilityUpdated?.Invoke();
         }
 

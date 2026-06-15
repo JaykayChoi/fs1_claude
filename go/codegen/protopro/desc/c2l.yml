@@ -86,6 +86,8 @@ protocols:
         type: cms.facility_id
       - name: production_no # 변경할 생산 번호 (현재와 같으면 에러)
         type: cms.production_no
+  - name: facility_get_all_produced_items # 모두 획득: produced_count>0 인 모든 시설물 일괄 수확 (요청 필드 없음)
+    fields:
   - name: facility_get_produced_items
     fields:
       - name: facility_id

@@ -408,6 +408,27 @@ namespace FS1.Backend.Local
             entry.ProducedProductionNo = entry.ProductionNo;
         }
 
+        // Applies one facility's committed harvest-all (getAllProducedItems) collection to the
+        // in-memory authoritative model — called ONLY after the batch DB tx commits (mutate-after-
+        // commit). The go handleGetAllProducedItems per-facility memory mirror: write the new
+        // produced_count remainder (the cheat-relevant amount, re-wrapped through (SecureInt) so it
+        // is never left `default`) AND the new produced_production_no the caller computed per the
+        // partial-fill stop model. Unlike ApplyGetProducedItems (always zeroes and column-resyncs
+        // produced_production_no = production_no), the batch path may FULLY collect a facility
+        // (newProducedCount == 0 → caller resyncs produced_production_no to production_no) OR
+        // PARTIALLY collect the frontier facility (newProducedCount > 0 → caller keeps the sticky
+        // produced_production_no so the leftover output still grants from its recipe). The caller
+        // (LocalFacilityBackend.GetAllProducedItemsAsync) supplies BOTH values pre-computed, exactly
+        // matching the row written to the DB, so the model and DB stay byte-identical.
+        // production_no / the producing clock are NOT touched (the recipe keeps running, same as the
+        // single-facility collect).
+        internal void ApplyGetAllProducedItems(
+            FacilityModelEntry entry, int newProducedCount, int newProducedProductionNo)
+        {
+            entry.ProducedCount = (SecureInt)newProducedCount;
+            entry.ProducedProductionNo = newProducedProductionNo;
+        }
+
         // Applies a committed assignCrew producing-clock change to the in-memory authoritative
         // model — called ONLY after the assignCrew DB tx commits (mutate-after-commit). The go
         // handleAssignCrew facility-clock mirror: an assign-to-crewless stamps the clock (now);

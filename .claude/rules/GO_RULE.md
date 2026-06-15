@@ -192,6 +192,10 @@ acquisition endpoint**:
 - facility production collect (`route/facility/get_produced_items.go` — hook keys on the
   granted **product ItemNos** with the PRE-zero `produced_count`. The sibling
   `add_produced_count.go` only CONSUMES materials and intentionally does NOT hook.)
+- facility harvest-all (`route/facility/get_all_produced_items.go` — the batch "모두 획득"
+  collect; one hook call over the aggregated granted product ItemNos with each facility's
+  PRE-decrement `produced_count`. Storage overflow is a Goods-headroom partial fill, not
+  an all-or-nothing reject.)
 
 Known future hook sites (subsystems not yet ported from `reference/old_japchae_go`):
 comeback rebate diamonds, shop buy, checkin rewards, port trade.

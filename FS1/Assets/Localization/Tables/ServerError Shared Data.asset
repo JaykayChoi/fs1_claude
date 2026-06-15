@@ -147,6 +147,126 @@ MonoBehaviour:
     m_Key: MailNoAttachment
     m_Metadata:
       m_Items: []
+  - m_Id: 74
+    m_Key: QuestIncomplete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 75
+    m_Key: AlreadyRewarded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 76
+    m_Key: StorageCapacityExceeded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 77
+    m_Key: FleetLoadFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 78
+    m_Key: FleetSaveFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 79
+    m_Key: FacilityLoadFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 80
+    m_Key: FacilitySaveFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 81
+    m_Key: CrewLoadFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 82
+    m_Key: CrewSaveFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 83
+    m_Key: InventoryLoadFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 84
+    m_Key: InventorySaveFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 85
+    m_Key: MailLoadFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 86
+    m_Key: MailSaveFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 87
+    m_Key: TrackLoadFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 88
+    m_Key: TrackSaveFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 89
+    m_Key: UserLoadFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 90
+    m_Key: UserSaveFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 91
+    m_Key: LoginFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 92
+    m_Key: ChatRegisterFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 93
+    m_Key: FacilityNotPlaced
+    m_Metadata:
+      m_Items: []
+  - m_Id: 94
+    m_Key: FacilityNoRecipe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 95
+    m_Key: FacilityNoCrew
+    m_Metadata:
+      m_Items: []
+  - m_Id: 96
+    m_Key: FacilityNotReady
+    m_Metadata:
+      m_Items: []
+  - m_Id: 97
+    m_Key: FacilityNothingToCollect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 98
+    m_Key: FacilityAlreadyProducing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 99
+    m_Key: FacilityOutputUncollected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 100
+    m_Key: FacilityNotKeepable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 101
+    m_Key: FacilityNotMovable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 102
+    m_Key: StorageMaxLevel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 103
+    m_Key: StorageUnlockRequired
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

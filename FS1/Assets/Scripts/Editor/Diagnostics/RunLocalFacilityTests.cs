@@ -167,6 +167,12 @@ namespace FS1.Editor.Diagnostics
         private const int StorageFacilityNo = 30;
         private const int StorageLevel1Capacity = 100;
 
+        // A higher storage level for the harvest-all ResponseDelta case, which seeds a prior stack
+        // (100) PLUS a fresh harvest (3) — beyond level-1's 100 capacity. CMS StorageLevel 5 =
+        // capacity 300, ample headroom so the post-state (103) fits and the case exercises the
+        // delta-vs-post-state distinction rather than a storage reject.
+        private const int HighStorageLevel = 5;
+
         // Facility-type crew No 2 (CrewAssignType=Facility, AssignableFacilities empty =
         // wildcard → any facility) — seeded by New Game (item 5001 routes into crews). Used by
         // every production test that needs a crew (production only ticks WITH a crew assigned).
@@ -337,6 +343,25 @@ namespace FS1.Editor.Diagnostics
 
             await Run("getProducedItems reject: storage-cap overflow → StorageCapacityExceeded, 불변",
                 TestGetProducedItemsRejectStorageOverflow, v => passed += v, e => failed += e);
+
+            // --- Harvest-all (getAllProducedItems) — the batch "모두 획득" collect; the go
+            // facility_get_all_test.go (TestFacilityGetAll_*) offline mirror. ---
+
+            await Run("getAllProducedItems reject: 수확할 시설 없음 → FacilityNothingToCollect, 불변",
+                TestGetAllNothingToCollect, v => passed += v, e => failed += e);
+
+            await Run("getAllProducedItems FullFit: 2시설 produced>0 + MAX storage → 둘 다 수확" +
+                "(produced→0), 합산 지급, ItemDiff=합산", TestGetAllFullFitMultipleFacilities,
+                v => passed += v, e => failed += e);
+
+            await Run("getAllProducedItems Frontier: 제한 headroom, A 전량/B 프론티어(정수잔여)/C 미수확" +
+                ", 지급=용량", TestGetAllFrontierPartialFill, v => passed += v, e => failed += e);
+
+            await Run("getAllProducedItems ResponseDelta: 선재고 + 수확 → ItemDiff=수확델타, DB=선재고+델타",
+                TestGetAllResponseDiffIsHarvestedDelta, v => passed += v, e => failed += e);
+
+            await Run("getAllProducedItems ZeroFit: storage 가득 → StorageCapacityExceeded, produced 불변",
+                TestGetAllZeroFit, v => passed += v, e => failed += e);
 
             await Run("assignCrew clock: assign to crewless w/ production_no → producing_start=now",
                 TestAssignCrewClockAssignStampsStart, v => passed += v, e => failed += e);
@@ -2159,6 +2184,9 @@ namespace FS1.Editor.Diagnostics
                 FacilityId id,
                 Action<FacilityGetProducedItems> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityGetAllProducedItems>> ReqFacilityGetAllProducedItems(
+                Action<FacilityGetAllProducedItems> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
             public UniTask<NetworkResponse<FleetAssignCrew>> ReqFleetAssignCrew(
                 ShipId shipId, List<CrewNo> crewNos,
                 Action<FleetAssignCrew> s = null, Action<Proto> e = null)
@@ -3626,6 +3654,300 @@ namespace FS1.Editor.Diagnostics
             AssertCoreInvariantRaw(userId, prodId);
         }
 
+        // =====================================================================================
+        // Harvest-all (getAllProducedItems) — the batch "모두 획득" collect. The offline mirror of
+        // go/lobbyd/facility_get_all_test.go (TestFacilityGetAll_*), exercising
+        // GetAllProducedItemsAsync (NO facilityId — it collects EVERY eligible placed facility in
+        // one call). Mirrors the economically-meaningful cases against the same crop-style
+        // material-free Goods recipe the single-facility tests use (FacilityNo 101, recipe 1,
+        // product 3000 = 1 Goods/cycle, so cycle granularity == item-count granularity).
+        //
+        // Multi-facility setup is tractable offline: SeedFacilityFull seeds BOTH production_no and
+        // produced_production_no, and harvest-all gates only on (Placed, produced_count > 0,
+        // produced_production_no resolvable in CMS) — no crew or producing clock is required to
+        // bank produced_count for the collect (the accrual is what addProducedCount does; here the
+        // banked produced_count is seeded directly). NewProductionBackend loads the model WITHOUT
+        // the on-load batch settlement, so the seeded produced_count survives to the collect.
+        // Storage capacity is a single shared scalar (PlacedStorageCapacity over all placed
+        // storages), so one placed storage governs headroom for every producing facility.
+        // =====================================================================================
+
+        // (1) NothingToCollect — a single Placed facility with produced_count == 0 is the only
+        // facility, so NO facility is eligible across the whole batch → FacilityNothingToCollect
+        // (the single-path "nothing opened, no popup" code), nothing granted. Mirrors
+        // TestFacilityGetAll_NothingToCollect.
+        private static async UniTask TestGetAllNothingToCollect()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 660L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: 0, productionNo: FreeRecipeNo);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityGetAllProducedItems> resp =
+                await facilityBackend.GetAllProducedItemsAsync();
+
+            AssertRejected(resp.IsSuccess, CodeOfGetAllProduced(resp),
+                EErrorCode.FacilityNothingToCollect, "nothing-to-collect getAllProducedItems");
+            // Produced output is untouched (still 0) — nothing mutated on the no-op reject.
+            AssertRawProducedCount(userId, prodId, 0);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // (2) FullFit multi-facility — TWO Placed facilities (No 101, recipe 1) each with
+        // produced_count > 0 producing the SAME Goods product (3000), plus one Placed storage
+        // (level 1, cap 100) with ample headroom (3 + 4 = 7 ≪ 100). Harvest-all collects BOTH
+        // (each produced_count → 0) and grants the AGGREGATED sum (7) of the shared product —
+        // exercising shared-Goods aggregation across facilities. Mirrors
+        // TestFacilityGetAll_FullFit_MultipleFacilities.
+        private static async UniTask TestGetAllFullFitMultipleFacilities()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long facAId = 661L;       // lower facility_id (settles first).
+            const long facBId = 662L;       // higher facility_id.
+            const long storageId = 663L;
+            const int cyclesA = 3;
+            const int cyclesB = 4;
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, facAId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: cyclesA, productionNo: FreeRecipeNo);
+                SeedFacilityFull(raw, userId, facBId, ProductionFacilityNo, state: 1,
+                    posX: 2, posY: 2, producedCount: cyclesB, productionNo: FreeRecipeNo);
+                SeedStorageFacility(raw, userId, storageId, level: 1, posX: 8, posY: 8);
+            }
+
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend, _, _) =
+                await NewProductionBackend(backend);
+
+            ItemStatusEvent statusEvent = null;
+            FacilityGetAllProducedItems publishedAck = null;
+            Action<ItemStatusEvent> statusHandler = e => statusEvent = e;
+            Action<FacilityGetAllProducedItems> ackHandler = a => publishedAck = a;
+            eventBus.Subscribe(statusHandler);
+            eventBus.Subscribe(ackHandler);
+            NetworkResponse<FacilityGetAllProducedItems> resp;
+            try
+            {
+                resp = await facilityBackend.GetAllProducedItemsAsync();
+            }
+            finally
+            {
+                eventBus.Unsubscribe(statusHandler);
+                eventBus.Unsubscribe(ackHandler);
+            }
+
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"FullFit getAllProducedItems IsSuccess=false, Code={CodeOfGetAllProduced(resp)}");
+            }
+            // The L2C ack must carry BOTH facilities (FacilityStore upserts them).
+            if (publishedAck == null || publishedAck.Facilities == null)
+            {
+                throw new Exception("FullFit getAllProducedItems did not publish the ack");
+            }
+            if (publishedAck.Facilities.Count != 2)
+            {
+                throw new Exception(
+                    $"FullFit ack Facilities count={publishedAck.Facilities.Count}, want 2");
+            }
+            // Both facilities fully collected → produced_count → 0 on the raw DB.
+            AssertRawProducedCount(userId, facAId, 0);
+            AssertRawProducedCount(userId, facBId, 0);
+            // getProducedItems-parity resync: produced_production_no = production_no (still recipe 1).
+            AssertRawProducedProductionNo(userId, facAId, FreeRecipeNo);
+            AssertRawProducedProductionNo(userId, facBId, FreeRecipeNo);
+            // Aggregated grant: product 3000 = 1/cycle * (cyclesA + cyclesB).
+            await AssertRawItemAmount(userId, FreeRecipeProductNo, cyclesA + cyclesB);
+            // The grant bridge (offline path publishes ItemStatusEvent itself).
+            if (statusEvent == null)
+            {
+                throw new Exception("FullFit getAllProducedItems must publish ItemStatusEvent (grant bridge)");
+            }
+            // The response ItemDiff carries the aggregated DELTA (fresh bot: prior 0 → delta == sum).
+            AssertResponseItemDiffAmount(resp.Data, FreeRecipeProductNo, cyclesA + cyclesB,
+                "FullFit");
+            AssertCoreInvariantRaw(userId, facAId);
+            AssertCoreInvariantRaw(userId, facBId);
+        }
+
+        // (3) Frontier partial fill — combined Goods output exceeds a constrained level-1 headroom
+        // (cap 100, fresh bot holds 0 Goods → headroom 100). Three facilities seeded in ASCENDING
+        // facility_id order so the greedy facility_id-asc spend produces a clean mid-frontier split:
+        //   A = 99 cycles → fills fully, leaving 1 unit of room.
+        //   B = 3 cycles  → frontier: only 1 of its 3 cycles fits → produced_count decremented to
+        //                   the EXACT integer remainder (2), sticky recipe kept.
+        //   C = 2 cycles  → past the frontier (room already exhausted) → UNTOUCHED.
+        // Total granted == capacity (100); every fittable Goods unit, no more. Mirrors
+        // TestFacilityGetAll_Frontier_PartialFill.
+        private static async UniTask TestGetAllFrontierPartialFill()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long facAId = 670L;       // fills fully.
+            const long facBId = 671L;       // frontier (partial).
+            const long facCId = 672L;       // past the frontier (untouched).
+            const long storageId = 673L;
+            const int capacity = StorageLevel1Capacity; // 100.
+            const int cyclesA = capacity - 1;            // 99 → 1 unit of room left after A.
+            const int cyclesB = 3;                       // frontier: 1 fits, remainder 2.
+            const int cyclesC = 2;                       // untouched.
+            const int wantBRemainder = cyclesB - (capacity - cyclesA); // 3 - 1 = 2.
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, facAId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: cyclesA, productionNo: FreeRecipeNo);
+                SeedFacilityFull(raw, userId, facBId, ProductionFacilityNo, state: 1,
+                    posX: 2, posY: 2, producedCount: cyclesB, productionNo: FreeRecipeNo);
+                SeedFacilityFull(raw, userId, facCId, ProductionFacilityNo, state: 1,
+                    posX: 3, posY: 3, producedCount: cyclesC, productionNo: FreeRecipeNo);
+                SeedStorageFacility(raw, userId, storageId, level: 1, posX: 8, posY: 8);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityGetAllProducedItems> resp =
+                await facilityBackend.GetAllProducedItemsAsync();
+
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"Frontier getAllProducedItems IsSuccess=false, Code={CodeOfGetAllProduced(resp)}");
+            }
+            // A fully collected.
+            AssertRawProducedCount(userId, facAId, 0);
+            AssertRawProducedProductionNo(userId, facAId, FreeRecipeNo);
+            // B frontier: only (capacity - cyclesA) == 1 cycle fit, exact integer remainder 2; the
+            // sticky recipe is KEPT (still has uncollected output).
+            AssertRawProducedCount(userId, facBId, wantBRemainder);
+            AssertRawProducedProductionNo(userId, facBId, FreeRecipeNo);
+            // C untouched (room exhausted before it — produced_count unchanged).
+            AssertRawProducedCount(userId, facCId, cyclesC);
+            AssertRawProducedProductionNo(userId, facCId, FreeRecipeNo);
+            // Total granted == capacity (every fittable Goods unit, no more).
+            await AssertRawItemAmount(userId, FreeRecipeProductNo, capacity);
+            // The response ItemDiff carries the aggregated DELTA == capacity (fresh bot).
+            AssertResponseItemDiffAmount(resp.Data, FreeRecipeProductNo, capacity, "Frontier");
+            AssertCoreInvariantRaw(userId, facAId);
+            AssertCoreInvariantRaw(userId, facBId);
+            AssertCoreInvariantRaw(userId, facCId);
+        }
+
+        // (4) Response delta, not post-state — seed a PRIOR stack of the product (3000) so the
+        // granted DELTA differs from the post-state stack total, harvest one facility's output, and
+        // assert the published/returned ItemDiff carries the DELTA harvested by THIS action (so the
+        // reward popup shows "+N"), while the model/DB total == prior + delta. Guards the
+        // online↔offline parity break a player who already holds a stack would otherwise expose.
+        // Mirrors TestFacilityGetAll_ResponseDiffIsHarvestedDelta.
+        private static async UniTask TestGetAllResponseDiffIsHarvestedDelta()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long facAId = 680L;
+            const long storageId = 681L;
+            const int cycles = 3;
+            const long prior = 100L;        // a PRIOR stack so post-state (103) != delta (3).
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, facAId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: cycles, productionNo: FreeRecipeNo);
+                // Storage level 1 (cap 100) is too small for prior(100) + 3, so use a higher level
+                // for ample headroom. Level 2+ capacities are larger; seed level 5 to be safe.
+                SeedStorageFacility(raw, userId, storageId, level: HighStorageLevel, posX: 8, posY: 8);
+                // Seed the prior product stack directly (load does not validate capacity).
+                SeedGoodsItem(raw, userId, FreeRecipeProductNo, prior);
+            }
+
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend, _, _) =
+                await NewProductionBackend(backend);
+
+            ItemStatusEvent statusEvent = null;
+            Action<ItemStatusEvent> statusHandler = e => statusEvent = e;
+            eventBus.Subscribe(statusHandler);
+            NetworkResponse<FacilityGetAllProducedItems> resp;
+            try
+            {
+                resp = await facilityBackend.GetAllProducedItemsAsync();
+            }
+            finally
+            {
+                eventBus.Unsubscribe(statusHandler);
+            }
+
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"ResponseDelta getAllProducedItems IsSuccess=false, " +
+                    $"Code={CodeOfGetAllProduced(resp)}");
+            }
+            // The response ItemDiff must carry the DELTA (cycles), NOT the post-state total
+            // (prior + cycles). This is the parity assertion the prior stack makes meaningful.
+            AssertResponseItemDiffAmount(resp.Data, FreeRecipeProductNo, cycles, "ResponseDelta");
+            // The authoritative DB total IS prior + harvested.
+            await AssertRawItemAmount(userId, FreeRecipeProductNo, prior + cycles);
+            AssertRawProducedCount(userId, facAId, 0);
+            if (statusEvent == null)
+            {
+                throw new Exception("ResponseDelta getAllProducedItems must publish ItemStatusEvent");
+            }
+            AssertCoreInvariantRaw(userId, facAId);
+        }
+
+        // (5) ZeroFit — storage filled to capacity (headroom 0) with a facility holding produced
+        // output → zero whole Goods cycles fit → harvest grants nothing → StorageCapacityExceeded,
+        // and the facility's produced_count is UNCHANGED (no state mutation on the reject). Mirrors
+        // TestFacilityGetAll_ZeroFit.
+        private static async UniTask TestGetAllZeroFit()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long facAId = 690L;
+            const long storageId = 691L;
+            const int cycles = 1;           // 1 banked cycle of produced output.
+            const long capacity = StorageLevel1Capacity; // 100; fill to it → headroom 0.
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, facAId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: cycles, productionNo: FreeRecipeNo);
+                SeedStorageFacility(raw, userId, storageId, level: 1, posX: 8, posY: 8);
+                // Fill Goods inventory to capacity (load does not validate) → headroom 0.
+                SeedGoodsItem(raw, userId, FreeRecipeProductNo, capacity);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityGetAllProducedItems> resp =
+                await facilityBackend.GetAllProducedItemsAsync();
+
+            AssertRejected(resp.IsSuccess, CodeOfGetAllProduced(resp),
+                EErrorCode.StorageCapacityExceeded, "zero-fit getAllProducedItems");
+            // produced_count unchanged on the reject (no save); the prior stack is intact.
+            AssertRawProducedCount(userId, facAId, cycles);
+            await AssertRawItemAmount(userId, FreeRecipeProductNo, capacity);
+            AssertCoreInvariantRaw(userId, facAId);
+        }
+
         // assignCrew clock (assign to crewless w/ production_no): a Placed facility with a recipe
         // set but NO crew (producing_start null), assignCrew(2) → producing_start stamped to now.
         private static async UniTask TestAssignCrewClockAssignStampsStart()
@@ -4736,6 +5058,43 @@ namespace FS1.Editor.Diagnostics
 
         private static EErrorCode CodeOfGetProduced(NetworkResponse<FacilityGetProducedItems> r)
             => (r.ErrorData?.Info != null) ? r.ErrorData.Info.Code : EErrorCode.NoError;
+
+        private static EErrorCode CodeOfGetAllProduced(NetworkResponse<FacilityGetAllProducedItems> r)
+            => (r.ErrorData?.Info != null) ? r.ErrorData.Info.Code : EErrorCode.NoError;
+
+        // Asserts the harvest-all response's ItemDiff carries `expect` for the given product item_no.
+        // The ItemDiff is the DELTA harvested by THIS action (so the reward popup shows "+N"), NOT
+        // the post-state stack total — the ResponseDelta case seeds a prior stack to make the two
+        // differ, the others run on a fresh bot (prior 0 → delta == post-state). Fails if the
+        // product is absent (a granted product MUST appear in the diff).
+        private static void AssertResponseItemDiffAmount(
+            FacilityGetAllProducedItems data, int productNo, long expect, string what)
+        {
+            if (data == null || data.ItemDiff == null)
+            {
+                throw new Exception($"{what}: response ItemDiff is null");
+            }
+            long amount = 0;
+            bool found = false;
+            foreach (Item it in data.ItemDiff)
+            {
+                if ((int)it.No == productNo)
+                {
+                    found = true;
+                    amount += (long)it.Amount;
+                }
+            }
+            if (!found)
+            {
+                throw new Exception(
+                    $"{what}: product {productNo} missing from response ItemDiff");
+            }
+            if (amount != expect)
+            {
+                throw new Exception(
+                    $"{what}: response ItemDiff amount={amount}, want {expect} (DELTA, not post-state)");
+            }
+        }
 
         private static EErrorCode CodeOfAssign(NetworkResponse<FacilityAssignCrew> r)
             => (r.ErrorData?.Info != null) ? r.ErrorData.Info.Code : EErrorCode.NoError;

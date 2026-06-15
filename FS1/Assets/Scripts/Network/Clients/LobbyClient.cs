@@ -205,6 +205,17 @@ namespace FS1.Network.Clients
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.FacilityGetAllProducedItems>> ReqFacilityGetAllProducedItems(
+            Action<L2C.FacilityGetAllProducedItems> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FacilityGetAllProducedItems;
+            // The request carries NO fields (mirror the go field-less C2L.FacilityGetAllProducedItems).
+            return SendAsync<C2L.FacilityGetAllProducedItems, L2C.FacilityGetAllProducedItems>(
+                url, new C2L.FacilityGetAllProducedItems(),
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.CrewStatus>> ReqCrewStatus(
             Action<L2C.CrewStatus> onSuccess = null,
             Action<Proto> onError = null)
