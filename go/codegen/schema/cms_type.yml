@@ -1,3 +1,4 @@
+# Table definitions must be kept in strict alphabetical order by name.
 chat_category:
   export: all
   fields:

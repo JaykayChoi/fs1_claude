@@ -1,16 +1,9 @@
+# Protocols must be kept in strict alphabetical order by name.
 version: 1
 genTypeEnum: false
 includeFiles:
   - co
 protocols:
-  - name: version_status
-    fields:
-      - name: bucket_name
-        type: string
-      - name: object_key
-        type: string
-      - name: version_info
-        type: co.version_info
   - name: maintenance_status
     fields:
       - name: bucket_name
@@ -27,3 +20,11 @@ protocols:
         type: int64
       - name: temporary_end
         type: int64
+  - name: version_status
+    fields:
+      - name: bucket_name
+        type: string
+      - name: object_key
+        type: string
+      - name: version_info
+        type: co.version_info

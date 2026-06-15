@@ -1,22 +1,15 @@
+# Protocols must be kept in strict alphabetical order by name.
 version: 1
 genTypeEnum: true
 protocols:
-  - name: status
-    fields:
-  - name: fetch
-    fields:
-      - name: req_time
-        type: int64
-  - name: message
-    fields:
-      - name: chan_id
-        type: cms.channel_id
-      - name: msg
-        type: string
   - name: channels
     fields:
       - name: all
         type: bool
+  - name: fetch
+    fields:
+      - name: req_time
+        type: int64
   - name: join
     fields:
       - name: chan_id
@@ -25,3 +18,11 @@ protocols:
     fields:
       - name: chan_id
         type: cms.channel_id
+  - name: message
+    fields:
+      - name: chan_id
+        type: cms.channel_id
+      - name: msg
+        type: string
+  - name: status
+    fields:

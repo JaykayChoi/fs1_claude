@@ -1,8 +1,127 @@
+# Protocols must be kept in strict alphabetical order by name.
 version: 1
 genTypeEnum: true
 includeFiles:
   - co
 protocols:
+  - name: cheat_del_unique_item
+    fields:
+      - name: item_status
+        type: array.co.item
+  - name: cheat_facility_producing_start
+    fields:
+      - name: facility
+        type: co.facility
+  - name: cheat_item
+    fields:
+      - name: item_status
+        type: array.co.item
+  - name: cheat_mail
+    fields:
+      - name: mail
+        type: co.mail
+  - name: cheat_main_quest_go_to
+    fields:
+      - name: new_main_quest_no
+        type: cms.main_quest_no
+  - name: cheat_new_unique_item
+    fields:
+      - name: item_status
+        type: array.co.item
+  - name: cheat_set
+    fields:
+      - name: msg
+        type: string
+  - name: cheat_storage_level
+    fields:
+      - name: facility
+        type: co.facility
+  - name: crew_status
+    fields:
+      - name: crews
+        type: array.co.crew
+  - name: delete_account
+    fields:
+  - name: facility_add_produced_count
+    fields:
+      - name: facility
+        type: co.facility
+      - name: item_diff # 소비한 재료 (생산물은 지급하지 않음 — produced_count 에 누적)
+        type: array.co.item
+  - name: facility_assign_crew
+    fields:
+      - name: facilities # every facility whose derived assigned_crew_no changed
+        type: array.co.facility
+      - name: crews # every crew whose assigned_id changed
+        type: array.co.crew
+  - name: facility_buy
+    fields:
+      - name: facility
+        type: co.facility
+      - name: item_diff
+        type: array.co.item
+  - name: facility_change_production
+    fields:
+      - name: facility
+        type: co.facility
+  - name: facility_get_produced_items
+    fields:
+      - name: facility
+        type: co.facility
+      - name: item_diff # 지급한 생산물
+        type: array.co.item
+  - name: facility_keep
+    fields:
+      - name: facility
+        type: co.facility
+  - name: facility_level_up_storage
+    fields:
+      - name: item_diff
+        type: array.co.item
+      - name: facility
+        type: co.facility
+  - name: facility_move
+    fields:
+      - name: facility
+        type: co.facility
+  - name: facility_place
+    fields:
+      - name: facility
+        type: co.facility
+  - name: facility_status
+    fields:
+      - name: facilities
+        type: array.co.facility
+  - name: fleet_arrive
+    fields:
+      - name: fleet
+        type: co.fleet
+  - name: fleet_assign_crew
+    fields:
+      - name: ships # target ship + every ship that lost crews
+        type: array.co.ship
+      - name: crews # every crew whose assigned_id/ship_cabin_idx changed
+        type: array.co.crew
+  - name: fleet_path
+    fields:
+      - name: path
+        type: co.fleet_waypoints
+  - name: fleet_status
+    fields:
+      - name: fleets
+        type: array.co.fleet
+      - name: ships
+        type: array.co.ship
+  - name: fleet_target
+    fields:
+      - name: fleet
+        type: co.fleet
+  - name: item_status
+    fields:
+      - name: items
+        type: array.co.item
+      - name: dp_transformed_items
+        type: array.cms.item_no
   - name: login
     fields:
       - name: session_id
@@ -53,136 +172,12 @@ protocols:
         type: string
       - name: client_cache_jsons
         type: array.co.client_cache_json
-  - name: verify
-    fields:
-      - name: status
-        type: string
-      - name: session_id
-        type: string
-      - name: account_id
-        type: cms.account_id
-      - name: dev_account
-        type: string
-      - name: created_device_id
-        type: string
-      - name: created_time
-        type: string
-      - name: created_platform
-        type: string
-      - name: cached
-        type: bool
   - name: logout
     fields:
       - name: status
         type: string
-  - name: delete_account
+  - name: mail_delete
     fields:
-  - name: pong
-    fields:
-      - name: server_us
-        type: cms.i64_id
-  - name: register_nickname
-    fields:
-      - name: nickname
-        type: string
-      - name: nickname_change_count
-        type: int32
-  - name: register_chat
-    fields:
-      - name: pushd_url
-        type: string
-  - name: prologue_completed
-    fields:
-  - name: service_status
-    fields:
-      - name: client_cache_jsons
-        type: array.co.client_cache_json
-  - name: cheat_item
-    fields:
-      - name: item_status
-        type: array.co.item
-  - name: cheat_new_unique_item
-    fields:
-      - name: item_status
-        type: array.co.item
-  - name: cheat_del_unique_item
-    fields:
-      - name: item_status
-        type: array.co.item
-  - name: cheat_main_quest_go_to
-    fields:
-      - name: new_main_quest_no
-        type: cms.main_quest_no
-  - name: cheat_set
-    fields:
-      - name: msg
-        type: string
-  - name: item_status
-    fields:
-      - name: items
-        type: array.co.item
-      - name: dp_transformed_items
-        type: array.cms.item_no
-  - name: facility_status
-    fields:
-      - name: facilities
-        type: array.co.facility
-  - name: facility_place
-    fields:
-      - name: facility
-        type: co.facility
-  - name: facility_keep
-    fields:
-      - name: facility
-        type: co.facility
-  - name: facility_move
-    fields:
-      - name: facility
-        type: co.facility
-  - name: facility_buy
-    fields:
-      - name: facility
-        type: co.facility
-      - name: item_diff
-        type: array.co.item
-  - name: facility_assign_crew
-    fields:
-      - name: facilities # every facility whose derived assigned_crew_no changed
-        type: array.co.facility
-      - name: crews # every crew whose assigned_id changed
-        type: array.co.crew
-  - name: crew_status
-    fields:
-      - name: crews
-        type: array.co.crew
-  - name: fleet_status
-    fields:
-      - name: fleets
-        type: array.co.fleet
-      - name: ships
-        type: array.co.ship
-  - name: fleet_target
-    fields:
-      - name: fleet
-        type: co.fleet
-  - name: fleet_arrive
-    fields:
-      - name: fleet
-        type: co.fleet
-  - name: fleet_path
-    fields:
-      - name: path
-        type: co.fleet_waypoints
-  - name: fleet_assign_crew
-    fields:
-      - name: ships # target ship + every ship that lost crews
-        type: array.co.ship
-      - name: crews # every crew whose assigned_id/ship_cabin_idx changed
-        type: array.co.crew
-  - name: mail_status
-    fields:
-      - name: mails
-        type: array.co.mail
   - name: mail_read
     fields:
   - name: mail_receive
@@ -193,12 +188,35 @@ protocols:
     fields:
       - name: item_status
         type: array.co.item
-  - name: mail_delete
+  - name: mail_status
     fields:
-  - name: cheat_mail
+      - name: mails
+        type: array.co.mail
+  - name: pong
     fields:
-      - name: mail
-        type: co.mail
+      - name: server_us
+        type: cms.i64_id
+  - name: prologue_completed
+    fields:
+  - name: register_chat
+    fields:
+      - name: pushd_url
+        type: string
+  - name: register_nickname
+    fields:
+      - name: nickname
+        type: string
+      - name: nickname_change_count
+        type: int32
+  - name: service_status
+    fields:
+      - name: client_cache_jsons
+        type: array.co.client_cache_json
+  # accept 후 메인 퀘스트 스냅샷 — TrackStore 가 구독해 MainQuest 를 교체한다
+  - name: track_main_quest_accept
+    fields:
+      - name: main_quest
+        type: co.main_quest
   - name: track_main_quest_reward
     fields:
       - name: new_main_quest_no
@@ -220,38 +238,21 @@ protocols:
         type: co.main_quest
       - name: reg_server
         type: co.reg_server
-  # accept 후 메인 퀘스트 스냅샷 — TrackStore 가 구독해 MainQuest 를 교체한다
-  - name: track_main_quest_accept
+  - name: verify
     fields:
-      - name: main_quest
-        type: co.main_quest
-  - name: facility_level_up_storage
-    fields:
-      - name: item_diff
-        type: array.co.item
-      - name: facility
-        type: co.facility
-  - name: facility_change_production
-    fields:
-      - name: facility
-        type: co.facility
-  - name: facility_add_produced_count
-    fields:
-      - name: facility
-        type: co.facility
-      - name: item_diff # 소비한 재료 (생산물은 지급하지 않음 — produced_count 에 누적)
-        type: array.co.item
-  - name: facility_get_produced_items
-    fields:
-      - name: facility
-        type: co.facility
-      - name: item_diff # 지급한 생산물
-        type: array.co.item
-  - name: cheat_storage_level
-    fields:
-      - name: facility
-        type: co.facility
-  - name: cheat_facility_producing_start
-    fields:
-      - name: facility
-        type: co.facility
+      - name: status
+        type: string
+      - name: session_id
+        type: string
+      - name: account_id
+        type: cms.account_id
+      - name: dev_account
+        type: string
+      - name: created_device_id
+        type: string
+      - name: created_time
+        type: string
+      - name: created_platform
+        type: string
+      - name: cached
+        type: bool

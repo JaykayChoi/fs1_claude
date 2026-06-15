@@ -1,3 +1,5 @@
+# ERROR CODES: entries are positionally assigned integer values (no_error = 0).
+# Do NOT reorder — append new entries at the end to preserve existing code assignments.
 handles: [none, toast, close, login]
 errors:
   - name: no_error          # unused but it is assigned 0 value

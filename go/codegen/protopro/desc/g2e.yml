@@ -1,7 +1,8 @@
+# Protocols must be kept in strict alphabetical order by name.
 version: 1
 genTypeEnum: false
 protocols:
-  - name: version_status
-    fields:
   - name: maintenance_status
+    fields:
+  - name: version_status
     fields:

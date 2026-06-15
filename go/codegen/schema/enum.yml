@@ -1,23 +1,32 @@
+# Enum definitions must be kept in strict alphabetical order by name.
 - name: account_type
   elems: [player, developer, gm]
-- name: crew_assign_type
-  elems: [ship, facility]
 - name: chat_category_type
   elems: [system, server, cluster, global, guild]
+- name: chat_event_type
+  elems: [system_msg, chat_msg, refresh_channel]
+- name: client_cache_json
+  elems: [mon_stat_acc_cache, mon_stat_inc_cache]
 - name: client_language
   elems: [none, ko, en, ja, es, zh_hans, zh_hant]
 - name: client_platform
   elems: [n_a, i_o_s, a_o_s, win, mac, bot, editor]
-- name: client_cache_json
-  elems: [mon_stat_acc_cache, mon_stat_inc_cache]
+- name: construct_category
+  elems: [None, infra, primary_site, secondary_site, tertiary_site, mine, deco_plant, deco_tile, deco_object, deco_building, deco_season]
+- name: control_event_type
+  elems: [fetch_canceled, fetch_timeout]
+- name: crew_assign_type
+  elems: [ship, facility]
 - name: facility_state
   elems: [inventory, placed]
 - name: facility_type
   elems: [production, decoration, house, dock, ship, marketplace, storage]
-- name: construct_category
-  elems: [None, infra, primary_site, secondary_site, tertiary_site, mine, deco_plant, deco_tile, deco_object, deco_building, deco_season]
+- name: game_event_type
+  elems: [new_mail]
 - name: gm_ban_status
   elems: [none, suspended, banned]
+- name: inventory_category
+  elems: [none, goods, facility, item]
 - name: item_grade
   elems: [common, uncommon, rare, epic, legendary, mythic]
 - name: item_type
@@ -25,23 +34,15 @@
     # place unique items at the end, don't mix with stack items
     # start to define unique item with maseki
     maseki, perm_contract, daily_contract, weekly_contract, monthly_contract, season_pass]
-- name: inventory_category
-  elems: [none, goods, facility, item]
 - name: mail_body_format_type
   elems: [none, num, cms, string]
-- name: pushd_category
-  elems: [chat, game, control]
-- name: chat_event_type
-  elems: [system_msg, chat_msg, refresh_channel]
-- name: game_event_type
-  elems: [new_mail]
-- name: control_event_type
-  elems: [fetch_canceled, fetch_timeout]
-- name: quest_state
-  elems: [ready, in_progress, complete, rewarded]
-- name: tracking_type
-  elems: [production, has_item, get_item, place_facility, arrive_port, has_cargo]
-- name: system_msg_type
-  elems: [gm, item, lostBattleField, assume_guild_master]
 - name: mail_state
   elems: [unread, read, reward_received, deleted]
+- name: pushd_category
+  elems: [chat, game, control]
+- name: quest_state
+  elems: [ready, in_progress, complete, rewarded]
+- name: system_msg_type
+  elems: [gm, item, lostBattleField, assume_guild_master]
+- name: tracking_type
+  elems: [production, has_item, get_item, place_facility, arrive_port, has_cargo]

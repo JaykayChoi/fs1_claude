@@ -1,13 +1,12 @@
+# Protocols must be kept in strict alphabetical order by name.
 version: 1
 genTypeEnum: true
 includeFiles:
   - co
 protocols:
-  - name: status
+  - name: channels
     fields:
-      - name: fetch_interval_in_sec
-        type: int32
-      - name: channels
+      - name: channel_list
         type: array.co.chat_channel
   - name: fetch
     fields:
@@ -15,12 +14,6 @@ protocols:
         type: int64
       - name: events
         type: array.co.pushd_event
-  - name: msg
-    fields:
-  - name: channels
-    fields:
-      - name: channel_list
-        type: array.co.chat_channel
   - name: join
     fields:
       - name: channel
@@ -29,3 +22,11 @@ protocols:
     fields:
       - name: chan_id
         type: cms.channel_id
+  - name: msg
+    fields:
+  - name: status
+    fields:
+      - name: fetch_interval_in_sec
+        type: int32
+      - name: channels
+        type: array.co.chat_channel

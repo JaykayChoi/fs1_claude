@@ -1,35 +1,10 @@
 # here, define the common struct used in the packets
 # In C++, "item" will be "FCoItem"
 # In Golang, "item" will be accessed by co.FItem
+# Protocols must be kept in strict alphabetical order by name.
 
 genTypeEnum: false
 protocols:
-  - name: error
-    fields:
-     - name: info
-       type: error
-  - name: kv_pair
-    fields:
-      - name: key
-        type: string
-      - name: value
-        type: string
-  - name: login_client
-    fields:
-      - name: c_2_l_version
-        type: int32
-      - name: l_2_c_version
-        type: int32
-      - name: device_id
-        type: string
-      - name: platform
-        type: string
-      - name: app_version
-        type: string
-      - name: lang
-        type: enum.client_language
-      - name: region
-        type: string
   - name: account_summary
     fields:
       - name: account_id
@@ -42,13 +17,30 @@ protocols:
         type: int32
       - name: hero_lv
         type: int32
+  - name: assume_guild_master_msg
+    fields:
+      - name: old_master_id
+        type: cms.user_id
+      - name: old_master_name
+        type: string
+  - name: chat_channel
+    fields:
+      - name: chan_id
+        type: cms.channel_id
+      - name: chan_name
+        type: string
   - name: client_cache_json
     fields:
       - name: name
         type: enum.client_cache_json
       - name: json_str
         type: string
-  #   fields:
+  - name: crew
+    fields:
+      - name: "no"
+        type: cms.crew_no
+      - name: assigned_id
+        type: cms.ui64_id # facility_id or ship_id per cms crew_assign_type; 0 = unassigned
   - name: dg_score
     fields:
       - name: highest_score
@@ -61,18 +53,10 @@ protocols:
         type: int32
       - name: has_pending_rewards
         type: bool
-  - name: item
+  - name: error
     fields:
-      - name: id
-        type: cms.item_id
-      - name: "no"
-        type: cms.item_no
-      - name: amount
-        type: cms.i64_id
-      - name: lv
-        type: int32
-      - name: opt
-        type: string
+     - name: info
+       type: error
   - name: facility
     fields:
       - name: id
@@ -99,20 +83,6 @@ protocols:
         type: cms.crew_no # 0 means no crew assigned
       - name: opt
         type: string # raw facilities.opt JSON passthrough (storage: {"level":N})
-  - name: crew
-    fields:
-      - name: "no"
-        type: cms.crew_no
-      - name: assigned_id
-        type: cms.ui64_id # facility_id or ship_id per cms crew_assign_type; 0 = unassigned
-  - name: fleet_cargo
-    fields:
-      - name: item_no
-        type: cms.item_no
-      - name: amount
-        type: int64
-      - name: average_cost
-        type: int32 # average purchase price per unit in gold, rounded
   - name: fleet
     fields:
       - name: "no"
@@ -150,6 +120,14 @@ protocols:
         type: int32
       - name: cargos
         type: array.co.fleet_cargo
+  - name: fleet_cargo
+    fields:
+      - name: item_no
+        type: cms.item_no
+      - name: amount
+        type: int64
+      - name: average_cost
+        type: int32 # average purchase price per unit in gold, rounded
   - name: fleet_waypoints
     fields:
       - name: "no"
@@ -158,58 +136,54 @@ protocols:
         type: array.int32
       - name: path_y
         type: array.int32
-  - name: ship
-    fields:
-      - name: id
-        type: cms.ship_id
-      - name: "no"
-        type: cms.ship_no
-      - name: fleet_idx
-        type: int32
-      - name: assigned_crew_nos # derived, ordered by ship_cabin_idx ASC (1-based); first = captain
-        type: array.cms.crew_no
-  - name: stack_drop_item
-    fields:
-      - name: "no"
-        type: cms.item_no
-      - name: amount
-        type: cms.i64_id
-  - name: mon_drop_info
-    fields:
-      - name: items
-        type: array.co.item
-  #   fields:
-  - name: reward
-    fields:
-      - name: ok_items
-        type: array.co.item
-      - name: ng_items
-        type: array.cms.item_no
-      - name: lv
-        type: int32
-  #   fields:
-  - name: unique_item_opt_tc  # time contract:
-    fields:                   # ItemTypeDailyContract, ItemTypeWeeklyContract,
-      - name: start_us        # ItemTypeMonthlyContract
-        type: cms.i64_id
-      - name: end_us
-        type: cms.i64_id
   - name: hero_stat
     fields:
       - name: stat_val
         type: float64
-  - name: unique_item_opt_ms  # ItemTypeMaseki
+  - name: item
     fields:
-      - name: decompose_locked
-        type: bool
-      - name: enchant_locked
-        type: bool
-      - name: native
-        type: array.co.hero_stat
-      - name: bonus
-        type: array.co.hero_stat
-      - name: enchant
-        type: array.co.hero_stat
+      - name: id
+        type: cms.item_id
+      - name: "no"
+        type: cms.item_no
+      - name: amount
+        type: cms.i64_id
+      - name: lv
+        type: int32
+      - name: opt
+        type: string
+  - name: kv_pair
+    fields:
+      - name: key
+        type: string
+      - name: value
+        type: string
+  - name: l10n_msg
+    fields:
+      - name: content
+        type: array.co.local_text
+  - name: local_text
+    fields:
+      - name: locale
+        type: string
+      - name: content
+        type: string
+  - name: login_client
+    fields:
+      - name: c_2_l_version
+        type: int32
+      - name: l_2_c_version
+        type: int32
+      - name: device_id
+        type: string
+      - name: platform
+        type: string
+      - name: app_version
+        type: string
+      - name: lang
+        type: enum.client_language
+      - name: region
+        type: string
   - name: mail
     fields:
       - name: mail_id
@@ -238,63 +212,6 @@ protocols:
         type: string
       - name: sender_profile
         type: string
-  - name: new_mail_msg
-    fields:
-      - name: mail_count
-        type: int32
-  - name: reg_server
-    fields:
-      - name: server_id 
-        type: cms.server_id
-      - name: cluster_id
-        type: cms.cluster_id
-      - name: server_flag
-        type: int8
-      - name: server_age
-        type: int32
-  - name: pvp_attack_mults
-    fields:
-      - name: girl
-        type: array.float64
-      - name: lord
-        type: array.float64
-      - name: mate
-        type: array.float64
-  - name: chat_channel
-    fields:
-      - name: chan_id
-        type: cms.channel_id
-      - name: chan_name
-        type: string
-  - name: pushd_msg
-    fields:
-      - name: chan_id
-        type: cms.channel_id
-      - name: user_id
-        type: cms.user_id
-      - name: user_name
-        type: string
-      - name: payload
-        type: string
-  - name: pushd_event
-    fields:
-      - name: category
-        type: enum.pushd_category
-      - name: type
-        type: int8
-      - name: msg
-        type: co.pushd_msg
-  #   fields:
-  #   fields:
-  #   fields:
-  #   fields:
-  - name: play_track
-    fields:
-      - name: key
-        type: string
-      - name: value
-        type: int32
-  #   fields:
   - name: main_quest
     fields:
       - name: "no"
@@ -308,6 +225,80 @@ protocols:
       # 메모리에서 파생: PrevStartDialogueNo==0 → in_progress, 아니면 ready.
       - name: state
         type: enum.quest_state
+  - name: mon_drop_info
+    fields:
+      - name: items
+        type: array.co.item
+  - name: new_mail_msg
+    fields:
+      - name: mail_count
+        type: int32
+  - name: play_track
+    fields:
+      - name: key
+        type: string
+      - name: value
+        type: int32
+  - name: pushd_event
+    fields:
+      - name: category
+        type: enum.pushd_category
+      - name: type
+        type: int8
+      - name: msg
+        type: co.pushd_msg
+  - name: pushd_msg
+    fields:
+      - name: chan_id
+        type: cms.channel_id
+      - name: user_id
+        type: cms.user_id
+      - name: user_name
+        type: string
+      - name: payload
+        type: string
+  - name: pvp_attack_mults
+    fields:
+      - name: girl
+        type: array.float64
+      - name: lord
+        type: array.float64
+      - name: mate
+        type: array.float64
+  - name: reg_server
+    fields:
+      - name: server_id
+        type: cms.server_id
+      - name: cluster_id
+        type: cms.cluster_id
+      - name: server_flag
+        type: int8
+      - name: server_age
+        type: int32
+  - name: reward
+    fields:
+      - name: ok_items
+        type: array.co.item
+      - name: ng_items
+        type: array.cms.item_no
+      - name: lv
+        type: int32
+  - name: ship
+    fields:
+      - name: id
+        type: cms.ship_id
+      - name: "no"
+        type: cms.ship_no
+      - name: fleet_idx
+        type: int32
+      - name: assigned_crew_nos # derived, ordered by ship_cabin_idx ASC (1-based); first = captain
+        type: array.cms.crew_no
+  - name: stack_drop_item
+    fields:
+      - name: "no"
+        type: cms.item_no
+      - name: amount
+        type: cms.i64_id
   - name: system_item_msg
     fields:
       - name: user_name
@@ -318,23 +309,32 @@ protocols:
         type: cms.i64_id
       - name: server_id
         type: cms.server_id
-#    fields:
-  - name: assume_guild_master_msg
+  - name: unique_item_opt_ms  # ItemTypeMaseki
     fields:
-      - name: old_master_id
-        type: cms.user_id
-      - name: old_master_name
-        type: string
-  - name: local_text
+      - name: decompose_locked
+        type: bool
+      - name: enchant_locked
+        type: bool
+      - name: native
+        type: array.co.hero_stat
+      - name: bonus
+        type: array.co.hero_stat
+      - name: enchant
+        type: array.co.hero_stat
+  - name: unique_item_opt_tc  # time contract:
+    fields:                   # ItemTypeDailyContract, ItemTypeWeeklyContract,
+      - name: start_us        # ItemTypeMonthlyContract
+        type: cms.i64_id
+      - name: end_us
+        type: cms.i64_id
+  - name: version_info
     fields:
-      - name: locale
-        type: string
-      - name: content
-        type: string
-  - name: l10n_msg
-    fields:
-      - name: content
-        type: array.co.local_text
+      - name: ios
+        type: co.version_redirection
+      - name: aos
+        type: co.version_redirection
+      - name: etc
+        type: co.version_redirection
   - name: version_redirection
     fields:
       - name: review
@@ -343,11 +343,3 @@ protocols:
         type: string
       - name: recommended
         type: string
-  - name: version_info
-    fields:
-      - name: ios 
-        type: co.version_redirection
-      - name: aos 
-        type: co.version_redirection 
-      - name: etc 
-        type: co.version_redirection

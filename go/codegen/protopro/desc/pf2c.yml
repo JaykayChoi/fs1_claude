@@ -1,6 +1,9 @@
+# Protocols must be kept in strict alphabetical order by name.
 version: 1
 genTypeEnum: true
 protocols:
+  - name: delete
+    fields:
   - name: read
     fields:
       - name: preference
@@ -11,5 +14,3 @@ protocols:
     fields:
       - name: last_modified_in_sec
         type: int64
-  - name: delete
-    fields:

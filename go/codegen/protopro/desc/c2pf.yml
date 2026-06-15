@@ -1,11 +1,12 @@
+# Protocols must be kept in strict alphabetical order by name.
 version: 1
 genTypeEnum: true
 protocols:
+  - name: delete
+    fields:
   - name: read
     fields:
   - name: write
     fields:
       - name: preference
         type: string
-  - name: delete
-    fields:

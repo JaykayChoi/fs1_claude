@@ -1,24 +1,29 @@
+# Protocols must be kept in strict alphabetical order by name.
 version: 1
 genTypeEnum: true
 includeFiles:
   - co
 protocols:
-  - name: register_user
-    fields:
-      - name: user_id
-        type: cms.user_id
-      - name: session_id
-        type: uint64
-  - name: unregister_user
-    fields:
-      - name: session_id
-        type: uint64
   - name: change_profile
     fields:
       - name: user_id
         type: cms.user_id
       - name: session_id
         type: uint64
+      - name: user_name
+        type: string
+  - name: check_forbidden_name
+    fields:
+      - name: nickname
+        type: string
+  - name: create_channel
+    fields:
+      - name: chan_name
+        type: string
+  - name: delete_channel
+    fields:
+      - name: chan_id
+        type: cms.channel_id
   - name: join_guild_channel
     fields:
       - name: user_id
@@ -31,25 +36,29 @@ protocols:
         type: cms.user_id
       - name: guild_id
         type: cms.guild_id
-  - name: create_channel
+  - name: personal_msg
     fields:
-      - name: chat_channel
-        type: co.chat_channel
-  - name: delete_channel
+      - name: user_id
+        type: cms.user_id
+      - name: msg
+        type: string
+  - name: register_user
     fields:
-      - name: chanId
-        type: cms.channel_id
-  - name: check_forbidden_name
-    fields:
-      - name: passed
-        type: bool
+      - name: user_id
+        type: cms.user_id
+      - name: session_id
+        type: uint64
+      - name: user_name
+        type: string
+      - name: reg_server
+        type: co.reg_server
+      - name: guild_id
+        type: cms.guild_id
   - name: system_msg
     fields:
       - name: msg
         type: string
-  - name: personal_msg
+  - name: unregister_user
     fields:
-      - name: user_id 
-        type: cms.user_id
-      - name: msg
-        type: string
+      - name: session_id
+        type: uint64

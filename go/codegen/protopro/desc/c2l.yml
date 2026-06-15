@@ -1,38 +1,19 @@
+# Protocols must be kept in strict alphabetical order by name.
 version: 1
 genTypeEnum: true
 includeFiles:
   - co
 protocols:
-  - name: dev_login
+  - name: cheat_del_unique_item
     fields:
-      - name: account
-        type: string
-      - name: password
-        type: string
-      - name: credential
-        type: string
-      - name: client
-        type: co.login_client
-  - name: verify
+      - name: id
+        type: cms.item_id
+  - name: cheat_facility_producing_start # 테스트/QA: 생산 시작 시각을 elapsed_sec 만큼 과거로 당김
     fields:
-  - name: logout
-    fields:
-  - name: delete_account
-    fields:
-  - name: ping
-    fields:
-      - name: current_us
-        type: cms.i64_id
-  - name: register_nickname
-    fields:
-      - name: nickname
-        type: string
-  - name: register_chat
-    fields:
-  - name: prologue_completed
-    fields:
-  - name: service_status
-    fields:
+      - name: facility_id
+        type: cms.facility_id
+      - name: elapsed_sec # producing_start_dt 를 (현재 - elapsed_sec) 으로 설정해 경과 시간 시뮬레이션
+        type: int32
   - name: cheat_item
     fields:
       - name: "no"
@@ -41,14 +22,6 @@ protocols:
         type: cms.i64_id
       - name: lv
         type: int32
-  - name: cheat_new_unique_item
-    fields:
-      - name: "no"
-        type: cms.item_no
-  - name: cheat_del_unique_item
-    fields:
-      - name: id
-        type: cms.item_id
   - name: cheat_mail
     fields:
       - name: cms_id
@@ -65,25 +38,63 @@ protocols:
     fields:
       - name: main_quest_no
         type: cms.main_quest_no
+  - name: cheat_new_unique_item
+    fields:
+      - name: "no"
+        type: cms.item_no
   - name: cheat_set_bool_var
     fields:
       - name: var
         type: string
       - name: "on"
         type: bool
-  - name: item_status
+  - name: cheat_storage_level
     fields:
-  - name: facility_status
+      - name: level
+        type: int32
+  - name: crew_status
     fields:
-  - name: facility_place
+  - name: delete_account
+    fields:
+  - name: dev_login
+    fields:
+      - name: account
+        type: string
+      - name: password
+        type: string
+      - name: credential
+        type: string
+      - name: client
+        type: co.login_client
+  - name: facility_add_produced_count
     fields:
       - name: facility_id
         type: cms.facility_id
-      - name: pos_x
-        type: int32
-      - name: pos_y
-        type: int32
+  - name: facility_assign_crew
+    fields:
+      - name: facility_id
+        type: cms.facility_id
+      - name: crew_no # 0 = unassign the facility's current crew
+        type: cms.crew_no
+  - name: facility_buy
+    fields:
+      - name: facility_no
+        type: cms.facility_no
+  - name: facility_change_production
+    fields:
+      - name: facility_id
+        type: cms.facility_id
+      - name: production_no # 변경할 생산 번호 (현재와 같으면 에러)
+        type: cms.production_no
+  - name: facility_get_produced_items
+    fields:
+      - name: facility_id
+        type: cms.facility_id
   - name: facility_keep
+    fields:
+      - name: facility_id
+        type: cms.facility_id
+  - name: facility_level_up_storage
     fields:
       - name: facility_id
         type: cms.facility_id
@@ -97,32 +108,16 @@ protocols:
         type: int32
       - name: direction
         type: int32 # facility orientation sent on move: 0 = default, 1 = flipped
-  - name: facility_buy
-    fields:
-      - name: facility_no
-        type: cms.facility_no
-  - name: facility_assign_crew
+  - name: facility_place
     fields:
       - name: facility_id
         type: cms.facility_id
-      - name: crew_no # 0 = unassign the facility's current crew
-        type: cms.crew_no
-  - name: crew_status
-    fields:
-  - name: fleet_status
-    fields:
-  - name: fleet_target
-    fields:
-      - name: fleet_idx
-        type: cms.default_fleet_no
-      - name: target_pos_x
+      - name: pos_x
         type: int32
-      - name: target_pos_y
+      - name: pos_y
         type: int32
-  - name: fleet_path
+  - name: facility_status
     fields:
-      - name: fleet_idx
-        type: cms.default_fleet_no
   - name: fleet_arrive
     fields:
       - name: fleet_idx
@@ -133,8 +128,28 @@ protocols:
         type: cms.ship_id
       - name: crew_nos # full roster replace, order preserved, [0] = captain (cabin 1); empty = clear
         type: array.cms.crew_no
-  - name: mail_status
+  - name: fleet_path
     fields:
+      - name: fleet_idx
+        type: cms.default_fleet_no
+  - name: fleet_status
+    fields:
+  - name: fleet_target
+    fields:
+      - name: fleet_idx
+        type: cms.default_fleet_no
+      - name: target_pos_x
+        type: int32
+      - name: target_pos_y
+        type: int32
+  - name: item_status
+    fields:
+  - name: logout
+    fields:
+  - name: mail_delete
+    fields:
+      - name: mail_ids
+        type: array.cms.mail_id
   - name: mail_read
     fields:
       - name: mail_ids
@@ -145,13 +160,21 @@ protocols:
         type: cms.mail_id
   - name: mail_receive_all
     fields:
-  - name: mail_delete
+  - name: mail_status
     fields:
-      - name: mail_ids
-        type: array.cms.mail_id
-  - name: track_main_quest_reward
+  - name: ping
     fields:
-  - name: track_status
+      - name: current_us
+        type: cms.i64_id
+  - name: prologue_completed
+    fields:
+  - name: register_chat
+    fields:
+  - name: register_nickname
+    fields:
+      - name: nickname
+        type: string
+  - name: service_status
     fields:
   # 메인 퀘스트 수락: ready(시작 대화 미시청) → in_progress 전이. 멱등 — 이미 in_progress 면 no-op 성공.
   # main_quest_no: 클라이언트가 수락하려는 퀘스트 번호. 서버/로컬 백엔드가 현재 활성 퀘스트와
@@ -160,31 +183,9 @@ protocols:
     fields:
       - name: main_quest_no
         type: cms.main_quest_no
-  - name: facility_level_up_storage
+  - name: track_main_quest_reward
     fields:
-      - name: facility_id
-        type: cms.facility_id
-  - name: facility_change_production
+  - name: track_status
     fields:
-      - name: facility_id
-        type: cms.facility_id
-      - name: production_no # 변경할 생산 번호 (현재와 같으면 에러)
-        type: cms.production_no
-  - name: facility_add_produced_count
+  - name: verify
     fields:
-      - name: facility_id
-        type: cms.facility_id
-  - name: facility_get_produced_items
-    fields:
-      - name: facility_id
-        type: cms.facility_id
-  - name: cheat_storage_level
-    fields:
-      - name: level
-        type: int32
-  - name: cheat_facility_producing_start # 테스트/QA: 생산 시작 시각을 elapsed_sec 만큼 과거로 당김
-    fields:
-      - name: facility_id
-        type: cms.facility_id
-      - name: elapsed_sec # producing_start_dt 를 (현재 - elapsed_sec) 으로 설정해 경과 시간 시뮬레이션
-        type: int32
