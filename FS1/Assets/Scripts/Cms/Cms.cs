@@ -399,6 +399,7 @@ namespace FS1.Cms
         public int QuestCount;
         public int PrevStartDialogueNo;
         public int PrevEndDialogueNo;
+        public bool IsAutoFinishOnComplete;
         public List<int> RewardItemNos;
         public List<int> RewardItemAmounts;
         public bool UsePlayTrack;

@@ -335,6 +335,7 @@ type FMainQuestRow struct {
 	QuestCount             int32
 	PrevStartDialogueNo    FDialogueNo
 	PrevEndDialogueNo      FDialogueNo
+	IsAutoFinishOnComplete bool
 	RewardItemNos          []FItemNo
 	RewardItemAmounts      []int32
 	UsePlayTrack           bool

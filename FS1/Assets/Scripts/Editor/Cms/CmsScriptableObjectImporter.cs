@@ -1803,7 +1803,7 @@ namespace FS1.Editor.Cms
         
         private static CmsMainQuestRow ParseMainQuestRow(string[] values)
         {
-            // main_quest.csv format: no,desc,tracking_type,condition_value_1,condition_value_2,quest_count,prev_start_dialogue_no,prev_end_dialogue_no,reward_item_nos,reward_item_amounts,use_play_track
+            // main_quest.csv format: no,desc,tracking_type,condition_value_1,condition_value_2,quest_count,prev_start_dialogue_no,prev_end_dialogue_no,is_auto_finish_on_complete,reward_item_nos,reward_item_amounts,use_play_track
             var row = new CmsMainQuestRow
             {
                 
@@ -1832,13 +1832,16 @@ namespace FS1.Editor.Cms
                 PrevEndDialogueNo = ParseInt(values[8]),
                 
                 
-                RewardItemNos = ParseIntList(values[9]),
+                IsAutoFinishOnComplete = ParseBool(values[9]),
                 
                 
-                RewardItemAmounts = ParseIntList(values[10]),
+                RewardItemNos = ParseIntList(values[10]),
                 
                 
-                UsePlayTrack = ParseBool(values[11]),
+                RewardItemAmounts = ParseIntList(values[11]),
+                
+                
+                UsePlayTrack = ParseBool(values[12]),
                 
                 
             };

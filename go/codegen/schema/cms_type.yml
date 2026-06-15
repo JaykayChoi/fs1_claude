@@ -236,6 +236,8 @@ main_quest:
     - name: prev_end_dialogue_no
       type: ref.id.dialogue
       nullable: true
+    - name: is_auto_finish_on_complete
+      type: bool
     - name: reward_item_nos
       type: ref.id.item.array
     - name: reward_item_amounts
