@@ -15,6 +15,12 @@ MonoBehaviour:
   m_GroupName: Localization-String-Tables-Korean (ko)
   m_GUID: de90a1d7e0a1c674aa774679200969c3
   m_SerializeEntries:
+  - m_GUID: 6f9bf692cdfa8604cb16212a092cd6c7
+    m_Address: ConstraintMessage_ko
+    m_ReadOnly: 1
+    m_SerializedLabels:
+    - Locale-ko
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7b7fa8740afff8f4ba26807c1c5c151f
     m_Address: CMS_ko
     m_ReadOnly: 1

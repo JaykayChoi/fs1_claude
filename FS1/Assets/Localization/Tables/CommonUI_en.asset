@@ -82,10 +82,6 @@ MonoBehaviour:
     m_Localized: Menu
     m_Metadata:
       m_Items: []
-  - m_Id: 6974241076404224
-    m_Localized: Cannot place here
-    m_Metadata:
-      m_Items: []
   - m_Id: 6974241076404225
     m_Localized: Inn
     m_Metadata:

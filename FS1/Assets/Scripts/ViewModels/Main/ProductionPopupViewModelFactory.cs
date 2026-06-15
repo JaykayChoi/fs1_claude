@@ -1,6 +1,7 @@
 using FS1.Backend;
 using FS1.Cms;
 using FS1.Models;
+using FS1.Network.Core;
 
 namespace FS1.ViewModels.Main
 {
@@ -16,23 +17,29 @@ namespace FS1.ViewModels.Main
         private readonly ICmsProvider cms;
         private readonly ICrewStore crewStore;
         private readonly IFacilityBackend facilityBackend;
+        private readonly IItemStore itemStore;
+        private readonly IGameClock clock;
 
         public ProductionPopupViewModelFactory(
             IFacilityStore facilityStore,
             ICmsProvider cms,
             ICrewStore crewStore,
-            IFacilityBackend facilityBackend)
+            IFacilityBackend facilityBackend,
+            IItemStore itemStore,
+            IGameClock clock)
         {
             this.facilityStore = facilityStore;
             this.cms = cms;
             this.crewStore = crewStore;
             this.facilityBackend = facilityBackend;
+            this.itemStore = itemStore;
+            this.clock = clock;
         }
 
         public ProductionPopupViewModel Create(FacilityId facilityId)
         {
             var vm = new ProductionPopupViewModel();
-            vm.Initialize(facilityId, facilityStore, cms, crewStore, facilityBackend);
+            vm.Initialize(facilityId, facilityStore, cms, crewStore, facilityBackend, itemStore, clock);
             return vm;
         }
     }

@@ -291,7 +291,7 @@ namespace FS1.Game.World.Homestead
             // generic "이동에 실패했습니다." toast — a placement-specific message is clearer.
             if (HasBlockedFootprintCell())
             {
-                ToastMsg.Show(CmsLocalization.Get("CommonUI", "Loc_CannotPlace", "배치할 수 없습니다"));
+                ToastMsg.Show(CmsLocalization.Get("ConstraintMessage", "Loc_CannotPlace", "배치할 수 없습니다."));
                 return;
             }
 

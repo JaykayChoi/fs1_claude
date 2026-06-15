@@ -1,5 +1,5 @@
 using System;
-using System.Text;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -8,6 +8,7 @@ using UnityEngine.UIElements;
 using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Popup;
+using FS1.Core.Toast;
 using FS1.Core.UI;
 using FS1.Core.Utility;
 using FS1.Game.World;
@@ -40,13 +41,26 @@ namespace FS1.Views.Main
 
         private ProductionPopupViewModelFactory vmFactory;
         private IItemIconService iconService;
+        private FS1.Factories.RewardPopupFactory rewardPopupFactory;
 
         private ProductionPopupViewModel viewModel;
         private FacilityId currentFacilityId;
+        // Whether OnVmChanged is currently attached to viewModel.Changed. Tracked so the
+        // attach/detach across the locale-recreate VM swap stays exactly balanced (a leaked
+        // handler would keep a dead VM re-rendering a detached View).
+        private bool vmChangedAttached;
+        // The production_no the recipe list was last built for. Used to rebuild the rows only
+        // when the running recipe actually changes, so an unrelated inventory delta does not
+        // reset the user's scroll position.
+        private int lastRenderedProductionNo;
+        // Coalesced next-frame refresh guards (see RequestRefresh). refreshScheduled prevents
+        // stacking multiple scheduled runs within a frame; refreshCompanionsPending records
+        // whether the pending run must also rebuild the companion list (only assign needs it).
+        private bool refreshScheduled;
+        private bool refreshCompanionsPending;
 
         private Label titleLabel;
         private Button closeButton;
-        private Label prodName;
         private VisualElement prodOutputs;
         private VisualElement companionAvatar;
         private Label companionName;
@@ -54,7 +68,17 @@ namespace FS1.Views.Main
         private Button tabRecipes;
         private Button tabCompanions;
         private ScrollView panelRecipes;
+        // The recipe row currently producing (recipe.No == CurrentProductionNo), captured on
+        // rebuild so OnPopupOpened can scroll it into view. Null when nothing is producing.
+        private VisualElement producingRecipeRow;
         private ScrollView panelCompanions;
+        private Button collectButton;
+        private VisualElement timerBar;
+        private Label timerLabel;
+        // ~100ms progress ticker for the smooth production bar + count label. Created once on
+        // the cached popup's stable root, then Resume/Pause across open/close (never re-created,
+        // so paused items do not stack).
+        private IVisualElementScheduledItem progressTick;
 
         // Cancels in-flight icon loads for the current open. Replaced on each open, so a
         // close (or re-open) can never bind a stale texture to a reused element.
@@ -66,10 +90,12 @@ namespace FS1.Views.Main
         [Inject]
         public void Construct(
             ProductionPopupViewModelFactory vmFactory,
-            IItemIconService iconService)
+            IItemIconService iconService,
+            FS1.Factories.RewardPopupFactory rewardPopupFactory)
         {
             this.vmFactory = vmFactory;
             this.iconService = iconService;
+            this.rewardPopupFactory = rewardPopupFactory;
         }
 
         protected override void Awake()
@@ -87,6 +113,8 @@ namespace FS1.Views.Main
         public void OpenPopup(FacilityId facilityId)
         {
             currentFacilityId = facilityId;
+            // Detach from the previous VM before disposing/replacing it (balanced sub/unsub).
+            DetachViewModel();
             viewModel?.Dispose();
             viewModel = vmFactory.Create(facilityId);
             base.OpenPopup();
@@ -95,14 +123,21 @@ namespace FS1.Views.Main
         protected override void OnLocaleChanged()
         {
             // CMS text (facility name, item names) changed — rebuild the VM and the
-            // text-bearing UI while the popup stays open.
+            // text-bearing UI while the popup stays open. The VM owns the FacilityUpdated/
+            // ItemsChanged subscriptions, so detach OnVmChanged from the OLD VM before
+            // disposing it and re-attach to the NEW one — else a locale switch mid-open leaks
+            // a handler on the orphaned VM.
+            DetachViewModel();
             viewModel?.Dispose();
             viewModel = vmFactory.Create(currentFacilityId);
+            AttachViewModel();
             RefreshHeader();
+            lastRenderedProductionNo = viewModel?.CurrentProductionNo ?? 0;
             RebuildProductionList();
             BuildCompanionList();
-            RefreshCurrentProductionCard();
+            RefreshCompletedCard();
             RefreshAssignedSlot();
+            UpdateCollectButton();
             // Rebuilt lists can be shorter than before the locale switch; without this the
             // cached panels keep their old scroll offset and render clipped/blank.
             ResetScrollOffsets();
@@ -112,15 +147,26 @@ namespace FS1.Views.Main
         {
             QueryElements();
             SetupHandlers();
+            // Elements exist now — safe to bind the Changed handler (which refreshes them).
+            AttachViewModel();
             iconCts = new CancellationTokenSource();
+            // Clear any pending refresh state from a previous open (a scheduled refresh that had
+            // not yet fired must not block this open's RequestRefresh).
+            refreshScheduled = false;
+            refreshCompanionsPending = false;
 
             RefreshHeader();
+            lastRenderedProductionNo = viewModel?.CurrentProductionNo ?? 0;
             RebuildProductionList();
             BuildCompanionList();
-            RefreshCurrentProductionCard();
+            RefreshCompletedCard();
             RefreshAssignedSlot();
+            UpdateCollectButton();
             SwitchTab("recipes");
             ResetScrollOffsets();
+            // After resetting to the top, reveal the producing row if it is below the fold.
+            ScrollToProducingRow();
+            StartProgressTick();
         }
 
         // The popup is cached and reused, so a panel's scrollOffset would otherwise carry
@@ -133,6 +179,9 @@ namespace FS1.Views.Main
 
         protected override void OnPopupClosed()
         {
+            StopProgressTick();
+            // Detach OnVmChanged BEFORE disposing the VM so no handler is left bound to it.
+            DetachViewModel();
             RemoveHandlers();
             // Dismiss any open item tooltip owned by this popup's icons.
             ItemTooltip.Hide();
@@ -147,7 +196,6 @@ namespace FS1.Views.Main
         {
             titleLabel = root.Q<Label>("production-popup__title");
             closeButton = root.Q<Button>("production-popup__close-button");
-            prodName = root.Q<Label>("production-popup__prod-name");
             prodOutputs = root.Q<VisualElement>("production-popup__prod-outputs");
             companionAvatar = root.Q<VisualElement>("production-popup__companion-avatar");
             companionName = root.Q<Label>("production-popup__companion-name");
@@ -156,6 +204,10 @@ namespace FS1.Views.Main
             tabCompanions = root.Q<Button>("production-popup__tab-companions");
             panelRecipes = root.Q<ScrollView>("production-popup__panel-recipes");
             panelCompanions = root.Q<ScrollView>("production-popup__panel-companions");
+            // Production-progress + collect elements already exist in the uxml — wire them.
+            collectButton = root.Q<Button>("production-popup__btn-collect");
+            timerBar = root.Q<VisualElement>("production-popup__timer-bar");
+            timerLabel = root.Q<Label>("production-popup__timer-label");
 
             // Scrollbars hidden (drag + wheel still scroll); the content container reclaims
             // the scrollbar width so the full-width rows span the whole panel.
@@ -191,6 +243,7 @@ namespace FS1.Views.Main
             if (closeButton != null) closeButton.clicked += RequestClose;
             if (tabRecipes != null) tabRecipes.clicked += OnTabRecipesClicked;
             if (tabCompanions != null) tabCompanions.clicked += OnTabCompanionsClicked;
+            if (collectButton != null) collectButton.clicked += OnCollectClicked;
         }
 
         private void RemoveHandlers()
@@ -198,6 +251,7 @@ namespace FS1.Views.Main
             if (closeButton != null) closeButton.clicked -= RequestClose;
             if (tabRecipes != null) tabRecipes.clicked -= OnTabRecipesClicked;
             if (tabCompanions != null) tabCompanions.clicked -= OnTabCompanionsClicked;
+            if (collectButton != null) collectButton.clicked -= OnCollectClicked;
         }
 
         private void OnTabRecipesClicked() => SwitchTab("recipes");
@@ -231,10 +285,38 @@ namespace FS1.Views.Main
                 return;
             }
             panelRecipes.Clear();
+            producingRecipeRow = null;
+            int currentNo = viewModel.CurrentProductionNo;
             foreach (ProductionPopupViewModel.RecipeView recipe in viewModel.Recipes)
             {
-                panelRecipes.Add(CreateRecipeRow(recipe));
+                VisualElement row = CreateRecipeRow(recipe);
+                panelRecipes.Add(row);
+                if (recipe.No != 0 && recipe.No == currentNo)
+                {
+                    producingRecipeRow = row;
+                }
             }
+        }
+
+        // On open, bring the currently-producing recipe row into view when it is scrolled off.
+        // Uses UI Toolkit's built-in ScrollView.ScrollTo, which scrolls the MINIMUM amount — so
+        // it is a no-op when the row is already visible, and otherwise scrolls just enough to
+        // reveal it. Deferred one scheduler tick so the freshly-rebuilt rows have a resolved
+        // layout for ScrollTo to measure. No-op when nothing is producing.
+        private void ScrollToProducingRow()
+        {
+            if (panelRecipes == null || producingRecipeRow == null)
+            {
+                return;
+            }
+            panelRecipes.schedule.Execute(() =>
+            {
+                if (panelRecipes != null && producingRecipeRow != null &&
+                    producingRecipeRow.panel != null)
+                {
+                    panelRecipes.ScrollTo(producingRecipeRow);
+                }
+            });
         }
 
         // HERO row: [ materials » (arrow + duration) products ] [ produce button ].
@@ -288,7 +370,11 @@ namespace FS1.Views.Main
             item.Add(content);
 
             // Produce button (far right). "생산 중" for the facility's currently-selected
-            // recipe, "생산" otherwise. Visual only this pass — no production mechanic yet.
+            // recipe, "생산" otherwise. Pressing it sets this facility's active recipe via
+            // ChangeProductionAsync. The handler is wired even on the busy row: pressing 생산
+            // while output is still pending (or on the already-running recipe) is caught by the
+            // client-side pre-flight in OnProduceClicked (a ConstraintMessage toast), so the
+            // doomed request is blocked before it reaches the server.
             bool isProducing = recipe.No != 0 && recipe.No == viewModel.CurrentProductionNo;
             var btnProduce = new Button();
             btnProduce.AddToClassList("production-popup__btn-produce");
@@ -297,6 +383,8 @@ namespace FS1.Views.Main
                 btnProduce.AddToClassList("production-popup__btn-produce--busy");
             }
             btnProduce.text = isProducing ? "생산 중" : "생산";
+            int recipeNo = recipe.No;
+            btnProduce.clicked += () => OnProduceClicked(recipeNo);
             item.Add(btnProduce);
 
             return item;
@@ -320,9 +408,13 @@ namespace FS1.Views.Main
             return wrap;
         }
 
-        // ── Current-production card ──────────────────────────────────────────────────
+        // ── 생산 완료 card ────────────────────────────────────────────────────────────
 
-        private void RefreshCurrentProductionCard()
+        // Fills the 생산 완료 card with the facility's SETTLED, collectable output (the products
+        // of produced_production_no × produced_count) — shown whenever there is output to collect,
+        // even if production is no longer active. Each product is a 2× icon (count on its badge,
+        // name below). Empty when nothing is collectable.
+        private void RefreshCompletedCard()
         {
             if (prodOutputs == null)
             {
@@ -330,32 +422,35 @@ namespace FS1.Views.Main
             }
             prodOutputs.Clear();
 
-            ProductionPopupViewModel.RecipeView current = viewModel?.GetCurrentProduction();
-            if (current == null)
+            IReadOnlyList<ProductionPopupViewModel.ItemSlot> products =
+                viewModel?.GetCompletedProducts();
+            if (products == null)
             {
-                if (prodName != null) prodName.text = "대기 중";
                 return;
             }
-
-            if (prodName != null) prodName.text = JoinProductNames(current);
-            foreach (ProductionPopupViewModel.ItemSlot product in current.Products)
+            foreach (ProductionPopupViewModel.ItemSlot product in products)
             {
-                prodOutputs.Add(CreateIoSlot(product));
+                prodOutputs.Add(CreateProducedSlot(product));
             }
         }
 
-        private static string JoinProductNames(ProductionPopupViewModel.RecipeView recipe)
+        // One completed-output slot: a single item icon with the produced count on its quantity
+        // badge. Sized so three fit across the card; the item name lives in the icon tooltip (no
+        // label). The shared ItemIconView fills 100% of the slot, so the slot's USS class carries
+        // the size and the count badge + grade bar auto-scale to it.
+        private VisualElement CreateProducedSlot(ProductionPopupViewModel.ItemSlot product)
         {
-            var sb = new StringBuilder();
-            for (int i = 0; i < recipe.Products.Count; i++)
-            {
-                if (i > 0)
-                {
-                    sb.Append(", ");
-                }
-                sb.Append(recipe.Products[i].Name);
-            }
-            return sb.ToString();
+            var slot = new VisualElement();
+            slot.AddToClassList("production-popup__produced-slot");
+
+            var icon = new ItemIconView();
+            icon.AddToClassList("item-icon--tile");
+            icon.Bind(null, product.Grade, product.Amount, 0, showQuantity: true);
+            icon.EnableTooltip(product.Name, product.TypeText, product.Description);
+            slot.Add(icon);
+
+            LoadIconAsync(icon, product.IconAddress, product.Grade, product.Amount, true).Forget();
+            return slot;
         }
 
         // One-shot CommonUI lookup for static UI text. Recipe rows are rebuilt on locale
@@ -416,6 +511,36 @@ namespace FS1.Views.Main
             {
                 panelCompanions.Add(CreateCrewRow(crew));
             }
+            // The list height can shrink on rebuild (e.g. an "{name}에 배치중" hint label drops when
+            // a crew is assigned here); clamp the stale scroll offset on the next layout so a row
+            // can't be left clipped below the viewport (UI_TOOLKIT §3). ScrollView does not
+            // auto-clamp scrollOffset when its content shrinks.
+            ClampCompanionScroll();
+        }
+
+        private void ClampCompanionScroll()
+        {
+            if (panelCompanions == null)
+            {
+                return;
+            }
+            // Deferred one layout pass so contentContainer/viewport heights are resolved.
+            panelCompanions.schedule.Execute(() =>
+            {
+                if (panelCompanions == null)
+                {
+                    return;
+                }
+                float max = Mathf.Max(0f,
+                    panelCompanions.contentContainer.layout.height
+                    - panelCompanions.contentViewport.layout.height);
+                float clampedY = Mathf.Clamp(panelCompanions.scrollOffset.y, 0f, max);
+                if (!Mathf.Approximately(clampedY, panelCompanions.scrollOffset.y))
+                {
+                    panelCompanions.scrollOffset =
+                        new Vector2(panelCompanions.scrollOffset.x, clampedY);
+                }
+            });
         }
 
         private VisualElement CreateCrewRow(ProductionPopupViewModel.CrewView crew)
@@ -484,15 +609,219 @@ namespace FS1.Views.Main
             catch (Exception e)
             {
                 Debug.LogError($"[ProductionPopupView] AssignCrew failed: {e}");
-                return;
             }
-            // The popup may have closed during the await (viewModel cleared on close).
+            // No manual refresh here: the crew cache updates and raises CrewStore.Loaded →
+            // viewModel.Changed(true) → OnVmChanged(true) → a deferred companion rebuild against
+            // FRESH crew data. Driving the rebuild off the data source (not this click handler)
+            // is what fixes the "just-assigned row disappears" race.
+        }
+
+        // ── Production: start / collect / progress ───────────────────────────────────
+
+        // 생산 press: set this facility's active recipe. A client-side pre-flight first blocks the
+        // two locally-decidable doomed cases (already producing this recipe; uncollected output on
+        // a switch to a different recipe) with a ConstraintMessage toast, so no doomed request is
+        // sent. Otherwise success flows back through FacilityChangeProduction → FacilityStore →
+        // FacilityUpdated → viewModel.Changed → OnVmChanged, which flips the row to "생산 중". Any
+        // residual backend rejection still surfaces via the backend's standard error/toast path
+        // (we do not swallow it).
+        private async void OnProduceClicked(int productionNo)
+        {
             if (viewModel == null)
             {
                 return;
             }
-            BuildCompanionList();
+
+            // Client-side pre-flight: block a changeProduction the server/offline authority would
+            // reject (already producing this exact recipe, or uncollected output on a switch to a
+            // DIFFERENT recipe) and toast the localized reason from the ConstraintMessage table,
+            // instead of round-tripping it into a server-error toast. A null key = allowed (incl.
+            // the D2 same-recipe resume). The fallback string is the key itself (only shows if the
+            // ConstraintMessage entry is missing).
+            string blockKey = viewModel.GetChangeProductionBlockKey(productionNo);
+            if (blockKey != null)
+            {
+                ToastMsg.Show(CmsLocalization.Get("ConstraintMessage", blockKey, blockKey));
+                return;
+            }
+
+            viewModel.SelectRecipe(productionNo);
+            try
+            {
+                await viewModel.ChangeProductionAsync(productionNo);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[ProductionPopupView] ChangeProduction failed: {e}");
+            }
+        }
+
+        // 획득하기 press: collect the accrued output and celebrate the granted items in the
+        // shared RewardPopup. produced_count resets via FacilityGetProducedItems →
+        // FacilityUpdated → OnVmChanged (which disables the button), so nothing else here.
+        private async void OnCollectClicked()
+        {
+            if (viewModel == null)
+            {
+                return;
+            }
+
+            // Client-side pre-flight: block a collect that would overflow settlement storage (the
+            // server's storage-capacity gate would reject getProducedItems with the same effect)
+            // and toast the localized reason from the ConstraintMessage table, instead of round-
+            // tripping it into a server-error toast. See ProductionPopupViewModel.GetCollectBlockKey.
+            string blockKey = viewModel.GetCollectBlockKey();
+            if (blockKey != null)
+            {
+                ToastMsg.Show(CmsLocalization.Get("ConstraintMessage", blockKey, blockKey));
+                return;
+            }
+
+            IReadOnlyList<FS1.Views.Reward.RewardEntry> entries;
+            try
+            {
+                entries = await viewModel.CollectAsync();
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[ProductionPopupView] Collect failed: {e}");
+                return;
+            }
+            // RewardPopupFactory.Open no-ops on null/empty, so a zero-grant collect is safe.
+            rewardPopupFactory.Open(entries);
+        }
+
+        private void UpdateCollectButton()
+        {
+            if (collectButton == null)
+            {
+                return;
+            }
+            collectButton.SetEnabled(viewModel != null && viewModel.CanCollect);
+        }
+
+        // Create the progress ticker once on the cached popup's stable root, then Resume here.
+        // Re-creating per open would stack paused scheduled items on the reused root.
+        private void StartProgressTick()
+        {
+            if (progressTick == null)
+            {
+                progressTick = root.schedule.Execute(UpdateProgress).Every(100);
+            }
+            else
+            {
+                progressTick.Resume();
+            }
+        }
+
+        private void StopProgressTick()
+        {
+            progressTick?.Pause();
+        }
+
+        // Display-only repaint of the timer bar + count label from the VM's clock-driven
+        // snapshot. No network here — the auto-settle tick (FacilityProductionTicker) owns the
+        // actual AddProducedCount calls.
+        private void UpdateProgress()
+        {
+            if (viewModel == null || timerBar == null)
+            {
+                return;
+            }
+            ProductionPopupViewModel.ProductionDisplay d = viewModel.GetProductionDisplay();
+            if (!d.IsProducing)
+            {
+                // No active cycle → empty bar and a neutral placeholder (never "대기 중").
+                timerBar.style.width = Length.Percent(0f);
+                if (timerLabel != null)
+                {
+                    timerLabel.text = "--:--";
+                }
+                return;
+            }
+            // The bar fills toward the next cycle; the label is the live remaining-time countdown
+            // of the current producing process (the produced count rides the 생산 완료 icon badge).
+            timerBar.style.width = Length.Percent(d.Fraction * 100f);
+            if (timerLabel != null)
+            {
+                timerLabel.text = DurationHms.Format(d.RemainingSec);
+            }
+        }
+
+        // Bind/unbind the VM's Changed event. The VM owns the FacilityStore/ItemStore
+        // subscriptions (Views never see Stores — CLIENT_RULE), raising Changed so the View
+        // re-renders. Balanced via vmChangedAttached so the locale-recreate swap never leaks.
+        private void AttachViewModel()
+        {
+            if (viewModel != null && !vmChangedAttached)
+            {
+                viewModel.Changed += OnVmChanged;
+                vmChangedAttached = true;
+            }
+        }
+
+        private void DetachViewModel()
+        {
+            if (viewModel != null && vmChangedAttached)
+            {
+                viewModel.Changed -= OnVmChanged;
+                vmChangedAttached = false;
+            }
+        }
+
+        // Store-change handler. The VM's dirty-kind bool says whether the COMPANION crew set
+        // changed (true → rebuild the crew list) or only facility/item state did (false). Always
+        // deferred so it never rebuilds a list synchronously inside a click event (see RequestRefresh).
+        private void OnVmChanged(bool includeCompanions)
+        {
+            RequestRefresh(includeCompanions);
+        }
+
+        // Schedule a coalesced UI refresh for the NEXT frame. A list rebuild that destroys the
+        // just-clicked button (recipe rows on 생산, companion rows on 배치) must never run
+        // synchronously inside the click event: offline backend calls complete synchronously, so
+        // the resulting store event + rebuild would execute while the button's Clickable still
+        // holds the pointer capture. Destroying the captured element orphans the capture and
+        // freezes all subsequent pointer input. Deferring one frame lets the click release
+        // capture first. Multiple requests within a frame coalesce into one run.
+        private void RequestRefresh(bool includeCompanions)
+        {
+            refreshCompanionsPending |= includeCompanions;
+            if (root == null || refreshScheduled)
+            {
+                return;
+            }
+            refreshScheduled = true;
+            root.schedule.Execute(RunScheduledRefresh);
+        }
+
+        private void RunScheduledRefresh()
+        {
+            refreshScheduled = false;
+            bool rebuildCompanions = refreshCompanionsPending;
+            refreshCompanionsPending = false;
+            if (viewModel == null)
+            {
+                return;
+            }
+            // Rebuild the recipe rows only when the running recipe changed (the only thing that
+            // alters a row's 생산/생산 중 state), so an unrelated inventory delta does not reset
+            // the user's scroll. The card / assigned slot / collect button are cheap to refresh.
+            int currentNo = viewModel.CurrentProductionNo;
+            if (currentNo != lastRenderedProductionNo)
+            {
+                lastRenderedProductionNo = currentNo;
+                RebuildProductionList();
+            }
+            RefreshCompletedCard();
             RefreshAssignedSlot();
+            UpdateCollectButton();
+            // Only assign requests a companion rebuild — rebuilding it on every store change
+            // would reset the companion-tab scroll on unrelated inventory deltas.
+            if (rebuildCompanions)
+            {
+                BuildCompanionList();
+            }
         }
 
         // ── Helpers ──────────────────────────────────────────────────────────────────

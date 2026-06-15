@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
@@ -6,6 +7,8 @@ using FS1.Cms;
 using FS1.Core.Base;
 using FS1.Models;
 using FS1.Network;
+using FS1.Network.Core;
+using FS1.Network.L2C;
 
 namespace FS1.ViewModels.Main
 {
@@ -152,31 +155,193 @@ namespace FS1.ViewModels.Main
             }
         }
 
+        // A frame-time snapshot of the facility's production progress, computed from the
+        // server-aligned clock. The View polls this each scheduler tick to drive the timer
+        // bar + remaining-time label without touching the Store or the clock itself. The
+        // produced COUNT is NOT here — it rides the 생산 완료 card's item-icon badge
+        // (GetCompletedProducts); the timer shows only the live cycle's remaining time.
+        public readonly struct ProductionDisplay
+        {
+            // True while a recipe is selected (production_no != 0) AND the producing clock
+            // is set — i.e. there is a live cycle whose remaining time can be shown.
+            public bool IsProducing { get; }
+            // Progress toward the NEXT cycle, in [0, 1]. Drives the timer bar width.
+            public float Fraction { get; }
+            // Seconds until the next cycle completes. Shown as the mm:ss remaining-time label.
+            public int RemainingSec { get; }
+
+            public ProductionDisplay(bool isProducing, float fraction, int remainingSec)
+            {
+                IsProducing = isProducing;
+                Fraction = fraction;
+                RemainingSec = remainingSec;
+            }
+        }
+
         private FacilityId facilityId;
         private IFacilityStore facilityStore;
         private ICmsProvider cms;
         private ICrewStore crewStore;
         private IFacilityBackend facilityBackend;
+        private IItemStore itemStore;
+        private IGameClock clock;
+        // Subscription/disposal guards: the VM is re-created on every popup open AND every
+        // locale change, with Dispose() called on the old one — so sub/unsub must be exactly
+        // balanced and Dispose must be idempotent (a double-dispose is a no-op).
+        private bool subscribed;
+        private bool disposed;
 
         public string FacilityName { get; private set; }
         public bool HasFacility { get; private set; }
         public IReadOnlyList<RecipeView> Recipes { get; private set; } = new List<RecipeView>();
-        // The facility's currently-selected production (facility.ProductionNo), or 0 when
-        // none. A recipe row whose No matches this is shown as "생산 중".
-        public int CurrentProductionNo { get; private set; }
+        // The recipe the player last pressed 생산 on (defaults to the running recipe). The
+        // 생산 button passes its own recipe No directly, so this is informational state.
+        public int SelectedProductionNo { get; private set; }
+
+        // The facility's currently-selected production (facility.ProductionNo), read LIVE from
+        // the store so a 생산/획득 that lands while the popup is open is reflected as soon as the
+        // View refreshes. A recipe row whose No matches this is shown as "생산 중".
+        public int CurrentProductionNo => FindFacility(facilityId)?.ProductionNo.Value ?? 0;
+
+        // Accrued, collectable cycles (facility.produced_count). The 획득하기 button is enabled
+        // iff this is positive.
+        public int CurrentProducedCount => FindFacility(facilityId)?.ProducedCount ?? 0;
+        public bool CanCollect => CurrentProducedCount > 0;
+
+        // The recipe the accrued produced_count belongs to (facility.produced_production_no) —
+        // STICKY, so it survives the active recipe stopping (production_no → 0 on a
+        // material-exhaust / unassign). The changeProduction guard below reads it to allow the
+        // D2 resume (re-selecting the same recipe the pending output belongs to).
+        public int CurrentProducedProductionNo => FindFacility(facilityId)?.ProducedProductionNo.Value ?? 0;
+
+        // Client-side pre-flight for 생산 (changeProduction): returns the ConstraintMessage key to
+        // toast when pressing `productionNo` would be rejected by the server/offline authority, or
+        // null when the request is allowed. Mirrors the changeProduction guards so a doomed request
+        // never leaves the client (the directive: block what the server would reject, don't round-
+        // trip it into a server error toast). Two locally-decidable blocks:
+        //   - the facility is ALREADY actively running this exact recipe (production_no ==
+        //     productionNo) → "Loc_AlreadyProducing" (the server's FacilityAlreadyProducing).
+        //   - there is uncollected output (produced_count > 0) AND this is a DIFFERENT recipe than
+        //     the one the output belongs to (productionNo != produced_production_no) →
+        //     "Loc_OutputUncollected" (collect first; the server's FacilityOutputUncollected).
+        //     Re-selecting the SAME recipe the output belongs to is allowed — the D2 resume.
+        // The elapsed-but-unsettled-cycle case (produced_count == 0 yet ≥1 cycle accrued) needs
+        // crew+material+time the client does not fully model, so it is left to the authoritative
+        // server/offline guard (which now returns its own specific toast); this pre-flight covers
+        // the two common, locally-decidable cases.
+        public string GetChangeProductionBlockKey(int productionNo)
+        {
+            Facility facility = FindFacility(facilityId);
+            if (facility == null)
+            {
+                // Unknown facility — let the backend reject (InvalidParam); nothing to localize.
+                return null;
+            }
+            if (facility.ProductionNo.Value == productionNo)
+            {
+                return "Loc_AlreadyProducing";
+            }
+            if (facility.ProducedCount > 0 && facility.ProducedProductionNo.Value != productionNo)
+            {
+                return "Loc_OutputUncollected";
+            }
+            return null;
+        }
+
+        // Client-side pre-flight for 획득하기 (getProducedItems): returns the ConstraintMessage key
+        // to toast when collecting NOW would overflow settlement storage — the server's storage-
+        // capacity gate (witem.ValidateOptionalDiff, offline LocalStorageGuard) would reject the
+        // whole grant with the same effect, so block it here instead of round-tripping into a
+        // server-error toast. Returns null when the collect fits (or there is nothing to collect).
+        //
+        // Mirrors the Goods cap: used (the sum of all held Goods amounts) + the Goods portion of
+        // the grant must not exceed the placed storage's Capacity. Only Goods count — Money / Exp /
+        // Item products do not consume settlement storage (same EItemType.Goods filter the server
+        // and IItemStore.GoodsAmountSum use). The grant is produced_production_no's per-cycle
+        // product amounts × produced_count (exactly what getProducedItems credits).
+        public string GetCollectBlockKey()
+        {
+            Facility facility = FindFacility(facilityId);
+            if (facility == null || facility.ProducedCount <= 0 ||
+                facility.ProducedProductionNo.Value == 0)
+            {
+                return null;
+            }
+            CmsProductionRow production = cms.GetProduction(facility.ProducedProductionNo);
+            if (production == null)
+            {
+                return null;
+            }
+
+            long goodsGrant = 0;
+            List<CmsItemRow> rows = production.ProductItemNosRows;
+            if (rows != null)
+            {
+                int amountCount = production.ProductAmounts?.Count ?? 0;
+                for (int i = 0; i < rows.Count; i++)
+                {
+                    CmsItemRow row = rows[i];
+                    if (row == null || row.ItemType != EItemType.Goods)
+                    {
+                        continue;
+                    }
+                    int amount = i < amountCount ? production.ProductAmounts[i] : 0;
+                    goodsGrant += (long)amount * facility.ProducedCount;
+                }
+            }
+            if (goodsGrant <= 0)
+            {
+                // No Goods in the grant → the storage cap does not apply.
+                return null;
+            }
+
+            // max Goods capacity = the placed storage's Capacity (0 when none is placed — the
+            // same source IItemStore-backed WarehouseCapacityText uses).
+            long max = 0;
+            int? level = facilityStore.PlacedStorageLevel;
+            if (level != null)
+            {
+                CmsStorageLevelRow storageRow = cms.GetStorageLevel(level.Value);
+                if (storageRow != null)
+                {
+                    max = storageRow.Capacity;
+                }
+            }
+            if (itemStore.GoodsAmountSum + goodsGrant > max)
+            {
+                return "Loc_StorageFull";
+            }
+            return null;
+        }
+
+        // Raised whenever a bound store changes (the VM owns these subscriptions so the View
+        // stays Store-free per CLIENT_RULE). The bool is the dirty-kind: true = the COMPANION
+        // crew set changed (rebuild the crew list), false = only facility/item state changed
+        // (refresh the card/recipe/collect, NOT the crew list — avoids resetting its scroll on
+        // unrelated deltas). The companion list is derived from CrewStore, so its authoritative
+        // invalidation is CrewStore.Loaded → Changed(true).
+        public event Action<bool> Changed;
 
         public void Initialize(
             FacilityId facilityId,
             IFacilityStore facilityStore,
             ICmsProvider cms,
             ICrewStore crewStore,
-            IFacilityBackend facilityBackend)
+            IFacilityBackend facilityBackend,
+            IItemStore itemStore,
+            IGameClock clock)
         {
             this.facilityId = facilityId;
             this.facilityStore = facilityStore;
             this.cms = cms;
             this.crewStore = crewStore;
             this.facilityBackend = facilityBackend;
+            this.itemStore = itemStore;
+            this.clock = clock;
+
+            // Subscribe once here; Dispose unsubscribes. Balanced + idempotent so the
+            // locale-recreate path (dispose old VM, new VM) never leaks a handler.
+            Subscribe();
 
             Facility serverFacility = FindFacility(facilityId);
             if (serverFacility == null)
@@ -184,12 +349,12 @@ namespace FS1.ViewModels.Main
                 HasFacility = false;
                 FacilityName = string.Empty;
                 Recipes = new List<RecipeView>();
-                CurrentProductionNo = 0;
+                SelectedProductionNo = 0;
                 return;
             }
 
             HasFacility = true;
-            CurrentProductionNo = serverFacility.ProductionNo.Value;
+            SelectedProductionNo = serverFacility.ProductionNo.Value;
             CmsFacilityRow cmsRow = cms.GetFacility(serverFacility.No);
             FacilityName = cmsRow?.ItemNoRow?.Name ?? string.Empty;
             Recipes = cmsRow?.ProductionNoRows != null
@@ -197,18 +362,35 @@ namespace FS1.ViewModels.Main
                 : new List<RecipeView>();
         }
 
-        // The recipe the facility currently has selected (facility.ProductionNo), or null
-        // when nothing is selected. Display-only — there is no production timer mechanic
-        // yet, so the view shows the outputs statically.
-        public RecipeView GetCurrentProduction()
+        // The settled, collectable output to show in the 생산 완료 card: the products of
+        // produced_production_no (the STICKY recipe the accrued produced_count belongs to —
+        // it survives production_no → 0), each with Amount = produced_count × per-cycle product
+        // amount (exactly what a collect will grant). Empty when nothing is collectable
+        // (produced_count == 0), INDEPENDENT of whether production is currently active — so a
+        // stopped facility still shows its uncollected output, and an actively-producing one
+        // shows the card empty until its first cycle settles.
+        public IReadOnlyList<ItemSlot> GetCompletedProducts()
         {
             Facility facility = FindFacility(facilityId);
-            if (facility == null || facility.ProductionNo.Value == 0)
+            if (facility == null || facility.ProducedCount <= 0 ||
+                facility.ProducedProductionNo.Value == 0)
             {
-                return null;
+                return Array.Empty<ItemSlot>();
             }
-            CmsProductionRow production = cms.GetProduction(facility.ProductionNo);
-            return production != null ? new RecipeView(production) : null;
+            CmsProductionRow production = cms.GetProduction(facility.ProducedProductionNo);
+            if (production == null)
+            {
+                return Array.Empty<ItemSlot>();
+            }
+            int count = facility.ProducedCount;
+            var view = new RecipeView(production);
+            var result = new List<ItemSlot>(view.Products.Count);
+            foreach (ItemSlot p in view.Products)
+            {
+                result.Add(new ItemSlot(
+                    p.IconAddress, p.Grade, p.Amount * count, p.Name, p.TypeText, p.Description));
+            }
+            return result;
         }
 
         // The crew currently assigned to THIS facility (facility.AssignedCrewNo), or null
@@ -282,8 +464,184 @@ namespace FS1.ViewModels.Main
             await facilityBackend.AssignCrewAsync(facilityId, crewNo);
         }
 
+        // Record which recipe the player pressed 생산 on (display state; the button passes
+        // the recipe No to ChangeProductionAsync directly).
+        public void SelectRecipe(int productionNo)
+        {
+            SelectedProductionNo = productionNo;
+        }
+
+        // facility/changeProduction — set the facility's active recipe. The View pre-empts the
+        // common doomed cases (GetChangeProductionBlockKey) before calling this, but the backend
+        // remains the authority: it validates and publishes FacilityChangeProduction, which
+        // FacilityStore ingests (→ FacilityUpdated → Changed → the View re-renders). A residual
+        // rejection (e.g. FacilityOutputUncollected on an elapsed-but-unsettled cycle the client
+        // does not model) flows through the backend's standard error/toast path; we do NOT catch
+        // and swallow it into a success, so the player is still told the specific reason.
+        public async UniTask ChangeProductionAsync(int productionNo)
+        {
+            if (facilityBackend == null)
+            {
+                return;
+            }
+            await facilityBackend.ChangeProductionAsync(facilityId, new ProductionNo(productionNo));
+        }
+
+        // facility/getProducedItems — collect the accrued output. Returns the granted items as
+        // display-ready RewardEntry values for the View to open the RewardPopup with (the VM
+        // stays free of the View-owned RewardPopupFactory). Empty list on failure / nothing
+        // granted (RewardPopupFactory.Open no-ops on empty, so a zero-grant collect is safe).
+        public async UniTask<IReadOnlyList<FS1.Views.Reward.RewardEntry>> CollectAsync()
+        {
+            if (facilityBackend == null)
+            {
+                return Array.Empty<FS1.Views.Reward.RewardEntry>();
+            }
+            NetworkResponse<FacilityGetProducedItems> response =
+                await facilityBackend.GetProducedItemsAsync(facilityId);
+            if (!response.IsSuccess || response.Data?.ItemDiff == null)
+            {
+                return Array.Empty<FS1.Views.Reward.RewardEntry>();
+            }
+            return BuildRewardEntries(response.Data.ItemDiff);
+        }
+
+        // Frame-time production snapshot for the View's timer bar + remaining-time label. Reads
+        // the server-aligned clock so the bar advances smoothly and stays anchored to the
+        // server's settle authority. Returns an idle snapshot (IsProducing == false) when no
+        // recipe is running or the clock is unset.
+        public ProductionDisplay GetProductionDisplay()
+        {
+            Facility facility = FindFacility(facilityId);
+            if (facility == null || facility.ProductionNo.Value == 0)
+            {
+                return new ProductionDisplay(false, 0f, 0);
+            }
+            long start = facility.ProducingStartUs.Value;
+            if (start == 0)
+            {
+                return new ProductionDisplay(false, 0f, 0);
+            }
+            CmsProductionRow production = cms.GetProduction(facility.ProductionNo);
+            int duration = production?.DurationSec ?? 0;
+            if (duration <= 0)
+            {
+                return new ProductionDisplay(true, 0f, 0);
+            }
+
+            double elapsed = clock.GetUnixSecondsPrecise() - start;
+            if (elapsed < 0)
+            {
+                elapsed = 0;
+            }
+            // Fraction toward the next cycle. GetUnixSecondsPrecise is non-monotonic (a Pong can
+            // step the clock backward), which would yield a negative or >1 fraction and a visually
+            // broken bar — so clamp to [0, 1].
+            double fraction = (elapsed % duration) / duration;
+            if (fraction < 0)
+            {
+                fraction = 0;
+            }
+            else if (fraction > 1)
+            {
+                fraction = 1;
+            }
+
+            int remaining = duration - (int)(elapsed % duration);
+            return new ProductionDisplay(true, (float)fraction, remaining);
+        }
+
+        // Map the granted item diff (positive amounts only) to display-ready RewardEntry values
+        // via cms.GetItem — the proven mapping from MainViewModel.BuildClaimedRewardEntries.
+        private List<FS1.Views.Reward.RewardEntry> BuildRewardEntries(List<Item> itemDiff)
+        {
+            var entries = new List<FS1.Views.Reward.RewardEntry>();
+            if (itemDiff == null)
+            {
+                return entries;
+            }
+            foreach (Item item in itemDiff)
+            {
+                if ((long)item.Amount <= 0)
+                {
+                    continue;
+                }
+                CmsItemRow row = cms.GetItem(item.No);
+                if (row == null)
+                {
+                    continue;
+                }
+                entries.Add(new FS1.Views.Reward.RewardEntry(
+                    row.Image, row.Name, row.ItemGrade, (long)item.Amount));
+            }
+            return entries;
+        }
+
+        private void Subscribe()
+        {
+            if (subscribed)
+            {
+                return;
+            }
+            if (facilityStore != null)
+            {
+                facilityStore.FacilityUpdated += OnFacilityOrItemChanged;
+            }
+            if (itemStore != null)
+            {
+                itemStore.ItemsChanged += OnFacilityOrItemChanged;
+            }
+            if (crewStore != null)
+            {
+                crewStore.Loaded += OnCrewsChanged;
+            }
+            subscribed = true;
+        }
+
+        private void Unsubscribe()
+        {
+            if (!subscribed)
+            {
+                return;
+            }
+            if (facilityStore != null)
+            {
+                facilityStore.FacilityUpdated -= OnFacilityOrItemChanged;
+            }
+            if (itemStore != null)
+            {
+                itemStore.ItemsChanged -= OnFacilityOrItemChanged;
+            }
+            if (crewStore != null)
+            {
+                crewStore.Loaded -= OnCrewsChanged;
+            }
+            subscribed = false;
+        }
+
+        // Facility/item state changed — refresh the card/recipe/collect, but NOT the crew list.
+        private void OnFacilityOrItemChanged()
+        {
+            Changed?.Invoke(false);
+        }
+
+        // The crew cache changed (assign/unassign/displace, or a full crew reload). CrewStore.Loaded
+        // fires AFTER CrewStore applied the change, so a rebuild driven by this is always fresh —
+        // this is the fix for the "just-assigned crew row disappears" race (the rebuild no longer
+        // runs against a half-applied snapshot from an unrelated store event).
+        private void OnCrewsChanged()
+        {
+            Changed?.Invoke(true);
+        }
+
         public override void Dispose()
         {
+            if (disposed)
+            {
+                return;
+            }
+            disposed = true;
+            Unsubscribe();
         }
 
         private Facility FindFacility(FacilityId id)

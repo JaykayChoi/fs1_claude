@@ -32,10 +32,10 @@
                 <!-- Side panel (right): current-production card + assigned-companion slot -->
                 <ui:VisualElement class="production-popup__side-panel">
 
-                    <!-- Current production card. Output icons are built in C#. -->
+                    <!-- 생산 완료 card. Settled output icons (2x, count on badge, name below) are
+                         built in C# from produced_production_no x produced_count. -->
                     <ui:VisualElement class="production-popup__prod-card">
-                        <ui:Label class="production-popup__card-label" text="현재 생산" />
-                        <ui:Label name="production-popup__prod-name" class="production-popup__prod-name" text="대기 중" />
+                        <ui:Label class="production-popup__card-label" text="생산 완료" />
                         <ui:VisualElement name="production-popup__prod-outputs" class="production-popup__prod-outputs" />
                         <ui:VisualElement class="production-popup__timer-row">
                             <ui:VisualElement class="production-popup__timer-bar-wrap">

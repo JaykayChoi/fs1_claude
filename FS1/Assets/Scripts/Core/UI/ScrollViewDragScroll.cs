@@ -17,9 +17,11 @@ namespace FS1.Core.UI
     /// scrolling (set `touch-scroll-type="Elastic"` in UXML).
     ///
     /// Behavior contract (every project ScrollView relies on these — do not weaken):
-    /// - All four pointer callbacks register at TrickleDown.TrickleDown so drag
-    ///   tracking sees pointer events before child elements (buttons inside the
-    ///   list) can consume them in the bubble phase.
+    /// - The four pointer-position callbacks (Down/Move/Up/Cancel) register at
+    ///   TrickleDown.TrickleDown so drag tracking sees pointer events before child
+    ///   elements (buttons inside the list) can consume them in the bubble phase. A
+    ///   fifth callback, PointerCaptureOut, registers in the default (bubble) phase —
+    ///   it only syncs internal flags, it never intercepts.
     /// - `pointerType == touch` is skipped entirely so the ScrollView's native
     ///   elastic touch scrolling keeps working untouched.
     /// - The pointer is captured once the drag threshold is crossed, keeping
@@ -28,12 +30,22 @@ namespace FS1.Core.UI
     ///   never written.
     /// - e.StopPropagation() is called while dragging so popup backdrops never
     ///   receive a trailing ClickEvent that closes the popup.
-    /// - PointerUp/PointerCancel release the capture and reset tracking flags.
+    /// - Capture release is keyed on the ACTUAL panel capture state
+    ///   (HasPointerCapture), NOT on the mutable `dragging` flag: PointerUp/Cancel
+    ///   release whenever the pointer is still captured, PointerDown clears a stale
+    ///   capture left by a gesture that did not unwind cleanly, and PointerCaptureOut
+    ///   resyncs the flags. (Gating release on `dragging` alone stranded the capture
+    ///   when a re-entrant PointerDown or a mid-gesture list rebuild reset the flag —
+    ///   the dead-input bug this contract now prevents.)
+    /// - All gesture state is per-pointer (activePointerId), so a second pointer
+    ///   cannot drive or reset the in-flight gesture.
     ///
     /// Do NOT modify or fork this helper for view-specific side effects (e.g.
     /// blocking gameplay shortcuts while the ScrollView is interacted with) —
     /// register separate PointerDown/Up/Cancel callbacks after Enable(...);
-    /// see BuildCatalogSection.RegisterBuildCatalogInteractionTracking.
+    /// see BuildCatalogSection.RegisterBuildCatalogInteractionTracking. (Generic
+    /// correctness fixes to the capture lifecycle, like the above, ARE in scope —
+    /// they benefit every consumer; view-specific behavior is what stays out.)
     /// </summary>
     public static class ScrollViewDragScroll
     {
@@ -45,6 +57,10 @@ namespace FS1.Core.UI
             float scrollStart = 0f;
             bool tracking = false;
             bool dragging = false;
+            // The pointer id of the gesture currently being tracked (-1 = none). Guards the
+            // Move/Up/Cancel/CaptureOut handlers so a second pointer can't reset this gesture's
+            // state mid-flight.
+            int activePointerId = -1;
 
             float MaxScroll()
             {
@@ -81,21 +97,41 @@ namespace FS1.Core.UI
                     : new Vector2(scrollView.scrollOffset.x, clamped);
             }
 
+            // Reset the gesture's local state. Kept separate so every termination path
+            // (Up / Cancel / CaptureOut) ends in exactly the same clean state.
+            void ResetGesture()
+            {
+                tracking = false;
+                dragging = false;
+                activePointerId = -1;
+            }
+
             scrollView.RegisterCallback<PointerDownEvent>(e =>
             {
                 if (e.pointerType == UnityEngine.UIElements.PointerType.touch)
                 {
                     return;
                 }
+                // A capture still held at the start of a fresh press is STALE — left over from
+                // a prior gesture whose release path did not run (see the PointerUp note). Clear
+                // it so the release decision below can never be gated-shut over a live capture.
+                // NOTE: this does not retarget THIS PointerDown to the element under the pointer
+                // (event routing was already decided); it breaks the self-sustaining stuck loop
+                // so the NEXT press lands normally.
+                if (scrollView.HasPointerCapture(e.pointerId))
+                {
+                    scrollView.ReleasePointer(e.pointerId);
+                }
                 pointerStart = e.position;
                 scrollStart = CurrentOffset();
+                activePointerId = e.pointerId;
                 tracking = true;
                 dragging = false;
             }, TrickleDown.TrickleDown);
 
             scrollView.RegisterCallback<PointerMoveEvent>(e =>
             {
-                if (!tracking)
+                if (!tracking || e.pointerId != activePointerId)
                 {
                     return;
                 }
@@ -119,17 +155,25 @@ namespace FS1.Core.UI
 
             scrollView.RegisterCallback<PointerUpEvent>(e =>
             {
-                if (dragging)
+                // Release by the ACTUAL capture state, NOT by the mutable `dragging` flag. The
+                // old `if (dragging) { release }` gate stranded the capture whenever a re-entrant
+                // PointerDown (or a list rebuild that disrupted the gesture) reset `dragging` to
+                // false while the panel still held the capture — every later click was then routed
+                // to this captured ScrollView and the buttons went dead.
+                bool wasDragging = dragging;
+                if (scrollView.HasPointerCapture(e.pointerId))
                 {
-                    if (scrollView.HasPointerCapture(e.pointerId))
-                    {
-                        scrollView.ReleasePointer(e.pointerId);
-                    }
+                    scrollView.ReleasePointer(e.pointerId);
+                }
+                if (wasDragging)
+                {
                     SetOffset(CurrentOffset());
                     e.StopPropagation();
                 }
-                tracking = false;
-                dragging = false;
+                if (e.pointerId == activePointerId)
+                {
+                    ResetGesture();
+                }
             }, TrickleDown.TrickleDown);
 
             scrollView.RegisterCallback<PointerCancelEvent>(e =>
@@ -138,9 +182,23 @@ namespace FS1.Core.UI
                 {
                     scrollView.ReleasePointer(e.pointerId);
                 }
-                tracking = false;
-                dragging = false;
+                if (e.pointerId == activePointerId)
+                {
+                    ResetGesture();
+                }
             }, TrickleDown.TrickleDown);
+
+            // Capture lost for ANY reason (explicit release, element removed/disabled, framework
+            // steal). Sync the local flags to the framework's capture lifecycle so `dragging`
+            // can never linger true after the capture is gone. Bubble phase (default) is fine —
+            // this is a notification, not an interception.
+            scrollView.RegisterCallback<PointerCaptureOutEvent>(e =>
+            {
+                if (e.pointerId == activePointerId)
+                {
+                    ResetGesture();
+                }
+            });
         }
     }
 }

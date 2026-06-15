@@ -1,0 +1,44 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b11a58205ec3474ca216360e9fa74a8, type: 3}
+  m_Name: ConstraintMessage Shared Data
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.SharedTableData
+  m_TableCollectionName: ConstraintMessage
+  m_TableCollectionNameGuidString: 865bcde0ae3ef004da4f40fa6629a97d
+  m_Entries:
+  - m_Id: 1224593408
+    m_Key: Loc_CannotPlace
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1400754176
+    m_Key: Loc_AlreadyProducing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1404948480
+    m_Key: Loc_OutputUncollected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 46495919099904
+    m_Key: Loc_StorageFull
+    m_Metadata:
+      m_Items: []
+  m_Metadata:
+    m_Items: []
+  m_KeyGenerator:
+    rid: 7662102119337689167
+  references:
+    version: 2
+    RefIds:
+    - rid: 7662102119337689167
+      type: {class: DistributedUIDGenerator, ns: UnityEngine.Localization.Tables, asm: Unity.Localization}
+      data:
+        m_CustomEpoch: 1781498763740

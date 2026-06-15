@@ -4,7 +4,7 @@
  * Modal popup for a Production-type facility. Faithful UI-Toolkit re-creation of
  * reference/claude_design/Facility_Popup.html. A 1350×820 dark card with a two-column
  * body:
- *   - Left  panel : current-production card (output item icons + static timer +
+ *   - Left  panel : 생산 완료 card (settled output icons + a live remaining-time bar +
  *                   획득하기 button) and the assigned-companion slot.
  *   - Right panel : tabs (생산 목록 / 동료 배치) with scrollable lists.
  *
@@ -90,7 +90,7 @@
 }
 
 /* ── Current-production card ──
- * Shows the facility's selected recipe outputs + a static progress bar + 획득하기.
+ * Shows the facility's settled (생산 완료) output + a live remaining-time bar + 획득하기.
  * Darker than the panel to read as a content tile. */
 .production-popup__prod-card {
     background-color: var(--item-bg);
@@ -109,20 +109,25 @@
     margin-bottom: 12px;
 }
 
-/* Name of the currently-selected production ("대기 중" when none selected). */
-.production-popup__prod-name {
-    font-size: 30px;
-    color: var(--ink);
-    -unity-font-style: bold;
-    margin-bottom: 12px;
-}
-
-/* Row of output item icons for the current production (built in C#). Wraps if the
- * recipe has many outputs. */
+/* Row of 생산 완료 output slots (built in C#) — three 96px icons across, wrapping for more.
+ * min-height reserves one slot's height (96px icon + 6px margin) so the card does NOT shrink
+ * when there is no settled output yet — the empty state matches the item-present state. */
 .production-popup__prod-outputs {
     flex-direction: row;
     flex-wrap: wrap;
+    min-height: 102px;
     margin-bottom: 14px;
+}
+
+/* One completed-output slot: a single 96x96 icon. Three fit across the ~336px card content
+ * width (3 x (96 + 10px margin) = 318). The shared ItemIconView fills 100% of the slot, so
+ * the size lives here; the count badge + grade bar auto-scale to it. */
+.production-popup__produced-slot {
+    width: 96px;
+    height: 96px;
+    flex-shrink: 0;
+    margin-right: 10px;
+    margin-bottom: 6px;
 }
 
 /* ── I/O slot ──
@@ -138,9 +143,9 @@
     margin-bottom: 6px;
 }
 
-/* ── Static timer ──
- * Visual only this pass (no production mechanic). The bar stays at its set width and the
- * label reads "--:--". */
+/* ── Timer ──
+ * The bar fills toward the next cycle and the label shows the live remaining-time countdown
+ * of the current producing process (driven by the View's ~100ms progress ticker). */
 .production-popup__timer-row {
     flex-direction: row;
     align-items: center;

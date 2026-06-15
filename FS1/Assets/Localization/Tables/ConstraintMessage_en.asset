@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e9620f8c34305754d8cc9a7e49e852d9, type: 3}
+  m_Name: ConstraintMessage_en
+  m_EditorClassIdentifier: Unity.Localization::UnityEngine.Localization.Tables.StringTable
+  m_LocaleId:
+    m_Code: en
+  m_SharedData: {fileID: 11400000, guid: 865bcde0ae3ef004da4f40fa6629a97d, type: 2}
+  m_Metadata:
+    m_Items: []
+  m_TableData:
+  - m_Id: 1224593408
+    m_Localized: Cannot place here.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1400754176
+    m_Localized: Already producing this recipe.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1404948480
+    m_Localized: Collect the produced items first.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 46495919099904
+    m_Localized: Storage is full.
+    m_Metadata:
+      m_Items: []
+  references:
+    version: 2
+    RefIds: []
