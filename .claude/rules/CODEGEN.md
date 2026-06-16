@@ -86,6 +86,7 @@ durable template → output → data mapping is enumerated in the two tables bel
 | `cms_test_asset_loading_gen_cs.tmpl` | Editor/Cms/TestAssetLoading.cs | Full | Asset-loading diagnostic |
 | `cms_run_tests_gen_cs.tmpl` | Editor/Cms/RunCmsTests.cs | Full | Editor menu-item test suite (uses sync `Initialize()`) |
 | `cms_locgather_gen_cs.tmpl` | Editor/Cms/CmsLocalizationGather.cs | Full | CMS text → Unity Localization tables |
+| `cms_provider_stub_gen_cs.tmpl` | Editor/Cms/CmsProviderStub.cs | Full | Test-only `abstract CmsProviderStub : ICmsProvider`; every member is `virtual` and throws. Hand-written fakes (e.g. `FakeCmsProvider`) subclass it and override only the members their subject calls, so adding a CMS table never breaks the fakes |
 
 ## Asset Location & Loading
 
@@ -135,5 +136,5 @@ All files with `// AUTO-GENERATED FILE - DO NOT EDIT MANUALLY` first line. Edit 
 
 - `FS1/Assets/Scripts/Network/*_gen.cs` (C2L, L2C, C2E, E2C, C2P, P2C, C2Pf, Pf2C, Co, Error)
 - `FS1/Assets/Scripts/Cms/{Cms,Const,Enum,Id,CmsType,CmsProvider}.cs` and `Cms{Name}Table.cs`
-- `FS1/Assets/Scripts/Editor/Cms/Cms*.cs` (importer / verifier / test runner / locgather)
+- `FS1/Assets/Scripts/Editor/Cms/Cms*.cs` (importer / verifier / test runner / locgather / CmsProviderStub)
 - `go/cms/*_gen.go`, `go/proto/**/*.go`

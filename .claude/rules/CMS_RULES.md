@@ -8,7 +8,9 @@ paths:
 
 ## Never modify CMS-generated files
 
-`Cms.cs`, `Const.cs`, `Enum.cs`, `Id.cs`, `CmsType.cs`, `CmsProvider.cs`, and the per-table `Cms{Name}Table.cs` are codegen output. Access via `ICmsProvider` (DI singleton) and `CmsEx` only.
+`Cms.cs`, `Const.cs`, `Enum.cs`, `Id.cs`, `CmsType.cs`, `CmsProvider.cs`, the per-table `Cms{Name}Table.cs`, and the editor-only test stub `Editor/Cms/CmsProviderStub.cs` are codegen output. Access via `ICmsProvider` (DI singleton) and `CmsEx` only.
+
+`CmsProviderStub` is the test-only `abstract` base for `ICmsProvider` (every member `virtual`, throws). Hand-written test fakes subclass it and override only the members under test (e.g. `FakeCmsProvider` overrides `GetMainQuest` for `RunTrackStoreTests`). Never hand-implement the full `ICmsProvider` surface in a fake — subclass `CmsProviderStub` so a new CMS table can't break the fake.
 
 To change generated output, edit the source schema/template under `go/codegen/` and re-run codegen.
 

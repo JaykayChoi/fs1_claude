@@ -104,6 +104,13 @@ func Unity() error {
 		if err := runUnityEditorTemplate(tmpl, "cms_locgather_gen_cs.tmpl", "CmsLocalizationGather.cs"); err != nil {
 			return fmt.Errorf("cannot generate CmsLocalizationGather.cs: %w", err)
 		}
+
+		// Generate test-only ICmsProvider stub base (all members throw; hand-written fakes
+		// subclass and override only what they use). Keeps the fakes from breaking when a CMS
+		// table is added.
+		if err := runUnityEditorTemplate(tmpl, "cms_provider_stub_gen_cs.tmpl", "CmsProviderStub.cs"); err != nil {
+			return fmt.Errorf("cannot generate CmsProviderStub.cs: %w", err)
+		}
 	}
 
 	return nil
