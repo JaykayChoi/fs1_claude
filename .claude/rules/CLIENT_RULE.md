@@ -151,7 +151,7 @@ Gameplay code — ViewModels, Application Services, console commands — calls t
 
 `ILobbyClient` (extends `NetworkClientBase` — `SendAsync`, `PublishL2CResponse`, error events) is injected **only** by the `Remote*` adapters and transport infra (ping, session recovery, chat). The domain mutation ports (`IFacilityBackend` / `IMailBackend` / `IFleetBackend`, plus the dev-only `ICheatBackend`) each ship a `Local*` impl + resolver triad, so their mutations work in `BuildMode.Steam` offline (Facility Move/Buy/Keep, Fleet target/path/arrive, Mail read/receive/receiveAll/delete, dev Cheat). The only mutation with no offline impl is `cheat/delUniqueItem` (not part of `ICheatBackend`).
 
-Responses are also published via `NetworkEventBus` (DI'd singleton) for Store subscriptions. Stores implement `IDisposable` and must `Unsubscribe` in `Dispose`. See `.claude/rules/NETWORK_FRAMEWORK.md`.
+Responses are also published via `NetworkEventBus` (DI'd singleton) for Store subscriptions. Stores implement `IDisposable` and must `Unsubscribe` in `Dispose`. Signed deltas a response carries (`ItemDiff`, `TrackDiff`) are republished by `NetworkClientBase` as endpoint-agnostic client events (`ItemDiffEvent`, `TrackDiffEvent`) consumed by `ItemStore` / `TrackStore.HandleTrackDiff` — online and offline share that one sink. The reward (보상 획득) popup opens only from a server-granted `ItemDiff` via `IRewardPresentationService.ShowFromDiff`, gated by the single `RewardPopupClassification` set + its guard test. See `.claude/rules/NETWORK_FRAMEWORK.md` (Diff Events + Reward Popup standing rule).
 
 ### CMS access
 
@@ -214,6 +214,8 @@ Every Store MUST:
 3. Be eagerly resolved in `RegisterBuildCallback` so its `NetworkEventBus` subscription is live before the first server response arrives.
 4. Place domain-state predicates on the Store itself, not on ViewModels.
 5. Implement `IDisposable` and call `eventBus.Unsubscribe<T>` in `Dispose` for every `Subscribe<T>` in the constructor. VContainer disposes singletons on container teardown.
+
+`TrackStore` is the tracking aggregator and MAY depend READ-ONLY on current-state source stores (`IItemStore`/`IFacilityStore`) to derive current-state quest progress; ordinary leaf stores still must not depend on each other (precedent: `FacilityStore`→`IItemStore`). It only READS those stores (no store→store call), subscribing to their `ItemsChanged`/`FacilityUpdated` to recompute its cached `ActiveQuestProgress` and raise the broad `ProgressChanged` — keeping the DI graph acyclic (`ItemStore`→`FacilityStore`→`TrackStore`).
 
 ### Application State
 

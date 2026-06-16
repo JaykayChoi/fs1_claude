@@ -162,42 +162,80 @@ automatically (semantics and edge cases: `world/witem/storage.go`).
 - **Never add per-route capacity checks** — a new Goods-granting API is covered as long
   as it follows the API Coding Flow (build diff → `ValidateDiff` → save → memory).
 - **Never discard the `ValidateDiff`/`ValidateOptionalDiff` return value.**
-- Mail receiveAll is a per-mail loop: the GetItem hook (below) runs once over the
-  success set only.
+- Mail receiveAll is a per-mail loop: each successful mail builds + commits its OWN
+  trackDiff in its OWN per-mail transaction (see the GetItem rule below).
 
-## GetItem Accumulation Hook — STANDING RULE
+## GetItem Accumulation — STANDING RULE (single transaction)
 
-**Every item-acquisition write API MUST call the GetItem accumulation hook** after its own
-DB save + memory apply — with exactly two intentional exemptions:
+**Every item-acquisition write API MUST accumulate its granted items into a GetItem track
+diff and commit that diff in the API's SINGLE transaction** — with exactly two intentional
+exemptions:
 
 - `default~` grants (defaultItem/defaultFacility at user creation), and
 - **track reward self-grants** (`/track/mainquest/reward` granting its RewardItemNos):
   a quest reward feeding quest progress is circular, and japchae's guide-quest reward
-  likewise did not hook. If a main quest's reward ItemNo ever equals another GetItem
+  likewise did not accumulate. If a main quest's reward ItemNo ever equals another GetItem
   quest's ConditionValue1, revisit this exemption deliberately — do not "fix" it by
-  hooking without design review.
+  accumulating without design review.
 
-Call `wtrack.AccumulateGetItems(s, grantedItems)` (it appends to
-`PendingTrackDiffs` itself when `Store().Track` is unloaded). Log a hook error; do not fail
-the request (the site's own transaction is already committed).
+### How it works — one tx, no second write
 
-Maintained list of hooked acquisition paths — **update this list when adding any new
-acquisition endpoint**:
+There is NO separate post-commit hook function. Each acquisition route does, in order:
+
+1. Build the diff locally: `trackDiff := genv.NewTrackDiff()`, then loop EVERY granted item
+   calling `wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, amount, int(itemNo), 0, trackDiff)`.
+   A multi-item grant within ONE transaction (e.g. a multi-product facility collect) aggregates
+   ALL its items into the ONE `trackDiff` before committing — `AccumulateToDiff` continues the
+   running count within the same diff. (Exception: `mail receiveAll` is a per-mail loop — N
+   transactions — so it builds a FRESH per-mail `trackDiff` each iteration and commits it in that
+   mail's own tx; never a separate post-commit trackdiff tx. See the maintained list below.)
+2. Pass `trackDiff` into the route's EXISTING `wdb.Save*` as its one nil-safe
+   `trackDiff *genv.FTrackDiff` parameter. That Save appends `saveTrackDiffBatch(userId,
+   trackDiff, batch)` AFTER its domain (item/facility/mail) writes, before `batch.End()`, so the
+   `main_quests` row commits in the SAME transaction as the grant. Non-acquisition callers pass
+   `nil` (no-op). There are NO `*WithTrackDiff` variants — one additive param per Save.
+3. After the tx commits, apply to memory once: `wtrack.ApplyTrackDiff(s, trackDiff)`.
+4. Attach to the response ONLY when something changed: `if trackDiff.HasChange() {
+   resp.TrackDiff = genv.ToProtoTrackDiff(trackDiff) }`. A no-change diff is left off the wire
+   so the client skips it; the client consumes a present TrackDiff with no `status` re-fetch.
+
+### Atomicity asymmetry — main_quests in-tx, play_tracks deferred
+
+`saveTrackDiffBatch` writes the **`main_quests`** row only, so only the quest-progress row is
+durable-atomic with the grant. **`play_tracks` is intentionally NOT written in the API tx** — it
+is deferred via `FTrack.FlushDirty` at session-cycle flush / logout (play_tracks is non-economy
+progress telemetry, lock rank 15). A crash between commit and the deferred flush can lose
+play-track accumulation; this is pre-existing and intentional — do not "fix" it by writing
+play_tracks in the tx.
+
+### Invariant — callers are always Track-loaded
+
+Every acquisition mutation is behind the `ValidateStoreComplete` gate (Track latches loaded at
+`track/status`, the last login-sweep step), so `Store().Track` is ALWAYS loaded at these sites.
+There is no "Track unloaded → buffer it" path and no `PendingTrackDiffs` mechanism.
+
+Maintained list of acquisition paths that build + commit a trackDiff — **update this list when
+adding any new acquisition endpoint**:
 
 - mail receive (`route/mail/mail_receive.go`)
-- mail receiveAll (`route/mail/mail_receive_all.go`)
-- cheat item (`route/cheat/cheat.go` handleItem)
-- facility buy (`route/facility/buy.go` — hook keys on the facility's **backing ItemNo**
+- mail receiveAll (`route/mail/mail_receive_all.go` — per-mail loop, the documented
+  one-API-many-tx exception: each successful mail builds its OWN trackDiff and commits it in its
+  OWN `ReceiveMailItems` tx (items+mail+main_quests), applying to memory immediately so the next
+  mail's cumulative-capacity check sees the prior grant. The response merges each mail's diff
+  last-writer-wins into one `TrackDiff`, attached when changed.)
+- cheat item (`route/cheat/cheat.go` handleItem — only when `Amount > 0`; the decrement path
+  passes `nil`)
+- facility buy (`route/facility/buy.go` — keys on the facility's **backing ItemNo**
   (`facilityRow.ItemNoRow.No`), never the FacilityNo)
-- facility production collect (`route/facility/get_produced_items.go` — hook keys on the
-  granted **product ItemNos** with the PRE-zero `produced_count`. The sibling
-  `add_produced_count.go` only CONSUMES materials and intentionally does NOT hook.)
+- facility production collect (`route/facility/get_produced_items.go` — keys on the granted
+  **product ItemNos** with the PRE-zero `produced_count`. The sibling `add_produced_count.go`
+  only CONSUMES materials and intentionally does NOT accumulate.)
 - facility harvest-all (`route/facility/get_all_produced_items.go` — the batch "모두 획득"
-  collect; one hook call over the aggregated granted product ItemNos with each facility's
+  collect; one aggregated diff over the granted product ItemNos with each facility's
   PRE-decrement `produced_count`. Storage overflow is a Goods-headroom partial fill, not
   an all-or-nothing reject.)
 
-Known future hook sites (subsystems not yet ported from `reference/old_japchae_go`):
+Known future acquisition sites (subsystems not yet ported from `reference/old_japchae_go`):
 comeback rebate diamonds, shop buy, checkin rewards, port trade.
 
 ## DB Functions (affected rows)
