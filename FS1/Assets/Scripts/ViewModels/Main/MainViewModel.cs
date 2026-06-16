@@ -29,6 +29,11 @@ namespace FS1.ViewModels.Main
         private readonly IReadOnlyQuestHudSectionState questHudSectionState;
         private readonly IReadOnlyGameplayInputBlockState inputBlockState;
 
+        // Common unlock system (read state + evaluate-or-toast primitive). MainViewModel exposes
+        // thin pass-throughs so the HUD sections reach unlock state and the locked-tap toast via
+        // the shared MainViewModel they already hold, without each injecting the service.
+        private readonly IUnlockService unlockService;
+
         // Quest section dependencies. ICmsProvider/ITrackStore/ITrackBackend/IItemIconService
         // are new ctor args; VContainer reflection-constructs MainViewModel so they auto-resolve
         // (all registered in ProjectLifetimeScope) with no MainView/composition-root edit.
@@ -120,6 +125,23 @@ namespace FS1.ViewModels.Main
 
         public ReactiveProperty<bool> IsExpandRowOpen { get; } = new ReactiveProperty<bool>(false);
 
+        // Unlock-system facade — thin pass-through to IUnlockService. IsUnlockVisible folds the
+        // unlock + visible-when-locked flags for the HUD's hidden toggle; TryActivate runs the
+        // real action when unlocked or shows the localized locked toast otherwise. UnlockChanged
+        // is a pure pass-through (no subscription stored on the VM, nothing to dispose).
+        public bool IsUnlockVisible(UnlockNo no) => unlockService.Evaluate(no).IsVisible;
+
+        public bool IsUnlocked(UnlockNo no) => unlockService.Evaluate(no).IsUnlocked;
+
+        public bool TryActivate(UnlockNo no, System.Action onUnlocked) =>
+            unlockService.TryActivate(no, onUnlocked);
+
+        public event System.Action UnlockChanged
+        {
+            add => unlockService.UnlockChanged += value;
+            remove => unlockService.UnlockChanged -= value;
+        }
+
         public void RestoreBottomTrayOpen(bool isOpen, BottomTrayMode mode, int categoryIndex)
         {
             string activeScene = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
@@ -167,7 +189,8 @@ namespace FS1.ViewModels.Main
             IRewardPresentationService rewardPresentationService,
             IRewardPresentationState rewardPresentationState,
             IReadOnlyQuestHudSectionState questHudSectionState,
-            IReadOnlyGameplayInputBlockState inputBlockState)
+            IReadOnlyGameplayInputBlockState inputBlockState,
+            IUnlockService unlockService)
         {
             this.eventBus = eventBus;
             this.facilityBackend = facilityBackend;
@@ -179,6 +202,7 @@ namespace FS1.ViewModels.Main
             this.oceanRedDotTracker = oceanRedDotTracker;
             this.questHudSectionState = questHudSectionState;
             this.inputBlockState = inputBlockState;
+            this.unlockService = unlockService;
             this.cmsProvider = cmsProvider;
             this.trackStore = trackStore;
             this.trackBackend = trackBackend;

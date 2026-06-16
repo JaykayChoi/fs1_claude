@@ -484,6 +484,15 @@ namespace FS1.Core.DI
             builder.RegisterEntryPoint<MainQuestAutoFinishService>(Lifetime.Singleton)
                 .AsSelf();
 
+            // 언락 공용 시스템 — CMS unlock 행을 EUnlockType 별 evaluator 로 평가해 UnlockNo
+            // 별 잠금/가시 상태를 산출하고, TrackStore.MainQuestChanged/Loaded 에 맞춰
+            // UnlockChanged 를 발화한다. 평가자는 IEnumerable<IUnlockEvaluator> 로 주입
+            // (ConsoleCommandRegistry 선례); 새 타입(UserLevel 등)은 evaluator 한 개 추가로 끝난다.
+            // RegisterEntryPoint: 첫 TrackStatus 도착 전에 Initialize 구독이 활성(DI_GUIDE Rule 4).
+            builder.Register<MainQuestUnlockEvaluator>(Lifetime.Singleton).As<IUnlockEvaluator>();
+            builder.RegisterEntryPoint<UnlockService>(Lifetime.Singleton)
+                .As<IUnlockService>().AsSelf();
+
             // CMS provider — singleton wrapper around CmsManager. Replaces
             // the per-call `new CmsProvider()` pattern.
             builder.Register<CmsProvider>(Lifetime.Singleton).As<ICmsProvider>().AsSelf();

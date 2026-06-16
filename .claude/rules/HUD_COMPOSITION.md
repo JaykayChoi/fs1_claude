@@ -67,11 +67,17 @@ The owning view constructs each section against **its own** document root, calls
 | Section | Hosted by | Owns |
 |---|---|---|
 | `HudHeaderSection` | `HudChromeView` | profile / quest / top-right buttons (unfold, event, mail, storage, extra-menu) + expand-row + quest reward claim flow (slide-swap; the burst is implemented but dormant) |
-| `ChatSection` | `HudChromeView` | chat bar + channel dropdown + chat-msgs toggle |
+| `ChatSection` | `HudChromeView` | chat bar + channel dropdown + chat-msgs toggle. **Sole owner of the chat-bar `hidden` class** — folds the `HudChromeSet.Chat` flag (read from the injected `IReadOnlyHudOverlayState`, NOT written by `HudChromeView`) with tray-open / popup-open / the `UnlockNoChat` unlock into one `UpdateBarVisibility`, so the multi-owner element never races. Chat is therefore absent from `HudChromeView.regions`. |
 | `SettlementSection` | `HudChromeView` | the settlement (정착지) button → `LoadHomesteadFromGameAsync` + `Loc_Nav_Homestead` label |
-| `HomesteadNavSection` | `HomesteadHud` | harvest-all / construct / sail buttons + ocean red-dot + bottom-tray-open hide |
+| `HomesteadNavSection` | `HomesteadHud` | harvest-all / construct / sail buttons + ocean red-dot + bottom-tray-open hide. Each nav button is also unlock-gated via `UnlockBinder` (see Unlock gating). |
 | `OceanNavSection` | `OceanHud` | cur-pos / port-list buttons + bottom-tray-open hide |
 | `BottomTraySection` | `BottomTrayView` | Storage sentinel + EConstructCategory tabs (Build) or Region tabs (PortList) + drag-scroll + `BuyFacilityAsync` + `Shortcut` save/restore + `OnBackRequested` + build-category notify |
+
+## Unlock gating
+
+HUD elements gated by the CMS `unlock` table go through the common unlock system (`Models/Application`): `IUnlockService` (entry-point singleton) reads `CmsUnlockRow` via `ICmsProvider`, dispatches by `EUnlockType` to an `IUnlockEvaluator` (only `MainQuestUnlockEvaluator` today; add an evaluator + registration for a new type — e.g. UserLevel), and raises `UnlockChanged` on `ITrackStore.MainQuestChanged`/`Loaded`. `MainViewModel` exposes a thin facade (`IsUnlockVisible`/`IsUnlocked`/`TryActivate` + pass-through `UnlockChanged`) so sections reach it through the shared VM they already hold.
+
+`UnlockBinder` (`Views/Common`) wires one `<Button>` per unlock: it OWNS the click (routed through `TryActivate` — a locked-but-visible tap suppresses the real action and shows the localized `CommonUI/Loc_FeatureNotYetAvailable` toast) and is the SINGLE writer of a visibility target's `hidden` class (folding the unlock's visible-when-locked flag with an optional section predicate). The visibility target may differ from the click target — the homestead nav buttons hide their wrapping `*-col` so the label hides too; the top-right buttons hide their `main-hud__fbtn-col` (which keeps survivors flush-right with no gap, since `main-hud__top-right` is right-anchored + `display:none` collapses). Const map: Construct/Ocean/HarvestAll (homestead nav), Storage/Mail/Event/TopRightExpand(unfold)/Crew/Fleet (top-right), Chat (wired directly in `ChatSection`, not via the binder, since its tap target is a `VisualElement`). When binding an unlock-gated button, remove any prior direct `.clicked +=` and pass the real handler as the binder's `onUnlocked`, or a locked tap double-fires.
 
 ## Bottom Tray Modes
 

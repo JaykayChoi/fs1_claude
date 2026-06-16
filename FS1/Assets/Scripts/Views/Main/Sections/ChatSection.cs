@@ -1,6 +1,8 @@
 using UnityEngine.UIElements;
+using FS1.Cms;
 using FS1.Core.UI;
 using FS1.Factories;
+using FS1.Models.Application;
 using FS1.ViewModels.Chat;
 using FS1.Views.Chat;
 using FS1.ViewModels.Main;
@@ -17,6 +19,7 @@ namespace FS1.Views.Main.Sections
     {
         private readonly PopupFactory<ChatPopupView> chatPopupFactory;
         private readonly ChatPopupViewModel chatViewModel;
+        private readonly IReadOnlyHudOverlayState overlayState;
 
         private const int MaxMessageLength = 20;
 
@@ -28,11 +31,13 @@ namespace FS1.Views.Main.Sections
             VisualElement root,
             MainViewModel viewModel,
             PopupFactory<ChatPopupView> chatPopupFactory,
-            ChatPopupViewModel chatViewModel)
+            ChatPopupViewModel chatViewModel,
+            IReadOnlyHudOverlayState overlayState)
             : base(root, viewModel)
         {
             this.chatPopupFactory = chatPopupFactory;
             this.chatViewModel = chatViewModel;
+            this.overlayState = overlayState;
         }
 
         public override void Setup()
@@ -40,6 +45,9 @@ namespace FS1.Views.Main.Sections
             QueryElements();
             SetTempData();
             BindEvents();
+            // Prime: ChatSection now owns the chat-bar hidden class (HudChromeView no longer
+            // writes it), so apply the full predicate once on setup.
+            UpdateBarVisibility();
         }
 
         public override void Teardown()
@@ -79,6 +87,11 @@ namespace FS1.Views.Main.Sections
             }
             viewModel.IsBottomTrayOpen.ValueChanged += OnBottomTrayOpenChanged;
             chatViewModel.IsPopupOpen.ValueChanged += OnPopupOpenChanged;
+            // ChatSection is the SINGLE writer of the chat bar's hidden class. It folds the chrome
+            // flag (formerly written by HudChromeView's regions table) with tray/popup + unlock,
+            // so no two owners ever fight over this element. Subscribe the chrome flag + unlock.
+            overlayState.CurrentChrome.ValueChanged += OnChromeChanged;
+            viewModel.UnlockChanged += UpdateBarVisibility;
         }
 
         private void UnbindEvents()
@@ -89,11 +102,15 @@ namespace FS1.Views.Main.Sections
             }
             viewModel.IsBottomTrayOpen.ValueChanged -= OnBottomTrayOpenChanged;
             chatViewModel.IsPopupOpen.ValueChanged -= OnPopupOpenChanged;
+            overlayState.CurrentChrome.ValueChanged -= OnChromeChanged;
+            viewModel.UnlockChanged -= UpdateBarVisibility;
         }
 
         private void OnChatBarClicked(ClickEvent evt)
         {
-            chatPopupFactory?.Open();
+            // Unlock gate: a locked-but-visible chat bar suppresses opening chat and toasts
+            // "아직 사용할 수 없는 기능입니다." instead. Open is still the null-conditional call.
+            viewModel.TryActivate(UnlockNoChat.Value, () => chatPopupFactory?.Open());
         }
 
         private void OnBottomTrayOpenChanged(bool isOpen)
@@ -106,14 +123,23 @@ namespace FS1.Views.Main.Sections
             UpdateBarVisibility();
         }
 
+        private void OnChromeChanged(HudChromeSet chrome)
+        {
+            UpdateBarVisibility();
+        }
+
         /// <summary>
-        /// Hides the collapsed bar when either the bottom tray or the
-        /// chat popup is open. Shows it otherwise.
+        /// Single owner of the chat-bar hidden class. Hidden when the active HUD does not include
+        /// the Chat chrome region (HudChromeSet.Chat — also off in the Steam build), the bottom
+        /// tray or chat popup is open, OR the Chat unlock is locked-and-not-visible.
         /// </summary>
         private void UpdateBarVisibility()
         {
-            bool shouldHide = viewModel.IsBottomTrayOpen.Value
-                || chatViewModel.IsPopupOpen.Value;
+            bool chromeChatVisible = (overlayState.CurrentChrome.Value & HudChromeSet.Chat) != 0;
+            bool shouldHide = !chromeChatVisible
+                || viewModel.IsBottomTrayOpen.Value
+                || chatViewModel.IsPopupOpen.Value
+                || !viewModel.IsUnlockVisible(UnlockNoChat.Value);
             chatBar?.EnableInClassList("hidden", shouldHide);
         }
     }

@@ -6,6 +6,7 @@ using UnityEngine.UIElements;
 using FS1.Cms;
 using FS1.Core.UI;
 using FS1.ViewModels.Main;
+using FS1.Views.Common;
 
 namespace FS1.Views.Main.Sections
 {
@@ -76,6 +77,20 @@ namespace FS1.Views.Main.Sections
         private Button mailButton;
         private Button storageButton;
         private Button extraMenuButton;
+        private Button crewButton;
+        private Button fleetButton;
+
+        // Unlock binders for the top-right cluster. Each owns its button's click (routed through
+        // the unlock toast gate) and is the single writer of the wrapping fbtn-col's hidden class
+        // (so the button's label hides with it, and survivors stay flush-right with no gap).
+        // Crew/Fleet have no real action yet — their onUnlocked is a no-op, so a locked-but-visible
+        // tap still toasts. extra-menu is NOT an unlock target.
+        private UnlockBinder unfoldBinder;
+        private UnlockBinder eventBinder;
+        private UnlockBinder mailBinder;
+        private UnlockBinder storageBinder;
+        private UnlockBinder crewBinder;
+        private UnlockBinder fleetBinder;
 
         private VisualElement expandRow;
         private StrokeFillLabel unfoldLabel;
@@ -145,6 +160,8 @@ namespace FS1.Views.Main.Sections
             mailButton = root.Q<Button>("main-hud__mail-button");
             storageButton = root.Q<Button>("main-hud__storage-button");
             extraMenuButton = root.Q<Button>("main-hud__extra-menu-button");
+            crewButton = root.Q<Button>("main-hud__crew-button");
+            fleetButton = root.Q<Button>("main-hud__fleet-button");
 
             expandRow = root.Q<VisualElement>("main-hud__expand-row");
             unfoldLabel = root.Q<StrokeFillLabel>("main-hud__unfold-label");
@@ -158,10 +175,26 @@ namespace FS1.Views.Main.Sections
 
         private void BindEvents()
         {
-            if (unfoldButton != null) unfoldButton.clicked += viewModel.OnUnfoldClicked;
-            if (eventButton != null) eventButton.clicked += viewModel.OnEventClicked;
-            if (mailButton != null) mailButton.clicked += viewModel.OnMailClicked;
-            if (storageButton != null) storageButton.clicked += viewModel.OnStorageClicked;
+            // Unlock-gated top-right buttons. The binder owns each click (the old direct
+            // `.clicked +=` is removed so a locked tap can't double-fire) and the wrapping
+            // fbtn-col's hidden class. Crew/Fleet have no real action yet (no-op onUnlocked) so a
+            // locked-but-visible tap still toasts. extra-menu is NOT an unlock target — keep it direct.
+            unfoldBinder = UnlockBinder.Bind(
+                unfoldButton, unfoldButton?.parent, UnlockNoTopRightExpandButton.Value, viewModel,
+                viewModel.OnUnfoldClicked);
+            eventBinder = UnlockBinder.Bind(
+                eventButton, eventButton?.parent, UnlockNoEventButton.Value, viewModel,
+                viewModel.OnEventClicked);
+            mailBinder = UnlockBinder.Bind(
+                mailButton, mailButton?.parent, UnlockNoMailButton.Value, viewModel,
+                viewModel.OnMailClicked);
+            storageBinder = UnlockBinder.Bind(
+                storageButton, storageButton?.parent, UnlockNoStorageButton.Value, viewModel,
+                viewModel.OnStorageClicked);
+            crewBinder = UnlockBinder.Bind(
+                crewButton, crewButton?.parent, UnlockNoCrewButton.Value, viewModel, NoOp);
+            fleetBinder = UnlockBinder.Bind(
+                fleetButton, fleetButton?.parent, UnlockNoFleetButton.Value, viewModel, NoOp);
             if (extraMenuButton != null) extraMenuButton.clicked += viewModel.ToggleMenu;
 
             viewModel.PlayerName.ValueChanged += OnPlayerNameChanged;
@@ -186,10 +219,18 @@ namespace FS1.Views.Main.Sections
 
         private void UnbindEvents()
         {
-            if (unfoldButton != null) unfoldButton.clicked -= viewModel.OnUnfoldClicked;
-            if (eventButton != null) eventButton.clicked -= viewModel.OnEventClicked;
-            if (mailButton != null) mailButton.clicked -= viewModel.OnMailClicked;
-            if (storageButton != null) storageButton.clicked -= viewModel.OnStorageClicked;
+            unfoldBinder?.Dispose();
+            eventBinder?.Dispose();
+            mailBinder?.Dispose();
+            storageBinder?.Dispose();
+            crewBinder?.Dispose();
+            fleetBinder?.Dispose();
+            unfoldBinder = null;
+            eventBinder = null;
+            mailBinder = null;
+            storageBinder = null;
+            crewBinder = null;
+            fleetBinder = null;
             if (extraMenuButton != null) extraMenuButton.clicked -= viewModel.ToggleMenu;
 
             viewModel.PlayerName.ValueChanged -= OnPlayerNameChanged;
@@ -676,6 +717,12 @@ namespace FS1.Views.Main.Sections
             {
                 unfoldButton.EnableInClassList("main-hud__circle-btn--flipped", isOpen);
             }
+        }
+
+        // Crew/Fleet have no wired action yet; the unlock binder still gates their visibility and
+        // toasts a locked-but-visible tap. This is the no-op the binder runs when they unlock.
+        private static void NoOp()
+        {
         }
     }
 }

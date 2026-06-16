@@ -5,6 +5,7 @@ using FS1.Cms;
 using FS1.Core.Navigation;
 using FS1.Core.UI;
 using FS1.ViewModels.Main;
+using FS1.Views.Common;
 using FS1.Views.Main.Sections;
 
 namespace FS1.Views.Homestead
@@ -31,6 +32,13 @@ namespace FS1.Views.Homestead
         private StrokeFillLabel harvestAllLabel;
         private StrokeFillLabel constructLabel;
         private StrokeFillLabel oceanLabel;
+
+        // Unlock binders: each owns its button's click (routed through the unlock toast gate) and
+        // is the single writer of its column's hidden class — folding the unlock term with the
+        // bottom-tray-open hide so the two never fight.
+        private UnlockBinder harvestAllBinder;
+        private UnlockBinder constructBinder;
+        private UnlockBinder oceanBinder;
 
         public HomesteadNavSection(VisualElement root, MainViewModel viewModel, IGameSceneService gameScene)
             : base(root, viewModel)
@@ -72,18 +80,19 @@ namespace FS1.Views.Homestead
 
         private void BindEvents()
         {
-            if (harvestAllButton != null)
-            {
-                harvestAllButton.clicked += OnHarvestAllButtonClicked;
-            }
-            if (constructButton != null)
-            {
-                constructButton.clicked += viewModel.OnConstructClicked;
-            }
-            if (oceanButton != null)
-            {
-                oceanButton.clicked += OnOceanButtonClicked;
-            }
+            // Unlock binders own each button's click (the old direct `.clicked +=` is gone so a
+            // locked tap can't double-fire) and the column's visibility. extraHidden folds the
+            // bottom-tray-open hide (the tray covers the medals) into the binder's single write.
+            harvestAllBinder = UnlockBinder.Bind(
+                harvestAllButton, harvestAllCol, UnlockNoHarvestAllButton.Value, viewModel,
+                OnHarvestAllButtonClicked, () => viewModel.IsBottomTrayOpen.Value);
+            constructBinder = UnlockBinder.Bind(
+                constructButton, constructCol, UnlockNoConstructButton.Value, viewModel,
+                viewModel.OnConstructClicked, () => viewModel.IsBottomTrayOpen.Value);
+            oceanBinder = UnlockBinder.Bind(
+                oceanButton, oceanCol, UnlockNoOceanButton.Value, viewModel,
+                OnOceanButtonClicked, () => viewModel.IsBottomTrayOpen.Value);
+
             viewModel.IsBottomTrayOpen.ValueChanged += OnBottomTrayOpenChanged;
             viewModel.IsOceanRedDotVisible.ValueChanged += OnOceanRedDotChanged;
             // Initial state — the tracker may have evaluated before this section was set up
@@ -93,18 +102,13 @@ namespace FS1.Views.Homestead
 
         private void UnbindEvents()
         {
-            if (harvestAllButton != null)
-            {
-                harvestAllButton.clicked -= OnHarvestAllButtonClicked;
-            }
-            if (constructButton != null)
-            {
-                constructButton.clicked -= viewModel.OnConstructClicked;
-            }
-            if (oceanButton != null)
-            {
-                oceanButton.clicked -= OnOceanButtonClicked;
-            }
+            harvestAllBinder?.Dispose();
+            constructBinder?.Dispose();
+            oceanBinder?.Dispose();
+            harvestAllBinder = null;
+            constructBinder = null;
+            oceanBinder = null;
+
             viewModel.IsBottomTrayOpen.ValueChanged -= OnBottomTrayOpenChanged;
             viewModel.IsOceanRedDotVisible.ValueChanged -= OnOceanRedDotChanged;
         }
@@ -173,15 +177,16 @@ namespace FS1.Views.Homestead
             label.text = LocalizationSettings.StringDatabase.GetLocalizedString(LocTable, key);
         }
 
-        // Hide the home medals while the bottom tray (build catalog) is open — the tray covers
-        // them. No scene-aware branching: HomesteadHud is only ever active on HomesteadScene, so
-        // these medals are always relevant when the tray is closed.
+        // Re-evaluate medal visibility. The binders are the single writers of each column's
+        // hidden class; Refresh folds both terms — unlock (visible-when-locked) AND the
+        // bottom-tray-open hide (the tray covers the medals). Called on a tray-open change (not
+        // an UnlockChanged — the binders self-subscribe to that) and once at Setup.
+        // No scene-aware branching: HomesteadHud is only ever active on HomesteadScene.
         private void RefreshNavigationButtonVisibility()
         {
-            bool catalogOpen = viewModel != null && viewModel.IsBottomTrayOpen.Value;
-            harvestAllCol?.EnableInClassList("hidden", catalogOpen);
-            constructCol?.EnableInClassList("hidden", catalogOpen);
-            oceanCol?.EnableInClassList("hidden", catalogOpen);
+            harvestAllBinder?.Refresh();
+            constructBinder?.Refresh();
+            oceanBinder?.Refresh();
         }
     }
 }

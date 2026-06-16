@@ -46,7 +46,6 @@ namespace FS1.Views.Common
 
         private VisualElement profileRoot;
         private VisualElement questRoot;
-        private VisualElement chatRoot;
         private VisualElement topRightRoot;
         private VisualElement settlementCol;
 
@@ -95,17 +94,19 @@ namespace FS1.Views.Common
 
             profileRoot = root.Q<VisualElement>("main-hud__profile");
             questRoot = root.Q<VisualElement>("main-hud__quest");
-            chatRoot = root.Q<VisualElement>("main-hud__chat-bar");
             topRightRoot = root.Q<VisualElement>("main-hud__top-right");
             settlementCol = root.Q<VisualElement>("main-hud__homestead-col");
 
             // Region registry — flag → region root. Order does not affect rendering; it only
-            // affects iteration order in OnChromeChanged.
+            // affects iteration order in OnChromeChanged. Chat is intentionally absent: the
+            // chat-bar element has multiple visibility owners (tray/popup/unlock + the chrome
+            // flag), so ChatSection is the SINGLE writer of its hidden class and reads the
+            // HudChromeSet.Chat flag itself (via the injected overlay state) — registering it
+            // here too would re-introduce a last-writer-wins race on the same element.
             regions = new (HudChromeSet, VisualElement)[]
             {
                 (HudChromeSet.Profile, profileRoot),
                 (HudChromeSet.Quest, questRoot),
-                (HudChromeSet.Chat, chatRoot),
                 (HudChromeSet.TopRightButtons, topRightRoot),
                 (HudChromeSet.HomesteadButton, settlementCol),
             };
@@ -121,7 +122,7 @@ namespace FS1.Views.Common
             // Host the existing chrome sections against THIS document's root. Their Q queries
             // resolve against the hud-chrome.uxml markup (same main-hud__* names).
             hudHeader = new HudHeaderSection(root, viewModel, claimBurstIcons);
-            chat = new ChatSection(root, viewModel, chatPopupFactory, chatPopupViewModel);
+            chat = new ChatSection(root, viewModel, chatPopupFactory, chatPopupViewModel, overlayState);
             settlement = new SettlementSection(root, viewModel, gameScene);
 
             hudHeader.Setup();
