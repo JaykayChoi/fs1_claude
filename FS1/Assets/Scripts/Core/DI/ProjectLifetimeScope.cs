@@ -86,8 +86,7 @@ namespace FS1.Core.DI
         [SerializeField] private HudManager hudManagerPrefab;
         [SerializeField] private PortHudView portHudViewPrefab;
         [SerializeField] private InnHudView innHudViewPrefab;
-        [FormerlySerializedAs("tradeHudViewPrefab")]
-        [SerializeField] private MarketHudView marketHudViewPrefab;
+        [SerializeField] private MarketPopupView marketPopupViewPrefab;
         [SerializeField] private MailHudView mailHudViewPrefab;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -220,9 +219,9 @@ namespace FS1.Core.DI
             {
                 Debug.LogError("[ProjectLifetimeScope] InnHudView prefab is not assigned.");
             }
-            if (marketHudViewPrefab == null)
+            if (marketPopupViewPrefab == null)
             {
-                Debug.LogError("[ProjectLifetimeScope] MarketHudView prefab is not assigned.");
+                Debug.LogError("[ProjectLifetimeScope] MarketPopupView prefab is not assigned.");
             }
             if (mailHudViewPrefab == null)
             {
@@ -661,15 +660,16 @@ namespace FS1.Core.DI
                 .As<IInnHudService>()
                 .AsSelf();
 
-            // Trade HUD — same shape as Inn (slim 1-file state, service uses
-            // HudOverlayState's PushLocalized for the localized "교역소" title).
-            builder.Register<MarketHudState>(Lifetime.Singleton)
-                .As<IReadOnlyMarketHudState>()
-                .As<IMarketHudState>()
-                .AsSelf();
-            builder.Register<MarketHudService>(Lifetime.Singleton)
-                .As<IMarketHudService>()
-                .AsSelf();
+            // Market (교역소) popup — opened from PortHudView's 교역소 tile via the generic
+            // parameterless PopupFactory<MarketPopupView> (Chat/Storage precedent). The
+            // factory injects the registered prefab instance; the Scoped VM is registered
+            // with the other ViewModels below. No HUD state/service: a popup pushes nothing
+            // onto HudOverlayState and never touches the TopBar.
+            builder.Register<PopupFactory<MarketPopupView>>(Lifetime.Singleton);
+            if (marketPopupViewPrefab != null)
+            {
+                builder.RegisterInstance(marketPopupViewPrefab);
+            }
 
             // Mail HUD state + service — same shape as Inn/Market (slim
             // 1-file state, service uses HudOverlayState's PushLocalized
@@ -1046,7 +1046,7 @@ namespace FS1.Core.DI
             builder.Register<TopBarViewModel>(Lifetime.Scoped);
             builder.Register<PortHudViewModel>(Lifetime.Scoped);
             builder.Register<InnHudViewModel>(Lifetime.Scoped);
-            builder.Register<MarketHudViewModel>(Lifetime.Scoped);
+            builder.Register<MarketPopupViewModel>(Lifetime.Scoped);
             builder.Register<MailHudViewModel>(Lifetime.Scoped);
 
             // Persistent UI prefabs — VContainer instantiates and keeps them alive
@@ -1147,11 +1147,8 @@ namespace FS1.Core.DI
                 builder.RegisterComponentInNewPrefab(innHudViewPrefab, Lifetime.Scoped)
                     .DontDestroyOnLoad();
             }
-            if (marketHudViewPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(marketHudViewPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad();
-            }
+            // (Market 교역소 is a popup, not a persistent HUD — its prefab is registered as an
+            // asset instance for PopupFactory<MarketPopupView> to lazily Instantiate, above.)
             if (mailHudViewPrefab != null)
             {
                 builder.RegisterComponentInNewPrefab(mailHudViewPrefab, Lifetime.Scoped)

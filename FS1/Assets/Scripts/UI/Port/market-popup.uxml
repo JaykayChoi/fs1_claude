@@ -1,0 +1,46 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="market-popup.uss" />
+
+    <!-- Market (교역소) popup — rebuild of reference/claude_design/FS1-market-2.
+         PopupViewBase convention: root > backdrop (ElementAt(0), click closes) >
+         panel (ElementAt(0), StopPropagation). The panel is a fixed-size wrapper so
+         the close button can overflow its top-right corner; the visible modal is the
+         inner `__shell` (overflow:hidden, clips the rounded corners).
+
+         Tabbed layout (구매 / 판매): only the active tab's list renders. The 구매 list
+         is populated in C# from CmsPortRow.MarketItemNosRows; the 판매 list stays empty
+         until server inventory integration lands (same data behavior as the old Market
+         HUD). The currency pills + close X of the old full-screen overlay are gone —
+         this is a self-contained popup. -->
+    <ui:VisualElement name="market-popup__backdrop" class="popup__backdrop">
+        <ui:VisualElement name="market-popup__panel" class="market-popup__panel">
+
+            <!-- Visible modal shell (clips content to the rounded border). -->
+            <ui:VisualElement name="market-popup__shell" class="market-popup__shell">
+
+                <!-- Tab bar: 구매 active by default; SwitchTab toggles the active-modifier
+                     class and the body lists' `hidden` class. -->
+                <ui:VisualElement name="market-popup__tabbar" class="market-popup__tabbar">
+                    <ui:Button name="market-popup__tab--buy" class="market-popup__tab market-popup__tab--active" text="구매" />
+                    <ui:Button name="market-popup__tab--sell" class="market-popup__tab" text="판매" />
+                </ui:VisualElement>
+
+                <!-- Body: holds the two tab lists; one is `hidden` at a time. -->
+                <ui:VisualElement name="market-popup__body" class="market-popup__body">
+
+                    <!-- 구매 list — populated dynamically by MarketPopupView. Scrollbar
+                         hidden in C# (drag + wheel still scroll). -->
+                    <ui:ScrollView name="market-popup__buy-list" class="market-popup__list" mode="Vertical" touch-scroll-type="Elastic" />
+
+                    <!-- 판매 list — empty placeholder (hidden until the 판매 tab is active). -->
+                    <ui:ScrollView name="market-popup__sell-list" class="market-popup__list hidden" mode="Vertical" touch-scroll-type="Elastic" />
+
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Close button — overflows the panel's top-right corner (design idiom). -->
+            <ui:Button name="market-popup__close" class="market-popup__close" text="✕" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

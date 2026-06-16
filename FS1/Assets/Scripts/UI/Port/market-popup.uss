@@ -1,0 +1,249 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   market-popup.uss
+   Market (교역소) popup — rebuild of reference/claude_design/FS1-market-2
+   ("교역소 팝업.dc.html"). The design canvas is 1280×720; UI Toolkit's reference
+   resolution is 1920×1080. Base sizes were the design value ×1.5, then scaled a
+   further ×1.2 (so ×1.8 of the design) — every dimension here keeps the design's
+   proportions, just 20% larger overall.
+
+   Color strategy: the design's eight-seas tokens are green-teal, but the FS1
+   in-game theme (UI/Common/common.uss) is warm brown/gold — and every other FS1
+   popup (production / storage) uses those warm tokens. To stay cohesive with the
+   game (not the design tool's default palette) this stylesheet maps the design
+   onto common.uss warm tokens, matching the precedent the old market HUD set.
+
+   The per-row item icon is the shared ItemIconView (.item-icon* in common.uss);
+   this stylesheet only sizes its host slot. Other USS-limitation substitutions
+   (UI_TOOLKIT.md §2):
+     - design linear-gradient panels/buttons → solid mid-tone tokens.
+     - design backdrop blur → shared .popup__backdrop dim wash (no backdrop-filter).
+     - design CSS grid rows → flex-direction:row + fixed column widths.
+     - design inline-SVG gold coin → solid gold circle placeholder.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* Fixed-size wrapper centered by .popup__backdrop. Holds the visible shell plus
+   the close button, which overflows the top-right corner — so this wrapper must
+   NOT clip (overflow stays visible; the shell does the clipping). 588×468 ×1.8. */
+.market-popup__panel {
+    width: 1270px;
+    height: 842px;
+    /* relative positioning context for the absolutely-placed close button. */
+    position: relative;
+}
+
+/* The visible modal: fills the wrapper, clips its content to the rounded border. */
+.market-popup__shell {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--panel-bg);
+    border-width: 2px;
+    border-color: var(--card-border);
+    border-radius: 19px;
+}
+
+/* ─────────────────── Tab bar (구매 / 판매) ─────────────────── */
+/* Row of text tabs with a bottom divider; the active tab paints a gold underline
+   that sits on the divider line (margin-bottom pulls it down 2px to overlap). */
+.market-popup__tabbar {
+    flex-shrink: 0;
+    flex-direction: row;
+    padding-top: 11px;
+    padding-right: 32px;
+    padding-left: 32px;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--divider);
+}
+
+/* Ghost-button tabs: reset Unity's button chrome, dim by default. */
+.market-popup__tab {
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    border-width: 0;
+    border-bottom-width: 4px;                         /* underline track (transparent until active) */
+    border-bottom-color: rgba(0, 0, 0, 0);
+    margin-bottom: -2px;                              /* overlap the tabbar's bottom divider */
+    margin-right: 11px;
+    padding-top: 22px;
+    padding-right: 50px;
+    padding-bottom: 19px;
+    padding-left: 50px;
+    font-size: 29px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    color: var(--ink-dim);
+}
+
+.market-popup__tab:hover {
+    color: var(--ink);
+}
+
+/* Active tab — gold label + gold underline. */
+.market-popup__tab--active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+}
+
+/* ─────────────────── Body + tab lists ─────────────────── */
+.market-popup__body {
+    flex-grow: 1;
+    flex-direction: row;
+    min-height: 0;                                    /* let the ScrollView shrink + scroll */
+}
+
+/* Each tab's scrolling item list. Only one is visible (the other has .hidden). The
+   scrollbar is hidden in C# (ScrollerVisibility.Hidden) — drag + wheel still scroll. */
+.market-popup__list {
+    flex-grow: 1;
+    padding-top: 25px;
+    padding-right: 29px;
+    padding-bottom: 25px;
+    padding-left: 29px;
+}
+
+/* ─────────────────── Item row ───────────────────
+   Design grid: 42px minmax(54px,1fr) 72px 82px 56px → flex row with fixed widths
+   (the name column flex-grows to fill). Scroll-box contents are sized at the popup
+   base ×1.35 (a deliberate enlargement of just the in-list elements — the panel,
+   tab bar, and close button keep the base scale), proportions preserved. */
+.market-popup__item {
+    flex-direction: row;
+    align-items: center;
+    background-color: var(--item-bg);
+    border-width: 3px;
+    border-color: var(--card-border);
+    border-radius: 19px;
+    padding-top: 18px;
+    padding-right: 23px;
+    padding-bottom: 18px;
+    padding-left: 23px;
+    margin-bottom: 14px;
+}
+
+.market-popup__item:hover {
+    border-color: var(--card-border-hi);
+    background-color: var(--hover-bg);
+}
+
+/* Host slot for the shared ItemIconView (which fills it 100%). 76px ×1.35 ≈ 103px. */
+.market-popup__item-ico-slot {
+    width: 103px;
+    height: 103px;
+    flex-shrink: 0;
+    margin-right: 19px;
+}
+
+/* Name + category column — grows to fill, ellipsis on overflow. */
+.market-popup__item-main {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    flex-direction: column;
+    margin-right: 19px;
+}
+
+.market-popup__item-name {
+    font-size: 32px;
+    -unity-font-style: bold;
+    color: var(--ink);
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.market-popup__item-cat {
+    font-size: 24px;
+    color: var(--ink-soft);
+    margin-top: 3px;
+}
+
+/* Trend + event column (placeholder values today — no live price/trend data). */
+.market-popup__item-meta {
+    width: 176px;
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: center;
+    margin-right: 19px;
+}
+
+.market-popup__trend {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: var(--ink-muted);                          /* flat "— 0%" placeholder tone */
+}
+
+/* Price column — gold-coin placeholder + value (placeholder "—" today). */
+.market-popup__item-price {
+    width: 200px;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    margin-right: 19px;
+}
+
+/* Solid gold circle standing in for the design's inline-SVG coin. */
+.market-popup__gold-ico {
+    width: 32px;
+    height: 32px;
+    margin-right: 11px;
+    background-color: var(--gold);
+    border-radius: 16px;
+}
+
+.market-popup__price-val {
+    font-size: 32px;
+    -unity-font-style: bold;
+    color: var(--gold);
+}
+
+/* Action button (구매) — gold-tinted, fixed width so rows align. Dummy (no handler
+   wired) — matches the old Market HUD's non-functional buy button. */
+.market-popup__act-btn {
+    width: 137px;
+    height: 78px;
+    flex-shrink: 0;
+    font-size: 30px;
+    -unity-font-style: bold;
+    background-image: none;
+    background-color: rgba(220, 159, 42, 0.16);
+    border-width: 2px;
+    border-color: rgba(243, 196, 74, 0.45);
+    border-radius: 11px;
+    color: var(--gold);
+}
+
+.market-popup__act-btn:hover {
+    background-color: rgba(220, 159, 42, 0.26);
+    border-color: rgba(243, 196, 74, 0.72);
+}
+
+/* ─────────────────── Close button ───────────────────
+   Overflows the panel's top-right corner (design top:-14/right:-14 ×1.8 ≈ 25).
+   34px ×1.8 ≈ 61. Gold border, ember(red) on hover. */
+.market-popup__close {
+    position: absolute;
+    top: -25px;
+    right: -25px;
+    width: 61px;
+    height: 61px;
+    background-image: none;
+    background-color: rgba(0, 0, 0, 0.78);
+    border-width: 1px;
+    border-color: rgba(214, 168, 90, 0.42);
+    border-radius: 10px;
+    color: var(--gold-dark);
+    font-size: 30px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    padding: 0;
+}
+
+.market-popup__close:hover {
+    border-color: var(--red);
+    color: var(--red);
+}

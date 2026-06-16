@@ -1,6 +1,7 @@
 using FS1.Core.Navigation;
 using FS1.Core.Toast;
 using FS1.Core.UI;
+using FS1.Factories;
 using FS1.Models.Application;
 using FS1.ViewModels.Port;
 using UnityEngine;
@@ -18,9 +19,9 @@ namespace FS1.Views.Port
     // Layout/typography matches reference/claude_design/port2.html via
     // port-hud-view.uss: a painted harbor background, a top-center port name, a
     // left investment-rank panel (placeholder data), and a centered bottom row of
-    // four building buttons. 여관 / 교역소 open their respective HUDs; 출항소 leaves the
-    // port for the Ocean scene; 총독부 still emits a stub toast until its per-building
-    // screen lands. The port name binds to PortHudState.PortName (CMS Port.Name);
+    // four building buttons. 여관 opens its HUD overlay; 교역소 opens the Market popup
+    // (PopupFactory<MarketPopupView>); 출항소 leaves the port for the Ocean scene; 총독부
+    // still emits a stub toast until its per-building screen lands. The port name binds to PortHudState.PortName (CMS Port.Name);
     // the four building labels and the rank heading are driven from the CommonUI
     // localization table (StrokeFillLabel) so KR/EN copy stays in sync.
     [RequireComponent(typeof(UIDocument))]
@@ -38,7 +39,7 @@ namespace FS1.Views.Port
 
         private PortHudViewModel viewModel;
         private IInnHudService innHudService;
-        private IMarketHudService marketHudService;
+        private PopupFactory<MarketPopupView> marketPopupFactory;
         private IGameSceneService gameScene;
 
         private StrokeFillLabel portNameLabel;
@@ -58,12 +59,12 @@ namespace FS1.Views.Port
         public void Construct(
             PortHudViewModel viewModel,
             IInnHudService innHudService,
-            IMarketHudService marketHudService,
+            PopupFactory<MarketPopupView> marketPopupFactory,
             IGameSceneService gameScene)
         {
             this.viewModel = viewModel;
             this.innHudService = innHudService;
-            this.marketHudService = marketHudService;
+            this.marketPopupFactory = marketPopupFactory;
             this.gameScene = gameScene;
         }
 
@@ -181,12 +182,12 @@ namespace FS1.Views.Port
         // Drop the null-conditional on the services: if VContainer failed to inject
         // these the app is in an unrecoverable state and we want the
         // NullReferenceException surfaced immediately (silent dead buttons are worse
-        // than loud crashes). 교역소 / 여관 open their HUD overlays; 출항소 leaves the
-        // port for the Ocean scene (the coordinator disposes the Port base entry on the
-        // scene swap — see PersistentHudCoordinator.OnActiveSceneChanged); only 총독부
-        // remains a stub toast until its screen lands (localized name reads per locale).
+        // than loud crashes). 여관 opens its HUD overlay; 교역소 opens the Market popup;
+        // 출항소 leaves the port for the Ocean scene (the coordinator disposes the Port base
+        // entry on the scene swap — see PersistentHudCoordinator.OnActiveSceneChanged); only
+        // 총독부 remains a stub toast until its screen lands (localized name reads per locale).
         private void OnBuildingGovClicked()    => ShowStubToast(buildingNameGovLabel?.text);
-        private void OnBuildingTradeClicked()  => marketHudService.Open();
+        private void OnBuildingTradeClicked()  => marketPopupFactory.Open();
         private void OnBuildingInnClicked()    => innHudService.Open();
         private void OnBuildingHarborClicked() => gameScene.LoadOcean();
 

@@ -245,13 +245,13 @@ namespace FS1.Core.DI
 
             // Port and Inn HUD prefabs are mandatory — ValidateRequiredPrefabs LogErrors a
             // missing inspector assignment at build time, and any attempt to Resolve without
-            // registration throws VContainerException here. Inn / Market / Mail HUDs are resolved
+            // registration throws VContainerException here. Inn / Mail HUDs are resolved
             // after PortHudView because their Services call resolver.Resolve<XxxHudView>() on
             // Open(); the prefabs must already be instantiated and have Awake/Start run before the
-            // user clicks the building tiles.
+            // user clicks the building tiles. The Market 교역소 is a popup (PopupFactory<MarketPopupView>),
+            // lazily instantiated by the factory on first open — so it is NOT eager-resolved here.
             resolver.Resolve<PortHudView>();
             resolver.Resolve<InnHudView>();
-            resolver.Resolve<MarketHudView>();
             resolver.Resolve<MailHudView>();
 
             // Select the first root HUD by the ACTIVE scene name (NOT the OnSceneLoaded scene arg
