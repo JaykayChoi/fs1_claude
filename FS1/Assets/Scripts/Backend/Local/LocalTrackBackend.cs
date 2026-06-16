@@ -688,8 +688,16 @@ namespace FS1.Backend.Local
             return data;
         }
 
-        // 도메인 tx 커밋 후 호출: 모델 미러 + TrackStatus publish. result == null 은 no-op
+        // 도메인 tx 커밋 후 호출: 모델 미러 + TrackDiff publish. result == null 은 no-op
         // (PrepareGetItemAccumulation 이 null 을 돌려준 호출과 짝).
+        //
+        // 온라인 패리티: 서버는 6개 획득 응답에 변경된 TrackDiff(PlayTracks+MainQuest)만
+        // 실어 보내고, NetworkClientBase 가 그것을 TrackDiffEvent 로 publish → TrackStore
+        // .HandleTrackDiff 가 병합한다. 오프라인도 동일하게 적립 결과(result)로부터 TrackDiff
+        // 를 만들어 TrackDiffEvent 로 publish 한다 — 그래서 HandleTrackDiff 가 온라인/오프라인
+        // 단일 경로가 된다 (이전엔 전체 TrackStatus 스냅샷을 publish 해 HandleTrackStatus 로
+        // 들어갔다). 적립은 quest 정체성/State 를 바꾸지 않으므로 diff 의 MainQuest 는 현재
+        // quest no + 새 누적 Count 만 담는다 (HandleTrackDiff 가 No 일치 시 Count 만 갱신).
         public void ApplyAndPublish(TrackAccumulationResult result)
         {
             if (result == null || !result.HasAny)
@@ -698,7 +706,38 @@ namespace FS1.Backend.Local
             }
 
             model.ApplyAccumulation(result);
-            eventBus.Publish<TrackStatus>(BuildStatus());
+            eventBus.Publish(new TrackDiffEvent(BuildDiff(result)));
+        }
+
+        // 적립 결과 → co.TrackDiff (TrackDiffEvent 페이로드). 서버 genv.ToProtoTrackDiff 의
+        // 오프라인 미러: 변경된 play track 키(적립 후 절대값)와, 누적 카운트가 바뀐 경우의
+        // 현재 메인 퀘스트(No + 새 Count)만 담는다. State/Rewarded 는 적립으로 바뀌지 않으므로
+        // DTO 에 의미를 싣지 않는다 (HandleTrackDiff 는 어차피 Count 만 본다).
+        private TrackDiff BuildDiff(TrackAccumulationResult result)
+        {
+            var playTracks = new List<PlayTrack>(result.PlayTrackNewValues.Count);
+            foreach (KeyValuePair<string, long> kv in result.PlayTrackNewValues)
+            {
+                playTracks.Add(new PlayTrack { Key = kv.Key, Value = (int)kv.Value });
+            }
+
+            MainQuest mainQuest = null;
+            if (result.MainQuestChanged)
+            {
+                mainQuest = new MainQuest
+                {
+                    No = (FS1.Cms.MainQuestNo)result.MainQuestNo,
+                    Count = (int)result.NewMainQuestCount,
+                    Rewarded = model.Rewarded,
+                    State = model.State,
+                };
+            }
+
+            return new TrackDiff
+            {
+                PlayTracks = playTracks,
+                MainQuest = mainQuest,
+            };
         }
 
         private TrackStatus BuildStatus()

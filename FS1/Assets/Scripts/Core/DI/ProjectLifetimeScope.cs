@@ -503,6 +503,14 @@ namespace FS1.Core.DI
                 builder.RegisterInstance(rewardPopupViewPrefab);
             }
 
+            // Single reward-popup presentation service — maps a server-granted ItemDiff to
+            // reward entries and opens the popup via RewardPopupFactory. Both the quest-reward
+            // claim and harvest-all route through ShowFromDiff so the open lives in ONE place
+            // (CLIENT_RULE: per-callsite open, never transport). Injected by MainViewModel.
+            builder.Register<FS1.Models.Application.RewardPresentationService>(Lifetime.Singleton)
+                .As<FS1.Models.Application.IRewardPresentationService>()
+                .AsSelf();
+
             // SaveList popup — shown from the Steam login screen for both
             // LoadGame and ManageSaves modes. Uses a dedicated SaveListPopupFactory
             // (not generic PopupFactory<T>) because Open() requires a SaveListMode arg.

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FS1.Cms;
 using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Clients;
@@ -8,14 +9,25 @@ using UnityEngine;
 
 namespace FS1.Models
 {
-    // Track(메인 퀘스트 + play track) 서버 상태의 순수 캐시 — FleetStore 패턴.
+    // Track(메인 퀘스트 + play track) 서버 상태의 캐시이자 클라이언트 추적 허브 — FleetStore 패턴.
     // post-login 체인의 ReqTrackStatus 응답(L2C.TrackStatus)을 NetworkEventBus 로
     // 수신해 채워진다. Store 는 서버 응답 이외의 경로로 변형되지 않는다 (Steam 오프라인도
     // LocalTrackBackend 가 같은 L2C 이벤트를 publish 하는 방식으로만 채운다).
+    //
+    // 추적 허브 역할: 메인 퀘스트 진행도는 두 종류다 — (a) 적립형(GetItem/PlayTrack)은
+    // 서버가 TrackDiff/TrackStatus 로 누적값을 보내고, (b) current-state(HasItem/PlaceFacility)
+    // 는 클라이언트의 ItemStore/FacilityStore 실 상태에서 파생된다. TrackStore 가 두 종류를
+    // 통합해 매 dispatch 마다 ActiveQuestProgress 를 통째로(wholesale) 재계산·캐시하고, 단일
+    // ProgressChanged 신호로 broadcast 한다. 이를 위해 IItemStore/IFacilityStore/ICmsProvider 를
+    // READ-ONLY 로 주입받는다 (선례: FacilityStore 가 이미 IItemStore 를 주입 — DI 그래프는
+    // ItemStore→FacilityStore→TrackStore 로 비순환). store→store CALL 은 하지 않고 read 만 한다.
     public sealed class TrackStore : ITrackStore, IDisposable
     {
         private readonly NetworkEventBus eventBus;
         private readonly ILobbyClient lobby;
+        private readonly IItemStore itemStore;
+        private readonly IFacilityStore facilityStore;
+        private readonly ICmsProvider cms;
 
         private List<PlayTrack> playTracks = new();
 
@@ -23,16 +35,31 @@ namespace FS1.Models
         public IReadOnlyList<PlayTrack> PlayTracks => playTracks;
         public int DailyResetTimer { get; private set; }
 
+        // 활성 메인 퀘스트의 통합 진행도 캐시. 모든 dispatch 직전에 ComputeActiveProgress() 로
+        // 재계산되어 저장된다 (recompute-on-read 금지) — ProgressChanged 시점에 항상 일관된 스냅샷.
+        public int ActiveQuestProgress { get; private set; }
+
         public event Action Loaded;
         public event Action MainQuestChanged;
+        public event Action ProgressChanged;
 
-        public TrackStore(NetworkEventBus eventBus, ILobbyClient lobby)
+        public TrackStore(
+            NetworkEventBus eventBus, ILobbyClient lobby,
+            IItemStore itemStore, IFacilityStore facilityStore, ICmsProvider cms)
         {
             this.eventBus = eventBus;
             this.lobby = lobby;
+            this.itemStore = itemStore;
+            this.facilityStore = facilityStore;
+            this.cms = cms;
             eventBus.Subscribe<TrackStatus>(HandleTrackStatus);
             eventBus.Subscribe<TrackMainQuestAccept>(HandleMainQuestAccept);
             eventBus.Subscribe<TrackMainQuestReward>(HandleMainQuestReward);
+            eventBus.Subscribe<TrackDiffEvent>(HandleTrackDiff);
+            // current-state 진행도 source — item/facility 변경 시 progress 만 재계산·broadcast.
+            // (store→store CALL 아님; 핸들러 안에서 read-only 로 두 store 를 조회할 뿐.)
+            itemStore.ItemsChanged += OnItemsChanged;
+            facilityStore.FacilityUpdated += OnFacilityUpdated;
             lobby.OnSessionExpired += HandleSessionExpired;
         }
 
@@ -41,6 +68,9 @@ namespace FS1.Models
             eventBus.Unsubscribe<TrackStatus>(HandleTrackStatus);
             eventBus.Unsubscribe<TrackMainQuestAccept>(HandleMainQuestAccept);
             eventBus.Unsubscribe<TrackMainQuestReward>(HandleMainQuestReward);
+            eventBus.Unsubscribe<TrackDiffEvent>(HandleTrackDiff);
+            itemStore.ItemsChanged -= OnItemsChanged;
+            facilityStore.FacilityUpdated -= OnFacilityUpdated;
             lobby.OnSessionExpired -= HandleSessionExpired;
         }
 
@@ -49,6 +79,9 @@ namespace FS1.Models
             MainQuest = null;
             playTracks = new List<PlayTrack>();
             DailyResetTimer = 0;
+            // 진행도 캐시도 초기화하고 consumer(MainViewModel)가 placeholder 로 리셋되도록 broadcast.
+            ActiveQuestProgress = 0;
+            ProgressChanged?.Invoke();
         }
 
         private void HandleTrackStatus(TrackStatus data)
@@ -57,8 +90,12 @@ namespace FS1.Models
             MainQuest = data.MainQuest;
             playTracks = data.PlayTracks ?? new List<PlayTrack>();
             DailyResetTimer = data.DailyResetTimer;
+            // 상태 적용 후 진행도 재계산 → 신호 발화 순서 (캐시가 항상 최신 스냅샷).
+            ActiveQuestProgress = ComputeActiveProgress();
             Loaded?.Invoke();
+            // 정체성 경로 — chaining: MainQuestChanged AND ProgressChanged 둘 다 발화.
             MainQuestChanged?.Invoke();
+            ProgressChanged?.Invoke();
         }
 
         // NOTE: accept/reward 의 Store 갱신 경로는 온라인/오프라인이 의도적으로 다르다.
@@ -70,7 +107,9 @@ namespace FS1.Models
         {
             // accept 응답은 전이 후 메인 퀘스트 스냅샷 (ready → in_progress).
             MainQuest = data.MainQuest;
+            ActiveQuestProgress = ComputeActiveProgress();
             MainQuestChanged?.Invoke();
+            ProgressChanged?.Invoke();
         }
 
         private void HandleMainQuestReward(TrackMainQuestReward data)
@@ -96,7 +135,202 @@ namespace FS1.Models
                     State = data.State,
                 };
             }
+            ActiveQuestProgress = ComputeActiveProgress();
             MainQuestChanged?.Invoke();
+            ProgressChanged?.Invoke();
+        }
+
+        // Accumulating-progress delta that rides an acquisition response (facility buy /
+        // produced-item collect / harvest-all / mail receive / cheat item). Published by
+        // NetworkClientBase.DispatchResponseEffects online and by the offline LocalBackends
+        // on the same NetworkEventBus, so this is the SINGLE merge path for both modes.
+        //
+        // Semantics (mirror the server's ApplyTrackDiff — japchae TrackStore::ApplyTrackDiff):
+        //  - PlayTracks: merge by Key. An existing key's Value is REPLACED with the diff's
+        //    value (the server sends the post-accumulation absolute value, not an increment);
+        //    a new key is appended. Keys absent from the diff are left untouched (a diff is
+        //    partial — only what ticked this acquisition).
+        //  - MainQuest: update ONLY Count. The diff carries the new accumulating count for the
+        //    current quest; identity (No), State, and Rewarded are quest-lifecycle fields that
+        //    transition ONLY through accept/reward, never a diff. If the diff's MainQuest names
+        //    a different quest than the cached one (e.g. a stale/cross-quest delta), we ignore
+        //    the count update rather than corrupt the active quest — the next status/reward
+        //    snapshot reconciles. A null cached MainQuest (pre-first-status) also skips.
+        // Fires ONLY ProgressChanged (not MainQuestChanged) — a diff never changes quest
+        // identity, so the predialogue gate (on MainQuestChanged) must not see it. MainViewModel
+        // re-renders the quest count from ActiveQuestProgress with NO status re-fetch.
+        //
+        // Dual ItemDiff+TrackDiff note: an acquisition response can carry BOTH an ItemDiff and a
+        // TrackDiff; NetworkClientBase publishes them as SEPARATE ItemDiffEvent + TrackDiffEvent,
+        // so TrackStore recomputes+fires ProgressChanged once per event → two ProgressChanged for
+        // such an acquisition. This is harmless: ComputeActiveProgress() is a wholesale recompute
+        // over the live caches, so it is idempotent and order-independent (ItemDiff-then-TrackDiff
+        // and TrackDiff-then-ItemDiff converge to the same ActiveQuestProgress).
+        private void HandleTrackDiff(TrackDiffEvent data)
+        {
+            TrackDiff diff = data?.TrackDiff;
+            if (diff == null)
+            {
+                return;
+            }
+
+            // No-op on an empty diff (no play-track keys AND no real main quest). The server
+            // field is a value-type co.FTrackDiff without omitempty (mirrors ItemDiff), so a
+            // no-change response still carries a present-but-empty object — emptiness, not
+            // null, is the "nothing changed" signal. NetworkClientBase already skips
+            // publishing empties; this guard keeps the no-op invariant if anything ever
+            // publishes one directly, so we never fire ProgressChanged for nothing.
+            bool hasPlayTracks = diff.PlayTracks != null && diff.PlayTracks.Count > 0;
+            bool hasMainQuest = diff.MainQuest != null && diff.MainQuest.No.Value != 0;
+            if (!hasPlayTracks && !hasMainQuest)
+            {
+                return;
+            }
+
+            if (diff.PlayTracks != null)
+            {
+                foreach (PlayTrack incoming in diff.PlayTracks)
+                {
+                    if (incoming == null)
+                    {
+                        continue;
+                    }
+                    MergePlayTrack(incoming);
+                }
+            }
+
+            // Accumulating main-quest count advance. Only touch Count, and only when the diff
+            // refers to the quest we currently hold (No match) — see method comment.
+            if (diff.MainQuest != null && MainQuest != null &&
+                diff.MainQuest.No.Value == MainQuest.No.Value)
+            {
+                MainQuest.Count = diff.MainQuest.Count;
+            }
+
+            ActiveQuestProgress = ComputeActiveProgress();
+            ProgressChanged?.Invoke();
+        }
+
+        // Current-state quests (HasItem/PlaceFacility) derive progress from the live item /
+        // facility caches, which change WITHOUT any server track event. Recompute the unified
+        // progress wholesale and broadcast ONLY ProgressChanged (a tick never changes quest
+        // identity, so the predialogue gate on MainQuestChanged must not be triggered). The
+        // recompute is unconditional + idempotent — no "which type is active" branching here;
+        // an accumulating quest simply recomputes to the same cached MainQuest.Count.
+        private void OnItemsChanged()
+        {
+            ActiveQuestProgress = ComputeActiveProgress();
+            ProgressChanged?.Invoke();
+        }
+
+        private void OnFacilityUpdated()
+        {
+            ActiveQuestProgress = ComputeActiveProgress();
+            ProgressChanged?.Invoke();
+        }
+
+        // Current-state evaluator for a single (type, cond1, cond2). Pure read over the source
+        // stores — no UI, no mutation. UsePlayTrack is NOT handled here (its value comes from
+        // PlayTracks inside ComputeActiveProgress); this is the reusable per-(type,cond) seam
+        // future tracking containers (guide/event/achievement) will share.
+        public int GetCurrentStateValue(ETrackingType type, int cond1, int cond2)
+        {
+            if (type == ETrackingType.HasItem)
+            {
+                // Current-state: server keeps Count == 0; read live inventory instead.
+                // GetItemAmount is long; clamp to int range before narrowing. A HasItem quest on a
+                // high-cap item (e.g. Money) with a >int.MaxValue holding would otherwise wrap to a
+                // negative int and read as incomplete (current >= target fails). Quest targets
+                // (QuestCount) are int, so clamping to int is lossless for the completion check.
+                long amount = itemStore.GetItemAmount(new ItemNo(cond1));
+                return amount > int.MaxValue ? int.MaxValue : (int)amount;
+            }
+
+            if (type == ETrackingType.PlaceFacility)
+            {
+                // Current-state: count the user's PLACED (state >= Placed) facilities whose
+                // facility_no matches cond1 — mirrors the server's PlaceFacility completion
+                // check (server keeps Count == 0 for this type).
+                int placed = 0;
+                foreach (Facility f in facilityStore.Facilities)
+                {
+                    if (f.No.Value == cond1 && f.State >= EFacilityState.Placed)
+                    {
+                        placed++;
+                    }
+                }
+                return placed;
+            }
+
+            // Production is a server stub (always incomplete) — and any other current-state
+            // type not yet modeled reads as 0. Accumulating types never reach here.
+            return 0;
+        }
+
+        // Unified progress numerator for the active main quest, across all tracking types.
+        // Inlines the server's post-flip whitelist-false default (go/cms/support_track.go
+        // IsAccumulatingTrackingType returns true by default): GetItem AND every not-yet-
+        // implemented tracking type are accumulating and read MainQuest.Count; only
+        // UsePlayTrack / HasItem / PlaceFacility / Production are special-cased. Must NOT use a
+        // `== GetItem` accumulating branch — that would route unimplemented types to 0 and break
+        // their progress display. Returns 0 when there is no active quest or its CMS row is missing.
+        private int ComputeActiveProgress()
+        {
+            MainQuest mq = MainQuest;
+            if (mq == null)
+            {
+                return 0;
+            }
+            CmsMainQuestRow row = cms.GetMainQuest(mq.No);
+            if (row == null)
+            {
+                return 0;
+            }
+
+            if (row.UsePlayTrack)
+            {
+                string key = $"{(int)row.TrackingType}:{row.ConditionValue1}:{row.ConditionValue2}";
+                foreach (PlayTrack pt in playTracks)
+                {
+                    if (pt.Key == key)
+                    {
+                        return pt.Value;
+                    }
+                }
+                return 0;
+            }
+
+            if (row.TrackingType == ETrackingType.HasItem ||
+                row.TrackingType == ETrackingType.PlaceFacility ||
+                row.TrackingType == ETrackingType.Production)
+            {
+                return GetCurrentStateValue(
+                    row.TrackingType, row.ConditionValue1, row.ConditionValue2);
+            }
+
+            // Accumulating: GetItem + all unimplemented tracking types use the stored count.
+            return mq.Count;
+        }
+
+        // Replace the value of an existing PlayTrack key, or append it if unseen. PlayTracks
+        // is a List (the server DTO shape), so this is a linear find-by-key; the count is
+        // tiny (active accumulating quests), so a dictionary index is not warranted.
+        private void MergePlayTrack(PlayTrack incoming)
+        {
+            for (int i = 0; i < playTracks.Count; i++)
+            {
+                if (playTracks[i].Key == incoming.Key)
+                {
+                    playTracks[i].Value = incoming.Value;
+                    return;
+                }
+            }
+            // Clone on append rather than adopting the event's PlayTrack reference into the
+            // long-lived cache (symmetry with ItemStore.CloneItem). Harmless today — TrackDiffEvent
+            // has a single subscriber and both producers (online JSON deserialize, offline
+            // LocalTrackBackend.BuildDiff) hand over fresh objects — but a future second subscriber
+            // that retained the same diff entry would otherwise share our in-place Value mutation.
+            playTracks.Add(new PlayTrack { Key = incoming.Key, Value = incoming.Value });
         }
 
         private void HandleSessionExpired()
