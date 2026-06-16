@@ -44,6 +44,40 @@ namespace FS1.Editor.Diagnostics
                 TestRewardIngestAdvance, ref passed, ref failed);
             Run("Reward ingest(마지막): Rewarded=true 로 머무름",
                 TestRewardIngestFinal, ref passed, ref failed);
+            Run("TrackDiff: PlayTrack 키 병합(기존 값 교체 + 신규 추가) + ProgressChanged 발화(MainQuestChanged 미발화)",
+                TestTrackDiffMergesPlayTracks, ref passed, ref failed);
+            Run("TrackDiff: 동일 퀘스트의 누적 Count 갱신 (status 재조회 없이)",
+                TestTrackDiffUpdatesQuestCount, ref passed, ref failed);
+            Run("TrackDiff: 다른 퀘스트 No 의 diff 는 Count 무시 (활성 퀘스트 보호)",
+                TestTrackDiffIgnoresMismatchedQuest, ref passed, ref failed);
+            Run("TrackDiff: MainQuest 정체성/State 는 diff 로 변경되지 않음",
+                TestTrackDiffDoesNotChangeIdentityOrState, ref passed, ref failed);
+            Run("TrackDiff: Dispose 후 publish 무시",
+                TestTrackDiffDisposeUnsubscribes, ref passed, ref failed);
+            Run("TrackDiff: 빈 diff(PlayTracks 0 + MainQuest null) → no-op (MainQuestChanged 미발화, 상태 불변)",
+                TestTrackDiffEmptyNullMainQuestSkips, ref passed, ref failed);
+            Run("TrackDiff: 빈 diff(PlayTracks 0 + MainQuest No==0 sentinel) → no-op",
+                TestTrackDiffEmptyZeroMainQuestSkips, ref passed, ref failed);
+
+            // --- aggregator (current-state + chaining + single-signal) tests ---
+            Run("Aggregator: HasItem current-state → ItemsChanged 시 ActiveQuestProgress 반영 (ProgressChanged 1회, MainQuestChanged 미발화)",
+                TestHasItemCurrentStateOnItemsChanged, ref passed, ref failed);
+            Run("Aggregator: PlaceFacility current-state → FacilityUpdated 시 배치 수 반영",
+                TestPlaceFacilityCurrentStateOnFacilityUpdated, ref passed, ref failed);
+            Run("Aggregator: 적립형 TrackDiff → ActiveQuestProgress=Count + ProgressChanged 발화",
+                TestAccumulatingProgressViaTrackDiff, ref passed, ref failed);
+            Run("Aggregator: 정체성 ingest(status/accept/reward) 는 MainQuestChanged AND ProgressChanged 둘 다 발화",
+                TestIdentityChaining, ref passed, ref failed);
+            Run("Aggregator: 동일 dispatch 2회 → ActiveQuestProgress 안정 + ProgressChanged 매번 1회",
+                TestIdempotentDoubleDispatch, ref passed, ref failed);
+            Run("Aggregator: dispatch 당 ProgressChanged 정확히 1회",
+                TestExactlyOneProgressChangedPerDispatch, ref passed, ref failed);
+            Run("Aggregator: Clear/세션 만료 → ActiveQuestProgress 0 리셋 + ProgressChanged 발화",
+                TestClearResetsAndFires, ref passed, ref failed);
+            Run("Aggregator: dual ItemDiff+TrackDiff → 적용 순서 무관 동일 ActiveQuestProgress",
+                TestDualDiffOrderIndependent, ref passed, ref failed);
+            Run("Aggregator: 누적형 dual ItemDiff+TrackDiff → 한 프레임 stale 후 최종 수렴(순서 무관)",
+                TestDualDiffAccumulatingOrderIndependent, ref passed, ref failed);
 
             Debug.Log($"=== TrackStore 테스트 완료: {passed} passed, {failed} failed ===");
         }
@@ -65,11 +99,25 @@ namespace FS1.Editor.Diagnostics
 
         // --- helpers ---
 
-        private static (NetworkEventBus bus, TrackStore store, StubLobbyClient lobby) NewStore()
+        // Full aggregator bundle: the real TrackStore wired to controllable fakes so
+        // current-state tests can drive item amounts / placed facilities / CMS rows.
+        private static (NetworkEventBus bus, TrackStore store, StubLobbyClient lobby,
+            FakeItemStore items, FakeFacilityStore facilities, FakeCmsProvider cms) NewAggregator()
         {
             var bus = new NetworkEventBus();
             var lobby = new StubLobbyClient();
-            var store = new TrackStore(bus, lobby);
+            var items = new FakeItemStore();
+            var facilities = new FakeFacilityStore();
+            var cms = new FakeCmsProvider();
+            var store = new TrackStore(bus, lobby, items, facilities, cms);
+            return (bus, store, lobby, items, facilities, cms);
+        }
+
+        // Legacy 3-tuple shim for tests that don't drive current-state values — they ignore the
+        // fakes (no CMS rows registered ⇒ ActiveQuestProgress derivation reads MainQuest.Count).
+        private static (NetworkEventBus bus, TrackStore store, StubLobbyClient lobby) NewStore()
+        {
+            (NetworkEventBus bus, TrackStore store, StubLobbyClient lobby, _, _, _) = NewAggregator();
             return (bus, store, lobby);
         }
 
@@ -289,6 +337,554 @@ namespace FS1.Editor.Diagnostics
                     $"{store.MainQuest.Rewarded}");
             }
             store.Dispose();
+        }
+
+        private static TrackDiffEvent MkDiff(
+            (int No, int Count)? mainQuest,
+            params (string Key, int Value)[] tracks)
+        {
+            var playTracks = new List<PlayTrack>();
+            foreach ((string key, int value) in tracks)
+            {
+                playTracks.Add(new PlayTrack { Key = key, Value = value });
+            }
+            var diff = new TrackDiff { PlayTracks = playTracks };
+            if (mainQuest.HasValue)
+            {
+                diff.MainQuest = new MainQuest
+                {
+                    No = new MainQuestNo(mainQuest.Value.No),
+                    Count = mainQuest.Value.Count,
+                };
+            }
+            return new TrackDiffEvent(diff);
+        }
+
+        private static void TestTrackDiffMergesPlayTracks()
+        {
+            (NetworkEventBus bus, TrackStore store, _) = NewStore();
+            bus.Publish(MkStatus(1, 0, false, 0, ("2:100:0", 5), ("3:0:0", 1)));
+
+            // TrackDiff 는 정체성을 바꾸지 않으므로 ProgressChanged 만 발화하고 MainQuestChanged 는
+            // 발화하지 않는다 (predialogue 게이트는 MainQuestChanged 에만 걸려 있어야 한다).
+            bool progressFired = false;
+            bool identityFired = false;
+            store.ProgressChanged += () => progressFired = true;
+            store.MainQuestChanged += () => identityFired = true;
+
+            // 기존 키 "2:100:0" 값 교체(5→9), 신규 키 "4:0:0" 추가, "3:0:0" 미언급 → 보존.
+            bus.Publish(MkDiff(null, ("2:100:0", 9), ("4:0:0", 2)));
+
+            int Val(string key)
+            {
+                foreach (PlayTrack pt in store.PlayTracks)
+                {
+                    if (pt.Key == key)
+                    {
+                        return pt.Value;
+                    }
+                }
+                return -1;
+            }
+
+            if (Val("2:100:0") != 9)
+            {
+                throw new Exception($"existing key not replaced: {Val("2:100:0")}");
+            }
+            if (Val("4:0:0") != 2)
+            {
+                throw new Exception($"new key not appended: {Val("4:0:0")}");
+            }
+            if (Val("3:0:0") != 1)
+            {
+                throw new Exception($"untouched key not preserved: {Val("3:0:0")}");
+            }
+            if (store.PlayTracks.Count != 3)
+            {
+                throw new Exception($"play track count mismatch: {store.PlayTracks.Count}");
+            }
+            if (!progressFired)
+            {
+                throw new Exception("ProgressChanged did not fire on TrackDiff");
+            }
+            if (identityFired)
+            {
+                throw new Exception("MainQuestChanged must NOT fire on TrackDiff (identity unchanged)");
+            }
+            store.Dispose();
+        }
+
+        private static void TestTrackDiffUpdatesQuestCount()
+        {
+            (NetworkEventBus bus, TrackStore store, _) = NewStore();
+            TrackStatus status = MkStatus(7, 2, false, 0);
+            status.MainQuest.State = EQuestState.InProgress;
+            bus.Publish(status);
+
+            // 같은 퀘스트(7)의 누적 Count 가 2→5 로 갱신되어야 한다 (status 재조회 없이).
+            bus.Publish(MkDiff((7, 5)));
+
+            if (store.MainQuest.Count != 5)
+            {
+                throw new Exception($"quest count not updated: {store.MainQuest.Count}");
+            }
+            store.Dispose();
+        }
+
+        private static void TestTrackDiffIgnoresMismatchedQuest()
+        {
+            (NetworkEventBus bus, TrackStore store, _) = NewStore();
+            bus.Publish(MkStatus(7, 2, false, 0));
+
+            // 다른 퀘스트(8)의 diff — 활성 퀘스트(7)의 Count 를 건드리면 안 된다.
+            bus.Publish(MkDiff((8, 99)));
+
+            if (store.MainQuest.No.Value != 7 || store.MainQuest.Count != 2)
+            {
+                throw new Exception(
+                    $"mismatched-quest diff corrupted active quest: {store.MainQuest.No.Value}/" +
+                    $"{store.MainQuest.Count}");
+            }
+            store.Dispose();
+        }
+
+        private static void TestTrackDiffDoesNotChangeIdentityOrState()
+        {
+            (NetworkEventBus bus, TrackStore store, _) = NewStore();
+            TrackStatus status = MkStatus(7, 2, false, 0);
+            status.MainQuest.State = EQuestState.InProgress;
+            bus.Publish(status);
+
+            // diff 의 MainQuest 가 (불가능하지만) 다른 State/Rewarded 를 들고 와도 무시:
+            // diff 는 오직 Count 만 갱신한다.
+            var diff = new TrackDiff
+            {
+                PlayTracks = new List<PlayTrack>(),
+                MainQuest = new MainQuest
+                {
+                    No = new MainQuestNo(7),
+                    Count = 4,
+                    Rewarded = true,
+                    State = EQuestState.Ready,
+                },
+            };
+            bus.Publish(new TrackDiffEvent(diff));
+
+            if (store.MainQuest.No.Value != 7 || store.MainQuest.Count != 4 ||
+                store.MainQuest.Rewarded || store.MainQuest.State != EQuestState.InProgress)
+            {
+                throw new Exception(
+                    $"diff changed identity/state: No={store.MainQuest.No.Value} " +
+                    $"Count={store.MainQuest.Count} Rewarded={store.MainQuest.Rewarded} " +
+                    $"State={store.MainQuest.State}");
+            }
+            store.Dispose();
+        }
+
+        private static void TestTrackDiffDisposeUnsubscribes()
+        {
+            (NetworkEventBus bus, TrackStore store, _) = NewStore();
+            bus.Publish(MkStatus(1, 0, false, 0, ("2:100:0", 5)));
+            store.Dispose();
+
+            bus.Publish(MkDiff(null, ("2:100:0", 9)));
+
+            // Dispose 후엔 구독이 해제되어 값이 그대로여야 한다.
+            if (store.PlayTracks.Count != 1 || store.PlayTracks[0].Value != 5)
+            {
+                throw new Exception("TrackDiff after Dispose should not mutate the store");
+            }
+        }
+
+        // 빈 TrackDiff 의 no-op 가드(TrackStore.HandleTrackDiff): play-track 키가 없고
+        // MainQuest 가 null 이면 — 서버는 value-type co.FTrackDiff(omitempty 없음)라 무변화
+        // 응답에도 present-but-empty 객체를 싣고, NetworkClientBase 가 이를 publish 전에
+        // 걸러내지만, 누군가 직접 publish 하더라도 Store 는 발화하지 않아야 한다. 활성
+        // 퀘스트의 Count/State/정체성과 PlayTracks 가 그대로여야 하고 MainQuestChanged 도
+        // 안 떠야 한다(예: MainViewModel 의 헛된 재렌더 방지).
+        private static void TestTrackDiffEmptyNullMainQuestSkips()
+        {
+            (NetworkEventBus bus, TrackStore store, _) = NewStore();
+            TrackStatus status = MkStatus(7, 2, false, 0, ("2:100:0", 5));
+            status.MainQuest.State = EQuestState.InProgress;
+            bus.Publish(status);
+
+            bool changedFired = false;
+            store.MainQuestChanged += () => changedFired = true;
+
+            // PlayTracks 빈 리스트 + MainQuest null = 무변화 신호.
+            bus.Publish(new TrackDiffEvent(new TrackDiff { PlayTracks = new List<PlayTrack>() }));
+
+            if (changedFired)
+            {
+                throw new Exception("empty TrackDiff must not fire MainQuestChanged");
+            }
+            if (store.MainQuest.No.Value != 7 || store.MainQuest.Count != 2 ||
+                store.MainQuest.State != EQuestState.InProgress)
+            {
+                throw new Exception(
+                    $"empty TrackDiff mutated main quest: No={store.MainQuest.No.Value} " +
+                    $"Count={store.MainQuest.Count} State={store.MainQuest.State}");
+            }
+            if (store.PlayTracks.Count != 1 || store.PlayTracks[0].Key != "2:100:0" ||
+                store.PlayTracks[0].Value != 5)
+            {
+                throw new Exception("empty TrackDiff mutated play tracks");
+            }
+            store.Dispose();
+        }
+
+        // 위와 같지만 MainQuest 가 null 이 아니라 rowless/zero sentinel(No==0). 이것도
+        // "real main quest 없음" 으로 간주되어 동일하게 no-op 이어야 한다.
+        private static void TestTrackDiffEmptyZeroMainQuestSkips()
+        {
+            (NetworkEventBus bus, TrackStore store, _) = NewStore();
+            bus.Publish(MkStatus(7, 2, false, 0));
+
+            bool changedFired = false;
+            store.MainQuestChanged += () => changedFired = true;
+
+            // No==0 = sentinel(실 퀘스트 아님) + PlayTracks 없음 → 무변화.
+            var diff = new TrackDiff
+            {
+                PlayTracks = new List<PlayTrack>(),
+                MainQuest = new MainQuest { No = new MainQuestNo(0), Count = 99 },
+            };
+            bus.Publish(new TrackDiffEvent(diff));
+
+            if (changedFired)
+            {
+                throw new Exception("No==0 sentinel TrackDiff must not fire MainQuestChanged");
+            }
+            if (store.MainQuest.No.Value != 7 || store.MainQuest.Count != 2)
+            {
+                throw new Exception(
+                    $"No==0 sentinel TrackDiff mutated active quest: No={store.MainQuest.No.Value} " +
+                    $"Count={store.MainQuest.Count}");
+            }
+            store.Dispose();
+        }
+
+        // --- aggregator helpers ---
+
+        private static CmsMainQuestRow MkRow(
+            int no, ETrackingType type, int cond1, int cond2, int questCount, bool usePlayTrack)
+        {
+            return new CmsMainQuestRow
+            {
+                No = no,
+                TrackingType = type,
+                ConditionValue1 = cond1,
+                ConditionValue2 = cond2,
+                QuestCount = questCount,
+                UsePlayTrack = usePlayTrack,
+            };
+        }
+
+        // Build a placed facility of the given facility_no (State = Placed) so the PlaceFacility
+        // current-state evaluator counts it.
+        private static Facility MkPlacedFacility(int facilityNo)
+        {
+            return new Facility
+            {
+                No = new FacilityNo(facilityNo),
+                State = EFacilityState.Placed,
+            };
+        }
+
+        // --- aggregator tests ---
+
+        // HasItem: active quest tracks item No 5001; setting the fake inventory then firing
+        // ItemsChanged must recompute ActiveQuestProgress to the held amount and fire ONLY
+        // ProgressChanged (a current-state tick never changes quest identity).
+        private static void TestHasItemCurrentStateOnItemsChanged()
+        {
+            (NetworkEventBus bus, TrackStore store, _, FakeItemStore items, _, FakeCmsProvider cms)
+                = NewAggregator();
+            cms.SetMainQuest(MkRow(1, ETrackingType.HasItem, 5001, 0, 10, false));
+            // Active quest is No 1 (HasItem). Status keeps Count==0 for current-state types.
+            bus.Publish(MkStatus(1, 0, false, 0));
+
+            int progressFires = 0;
+            int identityFires = 0;
+            store.ProgressChanged += () => progressFires++;
+            store.MainQuestChanged += () => identityFires++;
+
+            items.SetItemAmount(5001, 7);
+            items.RaiseItemsChanged();
+
+            if (store.ActiveQuestProgress != 7)
+            {
+                throw new Exception($"HasItem progress mismatch: {store.ActiveQuestProgress}");
+            }
+            if (progressFires != 1)
+            {
+                throw new Exception($"ProgressChanged should fire once, got {progressFires}");
+            }
+            if (identityFires != 0)
+            {
+                throw new Exception($"MainQuestChanged must NOT fire on a tick, got {identityFires}");
+            }
+            store.Dispose();
+        }
+
+        // PlaceFacility: active quest tracks facility_no 30; setting fake facilities then firing
+        // FacilityUpdated must recompute ActiveQuestProgress to the placed count.
+        private static void TestPlaceFacilityCurrentStateOnFacilityUpdated()
+        {
+            (NetworkEventBus bus, TrackStore store, _, _, FakeFacilityStore facilities,
+                FakeCmsProvider cms) = NewAggregator();
+            cms.SetMainQuest(MkRow(8, ETrackingType.PlaceFacility, 30, 0, 1, false));
+            bus.Publish(MkStatus(8, 0, false, 0));
+
+            int progressFires = 0;
+            store.ProgressChanged += () => progressFires++;
+
+            facilities.SetFacilities(new[] { MkPlacedFacility(30), MkPlacedFacility(30), MkPlacedFacility(99) });
+            facilities.RaiseFacilityUpdated();
+
+            if (store.ActiveQuestProgress != 2)
+            {
+                throw new Exception($"PlaceFacility count mismatch: {store.ActiveQuestProgress}");
+            }
+            if (progressFires != 1)
+            {
+                throw new Exception($"ProgressChanged should fire once, got {progressFires}");
+            }
+            store.Dispose();
+        }
+
+        // Accumulating (GetItem): ActiveQuestProgress reads MainQuest.Count; a TrackDiff advancing
+        // the count recomputes the cache and fires ProgressChanged.
+        private static void TestAccumulatingProgressViaTrackDiff()
+        {
+            (NetworkEventBus bus, TrackStore store, _, _, _, FakeCmsProvider cms) = NewAggregator();
+            cms.SetMainQuest(MkRow(7, ETrackingType.GetItem, 0, 0, 5, false));
+            TrackStatus status = MkStatus(7, 2, false, 0);
+            status.MainQuest.State = EQuestState.InProgress;
+            bus.Publish(status);
+
+            if (store.ActiveQuestProgress != 2)
+            {
+                throw new Exception($"initial accumulating progress mismatch: {store.ActiveQuestProgress}");
+            }
+
+            int progressFires = 0;
+            store.ProgressChanged += () => progressFires++;
+
+            bus.Publish(MkDiff((7, 4)));
+
+            if (store.MainQuest.Count != 4 || store.ActiveQuestProgress != 4)
+            {
+                throw new Exception(
+                    $"accumulating advance mismatch: Count={store.MainQuest.Count} " +
+                    $"Progress={store.ActiveQuestProgress}");
+            }
+            if (progressFires != 1)
+            {
+                throw new Exception($"ProgressChanged should fire once on TrackDiff, got {progressFires}");
+            }
+            store.Dispose();
+        }
+
+        // Chaining: every identity ingest (status, accept, reward) must fire BOTH MainQuestChanged
+        // AND ProgressChanged.
+        private static void TestIdentityChaining()
+        {
+            (NetworkEventBus bus, TrackStore store, _, _, _, FakeCmsProvider cms) = NewAggregator();
+            cms.SetMainQuest(MkRow(1, ETrackingType.GetItem, 0, 0, 5, false));
+
+            int identity = 0;
+            int progress = 0;
+            store.MainQuestChanged += () => identity++;
+            store.ProgressChanged += () => progress++;
+
+            // status
+            bus.Publish(MkStatus(1, 1, false, 0));
+            // accept
+            bus.Publish(new TrackMainQuestAccept
+            {
+                MainQuest = new MainQuest
+                {
+                    No = new MainQuestNo(1), Count = 1, Rewarded = false, State = EQuestState.InProgress,
+                },
+            });
+            // reward (advance to a new quest)
+            cms.SetMainQuest(MkRow(2, ETrackingType.GetItem, 0, 0, 5, false));
+            bus.Publish(new TrackMainQuestReward
+            {
+                NewMainQuestNo = new MainQuestNo(2),
+                Rewarded = false,
+                State = EQuestState.Ready,
+                ItemDiff = new List<Item>(),
+            });
+
+            if (identity != 3 || progress != 3)
+            {
+                throw new Exception(
+                    $"identity ingests must chain both signals: identity={identity} progress={progress}");
+            }
+            store.Dispose();
+        }
+
+        // Idempotency: two identical dispatches leave ActiveQuestProgress stable and each dispatch
+        // fires exactly one ProgressChanged.
+        private static void TestIdempotentDoubleDispatch()
+        {
+            (NetworkEventBus bus, TrackStore store, _, FakeItemStore items, _, FakeCmsProvider cms)
+                = NewAggregator();
+            cms.SetMainQuest(MkRow(1, ETrackingType.HasItem, 5001, 0, 10, false));
+            bus.Publish(MkStatus(1, 0, false, 0));
+            items.SetItemAmount(5001, 3);
+
+            int progressFires = 0;
+            store.ProgressChanged += () => progressFires++;
+
+            items.RaiseItemsChanged();
+            int after1 = store.ActiveQuestProgress;
+            items.RaiseItemsChanged();
+            int after2 = store.ActiveQuestProgress;
+
+            if (after1 != 3 || after2 != 3)
+            {
+                throw new Exception($"idempotent recompute mismatch: {after1}/{after2}");
+            }
+            if (progressFires != 2)
+            {
+                throw new Exception($"each dispatch fires one ProgressChanged, got {progressFires}");
+            }
+            store.Dispose();
+        }
+
+        // Single-signal: one dispatch raises exactly one ProgressChanged (verified across a status
+        // ingest and an item tick).
+        private static void TestExactlyOneProgressChangedPerDispatch()
+        {
+            (NetworkEventBus bus, TrackStore store, _, FakeItemStore items, _, FakeCmsProvider cms)
+                = NewAggregator();
+            cms.SetMainQuest(MkRow(1, ETrackingType.HasItem, 5001, 0, 10, false));
+
+            int progressFires = 0;
+            store.ProgressChanged += () => progressFires++;
+
+            bus.Publish(MkStatus(1, 0, false, 0)); // dispatch 1
+            if (progressFires != 1)
+            {
+                throw new Exception($"status dispatch should fire one ProgressChanged, got {progressFires}");
+            }
+
+            items.RaiseItemsChanged(); // dispatch 2
+            if (progressFires != 2)
+            {
+                throw new Exception($"item tick should add one ProgressChanged, got {progressFires}");
+            }
+            store.Dispose();
+        }
+
+        // Clear / session-expiry resets ActiveQuestProgress to 0 and fires ProgressChanged.
+        private static void TestClearResetsAndFires()
+        {
+            (NetworkEventBus bus, TrackStore store, StubLobbyClient lobby, FakeItemStore items, _,
+                FakeCmsProvider cms) = NewAggregator();
+            cms.SetMainQuest(MkRow(1, ETrackingType.HasItem, 5001, 0, 10, false));
+            bus.Publish(MkStatus(1, 0, false, 0));
+            items.SetItemAmount(5001, 5);
+            items.RaiseItemsChanged();
+            if (store.ActiveQuestProgress != 5)
+            {
+                throw new Exception($"precondition: progress should be 5, got {store.ActiveQuestProgress}");
+            }
+
+            int progressFires = 0;
+            store.ProgressChanged += () => progressFires++;
+
+            lobby.RaiseOnSessionExpired();
+
+            if (store.ActiveQuestProgress != 0)
+            {
+                throw new Exception($"Clear should reset progress to 0, got {store.ActiveQuestProgress}");
+            }
+            if (progressFires != 1)
+            {
+                throw new Exception($"Clear should fire one ProgressChanged, got {progressFires}");
+            }
+            store.Dispose();
+        }
+
+        // Dual ItemDiff+TrackDiff: an acquisition carrying both diffs publishes them separately, so
+        // TrackStore recomputes on each. The wholesale recompute is order-independent — applying
+        // ItemDiff(item tick)-then-TrackDiff vs TrackDiff-then-ItemDiff converges to the same final
+        // ActiveQuestProgress. Modeled here with a HasItem quest: the item tick changes current
+        // state, the TrackDiff has no matching key so it is a pure recompute trigger.
+        private static void TestDualDiffOrderIndependent()
+        {
+            // Order A: items first, then a (no-op-key) play-track diff.
+            (NetworkEventBus busA, TrackStore storeA, _, FakeItemStore itemsA, _, FakeCmsProvider cmsA)
+                = NewAggregator();
+            cmsA.SetMainQuest(MkRow(1, ETrackingType.HasItem, 5001, 0, 10, false));
+            busA.Publish(MkStatus(1, 0, false, 0));
+            itemsA.SetItemAmount(5001, 4);
+            itemsA.RaiseItemsChanged();
+            busA.Publish(MkDiff(null, ("9:0:0", 1)));
+            int finalA = storeA.ActiveQuestProgress;
+            storeA.Dispose();
+
+            // Order B: the diff first, then the item tick.
+            (NetworkEventBus busB, TrackStore storeB, _, FakeItemStore itemsB, _, FakeCmsProvider cmsB)
+                = NewAggregator();
+            cmsB.SetMainQuest(MkRow(1, ETrackingType.HasItem, 5001, 0, 10, false));
+            busB.Publish(MkStatus(1, 0, false, 0));
+            itemsB.SetItemAmount(5001, 4);
+            busB.Publish(MkDiff(null, ("9:0:0", 1)));
+            itemsB.RaiseItemsChanged();
+            int finalB = storeB.ActiveQuestProgress;
+            storeB.Dispose();
+
+            if (finalA != 4 || finalB != 4 || finalA != finalB)
+            {
+                throw new Exception($"dual-diff order dependence: A={finalA} B={finalB}");
+            }
+        }
+
+        // Dual ItemDiff+TrackDiff for an ACCUMULATING (GetItem) quest — the case the HasItem
+        // dual-diff test sidesteps (its TrackDiff key is a no-op). For an accumulating quest the
+        // item tick recomputes against the still-stale MainQuest.Count BEFORE the TrackDiff advances
+        // it, producing a one-frame-stale intermediate; the trailing TrackDiff corrects it. Both
+        // apply orders MUST converge to the same FINAL ActiveQuestProgress (== the advanced Count).
+        // The transient is harmless: both ProgressChanged fire within one synchronous Publish stack,
+        // before any frame is presented. This test locks the convergence guarantee for the
+        // accumulating path (the order-independence comment in TrackStore was only proven for HasItem).
+        private static void TestDualDiffAccumulatingOrderIndependent()
+        {
+            // Order A: item tick first (reads stale Count=2), then TrackDiff advances Count to 5.
+            (NetworkEventBus busA, TrackStore storeA, _, FakeItemStore itemsA, _, FakeCmsProvider cmsA)
+                = NewAggregator();
+            cmsA.SetMainQuest(MkRow(7, ETrackingType.GetItem, 0, 0, 10, false));
+            busA.Publish(MkStatus(7, 2, false, 0));
+            itemsA.RaiseItemsChanged();
+            int transientA = storeA.ActiveQuestProgress; // documented one-frame-stale intermediate
+            busA.Publish(MkDiff((7, 5)));
+            int finalA = storeA.ActiveQuestProgress;
+            storeA.Dispose();
+
+            // Order B: TrackDiff first (Count→5), then the item tick (recomputes off the new Count).
+            (NetworkEventBus busB, TrackStore storeB, _, FakeItemStore itemsB, _, FakeCmsProvider cmsB)
+                = NewAggregator();
+            cmsB.SetMainQuest(MkRow(7, ETrackingType.GetItem, 0, 0, 10, false));
+            busB.Publish(MkStatus(7, 2, false, 0));
+            busB.Publish(MkDiff((7, 5)));
+            itemsB.RaiseItemsChanged();
+            int finalB = storeB.ActiveQuestProgress;
+            storeB.Dispose();
+
+            if (transientA != 2)
+            {
+                throw new Exception($"expected stale-then-corrected intermediate of 2, got {transientA}");
+            }
+            if (finalA != 5 || finalB != 5 || finalA != finalB)
+            {
+                throw new Exception($"accumulating dual-diff order dependence: A={finalA} B={finalB}");
+            }
         }
 
         // --- stub ---

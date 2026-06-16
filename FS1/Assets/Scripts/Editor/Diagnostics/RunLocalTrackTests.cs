@@ -391,8 +391,11 @@ namespace FS1.Editor.Diagnostics
                 }, itemModel);
                 await track.LoadAndPublishAsync();
 
-                TrackStatus captured = null;
-                Action<TrackStatus> handler = s => captured = s;
+                // 적립 경로(ApplyAndPublish)는 온라인 패리티로 TrackDiffEvent 를 publish 한다
+                // (전체 TrackStatus 스냅샷이 아니라 변경 delta). TrackStore.HandleTrackDiff 가
+                // 온라인/오프라인 단일 병합 경로.
+                FS1.Network.TrackDiffEvent captured = null;
+                Action<FS1.Network.TrackDiffEvent> handler = e => captured = e;
                 bus.Subscribe(handler);
 
                 var mailDb = new LocalMailDatabase(backend, itemDb);
@@ -420,19 +423,21 @@ namespace FS1.Editor.Diagnostics
                     throw new Exception("cheat grant failed");
                 }
 
-                // (a) TrackStatus 가 publish 되고 카운트/사전 적립이 반영
+                // (a) TrackDiffEvent 가 publish 되고 카운트/사전 적립 delta 가 반영
                 string key = TrackAccumulator.PlayTrackKey(ETrackingType.GetItem, stackItemNo, 0);
-                if (captured == null)
+                if (captured == null || captured.TrackDiff == null)
                 {
-                    throw new Exception("TrackStatus was not republished after the grant");
+                    throw new Exception("TrackDiffEvent was not published after the grant");
                 }
-                if (captured.MainQuest.No.Value != 1 || captured.MainQuest.Count != 3)
+                if (captured.TrackDiff.MainQuest == null ||
+                    captured.TrackDiff.MainQuest.No.Value != 1 ||
+                    captured.TrackDiff.MainQuest.Count != 3)
                 {
-                    throw new Exception($"expected quest1 count 3, got " +
-                        $"{captured.MainQuest.No.Value}/{captured.MainQuest.Count}");
+                    throw new Exception($"expected quest1 count 3 in diff, got " +
+                        $"{captured.TrackDiff.MainQuest?.No.Value}/{captured.TrackDiff.MainQuest?.Count}");
                 }
                 bool foundKey = false;
-                foreach (PlayTrack pt in captured.PlayTracks)
+                foreach (PlayTrack pt in captured.TrackDiff.PlayTracks)
                 {
                     if (pt.Key == key && pt.Value == 3)
                     {
@@ -441,7 +446,7 @@ namespace FS1.Editor.Diagnostics
                 }
                 if (!foundKey)
                 {
-                    throw new Exception($"expected play track {key}=3 in published status");
+                    throw new Exception($"expected play track {key}=3 in published diff");
                 }
 
                 // (b) same-tx 영속화: cheat tx 와 함께 main_quests/play_tracks 행이 기록됨
@@ -938,16 +943,32 @@ namespace FS1.Editor.Diagnostics
                     backend, bus, cms, itemModel, facilityModel, itemDb, mailDb, mail, track,
                     facilityBackend);
 
-                var grant = await cheat.CheatItemAsync(new ItemNo(stackItemNo), 2);
+                // 적립은 이제 TrackDiffEvent 로 publish 된다 (온라인 패리티) — 전체 TrackStatus
+                // 스냅샷이 아니다. 이 스텝만 별도 핸들러로 diff 를 캡처해 검증한다 (load/accept/
+                // reward 는 여전히 TrackStatus 를 쓰므로 위의 captured 핸들러 유지).
+                FS1.Network.TrackDiffEvent capturedDiff = null;
+                Action<FS1.Network.TrackDiffEvent> diffHandler = e => capturedDiff = e;
+                bus.Subscribe(diffHandler);
+                NetworkResponse<CheatItem> grant;
+                try
+                {
+                    grant = await cheat.CheatItemAsync(new ItemNo(stackItemNo), 2);
+                }
+                finally
+                {
+                    bus.Unsubscribe(diffHandler);
+                }
                 if (!grant.IsSuccess)
                 {
                     throw new Exception("cheat grant failed");
                 }
-                if (captured.MainQuest.Count != 2 ||
-                    captured.MainQuest.State != EQuestState.Ready)
+                // 적립은 state 를 바꾸지 않는다: diff 의 MainQuest 는 No+새 Count 만 의미가 있고
+                // (HandleTrackDiff 가 Count 만 본다), 모델 state 는 ready 그대로 — DB 영속화로 확인.
+                if (capturedDiff == null || capturedDiff.TrackDiff?.MainQuest == null ||
+                    capturedDiff.TrackDiff.MainQuest.Count != 2)
                 {
-                    throw new Exception($"ready accumulation expected count 2 + ready, got " +
-                        $"{captured.MainQuest.Count}/{captured.MainQuest.State}");
+                    throw new Exception($"ready accumulation expected diff count 2, got " +
+                        $"{capturedDiff?.TrackDiff?.MainQuest?.Count}");
                 }
                 await LocalBackendTestSupport.DrainAndResetPoolAsync();
                 using (var raw = OpenRaw())

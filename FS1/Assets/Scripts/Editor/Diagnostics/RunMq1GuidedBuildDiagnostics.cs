@@ -46,11 +46,18 @@ namespace FS1.Editor.Diagnostics
             public IReadOnlyList<PlayTrack> PlayTracks { get; } = new List<PlayTrack>();
             public int DailyResetTimer => 0;
 
+            // Aggregator members the interface now requires — inert for the guided-build path
+            // (this diagnostic never exercises progress).
+            public int ActiveQuestProgress => 0;
+
+            public int GetCurrentStateValue(ETrackingType type, int cond1, int cond2) => 0;
+
             // Explicit empty accessors: the fakes never raise these, and auto events would
             // emit CS0067 (event never used) warnings into the console the diagnostics
             // themselves assert clean.
             public event Action Loaded { add { } remove { } }
             public event Action MainQuestChanged { add { } remove { } }
+            public event Action ProgressChanged { add { } remove { } }
         }
 
         private sealed class FakeOwnedArea : IOwnedAreaService

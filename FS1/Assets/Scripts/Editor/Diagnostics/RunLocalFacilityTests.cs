@@ -1821,8 +1821,9 @@ namespace FS1.Editor.Diagnostics
                 crewModel, crewDb, rebuilder);
             await facilityBackend.LoadAndPublishAsync();
 
-            TrackStatus captured = null;
-            Action<TrackStatus> handler = s => captured = s;
+            // 적립 경로(ApplyAndPublish)는 온라인 패리티로 TrackDiffEvent 를 publish 한다.
+            FS1.Network.TrackDiffEvent captured = null;
+            Action<FS1.Network.TrackDiffEvent> handler = e => captured = e;
             eventBus.Subscribe(handler);
             NetworkResponse<FacilityBuy> resp;
             try
@@ -1838,12 +1839,13 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"Buy IsSuccess=false, Code={CodeOfBuy(resp)}");
             }
 
-            // (a) TrackStatus 재발행 + backing item 으로 +1 적립.
-            if (captured == null || captured.MainQuest.No.Value != 1 ||
-                captured.MainQuest.Count != 1)
+            // (a) TrackDiffEvent 발행 + backing item 으로 +1 적립 delta.
+            if (captured == null || captured.TrackDiff?.MainQuest == null ||
+                captured.TrackDiff.MainQuest.No.Value != 1 ||
+                captured.TrackDiff.MainQuest.Count != 1)
             {
                 throw new Exception($"buy should accumulate +1 on backing item " +
-                    $"{backingItemNo}, got count={captured?.MainQuest?.Count}");
+                    $"{backingItemNo}, got count={captured?.TrackDiff?.MainQuest?.Count}");
             }
 
             // (b) same-tx 영속화 + rowless 최초 INSERT 가 파생 in_progress 를 보존.

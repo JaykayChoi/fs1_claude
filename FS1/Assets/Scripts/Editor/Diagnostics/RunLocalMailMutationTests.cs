@@ -313,8 +313,9 @@ namespace FS1.Editor.Diagnostics
             await DrainAndReload(backend, bus, mail);
             await trackBackend.LoadAndPublishAsync();
 
-            TrackStatus capturedTrack = null;
-            Action<TrackStatus> trackHandler = s => capturedTrack = s;
+            // 적립 경로(ApplyAndPublish)는 온라인 패리티로 TrackDiffEvent 를 publish 한다.
+            FS1.Network.TrackDiffEvent capturedTrack = null;
+            Action<FS1.Network.TrackDiffEvent> trackHandler = e => capturedTrack = e;
             bus.Subscribe(trackHandler);
             try
             {
@@ -330,11 +331,12 @@ namespace FS1.Editor.Diagnostics
                 bus.Unsubscribe(trackHandler);
             }
 
-            // (a) TrackStatus 재발행 + 첨부 수량만큼 적립.
-            if (capturedTrack == null || capturedTrack.MainQuest.Count != grantAmount)
+            // (a) TrackDiffEvent 발행 + 첨부 수량만큼 적립 delta.
+            if (capturedTrack == null || capturedTrack.TrackDiff?.MainQuest == null ||
+                capturedTrack.TrackDiff.MainQuest.Count != grantAmount)
             {
                 throw new Exception($"receive should accumulate +{grantAmount}, got " +
-                    $"count={capturedTrack?.MainQuest?.Count}");
+                    $"count={capturedTrack?.TrackDiff?.MainQuest?.Count}");
             }
 
             // (b) same-tx 영속화 (mail tx 와 함께 main_quests upsert).

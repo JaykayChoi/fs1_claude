@@ -827,6 +827,129 @@ func TestCapacity_ReceiveAllPerMail(t *testing.T) {
 	}
 }
 
+// TestCapacity_ReceiveAllCumulativeOverflow — REGRESSION (dual-review HIGH): two Goods
+// mails that each INDIVIDUALLY fit but TOGETHER exceed storage capacity. receiveAll must
+// apply each received mail to the live inventory IMMEDIATELY so the second mail's
+// ValidateDiff sees the first mail's grant and is rejected — total Goods held must never
+// exceed capacity. (A deferred per-mail apply validates the second mail against the
+// pre-first-mail inventory, letting BOTH through and bypassing the storage cap.) GetItem
+// accumulation must likewise count only the received (first) mail's Goods.
+//
+// Unlike TestCapacity_ReceiveAllPerMail (whose overflow mail fails on its OWN), here each
+// mail passes in isolation — only the cumulative, ordering-dependent check catches it.
+func TestCapacity_ReceiveAllCumulativeOverflow(t *testing.T) {
+	goodsNo := findGoodsItemNo(t)
+
+	restore := swapMainQuestCms([]*cms.FMainQuestRow{
+		{No: 1, TrackingType: cms.TrackingTypeGetItem,
+			ConditionValue1: int32(goodsNo), QuestCount: 1_000_000_000},
+	})
+	defer restore()
+
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	lv1, ok := cms.StorageLevel[cms.FStorageLevelNo(1)]
+	if !ok {
+		t.Skip("no StorageLevel row 1 in CMS")
+	}
+	capacity := int(lv1.Capacity)
+
+	k, storageId := buyStorage(t, k)
+	placeFacility(t, k, storageId, 5, 5)
+
+	// Drain default mails so they don't perturb the baseline / capacity room.
+	k.ReqMailReceiveAll()
+
+	k.ReqFacilityStatus()
+	used := goodsUsedCapacity(k)
+	room := capacity - used
+	if room < 3 {
+		t.Skipf("not enough room for cumulative-overflow test (used=%d cap=%d)", used, capacity)
+	}
+
+	k.ReqTrackStatus()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("track/status failed: %v"), k.GetLastErr())
+	}
+	baseCount := k.LastL2cPacket().(*l2c.FTrackStatus).MainQuest.Count
+
+	mailNo := cms.FMailNo(1)
+	if len(cms.MailArr) > 0 {
+		mailNo = cms.MailArr[0].No
+	}
+
+	// Two Goods mails, processed in mail-id (creation) order:
+	//   [A] room-1 goods → fits (leaves room for exactly 1 more unit)
+	//   [B] 2 goods      → fits ALONE (2 <= room) but A+B = room+1 > room → must be rejected
+	firstGoods := room - 1
+	const secondGoods = 2
+	k.ReqCheatMail(mailNo, "First", "Body",
+		fmt.Sprintf(`[{"No":"%d","Amount":"%d"}]`, goodsNo, firstGoods), 0)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("cheat first mail failed: %v"), k.GetLastErr())
+	}
+	k.ReqCheatMail(mailNo, "Second", "Body",
+		fmt.Sprintf(`[{"No":"%d","Amount":"%d"}]`, goodsNo, secondGoods), 0)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("cheat second mail failed: %v"), k.GetLastErr())
+	}
+	secondMailId := cms.FMailId(k.LastL2cPacket().(*l2c.FCheatMail).Mail.MailId)
+
+	k.ReqMailReceiveAll()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("mail/receiveAll failed: %v"), k.GetLastErr())
+	}
+
+	// Authoritative re-read from DB: total Goods held must be used+firstGoods (== capacity-1),
+	// NEVER used+firstGoods+secondGoods (== capacity+1) which the deferred-apply bug produced.
+	k = reloadFromDb(t, k)
+	gotUsed := goodsUsedCapacity(k)
+	wantUsed := used + firstGoods
+	if gotUsed > capacity {
+		t.Fatalf(color.Red("storage capacity EXCEEDED (%d > %d) — cumulative-cap bypass regression"),
+			gotUsed, capacity)
+	}
+	if gotUsed != wantUsed {
+		t.Fatalf(color.Red("goods held = %d, want %d (only the first mail must fit; cap=%d)"),
+			gotUsed, wantUsed, capacity)
+	}
+
+	// The second mail must remain UNRECEIVED (still in mailbox with attachment).
+	k.ReqMailStatus()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("mail/status failed: %v"), k.GetLastErr())
+	}
+	statusPacket := k.LastL2cPacket().(*l2c.FMailStatus)
+	secondStillUnreceived := false
+	for _, m := range statusPacket.Mails {
+		if cms.FMailId(m.MailId) == secondMailId && len(m.AttachedItems) > 0 {
+			secondStillUnreceived = true
+		}
+	}
+	if !secondStillUnreceived {
+		t.Fatalf(color.Red("the overflowing second mail (id %d) must remain UNRECEIVED (present with attachment)"),
+			uint64(secondMailId))
+	}
+
+	// GetItem accumulation must count ONLY the received first mail's goods.
+	k.ReqTrackStatus()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("track/status failed: %v"), k.GetLastErr())
+	}
+	gotCount := k.LastL2cPacket().(*l2c.FTrackStatus).MainQuest.Count
+	wantCount := baseCount + int32(firstGoods)
+	if gotCount != wantCount {
+		t.Fatalf(color.Red("accumulation should count only received goods: got %d, want %d (base=%d first=%d)"),
+			gotCount, wantCount, baseCount, firstGoods)
+	}
+}
+
 // ---------------------------------------------------------------------------
 // AC10 — zero capacity without storage: Goods blocked, Money (gold) passes
 // ---------------------------------------------------------------------------
