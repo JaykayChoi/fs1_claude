@@ -16,6 +16,8 @@ protocols:
     fields:
       - name: item_status
         type: array.co.item
+      - name: track_diff # 변경분 있을 때만 채움 (main_quest.no==0 이면 변경 없음)
+        type: co.track_diff
   - name: cheat_mail
     fields:
       - name: mail
@@ -60,6 +62,8 @@ protocols:
         type: co.facility
       - name: item_diff
         type: array.co.item
+      - name: track_diff # 변경분 있을 때만 채움 (main_quest.no==0 이면 변경 없음)
+        type: co.track_diff
   - name: facility_change_production
     fields:
       - name: facility
@@ -70,12 +74,16 @@ protocols:
         type: array.co.facility
       - name: item_diff # 지급한 생산물 (전체 합산)
         type: array.co.item
+      - name: track_diff # 변경분 있을 때만 채움 (main_quest.no==0 이면 변경 없음)
+        type: co.track_diff
   - name: facility_get_produced_items
     fields:
       - name: facility
         type: co.facility
       - name: item_diff # 지급한 생산물
         type: array.co.item
+      - name: track_diff # 변경분 있을 때만 채움 (main_quest.no==0 이면 변경 없음)
+        type: co.track_diff
   - name: facility_keep
     fields:
       - name: facility
@@ -192,10 +200,14 @@ protocols:
     fields:
       - name: item_status
         type: array.co.item
+      - name: track_diff # 변경분 있을 때만 채움 (main_quest.no==0 이면 변경 없음)
+        type: co.track_diff
   - name: mail_receive_all
     fields:
       - name: item_status
         type: array.co.item
+      - name: track_diff # 변경분 있을 때만 채움 (main_quest.no==0 이면 변경 없음)
+        type: co.track_diff
   - name: mail_status
     fields:
       - name: mails

@@ -102,6 +102,7 @@ namespace FS1.Network.L2C
     public class CheatItem : IL2cPacket
     {
         public List<Item> ItemStatus { get; set; }
+        public TrackDiff TrackDiff { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.CheatItem;
@@ -204,6 +205,7 @@ namespace FS1.Network.L2C
     {
         public Facility Facility { get; set; }
         public List<Item> ItemDiff { get; set; }
+        public TrackDiff TrackDiff { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.FacilityBuy;
@@ -225,6 +227,7 @@ namespace FS1.Network.L2C
     {
         public List<Facility> Facilities { get; set; }
         public List<Item> ItemDiff { get; set; }
+        public TrackDiff TrackDiff { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.FacilityGetAllProducedItems;
@@ -236,6 +239,7 @@ namespace FS1.Network.L2C
     {
         public Facility Facility { get; set; }
         public List<Item> ItemDiff { get; set; }
+        public TrackDiff TrackDiff { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.FacilityGetProducedItems;
@@ -422,6 +426,7 @@ namespace FS1.Network.L2C
     public class MailReceive : IL2cPacket
     {
         public List<Item> ItemStatus { get; set; }
+        public TrackDiff TrackDiff { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.MailReceive;
@@ -432,6 +437,7 @@ namespace FS1.Network.L2C
     public class MailReceiveAll : IL2cPacket
     {
         public List<Item> ItemStatus { get; set; }
+        public TrackDiff TrackDiff { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.MailReceiveAll;

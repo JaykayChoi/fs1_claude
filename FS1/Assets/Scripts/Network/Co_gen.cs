@@ -278,6 +278,13 @@ namespace FS1.Network
     }
 
     [Serializable]
+    public class TrackDiff
+    {
+        public List<PlayTrack> PlayTracks { get; set; }
+        public MainQuest MainQuest { get; set; }
+    }
+
+    [Serializable]
     public class UniqueItemOptMs
     {
         public bool DecomposeLocked { get; set; }

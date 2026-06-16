@@ -309,6 +309,12 @@ protocols:
         type: cms.i64_id
       - name: server_id
         type: cms.server_id
+  - name: track_diff # 한 획득 API 트랜잭션에서 변경된 트랙 누적분 (응답에 동봉; 클라가 status 재조회 없이 반영)
+    fields:
+      - name: play_tracks
+        type: array.co.play_track
+      - name: main_quest
+        type: co.main_quest
   - name: unique_item_opt_ms  # ItemTypeMaseki
     fields:
       - name: decompose_locked

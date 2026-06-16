@@ -214,6 +214,11 @@ type FSystemItemMsg struct {
 	ServerId   cms.FServerId
 }
 
+type FTrackDiff struct {
+	PlayTracks []FPlayTrack
+	MainQuest  FMainQuest
+}
+
 type FUniqueItemOptMs struct {
 	DecomposeLocked bool
 	EnchantLocked   bool

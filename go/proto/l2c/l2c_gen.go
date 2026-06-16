@@ -139,6 +139,7 @@ func (this *FCheatFacilityProducingStart) PacketType() EL2cType {
 
 type FCheatItem struct {
 	ItemStatus []co.FItem
+	TrackDiff  co.FTrackDiff
 }
 
 func (this *FCheatItem) PacketType() EL2cType {
@@ -219,8 +220,9 @@ func (this *FFacilityAssignCrew) PacketType() EL2cType {
 }
 
 type FFacilityBuy struct {
-	Facility co.FFacility
-	ItemDiff []co.FItem
+	Facility  co.FFacility
+	ItemDiff  []co.FItem
+	TrackDiff co.FTrackDiff
 }
 
 func (this *FFacilityBuy) PacketType() EL2cType {
@@ -238,6 +240,7 @@ func (this *FFacilityChangeProduction) PacketType() EL2cType {
 type FFacilityGetAllProducedItems struct {
 	Facilities []co.FFacility
 	ItemDiff   []co.FItem
+	TrackDiff  co.FTrackDiff
 }
 
 func (this *FFacilityGetAllProducedItems) PacketType() EL2cType {
@@ -245,8 +248,9 @@ func (this *FFacilityGetAllProducedItems) PacketType() EL2cType {
 }
 
 type FFacilityGetProducedItems struct {
-	Facility co.FFacility
-	ItemDiff []co.FItem
+	Facility  co.FFacility
+	ItemDiff  []co.FItem
+	TrackDiff co.FTrackDiff
 }
 
 func (this *FFacilityGetProducedItems) PacketType() EL2cType {
@@ -401,6 +405,7 @@ func (this *FMailRead) PacketType() EL2cType {
 
 type FMailReceive struct {
 	ItemStatus []co.FItem
+	TrackDiff  co.FTrackDiff
 }
 
 func (this *FMailReceive) PacketType() EL2cType {
@@ -409,6 +414,7 @@ func (this *FMailReceive) PacketType() EL2cType {
 
 type FMailReceiveAll struct {
 	ItemStatus []co.FItem
+	TrackDiff  co.FTrackDiff
 }
 
 func (this *FMailReceiveAll) PacketType() EL2cType {
