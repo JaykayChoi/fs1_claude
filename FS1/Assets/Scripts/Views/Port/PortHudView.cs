@@ -39,7 +39,6 @@ namespace FS1.Views.Port
         private PortHudViewModel viewModel;
         private IInnHudService innHudService;
         private IMarketHudService marketHudService;
-        private IPortHudService portHudService;
 
         private Label cityNameLabel;
         private Button buildingGov;
@@ -59,13 +58,11 @@ namespace FS1.Views.Port
         public void Construct(
             PortHudViewModel viewModel,
             IInnHudService innHudService,
-            IMarketHudService marketHudService,
-            IPortHudService portHudService)
+            IMarketHudService marketHudService)
         {
             this.viewModel = viewModel;
             this.innHudService = innHudService;
             this.marketHudService = marketHudService;
-            this.portHudService = portHudService;
         }
 
         // Hide the root in Awake (before UIDocument's first frame paint) to
@@ -151,15 +148,15 @@ namespace FS1.Views.Port
             RefreshLocalizedLabels();
         }
 
-        // ESC / system back routes through HudManager.HandleBackButton, which
-        // calls OnBackRequested before falling through to GoBack. Closing
-        // through PortHudService keeps portHudState.IsActive in sync with the
-        // navigation stack — without this override, GoBack would hide the View
-        // but leave IsActive=true, leaving TopBar's port-center + close-row
-        // overlays visible over MainView.
+        // ESC / system back routes through HudManager.HandleBackButton, which calls
+        // OnBackRequested before falling through to GoBack. The Port HUD is now the PortScene ROOT
+        // (shown via PortHudService.Open from PersistentHudCoordinator), not an overlay over Ocean,
+        // and PortScene has no defined return destination yet (deferred C4). So consume ESC as a
+        // no-op here rather than closing onto a blank root. Inn/Market overlays opened ON TOP of
+        // Port handle their own back via their own currentView; this only affects ESC when the Port
+        // HUD itself is the top. C4 will wire the real return target here.
         public override bool OnBackRequested()
         {
-            portHudService.Close();
             return true;
         }
 

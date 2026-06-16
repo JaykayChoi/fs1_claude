@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Core.Base;
+using FS1.Core.Navigation;
 using FS1.Models.Application;
 using FS1.Network.Clients;
 using FS1.Backend;
@@ -16,7 +17,7 @@ namespace FS1.ViewModels.Ocean
     {
         private readonly IFleetBackend fleetBackend;
         private readonly ICameraFollowService cameraFollowService;
-        private readonly IPortHudService portHudService;
+        private readonly IGameSceneService gameScene;
 
         public CmsPortRow Port { get; private set; }
         public int? EtaSeconds { get; private set; }
@@ -33,11 +34,11 @@ namespace FS1.ViewModels.Ocean
 
         public event Action CloseRequested;
 
-        public PortPopupViewModel(IFleetBackend fleetBackend, ICameraFollowService cameraFollowService, IPortHudService portHudService)
+        public PortPopupViewModel(IFleetBackend fleetBackend, ICameraFollowService cameraFollowService, IGameSceneService gameScene)
         {
             this.fleetBackend = fleetBackend;
             this.cameraFollowService = cameraFollowService;
-            this.portHudService = portHudService;
+            this.gameScene = gameScene;
         }
 
         public void Initialize(CmsPortRow port, int? etaSeconds, PortPopupButtonMode mode,
@@ -76,12 +77,13 @@ namespace FS1.ViewModels.Ocean
                     // Order matters: see plan R-PopupRace — do NOT swap these two
                     // lines. CloseRequested → PortPopupView.RequestClose →
                     // PopupManager.UnregisterPopup runs synchronously in this
-                    // call frame. The popup MUST be unregistered before the HUD
-                    // transition, otherwise MainView.Update's ESC chain
-                    // (Popup → Hud → Menu) routes ESC into the stale popup
-                    // instead of returning to MainView.
+                    // call frame. The popup MUST be unregistered before the scene
+                    // transition, otherwise the ESC chain (Popup → Hud → Menu)
+                    // routes ESC into the stale popup.
+                    // Non-homestead port entry now SWAPS to the dedicated PortScene
+                    // (Port HUD as its root) instead of opening the Port HUD overlay.
                     CloseRequested?.Invoke();
-                    portHudService?.Open(Port);
+                    gameScene.LoadPortAsync(Port).Forget();
                     break;
             }
         }

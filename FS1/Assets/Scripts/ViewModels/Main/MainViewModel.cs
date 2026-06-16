@@ -110,6 +110,11 @@ namespace FS1.ViewModels.Main
         // OceanRedDotTracker; NavButtonsSection just toggles a class on this.
         public IReadOnlyReactiveProperty<bool> IsOceanRedDotVisible => oceanRedDotTracker.IsRedDotVisible;
 
+        // The non-homestead port the fleet can currently enter (null when none / red dot hidden).
+        // Read by HomesteadNavSection at ocean-button click to route to PortScene vs OceanScene and
+        // pass the target port. Delegates to the tracker, which writes it atomically with the badge.
+        public CmsPortRow EnterablePort => oceanRedDotTracker.EnterablePort;
+
         private readonly ReactiveProperty<int> storageVersion = new ReactiveProperty<int>(0);
         public IReadOnlyReactiveProperty<int> StorageVersion => storageVersion;
 

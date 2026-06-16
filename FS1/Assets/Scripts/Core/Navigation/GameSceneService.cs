@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using FS1.Cms;
 using FS1.Core.Toast;
 using FS1.Core.UI;
 using FS1.Models.Application;
@@ -20,6 +21,13 @@ namespace FS1.Core.Navigation
     {
         private readonly ISceneReadinessGate gate;
         private readonly IGameplayInputBlockState inputBlock;
+
+        // Seeded with the target port at the top of LoadPortAsync so the persistent-HUD
+        // coordinator can read IReadOnlyPortHudState.CurrentPort and show the Port HUD as the
+        // PortScene root on reveal. This is the only feature-state dependency on this otherwise
+        // navigation-narrow service (CLIENT_RULE 14) — carrying the port through the shared
+        // PortHudState is cheaper than threading it into every caller + the coordinator.
+        private readonly IPortHudState portHudState;
 
         // The in-game overlay cover. Injected as the interface (DI convention).
         // Login passes overlay NO-OPs (LoginScene itself is the cover); the
@@ -65,11 +73,13 @@ namespace FS1.Core.Navigation
         public GameSceneService(
             ISceneReadinessGate gate,
             IGameplayInputBlockState inputBlock,
-            ILoadingOverlay overlay)
+            ILoadingOverlay overlay,
+            IPortHudState portHudState)
         {
             this.gate = gate;
             this.inputBlock = inputBlock;
             this.overlay = overlay;
+            this.portHudState = portHudState;
         }
 
         public void LoadLogin() => SceneManager.LoadScene(SceneNames.Login);
@@ -159,6 +169,31 @@ namespace FS1.Core.Navigation
             // the HUD stays alive throughout (AC12).
             await RunInGameTransitionAsync(
                 SceneNames.Homestead, SceneNames.Ocean, failureMode);
+        }
+
+        public async UniTask LoadPortAsync(CmsPortRow port)
+        {
+            // Fail-safe: a null port would load PortScene with no Port HUD to root (the coordinator's
+            // Open(null) early-returns) — a blank screen. No caller passes null today, but guard so a
+            // future one cannot strand the player on an empty scene.
+            if (port == null)
+            {
+                return;
+            }
+
+            // Seed the target port BEFORE the gated swap (synchronously, before the first await) so
+            // it is in place when activeSceneChanged fires in the reveal tail — that is where
+            // PersistentHudCoordinator reads IReadOnlyPortHudState.CurrentPort and opens the Port
+            // HUD as the PortScene root. PortHudService.Open re-seeds it idempotently.
+            portHudState.SetCurrentPort(port);
+
+            // Source-to-unload = the currently active scene, so this works from BOTH OceanScene
+            // (port click / popup-enter) and HomesteadScene (ocean button when a foreign port is
+            // enterable). StayAndToast: user-initiated entry with a re-tappable surface behind the
+            // cover — never ProceedAfterTimeout (which would LoadScene(Port) non-additively and
+            // nuke the source scene on a hang).
+            await RunInGameTransitionAsync(
+                SceneNames.Port, SceneManager.GetActiveScene().name, TransitionFailureMode.StayAndToast);
         }
 
         // Shared shape for both in-game directions: overlay cover + in-game reveal tail

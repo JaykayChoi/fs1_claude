@@ -1,4 +1,5 @@
 using Cysharp.Threading.Tasks;
+using FS1.Cms;
 
 namespace FS1.Core.Navigation
 {
@@ -55,5 +56,13 @@ namespace FS1.Core.Navigation
         // player. Does NOT touch the login-only HUD-defer / HomesteadRevealed path —
         // the persistent HUD stays alive throughout.
         UniTask LoadHomesteadFromGameAsync(TransitionFailureMode failureMode);
+
+        // Gated in-game transition into PortScene (the UI-only port screen whose default HUD is the
+        // Port HUD). Seeds the target port into IPortHudState so PersistentHudCoordinator can show
+        // the Port HUD as the PortScene root on reveal, then runs the same overlay-covered gated
+        // swap as the other in-game transitions, unloading whichever scene (Ocean or Homestead) is
+        // currently active. Manual user entry (port-click / popup-enter / Homestead ocean button),
+        // so StayAndToast on failure — a re-tap retries cleanly.
+        UniTask LoadPortAsync(CmsPortRow port);
     }
 }

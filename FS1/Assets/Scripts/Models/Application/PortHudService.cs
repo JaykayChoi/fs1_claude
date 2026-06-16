@@ -42,6 +42,15 @@ namespace FS1.Models.Application
             this.resolver = resolver;
         }
 
+        // Show the Port HUD as the PortScene ROOT (the scene's default HUD). Called by
+        // PersistentHudCoordinator when PortScene becomes active. The Port HUD here is the scene
+        // root, not a focused overlay: it installs a BASE entry (currency + chrome advertisement,
+        // no overlay title / close-X — return navigation out of PortScene is a separate deferred
+        // concern) and becomes the HudManager root via SetRoot, mirroring how OceanHud /
+        // HomesteadHud root themselves. PortHudState.IsActive is the authority flag
+        // UiViewVisibilityState -> TrackStore reads, so it is set here and stays true for the whole
+        // PortScene visit — Inn / Market overlays opened on top navigate via HudManager but never
+        // touch this flag (PortHudView's OnEnterHud/OnLeaveHud are empty).
         public void Open(CmsPortRow port)
         {
             if (port == null)
@@ -49,10 +58,9 @@ namespace FS1.Models.Application
                 return;
             }
 
-            // Double-open idempotency: if PortHud is already active, only
-            // refresh the port name (the overlay's title source is PortName,
-            // so updating it is enough — re-pushing would corrupt the back
-            // stack so that one Close() leaves it visible).
+            // The Port HUD's own city card binds its name from PortName, so seed it here exactly
+            // as before. Double-open idempotency: if already the active root, the name refresh
+            // above is enough — re-pushing the base / re-rooting would corrupt state.
             state.SetCurrentPort(port);
             state.SetPortName(port.Name);
             if (state.IsActive.Value)
@@ -60,26 +68,30 @@ namespace FS1.Models.Application
                 return;
             }
 
-            // state.SetActive precedes overlay.Push + hudManager.NavigateTo so
-            // subscribers of IsActive observe the new value before any
-            // OnEnter/OnLeave navigation work runs. Synchronous today but the
-            // ordering preserves the invariant if OnEnterHud ever becomes
-            // async (e.g. a fade-in animation).
+            // SetActive precedes the overlay + nav work so IsActive subscribers
+            // (UiViewVisibilityState -> TrackStore) observe the new value first.
             state.SetActive(true);
 
-            // Push PortName (a live ReactiveProperty) as the title source —
-            // future port-name changes flow through HudOverlayState into
-            // TopBar without TopBar knowing this came from Port. Close is
-            // wired as the on-X-click callback. Port shows gold+gem+storage
-            // pills (crew is a base-HUD concern) and hides all shared chrome
-            // (HudChromeSet.None) while it is the top entry. Storage is now
-            // flag-gated, so it must be named explicitly to stay visible.
-            overlayScope = overlay.Push(
-                state.PortName, Close, HudCurrencySet.GoldGemStorage, HudChromeSet.None);
+            // Base entry (NOT Push): advertise Gold/Gem/Storage pills + hide all chrome, with no
+            // overlay title or close-X. The bottom-of-stack base is restored automatically when a
+            // feature overlay (Inn / Market) pushed on top is popped — the same RefreshTop
+            // machinery OceanHud / HomesteadHud rely on. Stored so a deferred PortScene-exit (C4)
+            // can dispose it via Close().
+            overlayScope = overlay.PushBase(HudCurrencySet.GoldGemStorage, HudChromeSet.None);
 
-            hudManager.NavigateTo(resolver.Resolve<PortHudView>());
+            // Make the Port HUD the HudManager root. No history push — PortScene is UI-only, there
+            // is no underlying gameplay scene to GoBack to. SetRoot does not show the view, so
+            // OnEnter it explicitly (display:Flex + its empty OnEnterHud).
+            PortHudView view = resolver.Resolve<PortHudView>();
+            hudManager.SetRoot(view);
+            view.OnEnter(null);
         }
 
+        // Tear down the PortScene-root Port HUD: clear IsActive and pop the base overlay entry.
+        // In scope this is unused — PortScene has no return-nav affordance (ESC is inert, there is
+        // no close-X or settlement button). It exists for the deferred C4 PortScene-exit path,
+        // which MUST route through here so IsActive is cleared and the base entry disposed, rather
+        // than stranded by a bare HudManager.ForceCloseAll (see that method's caveat comment).
         public void Close()
         {
             if (!state.IsActive.Value)
@@ -87,10 +99,6 @@ namespace FS1.Models.Application
                 return;
             }
 
-            // Symmetric counterpart of Open — clear IsActive and pop the
-            // overlay entry before HudManager.GoBack runs the leaving HUD's
-            // OnLeave (synchronous today, ordering preserves the invariant if
-            // OnLeave ever becomes async via a fade-out).
             state.SetActive(false);
             state.SetCurrentPort(null);
             overlayScope?.Dispose();

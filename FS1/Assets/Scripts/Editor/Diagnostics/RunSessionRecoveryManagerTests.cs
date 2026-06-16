@@ -991,6 +991,15 @@ namespace FS1.Editor.Diagnostics
                 return UniTask.CompletedTask;
             }
 
+            public UniTask LoadPortAsync(FS1.Cms.CmsPortRow port)
+            {
+                // SessionRecovery never enters PortScene; this gated in-game overload exists
+                // only for interface satisfaction. Counts as an Ocean-class load for the fake.
+                LoadOceanCalls++;
+                firstLoadSignal.TrySet();
+                return UniTask.CompletedTask;
+            }
+
             public UniTask WaitForAnyLoadAsync(TimeSpan timeout)
             {
                 return firstLoadSignal.WaitAsync(timeout);

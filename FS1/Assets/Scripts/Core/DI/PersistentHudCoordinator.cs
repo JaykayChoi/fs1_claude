@@ -283,10 +283,24 @@ namespace FS1.Core.DI
             {
                 return;
             }
-            HudViewBase incoming =
-                next.name == SceneNames.Homestead
+
+            // PortScene is UI-only: its root HUD is the existing Port HUD, shown via
+            // PortHudService.Open (a SetRoot-based root that installs a base entry — NOT a focused
+            // overlay and NOT a separate scene-default prefab). It shares the SAME outgoing-scene
+            // teardown as a Home<->Ocean swap; only the "install destination root" step differs.
+            // PortHudView's OnEnterHud/OnLeaveHud stay empty, so the Inn/Market overlay round-trip
+            // and PortHudState.IsActive are unaffected. PortScene is never the FIRST gameplay scene
+            // (always reached from Homestead/Ocean, which already created the HUD), so no
+            // creation-path handling is needed.
+            // NOTE (deferred C4): leaving PortScene must route through PortHudService.Close() to
+            // clear IsActive + dispose the Port base entry; the teardown below does not (Port's base
+            // is not an "active overlay" the RequestCloseTop loop closes).
+            bool toPort = next.name == SceneNames.Port;
+            HudViewBase incoming = toPort
+                ? resolver.Resolve<PortHudView>()
+                : (next.name == SceneNames.Homestead
                     ? resolver.Resolve<HomesteadHud>()
-                    : (next.name == SceneNames.Ocean ? resolver.Resolve<OceanHud>() : null);
+                    : (next.name == SceneNames.Ocean ? resolver.Resolve<OceanHud>() : null));
             if (incoming == null || incoming == currentRootHud)
             {
                 return;
@@ -310,9 +324,20 @@ namespace FS1.Core.DI
             hudManager.ForceCloseAll();
             resolver.Resolve<IBottomTrayService>().Close();
             currentRootHud?.OnLeave();
-            hudManager.SetRoot(incoming);
+
+            if (toPort)
+            {
+                // Install Port as the root via its service (PushBase + SetRoot + OnEnter + IsActive),
+                // using the port GameSceneService.LoadPortAsync seeded into PortHudState.
+                resolver.Resolve<IPortHudService>().Open(
+                    resolver.Resolve<IReadOnlyPortHudState>().CurrentPort);
+            }
+            else
+            {
+                hudManager.SetRoot(incoming);
+                incoming.OnEnter(null);
+            }
             currentRootHud = incoming;
-            incoming.OnEnter(null);
         }
     }
 }

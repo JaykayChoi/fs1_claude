@@ -1,6 +1,7 @@
 using Cysharp.Threading.Tasks;
 using UnityEngine.Localization.Settings;
 using UnityEngine.UIElements;
+using FS1.Cms;
 using FS1.Core.Navigation;
 using FS1.Core.UI;
 using FS1.ViewModels.Main;
@@ -131,10 +132,25 @@ namespace FS1.Views.Homestead
             }
         }
 
-        // Manual Home→Ocean nav. Fire-and-forget the gated async transition (overlay cover +
-        // Ocean-ready gate); StayAndToast on failure so a re-tap retries. The click handler
-        // stays sync per the UniTask convention.
-        private void OnOceanButtonClicked() => gameScene.LoadOceanAsync().Forget();
+        // Manual Home→Ocean nav, now conditional: if the fleet is parked within enter-distance of a
+        // non-homestead port (i.e. the ocean red dot is shown), go straight to that port's PortScene
+        // — the UI-only port screen — skipping the ocean view; otherwise sail-view as before.
+        // viewModel.EnterablePort is non-null exactly when IsOceanRedDotVisible is true (the tracker
+        // writes both atomically), so this routing matches the badge the player sees on this button.
+        // Fire-and-forget the gated async transition (overlay cover + readiness gate); StayAndToast
+        // on failure so a re-tap retries. The click handler stays sync per the UniTask convention.
+        private void OnOceanButtonClicked()
+        {
+            CmsPortRow enterablePort = viewModel.EnterablePort;
+            if (enterablePort != null)
+            {
+                gameScene.LoadPortAsync(enterablePort).Forget();
+            }
+            else
+            {
+                gameScene.LoadOceanAsync().Forget();
+            }
+        }
 
         private void OnBottomTrayOpenChanged(bool _)
         {

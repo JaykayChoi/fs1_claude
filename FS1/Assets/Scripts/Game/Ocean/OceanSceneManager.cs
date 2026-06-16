@@ -70,7 +70,6 @@ namespace FS1.Game.Ocean
         // when comparing against server-issued _us timestamps.
         private IGameClock gameClock;
         private PortPopupFactory portPopupFactory;
-        private IPortHudService portHudService;
         private IGameSceneService gameScene;
         // Shared singleton that lazily loads, cleans (MarkInlandWaterAsLand),
         // and caches the WorldTilemapData so both OceanSceneManager and
@@ -122,7 +121,6 @@ namespace FS1.Game.Ocean
             IFleetStore fleetStore, IFleetBackend fleetBackend,
             IGameClock gameClock,
             PortPopupFactory portPopupFactory,
-            IPortHudService portHudService,
             IGameSceneService gameScene,
             IWorldTilemapProvider tilemapProvider,
             ISceneReadinessGate gate)
@@ -135,7 +133,6 @@ namespace FS1.Game.Ocean
             this.fleetBackend = fleetBackend;
             this.gameClock = gameClock;
             this.portPopupFactory = portPopupFactory;
-            this.portHudService = portHudService;
             this.gameScene = gameScene;
             this.tilemapProvider = tilemapProvider;
             this.gate = gate;
@@ -658,9 +655,12 @@ namespace FS1.Game.Ocean
             // so showing it just to require one extra click is pure friction.
             // No pendingPort stash here: arrival has already happened, so there
             // is no /fleet/arrive round-trip whose error handler would consult it.
+            // Non-homestead port entry now SWAPS to the dedicated PortScene (UI-only,
+            // Port HUD as its root) instead of opening the Port HUD overlay over Ocean.
+            // LoadPortAsync seeds the port into PortHudState + runs the gated swap.
             if (mode == PortPopupButtonMode.Enter)
             {
-                portHudService.Open(port);
+                gameScene.LoadPortAsync(port).Forget();
                 return;
             }
 

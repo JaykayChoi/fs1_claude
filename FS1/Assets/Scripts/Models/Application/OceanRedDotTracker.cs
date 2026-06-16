@@ -21,6 +21,13 @@ namespace FS1.Models.Application
     public interface IOceanRedDotTracker
     {
         IReadOnlyReactiveProperty<bool> IsRedDotVisible { get; }
+
+        // The non-homestead port the fleet can currently enter, or null when none (i.e. whenever
+        // IsRedDotVisible is false). Set ATOMICALLY with IsRedDotVisible at the single tail write
+        // in Reevaluate, so the badge and the port identity never disagree. Read on demand (main
+        // thread) by the Homestead ocean-button handler to decide PortScene vs OceanScene and which
+        // port to load — NOT subscribed to (the bool drives the badge; this carries the target).
+        CmsPortRow EnterablePort { get; }
     }
 
     /// <summary>
@@ -75,6 +82,11 @@ namespace FS1.Models.Application
 
         private readonly ReactiveProperty<bool> isRedDotVisible = new ReactiveProperty<bool>();
 
+        // The matched enterable port, written together with isRedDotVisible at Reevaluate's tail.
+        // Plain field (not a ReactiveProperty): consumers read it on demand at click time, never
+        // subscribe — the bool already drives the badge. Null whenever isRedDotVisible is false.
+        private CmsPortRow enterablePort;
+
         // Cached after the first successful GetAsync; evaluation is a no-op
         // (dot stays false) until the tilemap is available. In HomesteadScene
         // the load is usually pre-paid by HomesteadShipArrivalBinder's warm-up.
@@ -87,6 +99,8 @@ namespace FS1.Models.Application
         private CancellationTokenSource etaCts;
 
         public IReadOnlyReactiveProperty<bool> IsRedDotVisible => isRedDotVisible;
+
+        public CmsPortRow EnterablePort => enterablePort;
 
         public OceanRedDotTracker(
             IFleetStore fleetStore, ICmsProvider cmsProvider,
@@ -150,7 +164,7 @@ namespace FS1.Models.Application
 
         private void Reevaluate()
         {
-            bool visible = false;
+            CmsPortRow matched = null;
 
             if (fleetStore.Fleets.Count > 0 && tilemap != null)
             {
@@ -168,7 +182,7 @@ namespace FS1.Models.Application
                 // mid-move fleet with eta 0 is "eta unknown", never "arrived".
                 if (fleet.PosX == fleet.TargetPosX && fleet.PosY == fleet.TargetPosY)
                 {
-                    visible = IsNearEnterableForeignPort(restingPos);
+                    matched = FindEnterableForeignPort(restingPos);
                 }
                 else if (fleet.EtaArrivalUs.Value > 0)
                 {
@@ -178,7 +192,7 @@ namespace FS1.Models.Application
                     // mirrors OceanSceneManager's ETA math; do not "fix" it).
                     if (now >= fleet.EtaArrivalUs.Value)
                     {
-                        visible = IsNearEnterableForeignPort(restingPos);
+                        matched = FindEnterableForeignPort(restingPos);
                     }
                     else
                     {
@@ -195,7 +209,7 @@ namespace FS1.Models.Application
                     long arrivalSec = ComputeOfflineArrivalSec(fleet, now);
                     if (arrivalSec > 0 && now >= arrivalSec)
                     {
-                        visible = IsNearEnterableForeignPort(restingPos);
+                        matched = FindEnterableForeignPort(restingPos);
                     }
                     else if (arrivalSec > 0)
                     {
@@ -206,7 +220,11 @@ namespace FS1.Models.Application
                 }
             }
 
-            isRedDotVisible.Value = visible;
+            // Single tail write: set the matched port and the badge bool TOGETHER from the one
+            // captured local, so EnterablePort and IsRedDotVisible can never momentarily disagree
+            // (extends the badge's "the two judgments must never disagree" promise to port identity).
+            enterablePort = matched;
+            isRedDotVisible.Value = matched != null;
         }
 
         // Offline arrival T = leg start + ceil(fullPathLength / speed) — matches
@@ -226,7 +244,12 @@ namespace FS1.Models.Application
                 + (long)Math.Ceiling(result.PathLength / OceanConstants.OceanFleetSpeed);
         }
 
-        private bool IsNearEnterableForeignPort(Vector2 restingPos)
+        // Returns the FIRST non-homestead port (in CMS enumeration order) the fleet can enter from
+        // restingPos, or null when none. Returning the matched row (not a bool) lets the Homestead
+        // ocean button know WHICH port to load. First-match is deterministic but arbitrary for two
+        // co-near ports — acceptable (the Ocean click path also resolves a single port); switch to
+        // nearest-by-distance only if that ambiguity ever matters.
+        private CmsPortRow FindEnterableForeignPort(Vector2 restingPos)
         {
             foreach (CmsPortRow port in cmsProvider.GetAllPortRows())
             {
@@ -251,11 +274,11 @@ namespace FS1.Models.Application
                 float dy = dockTile.y - restingPos.y;
                 if (Mathf.Sqrt(dx * dx + dy * dy) <= EnterDistanceTiles)
                 {
-                    return true;
+                    return port;
                 }
             }
 
-            return false;
+            return null;
         }
 
         private void ScheduleEtaTimer(long etaArrival)

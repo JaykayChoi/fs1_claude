@@ -11,5 +11,6 @@ namespace FS1.Core.Navigation
         public const string Login = "LoginScene";
         public const string Homestead = "HomesteadScene";
         public const string Ocean = "OceanScene";
+        public const string Port = "PortScene";
     }
 }
