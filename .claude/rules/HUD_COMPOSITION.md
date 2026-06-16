@@ -36,10 +36,11 @@ protected override void OnEnterHud(object shortcut)
 }
 ```
 
-`overlay.PushBase(currency, chrome)` installs a **stack-owned base entry** on `HudOverlayState` (disposed in `OnLeaveHud`). `TopBarView` reads `CurrentCurrencies` and `HudChromeView` reads `CurrentChrome`; each toggles its elements' `hidden` class by `(set & flag) != 0`, never inspecting which HUD is active. A focused overlay HUD (Inn/Port/Market/Mail) pushes a feature entry on top declaring `HudChromeSet.None` (all chrome hides) + `GoldGemStorage`; popping it restores the base HUD's sets.
+`overlay.PushBase(currency, chrome)` installs a **stack-owned base entry** on `HudOverlayState` (disposed in `OnLeaveHud`). `TopBarView` reads `CurrentCurrencies` and `HudChromeView` reads `CurrentChrome`; each toggles its elements' `hidden` class by `(set & flag) != 0`, never inspecting which HUD is active. A focused overlay HUD (Inn/Market/Mail) pushes a feature entry on top declaring `HudChromeSet.None` (all chrome hides) + `GoldGemStorage`; popping it restores the base HUD's sets.
 
 - Homestead base: `HudCurrencySet.All` (Gold/Gem/Crew/Storage) + `Profile|Quest|Chat|TopRightButtons`.
 - Ocean base: `Gold|Gem` + `Profile|Quest|Chat|TopRightButtons|HomesteadButton`.
+- Port base (`PortScene` root): `GoldGemStorage` + `HudChromeSet.None`. Unlike the two above, the Port HUD is **not** a scene-default that declares its sets in `OnEnterHud` — its base entry is installed by `PortHudService.Open` when the coordinator roots it on `PortScene` (see "Scene → root-HUD routing"). `PortHudView`'s `OnEnterHud`/`OnLeaveHud` stay **empty**, so an Inn/Market overlay round-trip (`NavigateTo`/`GoBack`) never disturbs `PortHudState.IsActive` or the city-name label.
 
 To add a chrome region: add a flag to `HudChromeSet`, an element to `hud-chrome.uxml`, a section + query/toggle in `HudChromeView`, and OR the flag into the HUDs that want it. (Same procedure shape as adding a `HudCurrencySet` pill.)
 
@@ -86,5 +87,6 @@ The owning view constructs each section against **its own** document root, calls
 `PersistentHudCoordinator`:
 - On first gameplay-scene load, creates the persistent HUD (resolve order: `PopupManager`, `HudManager`, `TopBarView`, `HudChromeView`, `BottomTrayView`, `HomesteadHud`, `OceanHud`, then the overlay HUDs), selects the root HUD by `SceneManager.GetActiveScene().name`, and calls `SetRoot` + `OnEnter(null)` on **only** that one.
 - On `activeSceneChanged` (NOT `sceneLoaded` — it fires while the old scene is still active), guarded to run only after the HUD exists, swaps the root: `ForceCloseAll` → outgoing `OnLeave` → `SetRoot(incoming)` → incoming `OnEnter`.
+- `PortScene` is a special root case. It is UI-only (no scene-default HUD prefab of its own); its root HUD is the existing Port HUD. On the `activeSceneChanged` swap into `PortScene`, the coordinator runs the same teardown, then calls `IPortHudService.Open(IReadOnlyPortHudState.CurrentPort)` — which installs the Port base entry (`GoldGemStorage` + `HudChromeSet.None`), `SetRoot`s `PortHudView`, and sets `PortHudState.IsActive` — and tracks `PortHudView` as the current root. `GameSceneService.LoadPortAsync(port)` seeds `CurrentPort` before the gated swap. `PortScene` is never the first gameplay scene (always reached from Homestead/Ocean), so it needs no creation-path handling. Leaving `PortScene` (return navigation) is not yet wired — its exit must route through `PortHudService.Close()` to clear `IsActive` + dispose the base entry, never a bare `ForceCloseAll`.
 
 The HUDs do **not** call `SetRoot(this)` themselves; root ownership lives in the coordinator. ESC/back lives in `HudInputDriver` (one instance), not on the HUDs.

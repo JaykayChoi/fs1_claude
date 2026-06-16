@@ -10,16 +10,16 @@ paths:
 
 ## Scene flow
 
-**Bootstrap → Login → Homestead ↔ Ocean**.
+**Bootstrap → Login → Homestead ↔ Ocean**, plus **PortScene** — a UI-only port screen entered from Ocean (port click / popup-enter) or Homestead (the ocean button when the fleet is parked at an enterable non-homestead port). PortScene's root HUD is the existing Port HUD.
 
-Scene transitions go through `IGameSceneService` (`LoadLogin` / `LoadHomestead` / `LoadOcean`). `SceneManager.LoadScene` direct calls only inside `BootstrapController` and `GameSceneService` itself.
+Scene transitions go through `IGameSceneService` (`LoadLogin` / `LoadHomestead` / `LoadOcean` / `LoadPortAsync`). `SceneManager.LoadScene` direct calls only inside `BootstrapController` and `GameSceneService` itself.
 
 ## Persistent HUD ownership
 
 `HomesteadHud`, `OceanHud`, `HudChromeView`, `BottomTrayView`, `TopBarView`, `PopupManager`, `HudManager`, `ToastMsg` are **prefab assets** owned by `ProjectLifetimeScope`. They are never placed directly in gameplay scenes as scene GameObjects; doing so causes duplicate-instance bugs and breaks the DI graph. The gameplay HUD structure (scene-default HUDs + shared chrome/tray + the flag mechanism) is documented in `HUD_COMPOSITION.md`.
 
 - `ToastMsg` is instantiated immediately in `RegisterBuildCallback` (no CMS dependency).
-- The HUD prefabs (`HomesteadHud` / `OceanHud` / `HudChromeView` / `BottomTrayView` / `TopBarView` / `PopupManager` / `HudManager`) are registered by `ProjectLifetimeScope` and instantiated lazily by `PersistentHudCoordinator` (entry point, `Core/DI/`) on the first `HomesteadScene` / `OceanScene` load. The login-reveal and MQ1-cinematic deferral paths, resolve order, the scene→root-HUD selection, and the `activeSceneChanged` swap are documented in that class's comments.
+- The HUD prefabs (`HomesteadHud` / `OceanHud` / `HudChromeView` / `BottomTrayView` / `TopBarView` / `PopupManager` / `HudManager`) are registered by `ProjectLifetimeScope` and instantiated lazily by `PersistentHudCoordinator` (entry point, `Core/DI/`) on the first `HomesteadScene` / `OceanScene` load. The login-reveal and MQ1-cinematic deferral paths, resolve order, the scene→root-HUD selection, and the `activeSceneChanged` swap are documented in that class's comments. `PortScene` is a third root-HUD scene: it is never the first gameplay scene (so it triggers no HUD creation), and on the `activeSceneChanged` swap the coordinator roots the Port HUD via `PortHudService.Open` rather than a scene-default prefab (see `HUD_COMPOSITION.md`).
 - `DialogueOverlayView` and `TutorialGuideOverlayView` are also persistent prefabs owned by `ProjectLifetimeScope`, eager-resolved hidden at boot on their own UIDocuments (sortingOrder ladder: CLIENT_RULE §13).
 - They MUST NOT be resolved during `RegisterBuildCallback`, because they should not appear over BootstrapScene/LoginScene.
 - Each prefab is registered with `RegisterComponentInNewPrefab(prefab, Lifetime.Scoped).DontDestroyOnLoad()`, and all share one `PanelSettings` asset.
