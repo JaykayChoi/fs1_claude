@@ -72,12 +72,21 @@ namespace FS1.Models.Application
             // (UiViewVisibilityState -> TrackStore) observe the new value first.
             state.SetActive(true);
 
-            // Base entry (NOT Push): advertise Gold/Gem/Storage pills + hide all chrome, with no
-            // overlay title or close-X. The bottom-of-stack base is restored automatically when a
-            // feature overlay (Inn / Market) pushed on top is popped — the same RefreshTop
-            // machinery OceanHud / HomesteadHud rely on. Stored so a deferred PortScene-exit (C4)
-            // can dispose it via Close().
-            overlayScope = overlay.PushBase(HudCurrencySet.GoldGemStorage, HudChromeSet.None);
+            // Base entry (NOT Push): advertise Gold/Gem pills + the shared chrome the Port HUD
+            // shows — profile / quest / top-right buttons / 정착지 (settlement) button, plus chat
+            // except in the Steam RELEASE build (FS1_STEAM_RELEASE = LocalBackend && !editor &&
+            // !dev) — chat stays visible in the editor and Dev/Release builds, matching
+            // Homestead/Ocean; only the shipping Steam build hides it. This is the same set OceanHud
+            // advertises. No overlay title or close-X. The bottom-of-stack base is restored
+            // automatically when a feature overlay (Inn / Market) pushed on top is popped — the same
+            // RefreshTop machinery OceanHud / HomesteadHud rely on. Stored so a PortScene-exit
+            // (출항소 → Ocean) can dispose it via Close().
+            HudChromeSet chrome = HudChromeSet.Profile | HudChromeSet.Quest
+                | HudChromeSet.TopRightButtons | HudChromeSet.HomesteadButton;
+#if !FS1_STEAM_RELEASE
+            chrome |= HudChromeSet.Chat;
+#endif
+            overlayScope = overlay.PushBase(HudCurrencySet.GoldAndGem, chrome);
 
             // Make the Port HUD the HudManager root. No history push — PortScene is UI-only, there
             // is no underlying gameplay scene to GoBack to. SetRoot does not show the view, so

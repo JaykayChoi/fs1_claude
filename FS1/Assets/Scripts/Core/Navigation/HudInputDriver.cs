@@ -45,9 +45,14 @@ namespace FS1.Core.Navigation
 
             // ESC only drives the HUD in gameplay scenes. Gating here keeps the back chain inert
             // on Bootstrap/Login (no HUD exists there) and avoids resolving — hence creating —
-            // the persistent HUD managers before the first gameplay scene.
+            // the persistent HUD managers before the first gameplay scene. PortScene is included:
+            // it is a gameplay scene whose root HUD is the Port HUD, and Inn/Market overlays open
+            // on top of it and must be ESC-closable. When no overlay is up, PortHudView's
+            // OnBackRequested consumes ESC as a no-op (PortScene has no return target yet).
             string scene = SceneManager.GetActiveScene().name;
-            if (scene != SceneNames.Homestead && scene != SceneNames.Ocean)
+            if (scene != SceneNames.Homestead
+                && scene != SceneNames.Ocean
+                && scene != SceneNames.Port)
             {
                 return;
             }

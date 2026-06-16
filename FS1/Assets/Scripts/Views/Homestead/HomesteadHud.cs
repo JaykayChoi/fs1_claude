@@ -97,11 +97,13 @@ namespace FS1.Views.Homestead
 
             // Declare this HUD's currency + chrome by installing the base entry. Homestead shows
             // all four pills (Gold/Gem/Crew/Storage) and the profile/quest/top-right chrome. Chat
-            // is gated out of the Steam (offline) build — composed here, not special-cased in any
-            // shared class (STEAM_BUILD_MODE hard rule).
+            // is gated out of the Steam RELEASE build only (FS1_STEAM_RELEASE = LocalBackend &&
+            // !editor && !dev) — it stays visible in the editor and Dev/Release builds; only the
+            // shipping Steam build hides it. Composed here, not special-cased in any shared class
+            // (STEAM_BUILD_MODE hard rule).
             HudChromeSet chrome = HudChromeSet.Profile | HudChromeSet.Quest
                 | HudChromeSet.TopRightButtons;
-#if !FS1_STEAM
+#if !FS1_STEAM_RELEASE
             chrome |= HudChromeSet.Chat;
 #endif
             baseScope?.Dispose();

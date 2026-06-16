@@ -323,7 +323,20 @@ namespace FS1.Core.DI
             HudManager hudManager = resolver.Resolve<HudManager>();
             hudManager.ForceCloseAll();
             resolver.Resolve<IBottomTrayService>().Close();
+
+            // C4: leaving PortScene must route through PortHudService.Close() so the Port base
+            // entry (installed by Open's PushBase) is disposed and PortHudState.IsActive is cleared.
+            // The generic teardown above does NOT reach it — Port's base is not a closeable overlay
+            // the RequestCloseTop loop pops. Detect the outgoing Port root by identity before OnLeave
+            // hides it; Close()'s hudManager.GoBack() is a harmless no-op (Port was SetRoot with no
+            // history). Without this, Port's base would leak under the incoming scene's base and
+            // IsActive (read by UiViewVisibilityState → TrackStore) would stay stuck true.
+            bool fromPort = currentRootHud == resolver.Resolve<PortHudView>();
             currentRootHud?.OnLeave();
+            if (fromPort && !toPort)
+            {
+                resolver.Resolve<IPortHudService>().Close();
+            }
 
             if (toPort)
             {

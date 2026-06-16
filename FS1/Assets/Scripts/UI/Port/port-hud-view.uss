@@ -1,447 +1,290 @@
 /* ───────────────────────────────────────────────────────────────────────────
    port-hud-view.uss
-   Reproduces reference/claude_design/port.html layout/typography/spacing.
+   Port HUD layout, rebuilt to match reference/claude_design/port2.html.
 
-   Font sizes are scaled ~1.5x from the original port.html values because UI
-   Toolkit's reference resolution (1920×1080) renders px-sized fonts smaller
-   relative to a monitor than the same px values in the HTML mock (which
-   zoom-fits a 1280×720 canvas). All chrome dimensions (shield, badges,
-   portraits, chips) scaled proportionally.
+   The reference is a 1280×720 fixed stage; sizes here are authored against the
+   1920×1080 UI Toolkit reference resolution (≈ ×1.5 of the html px), so
+   PanelSettings (Scale-With-Screen-Size, Match 0.5) handles device scaling and
+   the proportions stay matched to the html across aspect ratios.
 
-   Art strategy (locked in deep-interview Round 1):
-     - Layout, fonts (Noto Sans KR via global text settings), gold accent colors,
-       spacing, dividers, corner ornaments → matched exactly here.
-     - Illustrative SVGs (city crest, country flag, governor portrait, lighthouse,
-       building scene art) → solid colored placeholder blocks; only port name is
-       dynamic. Real art is a follow-up task.
-
-   Important: UI Toolkit USS does NOT support `linear-gradient` per
-   .claude/rules/UI_TOOLKIT.md §2 "USS vs CSS gotchas". Every CSS gradient from
-   port.html is substituted with a solid mid-tone color sampled from the middle
-   stop, with the original gradient inlined as a comment for the future art
-   pass that will swap in a Texture2D via style.backgroundImage.
+   The four building buttons are painted frame art (Resources/Art/UI/port/*.png,
+   tightly cropped from reference/ai_img/port/*_button.png); their labels are
+   StrokeFillLabels drawn over the empty banner at the bottom of each frame. The
+   port name (top-center) is also a StrokeFillLabel. Shared chrome (currencies,
+   profile, quest, chat, top-right buttons, 정착지) is rendered by HudChromeView /
+   TopBarView in separate UIDocuments and is intentionally absent here.
    ─────────────────────────────────────────────────────────────────────────── */
 
-/* Root stage — full-screen fill. */
+/* Root stage — full-screen, transparent (only the bg child paints). Picking is
+   off on the root (set in UXML) so chrome in sibling documents and the four
+   buttons remain the only interactive surfaces. */
 .port-hud {
     position: absolute;
     left: 0;
     right: 0;
     top: 0;
     bottom: 0;
-    flex-direction: column;
-    /* Was: linear-gradient(172deg,#1e1608 0%,#100d06 50%,#14100a 100%) +
-       radial overlays. Substituted with mid-tone solid #14100a. */
-    background-color: var(--panel-bg);
 }
 
+/* Painted harbor background. scale-and-crop = CSS `cover`: fills the screen and
+   crops overflow rather than letterboxing, so the 16:9 painting always covers
+   the panel. Sits behind chrome (this is the lowest-sortingOrder HUD document). */
 .port-hud__bg {
     position: absolute;
     left: 0;
     right: 0;
     top: 0;
     bottom: 0;
+    background-image: url("../../../Resources/Art/UI/port/bg.png");
+    -unity-background-scale-mode: scale-and-crop;
 }
 
-/* Main two-column grid: left city-card + right building-grid.
-   TopBar occupies ~84px (res-row top:30 + 54px base pill height); 120px
-   gives a snug ~36px breathing zone matching Inn/Trade so navigating between
-   the three HUDs does not produce a visual jump. */
-.port-hud__main {
-    flex-grow: 1;
-    flex-direction: row;
-    padding-top: 100px;
-    padding-right: 40px;
-    padding-bottom: 40px;
-    padding-left: 40px;
-}
+/* ─────────────────── Port name (top-center) ─────────────────── */
 
-/* ─────────────────── LEFT: City info card ─────────────────── */
-.port-hud__city-card {
-    width: 520px;
-    margin-right: 32px;
-    background-color: var(--panel-bg);
-    border-top-width: 1px;
-    border-right-width: 1px;
-    border-bottom-width: 1px;
-    border-left-width: 1px;
-    border-top-color: var(--card-border);
-    border-right-color: var(--card-border);
-    border-bottom-color: var(--card-border);
-    border-left-color: var(--card-border);
-    border-top-left-radius: 14px;
-    border-top-right-radius: 14px;
-    border-bottom-left-radius: 14px;
-    border-bottom-right-radius: 14px;
-    overflow: hidden;
-    flex-direction: column;
-}
-
-/* Corner ornaments — top-left and bottom-right gold brackets. */
-.port-hud__ornament {
+/* Centered column holding the name + decorative rule. Spans full width so the
+   StrokeFillLabel centers horizontally; top:33px ≈ html top:22px ×1.5. */
+.port-hud__name-row {
     position: absolute;
-    width: 28px;
-    height: 28px;
-    border-top-color: rgba(243, 196, 74, 0.52);
-    border-right-color: rgba(243, 196, 74, 0.52);
-    border-bottom-color: rgba(243, 196, 74, 0.52);
-    border-left-color: rgba(243, 196, 74, 0.52);
-}
-
-.port-hud__ornament--tl {
-    top: 12px;
-    left: 12px;
-    border-top-width: 2px;
-    border-left-width: 2px;
-    border-top-left-radius: 4px;
-}
-
-.port-hud__ornament--br {
-    bottom: 12px;
-    right: 12px;
-    border-right-width: 2px;
-    border-bottom-width: 2px;
-    border-bottom-right-radius: 4px;
-}
-
-/* Crest block — centered shield + name + country pill. */
-.port-hud__crest-block {
-    padding-top: 32px;
-    padding-right: 28px;
-    padding-bottom: 24px;
-    padding-left: 28px;
+    top: 33px;
+    left: 0;
+    right: 0;
     align-items: center;
-    border-bottom-width: 1px;
-    border-bottom-color: var(--divider);
 }
 
-/* Shield placeholder. Was: gradient fill + ravens/caravel SVG. */
-.port-hud__crest-shield {
-    width: 140px;
-    height: 158px;
-    background-color: var(--card-bg-elevated);
-    border-top-width: 2px;
-    border-right-width: 2px;
-    border-bottom-width: 2px;
-    border-left-width: 2px;
-    border-top-color: rgba(243, 196, 74, 0.7);
-    border-right-color: rgba(243, 196, 74, 0.7);
-    border-bottom-color: rgba(243, 196, 74, 0.7);
-    border-left-color: rgba(243, 196, 74, 0.7);
-    border-top-left-radius: 10px;
-    border-top-right-radius: 10px;
-    border-bottom-left-radius: 70px;
-    border-bottom-right-radius: 70px;
-    margin-bottom: 14px;
-}
-
-/* Dynamic port name — the only label bound to Port.Name.
- * Visible text: the large city headline under the crest (e.g. "리스본"). */
-.port-hud__city-name {
-    font-size: 50px;
+/* The dynamic port name (PortHudState.PortName). White fill + dark stroke
+   (paint-order stroke fill, via StrokeFillLabel) keeps it legible over the bright
+   painting without a scrim. text-align cascades into the internal stroke/fill
+   labels. ~60px ≈ html 40px ×1.5; stroke-offset is set in UXML (5). */
+.port-hud__port-name {
+    font-size: 60px;
     -unity-font-style: bold;
-    color: var(--ink);
     -unity-text-align: middle-center;
+    --sfl-fill-color: #ffffff;
+    --sfl-stroke-color: #1a0e04;
 }
 
-/* Country pill — flag chip + country name. */
-.port-hud__country-row {
-    flex-direction: row;
-    align-items: center;
-    margin-top: 10px;
-    padding-top: 8px;
+/* Thin gold divider under the name (the html ◆ rule, simplified to a hairline). */
+.port-hud__name-rule {
+    width: 200px;
+    height: 1px;
+    margin-top: 8px;
+    background-color: rgba(243, 196, 74, 0.55);
+}
+
+/* ─────────────────── Investment-rank panel (left) ─────────────────── */
+
+/* Translucent panel under the (chrome) quest card. left:30px ≈ html left:20px;
+   top:430px places it below the profile+quest cluster that HudChromeView draws in
+   the top-left. width:333px ≈ html 222px ×1.5. UI Toolkit has no backdrop blur,
+   so the html blur is approximated with a flat dark translucent fill. */
+.port-hud__rank-panel {
+    position: absolute;
+    left: 30px;
+    top: 500px;
+    width: 333px;
+    padding-top: 14px;
     padding-right: 18px;
-    padding-bottom: 8px;
+    padding-bottom: 12px;
     padding-left: 18px;
-    background-color: rgba(255, 255, 255, 0.03);
+    background-color: rgba(8, 14, 20, 0.92);
     border-top-width: 1px;
     border-right-width: 1px;
     border-bottom-width: 1px;
     border-left-width: 1px;
-    border-top-color: var(--divider);
-    border-right-color: var(--divider);
-    border-bottom-color: var(--divider);
-    border-left-color: var(--divider);
-    border-top-left-radius: 30px;
-    border-top-right-radius: 30px;
-    border-bottom-left-radius: 30px;
-    border-bottom-right-radius: 30px;
+    border-top-color: rgba(243, 196, 74, 0.38);
+    border-right-color: rgba(243, 196, 74, 0.38);
+    border-bottom-color: rgba(243, 196, 74, 0.38);
+    border-left-color: rgba(243, 196, 74, 0.38);
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
 }
 
-.port-hud__flag-chip {
-    width: 26px;
-    height: 18px;
-    background-color: rgba(243, 196, 74, 0.45);
-    border-top-left-radius: 3px;
-    border-top-right-radius: 3px;
-    border-bottom-left-radius: 3px;
-    border-bottom-right-radius: 3px;
-    margin-right: 12px;
-}
-
-/* Visible text: the country name inside the rounded pill under the city name
- * (e.g. "포르투갈 왕국"). */
-.port-hud__country-name {
+/* Panel heading — "투자 순위" (Loc_Port_InvestRank), set by PortHudView. Cream
+   fill + dark stroke; thin bottom rule separates it from the rows. */
+.port-hud__rank-title {
     font-size: 30px;
     -unity-font-style: bold;
-    color: var(--ink);
+    -unity-text-align: middle-left;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(243, 196, 74, 0.18);
+    --sfl-fill-color: #f2e8d0;
+    --sfl-stroke-color: #1a0e04;
 }
 
-/* Stats column. */
-.port-hud__stats {
-    padding-top: 20px;
-    padding-right: 28px;
-    padding-left: 28px;
-    flex-grow: 1;
-}
-
-.port-hud__stat {
-    margin-bottom: 20px;
-}
-
-.port-hud__stat-head {
+/* One investor row: [badge | name (flex) | share]. */
+.port-hud__rank-row {
     flex-direction: row;
-    justify-content: space-between;
     align-items: center;
-}
-
-/* Small uppercase mono label.
- * Visible text: the stat heading on each row — "발전도", "총독", "투자 순위",
- * and "교역품" (also reused by the goods-head). */
-.port-hud__stat-lbl {
-    font-size: 30px;
-    color: var(--ink-muted);
-    letter-spacing: 2px;
-}
-
-/* Visible text: the stat value on the right side of each stat-head
- * (e.g. "78 / 100" for 발전도, "14.2%" for 투자 순위). */
-.port-hud__stat-val {
-    font-size: 30px;
-    -unity-font-style: bold;
-    color: var(--ink);
-}
-
-.port-hud__stat-val--gold {
-    color: var(--gold);
-}
-
-.port-hud__stat-val--green {
-    color: var(--green);
-}
-
-/* Dev bar — fill is a child element so we don't need linear-gradient.
- * margin-top: 24px leaves a deliberate gap between the "78 / 100" stat-val
- * row and the progress bar so the two don't visually fuse together. */
-.port-hud__dev-bar {
-    height: 12px;
-    background-color: var(--mist-mid);
+    padding-top: 6px;
+    padding-bottom: 6px;
+    padding-left: 5px;
+    padding-right: 5px;
     border-top-left-radius: 6px;
     border-top-right-radius: 6px;
     border-bottom-left-radius: 6px;
     border-bottom-right-radius: 6px;
-    margin-top: 24px;
-    margin-bottom: 6px;
-    overflow: hidden;
 }
 
-.port-hud__dev-bar-fill {
-    width: 78%;
-    height: 100%;
-    /* Was: linear-gradient(90deg,#c47a0a,#f3c44a). Mid-tone gold solid. */
-    background-color: var(--gold-deep);
-}
-
-/* ─────────────────── RIGHT: 2x2 building grid ─────────────────── */
-.port-hud__building-grid {
-    flex-grow: 1;
-    flex-direction: row;
-    flex-wrap: wrap;
-}
-
-/* Each building tile — clickable Button. Reset default Unity chrome. */
-.port-hud__building {
-    width: 49%;
-    height: 49%;
-    background-color: var(--panel-bg);
-    background-image: none;
+/* Local-player row (rank 2) — soft gold highlight + rim, mirroring the html "me"
+   row so the player can find themselves at a glance. */
+.port-hud__rank-row--me {
+    background-color: rgba(255, 214, 107, 0.15);
     border-top-width: 1px;
     border-right-width: 1px;
     border-bottom-width: 1px;
     border-left-width: 1px;
-    border-top-color: var(--card-border);
-    border-right-color: var(--card-border);
-    border-bottom-color: var(--card-border);
-    border-left-color: var(--card-border);
-    border-top-left-radius: 14px;
-    border-top-right-radius: 14px;
-    border-bottom-left-radius: 14px;
-    border-bottom-right-radius: 14px;
-    margin-right: 0.5%;
-    margin-bottom: 0.5%;
-    margin-left: 0.5%;
-    margin-top: 0.5%;
-    padding: 0;
-    overflow: hidden;
-    flex-direction: column;
-    align-items: stretch;
-    justify-content: flex-start;
+    border-top-color: rgba(243, 196, 74, 0.5);
+    border-right-color: rgba(243, 196, 74, 0.5);
+    border-bottom-color: rgba(243, 196, 74, 0.5);
+    border-left-color: rgba(243, 196, 74, 0.5);
 }
 
-.port-hud__building:hover {
-    border-top-color: rgba(255, 230, 150, 0.78);
-    border-right-color: rgba(255, 230, 150, 0.78);
-    border-bottom-color: rgba(255, 230, 150, 0.78);
-    border-left-color: rgba(255, 230, 150, 0.78);
-}
-
-.port-hud__building-scene {
-    flex-grow: 1;
-    border-bottom-width: 1px;
-    border-bottom-color: var(--divider);
-    align-items: center;
-    justify-content: center;
-}
-
-.port-hud__building-figure {
-    width: 60%;
-    height: 60%;
-    background-color: rgba(243, 196, 74, 0.10);
-    border-top-left-radius: 8px;
-    border-top-right-radius: 8px;
-    border-bottom-left-radius: 8px;
-    border-bottom-right-radius: 8px;
-}
-
-.port-hud__building-figure--gov {
-    background-color: rgba(243, 196, 74, 0.10);
-}
-
-.port-hud__building-figure--trade {
-    background-color: rgba(123, 227, 158, 0.10);
-}
-
-.port-hud__building-figure--inn {
-    background-color: rgba(240, 160, 80, 0.10);
-}
-
-.port-hud__building-figure--harbor {
-    background-color: rgba(111, 191, 194, 0.10);
-}
-
-.port-hud__building-body {
-    padding-top: 16px;
-    padding-right: 22px;
-    padding-bottom: 18px;
-    padding-left: 22px;
-    background-color: rgba(0, 0, 0, 0);
-}
-
-.port-hud__building-row {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-}
-
-/* Visible text: the building-tile headline on the right grid
- * (e.g. "공관", "교역소", "여관", "출항소" — actual text comes from
- * CommonUI localized strings set by PortHudView). */
-.port-hud__building-name {
-    font-size: 32px;
-    -unity-font-style: bold;
-    color: var(--ink);
-    -unity-text-align: middle-left;
-}
-
-.port-hud__building-arrow {
-    width: 36px;
-    height: 36px;
-    border-top-left-radius: 18px;
-    border-top-right-radius: 18px;
-    border-bottom-left-radius: 18px;
-    border-bottom-right-radius: 18px;
-    background-color: rgba(243, 196, 74, 0.06);
-    border-top-width: 1px;
-    border-right-width: 1px;
-    border-bottom-width: 1px;
-    border-left-width: 1px;
-    border-top-color: rgba(243, 196, 74, 0.3);
-    border-right-color: rgba(243, 196, 74, 0.3);
-    border-bottom-color: rgba(243, 196, 74, 0.3);
-    border-left-color: rgba(243, 196, 74, 0.3);
-    color: var(--gold);
-    /* Visible text: the gold "›" arrow glyph in the building-tile's circular
-     * affordance on the right side of each tile header. */
-    font-size: 30px;
+/* Rank number badge — fixed 24px circle so names align regardless of digit count. */
+.port-hud__rank-badge {
+    width: 24px;
+    height: 24px;
+    margin-right: 9px;
     -unity-text-align: middle-center;
-}
-
-/* ─────────────────── Investment rank — scrollable top-10 list ───────────────────
- * The rank stat expands to fill the remaining vertical space inside
- * .port-hud__stats so its ScrollView has a bounded height to scroll within.
- * Without flex-grow + min-height:0 the ScrollView would size to its content
- * and stretch the stats column past the city-card bounds. */
-.port-hud__stat--rank {
-    flex-grow: 1;
-    min-height: 0;
-}
-
-/* The ScrollView itself. flex-grow:1 inside the rank stat so it claims the
- * post-header space; min-height:0 is the UI Toolkit / flexbox idiom that lets
- * the ScrollView's overflow actually clip+scroll instead of expanding the
- * parent. margin-top spaces the first row from the "투자 순위" header. */
-.port-hud__rank-list {
-    flex-grow: 1;
-    min-height: 0;
-    margin-top: 14px;
-}
-
-/* Scrollbar: uses shared `.scrollbar-thin.scrollbar-thin--gold` from common.uss.
- * Class applied in port-hud-view.uxml on the rank-list element. */
-
-/* One investor row inside the ScrollView. 3-column flex layout:
- *   [ rank# fixed-width | investor name flex-grow | share% fixed-width ]
- * Bottom border draws the row divider in the same dim tone as the rest of
- * the card so the list reads as a grouped table, not separate chips. */
-.port-hud__rank-item {
-    flex-direction: row;
-    align-items: center;
-    padding-top: 12px;
-    padding-bottom: 12px;
-    padding-right: 4px;
-    padding-left: 4px;
-    border-bottom-width: 1px;
-    border-bottom-color: var(--divider);
-}
-
-/* Visible text: the rank position number (e.g. "1", "2", … "10").
- * Fixed-width column so the names below line up regardless of single- vs
- * double-digit ranks; gold tone separates it from the white name. */
-.port-hud__rank-item-num {
-    width: 56px;
-    font-size: 30px;
+    font-size: 16px;
     -unity-font-style: bold;
-    color: var(--gold);
+    color: var(--gold-bright, #f3d77a);
+    background-color: rgba(255, 255, 255, 0.08);
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+/* Rank 1 badge — brighter gold to read as the leader. */
+.port-hud__rank-badge--first {
+    color: #2a1a02;
+    background-color: rgba(243, 215, 122, 0.95);
+}
+
+/* Ranks 4+ badges — dimmer, de-emphasized tail of the list. */
+.port-hud__rank-badge--dim {
+    color: var(--ink-soft);
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Investor display name — flex-grows so the share% stays right-aligned. */
+.port-hud__rank-name {
+    flex-grow: 1;
+    font-size: 21px;
+    color: var(--ink-dim);
     -unity-text-align: middle-left;
 }
 
-/* Visible text: the investor's display name (placeholder "투자자 N" until a
- * real model is wired). flex-grow:1 lets it absorb the remaining row width
- * so the share% stays right-aligned. */
-.port-hud__rank-item-name {
-    flex-grow: 1;
-    font-size: 30px;
+.port-hud__rank-name--me {
     color: var(--ink);
-    -unity-text-align: middle-left;
+    -unity-font-style: bold;
 }
 
-/* Visible text: the investor's share percentage (e.g. "22.5%"). Right-
- * aligned, mono-feeling spacing via letter-spacing; green tone matches the
- * earlier rankShare accent in the html mock. */
-.port-hud__rank-item-share {
+/* Investment share %. */
+.port-hud__rank-share {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: var(--ink-soft);
+    -unity-text-align: middle-right;
+}
+
+.port-hud__rank-share--first {
+    color: var(--gold);
+}
+
+.port-hud__rank-share--me {
+    color: var(--green);
+}
+
+/* Last row drops its divider padding (cosmetic — no border on rows anyway). */
+.port-hud__rank-row--last {
+    margin-bottom: 0;
+}
+
+/* ─────────────────── Bottom building buttons (4) ─────────────────── */
+
+/* Centered row anchored near the screen bottom. bottom:40px ≈ html bottom margin
+   ×1.5; the cluster is centered (the clean bg.png has no painted buildings to
+   align to, unlike the html's own background). */
+.port-hud__building-row {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 40px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+/* One building button. Fully transparent chrome (the frame art carries the
+   visual weight); 240×320 keeps the cropped art's 0.75 aspect so scale-to-fit
+   fills the box exactly. margin gives the inter-button gap. */
+.port-hud__building {
+    width: 240px;
+    height: 320px;
+    margin-left: 16px;
+    margin-right: 16px;
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    -unity-background-scale-mode: scale-to-fit;
+    /* The hover/active states animate scale + translate (the lift highlight), so those
+       are the transitioned properties — opacity is intentionally NOT animated (the frame
+       art stays fully opaque, no fade). */
+    transition: scale 0.12s ease-out, translate 0.12s ease-out;
+}
+
+/* Hover highlight — the hovered building lifts and scales up slightly so it reads
+   as "highlighted" (replaces the old transparency fade; mirrors the html's
+   translateY hover). The frame art stays fully opaque. */
+.port-hud__building:hover {
+    scale: 1.06;
+    translate: 0 -8px;
+}
+
+/* Press feedback — settle back toward neutral on press. */
+.port-hud__building:active {
+    scale: 1.0;
+    translate: 0 -2px;
+}
+
+/* Per-building painted frame art (tight crops in Resources/Art/UI/port/). */
+.port-hud__building--gov {
+    background-image: url("../../../Resources/Art/UI/port/gov.png");
+}
+
+.port-hud__building--trade {
+    background-image: url("../../../Resources/Art/UI/port/trade.png");
+}
+
+.port-hud__building--inn {
+    background-image: url("../../../Resources/Art/UI/port/inn.png");
+}
+
+.port-hud__building--harbor {
+    background-image: url("../../../Resources/Art/UI/port/harbor.png");
+}
+
+/* Building label (총독부 / 교역소 / 여관 / 출항소), set by PortHudView from
+   CommonUI keys. Sits over the empty banner near the bottom of the frame art (the
+   brass plaque spans ≈ the bottom 0.80–0.97 of the 320px box → its center is ≈38px
+   from the box bottom). Centered horizontally via left:50% + translate -50%: the
+   StrokeFillLabel's internal stroke/fill labels are absolutely positioned at
+   left:0 and sized to their own content, so a stretched (left:0;right:0) container
+   would NOT center the text — the element itself must be content-width and
+   self-centered. Cream fill + dark stroke so it reads against the brass plaque. */
+.port-hud__building-name {
+    position: absolute;
+    bottom: 30px;
+    left: 50%;
+    translate: -50% 0;
     font-size: 30px;
     -unity-font-style: bold;
-    color: var(--green);
-    -unity-text-align: middle-right;
-    letter-spacing: 1px;
+    -unity-text-align: middle-center;
+    --sfl-fill-color: #f4e6c2;
+    --sfl-stroke-color: #1a0e04;
 }
