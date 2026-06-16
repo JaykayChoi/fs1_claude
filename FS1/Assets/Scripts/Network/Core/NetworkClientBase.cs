@@ -143,6 +143,40 @@ namespace FS1.Network.Core
             {
                 eventBus.Publish(new ItemStatusEvent(itemStatus));
             }
+
+            // TrackDiff is a single reference-type object (co.TrackDiff), not a List<Item>,
+            // so it uses its own typed extractor (TryExtractTrackDiff) rather than
+            // TryExtractList. Symmetric to ItemDiff/ItemStatus above: the transport stays
+            // presentation-agnostic — it only republishes the payload as a TrackDiffEvent
+            // for TrackStore to ingest, never opens UI.
+            //
+            // The server field is a VALUE-type co.FTrackDiff with no omitempty (mirrors
+            // ItemDiff), so the JSON carries a PRESENT (empty) TrackDiff object even when the
+            // acquisition changed no track — the Unity reference field therefore deserializes
+            // NON-null on every response. "No change" is signalled by EMPTINESS (no PlayTrack
+            // keys AND no real MainQuest), not by null. So we skip empty diffs here — exactly
+            // as the ItemDiff path skips an empty Items list — to avoid publishing a no-op
+            // event (which would fire MainQuestChanged for nothing).
+            FS1.Network.TrackDiff trackDiff = TryExtractTrackDiff(data);
+            if (!IsTrackDiffEmpty(trackDiff))
+            {
+                eventBus.Publish(new TrackDiffEvent(trackDiff));
+            }
+        }
+
+        // A TrackDiff is "no change" when it carries no play-track keys AND no real main quest
+        // (null, or the rowless/zero sentinel No==0). The server emits a present-but-empty
+        // object on no-change responses (value type, no omitempty), so this emptiness test —
+        // not a null check — is the real no-op signal. Mirrors HandleTrackDiff's own guard.
+        private static bool IsTrackDiffEmpty(FS1.Network.TrackDiff trackDiff)
+        {
+            if (trackDiff == null)
+            {
+                return true;
+            }
+            bool hasPlayTracks = trackDiff.PlayTracks != null && trackDiff.PlayTracks.Count > 0;
+            bool hasMainQuest = trackDiff.MainQuest != null && trackDiff.MainQuest.No.Value != 0;
+            return !hasPlayTracks && !hasMainQuest;
         }
 
         private static readonly ConcurrentDictionary<Type, PropertyInfo> itemDiffPropertyCache =
@@ -152,6 +186,10 @@ namespace FS1.Network.Core
         private static readonly ConcurrentDictionary<Type, PropertyInfo> itemStatusPropertyCache =
             new ConcurrentDictionary<Type, PropertyInfo>();
         private static readonly ConcurrentDictionary<Type, byte> typesWithoutItemStatus =
+            new ConcurrentDictionary<Type, byte>();
+        private static readonly ConcurrentDictionary<Type, PropertyInfo> trackDiffPropertyCache =
+            new ConcurrentDictionary<Type, PropertyInfo>();
+        private static readonly ConcurrentDictionary<Type, byte> typesWithoutTrackDiff =
             new ConcurrentDictionary<Type, byte>();
 
         private static IReadOnlyList<Item> TryExtractList<T>(
@@ -185,6 +223,40 @@ namespace FS1.Network.Core
             }
 
             return prop.GetValue(data) as IReadOnlyList<Item>;
+        }
+
+        // TrackDiff variant of TryExtractList: extracts the single co.TrackDiff property
+        // (not a list of Item) by reflection, with the same positive/negative type caching
+        // discipline. Returns null when the response type has no TrackDiff property or the
+        // value is null (no track change this acquisition). Kept separate from
+        // TryExtractList because the payload type differs (TrackDiff vs IReadOnlyList<Item>).
+        private static FS1.Network.TrackDiff TryExtractTrackDiff<T>(T data)
+        {
+            Type type = typeof(T);
+            if (type == typeof(object))
+            {
+                Debug.LogWarning("[NetworkClientBase] PublishL2CResponse called with T=object; TrackDiff dispatch skipped to avoid cache poisoning.");
+                return null;
+            }
+
+            if (typesWithoutTrackDiff.ContainsKey(type))
+            {
+                return null;
+            }
+
+            if (!trackDiffPropertyCache.TryGetValue(type, out PropertyInfo prop))
+            {
+                prop = type.GetProperty("TrackDiff", BindingFlags.Public | BindingFlags.Instance);
+                if (prop == null
+                    || !typeof(FS1.Network.TrackDiff).IsAssignableFrom(prop.PropertyType))
+                {
+                    typesWithoutTrackDiff.TryAdd(type, 0);
+                    return null;
+                }
+                trackDiffPropertyCache.TryAdd(type, prop);
+            }
+
+            return prop.GetValue(data) as FS1.Network.TrackDiff;
         }
 
         // Phase A0 walking skeleton (Codex Finding 3 + plan I1):

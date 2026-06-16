@@ -36,9 +36,11 @@ namespace FS1.ViewModels.Main
         private readonly ITrackStore trackStore;
         private readonly ITrackBackend trackBackend;
         private readonly IItemIconService iconService;
-        // Opens the reward-acquired (보상 획득) popup at the moment a main-quest reward is
-        // claimed. Auto-resolves via VContainer (registered in ProjectLifetimeScope).
-        private readonly FS1.Factories.RewardPopupFactory rewardPopupFactory;
+        // Opens the reward-acquired (보상 획득) popup from a server-granted ItemDiff. Shared by
+        // the quest-reward claim and harvest-all so the diff→entry mapping + open lives in ONE
+        // place (CLIENT_RULE: per-callsite open stays out of transport). Auto-resolves via
+        // VContainer (registered in ProjectLifetimeScope).
+        private readonly IRewardPresentationService rewardPresentationService;
         // Gate that holds back the next quest's start dialogue while the reward popup is up.
         // Set true BEFORE the claim await (the quest advances synchronously inside it, firing
         // MainQuestFlowService's gate before the popup opens) when the claim has rewards;
@@ -64,7 +66,7 @@ namespace FS1.ViewModels.Main
         // item/facility tick that re-renders progress for current-state quests.
         private int lastRewardedQuestNo = -1;
 
-        // Claim sequencing. While true, OnMainQuestChanged recomputes-but-does-not-push
+        // Claim sequencing. While true, OnQuestProgressChanged recomputes-but-does-not-push
         // (the reward publish fires synchronously inside the claim await, advancing the
         // quest before the claim animation finishes). Cleared 0.5s after the View reports
         // the animation done, or on AbortClaimSequence (View teardown self-heal).
@@ -157,7 +159,7 @@ namespace FS1.ViewModels.Main
             ITrackBackend trackBackend,
             IItemIconService iconService,
             PopupFactory<StoragePopupView> storagePopupFactory,
-            FS1.Factories.RewardPopupFactory rewardPopupFactory,
+            IRewardPresentationService rewardPresentationService,
             IRewardPresentationState rewardPresentationState,
             IReadOnlyQuestHudSectionState questHudSectionState,
             IReadOnlyGameplayInputBlockState inputBlockState)
@@ -177,28 +179,22 @@ namespace FS1.ViewModels.Main
             this.trackBackend = trackBackend;
             this.iconService = iconService;
             this.storagePopupFactory = storagePopupFactory;
-            this.rewardPopupFactory = rewardPopupFactory;
+            this.rewardPresentationService = rewardPresentationService;
             this.rewardPresentationState = rewardPresentationState;
             facilityStore.FacilityUpdated += OnFacilityUpdated;
 
-            // Quest UI is driven by the track cache. Subscribe to both events: Loaded
-            // (full TrackStatus snapshot, post-login / re-query) and MainQuestChanged
-            // (accept / reward advance). OnMainQuestChanged recomputes from the current
-            // trackStore.MainQuest each time, so the offline double-fire (Loaded +
-            // MainQuestChanged off one snapshot) is idempotent and harmless.
-            trackStore.MainQuestChanged += OnMainQuestChanged;
-            trackStore.Loaded += OnMainQuestChanged;
-
-            // Current-state quests read progress from the item / facility caches, which change
-            // WITHOUT firing a TrackStore event. Subscribe so the quest UI reflects inventory and
-            // facility placement live. These handlers re-render ONLY when the active quest is the
-            // matching current-state type (HasItem ← items, PlaceFacility ← facilities), so an
-            // accumulating / PlayTrack quest does not pay a recompute on every unrelated tick.
-            itemStore.ItemsChanged += OnInventoryChanged;
+            // Quest UI is a read-only consumer of TrackStore's unified progress. TrackStore is
+            // the tracking aggregator: it recomputes ActiveQuestProgress wholesale on EVERY
+            // dispatch (server status/accept/reward/trackdiff OR client item/facility change) and
+            // raises the BROAD ProgressChanged. Every identity path (status/accept/reward) also
+            // chains ProgressChanged, so subscribing to ProgressChanged alone covers identity
+            // advance AND current-state ticks — no separate MainQuestChanged / Loaded progress
+            // subscription, and no item/facility quest subscription, are needed here anymore.
+            trackStore.ProgressChanged += OnQuestProgressChanged;
 
             if (trackStore.MainQuest != null)
             {
-                OnMainQuestChanged();
+                OnQuestProgressChanged();
             }
         }
 
@@ -219,49 +215,19 @@ namespace FS1.ViewModels.Main
 
         private void OnFacilityUpdated()
         {
+            // Non-quest concern: the storage popup re-reads facilities on this bump. The quest
+            // progress recompute that USED to live here moved into TrackStore (the aggregator
+            // now owns current-state derivation + the ProgressChanged broadcast) — MainViewModel
+            // no longer recomputes quest progress on a facility tick.
             storageVersion.Value++;
-            // Only a PlaceFacility quest's progress comes from the facility list — re-render
-            // just for that type so other quest types skip this tick.
-            if (CurrentQuestTrackingType() == ETrackingType.PlaceFacility)
-            {
-                OnMainQuestChanged();
-            }
         }
 
-        private void OnInventoryChanged()
-        {
-            // Only a HasItem quest reads live inventory — accumulating progress comes from the
-            // TrackStore (server), and PlayTrack from PlayTracks, so neither needs an item tick.
-            if (CurrentQuestTrackingType() == ETrackingType.HasItem)
-            {
-                OnMainQuestChanged();
-            }
-        }
-
-        // The active main quest's tracking type, or null when there is no active quest or it is
-        // UsePlayTrack (whose progress is read from PlayTracks via TrackStore events, not the
-        // item / facility caches). Used to skip current-state re-renders for unaffected types.
-        private ETrackingType? CurrentQuestTrackingType()
-        {
-            MainQuest mq = trackStore.MainQuest;
-            if (mq == null)
-            {
-                return null;
-            }
-            CmsMainQuestRow row = cmsProvider.GetMainQuest(mq.No);
-            if (row == null || row.UsePlayTrack)
-            {
-                return null;
-            }
-            return row.TrackingType;
-        }
-
-        // Recompute the quest section from the current track cache + CMS row and push the
-        // presentation ReactiveProperties. Idempotent: always reads the live
-        // trackStore.MainQuest and never accumulates, so a duplicate/double-fire event
-        // (offline reward publishes a full TrackStatus, firing Loaded + MainQuestChanged
-        // off one snapshot) is harmless.
-        private void OnMainQuestChanged()
+        // Recompute the quest section from the TrackStore's cached ActiveQuestProgress + the
+        // current MainQuest's CMS row and push the presentation ReactiveProperties. Idempotent:
+        // always reads the live trackStore.MainQuest / ActiveQuestProgress and never accumulates,
+        // so a duplicate/double-fire ProgressChanged (e.g. dual ItemDiff+TrackDiff, or an offline
+        // reward publishing a full TrackStatus) is harmless.
+        private void OnQuestProgressChanged()
         {
             // During a claim (suppress set BEFORE the reward await), the synchronous reward
             // publish lands here with the quest already advanced. Do NOT push the visible
@@ -294,7 +260,9 @@ namespace FS1.ViewModels.Main
             QuestDesc.Value = row.Desc;
 
             int target = row.QuestCount;
-            int current = ComputeCurrent(mq, row);
+            // Unified progress is owned + cached by the aggregator. Read the snapshot it
+            // recomputed before raising ProgressChanged — no per-type derivation here anymore.
+            int current = trackStore.ActiveQuestProgress;
 
             // Completion is count-vs-target (and inventory/PlayTrack for those types),
             // NEVER mq.State: a main quest's State only ever derives to Ready/InProgress
@@ -327,59 +295,6 @@ namespace FS1.ViewModels.Main
                 lastRewardedQuestNo = questNo;
                 LoadRewardsAsync(row).Forget();
             }
-        }
-
-        // Progress numerator per tracking type. Inlines the server's post-flip
-        // whitelist-false default (go/cms/support_track.go IsAccumulatingTrackingType
-        // returns true by default): GetItem AND every not-yet-implemented tracking type
-        // are accumulating and read MainQuest.Count; only UsePlayTrack / HasItem /
-        // Production are special-cased. Must NOT use a `== GetItem` accumulating branch —
-        // that would route unimplemented types to 0 and break their progress display.
-        private int ComputeCurrent(MainQuest mq, CmsMainQuestRow row)
-        {
-            if (row.UsePlayTrack)
-            {
-                string key = $"{(int)row.TrackingType}:{row.ConditionValue1}:{row.ConditionValue2}";
-                foreach (PlayTrack pt in trackStore.PlayTracks)
-                {
-                    if (pt.Key == key)
-                    {
-                        return pt.Value;
-                    }
-                }
-                return 0;
-            }
-
-            if (row.TrackingType == ETrackingType.HasItem)
-            {
-                // Current-state: server keeps Count == 0; read live inventory instead.
-                return (int)itemStore.GetItemAmount(new ItemNo(row.ConditionValue1));
-            }
-
-            if (row.TrackingType == ETrackingType.PlaceFacility)
-            {
-                // Current-state: count the user's PLACED (state >= Placed) facilities whose
-                // facility_no matches ConditionValue1 — mirrors the server's PlaceFacility
-                // completion check (server keeps Count == 0 for this type).
-                int placed = 0;
-                foreach (Facility f in facilityStore.Facilities)
-                {
-                    if (f.No.Value == row.ConditionValue1 && f.State >= EFacilityState.Placed)
-                    {
-                        placed++;
-                    }
-                }
-                return placed;
-            }
-
-            if (row.TrackingType == ETrackingType.Production)
-            {
-                // Production tracking is a server stub (always incomplete) — show 0.
-                return 0;
-            }
-
-            // Accumulating: GetItem + all unimplemented tracking types use the stored count.
-            return mq.Count;
         }
 
         // Load reward icons for the current quest. Reward Texture2Ds are owned by
@@ -451,23 +366,27 @@ namespace FS1.ViewModels.Main
             suppressRenderUntilClaimAnimDone = true;
             QuestPhase.Value = EQuestPhase.Claiming;
 
-            // Capture the rewards of the quest being claimed BEFORE the await: the reward
-            // response advances the quest SYNCHRONOUSLY inside RewardMainQuestAsync, so
-            // reading the quest row afterward would resolve the NEXT quest's rewards.
-            List<FS1.Views.Reward.RewardEntry> rewardEntries = BuildClaimedRewardEntries();
+            // Decide the presentation LATCH from CMS BEFORE the await — latch only, NOT the
+            // popup content. The reward response advances the quest SYNCHRONOUSLY inside
+            // RewardMainQuestAsync (firing MainQuestFlowService's next-quest gate during the
+            // await), so the gate must already be held when that happens. The CMS row tells us
+            // whether this quest grants ANYTHING (so we know to defer the next dialogue); the
+            // actual items shown come from the server grant post-await. Reading CMS pre-await
+            // also avoids resolving the NEXT quest's row (the quest has already advanced by the
+            // time the await returns).
+            bool hasReward = ClaimedQuestHasCmsReward();
 
             // Defer the next quest's start dialogue until the reward popup is dismissed — but
-            // ONLY when there are rewards to show (an empty list opens no popup, so deferring
-            // would strand the gate). Set BEFORE the await: the quest advances synchronously
-            // inside RewardMainQuestAsync, so MainQuestFlowService's gate fires during it.
-            // Cleared by RewardPopupView on close, or in the failure path below.
-            bool hasReward = rewardEntries.Count > 0;
+            // ONLY when the claimed quest grants rewards (no grant ⇒ no popup opens, so
+            // deferring would strand the gate). Set BEFORE the await. Cleared by RewardPopupView
+            // on close, or in the failure / empty-grant paths below.
             if (hasReward)
             {
                 rewardPresentationState.SetPresenting(true);
             }
 
             bool claimed = false;
+            bool popupOpened = false;
             try
             {
                 NetworkResponse<FS1.Network.L2C.TrackMainQuestReward> resp =
@@ -475,15 +394,18 @@ namespace FS1.ViewModels.Main
                 claimed = resp.IsSuccess;
                 if (claimed)
                 {
-                    // Show the reward-acquired popup at the moment items are granted.
-                    rewardPopupFactory.Open(rewardEntries);
+                    // Render the SERVER-GRANTED ItemDiff (the authoritative award), never the
+                    // CMS reward rows — the server decides what was actually granted. The
+                    // shared service maps the diff→entries and opens the popup; an empty /
+                    // null grant opens nothing (returns false).
+                    popupOpened = rewardPresentationService.ShowFromDiff(resp.Data?.ItemDiff);
                 }
                 return claimed;
             }
             finally
             {
                 // Any non-success exit — rejected, cancelled, OR any thrown exception — MUST
-                // clear suppression and restore the visible state. Otherwise OnMainQuestChanged
+                // clear suppression and restore the visible state. Otherwise OnQuestProgressChanged
                 // early-returns forever and the quest section freezes for the session: the HUD
                 // is DontDestroyOnLoad, so Teardown/AbortClaimSequence only runs at session end
                 // and cannot heal a mid-session stuck flag. On a thrown exception the flag is
@@ -491,49 +413,47 @@ namespace FS1.ViewModels.Main
                 if (!claimed)
                 {
                     suppressRenderUntilClaimAnimDone = false;
-                    OnMainQuestChanged();
-                    // The reward popup never opened, so it can't clear the gate it would
-                    // normally own — release it here so the next quest's start dialogue
-                    // (deferred when we set this true above) is not stranded.
-                    if (hasReward)
-                    {
-                        rewardPresentationState.SetPresenting(false);
-                    }
+                    OnQuestProgressChanged();
+                }
+
+                // Release the deferral latch whenever the popup did NOT open: a failed claim,
+                // OR a successful claim whose server grant was empty (CMS said "has reward" so
+                // we latched pre-await, but the authoritative grant turned out empty — e.g. a
+                // reward-less terminal quest). The popup owns the latch ONLY when it actually
+                // opened; otherwise the next quest's deferred start dialogue would be stranded.
+                if (hasReward && !popupOpened)
+                {
+                    rewardPresentationState.SetPresenting(false);
                 }
             }
         }
 
-        // Build the reward-popup entries for the CURRENT (about-to-be-claimed) main quest.
-        // Mirrors LoadRewardsAsync's row read but produces display-ready RewardEntry values
-        // (icon address resolved lazily by the popup, not a pre-loaded Texture2D). Returns
-        // an empty list when there is no quest / row / rewards.
-        private List<FS1.Views.Reward.RewardEntry> BuildClaimedRewardEntries()
+        // Latch-only pre-await check: does the CURRENT (about-to-be-claimed) main quest grant
+        // ANY reward per CMS? Used solely to decide whether to set the presentation latch
+        // BEFORE the claim await (the quest advances synchronously inside the await). The
+        // popup's actual CONTENT comes from the server-granted ItemDiff post-await — this only
+        // tells us whether to defer the next quest's start dialogue. Read pre-await so it
+        // resolves the claimed quest's row, not the next quest's (already advanced afterward).
+        private bool ClaimedQuestHasCmsReward()
         {
-            var entries = new List<FS1.Views.Reward.RewardEntry>();
             FS1.Network.MainQuest mq = trackStore.MainQuest;
             if (mq == null)
             {
-                return entries;
+                return false;
             }
             CmsMainQuestRow row = cmsProvider.GetMainQuest(mq.No);
             if (row?.RewardItemNosRows == null)
             {
-                return entries;
+                return false;
             }
             for (int i = 0; i < row.RewardItemNosRows.Count; i++)
             {
-                CmsItemRow itemRow = row.RewardItemNosRows[i];
-                if (itemRow == null)
+                if (row.RewardItemNosRows[i] != null)
                 {
-                    continue;
+                    return true;
                 }
-                long amount = (row.RewardItemAmounts != null && i < row.RewardItemAmounts.Count)
-                    ? row.RewardItemAmounts[i]
-                    : 0;
-                entries.Add(new FS1.Views.Reward.RewardEntry(
-                    itemRow.Image, itemRow.Name, itemRow.ItemGrade, amount));
             }
-            return entries;
+            return false;
         }
 
         // Called by the View once the claim animation has fully played. Reveals the next
@@ -560,7 +480,7 @@ namespace FS1.ViewModels.Main
             }
 
             suppressRenderUntilClaimAnimDone = false;
-            OnMainQuestChanged();
+            OnQuestProgressChanged();
         }
 
         // Self-heal (View teardown mid-claim — HUD hidden / scene swap before the
@@ -602,9 +522,9 @@ namespace FS1.ViewModels.Main
         // "모두 획득" (harvest-all): collect EVERY eligible facility's settled output in one
         // call, then show the aggregate grant in the reward popup. Eligibility + what-actually-
         // fit are authority (server / offline) decisions, so the client never pre-judges:
-        // - On success it maps each granted co.Item in the response ItemDiff to a RewardEntry
-        //   (icon / name / grade / type / description resolved from CMS exactly as
-        //   StoragePopupViewModel does) and opens the popup. An empty mapped list opens nothing.
+        // - On success it shows the server-granted response ItemDiff in the reward popup via
+        //   the shared IRewardPresentationService (diff→entry mapping + open). An empty mapped
+        //   grant opens nothing.
         // - On error it does NOT open the popup. Both the nothing-to-collect and storage-full
         //   rejects are EErrorHandle.Toast codes, so ServerErrorService already auto-toasts the
         //   reason (US-006) — this method must not toast again or it would double-toast.
@@ -619,59 +539,7 @@ namespace FS1.ViewModels.Main
                 return;
             }
 
-            List<FS1.Views.Reward.RewardEntry> entries = BuildHarvestRewardEntries(resp.Data.ItemDiff);
-            if (entries.Count == 0)
-            {
-                return;
-            }
-            rewardPopupFactory.Open(entries);
-        }
-
-        // Map the harvest-all aggregated ItemDiff (granted co.Item rows) to reward-popup
-        // entries. Mirrors StoragePopupViewModel's CMS resolution (icon address / localized
-        // name / grade / category type text / tooltip description). Rows whose CMS item is
-        // missing, or with a non-positive amount, are skipped defensively.
-        private List<FS1.Views.Reward.RewardEntry> BuildHarvestRewardEntries(
-            List<FS1.Network.Item> itemDiff)
-        {
-            var entries = new List<FS1.Views.Reward.RewardEntry>();
-            if (itemDiff == null)
-            {
-                return entries;
-            }
-            foreach (FS1.Network.Item item in itemDiff)
-            {
-                if (item == null || item.Amount == null || item.Amount.Value <= 0)
-                {
-                    continue;
-                }
-                CmsItemRow row = cmsProvider.GetItem(item.No);
-                if (row == null)
-                {
-                    continue;
-                }
-                string typeText = CmsEx.GetLocalizedEnumText(
-                    nameof(EInventoryCategory), (int)row.InventoryCategory);
-                entries.Add(new FS1.Views.Reward.RewardEntry(
-                    row.Image, row.Name, row.ItemGrade, item.Amount.Value,
-                    typeText, ResolveItemDescription(row)));
-            }
-            return entries;
-        }
-
-        // Prefer the dedicated tooltip description, falling back to the plain item
-        // description, then empty (mirrors StoragePopupViewModel.ResolveItemDescription).
-        private static string ResolveItemDescription(CmsItemRow row)
-        {
-            if (!string.IsNullOrEmpty(row.TooltipDescriptionTextSource))
-            {
-                return row.TooltipDescriptionText;
-            }
-            if (!string.IsNullOrEmpty(row.DescriptionTextSource))
-            {
-                return row.DescriptionText;
-            }
-            return string.Empty;
+            rewardPresentationService.ShowFromDiff(resp.Data.ItemDiff);
         }
 
         public void OnConstructClicked()
@@ -704,9 +572,7 @@ namespace FS1.ViewModels.Main
         public override void Dispose()
         {
             facilityStore.FacilityUpdated -= OnFacilityUpdated;
-            trackStore.MainQuestChanged -= OnMainQuestChanged;
-            trackStore.Loaded -= OnMainQuestChanged;
-            itemStore.ItemsChanged -= OnInventoryChanged;
+            trackStore.ProgressChanged -= OnQuestProgressChanged;
             rewardCts?.Cancel();
             rewardCts?.Dispose();
             rewardCts = null;
@@ -745,7 +611,7 @@ namespace FS1.ViewModels.Main
     }
 
     // Quest section display phase. Claiming is set transiently by the claim flow;
-    // OnMainQuestChanged only ever produces InProgress / Completable / Terminal.
+    // OnQuestProgressChanged only ever produces InProgress / Completable / Terminal.
     public enum EQuestPhase
     {
         InProgress,

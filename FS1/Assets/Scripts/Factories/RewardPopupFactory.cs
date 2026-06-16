@@ -15,7 +15,12 @@ namespace FS1.Factories
     /// reward claim (MainViewModel). A null/empty reward list is a no-op (nothing acquired
     /// to celebrate).
     /// </summary>
-    public sealed class RewardPopupFactory
+    // NOT sealed and Open is virtual purely so the diagnostic test
+    // RunRewardPresentationServiceTests can subclass it to CAPTURE the mapped
+    // RewardEntry list RewardPresentationService.ShowFromDiff opens with, without
+    // instantiating the real prefab (which needs an IObjectResolver + a live UIDocument).
+    // No production code overrides Open — the runtime behavior is unchanged.
+    public class RewardPopupFactory
     {
         private readonly IObjectResolver resolver;
         private readonly RewardPopupView prefab;
@@ -27,7 +32,7 @@ namespace FS1.Factories
             this.prefab = prefab;
         }
 
-        public void Open(IReadOnlyList<RewardEntry> entries)
+        public virtual void Open(IReadOnlyList<RewardEntry> entries)
         {
             if (entries == null || entries.Count == 0)
             {
