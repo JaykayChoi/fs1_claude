@@ -55,21 +55,26 @@ func handleItem(c *gin.Context) {
 
 	userId := s.UserId()
 
-	if err := wdb.SaveInventory(userId, itemDiff); err != nil {
+	// GetItem 적립 (GO_RULE.md standing rule). 단일 트랜잭션 규칙 — japchae 의 SpendItem
+	// 분기(Amount<0)는 fs1 에 SpendItem 타입이 없어 제거: 양수 지급만 적립한다. trackDiff 를
+	// 미리 만들어 SaveInventory 의 동일 tx 에 동봉하고(예전 별도 tx 의 AccumulateGetItems 제거),
+	// tx 성공 후 메모리에 반영한다. 적립이 없으면(Amount<=0) trackDiff 는 nil — 비획득 경로.
+	var trackDiff *genv.FTrackDiff
+	if packet.Amount > 0 {
+		trackDiff = genv.NewTrackDiff()
+		grantedItem := &genv.FItem{Row: cms.Item[packet.No], Amount: int(packet.Amount)}
+		wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, grantedItem.Amount,
+			int(grantedItem.Row.No), 0, trackDiff)
+	}
+
+	if err := wdb.SaveInventory(userId, itemDiff, trackDiff); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeInventorySaveFailed, err)
 		return
 	}
 
 	witem.ApplyToInventory(s, itemDiff)
-
-	// GetItem 적립 훅 (GO_RULE.md standing rule). japchae 의 SpendItem 분기(Amount<0)는
-	// fs1 에 SpendItem 타입이 없어 제거 — 양수 지급만 적립한다
-	if packet.Amount > 0 {
-		grantedItem := &genv.FItem{Row: cms.Item[packet.No], Amount: int(packet.Amount)}
-		if err := wtrack.AccumulateGetItems(s, []*genv.FItem{grantedItem}); err != nil {
-			zapper.Error("Failed to accumulate get-item track on cheat item",
-				"Error", err.Error(), "UserId", s.NumUserId())
-		}
+	if trackDiff != nil {
+		wtrack.ApplyTrackDiff(s, trackDiff)
 	}
 
 	rtutil.Log(c, zapper.Int("ItemNo", int(packet.No)), zapper.Int("Amount", int(packet.Amount)),
@@ -77,6 +82,10 @@ func handleItem(c *gin.Context) {
 
 	out := &l2c.FCheatItem{
 		ItemStatus: witem.DiffToProtoStatus(s, itemDiff, s.Store().Inven),
+	}
+	// 변경분이 있을 때만 동봉 — 변경 없으면 비워 두어 클라가 스킵한다.
+	if trackDiff.HasChange() {
+		out.TrackDiff = genv.ToProtoTrackDiff(trackDiff)
 	}
 
 	c.JSON(http.StatusOK, out)
@@ -127,7 +136,9 @@ func handleNewUniqueItem(c *gin.Context) {
 
 	userId := s.UserId()
 
-	if err := wdb.SaveInventory(userId, itemDiff); err != nil {
+	// newUniqueItem is NOT a GetItem-hook acquisition site (it is not in the maintained
+	// hooked-paths list) — no track accumulation rides this save, so trackDiff is nil.
+	if err := wdb.SaveInventory(userId, itemDiff, nil); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeInventorySaveFailed, err)
 		return
 	}
@@ -180,7 +191,9 @@ func handleDelUniqueItem(c *gin.Context) {
 
 	userId := s.UserId()
 
-	if err := wdb.SaveInventory(userId, itemDiff); err != nil {
+	// delUniqueItem is an item REMOVAL, not a GetItem acquisition — no track
+	// accumulation rides this save, so trackDiff is nil.
+	if err := wdb.SaveInventory(userId, itemDiff, nil); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeInventorySaveFailed, err)
 		return
 	}

@@ -175,8 +175,13 @@ func MoveFacility(userId cms.FUserId, facilityId cms.FFacilityId, posX, posY, di
 }
 
 // SaveFacilityBuy atomically deducts materialitems and inserts one new facility row.
-// DB lock order: items (via saveInventoryBatch) then facilities — matches the defined order.
-func SaveFacilityBuy(userId cms.FUserId, newFacility *genv.FFacilityItem, itemDiff *genv.FItemDiff) error {
+// trackDiff is the GetItem accumulation that rides this same transaction (nil-safe —
+// non-acquisition callers pass nil); saveTrackDiffBatch is appended LAST so the
+// main_quests write follows the domain writes, honouring the lock order
+// items(8) < facilities(11) < main_quests(14).
+// DB lock order: items (via saveInventoryBatch) then facilities then main_quests.
+func SaveFacilityBuy(userId cms.FUserId, newFacility *genv.FFacilityItem,
+	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
@@ -200,6 +205,9 @@ func SaveFacilityBuy(userId cms.FUserId, newFacility *genv.FFacilityItem, itemDi
 
 	query, vals := builder.Build()
 	batch.ModifyN(1, query, vals...)
+
+	// main_quests last (lock order). Nil-safe no-op for non-acquisition callers.
+	saveTrackDiffBatch(userId, trackDiff, batch)
 
 	return batch.End()
 }
@@ -386,7 +394,7 @@ func SaveFacilityStatusBatchSettlement(userId cms.FUserId,
 // has stopped. production_no and producing_start_dt are left untouched (AC-GP3) so a
 // facility that is still crewed keeps producing the same recipe after the collect.
 func SaveFacilityGetProducedItems(userId cms.FUserId, facilityId cms.FFacilityId,
-	producedProductionNo cms.FProductionNo, itemDiff *genv.FItemDiff) error {
+	producedProductionNo cms.FProductionNo, itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
@@ -402,6 +410,10 @@ func SaveFacilityGetProducedItems(userId cms.FUserId, facilityId cms.FFacilityId
 		 WHERE user_id = ? AND facility_id = ?`,
 		producedProductionNo, userId, facilityId,
 	)
+
+	// main_quests last (lock order). trackDiff is the GetItem accumulation riding this
+	// same tx; nil-safe no-op for non-acquisition callers.
+	saveTrackDiffBatch(userId, trackDiff, batch)
 
 	return batch.End()
 }
@@ -434,7 +446,8 @@ type FFacilityGetAllRow struct {
 // UPDATEs are issued as a loop of ModifySingle (each targets one distinct
 // facility_id row). The caller must skip invoking this entirely when there is
 // nothing to persist (gDbe.End() warns on an empty batch).
-func SaveFacilityGetAllProducedItems(userId cms.FUserId, rows []FFacilityGetAllRow, itemDiff *genv.FItemDiff) error {
+func SaveFacilityGetAllProducedItems(userId cms.FUserId, rows []FFacilityGetAllRow,
+	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
@@ -453,6 +466,10 @@ func SaveFacilityGetAllProducedItems(userId cms.FUserId, rows []FFacilityGetAllR
 			r.NewProducedCount, r.NewProducedProductionNo, userId, r.FacilityId,
 		)
 	}
+
+	// main_quests last (lock order). trackDiff is the aggregated GetItem accumulation
+	// over all harvested products riding this same tx; nil-safe for non-acquisition callers.
+	saveTrackDiffBatch(userId, trackDiff, batch)
 
 	return batch.End()
 }

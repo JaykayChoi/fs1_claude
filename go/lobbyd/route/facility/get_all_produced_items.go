@@ -2,7 +2,6 @@ package facility
 
 import (
 	"fs1/cms"
-	"fs1/common/zapper"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
@@ -132,8 +131,8 @@ func handleGetAllProducedItems(c *gin.Context) {
 	// (and pure-non-Goods facilities always fully collect).
 	remainingGoodsRoom := witem.GoodsHeadroom(s.Store(), s.Store().Inven)
 
-	itemDiff := genv.NewItemDiff()            // aggregated grant applied to inventory.
-	grantedItems := make([]*genv.FItem, 0)    // aggregated grant fed once to the hook.
+	itemDiff := genv.NewItemDiff()         // aggregated grant applied to inventory.
+	trackDiff := genv.NewTrackDiff()       // aggregated GetItem accumulation, riding the same tx.
 	saveRows := make([]wdb.FFacilityGetAllRow, 0, len(elig))
 	touched := make([]*genv.FFacilityItem, 0, len(elig))
 
@@ -182,7 +181,10 @@ func handleGetAllProducedItems(c *gin.Context) {
 				continue
 			}
 			witem.IncItemGroupToDiff(s, &genv.FItem{Row: productRow, Amount: grantAmount}, itemDiff)
-			grantedItems = append(grantedItems, &genv.FItem{Row: productRow, Amount: grantAmount})
+			// Aggregate the GetItem accumulation into the one trackDiff (keyed on the
+			// granted product ItemNo with the actually-granted amount) — committed in the
+			// SAME tx as the grant below, not a separate post-commit hook.
+			wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, grantAmount, int(productRow.No), 0, trackDiff)
 		}
 
 		// produced_count remainder + produced_production_no resync (mirrors the single
@@ -213,7 +215,7 @@ func handleGetAllProducedItems(c *gin.Context) {
 	// clamp above guarantees the granted Goods total never pushes used over capacity,
 	// so we do NOT separately ride witem.ValidateOptionalDiff (which is all-or-nothing
 	// and would defeat the partial fill); the gate's invariant is honored by construction.
-	if err := wdb.SaveFacilityGetAllProducedItems(s.UserId(), saveRows, itemDiff); err != nil {
+	if err := wdb.SaveFacilityGetAllProducedItems(s.UserId(), saveRows, itemDiff, trackDiff); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 		return
 	}
@@ -230,21 +232,23 @@ func handleGetAllProducedItems(c *gin.Context) {
 		}
 	}
 
-	// GetItem accumulation hook ONCE over the aggregated granted items (GO_RULE.md).
-	// Keyed on the actually-granted amounts (pre-decrement snapshot). A hook error is
-	// logged, never fails the request (the batch tx is already committed).
-	if err := wtrack.AccumulateGetItems(s, grantedItems); err != nil {
-		zapper.Error("Failed to accumulate get-item track on facility getAllProducedItems",
-			"Error", err.Error(), "UserId", s.NumUserId())
-	}
+	// Track accumulation (aggregated over all harvested products) applied to memory only
+	// after tx success — it was committed in the same batch above.
+	wtrack.ApplyTrackDiff(s, trackDiff)
 
 	facilitiesOut := make([]co.FFacility, 0, len(touched))
 	for _, f := range touched {
 		facilitiesOut = append(facilitiesOut, wfacility.ToProtoFacility(f))
 	}
 
-	c.JSON(http.StatusOK, &l2c.FFacilityGetAllProducedItems{
+	out := &l2c.FFacilityGetAllProducedItems{
 		Facilities: facilitiesOut,
 		ItemDiff:   witem.ItemDiffToProtoItems(s, itemDiff),
-	})
+	}
+	// 변경분이 있을 때만 동봉 — 변경 없으면 비워 두어 클라가 스킵한다.
+	if trackDiff.HasChange() {
+		out.TrackDiff = genv.ToProtoTrackDiff(trackDiff)
+	}
+
+	c.JSON(http.StatusOK, out)
 }

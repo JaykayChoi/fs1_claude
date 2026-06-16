@@ -68,35 +68,13 @@ func ApplyTrackDiff(s *session.FSession, diff *genv.FTrackDiff) {
 	applyMainQuestDiff(s, diff)
 }
 
-// GetItem 적립 훅. 아이템 획득 write API 가 자기 저장/메모리 반영 뒤 명시적으로 호출한다 —
-// default~ 지급(유저 생성 시 defaultItem/defaultFacility)만 제외. 누락 방지 규칙과
-// 유지 목록은 GO_RULE.md "GetItem accumulation hook" 절 참조.
+// GetItem 적립은 더 이상 별도 함수(AccumulateGetItems)가 아니다 — 단일 트랜잭션 규칙(GO_RULE.md)에
+// 따라 각 획득 write API 가 직접 trackDiff 를 만들어(genv.NewTrackDiff + AccumulateToDiff 루프)
+// 자신의 wdb.Save* 동일 tx 에 동봉(saveTrackDiffBatch)하고, tx 성공 후 ApplyTrackDiff 로 메모리에
+// 반영한 뒤 응답에 TrackDiff 를 싣는다. 예전의 "본 tx 커밋 후 별도 tx 로 적립" 방식은 제거됐다.
 //
-// 호출부(획득 mutation)는 전부 ValidateStoreComplete 게이트라 Track 이 항상 로드돼 있다:
-// diff 적립 → main_quests 저장(별도 tx; play track 은 지연 flush) → 메모리 반영.
-//
-// 반환 에러는 적립 저장 실패 — 호출측 본 트랜잭션은 이미 커밋된 뒤이므로
-// 요청을 실패시키지 말고 로그만 남기는 것을 권장한다.
-func AccumulateGetItems(s *session.FSession, items []*genv.FItem) error {
-	trackDiff := genv.NewTrackDiff()
-	for _, item := range items {
-		if item.Row == nil || item.Amount <= 0 {
-			continue
-		}
-		AccumulateToDiff(s, cms.TrackingTypeGetItem, item.Amount, int(item.Row.No), 0, trackDiff)
-	}
-
-	// 적립된 것이 없으면 DB 왕복 생략
-	if trackDiff.MainQuest.Row == nil && len(trackDiff.PlayTracks) == 0 {
-		return nil
-	}
-
-	if err := wdb.SaveTrackDiff(s.UserId(), trackDiff); err != nil {
-		return err
-	}
-	ApplyTrackDiff(s, trackDiff)
-	return nil
-}
+// 호출부(획득 mutation)는 전부 ValidateStoreComplete 게이트라 Track 이 항상 로드돼 있다.
+// play track 은 여전히 tx 에 쓰지 않고 지연 flush(FTrack.FlushDirty) 된다 — main_quests 만 tx 동봉.
 
 // FS1: 이하 미복원 japchae 코드 (quest group/acc reward/day mission 등).
 // 복원 시 reference/old_japchae/go/lobbyd/world/wtrack/track.go 참조.

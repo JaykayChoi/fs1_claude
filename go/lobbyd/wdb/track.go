@@ -7,18 +7,12 @@ import (
 	"fs1/lobbyd/genv"
 )
 
-func SaveTrackDiff(userId cms.FUserId, trackDiff *genv.FTrackDiff) error {
-	batch, err := gDbe.NewBatch()
-	if err != nil {
-		return err
-	}
-
-	saveTrackDiffBatch(userId, trackDiff, batch)
-
-	return batch.EndSilently()
-}
-
 // FS1: SaveItemTrackDiff 미구현 (호출처: shop/quest/pass/guild 보상)
+//
+// trackDiff 단일-tx 적립은 더 이상 독립 SaveTrackDiff 래퍼를 쓰지 않는다 — 각 획득 API 의
+// 기존 Save*(SaveFacilityBuy/SaveFacilityGetProducedItems/SaveFacilityGetAllProducedItems/
+// ReceiveMailItems/SaveInventory)가 nil-safe trackDiff 파라미터를 받아 도메인 쓰기 뒤
+// saveTrackDiffBatch 를 동일 batch 에 append 한다.
 
 func GetPlayTracks(userId cms.FUserId, myTrack *genv.FTrack) error {
 	const query string = `
@@ -108,7 +102,7 @@ func SaveMainQuestReward(userId cms.FUserId, itemDiff *genv.FItemDiff,
 		return err
 	}
 
-	// locking order: items(8) < main_quests(13)
+	// locking order: items(8) < main_quests(14)
 	if itemDiff != nil {
 		saveInventoryBatch(userId, itemDiff, batch)
 	}

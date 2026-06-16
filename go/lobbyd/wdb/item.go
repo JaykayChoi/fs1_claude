@@ -97,10 +97,17 @@ func deleteHuntRewardsBatch(userId cms.FUserId, batch dbe.IBatch) {
 	batch.Modify(query, userId)
 }
 
-// FS1: SaveInventoryWithTrackDiff 미구현
+// SaveInventory persists an item diff, optionally riding a GetItem track accumulation
+// (trackDiff) in the SAME transaction. trackDiff is nil-safe: non-acquisition callers
+// (default grants, unique-item cheats, item decrements) pass nil and the behaviour is
+// unchanged. The empty-batch short-circuits below must NOT fire when trackDiff carries a
+// main_quests write — otherwise the accumulation would be silently dropped — so the
+// guards check trackDiff too. DB lock order: items (via saveInventoryBatch) → main_quests.
+func SaveInventory(userId cms.FUserId, diff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
+	trackHasWrite := trackDiff != nil && trackDiff.MainQuest != nil && trackDiff.MainQuest.Row != nil
 
-func SaveInventory(userId cms.FUserId, diff *genv.FItemDiff) error {
-	if diff.OkCount == 0 {
+	// Nothing to write on either side → no tx.
+	if diff.OkCount == 0 && !trackHasWrite {
 		return nil
 	}
 
@@ -109,9 +116,15 @@ func SaveInventory(userId cms.FUserId, diff *genv.FItemDiff) error {
 		return err
 	}
 
-	if itemCnt := saveInventoryBatch(userId, diff, batch); itemCnt < 1 {
+	// If the item diff produced no actual row and there is no track write either, the
+	// batch is empty — skip End() (it warns on an empty batch). When trackDiff carries a
+	// write we always proceed so the main_quests upsert commits.
+	if itemCnt := saveInventoryBatch(userId, diff, batch); itemCnt < 1 && !trackHasWrite {
 		return nil
 	}
+
+	// main_quests last (lock order). Nil-safe no-op for non-acquisition callers.
+	saveTrackDiffBatch(userId, trackDiff, batch)
 
 	return batch.End()
 }

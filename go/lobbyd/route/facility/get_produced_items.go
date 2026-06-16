@@ -2,7 +2,6 @@ package facility
 
 import (
 	"fs1/cms"
-	"fs1/common/zapper"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
@@ -127,7 +126,25 @@ func handleGetProducedItems(c *gin.Context) {
 	// it now is safe.
 	resyncProducedProductionNo := f.ProductionNo
 
-	if err := wdb.SaveFacilityGetProducedItems(s.UserId(), packet.FacilityId, resyncProducedProductionNo, itemDiff); err != nil {
+	// GetItem 적립 (AC-GP4 / GO_RULE.md). Keyed on the GRANTED product ItemNos with the
+	// PRE-ZERO count. Single transaction: build trackDiff over all granted products and
+	// pass it into SaveFacilityGetProducedItems so the main_quests write rides the SAME
+	// tx as the grant (the old post-commit wtrack.AccumulateGetItems second tx is gone);
+	// memory is applied only after tx success.
+	trackDiff := genv.NewTrackDiff()
+	for i, productRow := range prod.ProductItemNosRows {
+		amount := 1
+		if i < len(prod.ProductAmounts) {
+			amount = int(prod.ProductAmounts[i])
+		}
+		grantAmount := amount * int(producedCountBefore)
+		if grantAmount <= 0 || productRow == nil {
+			continue
+		}
+		wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, grantAmount, int(productRow.No), 0, trackDiff)
+	}
+
+	if err := wdb.SaveFacilityGetProducedItems(s.UserId(), packet.FacilityId, resyncProducedProductionNo, itemDiff, trackDiff); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 		return
 	}
@@ -141,27 +158,17 @@ func handleGetProducedItems(c *gin.Context) {
 	f.ProducedCount = 0
 	f.ProducedProductionNo = resyncProducedProductionNo
 
-	// GetItem accumulation hook (AC-GP4 / GO_RULE.md). Keyed on the GRANTED product
-	// ItemNos with the PRE-ZERO count. A hook error is logged, never fails the
-	// request (the grant transaction is already committed).
-	grantedItems := make([]*genv.FItem, 0, len(prod.ProductItemNosRows))
-	for i, productRow := range prod.ProductItemNosRows {
-		amount := 1
-		if i < len(prod.ProductAmounts) {
-			amount = int(prod.ProductAmounts[i])
-		}
-		grantedItems = append(grantedItems, &genv.FItem{
-			Row:    productRow,
-			Amount: amount * int(producedCountBefore),
-		})
-	}
-	if err := wtrack.AccumulateGetItems(s, grantedItems); err != nil {
-		zapper.Error("Failed to accumulate get-item track on facility getProducedItems",
-			"Error", err.Error(), "UserId", s.NumUserId())
-	}
+	// Track accumulation applied to memory only after tx success.
+	wtrack.ApplyTrackDiff(s, trackDiff)
 
-	c.JSON(http.StatusOK, &l2c.FFacilityGetProducedItems{
+	out := &l2c.FFacilityGetProducedItems{
 		Facility: wfacility.ToProtoFacility(f),
 		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
-	})
+	}
+	// 변경분이 있을 때만 동봉 — 변경 없으면 비워 두어 클라가 스킵한다.
+	if trackDiff.HasChange() {
+		out.TrackDiff = genv.ToProtoTrackDiff(trackDiff)
+	}
+
+	c.JSON(http.StatusOK, out)
 }

@@ -2,7 +2,6 @@ package facility
 
 import (
 	"fs1/cms"
-	"fs1/common/zapper"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
@@ -75,25 +74,31 @@ func handleBuy(c *gin.Context) {
 	// populated. Storage facilities start at level 1; all others get "{}".
 	newFacility.SetOpt(wfacility.InitialOpt(facilityRow))
 
-	if err := wdb.SaveFacilityBuy(s.UserId(), newFacility, itemDiff); err != nil {
+	// GetItem 적립 (GO_RULE.md standing rule) — 시설 구매는 시설의 backing item
+	// number(facilityRow.ItemNoRow.No)로 적립한다. FacilityNo 가 아님 — GetItem 키는 ItemNo.
+	// (소모한 재료는 미적립 — spend 는 향후 SpendItem 타입의 몫.) 단일 트랜잭션: trackDiff 를
+	// 미리 만들어 SaveFacilityBuy 의 동일 tx 에 동봉하고(예전 별도 tx 의 AccumulateGetItems
+	// 제거), tx 성공 후 메모리에 반영한다.
+	trackDiff := genv.NewTrackDiff()
+	wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, 1, int(facilityRow.ItemNoRow.No), 0, trackDiff)
+
+	if err := wdb.SaveFacilityBuy(s.UserId(), newFacility, itemDiff, trackDiff); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 		return
 	}
 
 	witem.ApplyToInventory(s, itemDiff)
 	s.Store().Facility.Add(newFacility)
+	wtrack.ApplyTrackDiff(s, trackDiff)
 
-	// GetItem 적립 훅 (GO_RULE.md standing rule) — 시설 구매는 시설의 backing item
-	// number(facilityRow.ItemNoRow.No)로 적립한다. FacilityNo 가 아님 — GetItem 키는 ItemNo.
-	// (소모한 재료는 미적립 — spend 는 향후 SpendItem 타입의 몫)
-	if err := wtrack.AccumulateGetItems(s,
-		[]*genv.FItem{{Row: facilityRow.ItemNoRow, Amount: 1}}); err != nil {
-		zapper.Error("Failed to accumulate get-item track on facility buy",
-			"Error", err.Error(), "UserId", s.NumUserId())
-	}
-
-	c.JSON(http.StatusOK, &l2c.FFacilityBuy{
+	out := &l2c.FFacilityBuy{
 		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
 		Facility: wfacility.ToProtoFacility(newFacility),
-	})
+	}
+	// 변경분이 있을 때만 동봉 — 변경 없으면 비워 두어 클라가 스킵한다.
+	if trackDiff.HasChange() {
+		out.TrackDiff = genv.ToProtoTrackDiff(trackDiff)
+	}
+
+	c.JSON(http.StatusOK, out)
 }

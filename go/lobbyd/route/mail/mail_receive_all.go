@@ -14,6 +14,7 @@ import (
 	"fs1/lobbyd/world/wtrack"
 	"fs1/proto/co"
 	"fs1/proto/l2c"
+	"maps"
 	"net/http"
 	"slices"
 	"time"
@@ -38,8 +39,8 @@ import (
 // its own attachment so a failed mail never poisons a later mail's diff.
 //
 // Flow: session -> validate store/mailbox -> collect eligible mails ->
-// per-mail (build diff -> validate -> DB tx -> memory apply) -> aggregate
-// item_status of successes -> GetItem hook once over all granted items -> respond.
+// per-mail (build diff -> validate -> build trackDiff -> DB tx -> memory apply)
+// -> aggregate item_status + trackDiff of successes -> respond.
 func handleReceiveAll(c *gin.Context) {
 	s := session.Default(c)
 
@@ -108,15 +109,33 @@ func handleReceiveAll(c *gin.Context) {
 		return
 	}
 
-	// Per-mail receive loop. Each iteration is fully independent: a failed mail
-	// is skipped (left UNRECEIVED) and does not abort the batch.
-	//   - allItems: granted items of SUCCESSFUL mails only — fed once to the
-	//     GetItem accumulation hook after the loop (GO_RULE.md standing rule).
+	// Per-mail receive loop. Each iteration is fully independent and mirrors the
+	// single-mail handleReceive exactly: build fresh diff -> validate -> build this
+	// mail's GetItem accumulation -> ONE DB tx (items + mail state + main_quests) ->
+	// apply all three to memory. A failed mail is skipped (left UNRECEIVED) and
+	// contributes nothing.
+	//
 	//   - successDiffs: applied diffs of successful mails — aggregated into the
 	//     response item_status after all applies complete (so each diff's live
 	//     AppliedGroup reflects the final inventory amount).
-	allItems := make([]*genv.FItem, 0)
+	//   - respTrack: the response TrackDiff, built by merging each successful mail's
+	//     fresh per-mail trackDiff (last-writer-wins per quest/play-track key; since
+	//     accumulateToMainQuestDiff chains oldCount off the LIVE store, each successive
+	//     mail's value is the running cumulative post-state, so the last write is the
+	//     correct aggregate). It is NOT persisted as one blob — each mail persists its
+	//     OWN increment in its OWN tx (below), so respTrack is purely for the wire.
+	//
+	// CRITICAL ordering (two invariants that a deferred apply would break):
+	//   1. Cumulative capacity: each successful mail is applied to memory IMMEDIATELY,
+	//      so mail N's ValidateDiff sees the goods granted by mails 1..N-1 — two mails
+	//      that each individually fit but together overflow are correctly rejected on
+	//      the second. (Deferring the apply lets both pass — a storage-cap bypass.)
+	//   2. No phantom accumulation: a mail's trackDiff is built off the live store and
+	//      committed in the SAME tx as its items. A mail whose tx fails accumulates
+	//      nothing and applies nothing — its items can never advance the quest count
+	//      the DB never recorded.
 	successDiffs := make([]*genv.FItemDiff, 0, len(eligible))
+	respTrack := genv.NewTrackDiff()
 
 	for _, e := range eligible {
 		attachedItems := wmail.ResolveAttachment(e.mail)
@@ -130,41 +149,58 @@ func handleReceiveAll(c *gin.Context) {
 			witem.IncItemGroupToDiff(s, item, itemDiff)
 		}
 
-		// Validate this mail's diff alone (overflow, storage capacity, etc.).
-		// On failure: skip this mail, keep it UNRECEIVED, continue to the next.
+		// Validate against the live inventory, which already reflects every mail
+		// received earlier in this batch (each is applied immediately below) — this is
+		// what enforces cumulative storage capacity. On failure: skip this mail, keep
+		// it UNRECEIVED, continue to the next.
 		if err := witem.ValidateDiff(c, s, itemDiff); err != nil {
 			continue
 		}
 
-		// DB: per-mail atomic tx — grant inventory items + update this mail state.
-		// Lock order: items -> mails (per GO_RULE.md). Reuses the single-receive
-		// wdb shape (ReceiveMailItems) rather than the combined batch.
-		if err := wdb.ReceiveMailItems(s.UserId(), e.mail.Id, e.expireTime, itemDiff); err != nil {
-			// A DB failure on one mail leaves it UNRECEIVED; log and continue so
-			// the remaining mails still get a chance. Memory is untouched for this
-			// mail (apply happens only after a successful tx below).
+		// Build THIS mail's GetItem accumulation as a fresh diff off the live store
+		// (which reflects prior received mails, so the running count chains correctly).
+		mailTrack := genv.NewTrackDiff()
+		for _, item := range attachedItems {
+			if item.Row == nil || item.Amount <= 0 {
+				continue
+			}
+			wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, item.Amount, int(item.Row.No), 0, mailTrack)
+		}
+
+		// Single tx per mail: items + mail state + this mail's main_quests accumulation
+		// commit atomically (lock order items(8) < mails(9) < main_quests(14)). A DB
+		// failure leaves the mail UNRECEIVED and applies nothing — no phantom inventory,
+		// no phantom quest progress.
+		if err := wdb.ReceiveMailItems(s.UserId(), e.mail.Id, e.expireTime, itemDiff, mailTrack); err != nil {
 			zapper.Error("Failed to receive mail in receive-all batch",
 				"Error", err.Error(), "UserId", s.NumUserId(), "MailId", uint64(e.mail.Id))
 			continue
 		}
 
-		// Memory: update inventory and mail state to match DB (only on success).
+		// Memory: mirror the committed grant + mail state + accumulation. Applying here
+		// (NOT deferred) is what makes the next mail's ValidateDiff/AccumulateToDiff see
+		// this mail's effect.
 		witem.ApplyToInventory(s, itemDiff)
 		wmail.ApplyReceive(mailbox, e.mail.Id, e.expireTime)
-
-		allItems = append(allItems, attachedItems...)
+		wtrack.ApplyTrackDiff(s, mailTrack)
 		successDiffs = append(successDiffs, itemDiff)
-	}
 
-	// GetItem 적립 훅 (GO_RULE.md standing rule) — 성공한 메일의 지급 아이템만.
-	// 각 메일 tx 는 이미 커밋됨 — 훅 실패는 로그만 남기고 응답은 성공시킨다.
-	if err := wtrack.AccumulateGetItems(s, allItems); err != nil {
-		zapper.Error("Failed to accumulate get-item track on mail receive all",
-			"Error", err.Error(), "UserId", s.NumUserId())
+		// Merge this mail's accumulation into the response diff (last-writer-wins: each
+		// successive mail carries the running cumulative post-state, so the final write
+		// per quest/key is the aggregate the client should apply).
+		if mailTrack.MainQuest != nil && mailTrack.MainQuest.Row != nil {
+			respTrack.MainQuest = mailTrack.MainQuest
+		}
+		maps.Copy(respTrack.PlayTracks, mailTrack.PlayTracks)
 	}
 
 	out := &l2c.FMailReceiveAll{
 		ItemStatus: aggregateItemStatus(s, successDiffs),
+	}
+	// 변경분이 있을 때만 동봉 — 각 메일이 자기 tx 로 이미 영속화했으므로 respTrack 은
+	// 성공한 메일들의 누적 결과다. 변경 없으면 비워 두어 클라가 스킵한다.
+	if respTrack.HasChange() {
+		out.TrackDiff = genv.ToProtoTrackDiff(respTrack)
 	}
 
 	c.JSON(http.StatusOK, out)

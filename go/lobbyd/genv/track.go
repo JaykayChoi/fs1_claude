@@ -55,6 +55,21 @@ func NewTrackDiff() *FTrackDiff {
 	}
 }
 
+// HasChange reports whether anything actually accumulated into this diff — a
+// main_quest progress write OR at least one play-track delta. The acquisition routes
+// use it to decide whether to (a) persist via saveTrackDiffBatch / apply to memory and
+// (b) attach TrackDiff to the response (only "when changed"); a no-change diff is left
+// off the wire so the client skips it.
+func (this *FTrackDiff) HasChange() bool {
+	if this == nil {
+		return false
+	}
+	if this.MainQuest != nil && this.MainQuest.Row != nil {
+		return true
+	}
+	return len(this.PlayTracks) > 0
+}
+
 // play track 은 지연 저장: 액션마다 dirty flag 만 세우고
 // 세션 주기 flush / 로그아웃(flushDirtyStore)에서 저장한다
 func (this *FTrack) FlushDirty(userId cms.FUserId) {
@@ -113,4 +128,18 @@ func ToProtoMainQuest(mainQuest *FMainQuest) co.FMainQuest {
 		ret.State = mainQuest.State
 	}
 	return ret
+}
+
+// ToProtoTrackDiff maps an accumulated FTrackDiff onto the wire co.FTrackDiff that
+// rides each acquisition response. A nil diff yields a zero-value proto (PlayTracks
+// empty, MainQuest.No == 0) — the "no change" marker the client reads to skip applying.
+// The caller decides whether to attach it (only when something actually accumulated).
+func ToProtoTrackDiff(trackDiff *FTrackDiff) co.FTrackDiff {
+	if trackDiff == nil {
+		return co.FTrackDiff{}
+	}
+	return co.FTrackDiff{
+		PlayTracks: ToProtoPlayTracks(trackDiff.PlayTracks),
+		MainQuest:  ToProtoMainQuest(trackDiff.MainQuest),
+	}
 }

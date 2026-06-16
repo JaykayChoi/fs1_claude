@@ -196,8 +196,12 @@ func updateMailReceivedBatch(userId cms.FUserId, mailId cms.FMailId, expireTime 
 
 // ReceiveMailItems atomically saves inventory diff and updates mail state to REWARD_RECEIVED.
 // If expireTime is non-zero, also sets expire_dt (for set_expiry_on_attachment mails).
-// DB lock order: items (via saveInventoryBatch) → mails.
-func ReceiveMailItems(userId cms.FUserId, mailId cms.FMailId, expireTime time.Time, itemDiff *genv.FItemDiff) error {
+// trackDiff is the GetItem accumulation riding this same tx (nil-safe); single-mail
+// receive passes the per-call diff, receiveAll's per-mail loop passes the AGGREGATED
+// diff on its FINAL successful mail only (one main_quests write, no extra tx).
+// DB lock order: items (via saveInventoryBatch) → mails → main_quests.
+func ReceiveMailItems(userId cms.FUserId, mailId cms.FMailId, expireTime time.Time,
+	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
@@ -205,6 +209,9 @@ func ReceiveMailItems(userId cms.FUserId, mailId cms.FMailId, expireTime time.Ti
 
 	saveInventoryBatch(userId, itemDiff, batch)
 	updateMailReceivedBatch(userId, mailId, expireTime, batch)
+
+	// main_quests last (lock order). Nil-safe no-op when no track accumulation rides this mail.
+	saveTrackDiffBatch(userId, trackDiff, batch)
 
 	return batch.End()
 }

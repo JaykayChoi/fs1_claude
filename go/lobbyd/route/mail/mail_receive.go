@@ -6,7 +6,6 @@ import (
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
-	"fs1/common/zapper"
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/witem"
 	"fs1/lobbyd/world/wmail"
@@ -100,9 +99,20 @@ func handleReceive(c *gin.Context) {
 		}
 	}
 
-	// DB: atomic batch — grant inventory items + update mail state.
-	// Lock order: items -> mails (per GO_RULE.md).
-	if err := wdb.ReceiveMailItems(s.UserId(), packet.MailId, expireTime, itemDiff); err != nil {
+	// GetItem 적립 (GO_RULE.md standing rule) — 첨부로 지급된 각 아이템. 단일 트랜잭션:
+	// trackDiff 를 미리 만들어 ReceiveMailItems 의 동일 tx 에 동봉(예전 별도 tx 의
+	// AccumulateGetItems 제거), tx 성공 후 메모리에 반영한다.
+	trackDiff := genv.NewTrackDiff()
+	for _, item := range attachedItems {
+		if item.Row == nil || item.Amount <= 0 {
+			continue
+		}
+		wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, item.Amount, int(item.Row.No), 0, trackDiff)
+	}
+
+	// DB: atomic batch — grant inventory items + update mail state + main_quests accumulation.
+	// Lock order: items -> mails -> main_quests (per GO_RULE.md).
+	if err := wdb.ReceiveMailItems(s.UserId(), packet.MailId, expireTime, itemDiff, trackDiff); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeMailSaveFailed, err)
 		return
 	}
@@ -110,16 +120,14 @@ func handleReceive(c *gin.Context) {
 	// Memory: update inventory and mail state to match DB
 	witem.ApplyToInventory(s, itemDiff)
 	wmail.ApplyReceive(mailbox, packet.MailId, expireTime)
-
-	// GetItem 적립 훅 (GO_RULE.md standing rule) — 첨부로 지급된 각 아이템.
-	// 본 tx 는 이미 커밋됨 — 훅 실패는 로그만 남기고 응답은 성공시킨다
-	if err := wtrack.AccumulateGetItems(s, attachedItems); err != nil {
-		zapper.Error("Failed to accumulate get-item track on mail receive",
-			"Error", err.Error(), "UserId", s.NumUserId())
-	}
+	wtrack.ApplyTrackDiff(s, trackDiff)
 
 	out := &l2c.FMailReceive{
 		ItemStatus: witem.DiffToProtoStatus(s, itemDiff, s.Store().Inven),
+	}
+	// 변경분이 있을 때만 동봉 — 변경 없으면 비워 두어 클라가 스킵한다.
+	if trackDiff.HasChange() {
+		out.TrackDiff = genv.ToProtoTrackDiff(trackDiff)
 	}
 
 	c.JSON(http.StatusOK, out)
