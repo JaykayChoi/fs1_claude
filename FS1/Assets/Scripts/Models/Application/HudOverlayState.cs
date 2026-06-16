@@ -41,6 +41,13 @@ namespace FS1.Models.Application
         // learns which feature is on top.
         IReadOnlyReactiveProperty<HudCurrencySet> CurrentCurrencies { get; }
 
+        // Chrome-region visibility set declared by whichever entry is on top
+        // (a focused overlay HUD, or the base entry installed by the active
+        // root HUD). HudChromeView subscribes to this and toggles per-region
+        // .hidden — same decoupling pattern as CurrentCurrencies. Empty
+        // (HudChromeSet.None) until a root HUD installs its base entry.
+        IReadOnlyReactiveProperty<HudChromeSet> CurrentChrome { get; }
+
         // Whether the current top entry wants the title icon (port-flag)
         // shown. False hides the icon and lets the title label center alone.
         IReadOnlyReactiveProperty<bool> ShowIcon { get; }
@@ -63,18 +70,36 @@ namespace FS1.Models.Application
             IReadOnlyReactiveProperty<string> titleSource,
             Action onCloseRequested,
             HudCurrencySet currencies = HudCurrencySet.GoldAndGem,
+            HudChromeSet chrome = HudChromeSet.None,
             bool showIcon = true);
 
         // Convenience for fixed localized titles. The state subscribes
         // internally to LocalizationSettings.SelectedLocaleChanged so the
         // displayed text refreshes when the locale flips, without requiring
-        // each caller to wire that up. Currency-set semantics match Push().
+        // each caller to wire that up. Currency/chrome-set semantics match
+        // Push(); chrome defaults to None so a focused overlay hides all
+        // chrome unless it opts a region back in.
         IDisposable PushLocalized(
             string tableName,
             string entryKey,
             Action onCloseRequested,
             HudCurrencySet currencies = HudCurrencySet.GoldAndGem,
+            HudChromeSet chrome = HudChromeSet.None,
             bool showIcon = true);
+
+        // Install the base entry for the active ROOT HUD (Homestead / Ocean).
+        // Unlike Push, the base advertises a currency + chrome set but claims
+        // no title / close button / icon, and never makes the overlay row
+        // active. It sits at the BOTTOM of the stack, so any feature overlay
+        // pushed on top temporarily overrides the advertised sets, and popping
+        // that overlay restores the base — reusing the same RefreshTop
+        // pop-restore machinery as feature entries. The active root installs
+        // it in OnEnter and disposes the returned scope in OnLeave, so exactly
+        // one base entry exists at a time (the coordinator's swap calls
+        // OnLeave before OnEnter). This is the per-scene replacement for the
+        // old hard-coded empty-stack default and avoids a mutable shared field
+        // that two root HUDs would clobber.
+        IDisposable PushBase(HudCurrencySet currencies, HudChromeSet chrome);
 
         // Invokes the onCloseRequested callback of the top entry, if any.
         // Wired to TopBar's X button.
@@ -100,11 +125,33 @@ namespace FS1.Models.Application
             public IReadOnlyReactiveProperty<string> Source { get; }
             public Action OnClose { get; }
 
-            // Per-entry currency-pill visibility. Captured at Push-time so
-            // each HUD owns its own declaration and stack pops automatically
-            // restore the lower entry's set (or the state's default).
+            // Per-entry currency-pill + chrome-region visibility. Captured at
+            // Push-time so each HUD owns its own declaration and stack pops
+            // automatically restore the lower entry's set (or the base entry).
             public HudCurrencySet Currencies { get; }
+            public HudChromeSet Chrome { get; }
             public bool ShowIcon { get; }
+
+            // True for the root HUD's base entry: advertises currency + chrome
+            // only, no title / close / icon, never makes the overlay active.
+            // Always installed at the bottom of the stack.
+            public bool IsBase { get; }
+
+            // Base variant — root HUD's currency + chrome advertisement. No
+            // title source, no close, no locale subscription.
+            public Entry(
+                HudOverlayState owner,
+                HudCurrencySet currencies,
+                HudChromeSet chrome)
+            {
+                this.owner = owner;
+                Source = null;
+                OnClose = null;
+                Currencies = currencies;
+                Chrome = chrome;
+                ShowIcon = false;
+                IsBase = true;
+            }
 
             // External-source variant — owner just observes the caller's
             // ReactiveProperty for ValueChanged; no resource owned by Entry.
@@ -113,12 +160,14 @@ namespace FS1.Models.Application
                 IReadOnlyReactiveProperty<string> source,
                 Action onClose,
                 HudCurrencySet currencies,
+                HudChromeSet chrome,
                 bool showIcon)
             {
                 this.owner = owner;
                 Source = source;
                 OnClose = onClose;
                 Currencies = currencies;
+                Chrome = chrome;
                 ShowIcon = showIcon;
             }
 
@@ -131,6 +180,7 @@ namespace FS1.Models.Application
                 string entryKey,
                 Action onClose,
                 HudCurrencySet currencies,
+                HudChromeSet chrome,
                 bool showIcon)
             {
                 this.owner = owner;
@@ -140,6 +190,7 @@ namespace FS1.Models.Application
                 Source = ownedSource;
                 OnClose = onClose;
                 Currencies = currencies;
+                Chrome = chrome;
                 ShowIcon = showIcon;
 
                 // Locale-change handler — refreshes the owned source on every
@@ -184,13 +235,15 @@ namespace FS1.Models.Application
         private readonly ReactiveProperty<bool> isActive = new ReactiveProperty<bool>(false);
         private readonly ReactiveProperty<string> currentTitle = new ReactiveProperty<string>(string.Empty);
 
-        // The set advertised when the overlay stack is empty — i.e. the
-        // Main HUD context. Captured at construction time so Main HUD does
-        // not need to push a sentinel entry just to declare its pill set.
-        // currentCurrencies is initialized to this value so the first frame
-        // already reflects Main HUD even before any HUD touches the state.
-        private readonly HudCurrencySet defaultCurrencies;
-        private readonly ReactiveProperty<HudCurrencySet> currentCurrencies;
+        // Currency + chrome advertised to TopBarView / HudChromeView. Both
+        // start at None: nothing is shown until a root HUD installs its base
+        // entry via PushBase (replacing the old hard-coded empty-stack
+        // default, which could not differ per scene). The bottom-most base
+        // entry then drives these whenever no feature overlay is on top.
+        private readonly ReactiveProperty<HudCurrencySet> currentCurrencies =
+            new ReactiveProperty<HudCurrencySet>(HudCurrencySet.None);
+        private readonly ReactiveProperty<HudChromeSet> currentChrome =
+            new ReactiveProperty<HudChromeSet>(HudChromeSet.None);
         private readonly ReactiveProperty<bool> showIcon = new ReactiveProperty<bool>(true);
 
         // Reference to the source we're currently echoing into currentTitle.
@@ -201,31 +254,30 @@ namespace FS1.Models.Application
         public IReadOnlyReactiveProperty<bool> IsActive => isActive;
         public IReadOnlyReactiveProperty<string> CurrentTitle => currentTitle;
         public IReadOnlyReactiveProperty<HudCurrencySet> CurrentCurrencies => currentCurrencies;
+        public IReadOnlyReactiveProperty<HudChromeSet> CurrentChrome => currentChrome;
         public IReadOnlyReactiveProperty<bool> ShowIcon => showIcon;
 
-        // Single ctor — uses HudCurrencySet.All for the empty-stack (Main
-        // HUD) case. Kept parameter-less so VContainer can resolve the
-        // singleton without needing to register HudCurrencySet itself. If a
-        // scene ever needs a different Main-HUD default, factor this into a
-        // small config interface and inject that — don't reintroduce a
-        // parameter-taking ctor here.
+        // Parameter-less so VContainer can resolve the singleton without
+        // registering HudCurrencySet/HudChromeSet. The per-scene base set is
+        // installed at runtime by the active root HUD through PushBase — a
+        // stack-owned entry rather than a mutable default field (two root HUDs
+        // would clobber a shared field).
         public HudOverlayState()
         {
-            defaultCurrencies = HudCurrencySet.All;
-            currentCurrencies = new ReactiveProperty<HudCurrencySet>(defaultCurrencies);
         }
 
         public IDisposable Push(
             IReadOnlyReactiveProperty<string> titleSource,
             Action onCloseRequested,
             HudCurrencySet currencies = HudCurrencySet.GoldAndGem,
+            HudChromeSet chrome = HudChromeSet.None,
             bool showIcon = true)
         {
             if (titleSource == null)
             {
                 throw new ArgumentNullException(nameof(titleSource));
             }
-            var entry = new Entry(this, titleSource, onCloseRequested, currencies, showIcon);
+            var entry = new Entry(this, titleSource, onCloseRequested, currencies, chrome, showIcon);
             AddEntry(entry);
             return entry;
         }
@@ -235,6 +287,7 @@ namespace FS1.Models.Application
             string entryKey,
             Action onCloseRequested,
             HudCurrencySet currencies = HudCurrencySet.GoldAndGem,
+            HudChromeSet chrome = HudChromeSet.None,
             bool showIcon = true)
         {
             if (string.IsNullOrEmpty(tableName))
@@ -245,8 +298,18 @@ namespace FS1.Models.Application
             {
                 throw new ArgumentNullException(nameof(entryKey));
             }
-            var entry = new Entry(this, tableName, entryKey, onCloseRequested, currencies, showIcon);
+            var entry = new Entry(this, tableName, entryKey, onCloseRequested, currencies, chrome, showIcon);
             AddEntry(entry);
+            return entry;
+        }
+
+        public IDisposable PushBase(HudCurrencySet currencies, HudChromeSet chrome)
+        {
+            var entry = new Entry(this, currencies, chrome);
+            // Base always sits at the bottom so any feature overlay pushed
+            // later (AddLast) is on top and overrides the advertised sets.
+            entries.AddFirst(entry);
+            RefreshTop();
             return entry;
         }
 
@@ -273,6 +336,7 @@ namespace FS1.Models.Application
             isActive.Dispose();
             currentTitle.Dispose();
             currentCurrencies.Dispose();
+            currentChrome.Dispose();
             showIcon.Dispose();
         }
 
@@ -304,22 +368,37 @@ namespace FS1.Models.Application
 
             if (entries.Count == 0)
             {
+                // No base installed yet (before the first root HUD enters).
+                // Advertise nothing — TopBar/HudChrome show no pills/regions.
                 isActive.Value = false;
                 currentTitle.Value = string.Empty;
-                // Fall back to the Main-HUD set when nothing is on top.
-                // ReactiveProperty's Value setter is a no-op when the value
-                // matches, so this won't churn subscribers if Main HUD was
-                // already in effect.
-                currentCurrencies.Value = defaultCurrencies;
+                currentCurrencies.Value = HudCurrencySet.None;
+                currentChrome.Value = HudChromeSet.None;
                 showIcon.Value = true;
                 return;
             }
 
             Entry top = entries.Last.Value;
+
+            // Currency + chrome always come from the topmost entry, whether
+            // that is a feature overlay or (when no overlay is open) the base.
+            currentCurrencies.Value = top.Currencies;
+            currentChrome.Value = top.Chrome;
+
+            if (top.IsBase)
+            {
+                // Only the base remains: no overlay title / close / icon.
+                // ReactiveProperty's Value setter is a no-op on equal values,
+                // so this won't churn subscribers across overlay open/close.
+                currentTitle.Value = string.Empty;
+                showIcon.Value = false;
+                isActive.Value = false;
+                return;
+            }
+
             subscribedTop = top.Source;
             subscribedTop.ValueChanged += OnTopSourceChanged;
             currentTitle.Value = subscribedTop.Value;
-            currentCurrencies.Value = top.Currencies;
             showIcon.Value = top.ShowIcon;
             isActive.Value = true;
         }

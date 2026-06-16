@@ -10,7 +10,7 @@ paths:
 
 ## TopBarView — currency display
 
-Top-left currencies (Gold/Gem/Crew/Storage) live on a dedicated GameObject (not a child of MainView). Set `sortingOrder: 1` so it renders above MainView (sortingOrder 0).
+Top-left currencies (Gold/Gem/Crew/Storage) live on a dedicated persistent GameObject (separate UIDocument from the HUDs). `sortingOrder: 1` renders it above the gameplay HUDs (sortingOrder 0).
 
 | Layer | Path |
 |---|---|
@@ -21,7 +21,9 @@ Top-left currencies (Gold/Gem/Crew/Storage) live on a dedicated GameObject (not 
 
 `TopBarViewModel` should derive its display values from `AccountStore`, `ItemStore`, or a dedicated currency/Application State. External code must not mutate `TopBarView.ViewModel.Gold.Value` directly.
 
-To add a new currency slot: follow the procedure documented on the `HudCurrencySet` enum. Do NOT put currencies inside `main-view.uxml` / `MainViewModel`.
+Which pills are visible is **per-HUD**, driven by `IReadOnlyHudOverlayState.CurrentCurrencies` (`HudCurrencySet`): each scene-default HUD installs its set via `overlay.PushBase(...)`, focused overlay HUDs push their own, and `TopBarView` toggles each pill's `hidden` class by `(currencies & flag) != 0`. All four pills (incl. `Storage`, now flag-gated) follow this. See `HUD_COMPOSITION.md`.
+
+To add a new currency slot: follow the procedure documented on the `HudCurrencySet` enum. Do NOT put currencies inside a HUD's UXML / `MainViewModel`.
 
 ## ToastMsg — global toast
 

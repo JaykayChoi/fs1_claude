@@ -39,3 +39,4 @@ Compare the two sets of findings and produce a unified report:
 
 - **Read-only**: Neither reviewer may modify code. If either agent reports making changes, flag this in the synthesis.
 - **No cancellation**: Never cancel one agent to wait for the other. Both must complete independently.
+- **Do NOT apply review findings**: This command produces a synthesis report ONLY. After presenting the findings, STOP — do not edit code, fix issues, or implement any reviewer suggestion. Wait for the user to explicitly request changes (e.g. "fix #2", "apply that", "고쳐줘"). Only then make edits, and only the ones the user asked for. Presenting findings is the deliverable; acting on them is a separate, user-initiated step.

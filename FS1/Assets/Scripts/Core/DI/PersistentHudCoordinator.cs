@@ -3,8 +3,10 @@ using FS1.Core.Navigation;
 using FS1.Core.Popup;
 using FS1.Models.Application;
 using FS1.Views.Common;
+using FS1.Views.Homestead;
 using FS1.Views.Mail;
 using FS1.Views.Main;
+using FS1.Views.Ocean;
 using FS1.Views.Port;
 using UnityEngine.SceneManagement;
 using VContainer;
@@ -16,11 +18,13 @@ namespace FS1.Core.DI
     /// Owns the persistent-HUD creation state machine, extracted from
     /// <see cref="ProjectLifetimeScope"/> so the composition root holds
     /// registrations only. The persistent HUD (PopupManager / HudManager /
-    /// TopBarView / MainView / feature HUDs) is created lazily on the first
-    /// gameplay-scene load (HomesteadScene / OceanScene), not at game start —
-    /// this keeps BootstrapScene and LoginScene free of HUD overlay artifacts.
-    /// Subsequent scene loads are ignored: the HUD GameObjects live across
-    /// scenes via .DontDestroyOnLoad() applied at registration.
+    /// TopBarView / HudChromeView / BottomTrayView / HomesteadHud / OceanHud /
+    /// feature HUDs) is created lazily on the first gameplay-scene load
+    /// (HomesteadScene / OceanScene), not at game start — this keeps
+    /// BootstrapScene and LoginScene free of HUD overlay artifacts. Subsequent
+    /// scene loads are ignored for CREATION; the active-scene flip drives a
+    /// root-HUD swap (Home<->Ocean) via OnActiveSceneChanged. The HUD GameObjects
+    /// live across scenes via .DontDestroyOnLoad() applied at registration.
     ///
     /// Three creation paths converge on <see cref="CreatePersistentHud"/>:
     /// 1. Sync entries (SessionRecovery / Ocean→Homestead / HUD nav) — created
@@ -42,6 +46,17 @@ namespace FS1.Core.DI
         private readonly IObjectResolver resolver;
 
         private bool persistentHudCreated;
+
+        // The current root HUD (HomesteadHud / OceanHud). Set when the persistent HUD is created
+        // and re-pointed on every activeSceneChanged swap. Tracked here because HudManager has no
+        // public "current root" accessor and the swap sequence must call OnLeave on the outgoing
+        // HUD before SetRoot(incoming). Null until CreatePersistentHud runs.
+        private HudViewBase currentRootHud;
+
+        // Subscribed-once guard mirror for SceneManager.activeSceneChanged. The swap handler is
+        // subscribed in Initialize and only ACTS after persistentHudCreated; the latch lets
+        // Dispose unsubscribe symmetrically.
+        private bool subscribedToActiveSceneChanged;
 
         // Subscribed-once guard for GameSceneService.HomesteadRevealed. The deferred-HUD
         // branch in OnSceneLoaded subscribes the reveal handler; a failed login that
@@ -79,11 +94,23 @@ namespace FS1.Core.DI
         public void Initialize()
         {
             SceneManager.sceneLoaded += OnSceneLoaded;
+            // Separate subscription for the root-HUD swap. activeSceneChanged (NOT sceneLoaded)
+            // is used because in-game Home<->Ocean transitions load additively and defer
+            // SetActiveScene to the reveal tail — sceneLoaded fires while the OLD scene is still
+            // active. The handler no-ops until persistentHudCreated, so a pre-HUD scene change
+            // does nothing.
+            SceneManager.activeSceneChanged += OnActiveSceneChanged;
+            subscribedToActiveSceneChanged = true;
         }
 
         public void Dispose()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+            if (subscribedToActiveSceneChanged)
+            {
+                SceneManager.activeSceneChanged -= OnActiveSceneChanged;
+                subscribedToActiveSceneChanged = false;
+            }
             if (subscribedToReveal)
             {
                 try
@@ -196,38 +223,96 @@ namespace FS1.Core.DI
             }
 
 #if UNITY_EDITOR
-            // Capture the no-flash invariant BEFORE MainView is resolved (see field comment).
+            // Capture the no-flash invariant BEFORE HudChromeView is resolved — the quest
+            // section's new owner (see field comment). During the MQ1 cinematic the gate sets
+            // IsHidden=true before this deferred creation, so a play-mode MQ1 run reads true.
             QuestSectionHiddenAtHudCreate =
                 resolver.Resolve<IReadOnlyQuestHudSectionState>().IsHidden.Value;
             HudCreateCount++;
 #endif
 
-            // Resolve dependencies first (PopupManager / HudManager are injected
-            // into MainView), then the views that depend on them.
-            // PortHudView is eagerly resolved AFTER MainView so its Awake/Start
-            // has run before PortHudService.Open() invokes the Func<PortHudView>
-            // provider — guarantees `root` and element queries are cached when
-            // HudManager.NavigateTo calls OnEnter on it.
+            // Resolve dependencies first (PopupManager / HudManager are injected into the HUDs),
+            // then TopBar, then the shared chrome adjacent to TopBar, then the bottom tray, then
+            // the two scene-default HUDs. PortHudView etc. are resolved AFTER so their Awake/Start
+            // has run before their Service.Open() invokes the resolve provider.
             resolver.Resolve<PopupManager>();
             resolver.Resolve<HudManager>();
             resolver.Resolve<TopBarView>();
-            resolver.Resolve<MainView>();
-            // Port and Inn HUD prefabs are mandatory — ValidateRequiredPrefabs
-            // LogErrors a missing inspector assignment at build time, and any
-            // attempt to Resolve without registration throws VContainerException
-            // here. No need for per-call null guards: the boot smoke (DI_GUIDE
-            // §7 Rule 5) already covers the "did the container build?" case.
-            //
-            // Inn / Trade HUDs are resolved after PortHudView because their
-            // Services call resolver.Resolve<XxxHudView>() on Open(); the
-            // prefabs must already be instantiated and have their Awake/Start
-            // run (root + element queries cached) before the user clicks the
-            // 여관 / 교역소 building tiles.
+            resolver.Resolve<HudChromeView>();
+            resolver.Resolve<BottomTrayView>();
+            HomesteadHud homestead = resolver.Resolve<HomesteadHud>();
+            OceanHud ocean = resolver.Resolve<OceanHud>();
+
+            // Port and Inn HUD prefabs are mandatory — ValidateRequiredPrefabs LogErrors a
+            // missing inspector assignment at build time, and any attempt to Resolve without
+            // registration throws VContainerException here. Inn / Market / Mail HUDs are resolved
+            // after PortHudView because their Services call resolver.Resolve<XxxHudView>() on
+            // Open(); the prefabs must already be instantiated and have Awake/Start run before the
+            // user clicks the building tiles.
             resolver.Resolve<PortHudView>();
             resolver.Resolve<InnHudView>();
             resolver.Resolve<MarketHudView>();
             resolver.Resolve<MailHudView>();
+
+            // Select the first root HUD by the ACTIVE scene name (NOT the OnSceneLoaded scene arg
+            // — out of scope on the reveal/cinematic deferral paths). SetRoot + OnEnter on ONLY
+            // that one (which installs its PushBase base entry); the other stays hidden because
+            // both HUDs start display:None in Awake and only OnEnter shows them (HudViewBase).
+            HudViewBase firstRoot =
+                SceneManager.GetActiveScene().name == SceneNames.Homestead
+                    ? homestead
+                    : (HudViewBase)ocean;
             persistentHudCreated = true;
+            currentRootHud = firstRoot;
+            resolver.Resolve<HudManager>().SetRoot(firstRoot);
+            firstRoot.OnEnter(null);
+        }
+
+        // Root-HUD swap on the active-scene flip (Home<->Ocean). Guarded to run only after the
+        // persistent HUD exists. Sequence: discard any open overlay HUD (Inn/Port/Market/Mail) so
+        // the old scene's HUD is dropped, not carried over -> close the shared bottom tray (its
+        // mode is scene-specific) -> OnLeave the outgoing root (hides it, pops its base entry) ->
+        // SetRoot(incoming) -> OnEnter(null) on the incoming root (shows it, installs its base
+        // entry). The incoming HUD gets a null shortcut: the tray-shortcut save/restore exists for
+        // the overlay leave/return path (HudManager history), NOT for a cross-scene swap where the
+        // outgoing scene's tray state is meaningless. Uses SetRoot, NOT NavigateTo, so no history
+        // is pushed (GoBack must never resurrect the wrong-scene HUD).
+        private void OnActiveSceneChanged(Scene previous, Scene next)
+        {
+            if (!persistentHudCreated)
+            {
+                return;
+            }
+            HudViewBase incoming =
+                next.name == SceneNames.Homestead
+                    ? resolver.Resolve<HomesteadHud>()
+                    : (next.name == SceneNames.Ocean ? resolver.Resolve<OceanHud>() : null);
+            if (incoming == null || incoming == currentRootHud)
+            {
+                return;
+            }
+
+            // Discard any open overlay HUD before swapping scenes: the player is leaving the old
+            // scene, so its overlay is dropped, not restored. RequestCloseTop routes through the
+            // active overlay's own Close() (which disposes its HudOverlayState entry + resets its
+            // IsActive state), so no stale entry advertises the wrong title/currency/chrome over
+            // the new scene, and the overlay can be reopened later. The bounded guard protects
+            // against a pathological non-converging stack. After this the nav history is empty, so
+            // the ForceCloseAll below is a no-op (kept only as a defensive net).
+            IHudOverlayState overlay = resolver.Resolve<IHudOverlayState>();
+            int closeGuard = 0;
+            while (overlay.IsActive.Value && closeGuard++ < 8)
+            {
+                overlay.RequestCloseTop();
+            }
+
+            HudManager hudManager = resolver.Resolve<HudManager>();
+            hudManager.ForceCloseAll();
+            resolver.Resolve<IBottomTrayService>().Close();
+            currentRootHud?.OnLeave();
+            hudManager.SetRoot(incoming);
+            currentRootHud = incoming;
+            incoming.OnEnter(null);
         }
     }
 }

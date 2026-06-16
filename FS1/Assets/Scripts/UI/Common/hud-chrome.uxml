@@ -1,12 +1,20 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <ui:Style src="../Common/common.uss" />
-    <ui:Style src="main-view.uss" />
+    <ui:Style src="../Common/hud-shared.uss" />
 
-    <ui:VisualElement name="main-hud" class="main-hud screen" picking-mode="Ignore">
+    <!--
+      Shared persistent HUD chrome. Hosts the regions shown/hidden per-HUD by HudChromeSet
+      (profile / quest / chat / top-right / homestead button). Root keeps the main-hud class
+      so the .main-hud token overrides in
+      hud-shared.uss cascade to every element. The original main-hud__* element names are
+      preserved so the chrome sections' Q queries and the tutorial element-name maps keep
+      resolving. HudChromeView toggles each region root by its flag.
+    -->
+    <ui:VisualElement name="hud-chrome" class="main-hud screen" picking-mode="Ignore">
 
-        <!-- Profile: floating outlined (left-top) — avatar + badge + name + xp bar "below" style per main5.html -->
+        <!-- Profile: floating outlined (left-top) - avatar + badge + name + xp bar "below" style per main5.html -->
         <ui:VisualElement name="main-hud__profile" class="main-hud__profile ui-block">
-            <!-- Avatar (no badge — Lv shown in xp bar row) -->
+            <!-- Avatar (no badge - Lv shown in xp bar row) -->
             <ui:VisualElement class="main-hud__avatar-wrap" picking-mode="Ignore">
                 <ui:VisualElement class="main-hud__avatar" picking-mode="Ignore">
                     <ui:Label name="main-hud__avatar-initial" class="main-hud__avatar-initial" text="C" picking-mode="Ignore" />
@@ -91,60 +99,16 @@
             </ui:VisualElement>
         </ui:VisualElement>
 
-        <!-- Navigation buttons: bottom-right -->
+        <!--
+          정착지 (go-home) medal: the Ocean-only button. Wrapped in a main-hud__nav-btns
+          container so the shared bottom-right positioning applies; the column itself is the
+          HomesteadButton chrome region toggled by HudChromeView (no hardcoded hidden class -
+          the flag drives it on prime). SettlementSection owns the click + label.
+        -->
         <ui:VisualElement name="main-hud__nav-btns" class="main-hud__nav-btns">
-            <ui:VisualElement name="main-hud__harvest-all-col" class="main-hud__medal-col">
-                <ui:Button name="main-hud__harvest-all-button" class="main-hud__medal-btn main-hud__medal-btn--sm" />
-                <FS1.Core.UI.StrokeFillLabel name="main-hud__harvest-all-label" class="main-hud__medal-label" />
-            </ui:VisualElement>
-            <ui:VisualElement name="main-hud__construct-col" class="main-hud__medal-col">
-                <ui:Button name="main-hud__construct-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
-                <FS1.Core.UI.StrokeFillLabel name="main-hud__construct-label" class="main-hud__medal-label" />
-            </ui:VisualElement>
-            <ui:VisualElement name="main-hud__ocean-col" class="main-hud__medal-col">
-                <ui:Button name="main-hud__ocean-button" class="main-hud__medal-btn main-hud__medal-btn--lg">
-                    <ui:VisualElement name="main-hud__ocean-red-dot" class="main-hud__red-dot hidden" picking-mode="Ignore" />
-                </ui:Button>
-                <FS1.Core.UI.StrokeFillLabel name="main-hud__ocean-label" class="main-hud__medal-label" />
-            </ui:VisualElement>
-            <ui:VisualElement name="main-hud__cur-pos-col" class="main-hud__medal-col hidden">
-                <ui:Button name="main-hud__cur-pos-button" class="main-hud__medal-btn main-hud__medal-btn--sm" />
-                <FS1.Core.UI.StrokeFillLabel name="main-hud__cur-pos-label" class="main-hud__medal-label" />
-            </ui:VisualElement>
-            <ui:VisualElement name="main-hud__port-list-col" class="main-hud__medal-col hidden">
-                <ui:Button name="main-hud__port-list-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
-                <FS1.Core.UI.StrokeFillLabel name="main-hud__port-list-label" class="main-hud__medal-label" />
-            </ui:VisualElement>
-            <ui:VisualElement name="main-hud__homestead-col" class="main-hud__medal-col hidden">
+            <ui:VisualElement name="main-hud__homestead-col" class="main-hud__medal-col">
                 <ui:Button name="main-hud__homestead-button" class="main-hud__medal-btn main-hud__medal-btn--lg main-hud__homestead-btn" />
                 <FS1.Core.UI.StrokeFillLabel name="main-hud__homestead-label" class="main-hud__medal-label" />
-            </ui:VisualElement>
-        </ui:VisualElement>
-
-        <!-- Bottom Tray (shown when construct button clicked) -->
-        <ui:VisualElement name="main-hud__bottom-tray" class="main-hud__bottom-tray hidden">
-            <ui:Button name="main-hud__bottom-tray-back" class="main-hud__bottom-tray-back">
-                <ui:Label class="main-hud__bottom-tray-back-icon" text="&#xAB;" picking-mode="Ignore" />
-            </ui:Button>
-            <ui:VisualElement class="main-hud__bottom-tray-right" picking-mode="Ignore">
-                <ui:ScrollView name="main-hud__bottom-tray-cat-scroll"
-                               class="main-hud__bottom-tray-cat-scroll"
-                               horizontal-scroller-visibility="Hidden"
-                               vertical-scroller-visibility="Hidden"
-                               mode="Horizontal"
-                               touch-scroll-type="Elastic">
-                    <ui:VisualElement name="main-hud__bottom-tray-cat-list" class="main-hud__bottom-tray-cat-list">
-                    </ui:VisualElement>
-                </ui:ScrollView>
-                <ui:ScrollView name="main-hud__bottom-tray-item-scroll"
-                               class="main-hud__bottom-tray-item-scroll"
-                               horizontal-scroller-visibility="Hidden"
-                               vertical-scroller-visibility="Hidden"
-                               mode="Horizontal"
-                               touch-scroll-type="Elastic">
-                    <ui:VisualElement name="main-hud__bottom-tray-list" class="main-hud__bottom-tray-list">
-                    </ui:VisualElement>
-                </ui:ScrollView>
             </ui:VisualElement>
         </ui:VisualElement>
 

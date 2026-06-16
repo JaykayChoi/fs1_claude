@@ -67,8 +67,12 @@ namespace FS1.Models.Application
 
             // Push the localized title + our Close as the on-X-click handler.
             // TopBar reads this via IHudOverlayState and never knows it's Mail.
-            // Mail shows the minimal gold+gem TopBar pill pair while open.
-            overlayScope = overlay.PushLocalized(TitleTable, TitleKey, Close, HudCurrencySet.GoldAndGem, showIcon: false);
+            // Mail shows gold+gem+storage TopBar pills while open and hides all
+            // shared chrome (HudChromeSet.None) — matching the pre-refactor
+            // behavior. Storage is now flag-gated, so it must be named
+            // explicitly to stay visible.
+            overlayScope = overlay.PushLocalized(
+                TitleTable, TitleKey, Close, HudCurrencySet.GoldGemStorage, HudChromeSet.None, showIcon: false);
 
             hudManager.NavigateTo(resolver.Resolve<MailHudView>());
         }

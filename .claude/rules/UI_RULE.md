@@ -16,14 +16,15 @@ Scene transitions go through `IGameSceneService` (`LoadLogin` / `LoadHomestead` 
 
 ## Persistent HUD ownership
 
-`MainView`, `TopBarView`, `PopupManager`, `HudManager`, `ToastMsg` are **prefab assets** owned by `ProjectLifetimeScope`. They are never placed directly in gameplay scenes as scene GameObjects; doing so causes duplicate-instance bugs and breaks the DI graph.
+`HomesteadHud`, `OceanHud`, `HudChromeView`, `BottomTrayView`, `TopBarView`, `PopupManager`, `HudManager`, `ToastMsg` are **prefab assets** owned by `ProjectLifetimeScope`. They are never placed directly in gameplay scenes as scene GameObjects; doing so causes duplicate-instance bugs and breaks the DI graph. The gameplay HUD structure (scene-default HUDs + shared chrome/tray + the flag mechanism) is documented in `HUD_COMPOSITION.md`.
 
 - `ToastMsg` is instantiated immediately in `RegisterBuildCallback` (no CMS dependency).
-- `MainView` / `TopBarView` / `PopupManager` / `HudManager` are registered by `ProjectLifetimeScope` and instantiated lazily by `PersistentHudCoordinator` (entry point, `Core/DI/`) on the first `HomesteadScene` / `OceanScene` load. The login-reveal and MQ1-cinematic deferral paths and resolve order are documented in that class's comments.
+- The HUD prefabs (`HomesteadHud` / `OceanHud` / `HudChromeView` / `BottomTrayView` / `TopBarView` / `PopupManager` / `HudManager`) are registered by `ProjectLifetimeScope` and instantiated lazily by `PersistentHudCoordinator` (entry point, `Core/DI/`) on the first `HomesteadScene` / `OceanScene` load. The login-reveal and MQ1-cinematic deferral paths, resolve order, the scene→root-HUD selection, and the `activeSceneChanged` swap are documented in that class's comments.
 - `DialogueOverlayView` and `TutorialGuideOverlayView` are also persistent prefabs owned by `ProjectLifetimeScope`, eager-resolved hidden at boot on their own UIDocuments (sortingOrder ladder: CLIENT_RULE §13).
 - They MUST NOT be resolved during `RegisterBuildCallback`, because they should not appear over BootstrapScene/LoginScene.
-- Each prefab is registered with `RegisterComponentInNewPrefab(prefab, Lifetime.Scoped).DontDestroyOnLoad()`.
-- Create dependencies before dependents when resolving persistent HUD. Recommended order: `PopupManager`, `HudManager`, `TopBarView`, then `MainView`.
+- Each prefab is registered with `RegisterComponentInNewPrefab(prefab, Lifetime.Scoped).DontDestroyOnLoad()`, and all share one `PanelSettings` asset.
+- Create dependencies before dependents when resolving persistent HUD. Recommended order: `PopupManager`, `HudManager`, `TopBarView`, `HudChromeView`, `BottomTrayView`, then the scene-default HUDs.
+- The single ESC/back driver is `HudInputDriver` (`ITickable`), not any HUD's `Update`.
 
 ## In-scene HUD (`HudManager`)
 
@@ -132,7 +133,7 @@ When creating or modifying a UI component, **always read `common.uss` first** an
 ### Token rules
 
 - **Always use `var(--token)`** in USS instead of hardcoding hex/rgba values.
-- **MainView overrides** some tokens on `.main-hud` (e.g. `--ink` for pure white, brighter `--ink-dim`). These overrides cascade only within the MainView UIDocument.
+- **HUD token overrides**: `hud-shared.uss` overrides some tokens on `.main-hud` (e.g. `--ink` for pure white, brighter `--ink-dim`). Each gameplay-HUD root (`HudChromeView`, `HomesteadHud`, `OceanHud`, `BottomTrayView`) carries the `main-hud` class so the overrides cascade within those documents.
 - **Popups and separate UIDocuments** inherit the `common.uss` `:root` defaults automatically. Do not redeclare tokens in popup USS files.
 - When adding a new color, add it to `common.uss` `:root` first.
 - **Every UXML must include `common.uss`** as its first `<ui:Style>`: `<ui:Style src="../Common/common.uss" />`. Without this, `var()` references resolve to default/black and text becomes invisible.
@@ -149,7 +150,9 @@ text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
 
 Tiers: **Heavy (3-4px)** for primary HUD text, **Medium (2px)** for secondary labels, **Light (1-1.5px)** for chat. Omit for text on solid backgrounds. Always pair with `text-shadow`. Outline width must be less than font asset's SDF atlas padding in texels — if 4px clips, fall back to 3px.
 
-## Back-button priority (in `MainView.Update`)
+## Back-button priority (in `HudInputDriver.Tick`)
+
+The single ESC/back driver is `HudInputDriver` (`ITickable`, registered as an entry point in `ProjectLifetimeScope`) — not any HUD's `Update`.
 
 0. If `IsShortcutBlocked` (aggregated multi-key lock: dialogue open, build placement, MQ1 cinematic) → the whole chain is inert
 1. `PopupManager.HandleBackButton()` → close topmost popup

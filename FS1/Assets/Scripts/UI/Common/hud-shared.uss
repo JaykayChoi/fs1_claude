@@ -1,24 +1,29 @@
 /* ============================================================================
- * main-view.uss
+ * hud-shared.uss
  *
- * Persistent gameplay HUD overlay shown on top of the main game scene
- * (homestead + ocean). All children are absolute-positioned and pinned to
- * the screen corners, leaving the middle clear for gameplay.
+ * Shared stylesheet for the persistent gameplay HUD chrome. Every HUD document
+ * (hud-chrome, bottom-tray, homestead-hud, ocean-hud) imports common.uss then
+ * this file. All selectors are class-based BEM (`.main-hud__*`), so a rule
+ * applies wherever its element lives — the chrome regions are split across
+ * several documents but share this one cascade. Each importing root carries the
+ * `main-hud` class so the `.main-hud` token overrides below (pure-white --ink,
+ * etc.) reach every element regardless of which document hosts it.
  *
- * Layout summary:
- *   top-left    : profile card (avatar / level / XP)
- *   below it    : quest card (current quest + progress)
- *   bottom-left : chat card
- *   top-right   : action buttons (harvest-all, menu, inventory, …)
- *   bottom-right: medal navigation buttons (construct, ocean, port list, …)
- *   bottom      : sliding bottom tray (build catalog / port list)
+ * All children are absolute-positioned and pinned to the screen corners,
+ * leaving the middle clear for gameplay.
+ *
+ * Layout summary (which document owns which region):
+ *   top-left    : profile card (avatar / level / XP)   - hud-chrome
+ *   below it    : quest card (current quest + progress) - hud-chrome
+ *   bottom-left : chat card                             - hud-chrome
+ *   top-right   : action buttons (harvest-all, menu)    - hud-chrome
+ *   bottom-right: medal navigation buttons              - homestead-hud / ocean-hud
+ *                 (+ the settlement medal               - hud-chrome)
+ *   bottom      : sliding bottom tray (build / portlist)- bottom-tray
  *
  * Reference resolution is 1920×1080. Where px values look unusually large,
  * they come from a 1280×720 mock that was scaled 1.5× to fit this canvas
  * (see "1.5x scale" comment in the very first selector).
- *
- * Paired UXML: main-view.uxml. Controller: MainView.cs (+ section
- * components under Views/Main/Sections/).
  * ============================================================================ */
 
 /* Root container.
@@ -650,6 +655,19 @@
     align-items: flex-end;
 }
 
+/* OceanHud nav row (cur-pos / port-list) shift. The 정착지 / go-home medal is a chrome
+ * region (HudChromeView, in a SEPARATE UIDocument) that sits at the default right:21px
+ * rightmost slot. OceanHud's own nav row lives in a different document, so without an
+ * offset its port-list medal would stack on top of the chrome 정착지 medal. Shift the
+ * OceanHud row left by exactly the homestead slot — the rendered --lg medal-col width
+ * (143: the 135 button + 8 chrome) + the inter-medal gap (margin-left 21) = 164 — so the
+ * three medals (cur-pos / port-list / 정착지) line up exactly as they did in the original
+ * single main-hud__nav-btns row. 21 (base right) + 164 = 185. (Measured, not derived from
+ * the button px alone, because the col renders slightly wider than its button.) */
+.main-hud__nav-btns--ocean {
+    right: 185px;
+}
+
 /* Column wrapper around each medal (button + caption). */
 .main-hud__medal-col {
     flex-direction: column;
@@ -752,7 +770,7 @@
 
 /* ── Hidden utility ───────────────────────────────
  * Duplicate of the global `.hidden` in common.uss. Kept here as a safety
- * net so the HUD remains predictable if main-view.uss is ever loaded
+ * net so the HUD remains predictable if hud-shared.uss is ever loaded
  * standalone (e.g. in a UI Builder preview). */
 .hidden {
     display: none;

@@ -70,10 +70,12 @@ namespace FS1.Models.Application
             // Push PortName (a live ReactiveProperty) as the title source —
             // future port-name changes flow through HudOverlayState into
             // TopBar without TopBar knowing this came from Port. Close is
-            // wired as the on-X-click callback. Port shows only the minimal
-            // gold+gem pair in the TopBar; the crew pill is a Main-HUD
-            // concern and is hidden while Port is the top entry.
-            overlayScope = overlay.Push(state.PortName, Close, HudCurrencySet.GoldAndGem);
+            // wired as the on-X-click callback. Port shows gold+gem+storage
+            // pills (crew is a base-HUD concern) and hides all shared chrome
+            // (HudChromeSet.None) while it is the top entry. Storage is now
+            // flag-gated, so it must be named explicitly to stay visible.
+            overlayScope = overlay.Push(
+                state.PortName, Close, HudCurrencySet.GoldGemStorage, HudChromeSet.None);
 
             hudManager.NavigateTo(resolver.Resolve<PortHudView>());
         }

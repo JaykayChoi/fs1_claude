@@ -72,9 +72,13 @@ namespace FS1.Models.Application
 
             // Push the localized title + our Close as the on-X-click handler.
             // TopBar reads this via IHudOverlayState and never knows it's Trade.
-            // Trade shows the minimal gold+gem TopBar pill pair while open —
-            // crew is a Main-HUD-only context.
-            overlayScope = overlay.PushLocalized(TitleTable, TitleKey, Close, HudCurrencySet.GoldAndGem);
+            // Trade shows gold+gem+storage TopBar pills while open (crew is a
+            // base-HUD-only context) and hides all shared chrome
+            // (HudChromeSet.None) — matching the pre-refactor behavior where
+            // the whole MainView hid behind a focused overlay. Storage is now
+            // flag-gated, so it must be named explicitly to stay visible.
+            overlayScope = overlay.PushLocalized(
+                TitleTable, TitleKey, Close, HudCurrencySet.GoldGemStorage, HudChromeSet.None);
 
             hudManager.NavigateTo(resolver.Resolve<MarketHudView>());
         }

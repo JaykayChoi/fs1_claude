@@ -29,7 +29,7 @@ BootstrapScene
           - Application State (BuildCatalogState, FacilityEditState, GameplayInputBlockState, InteractionState)
           - Application Services
           - project-level ViewModels
-          - Persistent UI prefabs (MainView, TopBarView, PopupManager, HudManager, ToastMsg)
+          - Persistent UI prefabs (HomesteadHud, OceanHud, HudChromeView, BottomTrayView, TopBarView, PopupManager, HudManager, ToastMsg)
           - PersistentHudCoordinator (entry point — lazy persistent-HUD creation
             on first gameplay scene; login-reveal + cinematic deferrals; see its
             class comments)
@@ -241,7 +241,7 @@ For dynamically instantiated prefabs, use `IObjectResolver.Instantiate` instead 
 
 Causes:
 
-- `MainView`, `TopBarView`, `PopupManager`, `HudManager` are not created in `BootstrapScene` or `LoginScene`.
+- The HUD prefabs (`HomesteadHud` / `OceanHud` / `HudChromeView` / `BottomTrayView` / `TopBarView` / `PopupManager` / `HudManager`) are not created in `BootstrapScene` or `LoginScene`.
 - `PersistentHudCoordinator.OnSceneLoaded` lazy-creates them on the first `HomesteadScene` / `OceanScene` load.
 - Test flows that never reach a gameplay scene won't have HUD.
 

@@ -1,0 +1,171 @@
+using Cysharp.Threading.Tasks;
+using UnityEngine.Localization.Settings;
+using UnityEngine.UIElements;
+using FS1.Core.Navigation;
+using FS1.Core.UI;
+using FS1.ViewModels.Main;
+using FS1.Views.Main.Sections;
+
+namespace FS1.Views.Homestead
+{
+    // Homestead-only nav medals (bottom-right): harvest-all / construct / ocean(sail).
+    // Extracted from NavButtonsSection's home branch. Because HomesteadHud owns only its own
+    // buttons, the old cross-scene .hidden toggling is gone — only the bottom-tray-open hide
+    // remains (the tray covers the medals). The ocean red-dot badge keeps its MainViewModel
+    // binding. Built as a MainViewSection so it shares the slim-orchestrator + section lifecycle
+    // (Setup / Teardown / OnLocaleChanged) used across the HUD.
+    public sealed class HomesteadNavSection : MainViewSection
+    {
+        private const string LocTable = "CommonUI";
+
+        private readonly IGameSceneService gameScene;
+
+        private Button harvestAllButton;
+        private Button constructButton;
+        private Button oceanButton;
+        private VisualElement oceanRedDot;
+        private VisualElement harvestAllCol;
+        private VisualElement constructCol;
+        private VisualElement oceanCol;
+        private StrokeFillLabel harvestAllLabel;
+        private StrokeFillLabel constructLabel;
+        private StrokeFillLabel oceanLabel;
+
+        public HomesteadNavSection(VisualElement root, MainViewModel viewModel, IGameSceneService gameScene)
+            : base(root, viewModel)
+        {
+            this.gameScene = gameScene;
+        }
+
+        public override void Setup()
+        {
+            QueryElements();
+            BindEvents();
+            RefreshLabels();
+            RefreshNavigationButtonVisibility();
+        }
+
+        public override void Teardown()
+        {
+            UnbindEvents();
+        }
+
+        public override void OnLocaleChanged()
+        {
+            RefreshLabels();
+        }
+
+        private void QueryElements()
+        {
+            harvestAllButton = root.Q<Button>("main-hud__harvest-all-button");
+            constructButton = root.Q<Button>("main-hud__construct-button");
+            oceanButton = root.Q<Button>("main-hud__ocean-button");
+            oceanRedDot = root.Q<VisualElement>("main-hud__ocean-red-dot");
+            harvestAllCol = root.Q<VisualElement>("main-hud__harvest-all-col");
+            constructCol = root.Q<VisualElement>("main-hud__construct-col");
+            oceanCol = root.Q<VisualElement>("main-hud__ocean-col");
+            harvestAllLabel = root.Q<StrokeFillLabel>("main-hud__harvest-all-label");
+            constructLabel = root.Q<StrokeFillLabel>("main-hud__construct-label");
+            oceanLabel = root.Q<StrokeFillLabel>("main-hud__ocean-label");
+        }
+
+        private void BindEvents()
+        {
+            if (harvestAllButton != null)
+            {
+                harvestAllButton.clicked += OnHarvestAllButtonClicked;
+            }
+            if (constructButton != null)
+            {
+                constructButton.clicked += viewModel.OnConstructClicked;
+            }
+            if (oceanButton != null)
+            {
+                oceanButton.clicked += OnOceanButtonClicked;
+            }
+            viewModel.IsBottomTrayOpen.ValueChanged += OnBottomTrayOpenChanged;
+            viewModel.IsOceanRedDotVisible.ValueChanged += OnOceanRedDotChanged;
+            // Initial state — the tracker may have evaluated before this section was set up
+            // (entry-point singleton vs lazy HUD spawn).
+            OnOceanRedDotChanged(viewModel.IsOceanRedDotVisible.Value);
+        }
+
+        private void UnbindEvents()
+        {
+            if (harvestAllButton != null)
+            {
+                harvestAllButton.clicked -= OnHarvestAllButtonClicked;
+            }
+            if (constructButton != null)
+            {
+                constructButton.clicked -= viewModel.OnConstructClicked;
+            }
+            if (oceanButton != null)
+            {
+                oceanButton.clicked -= OnOceanButtonClicked;
+            }
+            viewModel.IsBottomTrayOpen.ValueChanged -= OnBottomTrayOpenChanged;
+            viewModel.IsOceanRedDotVisible.ValueChanged -= OnOceanRedDotChanged;
+        }
+
+        // RedDot badge on the ocean button (fleet parked at an enterable non-homestead port).
+        // Pure class toggle — derivation lives in OceanRedDotTracker behind the ViewModel property.
+        private void OnOceanRedDotChanged(bool visible)
+        {
+            oceanRedDot?.EnableInClassList("hidden", !visible);
+        }
+
+        // "모두 획득" (harvest-all). UI event handler → async void with try/catch
+        // (CLIENT_RULE §10.7): the VM call awaits the batch endpoint and opens the reward popup
+        // on success. Swallow + log any unexpected exception so a click can never escape into
+        // Unity's UI event loop.
+        private async void OnHarvestAllButtonClicked()
+        {
+            try
+            {
+                await viewModel.OnHarvestAllClicked();
+            }
+            catch (System.Exception e)
+            {
+                UnityEngine.Debug.LogException(e);
+            }
+        }
+
+        // Manual Home→Ocean nav. Fire-and-forget the gated async transition (overlay cover +
+        // Ocean-ready gate); StayAndToast on failure so a re-tap retries. The click handler
+        // stays sync per the UniTask convention.
+        private void OnOceanButtonClicked() => gameScene.LoadOceanAsync().Forget();
+
+        private void OnBottomTrayOpenChanged(bool _)
+        {
+            RefreshNavigationButtonVisibility();
+        }
+
+        private void RefreshLabels()
+        {
+            SetLabel(harvestAllLabel, "Loc_Nav_HarvestAll");
+            SetLabel(constructLabel, "Loc_Nav_Construct");
+            SetLabel(oceanLabel, "Loc_Nav_Ocean");
+        }
+
+        private static void SetLabel(StrokeFillLabel label, string key)
+        {
+            if (label == null)
+            {
+                return;
+            }
+            label.text = LocalizationSettings.StringDatabase.GetLocalizedString(LocTable, key);
+        }
+
+        // Hide the home medals while the bottom tray (build catalog) is open — the tray covers
+        // them. No scene-aware branching: HomesteadHud is only ever active on HomesteadScene, so
+        // these medals are always relevant when the tray is closed.
+        private void RefreshNavigationButtonVisibility()
+        {
+            bool catalogOpen = viewModel != null && viewModel.IsBottomTrayOpen.Value;
+            harvestAllCol?.EnableInClassList("hidden", catalogOpen);
+            constructCol?.EnableInClassList("hidden", catalogOpen);
+            oceanCol?.EnableInClassList("hidden", catalogOpen);
+        }
+    }
+}

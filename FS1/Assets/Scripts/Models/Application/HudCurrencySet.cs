@@ -27,16 +27,18 @@ namespace FS1.Models.Application
         Gold = 1 << 0,
         Gem = 1 << 1,
         Crew = 1 << 2,
-        // 1 << 3 retired (was Provisions — a never-bound placeholder pill;
-        // the 4th top-bar cell is the always-visible storage capacity, which
-        // is bound directly in TopBarView and intentionally NOT flag-gated).
-        // Keep the bit unassigned so any value serialized while it existed
-        // cannot alias a future currency.
+        // Storage — the 4th top-bar cell (used/total Goods capacity). Now
+        // flag-gated like the other pills: Homestead shows it, Ocean hides it.
+        // The pill element (top-bar__pill--storage) is registered in
+        // TopBarView.pills; the over-capacity red modifier on the inner label
+        // is independent of this visibility flag.
+        Storage = 1 << 3,
 
         // Convenience composites — kept here so call sites read declaratively
         // ("the overlay HUDs show the minimal trade set") instead of OR-ing
         // raw flags at every push site.
         GoldAndGem = Gold | Gem,
-        All = Gold | Gem | Crew,
+        GoldGemStorage = Gold | Gem | Storage,
+        All = Gold | Gem | Crew | Storage,
     }
 }

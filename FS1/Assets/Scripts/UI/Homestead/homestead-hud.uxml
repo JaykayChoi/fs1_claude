@@ -1,0 +1,32 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="../Common/hud-shared.uss" />
+
+    <!--
+      Homestead scene-default HUD. Owns ONLY its own bottom-right nav medals (harvest-all /
+      construct / ocean). Shared chrome (profile / quest / chat / top-right / settlement) lives
+      in HudChromeView; the bottom tray lives in BottomTrayView; currencies in TopBarView. Root
+      keeps the main-hud class so the .main-hud token overrides in hud-shared.uss cascade. The
+      original main-hud__* element names are preserved for the nav section's Q queries.
+    -->
+    <ui:VisualElement name="homestead-hud" class="main-hud screen" picking-mode="Ignore">
+
+        <ui:VisualElement name="main-hud__nav-btns" class="main-hud__nav-btns">
+            <ui:VisualElement name="main-hud__harvest-all-col" class="main-hud__medal-col">
+                <ui:Button name="main-hud__harvest-all-button" class="main-hud__medal-btn main-hud__medal-btn--sm" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__harvest-all-label" class="main-hud__medal-label" />
+            </ui:VisualElement>
+            <ui:VisualElement name="main-hud__construct-col" class="main-hud__medal-col">
+                <ui:Button name="main-hud__construct-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__construct-label" class="main-hud__medal-label" />
+            </ui:VisualElement>
+            <ui:VisualElement name="main-hud__ocean-col" class="main-hud__medal-col">
+                <ui:Button name="main-hud__ocean-button" class="main-hud__medal-btn main-hud__medal-btn--lg">
+                    <ui:VisualElement name="main-hud__ocean-red-dot" class="main-hud__red-dot hidden" picking-mode="Ignore" />
+                </ui:Button>
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__ocean-label" class="main-hud__medal-label" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+    </ui:VisualElement>
+</ui:UXML>

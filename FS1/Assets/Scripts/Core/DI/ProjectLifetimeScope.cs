@@ -72,7 +72,16 @@ namespace FS1.Core.DI
         // quest dialogue stays operable over the mask, below ToastMsg (200).
         [SerializeField] private FS1.Views.Tutorial.TutorialGuideOverlayView tutorialGuideOverlayPrefab;
         [SerializeField] private TopBarView topBarViewPrefab;
-        [SerializeField] private MainView mainViewPrefab;
+        // Persistent scene-default HUDs + shared chrome/tray, replacing the old single MainView.
+        // Each is RegisterComponentInNewPrefab(...).DontDestroyOnLoad() like MainView was, and
+        // resolved by PersistentHudCoordinator. HudChromeView holds the profile/quest/chat/
+        // top-right/settlement chrome (claimBurstIcons SerializeField); BottomTrayView holds the
+        // shared bottom tray (storageLabel SerializeField); HomesteadHud / OceanHud hold only
+        // their own scene nav medals. Assigned in the Editor (BootstrapScene ProjectLifetimeScope).
+        [SerializeField] private HudChromeView hudChromeViewPrefab;
+        [SerializeField] private BottomTrayView bottomTrayViewPrefab;
+        [SerializeField] private FS1.Views.Homestead.HomesteadHud homesteadHudPrefab;
+        [SerializeField] private OceanHud oceanHudPrefab;
         [SerializeField] private PopupManager popupManagerPrefab;
         [SerializeField] private HudManager hudManagerPrefab;
         [SerializeField] private PortHudView portHudViewPrefab;
@@ -171,9 +180,21 @@ namespace FS1.Core.DI
             {
                 Debug.LogError("[ProjectLifetimeScope] TopBarView prefab is not assigned.");
             }
-            if (mainViewPrefab == null)
+            if (hudChromeViewPrefab == null)
             {
-                Debug.LogError("[ProjectLifetimeScope] MainView prefab is not assigned.");
+                Debug.LogError("[ProjectLifetimeScope] HudChromeView prefab is not assigned.");
+            }
+            if (bottomTrayViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] BottomTrayView prefab is not assigned.");
+            }
+            if (homesteadHudPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] HomesteadHud prefab is not assigned.");
+            }
+            if (oceanHudPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] OceanHud prefab is not assigned.");
             }
             if (popupManagerPrefab == null)
             {
@@ -424,6 +445,11 @@ namespace FS1.Core.DI
             // subscribes SceneManager.sceneLoaded right after build, Dispose()
             // unsubscribes on container teardown. See PersistentHudCoordinator.
             builder.RegisterEntryPoint<PersistentHudCoordinator>(Lifetime.Singleton).AsSelf();
+
+            // Single ESC / back-button driver for the whole HUD, migrated from MainView.Update.
+            // ITickable entry point so exactly one instance polls the keyboard regardless of
+            // scene; the scene-default HUDs no longer each run an ESC Update loop.
+            builder.RegisterEntryPoint<HudInputDriver>(Lifetime.Singleton).AsSelf();
 
             // Stores — registered as both their concrete type (legacy callers) and
             // their domain interface (preferred for ViewModel injection).
@@ -1079,9 +1105,27 @@ namespace FS1.Core.DI
                 builder.RegisterComponentInNewPrefab(hudManagerPrefab, Lifetime.Scoped)
                     .DontDestroyOnLoad();
             }
-            if (mainViewPrefab != null)
+            // Shared chrome + bottom tray are resolved adjacent to TopBar; the two scene-default
+            // HUDs are resolved after them (PersistentHudCoordinator picks the active one). All
+            // persistent across scenes like MainView was.
+            if (hudChromeViewPrefab != null)
             {
-                builder.RegisterComponentInNewPrefab(mainViewPrefab, Lifetime.Scoped)
+                builder.RegisterComponentInNewPrefab(hudChromeViewPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (bottomTrayViewPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(bottomTrayViewPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (homesteadHudPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(homesteadHudPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (oceanHudPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(oceanHudPrefab, Lifetime.Scoped)
                     .DontDestroyOnLoad();
             }
             if (portHudViewPrefab != null)

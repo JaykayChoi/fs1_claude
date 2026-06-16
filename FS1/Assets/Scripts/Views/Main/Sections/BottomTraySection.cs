@@ -86,7 +86,7 @@ namespace FS1.Views.Main.Sections
             }
             else
             {
-                Debug.LogWarning("[MainView] storageLabel LocalizedString not assigned in Inspector.");
+                Debug.LogWarning("[BottomTrayView] storageLabel LocalizedString not assigned in Inspector.");
             }
 
             teardownCts = new CancellationTokenSource();

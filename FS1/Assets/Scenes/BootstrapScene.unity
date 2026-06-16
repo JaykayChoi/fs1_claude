@@ -310,7 +310,10 @@ MonoBehaviour:
   dialogueOverlayPrefab: {fileID: 2600896770912008963, guid: 065c4b7424c04374ab036361a7735f4c, type: 3}
   tutorialGuideOverlayPrefab: {fileID: 5888592792834976137, guid: f81b355851d2476419360c6bfcb4e0a6, type: 3}
   topBarViewPrefab: {fileID: 5130212427798534379, guid: e57fe6e8803d80c4fb262e0e5cbd0b07, type: 3}
-  mainViewPrefab: {fileID: 246551518391675495, guid: b17d0d37d81a70340bee0539a79cd384, type: 3}
+  hudChromeViewPrefab: {fileID: 4538038093594978896, guid: 5d9921c84f3de8a42a4ed6cf862d6867, type: 3}
+  bottomTrayViewPrefab: {fileID: 3013949371934873306, guid: 8a84fa8a47c78fa44be4326c69954181, type: 3}
+  homesteadHudPrefab: {fileID: 438582974397933238, guid: 2e393993dac28cc4fa7c3852a343f9fa, type: 3}
+  oceanHudPrefab: {fileID: 7911633511736598696, guid: 5840af893115baf4ca98df536dc5ea70, type: 3}
   popupManagerPrefab: {fileID: 5828949426961506860, guid: 6ad1aae432029c34c95af1146ca8b44f, type: 3}
   hudManagerPrefab: {fileID: 8981346203065814365, guid: 3c12a6fbb5f995546b23985da9e567c8, type: 3}
   portHudViewPrefab: {fileID: 2468391679555093560, guid: 4903f37ae9d3cd34c8fbb1e55ff27bfe, type: 3}

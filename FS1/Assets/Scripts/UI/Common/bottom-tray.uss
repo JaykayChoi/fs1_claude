@@ -1,0 +1,10 @@
+/* ============================================================================
+ * bottom-tray.uss
+ *
+ * Paired stylesheet for bottom-tray.uxml. Intentionally empty: every visual rule
+ * for the tray (panel / back button / category + item scrolls / cards / tabs) is
+ * class-based BEM and lives in the shared hud-shared.uss, which bottom-tray.uxml
+ * imports directly. Keeping a per-UXML .uss is the project convention (one .uss
+ * per .uxml); tray-only overrides, if ever needed, would go here so they do not
+ * leak into the other HUD documents that share hud-shared.uss.
+ * ============================================================================ */

@@ -96,6 +96,10 @@ namespace FS1.Views.Common
                 (HudCurrencySet.Gold, root.Q<VisualElement>("top-bar__pill--gold")),
                 (HudCurrencySet.Gem, root.Q<VisualElement>("top-bar__pill--gem")),
                 (HudCurrencySet.Crew, root.Q<VisualElement>("top-bar__pill--crew")),
+                // Storage is now flag-gated (Homestead shows it, Ocean hides
+                // it). The over-capacity red modifier on the inner
+                // top-bar__storage-label is independent of this pill toggle.
+                (HudCurrencySet.Storage, root.Q<VisualElement>("top-bar__pill--storage")),
             };
 
             // Load pill icons via Addressables instead of USS url() so all

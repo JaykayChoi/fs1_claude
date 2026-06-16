@@ -380,7 +380,7 @@ Scripted presentations at quest checkpoints. Spine: Singleton `QuestPresentation
 ### Caution when touching adjacent code (even for non-tutorial work)
 
 - `HomesteadConfig` ship fields (`ShipSpeed` / `ShipDecelerationSeconds` / `ShipArrivalSeconds`) drive BOTH the live arrival and the MQ1 cinematic — the field comments and the `ShipApproachAnimator.StartCellOffsetX` doc explain the coupling; read them before retuning.
-- `IsShortcutBlocked` makes MainView's whole ESC/back chain inert (writers: dialogue, build placement, cinematic, guided build).
+- `IsShortcutBlocked` makes the HUD's whole ESC/back chain (driven by `HudInputDriver`) inert (writers: dialogue, build placement, cinematic, guided build).
 
 ## 14. Future Architecture Evolution
 

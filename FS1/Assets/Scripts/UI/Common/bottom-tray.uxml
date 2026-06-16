@@ -1,0 +1,42 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="../Common/hud-shared.uss" />
+
+    <!--
+      Shared persistent bottom tray. Hosts BottomTraySection (Build mode on Homestead,
+      PortList mode on Ocean) driven
+      by BottomTrayState / IBottomTrayService. Root keeps the main-hud class so the .main-hud
+      token overrides in hud-shared.uss cascade. The main-hud__bottom-tray element name is
+      preserved so the section's Q queries keep resolving. The tray starts hidden; the section
+      toggles the hidden class from tray-open state.
+    -->
+    <ui:VisualElement name="bottom-tray" class="main-hud screen" picking-mode="Ignore">
+
+        <ui:VisualElement name="main-hud__bottom-tray" class="main-hud__bottom-tray hidden">
+            <ui:Button name="main-hud__bottom-tray-back" class="main-hud__bottom-tray-back">
+                <ui:Label class="main-hud__bottom-tray-back-icon" text="&#xAB;" picking-mode="Ignore" />
+            </ui:Button>
+            <ui:VisualElement class="main-hud__bottom-tray-right" picking-mode="Ignore">
+                <ui:ScrollView name="main-hud__bottom-tray-cat-scroll"
+                               class="main-hud__bottom-tray-cat-scroll"
+                               horizontal-scroller-visibility="Hidden"
+                               vertical-scroller-visibility="Hidden"
+                               mode="Horizontal"
+                               touch-scroll-type="Elastic">
+                    <ui:VisualElement name="main-hud__bottom-tray-cat-list" class="main-hud__bottom-tray-cat-list">
+                    </ui:VisualElement>
+                </ui:ScrollView>
+                <ui:ScrollView name="main-hud__bottom-tray-item-scroll"
+                               class="main-hud__bottom-tray-item-scroll"
+                               horizontal-scroller-visibility="Hidden"
+                               vertical-scroller-visibility="Hidden"
+                               mode="Horizontal"
+                               touch-scroll-type="Elastic">
+                    <ui:VisualElement name="main-hud__bottom-tray-list" class="main-hud__bottom-tray-list">
+                    </ui:VisualElement>
+                </ui:ScrollView>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+    </ui:VisualElement>
+</ui:UXML>

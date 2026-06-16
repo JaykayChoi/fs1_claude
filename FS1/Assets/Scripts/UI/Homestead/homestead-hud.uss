@@ -1,0 +1,10 @@
+/* ============================================================================
+ * homestead-hud.uss
+ *
+ * Paired stylesheet for homestead-hud.uxml. Intentionally empty: every visual
+ * rule for the Homestead nav medals (harvest-all / construct / ocean) is
+ * class-based BEM and lives in the shared hud-shared.uss, which homestead-hud.uxml
+ * imports directly. Keeping a per-UXML .uss is the project convention (one .uss
+ * per .uxml); Homestead-only overrides, if ever needed, would go here so they do
+ * not leak into the other HUD documents that share hud-shared.uss.
+ * ============================================================================ */
