@@ -6,7 +6,7 @@ PPU 128). Smoke is the **production-idle marker**: it attaches only to
 user-owned spawns, is born INACTIVE, and `FacilityProductionVisual` activates
 it while the facility is producing (CMS default scenery never smokes). The
 producing/idle state system and per-facility unique production animations are
-covered in `.claude/memory/FACILITY_IDLE_ANIMATION.md`; this guide covers the
+covered in `.claude/guide/FACILITY_IDLE_ANIMATION.md`; this guide covers the
 smoke mechanics themselves (prefab, anchors, builder).
 
 ## Architecture
@@ -40,7 +40,7 @@ FacilityEditController ── SetFacilityAlpha (dim 0.8/1.0) ──────�
 | `FS1/Assets/Scripts/Game/World/Homestead/FacilityChimneyConfig.cs` | SO: `spriteKey → Vector2 offset` + global `smokeScale`; `TryGetOffset` lookup; editor-only `EditorSetEntries` |
 | `FS1/Assets/Scripts/Game/World/Homestead/FacilitySmoke.cs` | Child component: sign-aware `ApplyDirection(direction)` mirror, `SetAlpha` for edit-mode dim |
 | `FS1/Assets/Scripts/Game/World/Homestead/FacilitySpawner.cs` | `LoadSmokeAssetsAsync` (inside the pre-spawn `UniTask.WhenAll` window), `AttachSmokeIfNeeded` (owned-only gate, warn-once, SortingGroup, returns the `FacilitySmoke`, child starts inactive) |
-| `FS1/Assets/Scripts/Game/World/Homestead/FacilityProductionVisual.cs` | Activates/deactivates the smoke child per the producing state (and switches idle/production_idle animator states) — see `.claude/memory/FACILITY_IDLE_ANIMATION.md` |
+| `FS1/Assets/Scripts/Game/World/Homestead/FacilityProductionVisual.cs` | Activates/deactivates the smoke child per the producing state (and switches idle/production_idle animator states) — see `.claude/guide/FACILITY_IDLE_ANIMATION.md` |
 | `FS1/Assets/Scripts/Game/World/Homestead/FacilityEditController.cs` | `SetFacilityAlpha` dims the smoke child too (via `GetComponentInChildren<FacilitySmoke>`); `ApplyDirectionFlip` re-anchors it |
 | `FS1/Assets/Scripts/Editor/Menus/FacilityChimneySmokeAssetBuilder.cs` | **The generator** — `FS1 > Build Chimney Smoke Assets` menu; holds the authoritative `ChimneyAnchors` table |
 | `FS1/Assets/Scripts/Editor/Menus/SmokeQaMenu.cs` | `FS1/Test/Smoke QA *` play-mode QA drivers |

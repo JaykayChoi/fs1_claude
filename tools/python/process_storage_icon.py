@@ -1,6 +1,6 @@
 # Processor for the top-bar storage icon candidates
 # (reference/ai_img/icon/new/storage1..4.png).
-# Follows .claude/memory/ai_image_processing.md:
+# Follows .claude/guide/ai_image_processing.md:
 #   1. remove white background if opaque; kill semi-transparent artifacts (alpha < 20)
 #   2. tight crop via alpha-threshold bbox (alpha > 50)
 #   3. center on a square canvas, longer axis fills, resize to 64x64

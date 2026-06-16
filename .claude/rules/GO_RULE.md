@@ -188,7 +188,7 @@ There is NO separate post-commit hook function. Each acquisition route does, in 
    ALL its items into the ONE `trackDiff` before committing — `AccumulateToDiff` continues the
    running count within the same diff. (Exception: `mail receiveAll` is a per-mail loop — N
    transactions — so it builds a FRESH per-mail `trackDiff` each iteration and commits it in that
-   mail's own tx; never a separate post-commit trackdiff tx. See the maintained list below.)
+   mail's own tx; never a separate post-commit trackdiff tx. See `route/mail/mail_receive_all.go`.)
 2. Pass `trackDiff` into the route's EXISTING `wdb.Save*` as its one nil-safe
    `trackDiff *genv.FTrackDiff` parameter. That Save appends `saveTrackDiffBatch(userId,
    trackDiff, batch)` AFTER its domain (item/facility/mail) writes, before `batch.End()`, so the
@@ -214,29 +214,16 @@ Every acquisition mutation is behind the `ValidateStoreComplete` gate (Track lat
 `track/status`, the last login-sweep step), so `Store().Track` is ALWAYS loaded at these sites.
 There is no "Track unloaded → buffer it" path and no `PendingTrackDiffs` mechanism.
 
-Maintained list of acquisition paths that build + commit a trackDiff — **update this list when
-adding any new acquisition endpoint**:
+Current acquisition sites are discoverable — grep `wtrack.AccumulateToDiff`, the hook every
+acquisition route calls. Each site's per-route keying/timing (which ItemNo it keys on, the
+PRE-mutation count it snapshots, etc.) lives in that handler's header comment, not here.
 
-- mail receive (`route/mail/mail_receive.go`)
-- mail receiveAll (`route/mail/mail_receive_all.go` — per-mail loop, the documented
-  one-API-many-tx exception: each successful mail builds its OWN trackDiff and commits it in its
-  OWN `ReceiveMailItems` tx (items+mail+main_quests), applying to memory immediately so the next
-  mail's cumulative-capacity check sees the prior grant. The response merges each mail's diff
-  last-writer-wins into one `TrackDiff`, attached when changed.)
-- cheat item (`route/cheat/cheat.go` handleItem — only when `Amount > 0`; the decrement path
-  passes `nil`)
-- facility buy (`route/facility/buy.go` — keys on the facility's **backing ItemNo**
-  (`facilityRow.ItemNoRow.No`), never the FacilityNo)
-- facility production collect (`route/facility/get_produced_items.go` — keys on the granted
-  **product ItemNos** with the PRE-zero `produced_count`. The sibling `add_produced_count.go`
-  only CONSUMES materials and intentionally does NOT accumulate.)
-- facility harvest-all (`route/facility/get_all_produced_items.go` — the batch "모두 획득"
-  collect; one aggregated diff over the granted product ItemNos with each facility's
-  PRE-decrement `produced_count`. Storage overflow is a Goods-headroom partial fill, not
-  an all-or-nothing reject.)
+One structural exception worth stating in the rule itself: **`mail receiveAll` is a per-mail loop
+(N transactions)** — it commits a fresh `trackDiff` in each mail's OWN tx rather than one combined
+tx, so a single over-capacity mail can't block the batch. Details in `route/mail/mail_receive_all.go`.
 
-Known future acquisition sites (subsystems not yet ported from `reference/old_japchae_go`):
-comeback rebate diamonds, shop buy, checkin rewards, port trade.
+Future acquisition sites not yet ported from `reference/old_japchae_go` (comeback rebate, shop buy,
+checkin rewards, port trade) will each need this hook when added.
 
 ## DB Functions (affected rows)
 

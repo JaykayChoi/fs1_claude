@@ -43,7 +43,7 @@ namespace FS1.Core.UI
     /// Do NOT modify or fork this helper for view-specific side effects (e.g.
     /// blocking gameplay shortcuts while the ScrollView is interacted with) —
     /// register separate PointerDown/Up/Cancel callbacks after Enable(...);
-    /// see BuildCatalogSection.RegisterBuildCatalogInteractionTracking. (Generic
+    /// see BottomTraySection.RegisterBottomTrayInteractionTracking. (Generic
     /// correctness fixes to the capture lifecycle, like the above, ARE in scope —
     /// they benefit every consumer; view-specific behavior is what stays out.)
     /// </summary>

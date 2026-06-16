@@ -65,7 +65,7 @@ The tilemap load + cleaning is owned by `IWorldTilemapProvider` (`FS1.Core.Ocean
 
 ## Pathfinding (`OceanPathfinder`, `FS1.Core.Ocean`)
 
-- `FindPath(start, goal, tilemap, maxExpansions = 200000, snapRadius = 20)`
+- `FindPath(startPos, goalPos, tilemap, snapRadius = 20)` — no caller-supplied expansion cap; the A* expansion budget is an internal progressive cascade (`ExpansionBudgets = { 2M, 4M, 8M }`). See the class-header + `ExpansionBudgets` comments in `Core/Ocean/OceanPathfinder.cs`.
 - A* with a binary min-heap, Euclidean heuristic, lenient corner-cut for diagonals (reject only when both adjacent cardinal neighbours are land — sea ≥ one side allows the diagonal cleanly for a 1-tile ship)
 - `IsNavigable` = single-tile sea check (`!IsLand`). Matches `OceanCollision.IsBlocked` so A*'s graph is physically traversable by the ship's 1-tile logical footprint.
 - **Goal snapping**: if the goal tile fails `IsNavigable`, `FindNearestNavigable` snaps to the nearest navigable sea tile. The snap uses a **priority queue ordered by squared Euclidean distance from the seed** — ties at the same Chebyshev BFS distance break by true proximity (a directly-west tile beats a diagonal-SW tile).
@@ -154,4 +154,4 @@ Ocean runtime data loads via `IAssetLoader` (Addressables group `OceanMap`); sho
 
 - Ship logical footprint is 1 tile. The sprite (128×128 px ≈ 2 tile) is visual only — `OceanCollision.IsBlocked` and `OceanPathfinder.IsNavigable` both check a single tile (`!IsLand`). Sprite-on-coast 1-tile overlap reads as a normal top-down convention; gameplay only cares about the 1-tile authoritative position.
 - ShipController advances `position += direction * speed * dt` along the active waypoint without coast sliding or per-frame collision rejection. Pathfinder is the authority on the corridor; movement follows it directly.
-- `_TodOffset` shader uniform is wired but `ShaderRenderer` currently sets it to 0 (daytime only). See `.claude/memory/TODO.md` for the activation plan.
+- `_TodOffset` shader uniform is wired but `ShaderRenderer` currently sets it to 0 (daytime only).

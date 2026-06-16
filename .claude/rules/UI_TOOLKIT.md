@@ -131,11 +131,11 @@ This project requires **mouse drag-to-scroll** on every ScrollView (in addition 
 
 - **UXML — required**: add `touch-scroll-type="Elastic"` to every `<ui:ScrollView>` element (enables native elastic bounce-back on touch; the helper deliberately skips touch pointers for this — see the `ScrollViewDragScroll.cs` header). Live examples to copy: `UI/Main/main-view.uxml`, `UI/Chat/chat-popup-view.uxml`, `UI/Ocean/port-popup-view.uxml`.
 - **C# — required**: after querying the ScrollView, call `FS1.Core.UI.ScrollViewDragScroll.Enable(scrollView, ScrollAxis.Horizontal /* or Vertical */)`. The helper handles pointer capture, drag threshold, offset clamping, `StopPropagation`, and reset — do not roll your own, and do not modify or fork the helper. Behavior contract + rationale: comments in `FS1/Assets/Scripts/Core/UI/ScrollViewDragScroll.cs`.
-- View-specific side effects (e.g. blocking gameplay shortcuts while the ScrollView is being interacted with): register **separate** PointerDown/Up/Cancel callbacks after `Enable(...)` — see `BuildCatalogSection.RegisterBuildCatalogInteractionTracking` for the pattern.
+- View-specific side effects (e.g. blocking gameplay shortcuts while the ScrollView is being interacted with): register **separate** PointerDown/Up/Cancel callbacks after `Enable(...)` — see `BottomTraySection.RegisterBottomTrayInteractionTracking` for the pattern.
 
 Reference call sites:
 - Vertical: `FS1/Assets/Scripts/Views/Main/ProductionPopupView.cs` (`panelRecipes`, `panelCompanions`)
-- Horizontal: `FS1/Assets/Scripts/Views/Main/Sections/BuildCatalogSection.cs` (`buildCatalogItemScroll`)
+- Horizontal: `FS1/Assets/Scripts/Views/Main/Sections/BottomTraySection.cs` (`bottomTrayItemScroll`)
 
 ### When reopening a cached popup that contains a ScrollView
 

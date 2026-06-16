@@ -73,7 +73,7 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 
 ### Memory & Rules Policy
 - Domain-specific rules live under `.claude/rules/` and auto-attach by `paths:` frontmatter — no need to load manually
-- `.claude/memory/` holds reference docs that don't fit paths-based attach (game_concept, art, ai_image_processing, TODO, QA). Read only when relevant
+- `.claude/memory/` holds reference docs that don't fit paths-based attach (game_concept, art, TODO, QA). Read only when relevant
 - When spawning a subagent for a specific domain, embed relevant rules in the prompt — agents don't auto-load rule files
 - Do not create separate `feedback`-type memory files. Record feedback/rules directly in this file
 
@@ -90,6 +90,30 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 - `.kr.md` files are maintained by the user only; **Claude must NOT read, write, or otherwise touch `.kr.md` files** — ignore them entirely
 - **No history**: do not write dates, strikethroughs, "changed from X to Y", "previously", "now uses", commit hashes, or status tables tracking when something was done. If content is now stale, **delete it entirely and write only the current state**. The doc must read as a fresh snapshot of how the system *is*, not a log of how it got there.
 
+### MD vs Code-Comment Split (read BEFORE writing or updating any MD)
+Before adding content to any `.md`, decide **where it belongs** based on how each surface is loaded into context. Putting content in the wrong place silently breaks enforcement — a rule moved into a code comment is invisible to an agent that never opens that file.
+
+**Loading model — this determines everything:**
+
+| Surface | When it enters context |
+|---|---|
+| `CLAUDE.md` | **Always** (injected every session) |
+| `.claude/rules/*.md` (`paths:`) | **Proactively, before editing** a file matching the path |
+| `.claude/memory/*.md` | On demand only (must be read deliberately) |
+| **Code comments** | **Only when that exact file/region is opened and read** |
+
+**Move to a code comment** (leave the MD with title + map + a precise pointer) when the content is **both**: (a) local to a single code location, **and** (b) only needed while editing that file. Co-located detail can't drift and shows up at the right moment because the file is read anyway. Example pattern: `LOCALBACKEND.md` keeps the domain map and says *"read the header comment on each `LocalXxxBackend` before touching a domain."*
+
+**Keep in MD** (never move to a comment) when the content is any of:
+- needed **before** a file is opened, or spans **multiple files** (cross-cutting)
+- a **"don't do X" policy** or workflow rule (no natural code home)
+- a **convention or architecture overview** (`CSHARP_CONVENTION`, `DI_GUIDE`) — must load proactively
+- **reference tables** meant to be queried whole (`SQLITE_SCHEMA`, `MYSQL_SCHEMA`)
+
+**Pointer precision is mandatory.** A pointer must name the exact file **and** symbol/region (`"read the class-header comment on LocalTrackBackend"`), never a vague `"see the code"`. A vague pointer gets ignored and the detail is lost.
+
+**Default for new per-symbol/per-feature mechanics:** write it as a co-located code comment; the MD carries only the map and the precise pointer, not the mechanics themselves.
+
 ### MD File Duplicate Prevention
 - When creating `.md` files, **always search for existing files with similar names** (case-insensitive, across `.claude/`, `FS1/`, project root) before creating new ones — update existing files instead of creating duplicates
 
@@ -98,11 +122,6 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 |--------|-------------|
 | `FS1/` | Unity client |
 | `go/` | Go server and tools |
-
-### AI Image Generation Rules
-- Claude does **NOT generate images directly**. When new image assets are needed (tiles, sprites, UI art, etc.), **create a prompt and request the user to generate it**.
-- Provide the exact prompt text, target resolution, and output path.
-- Wait for the user to confirm the image is ready before processing/integrating it.
 
 ### CMS/Codegen File Rules
 - Claude **CAN run codegen** directly (e.g. `go/codegen/codegen.exe`, `graphify`, etc.)

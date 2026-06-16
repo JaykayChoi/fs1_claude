@@ -180,24 +180,16 @@ client event. Stores subscribe to the ONE event type:
 These are internal client events, NOT generated packets. `TrackDiffEvent` is symmetric to
 `ItemDiffEvent`.
 
-`TrackStore.HandleTrackDiff(TrackDiffEvent)` (subscribed in the ctor, unsubscribed in `Dispose`)
-is the single place that applies a track delta: it merges `PlayTracks` key/value and, when the
-diff's `MainQuest.No` matches the current quest, updates ONLY the accumulating `Count` (quest
-identity and `State` are never changed by a diff — those transition only through accept/reward).
-This lets the accumulating quest count advance with no `track/status` re-fetch. A null / no-change
-`TrackDiff` (server attaches it only when changed) is skipped.
-
 `TrackStore` is `TrackDiffEvent`'s SOLE subscriber — downstream consumers (quest UI, future
-tracking views) do NOT subscribe to `TrackDiffEvent`. After applying the delta (and likewise on a
-current-state item/facility change), `TrackStore` recomputes its cached progress and raises its own
-`ProgressChanged` (broad: any recompute) / `MainQuestChanged` (narrow: quest identity only) signals,
-which consumers subscribe to. The current-state derivation and the two-signal model live in
-`CLIENT_RULE.md` Stores (TrackStore aggregator).
-
-**Online + offline share this one path.** Online, the server attaches `TrackDiff` to the
-acquisition response (server `genv.ToProtoTrackDiff`); offline, `LocalTrackBackend.ApplyAndPublish`
-publishes the SAME `TrackDiffEvent` on `NetworkEventBus` from its own accumulation result. The
-Store never knows which mode produced the event — `HandleTrackDiff` is the single client sink.
+tracking views) subscribe to `TrackStore`'s own `ProgressChanged` / `MainQuestChanged` signals
+instead. The full merge mechanics (PlayTracks key/value merge, MainQuest Count-only update with
+the No-match guard, the empty-diff no-op, and why a diff fires only `ProgressChanged`) live in the
+method-header comment on `TrackStore.HandleTrackDiff` in `Models/TrackStore.cs`; the extraction +
+empty-skip on the publishing side is in `NetworkClientBase.DispatchResponseEffects` /
+`IsTrackDiffEmpty` (`Network/Core/NetworkClientBase.cs`). Online + offline share this one sink: the
+server attaches `TrackDiff` (`genv.ToProtoTrackDiff`) and offline `LocalTrackBackend` publishes the
+SAME `TrackDiffEvent` — see the class-header comment on `TrackDiffEvent.cs`. The current-state
+derivation and the two-signal model live in `CLIENT_RULE.md` Stores (TrackStore aggregator).
 
 ## Reward Popup — STANDING RULE (server-granted ItemDiff only)
 
@@ -208,21 +200,19 @@ granted. Whether a given response shows the popup is NOT decided ad hoc per call
 classified once.
 
 **Single source of truth — do not duplicate the list here.** The authoritative classification of
-every L2C response carrying an `ItemDiff` field lives in ONE place:
-`FS1/Assets/Scripts/Views/Reward/RewardPopupClassification.cs` (namespace `FS1.Views.Reward`), two
-`static readonly HashSet<Type>`:
+every L2C response carrying an `ItemDiff` field lives in ONE place: the two
+`static readonly HashSet<Type>` (`ShowsRewardPopup` grants vs `NotRewarding` costs) in
+`FS1/Assets/Scripts/Views/Reward/RewardPopupClassification.cs` (namespace `FS1.Views.Reward`). Read
+its class-header comment for the grant-vs-cost rationale and per-entry reasons. The reflection guard
+test `Editor/Diagnostics/RunRewardPopupGuardTests.cs` FAILS if any L2C response with an `ItemDiff`
+field is missing from both sets, in both, or stale; the diff→`RewardEntry` mapping + open lives in
+`RewardPresentationService.ShowFromDiff` (`Models/Application/RewardPresentationService.cs`).
 
-- `ShowsRewardPopup` — responses whose `ItemDiff` is a player-facing GRANT (opens the popup).
-- `NotRewarding` — responses whose `ItemDiff` is a cost / non-celebratory delta (opens nothing).
-
-The reflection guard test `Editor/Diagnostics/RunRewardPopupGuardTests.cs` enumerates all L2C
-responses with an `ItemDiff` field and FAILS if any is missing from both sets, in both, or stale.
-
-**Anti-omission contract:** a new L2C response that adds an `ItemDiff` field MUST be added to
-exactly one of the two sets, forcing a deliberate "does this grant warrant the reward popup?"
-decision — it can never silently skip the popup. When adding such an endpoint, update
-`RewardPopupClassification` (the test enforces it); this doc intentionally references that type
-rather than restating its membership, so the list and the test cannot drift.
+**Anti-omission contract (standing rule, can't live in any one file):** a new L2C response that adds
+an `ItemDiff` field MUST be added to exactly one of the two sets, forcing a deliberate "does this
+grant warrant the reward popup?" decision — it can never silently skip the popup. The guard test
+enforces it; this doc references the type rather than restating its membership so the list and the
+test cannot drift.
 
 ## Namespaces
 

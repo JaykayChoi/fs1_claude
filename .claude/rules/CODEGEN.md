@@ -45,29 +45,10 @@ YAML Schema (go/codegen/schema/)     Excel (Design Data)
 
 ## Unity C# Generation (go/codegen/cmspro/unity.go)
 
-```go
-func Unity() error {
-    tmpl := template.New("master").Funcs(funcMap)
-
-    // Files receiving full schema
-    runUnityTemplate(tmpl, "cms_gen_cs.tmpl", "Cms.cs", schema.GetSchemaForClient())
-    runUnityTemplate(tmpl, "cmstype_gen_cs.tmpl", "CmsType.cs", ...)
-    runUnityTemplate(tmpl, "const_gen_cs.tmpl", "Const.cs", ...)
-    runUnityTemplate(tmpl, "id_gen_cs.tmpl", "Id.cs", ...)
-    runUnityTemplate(tmpl, "enum_gen_cs.tmpl", "Enum.cs", ...)
-    runUnityTemplate(tmpl, "cms_provider_gen_cs.tmpl", "CmsProvider.cs", ...)
-
-    // Per-table files
-    for _, structInfo := range schema.GetAll().CmsStructs {
-        runUnityTemplate(tmpl, "cms_table_gen_cs.tmpl",
-            "Cms" + structInfo.GetName() + "Table.cs", structInfo)
-    }
-
-    // Editor scripts (in Assets/Scripts/Editor/Cms/)
-    runUnityEditorTemplate(tmpl, "cms_importer_gen_cs_complete.tmpl", "CmsScriptableObjectImporter.cs")
-    // ... etc
-}
-```
+The driver is `func Unity()` in `go/codegen/cmspro/unity.go` — read it for the exact
+call order and guards (`option.ShouldOutputUnity()`, the per-struct `Skip` filter, and
+the `option.ShouldGenerateScriptableObjects()` gate around the Editor-script block). The
+durable template → output → data mapping is enumerated in the two tables below.
 
 ### 3 Execution Functions
 

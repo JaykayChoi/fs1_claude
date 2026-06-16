@@ -49,7 +49,7 @@ Trees, rocks, bushes, tall grass are placed ON TOP of ground tiles as **faciliti
 
 ## AI Image Processing
 
-When using AI-generated images (Gemini, ChatGPT, etc.), **always read** `ai_image_processing.md` first for cropping, background removal, watermark handling, and resizing procedures.
+When using AI-generated images (Gemini, ChatGPT, etc.), **always read** `.claude/guide/ai_image_processing.md` first for cropping, background removal, watermark handling, and resizing procedures.
 
 ## Asset Sources
 

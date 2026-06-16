@@ -225,7 +225,7 @@ Items deliberately deferred because they depend on a feature or restore cycle th
 ### When the same persistent HUD must look different per scene
 
 - **Trigger: a design requirement arrives where the same UI element (MainView, TopBar, etc.) needs distinct visual styling per scene (e.g. bright parchment palette in Homestead vs dark palette in Ocean), or day/night cycle changes the HUD color scheme.**
-  - **Restore the HudThemeState light/dark theme system.** The full architecture (enum, interfaces, DI wiring, USS class names, token override values, step-by-step restoration guide) is documented in `.claude/memory/UI_THEME_GUIDE.md`. Read that guide before implementing — it covers the complete system that was removed and why.
+  - **Restore the HudThemeState light/dark theme system.** The full architecture (enum, interfaces, DI wiring, USS class names, token override values, step-by-step restoration guide) is documented in `.claude/memory/HUD_THEME_ARCHIVE.md`. Read that archive before implementing — it covers the complete system that was removed and why.
 
 ### When dormant lobbyd callers come back online
 
