@@ -376,6 +376,72 @@ func TestTrackMainQuestRewardFlow(t *testing.T) {
 	}
 }
 
+// TestTrackMainQuestCompleteFlow — auto-finish 완료(/track/mainquest/complete) 시나리오:
+// 가짜 CMS q1=EnterInn auto-finish(서버 값 1 → 완료), q2=HasItem 비-auto-finish,
+// q3=HasItem auto-finish(미보유 → 미완료). 양방향 가드 + 전진 + 미완료 거부를 검증한다.
+func TestTrackMainQuestCompleteFlow(t *testing.T) {
+	restore := swapMainQuestCms([]*cms.FMainQuestRow{
+		{No: 1, TrackingType: cms.TrackingTypeEnterInn, QuestCount: 1, IsAutoFinishOnComplete: true},
+		{No: 2, TrackingType: cms.TrackingTypeHasItem, ConditionValue1: 9999, QuestCount: 1},
+		{No: 3, TrackingType: cms.TrackingTypeHasItem, ConditionValue1: 9999, QuestCount: 1,
+			IsAutoFinishOnComplete: true},
+	})
+	defer restore()
+
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	// (1) q1 은 auto-finish — reward 는 거부(quest_auto_finish_only). complete 로 완료해야 한다.
+	k.ReqTrackMainQuestReward()
+	if k.GetLastSerr() != serr.CodeQuestAutoFinishOnly {
+		t.Fatalf(color.Red("auto-finish quest reward expected quest_auto_finish_only, got %v (err %v)"),
+			k.GetLastSerr(), k.GetLastErr())
+	}
+
+	// (2) q1 complete — EnterInn 값 1 ≥ QuestCount 1 → 성공, 보상 없이 q2 로 전진.
+	k.ReqTrackMainQuestComplete()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("auto-finish complete failed: %v"), k.GetLastErr())
+	}
+	cp := k.LastL2cPacket().(*l2c.FTrackMainQuestComplete)
+	if cp.Rewarded || cp.NewMainQuestNo != cms.FMainQuestNo(2) {
+		t.Fatalf(color.Red("complete expected advance to 2 (not rewarded), got %+v"), cp)
+	}
+	// q2(Prev==0 파생 in_progress)로 전진이 DB 에 영속화됐는지 — main_quests 만 기록(아이템 무지급).
+	var dbNo, dbRewarded int
+	if err := wdb.GetDbe().QueryRow(
+		"SELECT main_quest_no, rewarded FROM main_quests WHERE user_id = ?",
+		k.UserId()).Scan(&dbNo, &dbRewarded); err != nil {
+		t.Fatalf(color.Red("query main_quests failed: %v"), err)
+	}
+	if dbNo != 2 || dbRewarded != 0 {
+		t.Fatalf(color.Red("after complete db expected (2, rewarded=0), got (%d, %d)"), dbNo, dbRewarded)
+	}
+
+	// (3) q2 는 비-auto-finish — complete 는 거부(quest_not_auto_finish). reward 를 써야 한다.
+	k.ReqTrackMainQuestComplete()
+	if k.GetLastSerr() != serr.CodeQuestNotAutoFinish {
+		t.Fatalf(color.Red("non-auto-finish complete expected quest_not_auto_finish, got %v"),
+			k.GetLastSerr())
+	}
+
+	// (4) q3(HasItem auto-finish, 조건 아이템 미보유) 로 이동 후 complete — 미완료(quest_incomplete).
+	k.ReqCheatMainQuestGoTo(3)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("cheat goto 3 failed: %v"), k.GetLastErr())
+	}
+	k.ReqTrackMainQuestComplete()
+	if k.GetLastSerr() != serr.CodeQuestIncomplete {
+		t.Fatalf(color.Red("incomplete auto-finish complete expected quest_incomplete, got %v"),
+			k.GetLastSerr())
+	}
+}
+
 // TestTrackWdbRoundTripAndFlush — wdb 왕복 + play track 지연 flush + cleanup 검증.
 func TestTrackWdbRoundTripAndFlush(t *testing.T) {
 	k, err := prepareDevToPlay()

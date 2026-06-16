@@ -66,3 +66,17 @@ const (
 const (
 	ItemNoGold FItemNo = 1
 )
+
+// Unlock
+const (
+	UnlockNoConstructButton      FUnlockNo = 1
+	UnlockNoOceanButton          FUnlockNo = 2
+	UnlockNoHarvestAllButton     FUnlockNo = 3
+	UnlockNoStorageButton        FUnlockNo = 4
+	UnlockNoMailButton           FUnlockNo = 5
+	UnlockNoEventButton          FUnlockNo = 6
+	UnlockNoTopRightExpandButton FUnlockNo = 7
+	UnlockNoCrewButton           FUnlockNo = 8
+	UnlockNoFleetButton          FUnlockNo = 9
+	UnlockNoChat                 FUnlockNo = 10
+)

@@ -257,7 +257,7 @@ namespace FS1.Game.World.Homestead
         }
 
         // Success condition — mirrors the server's PlaceFacility completion (placed count of
-        // the condition facility; TrackStore.GetCurrentStateValue uses the same predicate).
+        // the condition facility; TrackStore.GetNonAccumulatingValue uses the same predicate).
         private bool IsTargetPlaced()
         {
             foreach (Facility f in facilityStore.Facilities)

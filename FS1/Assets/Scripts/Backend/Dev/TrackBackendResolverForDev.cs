@@ -49,6 +49,14 @@ namespace FS1.Backend.Dev
             => buildMode.Current == BuildMode.Steam
                 ? local.RewardMainQuestAsync(onSuccess, onError)
                 : remote.RewardMainQuestAsync(onSuccess, onError);
+
+        public UniTask<NetworkResponse<TrackMainQuestComplete>> CompleteMainQuestAsync(
+            MainQuestNo mainQuestNo,
+            Action<TrackMainQuestComplete> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.CompleteMainQuestAsync(mainQuestNo, onSuccess, onError)
+                : remote.CompleteMainQuestAsync(mainQuestNo, onSuccess, onError);
     }
 }
 #endif

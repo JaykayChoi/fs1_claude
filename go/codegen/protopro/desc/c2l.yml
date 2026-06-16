@@ -187,6 +187,13 @@ protocols:
         type: cms.main_quest_no
   - name: track_main_quest_reward
     fields:
+  # 메인 퀘스트 완료(auto-finish): IsAutoFinishOnComplete 퀘스트가 questcount 도달 시 보상 없이
+  # 다음 퀘스트로 전진한다 (reward 의 대체). main_quest_no: 클라가 완료시키려는 퀘스트 번호 —
+  # 서버가 현재 활성 퀘스트와 다르면 멱등 no-op(현재 스냅샷). 0(미지정)이면 검사를 건너뛴다.
+  - name: track_main_quest_complete
+    fields:
+      - name: main_quest_no
+        type: cms.main_quest_no
   - name: track_status
     fields:
   - name: verify

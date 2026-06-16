@@ -61,6 +61,19 @@ namespace FS1.Core.Navigation
             return GoBack();
         }
 
+        // 현재 호출처 없음(미사용 API). 나중에 실제로 wiring 할 때 주의:
+        // 이 메서드는 nav 스택만 리셋하고 각 HUD 의 *HudService.Close() 를 거치지 않으므로,
+        // *HudState.IsActive(Inn/Market/Mail/Port HUD 등)가 true 로 남는다. 그 플래그를 신뢰하는
+        // 두 소비자가 desync 된다:
+        //   - TopBar (포트 center/close 오버레이 토글 등 IReadOnlyXxxHudState.IsActive 구독)
+        //   - UiViewVisibilityState → TrackStore (퀘스트 자동완료 게이팅; PortHud 등 HUD 백엔드 키)
+        // 해야 할 일: force-close 되는 HUD 의 활성 *HudState 를 내려야 한다(IsActive=false).
+        // 레이어링상 HudManager(Core.Navigation)는 *HudState(Models.Application)를 직접 참조할 수
+        // 없으니, 다음 중 하나로 처리한다:
+        //   (a) force-close 호출부가 닫기를 각 IXxxHudService.Close() 로 라우팅(권장 — 단일 권위), 또는
+        //   (b) HudViewBase 에 OnForceClosed() 훅을 추가하고 각 HUD view 가 자기 *HudState 를 내림.
+        // 참고: 팝업 측 PopupManager.ForceCloseAll 은 이미 PopupViewBase.ForceClose() →
+        // PopupVisibilityState 보고로 커버되므로 동일 패턴을 여기 HUD 측에도 맞추면 된다.
         public void ForceCloseAll()
         {
             if (history.Count == 0)

@@ -61,6 +61,11 @@ namespace FS1.Core.Popup
             return true;
         }
 
+        // 현재 호출처 없음(미사용 API). 가시성 추적 관점에서는 이미 안전하다: 각 popup.ForceClose()
+        // 가 PopupViewBase 에서 ViewKey 가 있는 팝업의 PopupVisibilityState 를 false 로 보고하므로,
+        // UiViewVisibilityState(퀘스트 자동완료 게이팅)와 desync 되지 않는다. 새 가시성 sink 를
+        // 추가할 때도 이 ForceClose 경로가 보고하도록 유지할 것. (HUD 측 HudManager.ForceCloseAll 은
+        // 아직 *HudState 를 안 내리는 미해결 항목 — 그쪽 주석 참조.)
         public void ForceCloseAll()
         {
             List<PopupViewBase> list = new List<PopupViewBase>(openPopups);

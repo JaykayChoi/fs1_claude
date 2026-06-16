@@ -50,7 +50,9 @@ namespace FS1.Editor.Diagnostics
             // (this diagnostic never exercises progress).
             public int ActiveQuestProgress => 0;
 
-            public int GetCurrentStateValue(ETrackingType type, int cond1, int cond2) => 0;
+            public int GetNonAccumulatingValue(ETrackingType type, int cond1, int cond2) => 0;
+
+            public bool IsActiveMainQuestAutoFinishCompletable => false;
 
             // Explicit empty accessors: the fakes never raise these, and auto events would
             // emit CS0067 (event never used) warnings into the console the diagnostics

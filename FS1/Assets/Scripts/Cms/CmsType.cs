@@ -970,6 +970,54 @@ namespace FS1.Cms
     }
     
     
+    public struct UnlockNo : IEquatable<UnlockNo>
+    {
+        public int Value { get; }
+        
+        public UnlockNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(UnlockNo id) => id.Value;
+        public static implicit operator UnlockNo(int value) => new UnlockNo(value);
+
+        public static UnlockNo Invalid => new UnlockNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(UnlockNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is UnlockNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(UnlockNo left, UnlockNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(UnlockNo left, UnlockNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
     public struct UserLevelNo : IEquatable<UserLevelNo>
     {
         public int Value { get; }

@@ -359,12 +359,12 @@ Bats:
       - cmstool 빌드
       - codegen 실행
       - cmstool 실행
+      - cms test 실행
       - Unity 배치 모드로 ScriptableObject 생성
       - Unity 배치 모드로 ScriptableObject 스크립트 참조 수정
       - Unity 배치 모드로 ScriptableObject 검증
       - ServerError 로컬라이제이션 동기화
       - open unity
-      # - cms test 실행
 
   -
     Name: Cms minimal fast

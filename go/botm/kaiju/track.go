@@ -110,6 +110,33 @@ func (this *FKaiju) onTrackMainQuestReward() (l2c.IPacket, error) {
 	return packet, nil
 }
 
+// 메인 퀘스트 완료(auto-finish) — 보상 없이 다음 퀘스트로 전진(reward 의 대체).
+func (this *FKaiju) ReqTrackMainQuestComplete() {
+	this.request("/secure/track/mainquest/complete", &c2l.FTrackMainQuestComplete{},
+		this.onTrackMainQuestComplete)
+}
+
+func (this *FKaiju) onTrackMainQuestComplete() (l2c.IPacket, error) {
+	packet := &l2c.FTrackMainQuestComplete{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	// 서버 complete 메모리 갱신 미러 (reward 와 동일, 보상 아이템만 없음):
+	// rewarded=true 는 마지막 퀘스트(머무름), false 는 다음 퀘스트로 진행.
+	if this.store.Track != nil {
+		if packet.Rewarded {
+			this.store.Track.MainQuest.Rewarded = true
+		} else {
+			this.store.Track.MainQuest.Row = cms.MainQuest[packet.NewMainQuestNo]
+			this.store.Track.MainQuest.Count = 0
+			this.store.Track.MainQuest.State = packet.State
+		}
+	}
+
+	return packet, nil
+}
+
 func fromProtoPlayTracks(src []co.FPlayTrack, myTrack *genv.FTrack) {
 	for i := range src {
 		myTrack.PlayTracks[src[i].Key] = src[i].Value

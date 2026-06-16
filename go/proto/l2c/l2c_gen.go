@@ -62,11 +62,12 @@ const (
 	L2cServiceStatus               EL2cType = 38
 	L2cTrackMainQuestAccept        EL2cType = 39
 	L2cTrackMainQuestReward        EL2cType = 40
-	L2cTrackStatus                 EL2cType = 41
-	L2cVerify                      EL2cType = 42
+	L2cTrackMainQuestComplete      EL2cType = 41
+	L2cTrackStatus                 EL2cType = 42
+	L2cVerify                      EL2cType = 43
 )
 
-const L2cMax EL2cType = 43
+const L2cMax EL2cType = 44
 
 var gL2cNames = [...]string{
 	"CheatDelUniqueItem",
@@ -110,6 +111,7 @@ var gL2cNames = [...]string{
 	"ServiceStatus",
 	"TrackMainQuestAccept",
 	"TrackMainQuestReward",
+	"TrackMainQuestComplete",
 	"TrackStatus",
 	"Verify",
 }
@@ -486,6 +488,16 @@ type FTrackMainQuestReward struct {
 
 func (this *FTrackMainQuestReward) PacketType() EL2cType {
 	return L2cTrackMainQuestReward
+}
+
+type FTrackMainQuestComplete struct {
+	NewMainQuestNo cms.FMainQuestNo
+	Rewarded       bool
+	State          cms.EQuestState
+}
+
+func (this *FTrackMainQuestComplete) PacketType() EL2cType {
+	return L2cTrackMainQuestComplete
 }
 
 type FTrackStatus struct {

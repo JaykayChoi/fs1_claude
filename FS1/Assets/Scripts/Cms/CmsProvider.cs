@@ -131,6 +131,12 @@ namespace FS1.Cms
         public bool ContainsStorageLevel(StorageLevelNo id);
         public bool ContainsStorageLevel(int id);
 
+        public CmsUnlockRow GetUnlock(UnlockNo id);
+        public CmsUnlockRow GetUnlock(int id);
+        public IEnumerable<CmsUnlockRow> GetAllUnlockRows();
+        public bool ContainsUnlock(UnlockNo id);
+        public bool ContainsUnlock(int id);
+
         public CmsUserLevelRow GetUserLevel(UserLevelNo id);
         public CmsUserLevelRow GetUserLevel(int id);
         public IEnumerable<CmsUserLevelRow> GetAllUserLevelRows();
@@ -639,6 +645,31 @@ namespace FS1.Cms
         public bool ContainsStorageLevel(int id)
         {
             return CmsManager.ContainsStorageLevel(id);
+        }
+
+        public CmsUnlockRow GetUnlock(UnlockNo id)
+        {
+            return CmsManager.GetUnlock(id);
+        }
+
+        public CmsUnlockRow GetUnlock(int id)
+        {
+            return CmsManager.GetUnlock(id);
+        }
+
+        public IEnumerable<CmsUnlockRow> GetAllUnlockRows()
+        {
+            return CmsManager.GetAllUnlockRows();
+        }
+
+        public bool ContainsUnlock(UnlockNo id)
+        {
+            return CmsManager.ContainsUnlock(id.Value);
+        }
+
+        public bool ContainsUnlock(int id)
+        {
+            return CmsManager.ContainsUnlock(id);
         }
 
         public CmsUserLevelRow GetUserLevel(UserLevelNo id)

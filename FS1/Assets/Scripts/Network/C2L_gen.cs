@@ -59,13 +59,14 @@ namespace FS1.Network.C2L
         ServiceStatus = 38,
         TrackMainQuestAccept = 39,
         TrackMainQuestReward = 40,
-        TrackStatus = 41,
-        Verify = 42,
+        TrackMainQuestComplete = 41,
+        TrackStatus = 42,
+        Verify = 43,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 43;
+        public const int Max = 44;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -493,6 +494,16 @@ namespace FS1.Network.C2L
         public EC2lType PacketType()
         {
             return EC2lType.TrackMainQuestReward;
+        }
+    }
+
+    [Serializable]
+    public class TrackMainQuestComplete : IC2lPacket
+    {
+        public MainQuestNo MainQuestNo { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.TrackMainQuestComplete;
         }
     }
 

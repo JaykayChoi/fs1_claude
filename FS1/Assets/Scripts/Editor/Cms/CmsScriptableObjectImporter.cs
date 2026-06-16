@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 21 tables
+    /// AUTO-GENERATED from schema: 22 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,7 +42,7 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 21f; // 21 tables
+                float step = 1f / 22f; // 22 tables
                 
                 
                 // Import chat_category table
@@ -165,6 +165,12 @@ namespace FS1.Editor.Cms
                 progress += step;
                 
                 
+                // Import unlock table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing unlock table...", progress);
+                ImportCsvToScriptableObject<CmsUnlockTable, CmsUnlockRow>("Unlock", ParseUnlockRow);
+                progress += step;
+                
+                
                 // Import user_level table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing user_level table...", progress);
                 ImportCsvToScriptableObject<CmsUserLevelTable, CmsUserLevelRow>("UserLevel", ParseUserLevelRow);
@@ -176,7 +182,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 21));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 22));
             }
             catch (Exception ex)
             {
@@ -356,6 +362,14 @@ namespace FS1.Editor.Cms
                         EditorUtility.SetDirty(storageLevelTable);
                     }
                     
+                    // Clear unlock table
+                    var unlockTable = AssetDatabase.LoadAssetAtPath<CmsUnlockTable>(ResourcesCmsPath + "CmsUnlockTable.asset");
+                    if (unlockTable != null)
+                    {
+                        unlockTable.ClearRows();
+                        EditorUtility.SetDirty(unlockTable);
+                    }
+                    
                     // Clear user_level table
                     var userLevelTable = AssetDatabase.LoadAssetAtPath<CmsUserLevelTable>(ResourcesCmsPath + "CmsUserLevelTable.asset");
                     if (userLevelTable != null)
@@ -368,7 +382,7 @@ namespace FS1.Editor.Cms
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 21));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 22));
                 }
                 catch (Exception ex)
                 {
@@ -586,6 +600,16 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ StorageLevel.csv found: {0}", storageLevelCsvPath));
                 }
                 
+                var unlockCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Unlock.csv"));
+                if (!File.Exists(unlockCsvPath))
+                {
+                    Debug.LogError(string.Format("Unlock.csv not found at: {0}", unlockCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ Unlock.csv found: {0}", unlockCsvPath));
+                }
+                
                 var userLevelCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "UserLevel.csv"));
                 if (!File.Exists(userLevelCsvPath))
                 {
@@ -799,6 +823,16 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ StorageLevelTable.asset found with {0} rows", storageLevelTable.GetAllRows().Count()));
                 }
                 
+                var unlockTable = AssetDatabase.LoadAssetAtPath<CmsUnlockTable>(ResourcesCmsPath + "CmsUnlockTable.asset");
+                if (unlockTable == null)
+                {
+                    Debug.LogError(string.Format("UnlockTable.asset not found at: {0}CmsUnlockTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ UnlockTable.asset found with {0} rows", unlockTable.GetAllRows().Count()));
+                }
+                
                 var userLevelTable = AssetDatabase.LoadAssetAtPath<CmsUserLevelTable>(ResourcesCmsPath + "CmsUserLevelTable.asset");
                 if (userLevelTable == null)
                 {
@@ -903,6 +937,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing storage_level table...");
                 ImportCsvToScriptableObjectBatchMode<CmsStorageLevelTable, CmsStorageLevelRow>("StorageLevel", ParseStorageLevelRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing unlock table...");
+                ImportCsvToScriptableObjectBatchMode<CmsUnlockTable, CmsUnlockRow>("Unlock", ParseUnlockRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing user_level table...");
                 ImportCsvToScriptableObjectBatchMode<CmsUserLevelTable, CmsUserLevelRow>("UserLevel", ParseUserLevelRow);
                 
@@ -910,7 +947,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 21 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 22 tables.");
             }
             catch (Exception ex)
             {
@@ -1356,6 +1393,27 @@ namespace FS1.Editor.Cms
                     }
                 }
                 
+                // Fix script references for unlock table
+                var unlockTablePath = ResourcesCmsPath + "CmsUnlockTable.asset";
+                var unlockTable = AssetDatabase.LoadAssetAtPath<CmsUnlockTable>(unlockTablePath);
+                
+                if (unlockTable != null)
+                {
+                    var serializedObject = new SerializedObject(unlockTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(unlockTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(unlockTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsUnlockTable");
+                        }
+                    }
+                }
+                
                 // Fix script references for user_level table
                 var userLevelTablePath = ResourcesCmsPath + "CmsUserLevelTable.asset";
                 var userLevelTable = AssetDatabase.LoadAssetAtPath<CmsUserLevelTable>(userLevelTablePath);
@@ -1381,7 +1439,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 21 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 22 tables.");
             }
             catch (Exception ex)
             {
@@ -1981,6 +2039,33 @@ namespace FS1.Editor.Cms
                 
                 
                 Sprite = values[6],
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsUnlockRow ParseUnlockRow(string[] values)
+        {
+            // unlock.csv format: no,unlock_type,condition_value_1,condition_value_2,is_visible_when_locked
+            var row = new CmsUnlockRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                UnlockType = ParseEnum<EUnlockType>(values[2]),
+                
+                
+                ConditionValue1 = ParseInt(values[3]),
+                
+                
+                ConditionValue2 = ParseInt(values[4]),
+                
+                
+                IsVisibleWhenLocked = ParseBool(values[5]),
                 
                 
             };

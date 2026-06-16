@@ -45,6 +45,38 @@ func testMainQuest(t *testing.T) {
 			t.Fatalf("MainQuest %d reward arrays length mismatch: nos %d != amounts %d",
 				row.No, len(row.RewardItemNos), len(row.RewardItemAmounts))
 		}
+
+		// auto-finish 퀘스트는 보상이 없어야 한다 — questcount 도달 시 보상 없이 바로 다음
+		// 퀘스트로 전진(/track/mainquest/complete)하는 퀘스트이기 때문이다.
+		if row.IsAutoFinishOnComplete && len(row.RewardItemNos) > 0 {
+			t.Fatalf("MainQuest %d: IsAutoFinishOnComplete=true must NOT define a reward (RewardItemNos: %v)",
+				row.No, row.RewardItemNos)
+		}
+
+		// auto-finish 퀘스트는 QuestCount >= 1 이어야 한다 — 비적립형 완료 판정이
+		// GetNonAccumulatingValue(미구현 타입은 0) >= QuestCount 이므로, QuestCount==0 이면
+		// 값 0 으로도 즉시 완료되는 오완료(false-completion)가 발생한다.
+		if row.IsAutoFinishOnComplete && row.QuestCount < 1 {
+			t.Fatalf("MainQuest %d: IsAutoFinishOnComplete=true must have QuestCount >= 1 (got %d)",
+				row.No, row.QuestCount)
+		}
+
+		// auto-finish 퀘스트는 "완료 값이 구현된" tracking type 만 허용한다. 미구현(서버
+		// GetNonAccumulatingValue 가 0 // TODO 인) Production/ArrivePort/HasCargo/RecruitCrew 를
+		// auto-finish 로 표시하면 값 0 < QuestCount 라 영구 미완료(stuck)가 되어 플레이어가 막힌다.
+		// 완료 가능 집합: GetItem(적립 카운트), HasItem/PlaceFacility(현재상태 구현),
+		// EnterInn(입장=완료, 서버 값 1). IMPORTANT: GetNonAccumulatingValue/적립 경로에 완료 값을
+		// 구현해 새 타입을 auto-finish 가능하게 만들면 이 집합도 함께 갱신할 것.
+		if row.IsAutoFinishOnComplete {
+			switch row.TrackingType {
+			case cms.TrackingTypeGetItem, cms.TrackingTypeHasItem,
+				cms.TrackingTypePlaceFacility, cms.TrackingTypeEnterInn:
+				// ok — 완료 값이 구현된 타입
+			default:
+				t.Fatalf("MainQuest %d: IsAutoFinishOnComplete=true on tracking type %v has no implemented completion value (would be permanently stuck)",
+					row.No, row.TrackingType)
+			}
+		}
 	}
 }
 

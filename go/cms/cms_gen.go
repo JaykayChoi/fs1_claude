@@ -465,6 +465,26 @@ func (this FStorageLevelTable) KeyName() string {
 
 type FStorageLevelArr []*FStorageLevelRow
 
+type FUnlockRow struct {
+	No                  FUnlockNo
+	UnlockType          EUnlockType
+	ConditionValue1     int32
+	ConditionValue2     int32
+	IsVisibleWhenLocked bool
+}
+
+func (this *FUnlockRow) IsInvalid() bool {
+	return this.No == UnlockNoInvalid
+}
+
+type FUnlockTable map[FUnlockNo]*FUnlockRow
+
+func (this FUnlockTable) KeyName() string {
+	return "No"
+}
+
+type FUnlockArr []*FUnlockRow
+
 type FUserLevelRow struct {
 	No               FUserLevelNo
 	ExpToNextLevel   int32
@@ -526,6 +546,8 @@ var Ship = make(FShipTable)
 var ShipArr = make(FShipArr, 0)
 var StorageLevel = make(FStorageLevelTable)
 var StorageLevelArr = make(FStorageLevelArr, 0)
+var Unlock = make(FUnlockTable)
+var UnlockArr = make(FUnlockArr, 0)
 var UserLevel = make(FUserLevelTable)
 var UserLevelArr = make(FUserLevelArr, 0)
 
@@ -554,6 +576,7 @@ func loadCms() error {
 		Region,
 		Ship,
 		StorageLevel,
+		Unlock,
 		UserLevel,
 	}
 
@@ -578,6 +601,7 @@ func loadCms() error {
 		&RegionArr,
 		&ShipArr,
 		&StorageLevelArr,
+		&UnlockArr,
 		&UserLevelArr,
 	}
 

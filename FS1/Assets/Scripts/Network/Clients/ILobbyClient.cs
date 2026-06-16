@@ -222,6 +222,16 @@ namespace FS1.Network.Clients
             Action<L2C.TrackMainQuestReward> onSuccess = null,
             Action<Proto> onError = null);
 
+        // Track — main quest complete (auto-finish): advances the quest with NO reward (the
+        // reward-step replacement for IsAutoFinishOnComplete quests). State-mutating (quest
+        // advance) — NOT eligible for SendWithRetry (a retry after success would hit the next
+        // quest). mainQuestNo lets the server reject a stale/mismatched quest as an idempotent
+        // no-op. Surfaced through ITrackBackend (ports-always).
+        UniTask<NetworkResponse<L2C.TrackMainQuestComplete>> ReqTrackMainQuestComplete(
+            MainQuestNo mainQuestNo,
+            Action<L2C.TrackMainQuestComplete> onSuccess = null,
+            Action<Proto> onError = null);
+
         // Cheat — jump to the given main quest in un-rewarded state (dev only;
         // server route is gconf.CheatEnabled-gated). State-mutating.
         UniTask<NetworkResponse<L2C.CheatMainQuestGoTo>> ReqCheatMainQuestGoTo(

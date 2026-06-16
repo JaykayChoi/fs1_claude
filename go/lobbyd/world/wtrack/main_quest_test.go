@@ -352,6 +352,64 @@ func TestAccumulateToDiffArgOrder(t *testing.T) {
 	})
 }
 
+// TestGetNonAccumulatingValueTypes — 비적립형 타입별 값. EnterInn 은 입장=완료 조건이라 항상 1,
+// 그 외 미구현 이벤트성/Production 은 0 // TODO (Store 의존 없음).
+func TestGetNonAccumulatingValueTypes(t *testing.T) {
+	s := newFakeSession()
+	if v := GetNonAccumulatingValue(s, cms.TrackingTypeEnterInn, 0, 0); v != 1 {
+		t.Errorf("GetNonAccumulatingValue(EnterInn) = %d, want 1 (입장=완료)", v)
+	}
+	todo := []cms.ETrackingType{
+		cms.TrackingTypeProduction,
+		cms.TrackingTypeArrivePort,
+		cms.TrackingTypeHasCargo,
+		cms.TrackingTypeRecruitCrew,
+	}
+	for _, tt := range todo {
+		if v := GetNonAccumulatingValue(s, tt, 0, 0); v != 0 {
+			t.Errorf("GetNonAccumulatingValue(%v) = %d, want 0 (TODO)", tt, v)
+		}
+	}
+}
+
+// TestAutoFinishEnterInnCompletes — auto-finish EnterInn 퀘스트(QuestCount=1)는 서버에서 즉시
+// 완료된다(value 1 >= 1). 재분류(EnterInn=비적립형)로 IsMainQuestCompleted 가 적립형 Count
+// 분기가 아니라 GetNonAccumulatingValue 분기로 가는지도 함께 가드한다.
+func TestAutoFinishEnterInnCompletes(t *testing.T) {
+	rows := []*cms.FMainQuestRow{
+		{No: 1, TrackingType: cms.TrackingTypeEnterInn, QuestCount: 1, IsAutoFinishOnComplete: true},
+	}
+	withFakeMainQuestRows(t, rows, func() {
+		s := newFakeSession()
+		s.Store().Track.MainQuest.Row = rows[0]
+		s.Store().Track.MainQuest.State = cms.QuestStateInProgress
+
+		if cms.IsAccumulatingTrackingType(cms.TrackingTypeEnterInn) {
+			t.Fatal("EnterInn must be non-accumulating after reclassification")
+		}
+		if err := IsMainQuestCompleted(s); err != nil {
+			t.Fatalf("EnterInn auto-finish quest must be complete (value 1 >= QuestCount 1), got %v", err)
+		}
+	})
+}
+
+// TestAutoFinishTodoTypeStaysIncomplete — 값 소스 미구현 타입(ArrivePort 등)의 auto-finish
+// 퀘스트는 값 0 이라 미완료를 유지한다 (값 구현 전까지 완료 불가 — 의도된 동작).
+func TestAutoFinishTodoTypeStaysIncomplete(t *testing.T) {
+	rows := []*cms.FMainQuestRow{
+		{No: 1, TrackingType: cms.TrackingTypeArrivePort, ConditionValue1: 1, QuestCount: 1, IsAutoFinishOnComplete: true},
+	}
+	withFakeMainQuestRows(t, rows, func() {
+		s := newFakeSession()
+		s.Store().Track.MainQuest.Row = rows[0]
+		s.Store().Track.MainQuest.State = cms.QuestStateInProgress
+
+		if err := IsMainQuestCompleted(s); err == nil {
+			t.Fatal("ArrivePort auto-finish quest (value 0 < QuestCount 1) must be incomplete")
+		}
+	})
+}
+
 func TestIsPlayTrackQuestCompleted(t *testing.T) {
 	rows := []*cms.FMainQuestRow{getItemRow(1, 100, 5, true)}
 	withFakeMainQuestRows(t, rows, func() {

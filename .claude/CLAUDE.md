@@ -71,12 +71,6 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 - When two requested goals conflict and cannot both be achieved, pick the better one and proceed — but always report the dropped alternative separately so the user can review and choose later. Never silently drop a requested goal.
 - **Subagent deliverables must be written to a file, not returned as the final message.** Subagent final messages are intermittently lost in transit (only a short closing line arrives, and the content is unrecoverable afterward). For any subagent whose report matters (explore findings, reviews), instruct it to Write the full deliverable to a file (e.g. under `.omc/state/`) and read that file back; treat the chat reply as a status line only.
 
-### Memory & Rules Policy
-- Domain-specific rules live under `.claude/rules/` and auto-attach by `paths:` frontmatter — no need to load manually
-- `.claude/memory/` holds reference docs that don't fit paths-based attach (game_concept, art, TODO, QA). Read only when relevant
-- When spawning a subagent for a specific domain, embed relevant rules in the prompt — agents don't auto-load rule files
-- Do not create separate `feedback`-type memory files. Record feedback/rules directly in this file
-
 ### Git Rules
 - When the user says "깃에 올려줘" (push to git), **always commit AND push** (not just commit)
 - **Only commit/push when the user explicitly requests it.** Never auto-commit or push on your own initiative.
@@ -89,6 +83,8 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 - All `.md` files written by Claude for record-keeping must be **written in English**
 - `.kr.md` files are maintained by the user only; **Claude must NOT read, write, or otherwise touch `.kr.md` files** — ignore them entirely
 - **No history**: do not write dates, strikethroughs, "changed from X to Y", "previously", "now uses", commit hashes, or status tables tracking when something was done. If content is now stale, **delete it entirely and write only the current state**. The doc must read as a fresh snapshot of how the system *is*, not a log of how it got there.
+- When spawning a subagent for a specific domain, embed relevant rules in the prompt — agents don't auto-load rule files
+- Do not create separate `feedback`-type memory files. Record feedback/rules directly in this file
 
 ### MD vs Code-Comment Split (read BEFORE writing or updating any MD)
 Before adding content to any `.md`, decide **where it belongs** based on how each surface is loaded into context. Putting content in the wrong place silently breaks enforcement — a rule moved into a code comment is invisible to an agent that never opens that file.

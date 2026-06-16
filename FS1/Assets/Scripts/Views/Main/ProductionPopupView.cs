@@ -14,6 +14,7 @@ using FS1.Core.Utility;
 using FS1.Game.World;
 using FS1.Game.World.Homestead;
 using FS1.Game.World.Coords;
+using FS1.Models.Application;
 using FS1.ViewModels.Main;
 using VContainer;
 
@@ -36,6 +37,10 @@ namespace FS1.Views.Main
     /// </summary>
     public sealed class ProductionPopupView : PopupViewBase
     {
+        // 퀘스트 추적용 식별자 — 이 팝업이 열리고 닫힐 때 PopupViewBase 가 PopupVisibilityState 에
+        // 기록한다(자동완료 게이팅 등에서 IsOpen(EUiView.ProductionPopup) 로 조회).
+        protected override EUiView? ViewKey => EUiView.ProductionPopup;
+
         private const string LocTable = "CommonUI";
         private const string LocNoMaterial = "Loc_Production_NoMaterial";
 

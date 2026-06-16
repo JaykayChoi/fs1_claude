@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
+using FS1.Models.Application;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
@@ -13,6 +14,7 @@ namespace FS1.Core.Popup
         public UIDocument UIDocument { get; private set; }
 
         protected PopupManager popupManager;
+        private IPopupVisibilityState popupVisibility;
         protected VisualElement root;
         protected VisualElement backdrop;
         protected VisualElement panel;
@@ -23,9 +25,25 @@ namespace FS1.Core.Popup
         private int openedOnFrame = -1;
 
         [Inject]
-        public void InjectPopupManager(PopupManager popupManager)
+        public void InjectPopupManager(PopupManager popupManager, IPopupVisibilityState popupVisibility)
         {
             this.popupManager = popupManager;
+            this.popupVisibility = popupVisibility;
+        }
+
+        // 퀘스트 추적이 참조하는 이 팝업의 식별자. 기본 null = 추적 대상 아님(보상/확인 팝업 등은
+        // 그대로 opt-out). 추적이 필요한 팝업만 override 한다 (예: 여관 팝업 → EUiView.Inn).
+        protected virtual EUiView? ViewKey => null;
+
+        // ViewKey 가 있는 팝업의 열림/닫힘을 PopupVisibilityState 에 기록한다(가시성 전이의
+        // 단일 보고 지점). popupVisibility nil 가드: 미주입(HideUntilOpened 만 호출된 캐시 인스턴스
+        // 의 OnDestroy 등) 방어.
+        private void ReportVisibility(bool open)
+        {
+            if (ViewKey.HasValue && popupVisibility != null)
+            {
+                popupVisibility.SetOpen(ViewKey.Value, open);
+            }
         }
 
         protected virtual void Awake()
@@ -51,6 +69,9 @@ namespace FS1.Core.Popup
         // (Unity invokes only the most-derived magic method).
         protected virtual void OnDestroy()
         {
+            // 추적 대상 팝업이 RequestClose/ForceClose 없이 파괴되는 경우에도 가시성을 내린다
+            // (PopupManager.openPopups 는 이 경로를 견고히 못 잡지만 여기 단일 보고 지점이 잡는다).
+            ReportVisibility(false);
             resultSource?.TrySetCanceled();
             resultSource = null;
         }
@@ -113,6 +134,7 @@ namespace FS1.Core.Popup
             }
 
             isOpen = true;
+            ReportVisibility(true);
             OnPopupOpened();
         }
 
@@ -132,6 +154,7 @@ namespace FS1.Core.Popup
         {
             SetResult(false);
             isOpen = false;
+            ReportVisibility(false);
             OnPopupClosed();
             popupManager.UnregisterPopup(this);
             root.style.display = DisplayStyle.None;
@@ -148,6 +171,7 @@ namespace FS1.Core.Popup
         {
             SetResult(false);
             isOpen = false;
+            ReportVisibility(false);
             OnPopupClosed();
             root.style.display = DisplayStyle.None;
 

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Models;
+using FS1.Models.Application;
 using FS1.Network;
 using FS1.Network.Clients;
 using FS1.Network.Core;
@@ -109,7 +110,7 @@ namespace FS1.Editor.Diagnostics
             var items = new FakeItemStore();
             var facilities = new FakeFacilityStore();
             var cms = new FakeCmsProvider();
-            var store = new TrackStore(bus, lobby, items, facilities, cms);
+            var store = new TrackStore(bus, lobby, items, facilities, cms, new FakeUiViewState());
             return (bus, store, lobby, items, facilities, cms);
         }
 
@@ -889,6 +890,16 @@ namespace FS1.Editor.Diagnostics
 
         // --- stub ---
 
+        // Controllable UI-view-open fake: tests can add keys to Open and call Raise() to
+        // simulate a HUD/popup open/close tick. Default empty ⇒ no view open.
+        private sealed class FakeUiViewState : IReadOnlyUiViewState
+        {
+            public readonly HashSet<EUiView> Open = new HashSet<EUiView>();
+            public event Action Changed;
+            public bool IsOpen(EUiView key) => Open.Contains(key);
+            public void Raise() => Changed?.Invoke();
+        }
+
         private sealed class StubLobbyClient : ILobbyClient
         {
             public NetworkSession Session => null;
@@ -956,6 +967,8 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<TrackMainQuestAccept>> ReqTrackMainQuestAccept(MainQuestNo mainQuestNo, Action<TrackMainQuestAccept> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<TrackMainQuestReward>> ReqTrackMainQuestReward(Action<TrackMainQuestReward> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<TrackMainQuestComplete>> ReqTrackMainQuestComplete(MainQuestNo mainQuestNo, Action<TrackMainQuestComplete> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<CheatMainQuestGoTo>> ReqCheatMainQuestGoTo(MainQuestNo no, Action<CheatMainQuestGoTo> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();

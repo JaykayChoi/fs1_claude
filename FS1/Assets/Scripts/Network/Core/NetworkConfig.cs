@@ -146,6 +146,7 @@ namespace FS1.Network.Core
             public const string TrackStatus = "/secure/track/status";
             public const string TrackMainQuestAccept = "/secure/track/mainquest/accept";
             public const string TrackMainQuestReward = "/secure/track/mainquest/reward";
+            public const string TrackMainQuestComplete = "/secure/track/mainquest/complete";
             public const string CheatMainQuestGoTo = "/secure/cheat/mainQuestGoTo";
 
             // gatewayd 직접 라우트 (NetworkConfig.GatewayAddress 와 조합).

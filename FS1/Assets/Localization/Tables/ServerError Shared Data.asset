@@ -267,6 +267,14 @@ MonoBehaviour:
     m_Key: StorageUnlockRequired
     m_Metadata:
       m_Items: []
+  - m_Id: 147037000438763520
+    m_Key: QuestAutoFinishOnly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 147037000698810368
+    m_Key: QuestNotAutoFinish
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

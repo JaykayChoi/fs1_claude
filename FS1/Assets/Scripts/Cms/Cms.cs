@@ -555,6 +555,26 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsUnlockRow
+    {
+        public int No;
+        public EUnlockType UnlockType;
+        public int ConditionValue1;
+        public int ConditionValue2;
+        public bool IsVisibleWhenLocked;
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public UnlockNo GetCmsType()
+        {
+            return new UnlockNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsUserLevelRow
     {
         public int No;
@@ -635,6 +655,9 @@ namespace FS1.Cms
         private static CmsStorageLevelTable storageLevelTable;
         public static CmsStorageLevelTable StorageLevelTable => storageLevelTable;
         
+        private static CmsUnlockTable unlockTable;
+        public static CmsUnlockTable UnlockTable => unlockTable;
+        
         private static CmsUserLevelTable userLevelTable;
         public static CmsUserLevelTable UserLevelTable => userLevelTable;
         
@@ -685,6 +708,7 @@ namespace FS1.Cms
                 async UniTask LoadRegion() { regionTable = await LoadTableAsync<CmsRegionTable>(loader, "CmsRegionTable", ct); }
                 async UniTask LoadShip() { shipTable = await LoadTableAsync<CmsShipTable>(loader, "CmsShipTable", ct); }
                 async UniTask LoadStorageLevel() { storageLevelTable = await LoadTableAsync<CmsStorageLevelTable>(loader, "CmsStorageLevelTable", ct); }
+                async UniTask LoadUnlock() { unlockTable = await LoadTableAsync<CmsUnlockTable>(loader, "CmsUnlockTable", ct); }
                 async UniTask LoadUserLevel() { userLevelTable = await LoadTableAsync<CmsUserLevelTable>(loader, "CmsUserLevelTable", ct); }
 
                 var loadTasks = new UniTask[]
@@ -709,6 +733,7 @@ namespace FS1.Cms
                     LoadRegion(),
                     LoadShip(),
                     LoadStorageLevel(),
+                    LoadUnlock(),
                     LoadUserLevel(),
                 };
                 await UniTask.WhenAll(loadTasks);
@@ -773,6 +798,9 @@ namespace FS1.Cms
                 
                 storageLevelTable.Initialize();
                 Debug.Log($"Loaded StorageLevelTable with {storageLevelTable.GetAllRows().Count()} rows");
+                
+                unlockTable.Initialize();
+                Debug.Log($"Loaded UnlockTable with {unlockTable.GetAllRows().Count()} rows");
                 
                 userLevelTable.Initialize();
                 Debug.Log($"Loaded UserLevelTable with {userLevelTable.GetAllRows().Count()} rows");
@@ -981,6 +1009,14 @@ namespace FS1.Cms
                 }
                 storageLevelTable.Initialize();
                 Debug.Log($"Loaded StorageLevelTable with {storageLevelTable.GetAllRows().Count()} rows");
+                
+                unlockTable = AssetDatabase.LoadAssetAtPath<CmsUnlockTable>(TablesAssetFolder + "CmsUnlockTable.asset");
+                if (unlockTable == null)
+                {
+                    throw new Exception($"Failed to load UnlockTable at {TablesAssetFolder}CmsUnlockTable.asset");
+                }
+                unlockTable.Initialize();
+                Debug.Log($"Loaded UnlockTable with {unlockTable.GetAllRows().Count()} rows");
                 
                 userLevelTable = AssetDatabase.LoadAssetAtPath<CmsUserLevelTable>(TablesAssetFolder + "CmsUserLevelTable.asset");
                 if (userLevelTable == null)
@@ -1585,6 +1621,35 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsUnlockTable GetUnlockTable()
+        {
+            EnsureInitialized();
+            return unlockTable;
+        }
+
+        public static CmsUnlockRow GetUnlock(int id)
+        {
+            var table = GetUnlockTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsUnlockRow GetUnlock(UnlockNo id)
+        {
+            return GetUnlock(id.Value);
+        }
+
+        public static IEnumerable<CmsUnlockRow> GetAllUnlockRows()
+        {
+            var table = GetUnlockTable();
+            return table?.GetAllRows() ?? new List<CmsUnlockRow>();
+        }
+
+        public static bool ContainsUnlock(int id)
+        {
+            var table = GetUnlockTable();
+            return table?.Contains(id) ?? false;
+        }
+        
         public static CmsUserLevelTable GetUserLevelTable()
         {
             EnsureInitialized();
@@ -1849,6 +1914,8 @@ namespace FS1.Cms
             shipTable = null;
             
             storageLevelTable = null;
+            
+            unlockTable = null;
             
             userLevelTable = null;
             

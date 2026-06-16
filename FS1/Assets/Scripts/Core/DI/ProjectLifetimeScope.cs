@@ -451,6 +451,13 @@ namespace FS1.Core.DI
             builder.RegisterEntryPoint<MainQuestFlowService>(Lifetime.Singleton)
                 .AsSelf();
 
+            // auto-finish 메인 퀘스트 무음 자동 완료 — TrackStore.ProgressChanged/MainQuestChanged 를
+            // 구독해 활성 퀘스트가 auto-finish 이고 완료되면 CompleteMainQuestAsync 를 발화한다.
+            // 보상 클레임(MainViewModel) 경로와 분리; 씬/연출 무관. RegisterEntryPoint: 첫
+            // TrackStatus 도착 전에 구독 활성.
+            builder.RegisterEntryPoint<MainQuestAutoFinishService>(Lifetime.Singleton)
+                .AsSelf();
+
             // CMS provider — singleton wrapper around CmsManager. Replaces
             // the per-call `new CmsProvider()` pattern.
             builder.Register<CmsProvider>(Lifetime.Singleton).As<ICmsProvider>().AsSelf();
@@ -638,6 +645,17 @@ namespace FS1.Core.DI
                 .AsSelf();
             builder.Register<MailHudService>(Lifetime.Singleton)
                 .As<IMailHudService>()
+                .AsSelf();
+
+            // 팝업 "열림" 진실 (PopupViewBase 가 자기 전이점에서 기록) + 퀘스트 추적용 단일 UI-뷰
+            // 가시성 파사드. 파사드는 *HudState + PopupVisibilityState 를 집계만 한다(매니저 안 읽음).
+            // 구독을 Initialize 에서 하므로(DI_GUIDE Rule 3/4) RegisterEntryPoint 로 등록한다.
+            builder.Register<PopupVisibilityState>(Lifetime.Singleton)
+                .As<IReadOnlyPopupVisibilityState>()
+                .As<IPopupVisibilityState>()
+                .AsSelf();
+            builder.RegisterEntryPoint<UiViewVisibilityState>(Lifetime.Singleton)
+                .As<IReadOnlyUiViewState>()
                 .AsSelf();
 
             // Dialogue overlay brain — pure-C# Application Service owning the advance/close

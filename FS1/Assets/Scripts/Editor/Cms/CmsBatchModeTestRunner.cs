@@ -16,7 +16,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode test method that validates CmsManager loading
         /// Called from command line: Unity.exe -batchmode -nographics -quit -executeMethod FS1.Cms.Editor.CmsBatchModeTestRunner.RunTests
-        /// AUTO-GENERATED from schema: 21 tables
+        /// AUTO-GENERATED from schema: 22 tables
         /// </summary>
         public static void RunTests()
         {
@@ -466,8 +466,29 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 22. Check UserLevelTable
-                Debug.Log("22. Checking UserLevelTable...");
+                // 22. Check UnlockTable
+                Debug.Log("22. Checking UnlockTable...");
+                var unlockTable = CmsManager.GetUnlockTable();
+                if (unlockTable == null)
+                {
+                    Debug.LogError("✗ UnlockTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var unlockRows = CmsManager.GetAllUnlockRows().ToList();
+                Debug.Log("   ✓ UnlockTable loaded: " + unlockRows.Count + " rows");
+                
+                if (unlockRows.Count == 0)
+                {
+                    Debug.LogError("✗ UnlockTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 23. Check UserLevelTable
+                Debug.Log("23. Checking UserLevelTable...");
                 var userLevelTable = CmsManager.GetUserLevelTable();
                 if (userLevelTable == null)
                 {
@@ -488,9 +509,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific items
-                Debug.Log("23. Checking specific items...");
+                Debug.Log("24. Checking specific items...");
                 // Check specific items
-                Debug.Log("23. Checking specific items...");
+                Debug.Log("24. Checking specific items...");
                 
                 var chatCategory1 = CmsManager.GetChatCategory(1); // Using ID 1 as sample
                 if (chatCategory1 == null)
@@ -1024,6 +1045,30 @@ namespace FS1.Editor.Cms
                 Debug.Log("   ✓ StorageLevel 1 found");
                 
                 
+                var unlock1 = CmsManager.GetUnlock(1); // Using ID 1 as sample
+                if (unlock1 == null)
+                {
+                    Debug.LogError("✗ Unlock 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ Unlock 1 found");
+                
+                
                 var userLevel1 = CmsManager.GetUserLevel(1); // Using ID 1 as sample
                 if (userLevel1 == null)
                 {
@@ -1110,6 +1155,9 @@ namespace FS1.Editor.Cms
                 
                 Debug.Log("✓ StorageLevelTable rows: " + CmsManager.GetAllStorageLevelRows().Count());
                 Debug.Log("✓ StorageLevel assets loaded from: Scripts/Cms/Tables/CmsStorageLevelTable.asset");
+                
+                Debug.Log("✓ UnlockTable rows: " + CmsManager.GetAllUnlockRows().Count());
+                Debug.Log("✓ Unlock assets loaded from: Scripts/Cms/Tables/CmsUnlockTable.asset");
                 
                 Debug.Log("✓ UserLevelTable rows: " + CmsManager.GetAllUserLevelRows().Count());
                 Debug.Log("✓ UserLevel assets loaded from: Scripts/Cms/Tables/CmsUserLevelTable.asset");

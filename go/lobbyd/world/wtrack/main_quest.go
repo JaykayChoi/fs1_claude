@@ -109,49 +109,75 @@ func IsMainQuestCompleted(s genv.ISession) *serr.FError {
 		return serr.New(serr.CodeQuestIncomplete, err)
 	}
 
-	switch mainQuestRow.TrackingType {
+	// 비적립형(non-accumulating): 완료 값은 GetNonAccumulatingValue 가 실 상태(인벤/시설 등)에서
+	// 직접 계산한다 — 저장된 count 는 쓰지 않는다. Store 미로드는 따로 방어하지 않는다: 호출 전
+	// ValidateStoreComplete 가 모든 도메인 Store 로드를 보장하며, 설령 nil 이어도
+	// GetNonAccumulatingValue 가 0 을 돌려줘 미완료(QuestIncomplete)로 처리되므로 패닉이 없고,
+	// 앱을 닫는 InvalidState 보다 안전하다 (타입별 Store 매핑을 여기서 중복하지 않는다).
+	if GetNonAccumulatingValue(s, mainQuestRow.TrackingType,
+		mainQuestRow.ConditionValue1, mainQuestRow.ConditionValue2) >= int(mainQuestRow.QuestCount) {
+		return nil // ok
+	}
+	return serr.New(serr.CodeQuestIncomplete, err)
+}
+
+// GetNonAccumulatingValue — 비적립형 트래킹 타입의 현재 완료 값을 계산한다.
+// 적립형(GetItem)이 저장된 count 를 쓰는 것과 달리, 완료 시점의 실 상태(인벤/시설 등)에서 값을
+// 직접 읽는다. japchae UTrackStore::GetNonAccumulatingValue 포팅 — 서버(Go)와 클라(C#
+// TrackStore.GetNonAccumulatingValue)가 같은 이름·switch 형태를 의도적으로 공유한다(언어가 달라
+// 코드 공유는 불가, 형태만 일치). 서버는 ValidateStoreComplete 이후 호출되므로 Store 는 로드돼
+// 있다(방어적으로 nil→0).
+//
+// 미구현 타입(EnterInn/ArrivePort/HasCargo/RecruitCrew/Production)은 0 // TODO 다 — 분류상
+// 비적립형이지만 값 계산이 아직 없어 항상 미완료(0 < QuestCount)가 된다. 값을 구현하면 여기에만
+// 추가하면 IsMainQuestCompleted 와 클라 진행도 표시가 함께 동작한다. cond2 는 향후 타입(범위/등급
+// 판정 등)용 시그니처 파라미터로 유지한다.
+func GetNonAccumulatingValue(s genv.ISession, trackingType cms.ETrackingType,
+	cond1, cond2 int32) int {
+
+	switch trackingType {
 	case cms.TrackingTypeHasItem:
-		// current-state: 보상 시점의 실 인벤토리 수량(ConditionValue1 = ItemNo)으로 판정.
-		// 저장된 count 는 사용하지 않는다 (항상 0 유지)
+		// current-state: ConditionValue1 = ItemNo 의 실 인벤토리 수량.
 		myInven := s.Store().Inven
 		if myInven == nil {
-			return serr.New(serr.CodeInvalidState, fmt.Errorf("inventory not loaded for has-item check"))
+			return 0
 		}
-		amount := 0
-		if ig, ok := myInven.MapByItemNo[cms.FItemNo(mainQuestRow.ConditionValue1)]; ok {
-			amount = ig.GetAmount()
+		if ig, ok := myInven.MapByItemNo[cms.FItemNo(cond1)]; ok {
+			return ig.GetAmount()
 		}
-		if amount >= int(mainQuestRow.QuestCount) {
-			return nil // ok
-		}
-		return serr.New(serr.CodeQuestIncomplete, err)
+		return 0
 
 	case cms.TrackingTypePlaceFacility:
-		// current-state: 보상 시점에 배치된(state>=Placed) 시설 중
-		// facility_no==ConditionValue1 개수로 판정. 저장된 count 는 사용하지 않는다.
+		// current-state: 배치된(state>=Placed) 시설 중 facility_no==ConditionValue1 개수.
 		myFacility := s.Store().Facility
 		if myFacility == nil {
-			return serr.New(serr.CodeInvalidState,
-				fmt.Errorf("facility not loaded for place-facility check"))
+			return 0
 		}
 		placed := 0
-		for _, f := range myFacility.MapByFacilityNo[cms.FFacilityNo(mainQuestRow.ConditionValue1)] {
+		for _, f := range myFacility.MapByFacilityNo[cms.FFacilityNo(cond1)] {
 			if f.State >= cms.FacilityStatePlaced {
 				placed++
 			}
 		}
-		if placed >= int(mainQuestRow.QuestCount) {
-			return nil // ok
-		}
-		return serr.New(serr.CodeQuestIncomplete, err)
+		return placed
 
 	case cms.TrackingTypeProduction:
-		// TODO: Production 의 카운트 소스(생산 횟수?)가 아직 설계되지 않음 — 항상 미완료
-		return serr.New(serr.CodeQuestIncomplete, err)
+		return 0 // TODO: Production 진행값(생산 횟수?) 미설계
+	case cms.TrackingTypeArrivePort:
+		return 0 // TODO: ArrivePort 진행값 미구현
+	case cms.TrackingTypeHasCargo:
+		return 0 // TODO: HasCargo 진행값 미구현
+	case cms.TrackingTypeRecruitCrew:
+		return 0 // TODO: RecruitCrew 진행값 미구현
+	case cms.TrackingTypeEnterInn:
+		// 여관 입장은 "입장" 자체가 완료 조건인 이벤트성 — 영속 카운트가 없으므로 서버는 항상
+		// 충족(1)으로 본다. 보상이 없는 auto-finish 퀘스트라 악용 여지가 없고, complete 를
+		// 호출하는 시점(입장 이벤트)은 클라가 판단한다. 클라 TrackStore.GetNonAccumulatingValue
+		// 는 의도적으로 0(// TODO) 으로 남는다 — 진행도 임계 기반 자동완료 서비스가 아니라
+		// 별도의 입장 트리거가 complete 를 보내야 하기 때문(그 트리거는 차후 구현).
+		return 1
 	}
-
-	// unknown tracking type — default incomplete
-	return serr.New(serr.CodeQuestIncomplete, err)
+	return 0
 }
 
 // 보상 후 메모리 갱신: rewarded=true 는 마지막 퀘스트 완료(머무름),

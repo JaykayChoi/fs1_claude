@@ -29,10 +29,17 @@ namespace FS1.Models
         // (read 시 재계산하지 않음 — recompute-on-read 금지.)
         int ActiveQuestProgress { get; }
 
-        // (type, cond1, cond2) 한 쌍의 current-state 평가값 — 재사용 가능한 seam.
-        // HasItem → 해당 아이템 보유 수량, PlaceFacility → 배치된 시설 수, 그 외 → 0.
+        // (type, cond1, cond2) 한 쌍의 비적립형 평가값 — 서버 wtrack.GetNonAccumulatingValue 와
+        // 같은 이름·형태. HasItem → 보유 수량, PlaceFacility → 배치된 시설 수, 미구현 이벤트 타입
+        // (ArrivePort/HasCargo/RecruitCrew/EnterInn/Production) → 0 // TODO.
         // UsePlayTrack 은 여기서 다루지 않는다 (PlayTracks 값은 ActiveQuestProgress 계산에서 처리).
-        int GetCurrentStateValue(ETrackingType type, int cond1, int cond2);
+        int GetNonAccumulatingValue(ETrackingType type, int cond1, int cond2);
+
+        // 활성 메인 퀘스트가 auto-finish(IsAutoFinishOnComplete)이고 완료 조건(ActiveQuestProgress
+        // >= QuestCount)을 만족하는지 — 순수 판정(백엔드 호출 없음). MainQuestAutoFinishService 가
+        // ProgressChanged/MainQuestChanged 마다 읽어 complete 호출 여부를 결정한다. CMS row 가
+        // 없으면(stale/마지막) false.
+        bool IsActiveMainQuestAutoFinishCompletable { get; }
 
         // TrackStatus 전체 스냅샷 수신 시 (post-login 로드 / 재조회).
         event Action Loaded;

@@ -29,5 +29,14 @@ namespace FS1.Backend
         UniTask<NetworkResponse<TrackMainQuestReward>> RewardMainQuestAsync(
             Action<TrackMainQuestReward> onSuccess = null,
             Action<Proto> onError = null);
+
+        // CompleteMainQuestAsync: auto-finish(IsAutoFinishOnComplete) 퀘스트 완료 — 보상 없이
+        // 다음 퀘스트로 전진(reward 의 대체). questcount 도달 감지 시 MainQuestAutoFinishService 가
+        // 호출한다(클레임 UI/보상 팝업 없음). mainQuestNo 는 서버 stale-no 가드용 — 현재 활성
+        // 퀘스트와 다르면 멱등 no-op(현재 스냅샷)으로 응답한다.
+        UniTask<NetworkResponse<TrackMainQuestComplete>> CompleteMainQuestAsync(
+            MainQuestNo mainQuestNo,
+            Action<TrackMainQuestComplete> onSuccess = null,
+            Action<Proto> onError = null);
     }
 }

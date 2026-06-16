@@ -849,6 +849,10 @@ namespace FS1.Editor.Diagnostics
                 Action<TrackMainQuestReward> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqTrackMainQuestReward should not be called");
 
+            public UniTask<NetworkResponse<TrackMainQuestComplete>> ReqTrackMainQuestComplete(
+                MainQuestNo mainQuestNo, Action<TrackMainQuestComplete> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqTrackMainQuestComplete should not be called");
+
             public UniTask<NetworkResponse<CheatMainQuestGoTo>> ReqCheatMainQuestGoTo(
                 MainQuestNo mainQuestNo,
                 Action<CheatMainQuestGoTo> onSuccess = null, Action<Proto> onError = null) =>

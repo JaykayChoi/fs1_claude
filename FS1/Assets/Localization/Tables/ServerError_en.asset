@@ -159,7 +159,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 76
-    m_Localized: "Storage is full."
+    m_Localized: Storage is full.
     m_Metadata:
       m_Items: []
   - m_Id: 77
@@ -243,7 +243,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 97
-    m_Localized: "Nothing to harvest."
+    m_Localized: Nothing to harvest.
     m_Metadata:
       m_Items: []
   - m_Id: 98
@@ -268,6 +268,14 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 103
     m_Localized: 
+    m_Metadata:
+      m_Items: []
+  - m_Id: 147037000438763520
+    m_Localized: This quest completes automatically and has no reward.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 147037000698810368
+    m_Localized: This quest is not an auto-finish quest.
     m_Metadata:
       m_Items: []
   references:

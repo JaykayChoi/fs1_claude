@@ -412,6 +412,19 @@ namespace FS1.Network.Clients
                 onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.TrackMainQuestComplete>> ReqTrackMainQuestComplete(
+            MainQuestNo mainQuestNo,
+            Action<L2C.TrackMainQuestComplete> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.TrackMainQuestComplete;
+            // State-mutating (quest advance, no reward) — plain SendAsync, no retry.
+            return SendAsync<C2L.TrackMainQuestComplete, L2C.TrackMainQuestComplete>(
+                url, new C2L.TrackMainQuestComplete { MainQuestNo = mainQuestNo }, withSessionHeaders: true,
+                onSuccess: data => { onSuccess?.Invoke(data); },
+                onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.CheatMainQuestGoTo>> ReqCheatMainQuestGoTo(
             MainQuestNo mainQuestNo,
             Action<L2C.CheatMainQuestGoTo> onSuccess = null,

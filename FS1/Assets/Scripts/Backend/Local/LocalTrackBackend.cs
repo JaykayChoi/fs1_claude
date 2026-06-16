@@ -412,6 +412,14 @@ namespace FS1.Backend.Local
                         eventBus, EErrorCode.InvalidState, onError);
                 }
 
+                // 가드: auto-finish 퀘스트는 보상이 없으므로 reward 가 아니라 complete 로 완료해야
+                // 한다 (서버 main_quest_reward 가드 미러).
+                if (questRow.IsAutoFinishOnComplete)
+                {
+                    return LocalReject.Create<TrackMainQuestReward>(
+                        eventBus, EErrorCode.QuestAutoFinishOnly, onError);
+                }
+
                 // 타입별 완료 판정 (서버 IsMainQuestCompleted 미러).
                 EErrorCode? incomplete = CheckCompletion(questRow);
                 if (incomplete != null)
@@ -558,6 +566,138 @@ namespace FS1.Backend.Local
                 }
                 onSuccess?.Invoke(ack);
                 return new NetworkResponse<TrackMainQuestReward> { IsSuccess = true, Data = ack };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // 서버 /track/mainquest/complete 의 오프라인 권위 미러: auto-finish(IsAutoFinishOnComplete)
+        // 퀘스트를 보상 없이 다음 퀘스트로 전진시킨다 — RewardMainQuestAsync 에서 grant/cap/storage
+        // 단계만 제거하고 auto-finish 가드를 추가한 형태. complete 는 reward 의 대체이므로 동일
+        // 완료 판정(CheckCompletion)·다음 퀘스트 계산·전진(ApplyReward)을 재사용한다. 보상이 없으니
+        // items tx/ItemDiff 없이 main_quests 만 upsert 한다(accept 의 quest-only upsert 와 동일).
+        // 오프라인은 accept/reward 와 같이 전체 TrackStatus 스냅샷으로 TrackStore 를 갱신한다
+        // (온라인의 개별 응답 핸들러 경로와 의도적으로 다름 — TrackStore NOTE).
+        public async UniTask<NetworkResponse<TrackMainQuestComplete>> CompleteMainQuestAsync(
+            MainQuestNo mainQuestNo,
+            Action<TrackMainQuestComplete> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                if (!IsModelFresh())
+                {
+                    return LocalReject.Create<TrackMainQuestComplete>(
+                        eventBus, EErrorCode.InvalidState, onError);
+                }
+
+                IReadOnlyList<CmsMainQuestRow> rows = GetQuestRows();
+                if (rows.Count == 0)
+                {
+                    return LocalReject.Create<TrackMainQuestComplete>(
+                        eventBus, EErrorCode.InvalidState, onError);
+                }
+
+                if (model.Rewarded)
+                {
+                    return LocalReject.Create<TrackMainQuestComplete>(
+                        eventBus, EErrorCode.AlreadyRewarded, onError);
+                }
+
+                int currentNo = EffectiveQuestNo(rows);
+                CmsMainQuestRow questRow = FindQuestRow(rows, currentNo);
+                if (questRow == null)
+                {
+                    return LocalReject.Create<TrackMainQuestComplete>(
+                        eventBus, EErrorCode.InvalidState, onError);
+                }
+
+                // 가드: complete 는 auto-finish 퀘스트 전용 (서버 미러). 일반 퀘스트는 reward.
+                if (!questRow.IsAutoFinishOnComplete)
+                {
+                    return LocalReject.Create<TrackMainQuestComplete>(
+                        eventBus, EErrorCode.QuestNotAutoFinish, onError);
+                }
+
+                // Stale quest-no 가드 (accept 미러): 클라가 앞서나간 경우 멱등 no-op(현재 스냅샷).
+                if (mainQuestNo != default && mainQuestNo != (MainQuestNo)currentNo)
+                {
+                    var snapshot = new TrackMainQuestComplete
+                    {
+                        NewMainQuestNo = (MainQuestNo)currentNo,
+                        Rewarded = model.Rewarded,
+                        State = model.State,
+                    };
+                    onSuccess?.Invoke(snapshot);
+                    return new NetworkResponse<TrackMainQuestComplete> { IsSuccess = true, Data = snapshot };
+                }
+
+                // 완료 판정 (reward 와 동일). auto-finish 이벤트 타입은 CheckCompletion 의
+                // default→QuestIncomplete 라 값 구현 전까지 미완료로 거부된다.
+                EErrorCode? incomplete = CheckCompletion(questRow);
+                if (incomplete != null)
+                {
+                    return LocalReject.Create<TrackMainQuestComplete>(
+                        eventBus, incomplete.Value, onError);
+                }
+
+                // 다음 퀘스트 계산 (reward 미러): No+1 행이 있으면 진행, 없으면(마지막) 머물며 rewarded=true.
+                int newNo;
+                long newCount;
+                EQuestState newState;
+                bool newRewarded;
+                CmsMainQuestRow next = FindQuestRow(rows, currentNo + 1);
+                if (next == null)
+                {
+                    newNo = currentNo;
+                    newCount = model.Count;
+                    newState = model.State;
+                    newRewarded = true;
+                }
+                else
+                {
+                    newNo = next.No;
+                    newCount = 0;
+                    newState = DeriveState(next);
+                    newRewarded = false;
+                }
+
+                // 영속화 — main_quests 만 (보상 아이템 없음), quest-only upsert 한 tx.
+                try
+                {
+                    await db.UpsertAsync(backend.ActiveSaveId.GetValueOrDefault().Value,
+                        new TrackUpsertData
+                        {
+                            HasMainQuest = true,
+                            MainQuestNo = newNo,
+                            MainQuestCount = newCount,
+                            State = (int)newState,
+                            Rewarded = newRewarded,
+                        });
+                }
+                catch
+                {
+                    return LocalReject.Create<TrackMainQuestComplete>(
+                        eventBus, EErrorCode.InvalidState, onError);
+                }
+
+                // 커밋 후: 모델 미러 → 백업 → publish (보상 없음 → ItemDiff 없음).
+                model.ApplyReward(newNo, newCount, newState, newRewarded);
+
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                var ack = new TrackMainQuestComplete
+                {
+                    NewMainQuestNo = (MainQuestNo)newNo,
+                    Rewarded = newRewarded,
+                    State = newState,
+                };
+                eventBus.Publish<TrackStatus>(BuildStatus());
+                onSuccess?.Invoke(ack);
+                return new NetworkResponse<TrackMainQuestComplete> { IsSuccess = true, Data = ack };
             }
             finally
             {

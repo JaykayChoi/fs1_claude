@@ -101,6 +101,13 @@ func validateMainQuestReward(c *gin.Context) *fMainQuestRewardYard {
 		return nil
 	}
 
+	// 가드: auto-finish 퀘스트는 보상이 없으므로 reward 가 아니라 /track/mainquest/complete 로
+	// 완료해야 한다. (Row nil 인 lazy 기본 퀘스트는 auto-finish 가 아니므로 검사 건너뜀.)
+	if mainQuest.Row != nil && mainQuest.Row.IsAutoFinishOnComplete {
+		rtutil.JsonSerr(c, serr.CodeQuestAutoFinishOnly)
+		return nil
+	}
+
 	if err := wtrack.IsMainQuestCompleted(s); err != nil {
 		rtutil.JsonSerrFull(c, err)
 		return nil

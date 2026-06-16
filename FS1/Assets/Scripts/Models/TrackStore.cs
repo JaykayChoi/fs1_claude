@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FS1.Cms;
+using FS1.Models.Application;
 using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Clients;
@@ -28,6 +29,7 @@ namespace FS1.Models
         private readonly IItemStore itemStore;
         private readonly IFacilityStore facilityStore;
         private readonly ICmsProvider cms;
+        private readonly IReadOnlyUiViewState uiViewState;
 
         private List<PlayTrack> playTracks = new();
 
@@ -39,27 +41,53 @@ namespace FS1.Models
         // 재계산되어 저장된다 (recompute-on-read 금지) — ProgressChanged 시점에 항상 일관된 스냅샷.
         public int ActiveQuestProgress { get; private set; }
 
+        // 순수 판정 — 백엔드 호출/변형 없음. MainQuestAutoFinishService 가 매 신호마다 읽어 무음
+        // 완료(complete) 호출 여부를 결정한다. CMS row 가 없으면(stale/마지막 퀘스트) false.
+        public bool IsActiveMainQuestAutoFinishCompletable
+        {
+            get
+            {
+                MainQuest mq = MainQuest;
+                if (mq == null || mq.Rewarded)
+                {
+                    return false;
+                }
+                CmsMainQuestRow row = cms.GetMainQuest(mq.No);
+                if (row == null)
+                {
+                    return false;
+                }
+                return row.IsAutoFinishOnComplete && ActiveQuestProgress >= row.QuestCount;
+            }
+        }
+
         public event Action Loaded;
         public event Action MainQuestChanged;
         public event Action ProgressChanged;
 
         public TrackStore(
             NetworkEventBus eventBus, ILobbyClient lobby,
-            IItemStore itemStore, IFacilityStore facilityStore, ICmsProvider cms)
+            IItemStore itemStore, IFacilityStore facilityStore, ICmsProvider cms,
+            IReadOnlyUiViewState uiViewState)
         {
             this.eventBus = eventBus;
             this.lobby = lobby;
             this.itemStore = itemStore;
             this.facilityStore = facilityStore;
             this.cms = cms;
+            this.uiViewState = uiViewState;
             eventBus.Subscribe<TrackStatus>(HandleTrackStatus);
             eventBus.Subscribe<TrackMainQuestAccept>(HandleMainQuestAccept);
             eventBus.Subscribe<TrackMainQuestReward>(HandleMainQuestReward);
+            eventBus.Subscribe<TrackMainQuestComplete>(HandleMainQuestComplete);
             eventBus.Subscribe<TrackDiffEvent>(HandleTrackDiff);
             // current-state 진행도 source — item/facility 변경 시 progress 만 재계산·broadcast.
             // (store→store CALL 아님; 핸들러 안에서 read-only 로 두 store 를 조회할 뿐.)
             itemStore.ItemsChanged += OnItemsChanged;
             facilityStore.FacilityUpdated += OnFacilityUpdated;
+            // UI 뷰 열림/닫힘도 current-state source — EnterInn 류(뷰가 열리면 완료)의 진행도가
+            // 여기서 재계산된다. ItemsChanged/FacilityUpdated 와 동급(수동 lookup 아님).
+            uiViewState.Changed += OnUiViewChanged;
             lobby.OnSessionExpired += HandleSessionExpired;
         }
 
@@ -68,9 +96,11 @@ namespace FS1.Models
             eventBus.Unsubscribe<TrackStatus>(HandleTrackStatus);
             eventBus.Unsubscribe<TrackMainQuestAccept>(HandleMainQuestAccept);
             eventBus.Unsubscribe<TrackMainQuestReward>(HandleMainQuestReward);
+            eventBus.Unsubscribe<TrackMainQuestComplete>(HandleMainQuestComplete);
             eventBus.Unsubscribe<TrackDiffEvent>(HandleTrackDiff);
             itemStore.ItemsChanged -= OnItemsChanged;
             facilityStore.FacilityUpdated -= OnFacilityUpdated;
+            uiViewState.Changed -= OnUiViewChanged;
             lobby.OnSessionExpired -= HandleSessionExpired;
         }
 
@@ -116,6 +146,36 @@ namespace FS1.Models
         {
             // 서버 RewardMainQuest 미러: rewarded=true 는 마지막 퀘스트 완료(머무름),
             // false 는 다음 퀘스트로 전진(카운트 리셋 + 응답 State = 새 퀘스트의 연출 게이트).
+            if (MainQuest == null)
+            {
+                return;
+            }
+
+            if (data.Rewarded)
+            {
+                MainQuest.Rewarded = true;
+            }
+            else
+            {
+                MainQuest = new MainQuest
+                {
+                    No = data.NewMainQuestNo,
+                    Count = 0,
+                    Rewarded = false,
+                    State = data.State,
+                };
+            }
+            ActiveQuestProgress = ComputeActiveProgress();
+            MainQuestChanged?.Invoke();
+            ProgressChanged?.Invoke();
+        }
+
+        // 서버 /track/mainquest/complete 미러 — reward 와 동일 전진(보상 아이템만 없음).
+        // 온라인 전용 경로: 오프라인은 reward/accept 와 같이 전체 TrackStatus 스냅샷으로
+        // 들어온다(HandleTrackStatus). rewarded=true 는 마지막 퀘스트 완료(머무름),
+        // false 는 다음 퀘스트로 전진(카운트 리셋 + 응답 State = 새 퀘스트의 연출 게이트).
+        private void HandleMainQuestComplete(TrackMainQuestComplete data)
+        {
             if (MainQuest == null)
             {
                 return;
@@ -229,51 +289,74 @@ namespace FS1.Models
             ProgressChanged?.Invoke();
         }
 
-        // Current-state evaluator for a single (type, cond1, cond2). Pure read over the source
-        // stores — no UI, no mutation. UsePlayTrack is NOT handled here (its value comes from
-        // PlayTracks inside ComputeActiveProgress); this is the reusable per-(type,cond) seam
-        // future tracking containers (guide/event/achievement) will share.
-        public int GetCurrentStateValue(ETrackingType type, int cond1, int cond2)
+        // UI 뷰(HUD/팝업) 열림/닫힘 시 진행도 재계산 — EnterInn 류는 GetNonAccumulatingValue 가
+        // uiViewState.IsOpen 을 pull 한다. OnItemsChanged 와 동일 형태(현재상태 tick).
+        private void OnUiViewChanged()
         {
-            if (type == ETrackingType.HasItem)
-            {
-                // Current-state: server keeps Count == 0; read live inventory instead.
-                // GetItemAmount is long; clamp to int range before narrowing. A HasItem quest on a
-                // high-cap item (e.g. Money) with a >int.MaxValue holding would otherwise wrap to a
-                // negative int and read as incomplete (current >= target fails). Quest targets
-                // (QuestCount) are int, so clamping to int is lossless for the completion check.
-                long amount = itemStore.GetItemAmount(new ItemNo(cond1));
-                return amount > int.MaxValue ? int.MaxValue : (int)amount;
-            }
+            ActiveQuestProgress = ComputeActiveProgress();
+            ProgressChanged?.Invoke();
+        }
 
-            if (type == ETrackingType.PlaceFacility)
+        // Non-accumulating value evaluator for a single (type, cond1, cond2). Pure read over the
+        // source stores — no UI, no mutation. Mirrors the server `wtrack.GetNonAccumulatingValue`
+        // by name + switch shape (logic is duplicated across Go/C# by necessity; both are modeled
+        // on old_japchae `UTrackStore::GetNonAccumulatingValue`). UsePlayTrack is NOT handled here
+        // (its value comes from PlayTracks inside ComputeActiveProgress). The unimplemented event
+        // types return 0 // TODO — same as the server: they are non-accumulating but their value
+        // source is not yet built, so their progress reads 0 until implemented.
+        public int GetNonAccumulatingValue(ETrackingType type, int cond1, int cond2)
+        {
+            switch (type)
             {
-                // Current-state: count the user's PLACED (state >= Placed) facilities whose
-                // facility_no matches cond1 — mirrors the server's PlaceFacility completion
-                // check (server keeps Count == 0 for this type).
-                int placed = 0;
-                foreach (Facility f in facilityStore.Facilities)
+                case ETrackingType.HasItem:
                 {
-                    if (f.No.Value == cond1 && f.State >= EFacilityState.Placed)
-                    {
-                        placed++;
-                    }
+                    // Current-state: server keeps Count == 0; read live inventory instead.
+                    // GetItemAmount is long; clamp to int range before narrowing. A HasItem quest on
+                    // a high-cap item (e.g. Money) with a >int.MaxValue holding would otherwise wrap
+                    // to a negative int and read as incomplete (current >= target fails). Quest
+                    // targets (QuestCount) are int, so clamping to int is lossless for the check.
+                    long amount = itemStore.GetItemAmount(new ItemNo(cond1));
+                    return amount > int.MaxValue ? int.MaxValue : (int)amount;
                 }
-                return placed;
-            }
 
-            // Production is a server stub (always incomplete) — and any other current-state
-            // type not yet modeled reads as 0. Accumulating types never reach here.
-            return 0;
+                case ETrackingType.PlaceFacility:
+                {
+                    // Current-state: count the user's PLACED (state >= Placed) facilities whose
+                    // facility_no matches cond1 — mirrors the server's PlaceFacility check.
+                    int placed = 0;
+                    foreach (Facility f in facilityStore.Facilities)
+                    {
+                        if (f.No.Value == cond1 && f.State >= EFacilityState.Placed)
+                        {
+                            placed++;
+                        }
+                    }
+                    return placed;
+                }
+
+                case ETrackingType.Production:
+                    return 0; // TODO: Production 진행값 미설계 (server stub mirror).
+                case ETrackingType.ArrivePort:
+                    return 0; // TODO: ArrivePort 진행값 미구현.
+                case ETrackingType.HasCargo:
+                    return 0; // TODO: HasCargo 진행값 미구현.
+                case ETrackingType.RecruitCrew:
+                    return 0; // TODO: RecruitCrew 진행값 미구현.
+                case ETrackingType.EnterInn:
+                // return uiViewState.IsOpen(EUiView.Inn) ? 1 : 0;
+                    return 0; // TODO: EnterInn 진행값 미구현 (입장 트리거 미설계).
+                default:
+                    return 0;
+            }
         }
 
         // Unified progress numerator for the active main quest, across all tracking types.
-        // Inlines the server's post-flip whitelist-false default (go/cms/support_track.go
-        // IsAccumulatingTrackingType returns true by default): GetItem AND every not-yet-
-        // implemented tracking type are accumulating and read MainQuest.Count; only
-        // UsePlayTrack / HasItem / PlaceFacility / Production are special-cased. Must NOT use a
-        // `== GetItem` accumulating branch — that would route unimplemented types to 0 and break
-        // their progress display. Returns 0 when there is no active quest or its CMS row is missing.
+        // Mirrors the server classification (go/cms/support_track.go IsAccumulatingTrackingType):
+        // GetItem is the ONLY accumulating type and reads MainQuest.Count; UsePlayTrack reads its
+        // PlayTracks counter; every OTHER type is non-accumulating and reads GetNonAccumulatingValue
+        // (HasItem/PlaceFacility implemented, the event types ArrivePort/HasCargo/RecruitCrew/
+        // EnterInn/Production return 0 // TODO there until their value source is built). Returns 0
+        // when there is no active quest or its CMS row is missing.
         private int ComputeActiveProgress()
         {
             MainQuest mq = MainQuest;
@@ -300,16 +383,14 @@ namespace FS1.Models
                 return 0;
             }
 
-            if (row.TrackingType == ETrackingType.HasItem ||
-                row.TrackingType == ETrackingType.PlaceFacility ||
-                row.TrackingType == ETrackingType.Production)
+            // Accumulating = GetItem only (reads the stored count). Every other non-UsePlayTrack
+            // type is non-accumulating and reads its value from the live stores.
+            if (row.TrackingType == ETrackingType.GetItem)
             {
-                return GetCurrentStateValue(
-                    row.TrackingType, row.ConditionValue1, row.ConditionValue2);
+                return mq.Count;
             }
-
-            // Accumulating: GetItem + all unimplemented tracking types use the stored count.
-            return mq.Count;
+            return GetNonAccumulatingValue(
+                row.TrackingType, row.ConditionValue1, row.ConditionValue2);
         }
 
         // Replace the value of an existing PlayTrack key, or append it if unseen. PlayTracks

@@ -470,6 +470,29 @@ func (this *FStorageLevelNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
+// unlock
+type FUnlockNo int32
+
+const UnlockNoInvalid FUnlockNo = 0
+
+func (this FUnlockNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FUnlockNo) IsInvalid() bool {
+	return this == UnlockNoInvalid
+}
+
+func (this FUnlockNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FUnlockNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FUnlockNo(n)
+	return err
+}
+
 // user_level
 type FUserLevelNo int32
 

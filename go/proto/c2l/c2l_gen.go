@@ -62,11 +62,12 @@ const (
 	C2lServiceStatus               EC2lType = 38
 	C2lTrackMainQuestAccept        EC2lType = 39
 	C2lTrackMainQuestReward        EC2lType = 40
-	C2lTrackStatus                 EC2lType = 41
-	C2lVerify                      EC2lType = 42
+	C2lTrackMainQuestComplete      EC2lType = 41
+	C2lTrackStatus                 EC2lType = 42
+	C2lVerify                      EC2lType = 43
 )
 
-const C2lMax EC2lType = 43
+const C2lMax EC2lType = 44
 
 var gC2lNames = [...]string{
 	"CheatDelUniqueItem",
@@ -110,6 +111,7 @@ var gC2lNames = [...]string{
 	"ServiceStatus",
 	"TrackMainQuestAccept",
 	"TrackMainQuestReward",
+	"TrackMainQuestComplete",
 	"TrackStatus",
 	"Verify",
 }
@@ -455,6 +457,14 @@ type FTrackMainQuestReward struct {
 
 func (this *FTrackMainQuestReward) PacketType() EC2lType {
 	return C2lTrackMainQuestReward
+}
+
+type FTrackMainQuestComplete struct {
+	MainQuestNo cms.FMainQuestNo
+}
+
+func (this *FTrackMainQuestComplete) PacketType() EC2lType {
+	return C2lTrackMainQuestComplete
 }
 
 type FTrackStatus struct {

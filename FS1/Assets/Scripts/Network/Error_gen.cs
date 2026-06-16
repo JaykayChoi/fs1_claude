@@ -84,6 +84,8 @@ namespace FS1.Network.Errors
         FacilityNotMovable = 61,
         StorageMaxLevel = 62,
         StorageUnlockRequired = 63,
+        QuestAutoFinishOnly = 64,
+        QuestNotAutoFinish = 65,
     }
 
     [Serializable]
@@ -177,6 +179,8 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.FacilityNotMovable, CodeStr = "FacilityNotMovable", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.StorageMaxLevel, CodeStr = "StorageMaxLevel", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.StorageUnlockRequired, CodeStr = "StorageUnlockRequired", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.QuestAutoFinishOnly, CodeStr = "QuestAutoFinishOnly", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.QuestNotAutoFinish, CodeStr = "QuestNotAutoFinish", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

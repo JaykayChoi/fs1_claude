@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode verification method that uses AssetDatabase (not Resources.Load)
         /// Called from command line after asset creation to verify assets were created correctly
-        /// AUTO-GENERATED from schema: 21 tables
+        /// AUTO-GENERATED from schema: 22 tables
         /// </summary>
         public static void VerifyAssets()
         {
@@ -598,8 +598,36 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 21. Verify UserLevelTable asset
-                Debug.Log("21. Verifying CmsUserLevelTable asset...");
+                // 21. Verify UnlockTable asset
+                Debug.Log("21. Verifying CmsUnlockTable asset...");
+                var unlockTablePath = "Assets/Scripts/Cms/Tables/CmsUnlockTable.asset";
+                var unlockTable = AssetDatabase.LoadAssetAtPath<CmsUnlockTable>(unlockTablePath);
+                
+                if (unlockTable == null)
+                {
+                    Debug.LogError("✗ CmsUnlockTable not found at: " + unlockTablePath);
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                Debug.Log("   ✓ CmsUnlockTable asset found at: " + unlockTablePath);
+                Debug.Log("   Asset file size: " + GetFileSize(unlockTablePath) + " bytes");
+                
+                // Initialize and check rows
+                unlockTable.Initialize();
+                var unlockRows = unlockTable.GetAllRows().ToList();
+                Debug.Log("   ✓ CmsUnlockTable initialized: " + unlockRows.Count + " rows");
+                
+                if (unlockRows.Count == 0)
+                {
+                    Debug.LogError("✗ CmsUnlockTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 22. Verify UserLevelTable asset
+                Debug.Log("22. Verifying CmsUserLevelTable asset...");
                 var userLevelTablePath = "Assets/Scripts/Cms/Tables/CmsUserLevelTable.asset";
                 var userLevelTable = AssetDatabase.LoadAssetAtPath<CmsUserLevelTable>(userLevelTablePath);
                 
@@ -627,9 +655,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific data for each table
-                Debug.Log("22. Checking specific data...");
+                Debug.Log("23. Checking specific data...");
                 // Check specific data for each table
-                Debug.Log("22. Checking specific data...");
+                Debug.Log("23. Checking specific data...");
                 
                 var sampleChatCategory = chatCategoryTable.GetRow(1); // Using ID 1 as sample
                 if (sampleChatCategory == null)
@@ -1163,6 +1191,30 @@ namespace FS1.Editor.Cms
                 Debug.Log("   ✓ StorageLevel 1 found");
                 
                 
+                var sampleUnlock = unlockTable.GetRow(1); // Using ID 1 as sample
+                if (sampleUnlock == null)
+                {
+                    Debug.LogError("✗ Unlock 1 not found in CmsUnlockTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ Unlock 1 found");
+                
+                
                 var sampleUserLevel = userLevelTable.GetRow(1); // Using ID 1 as sample
                 if (sampleUserLevel == null)
                 {
@@ -1185,9 +1237,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("23. Verifying asset GUIDs...");
+                Debug.Log("24. Verifying asset GUIDs...");
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("23. Verifying asset GUIDs...");
+                Debug.Log("24. Verifying asset GUIDs...");
                 
                 var chatCategoryTableGuid = AssetDatabase.AssetPathToGUID(chatCategoryTablePath);
                 Debug.Log("   CmsChatCategoryTable GUID: " + chatCategoryTableGuid);
@@ -1385,6 +1437,16 @@ namespace FS1.Editor.Cms
                 if (storageLevelTableGuid == "0000000000000000f000000000000000")
                 {
                     Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsStorageLevelTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var unlockTableGuid = AssetDatabase.AssetPathToGUID(unlockTablePath);
+                Debug.Log("   CmsUnlockTable GUID: " + unlockTableGuid);
+                
+                if (unlockTableGuid == "0000000000000000f000000000000000")
+                {
+                    Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsUnlockTable");
                     EditorApplication.Exit(1);
                     return;
                 }

@@ -143,3 +143,10 @@ errors:
     handle: toast
   - name: storage_unlock_required        # the user level required for the next storage level is not met
     handle: toast
+  # Main-quest complete vs reward mutual-exclusion guards (handle:toast, player keeps playing).
+  # IsAutoFinishOnComplete quests carry NO reward and advance via /track/mainquest/complete;
+  # normal quests advance via /track/mainquest/reward. Each route rejects the other's quest kind.
+  - name: quest_auto_finish_only         # reward called on an auto-finish quest (use complete)
+    handle: toast
+  - name: quest_not_auto_finish          # complete called on a non-auto-finish quest (use reward)
+    handle: toast

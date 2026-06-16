@@ -28,5 +28,11 @@ namespace FS1.Backend.Remote
             Action<TrackMainQuestReward> onSuccess = null,
             Action<Proto> onError = null)
             => lobby.ReqTrackMainQuestReward(onSuccess, onError);
+
+        public UniTask<NetworkResponse<TrackMainQuestComplete>> CompleteMainQuestAsync(
+            MainQuestNo mainQuestNo,
+            Action<TrackMainQuestComplete> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqTrackMainQuestComplete(mainQuestNo, onSuccess, onError);
     }
 }

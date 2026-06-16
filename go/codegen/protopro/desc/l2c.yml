@@ -248,6 +248,17 @@ protocols:
         type: enum.quest_state
       - name: item_diff
         type: array.co.item
+  # 메인 퀘스트 완료(auto-finish) 응답 — reward 와 동일 형태에서 item_diff 제거(보상 없음).
+  # 클라 TrackStore 가 구독해 reward 와 같은 방식으로 다음 퀘스트로 전진시킨다.
+  - name: track_main_quest_complete
+    fields:
+      - name: new_main_quest_no
+        type: cms.main_quest_no
+      - name: rewarded
+        type: bool
+      # 전진한 새 퀘스트의 state — 클라가 status 재조회 없이 연출 게이트 판단
+      - name: state
+        type: enum.quest_state
   - name: track_status
     fields:
       - name: daily_reset_timer # 다음번 daily reset 까지 남은 시간 (초)

@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     {
         /// <summary>
         /// Test method to debug Resources.Load issue in batch mode
-        /// AUTO-GENERATED from schema: 21 tables
+        /// AUTO-GENERATED from schema: 22 tables
         /// </summary>
         public static void TestResourcesLoad()
         {
@@ -402,6 +402,25 @@ namespace FS1.Editor.Cms
             Debug.Log("   Full path: " + storageLevelFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(storageLevelFullPath));
             
+            // Test UnlockTable loading
+            Debug.Log("\n1. Testing CmsUnlockTable loading...");
+            
+            // Test 1: Try loading with Resources.Load
+            Debug.Log("   Testing Resources.Load...");
+            var unlockTableResource = Resources.Load<CmsUnlockTable>("Cms/CmsUnlockTable");
+            Debug.Log("   Resources.Load result: " + (unlockTableResource == null ? "NULL" : "SUCCESS"));
+            
+            // Test 2: Try loading with AssetDatabase
+            Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
+            var unlockTableAsset = AssetDatabase.LoadAssetAtPath<CmsUnlockTable>("Assets/Scripts/Cms/Tables/CmsUnlockTable.asset");
+            Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (unlockTableAsset == null ? "NULL" : "SUCCESS"));
+            
+            // Test 3: Check if file exists
+            Debug.Log("   Checking file existence...");
+            var unlockFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsUnlockTable.asset");
+            Debug.Log("   Full path: " + unlockFullPath);
+            Debug.Log("   File exists: " + System.IO.File.Exists(unlockFullPath));
+            
             // Test UserLevelTable loading
             Debug.Log("\n1. Testing CmsUserLevelTable loading...");
             
@@ -694,6 +713,19 @@ namespace FS1.Editor.Cms
                 Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
             }
             
+            var unlockTestPaths = new[] {
+                "Cms/CmsUnlockTable",
+                "Cms/UnlockTable",
+                "CmsUnlockTable",
+                "UnlockTable"
+            };
+            
+            foreach (var path in unlockTestPaths)
+            {
+                var testResource = Resources.Load<CmsUnlockTable>(path);
+                Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
+            }
+            
             var userLevelTestPaths = new[] {
                 "Cms/CmsUserLevelTable",
                 "Cms/UserLevelTable",
@@ -799,7 +831,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (chatCategoryTableResource != null || crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || defaultMailTableResource != null || defaultShipTableResource != null || dialogueTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null || mailTableResource != null || mainQuestTableResource != null || portTableResource != null || productionTableResource != null || regionTableResource != null || shipTableResource != null || storageLevelTableResource != null || userLevelTableResource != null)
+            
+            
+            
+            
+            if (chatCategoryTableResource != null || crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || defaultMailTableResource != null || defaultShipTableResource != null || dialogueTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null || mailTableResource != null || mainQuestTableResource != null || portTableResource != null || productionTableResource != null || regionTableResource != null || shipTableResource != null || storageLevelTableResource != null || unlockTableResource != null || userLevelTableResource != null)
             {
                 Debug.Log("✓ Resources.Load works!");
                 EditorApplication.Exit(0);

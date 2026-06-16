@@ -318,6 +318,20 @@ storage_level:
     - name: sprite
       type: name
 
+unlock:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: unlock_type
+      type: ref.enum.unlock_type
+    - name: condition_value_1
+      type: int32
+    - name: condition_value_2
+      type: int32
+    - name: is_visible_when_locked
+      type: bool
+
 user_level:
   export: all
   fields:

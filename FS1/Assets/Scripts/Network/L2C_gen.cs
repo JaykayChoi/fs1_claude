@@ -59,13 +59,14 @@ namespace FS1.Network.L2C
         ServiceStatus = 38,
         TrackMainQuestAccept = 39,
         TrackMainQuestReward = 40,
-        TrackStatus = 41,
-        Verify = 42,
+        TrackMainQuestComplete = 41,
+        TrackStatus = 42,
+        Verify = 43,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 43;
+        public const int Max = 44;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -524,6 +525,18 @@ namespace FS1.Network.L2C
         public EL2cType PacketType()
         {
             return EL2cType.TrackMainQuestReward;
+        }
+    }
+
+    [Serializable]
+    public class TrackMainQuestComplete : IL2cPacket
+    {
+        public MainQuestNo NewMainQuestNo { get; set; }
+        public bool Rewarded { get; set; }
+        public EQuestState State { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.TrackMainQuestComplete;
         }
     }
 

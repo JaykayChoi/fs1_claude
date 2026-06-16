@@ -97,7 +97,9 @@ namespace FS1.Editor.Diagnostics
             // the predialogue gate (MainQuestChanged-driven), never progress, so these are inert.
             public int ActiveQuestProgress => 0;
 
-            public int GetCurrentStateValue(ETrackingType type, int cond1, int cond2) => 0;
+            public int GetNonAccumulatingValue(ETrackingType type, int cond1, int cond2) => 0;
+
+            public bool IsActiveMainQuestAutoFinishCompletable => false;
 
             public event Action Loaded { add { } remove { } }
             public event Action MainQuestChanged;
@@ -138,6 +140,14 @@ namespace FS1.Editor.Diagnostics
                 Action<Proto> onError = null)
             {
                 return UniTask.FromResult(default(NetworkResponse<TrackMainQuestReward>));
+            }
+
+            public UniTask<NetworkResponse<TrackMainQuestComplete>> CompleteMainQuestAsync(
+                MainQuestNo mainQuestNo,
+                Action<TrackMainQuestComplete> onSuccess = null,
+                Action<Proto> onError = null)
+            {
+                return UniTask.FromResult(default(NetworkResponse<TrackMainQuestComplete>));
             }
         }
 

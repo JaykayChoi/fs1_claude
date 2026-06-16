@@ -2,24 +2,28 @@ package cms
 
 import "testing"
 
-// IsAccumulatingTrackingType 분류기 테스트 — 상태형(current-state) vs 적립형(accumulating)
-// 구분이 트래킹 타입별로 정확한지 검증한다. whitelist-false 패턴: 알려진 current-state
-// 타입(Production/HasItem/PlaceFacility)만 false, 그 외(GetItem 적립형 + 미구현/미정의
-// ArrivePort/HasCargo/향후 타입)는 기본 true.
+// IsAccumulatingTrackingType 분류기 테스트 — 비적립형(non-accumulating) vs 적립형(accumulating)
+// 구분이 트래킹 타입별로 정확한지 검증한다. whitelist-false 패턴: 비적립형 타입을 명시적으로
+// false 로 두고, 적립형(GetItem)만 기본 true. EnterInn/ArrivePort/HasCargo/RecruitCrew 는
+// 값 계산이 미구현(GetNonAccumulatingValue // TODO)이지만 분류상 비적립형이다 — 적립 소스가
+// 없어 Count 판정 시 영원히 미완료가 되므로 비적립형으로 고정한다.
 func TestIsAccumulatingTrackingType(t *testing.T) {
 	cases := []struct {
 		name string
 		tt   ETrackingType
 		want bool
 	}{
-		// current-state(상태형): 보상 시점에 현재 상태를 직접 검사 — 누적 아님.
+		// 비적립형(상태형/이벤트성): 완료 시점에 GetNonAccumulatingValue 로 현재 값 계산.
 		{"Production", TrackingTypeProduction, false},
 		{"HasItem", TrackingTypeHasItem, false},
 		{"PlaceFacility", TrackingTypePlaceFacility, false},
-		// 적립형 + 미구현/미정의 타입은 기본 누적형.
+		// 이벤트성 — 값 계산은 미구현(// TODO)이나 분류는 비적립형으로 고정.
+		{"ArrivePort", TrackingTypeArrivePort, false},
+		{"HasCargo", TrackingTypeHasCargo, false},
+		{"RecruitCrew", TrackingTypeRecruitCrew, false},
+		{"EnterInn", TrackingTypeEnterInn, false},
+		// 적립형은 GetItem 하나. unknown/future 는 기본 적립형(true) 유지.
 		{"GetItem", TrackingTypeGetItem, true},
-		{"ArrivePort (unimplemented)", TrackingTypeArrivePort, true},
-		{"HasCargo (unimplemented)", TrackingTypeHasCargo, true},
 		{"unknown/future default", ETrackingType(255), true},
 	}
 	for _, c := range cases {

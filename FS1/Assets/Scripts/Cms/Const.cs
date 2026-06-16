@@ -199,4 +199,47 @@ namespace FS1.Cms
         public static readonly ItemNo Value = new ItemNo(1);
     }
     
+    
+    
+    public static class UnlockNoConstructButton
+    {
+        public static readonly UnlockNo Value = new UnlockNo(1);
+    }
+    public static class UnlockNoOceanButton
+    {
+        public static readonly UnlockNo Value = new UnlockNo(2);
+    }
+    public static class UnlockNoHarvestAllButton
+    {
+        public static readonly UnlockNo Value = new UnlockNo(3);
+    }
+    public static class UnlockNoStorageButton
+    {
+        public static readonly UnlockNo Value = new UnlockNo(4);
+    }
+    public static class UnlockNoMailButton
+    {
+        public static readonly UnlockNo Value = new UnlockNo(5);
+    }
+    public static class UnlockNoEventButton
+    {
+        public static readonly UnlockNo Value = new UnlockNo(6);
+    }
+    public static class UnlockNoTopRightExpandButton
+    {
+        public static readonly UnlockNo Value = new UnlockNo(7);
+    }
+    public static class UnlockNoCrewButton
+    {
+        public static readonly UnlockNo Value = new UnlockNo(8);
+    }
+    public static class UnlockNoFleetButton
+    {
+        public static readonly UnlockNo Value = new UnlockNo(9);
+    }
+    public static class UnlockNoChat
+    {
+        public static readonly UnlockNo Value = new UnlockNo(10);
+    }
+    
 }

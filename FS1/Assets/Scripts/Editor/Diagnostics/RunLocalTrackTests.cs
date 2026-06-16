@@ -68,6 +68,8 @@ namespace FS1.Editor.Diagnostics
                 TestCheatGrantAccumulatesSameTx, v => passed += v, e => failed += e);
             await Run("보상: 진행/지급/거부/마지막 퀘스트/goto 풀 플로우",
                 TestRewardAndGoToFlow, v => passed += v, e => failed += e);
+            await Run("완료(auto-finish): reward 거부 → 미충족 거부 → 충족 시 무지급 전진 → 비-auto-finish 거부",
+                TestCompleteAutoFinishFlow, v => passed += v, e => failed += e);
             await Run("보상: PlaceFacility(상태형) 배치 시설 수 판정 (인벤토리/타입 제외)",
                 TestPlaceFacilityRewardCompletion, v => passed += v, e => failed += e);
             await Run("로더 R10: 전체 완료 후 CMS 확장 → 다음 순번 재개 + 영속화",
@@ -713,6 +715,116 @@ namespace FS1.Editor.Diagnostics
         // raw SELECT 로 main_quests 행 검증. raw 키드 커넥션을 여는 모든 헬퍼는 먼저
         // 풀을 드레인한다 (LocalBackendTestSupport — 에디터 크래시 가드).
         // state: -1 = 검사 생략, 그 외 = quest_state int 일치 요구.
+        // auto-finish 완료(/track/mainquest/complete)의 오프라인 미러 검증:
+        //   q1 = HasItem auto-finish(보상 없음, QuestCount = 보유+2 → 초기 미충족)
+        //   q2 = HasItem 비-auto-finish
+        // reward 거부(QuestAutoFinishOnly) → 미충족 complete 거부(QuestIncomplete) → 치트 2개로
+        // 충족 → complete 성공(q2 전진, 아이템 무지급) → q2 complete 거부(QuestNotAutoFinish).
+        private static async UniTask TestCompleteAutoFinishFlow()
+        {
+            (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
+            try
+            {
+                int stackItemNo = FirstStackItemNo();
+
+                var bus = new NetworkEventBus();
+                var cms = new CmsProvider();
+                var itemDb = new LocalItemDatabase(backend);
+                var itemModel = new LocalItemModel();
+                List<ItemRow> itemRows = await itemDb.GetActiveSaveItemRowsAsync();
+                itemModel.LoadFrom(itemRows, backend.ActiveSaveId.GetValueOrDefault());
+
+                long owned0 = await OwnedAmount(backend, userId, stackItemNo);
+
+                var q1 = new CmsMainQuestRow
+                {
+                    No = 1,
+                    TrackingType = ETrackingType.HasItem,
+                    ConditionValue1 = stackItemNo,
+                    QuestCount = (int)owned0 + 2,
+                    IsAutoFinishOnComplete = true,
+                };
+                var q2 = new CmsMainQuestRow
+                {
+                    No = 2,
+                    TrackingType = ETrackingType.HasItem,
+                    ConditionValue1 = stackItemNo,
+                    QuestCount = (int)owned0 + 999, // 비-auto-finish; complete 가 가드에서 거부됨
+                };
+
+                var track = NewTrackBackend(
+                    backend, bus, new List<CmsMainQuestRow> { q1, q2 }, itemModel);
+                await track.LoadAndPublishAsync();
+
+                var mailDb = new LocalMailDatabase(backend, itemDb);
+                var facilityModel = new LocalFacilityModel();
+                var crewDb2 = new LocalCrewDatabase(backend);
+                var crewModel2 = new LocalCrewModel();
+                var fleetModel2 = new LocalFleetModel();
+                var rebuilder2 = new LocalAssignmentRebuilder(
+                    backend, crewDb2, crewModel2, facilityModel, fleetModel2, cms);
+                var facilityBackend = new LocalFacilityBackend(
+                    backend, new LocalFacilityDatabase(backend, itemDb, crewDb2), bus, cms,
+                    itemModel, facilityModel, track, crewModel2, crewDb2, rebuilder2);
+                var mail = new LocalMailBackend(
+                    backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
+                var cheat = new LocalCheatBackend(
+                    backend, bus, cms, itemModel, facilityModel, itemDb, mailDb, mail, track,
+                    facilityBackend);
+
+                // (1) q1 은 auto-finish — reward 는 거부(QuestAutoFinishOnly).
+                var rewardReject = await track.RewardMainQuestAsync();
+                if (rewardReject.IsSuccess ||
+                    rewardReject.ErrorData.Info.Code != EErrorCode.QuestAutoFinishOnly)
+                {
+                    throw new Exception("auto-finish reward should reject QuestAutoFinishOnly");
+                }
+
+                // (2) q1 미충족 — complete 거부(QuestIncomplete).
+                var incompleteReject = await track.CompleteMainQuestAsync(default);
+                if (incompleteReject.IsSuccess ||
+                    incompleteReject.ErrorData.Info.Code != EErrorCode.QuestIncomplete)
+                {
+                    throw new Exception("incomplete auto-finish complete should reject QuestIncomplete");
+                }
+
+                // (3) 치트 2개 지급 → q1 충족. complete → q2 로 전진, 아이템 무지급.
+                var grant = await cheat.CheatItemAsync(new ItemNo(stackItemNo), 2);
+                if (!grant.IsSuccess)
+                {
+                    throw new Exception("cheat grant failed");
+                }
+                long ownedAfterGrant = await OwnedAmount(backend, userId, stackItemNo);
+
+                var complete = await track.CompleteMainQuestAsync(default);
+                if (!complete.IsSuccess || complete.Data.NewMainQuestNo.Value != 2 ||
+                    complete.Data.Rewarded)
+                {
+                    throw new Exception("auto-finish complete expected advance to 2 (not rewarded), got " +
+                        $"{complete.Data?.NewMainQuestNo.Value}/{complete.Data?.Rewarded}");
+                }
+                long ownedAfterComplete = await OwnedAmount(backend, userId, stackItemNo);
+                if (ownedAfterComplete != ownedAfterGrant)
+                {
+                    throw new Exception(
+                        $"complete must NOT grant items: {ownedAfterGrant} -> {ownedAfterComplete}");
+                }
+                await AssertMainQuestRow(backend, userId, 2, 0, 0);
+
+                // (4) q2 는 비-auto-finish — complete 거부(QuestNotAutoFinish).
+                var notAutoReject = await track.CompleteMainQuestAsync(default);
+                if (notAutoReject.IsSuccess ||
+                    notAutoReject.ErrorData.Info.Code != EErrorCode.QuestNotAutoFinish)
+                {
+                    throw new Exception("non-auto-finish complete should reject QuestNotAutoFinish");
+                }
+            }
+            finally
+            {
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            }
+        }
+
         private static async UniTask AssertMainQuestRow(
             LocalBackendImpl backend, long userId, int no, long count, int rewarded,
             int state = -1)

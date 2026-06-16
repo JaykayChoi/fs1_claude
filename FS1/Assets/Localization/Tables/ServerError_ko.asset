@@ -19,107 +19,109 @@ MonoBehaviour:
     m_Items: []
   m_TableData:
   - m_Id: 1
-    m_Localized: "오류가 발생했습니다."
+    m_Localized: "\uC624\uB958\uAC00 \uBC1C\uC0DD\uD588\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 2
-    m_Localized: "서버 오류가 발생했습니다."
+    m_Localized: "\uC11C\uBC84 \uC624\uB958\uAC00 \uBC1C\uC0DD\uD588\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 3
-    m_Localized: "잘못된 요청입니다."
+    m_Localized: "\uC798\uBABB\uB41C \uC694\uCCAD\uC785\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 4
-    m_Localized: "비밀번호가 올바르지 않습니다."
+    m_Localized: "\uBE44\uBC00\uBC88\uD638\uAC00 \uC62C\uBC14\uB974\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 5
-    m_Localized: "앱 버전이 맞지 않습니다. 업데이트해 주세요."
+    m_Localized: "\uC571 \uBC84\uC804\uC774 \uB9DE\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4.
+      \uC5C5\uB370\uC774\uD2B8\uD574 \uC8FC\uC138\uC694."
     m_Metadata:
       m_Items: []
   - m_Id: 6
-    m_Localized: "지원하지 않는 앱 버전입니다."
+    m_Localized: "\uC9C0\uC6D0\uD558\uC9C0 \uC54A\uB294 \uC571 \uBC84\uC804\uC785\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 7
-    m_Localized: "접근 권한이 없습니다."
+    m_Localized: "\uC811\uADFC \uAD8C\uD55C\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 8
-    m_Localized: "이용이 정지된 계정입니다."
+    m_Localized: "\uC774\uC6A9\uC774 \uC815\uC9C0\uB41C \uACC4\uC815\uC785\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 9
-    m_Localized: "일시 정지된 계정입니다."
+    m_Localized: "\uC77C\uC2DC \uC815\uC9C0\uB41C \uACC4\uC815\uC785\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 10
-    m_Localized: "삭제된 계정입니다."
+    m_Localized: "\uC0AD\uC81C\uB41C \uACC4\uC815\uC785\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 11
-    m_Localized: "부정 행위가 감지되었습니다."
+    m_Localized: "\uBD80\uC815 \uD589\uC704\uAC00 \uAC10\uC9C0\uB418\uC5C8\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 13
-    m_Localized: "접근 토큰이 유효하지 않습니다."
+    m_Localized: "\uC811\uADFC \uD1A0\uD070\uC774 \uC720\uD6A8\uD558\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 14
-    m_Localized: "현재 상태에서 수행할 수 없는 작업입니다."
+    m_Localized: "\uD604\uC7AC \uC0C1\uD0DC\uC5D0\uC11C \uC218\uD589\uD560 \uC218
+      \uC5C6\uB294 \uC791\uC5C5\uC785\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 19
-    m_Localized: "잘못된 파라미터입니다."
+    m_Localized: "\uC798\uBABB\uB41C \uD30C\uB77C\uBBF8\uD130\uC785\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 24
-    m_Localized: "현재 사용할 수 없는 기능입니다."
+    m_Localized: "\uD604\uC7AC \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uB294 \uAE30\uB2A5\uC785\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 30
-    m_Localized: "아이템이 부족합니다."
+    m_Localized: "\uC544\uC774\uD15C\uC774 \uBD80\uC871\uD569\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 31
-    m_Localized: "아이템을 찾을 수 없습니다."
+    m_Localized: "\uC544\uC774\uD15C\uC744 \uCC3E\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 32
-    m_Localized: "아이템 보유 한도를 초과했습니다."
+    m_Localized: "\uC544\uC774\uD15C \uBCF4\uC720 \uD55C\uB3C4\uB97C \uCD08\uACFC\uD588\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 37
-    m_Localized: "이미 사용 중인 닉네임입니다."
+    m_Localized: "\uC774\uBBF8 \uC0AC\uC6A9 \uC911\uC778 \uB2C9\uB124\uC784\uC785\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 38
-    m_Localized: "이미 닉네임이 있습니다."
+    m_Localized: "\uC774\uBBF8 \uB2C9\uB124\uC784\uC774 \uC788\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 40
-    m_Localized: "유효하지 않은 닉네임입니다."
+    m_Localized: "\uC720\uD6A8\uD558\uC9C0 \uC54A\uC740 \uB2C9\uB124\uC784\uC785\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 61
-    m_Localized: "선택 가능한 항목이 없습니다."
+    m_Localized: "\uC120\uD0DD \uAC00\uB2A5\uD55C \uD56D\uBAA9\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 62
-    m_Localized: "설정 저장에 실패했습니다."
+    m_Localized: "\uC124\uC815 \uC800\uC7A5\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 63
-    m_Localized: "사용할 수 없는 닉네임입니다."
+    m_Localized: "\uC0AC\uC6A9\uD560 \uC218 \uC5C6\uB294 \uB2C9\uB124\uC784\uC785\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 64
-    m_Localized: "알림 설정 오류가 발생했습니다."
+    m_Localized: "\uC54C\uB9BC \uC124\uC815 \uC624\uB958\uAC00 \uBC1C\uC0DD\uD588\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 66
-    m_Localized: "메시지가 너무 깁니다."
+    m_Localized: "\uBA54\uC2DC\uC9C0\uAC00 \uB108\uBB34 \uAE41\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 67
@@ -159,7 +161,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 76
-    m_Localized: "창고가 가득 찼습니다."
+    m_Localized: "\uCC3D\uACE0\uAC00 \uAC00\uB4DD \uCC3C\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 77
@@ -243,7 +245,7 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 97
-    m_Localized: "수확할 생산물이 없습니다."
+    m_Localized: "\uC218\uD655\uD560 \uC0DD\uC0B0\uBB3C\uC774 \uC5C6\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   - m_Id: 98
@@ -268,6 +270,16 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 103
     m_Localized: 
+    m_Metadata:
+      m_Items: []
+  - m_Id: 147037000438763520
+    m_Localized: "\uC790\uB3D9 \uC644\uB8CC \uD018\uC2A4\uD2B8\uB294 \uBCF4\uC0C1\uC744
+      \uBC1B\uC744 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 147037000698810368
+    m_Localized: "\uC774 \uD018\uC2A4\uD2B8\uB294 \uC790\uB3D9 \uC644\uB8CC \uB300\uC0C1\uC774
+      \uC544\uB2D9\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
   references:
