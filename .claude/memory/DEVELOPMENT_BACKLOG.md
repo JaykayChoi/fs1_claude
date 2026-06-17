@@ -181,6 +181,215 @@ numbers from the CMS export.)
 
 ---
 
+## Trade Sell API + UI (교역소 판매)
+
+End-to-end sell flow for the 교역소 (trade post), built as the structural **inverse of the shipped
+`trade/buy` flow** at every layer: Go server (`go/lobbyd`), the kaiju test-bot mirror
+(`go/botm/kaiju`), and the Unity client (`FS1/Assets/Scripts`). Also extends `trade/buy` to return
+the port's market goods list and makes the client cache `port_goods` per port. Selling decrements
+first-fleet cargo and credits gold to the player's vault.
+
+- **Status:** design + consensus plan complete, ready for implementation. **Zero code applied.**
+- **Spec:** [`.omc/specs/deep-interview-trade-sell.md`](../../.omc/specs/deep-interview-trade-sell.md)
+  — requirements, acceptance criteria AC-1..AC-22, constraints, non-goals, ontology (deep-interview
+  output, ambiguity 11%).
+- **Plan:** [`.omc/plans/trade-sell-consensus-plan.md`](../../.omc/plans/trade-sell-consensus-plan.md)
+  — **read this first to implement.** Self-contained: per-component steps with file:line anchors,
+  RALPLAN-DR decision rationale, ADR, test plan, risks, and the consensus changelog. Architect +
+  Critic reviewed and approved; required changes already merged.
+- **Review records (background):** `.omc/state/architect-review-trade-sell.md`,
+  `.omc/state/critic-review-trade-sell.md`. Explore anchors:
+  `.omc/state/deep-trade-{server,client}-explore.md`.
+
+### Scope (8 components, build in this order — codegen FIRST)
+
+1. **C0 — Proto + codegen.** `c2l.trade_sell{port_no, goods_no, price, count}`;
+   `l2c.trade_sell{port_no, fleet, item_diff, track_diff(no-op), goods}`; add `port_no`+`goods`
+   (`array.co.port_goods`) to `l2c.trade_buy`; add `port_no` to `l2c.trade_port_status`. Edit the
+   `go/codegen/protopro/desc/*.yml` descriptors, then run `go/codegen/codegen.exe` (regenerates BOTH
+   Go and Unity `*_gen` — never hand-edit generated files).
+2. **C1 — Server buy extension.** `handleBuy` returns `port_no`+`goods`; extract a shared
+   `computePortGoods` helper from `handlePortStatus`; `handlePortStatus` also sets `port_no`.
+3. **C2 — Server `handleSell`** (new `route/trade/sell.go`, `POST /secure/trade/sell`): inverse of
+   `buy.go`. Gates: first fleet within port entry distance + not mid-move (→ `port_too_far`); goods
+   + count exist in first-fleet cargo (→ specific toast code); server price == `req.price` (→
+   `trade_price_changed`). Decrement cargo **preserving `AverageCost`** (drop slot at 0), credit gold
+   `price×count` to vault via `item_diff`. Comments `// TODO: 교역품 구매 가격 구현` (price is temp
+   `goods.BasePrice`) and `// TODO trade: 이익만큼 경험치 지급`.
+4. **C3 — `SaveTradeCargo` TX** (rename `SaveTradeBuy`; both handlers call it). Lock order
+   vaults/items(8) → fleets(11) → main_quests(14); memory mirror after commit.
+5. **C4 — kaiju mirror.** Add `ReqTradeSell`/`onTradeSell` to `go/botm/kaiju/trade.go` (this is what
+   "localbackend parity" means — see decision below).
+6. **C5 — Go tests** (`go/lobbyd/trade_test.go`): happy path, price mismatch, no-cargo/insufficient,
+   too-far, buy-returns-port_goods; full-stack-sell slot-removal is **mandatory**.
+7. **C6/C7 — Client store + backend.** `TradeStore` → `Dictionary<int portNo, List<PortGoods>>`,
+   subscribe to `TradePortStatus`+`TradeBuy`+`TradeSell`, overwrite per `res.PortNo` (keep a
+   backward-compatible current-port `Goods` accessor); add `ITradeBackend.SellAsync` →
+   `RemoteTradeBackend` → `LobbyClient.ReqTradeSell` → `/secure/trade/sell`. Classify `TradeSell` in
+   `RewardPopupClassification.NotRewarding`.
+8. **C8 — Client sell UI.** Replace the empty Sell-tab placeholder in `MarketPopupView` with a
+   sellable-goods list; tapping a row opens a new `MarketSellPopup` (View+VM+Factory+prefab mirroring
+   `MarketBuyPopup`) → `SellAsync`. Register in `ProjectLifetimeScope`. After each C# batch, refresh +
+   compile via `unity-cli`.
+
+### Locked decisions (do not re-litigate — already consensus-ratified)
+
+- **"go/localbackend 구현" = the kaiju test-bot mirror.** There is **no** `go/localbackend` package
+  and **no** Unity `LocalTradeBackend` (trade is hidden in `FS1_STEAM_RELEASE`; only
+  `RemoteTradeBackend` exists). The only mirror that exists is the kaiju bot the tests rely on
+  (`go/botm/kaiju/trade.go`). This drops the literal request wording — flagged here for the record.
+- **Price-changed toast is delivered via the standard auto error path, NOT an explicit
+  `ToastMsg.Show`.** Sell mirrors buy's fire-and-forget call; `trade_price_changed` is `handle:toast`
+  and auto-toasts via `NetworkClientBase.HandleError`. The text "가격이 변경되었습니다" lives in the
+  `ServerError` localization table (never a hardcoded C# string).
+- **Client sell-list cargo→goods mapping is deterministic:** intersect the port's tradable goods set
+  (`GoodsForPort(portNo)`) with cargo by `ItemNo`, emit one row per `GoodsNo` — because one
+  `item_no` can back multiple goods rows (1:N).
+- **`AddStackItemToDiff`** is added as the new symmetric gold-credit helper (no existing stack-credit
+  helper); `port_goods` (price/percent/buyable_count) stays placeholder until 시세 pricing lands.
+
+### Prerequisites before implementation
+
+**User — CMS / localization data (Claude must NOT invent — flag and wait):**
+
+1. **`ServerError` localization entry** keyed by the `trade_price_changed` CodeStr, KO
+   `"가격이 변경되었습니다"` (+ EN), if that table is user-managed CMS data. Without it the player
+   sees the raw code string on a price mismatch.
+2. **If a new "goods/count not in cargo" error code is added** (e.g. `trade_no_cargo`) — its own
+   `ServerError` KO/EN string too. (An existing `handle:toast` code may suffice; confirm at
+   implementation time.)
+
+**Claude — no user action (done during implementation):** all proto/error descriptor edits +
+codegen, the server handler/TX, the kaiju mirror, Go tests, and the entire Unity client store +
+backend + sell UI (incl. the new `MarketSellPopup` prefab via `unity-cli`).
+
+### Related
+
+- **Trade goods price (시세)** section above — once dynamic pricing + real sell-quantity tracking
+  land, the `port_goods` values this feature plumbs through (currently `BasePrice`/100/100
+  placeholders) become meaningful, and the temp `goods.BasePrice` price source is replaced.
+
+---
+
+## Load / Unload Cargo API + UI (함대 화물 적재·하역)
+
+Full-stack feature to move **goods-category** items between the player's itemstore (창고) and the
+first fleet's `fleets.cargo` (선창), with weighted-average acquisition-cost tracking. Three server
+APIs (`item/loadCargo`, `item/unloadCargo`, `item/unloadAllCargo`), a new cross-cutting itemstore
+`average_cost` field, the Unity client (ports + network + stores), and a drag-to-move StoragePopup
+UI with a quantity-input popup and a "모두 하역" (unload-all) button. Built to mirror the shipped
+`trade/buy` write-API skeleton at every layer; LocalBackend offline mirror included.
+
+- **Status:** design + consensus plan complete, ready for implementation. **Zero code applied.**
+- **Spec:** [`.omc/specs/deep-interview-cargo-load-unload.md`](../../.omc/specs/deep-interview-cargo-load-unload.md)
+  — requirements, resolved decisions, acceptance criteria, ontology (deep-interview output,
+  ambiguity ~9%).
+- **Plan:** [`.omc/plans/cargo-load-unload-plan.md`](../../.omc/plans/cargo-load-unload-plan.md)
+  — **read this first to implement.** Self-contained: 32 ordered steps (groups A–G) with file:line
+  anchors, RALPLAN-DR rationale, 3-scenario pre-mortem, expanded test plan, ADR, risks, and the
+  consensus changelog. DELIBERATE consensus — Architect SOUND + Critic APPROVED; all required
+  changes already merged.
+- **Review records (background):** `.omc/state/architect-review-cargo.md`,
+  `.omc/state/architect-rereview-cargo.md`, `.omc/state/critic-review-cargo.md`,
+  `.omc/state/critic-rereview-cargo.md`.
+- **Explore anchors:** `.omc/state/explore-cargo-api.md` (server trade/buy + cargo patterns),
+  `.omc/state/explore-avgcost.md` (the single grant chokepoint), `.omc/state/explore-client-storage.md`
+  (StoragePopup + LocalBackend + client network).
+
+### Scope (build in this order — codegen FIRST, then verify each layer before the next)
+
+- **(A) Server proto + codegen.** Add `c2l` requests `FItemLoadCargo{FleetIdx,ItemNo,Count}`,
+  `FItemUnloadCargo{FleetIdx,ItemNo,Count}`, `FItemUnloadAllCargo{FleetIdx}`; `l2c` responses
+  `FItemLoadCargo{Fleet,ItemDiff}`, `FItemUnloadCargo{Fleet,ItemDiff,TrackDiff}`,
+  `FItemUnloadAllCargo{Fleet,ItemDiff,TrackDiff}`. Edit `go/codegen/protopro/desc/*.yml`, run
+  `go/codegen/codegen.exe` (regenerates BOTH Go and Unity `*_gen` — never hand-edit generated files).
+  Reuse existing error codes (`port_too_far`, `fleet_cargo_full`, `CodeInsufficientItem`,
+  `CodeInvalidParam`); append to `error.yml` only if none fit.
+- **(B) Server average_cost infra + migration.** Add `AverageCost int32` to `genv.FStackItem`,
+  `IncomingCost int32` to the grant action input, `BlendedAverageCost int32` to
+  `FItemActionIncStack`. Inject the weighted-average blend at the single chokepoint
+  `finalizeItemActionInc` (`witem/item.go:586`). New migration adds `average_cost INT NOT NULL
+  DEFAULT 0` to the `items` table; update `.claude/rules/MYSQL_SCHEMA.md`. Author
+  `witem/item_avgcost_test.go` (no test file exists in that package today).
+- **(C) Server 3 handlers + wdb + routing.** New `route/item/{load_cargo,unload_cargo}.go` mirroring
+  `trade/buy.go` validation order; `wdb/item_cargo.go` mirroring `SaveTradeBuy` (lock order
+  items → fleets → main_quests, single tx); register routes in `route/item/item.go`. Author
+  `route/item/*_test.go`.
+- **(D) Client codegen types.** Confirm the 3 request/response DTOs and `co.Fleet.Cargos`
+  (`FleetCargo{ItemNo,Amount,AverageCost}`) in `FS1/Assets/Scripts/Network/` (produced by step A).
+- **(E) Client backend ports.** New `ICargoBackend` + `RemoteCargoBackend` / `LocalCargoBackend`
+  (+ `LocalCargoDatabase`) / `CargoBackendResolverForDev`, registered by build mode in
+  `ProjectLifetimeScope` (ports-always). LocalBackend mirrors server validation **and** the
+  average_cost blend.
+- **(F) Client stores / network.** `ILobbyClient`/`LobbyClient` Req methods + `NetworkConfig` routes;
+  `ItemStore` auto-applies `ItemDiffEvent`; `FleetStore` raises `FleetsChanged`.
+- **(G) StoragePopup UI.** Per-goods-cell PointerDown/Move/Up drag manager (mirror
+  `ScrollViewDragScroll`, goods cells only) → **quantity-input popup** on drop; wire the existing
+  `storage-popup__sh-moveall` button → `unloadAllCargo` (ProductionPopup `GetAllProducedItems`
+  precedent). Files live at `FS1/Assets/Scripts/{Views,ViewModels}/Storage/` and
+  `FS1/Assets/Scripts/UI/Storage/` (uxml/uss already exist — extend). Refresh + compile via
+  `unity-cli` after each C# batch.
+
+### Locked decisions (do not re-litigate — consensus-ratified)
+
+- **average_cost is an ABSOLUTE value — never persist it through the delta-accumulating IncStack
+  builder.** `saveItemsBatch` uses `amount = amount + VALUES(amount)` (`wdb/item.go:299`); riding
+  `average_cost = VALUES(...)` on it corrupts the merge path. Persist via a standalone absolute
+  `batch.ModifySingle("UPDATE items SET average_cost = ? WHERE user_id=? AND item_id=?")`, mirroring
+  the DecStack precedent at `wdb/item.go:268`. **This was the BLOCKING defect the consensus caught.**
+- **Blend is computed ONCE in the first pass of `finalizeItemActionInc`.** That function has a
+  re-entrancy guard `if ia.Id != cms.ItemIdInvalid { break }` (`item.go:603`) and can be called
+  multiple times — compute `BlendedAverageCost` only in the first-pass block (alongside the `ia.Id`
+  assignment), reading old cost from `AppliedGroup().ToStackItem().AverageCost` and totalOwned from
+  `item.go:593`. `saveItemsBatch` and `applyItemActionIncStack` only **copy** the blended value.
+- **incomingCost rule.** ONLY `unloadCargo`/`unloadAllCargo` grants pass the cargo slot's
+  `AverageCost` as incomingCost. Every other acquisition path (GetProducedItems, mail, quest reward,
+  defaults, drop, cheat, facility buy, all-produced batch) passes incomingCost = 0 (Go zero value —
+  no per-caller code change). Hard preconditions in finalize: if `oldCost==0 && incomingCost==0` →
+  result 0 (short-circuit; this is also the perf answer for the all-grants path); if
+  `oldAmount+addAmount==0` → 0 (div-by-zero guard). Blend formula (int64 intermediates, truncating,
+  identical to `mergeCargo` `buy.go:229`; `FItem.Amount` is `int`, cast explicitly):
+  `blended = (oldAmount*oldCost + addAmount*incomingCost) / (oldAmount+addAmount)`.
+  Worked example (acceptance): cost 100 × 100 qty + acquire(cost 0) × 100 → cost 50 × 200 qty.
+- **load reuses `mergeCargo` (`buy.go:229`)** — it already blends `AverageCost` into the destination
+  cargo slot; pass `unitPrice = source itemstore stack average_cost`. The consumed itemstore stack's
+  remaining `average_cost` is unchanged. load does **NOT** track quests (cargo row, like trade/buy).
+- **unload tracks GetItem quests; load does not.** `unloadCargo`/`unloadAllCargo` accumulate
+  `wtrack.AccumulateToDiff(s, TrackingTypeGetItem, count, int(itemNo), 0, trackDiff)` keyed per-itemNo,
+  PRE-mutation, one merged trackDiff in the single tx (rule-compliant per GO_RULE.md; document keying
+  in the handler header). Response includes trackdiff only when `HasChange()`.
+- **Position gate:** moving (non-stationary) fleet → `CodePortTooFar` (`buy.go:110` pattern); only
+  docked fleets may load/unload. **Capacity:** reuse `FLEET_CARGO_MAX = 100` (`buy.go:24`) — export
+  the const into `genv` (L1) so both `route/trade` and `route/item` import downward; `count>0`
+  precondition also guards `mergeCargo`'s divisor. **Goods-only:** facility/unique/other →
+  `CodeInvalidParam`; drag enabled on goods cells only. **Unload storage capacity** is auto-gated by
+  `ValidateOptionalDiff()` (`witem/storage.go`) — no per-route check.
+- **LocalBackend must use the same absolute-write + identical blend helper** (cost-0 short-circuit +
+  div-by-zero guard) or online/offline diverge. **unloadAllCargo is a batch server API** (one atomic
+  tx, one storage-capacity validation over the merged diff) — not a client loop.
+- **Truncation drift over repeated load/unload round-trips is ACCEPTED** (matches existing
+  `mergeCargo` trade/buy behavior). Add a ±1 drift-bound round-trip test exercising both blend paths
+  (mergeCargo on load, finalize on unload).
+
+### Prerequisites before implementation
+
+**User — none required.** Reuses the existing goods CMS category and existing error codes. The only
+possible user touch: if a brand-new `handle:toast` error code is added (none planned), its
+`ServerError` KO/EN localization string would be user-managed CMS — flag and wait, do not invent.
+
+**Claude — no user action (done during implementation):** all proto descriptor edits + codegen, the
+`items.average_cost` migration + `MYSQL_SCHEMA.md` update, the average_cost chokepoint infra, the 3
+handlers + TX + routing, Go tests, and the entire Unity client (ports, network, stores, drag UI +
+quantity popup + unload-all button, LocalBackend mirror) verified via `unity-cli`.
+
+### Related
+
+- **Trade Sell API + UI** section above — sibling cargo↔vault flow built on the same `trade/buy`
+  skeleton; the `AverageCost`-preserving cargo decrement it specifies (C3) is the same field this
+  feature populates. If both land, keep the cargo `AverageCost` semantics consistent across them.
+
+---
+
 ## Tutorial (client quest-driven cinematic / presentation)
 
 Client-side tutorial framework: for specific main quests, restrict input/view and play a scripted
@@ -199,6 +408,68 @@ presentation around the existing dialogue flow. Unity client only (`FS1/`); no s
 - **Remaining backlog:** per-quest tutorials beyond MQ1 (~10 expected over time) — each lands as a
   new scene-scoped step when its quest design is ready; the pipeline absorbs them without touching
   `MainQuestFlowService` per-quest.
+
+---
+
+## Inn UI (HUD → InnPopup conversion)
+
+Replace the existing full-screen **Inn HUD** with **`InnPopup`**, a `PopupViewBase` (`IPopupView`)
+popup opened over the Port HUD from the 여관 building button. Unity client only (`FS1/`); no server
+work. Visual = the centered gold-bordered 3-card hire panel; internal behavior matches today's Inn
+HUD (placeholder data — no real hire/gift economy), plus a quest visibility seam.
+
+- **Status:** design + plan complete, ready for implementation. Zero code applied.
+- **Plan & spec:** `.omc/specs/deep-interview-inn-popup.md` — full implementation steps, acceptance
+  criteria, technical context, and the two flagged decisions. Read it first.
+- **Design reference:** `reference/claude_design/fs1-inn-2/Inn Popup.dc.html` (readable; 3 cards +
+  corner ✕ + backdrop dimmed-port + bottom disclaimer). **Do NOT use** the sibling
+  `reference/claude_design/inn2.html` — it is a packed 5.5MB bundler export, not a readable source.
+- **Framework precedent:** copy the parameterless popup pattern of `ChatPopupView` / `StoragePopupView`
+  (`PopupFactory<TView>` + `RegisterInstance(prefab)`); see `UI_RULE.md` "Popups (PopupManager)".
+
+### Scope
+
+- **Delete the old Inn HUD entirely:** `Views/Port/InnHudView.cs`, `ViewModels/Port/InnHudViewModel.cs`,
+  `Models/Application/InnHudState.cs`, `Models/Application/InnHudService.cs`,
+  `UI/Port/inn-hud-view.uxml`, `UI/Port/inn-hud-view.uss` (+ `.meta`). `InnHudState` is referenced
+  only by `InnHudService`, so deletion is safe.
+- **New popup:** `Views/Port/InnPopupView.cs : PopupViewBase` + `UI/Port/inn-popup-view.uxml` /
+  `inn-popup-view.uss`. UXML root → `__backdrop` (click-to-close) → `__panel` (StopPropagation), with
+  the panel carrying its own corner ✕ and the 3-card row + bottom disclaimer.
+- **No TopBar overlay.** Drop the `HudOverlayState.PushLocalized` title/✕ and the
+  `HudCurrencySet`/`HudChromeSet` push. The Port HUD beneath already shows the Gold/Gem/Storage pills.
+- **Entry point:** `PortHudView.OnBuildingInnClicked` calls `PopupFactory<InnPopupView>.Open()`
+  (replacing `innHudService.Open()`); inject the factory instead of `IInnHudService`.
+- **DI / coordinator:** in `ProjectLifetimeScope`, remove the `innHudViewPrefab` persistent-HUD
+  registration + `InnHudState`/`InnHudService`/`InnHudViewModel`; add `innPopupViewPrefab`
+  (`RegisterInstance`) + `Register<PopupFactory<InnPopupView>>`. In `PersistentHudCoordinator`, remove
+  the eager `resolver.Resolve<InnHudView>()` line (Inn is now a lazy popup).
+- **Prefab (unity-cli):** create the `InnPopup` prefab (UIDocument + `InnPopupView`, source =
+  `inn-popup-view.uxml`, PanelSettings/sortingOrder copied from an existing popup so it renders above
+  the Port HUD), assign to `ProjectLifetimeScope.innPopupViewPrefab`, delete the old Inn HUD prefab.
+
+### Preserved behaviors (port from `InnHudView`)
+
+1. **Random 3-portrait load** — Fisher–Yates pick from the `PortraitAddresses` pool, loaded via
+   `IAssetLoader` on each open, assigned to the card portrait slots.
+2. **Localized disclaimer** — `CommonUI/Loc_Inn_HireDisclaimer`, refreshed via
+   `PopupViewBase.OnLocaleChanged` (fires only while open).
+3. **Placeholder card data** — hardcoded names/skills/intimacy/prices (엘레나 RARE / 레오나르도 EPIC /
+   이사벨라 LEGENDARY). The prototype's gift/hire JS is demo-only; those buttons stay inert.
+
+### Quest visibility seam
+
+Add `EUiView.Inn` to `Models/Application/EUiView.cs`; set `InnPopupView.ViewKey => EUiView.Inn`.
+Opening/closing then reports to `PopupVisibilityState`, and `UiViewVisibilityState.IsOpen(EUiView.Inn)`
+returns true while open (it already falls through to the popup source for non-HUD keys — no change
+needed there). **Out of scope:** activating `EnterInn` quest *completion* (the `TrackStore` TODO + the
+server `wtrack/main_quest.go` + offline `LocalTrackBackend` mirrors) — that is a separate, larger task
+gated by an undesigned "입장 트리거". If full completion is wanted, treat it as its own backlog item.
+
+### Open item (non-blocking, user decision)
+
+`Loc_Inn_Title` (the old TopBar overlay title key) becomes orphaned — the new design has no panel
+title. Recommend leaving it (harmless); CommonUI localization tables are user-managed.
 
 ---
 
