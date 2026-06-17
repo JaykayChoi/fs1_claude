@@ -20,10 +20,12 @@ namespace FS1.Views.Storage
     /// fleet is docked at the homestead (port 1) the popup also shows the narrower ship-hold
     /// panel to the right; otherwise the warehouse panel shows alone, centered.
     ///
-    /// The ship hold has no cargo backend yet, so it renders an empty grid, a fixed "0 / 0"
-    /// capacity, and no drag (item move between warehouse and ship hold is deferred until
-    /// the move API exists). Parameterless — opened via the generic
-    /// <c>PopupFactory&lt;StoragePopupView&gt;</c>; data is re-read live on every open.
+    /// The ship hold lists the first fleet's cargo manifest (via
+    /// <see cref="StoragePopupViewModel.BuildShipHoldEntries"/>) in a single non-filtering
+    /// 1함대 tab, with capacity = carried amount / cargo cap. No drag yet (item move between
+    /// warehouse and ship hold is deferred until the move API exists). Parameterless — opened
+    /// via the generic <c>PopupFactory&lt;StoragePopupView&gt;</c>; data is re-read live on
+    /// every open, so reopening after a trade buy reflects the new cargo.
     ///
     /// Each warehouse cell's <see cref="ItemIconView"/> gets
     /// <see cref="ItemIconView.EnableTooltip"/>, so pressing it shows the shared
@@ -311,12 +313,11 @@ namespace FS1.Views.Storage
 
             panel.GridInner.Clear();
 
-            int realCount = 0;
-            // The ship hold has no cargo source yet, so it stays empty (only padding slots).
-            if (panel.HasItems)
-            {
-                realCount = BuildItemCells(panel, ct);
-            }
+            // Warehouse: the merged item/facility list, filtered by the selected category
+            // tab. Ship hold: the first fleet's cargo manifest (single 1함대 tab, no filter).
+            int realCount = panel.HasItems
+                ? BuildItemCells(panel, viewModel.BuildEntries(), applyCategoryFilter: true, ct)
+                : BuildItemCells(panel, viewModel.BuildShipHoldEntries(), applyCategoryFilter: false, ct);
             panel.RealCount = realCount;
 
             // Reset on every rebuild (open, tab switch, locale change) per UI_TOOLKIT §3.
@@ -324,26 +325,34 @@ namespace FS1.Views.Storage
             PadGrid(panel);
         }
 
-        private int BuildItemCells(StoragePanel panel, CancellationToken ct)
+        // Builds one cell per entry into the panel's grid. The warehouse passes its merged
+        // item/facility list with applyCategoryFilter = true (the selected category tab
+        // narrows it); the ship hold passes the first fleet's cargo with the filter off (it
+        // has a single non-filtering 1함대 tab). Returns the number of real (non-pad) cells.
+        private int BuildItemCells(
+            StoragePanel panel, List<StorageEntryVm> entries, bool applyCategoryFilter,
+            CancellationToken ct)
         {
             int realCount = 0;
-            List<StorageEntryVm> all = viewModel.BuildEntries();
-            foreach (StorageEntryVm entry in all)
+            foreach (StorageEntryVm entry in entries)
             {
-                if (panel.SelectedTabIndex == 0)
+                if (applyCategoryFilter)
                 {
-                    // 전체(All) never shows uncategorized (InventoryCategory == None) entries.
-                    if (entry.Category == EInventoryCategory.None)
+                    if (panel.SelectedTabIndex == 0)
                     {
-                        continue;
+                        // 전체(All) never shows uncategorized (InventoryCategory == None) entries.
+                        if (entry.Category == EInventoryCategory.None)
+                        {
+                            continue;
+                        }
                     }
-                }
-                else
-                {
-                    EInventoryCategory cat = viewModel.TabCategories[panel.SelectedTabIndex - 1];
-                    if (entry.Category != cat)
+                    else
                     {
-                        continue;
+                        EInventoryCategory cat = viewModel.TabCategories[panel.SelectedTabIndex - 1];
+                        if (entry.Category != cat)
+                        {
+                            continue;
+                        }
                     }
                 }
 
@@ -494,8 +503,9 @@ namespace FS1.Views.Storage
 
         /// <summary>
         /// Per-panel element + state bundle so the warehouse and ship-hold panels share the
-        /// same tab/grid/pad machinery without duplicating it. Only the warehouse populates
-        /// real item cells (<see cref="HasItems"/>); the ship hold renders empty slots.
+        /// same tab/grid/pad machinery without duplicating it. <see cref="HasItems"/> selects
+        /// the panel's source + tabs: warehouse (true) = merged items/facilities with category
+        /// tabs; ship hold (false) = the first fleet's cargo under a single 1함대 tab.
         /// </summary>
         private sealed class StoragePanel
         {

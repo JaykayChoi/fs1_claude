@@ -17,18 +17,17 @@
     background-color: rgba(12, 15, 14, 0.97);
 }
 
-/* Panel group — fills the screen with the HTML's margins (inset 74/34/30 of the
- * 1480×684 stage → ≈ top 9% / bottom 5% / sides 2.5%). The panels are sized in C# and
- * centered in the row (so the lone warehouse centers when the fleet is away). */
+/* Panel group — sized to HUG the visible panel(s) and centered by .popup__backdrop
+ * (which is align-items:center + justify-content:center). It must NOT fill the screen:
+ * PopupViewBase puts the click-to-close StopPropagation on this element (the backdrop's
+ * first child = "panel"), so a full-screen container would swallow every click in the
+ * dim area and the popup would never close on an outside tap. Height pins the panels'
+ * vertical extent (panels stretch to it, ≈ the old top:9%/bottom:5% inset = 86%); width
+ * stays content-based so the dim around the panels belongs to the backdrop. */
 .storage-popup__container {
-    position: absolute;
-    top: 9%;
-    bottom: 5%;
-    left: 1.5%;
-    right: 1.5%;
+    height: 86%;
     flex-direction: row;
     align-items: stretch;                            /* both panels fill the row height */
-    justify-content: center;
 }
 
 /* One panel — HTML frame: dark slate-teal fill (matched to the reference's rendered

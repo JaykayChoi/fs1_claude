@@ -85,22 +85,35 @@ namespace FS1.ViewModels.Storage
         }
 
         /// <summary>
-        /// Ship hold (선창) capacity. The cargo backend does not exist yet, so this is a
-        /// fixed "0 / 0" placeholder until move/cargo APIs land.
+        /// Ship hold (선창) capacity as "used / max": used = the sum of the first fleet's
+        /// cargo amounts (<see cref="FleetCargo.Amount"/>), max = the shared cargo cap
+        /// (the FLEET_CARGO_MAX placeholder, kept in one place on
+        /// <see cref="FS1.ViewModels.Port.MarketBuyPopupViewModel.CargoCap"/> until real
+        /// per-ship capacity lands). No fleet / empty cargo reads as "0 / max".
         /// </summary>
         public string ShipHoldCapacityText()
         {
-            return "0 / 0";
+            long used = 0;
+            Fleet first = fleetStore.FirstFleet;
+            if (first?.Cargos != null)
+            {
+                foreach (FleetCargo cargo in first.Cargos)
+                {
+                    used += cargo.Amount;
+                }
+            }
+            return $"{used} / {FS1.ViewModels.Port.MarketBuyPopupViewModel.CargoCap}";
         }
 
         /// <summary>
-        /// True when the first fleet is docked at the homestead port (정착지, port 1) — the
-        /// condition under which the popup also shows the ship hold (선창) panel. Computed
-        /// from the fleet's squared tile distance to the homestead port, matching
-        /// HomesteadShipArrivalBinder's arrival test. The client is single-fleet
-        /// (<see cref="FleetStore.FirstFleetIdx"/>), so the first listed fleet is the one
-        /// tested; with no fleet or homestead port row loaded this reads as "not home"
-        /// (warehouse-only), the correct default before fleet/CMS data is present.
+        /// True when the first fleet's RESTING position is the homestead port (정착지, port 1)
+        /// — the condition under which the popup also shows the ship hold (선창) panel.
+        /// Computed from the squared tile distance of the fleet's resting position
+        /// (TargetPosX/Y, NOT the frozen leg-start PosX/Y) to the homestead port, matching
+        /// OceanRedDotTracker's restingPos convention. The first fleet is matched by No
+        /// (<see cref="IFleetStore.FirstFleet"/>); with no fleet or homestead port row
+        /// loaded this reads as "not home" (warehouse-only), the correct default before
+        /// fleet/CMS data is present.
         /// </summary>
         public bool IsFirstFleetAtHomestead()
         {
@@ -115,8 +128,14 @@ namespace FS1.ViewModels.Storage
                 return false;
             }
 
-            int dx = first.PosX - homePort.PosX;
-            int dy = first.PosY - homePort.PosY;
+            // Use the RESTING position (TargetPosX/Y), NOT PosX/Y. PosX/Y is the frozen
+            // leg-START — it stays at the departure point until the server's /fleet/arrive
+            // ACK lands — so a fleet that has sailed/clock-arrived home still reports its
+            // OLD (away) PosX/Y while TargetPosX/Y already equals the homestead. A
+            // stationary fleet has Pos == Target, so this is identical at rest and also
+            // correct in-transit. Mirrors OceanRedDotTracker's restingPos convention.
+            int dx = first.TargetPosX - homePort.PosX;
+            int dy = first.TargetPosY - homePort.PosY;
             return dx * dx + dy * dy <= OceanConstants.HomeRadiusSqTiles;
         }
 
@@ -175,6 +194,43 @@ namespace FS1.ViewModels.Storage
                     description: itemRow != null ? ResolveItemDescription(itemRow) : string.Empty));
             }
 
+            return entries;
+        }
+
+        /// <summary>
+        /// Build the ship-hold (선창) entry list from the first fleet's cargo manifest
+        /// (<see cref="FleetCargo"/> → <see cref="StorageEntryVm"/>). The primary fleet is
+        /// read via <see cref="IFleetStore.FirstFleet"/>; a missing fleet or empty cargo
+        /// yields an empty grid. Cargo is goods only and carries no enhancement, so
+        /// EnhanceLevel is 0 and the quantity is the carried amount. Rows whose CMS item is
+        /// missing are skipped defensively (same as <see cref="BuildEntries"/>).
+        /// </summary>
+        public List<StorageEntryVm> BuildShipHoldEntries()
+        {
+            var entries = new List<StorageEntryVm>();
+            Fleet first = fleetStore.FirstFleet;
+            if (first?.Cargos == null)
+            {
+                return entries;
+            }
+            foreach (FleetCargo cargo in first.Cargos)
+            {
+                CmsItemRow row = cms.GetItem(cargo.ItemNo);
+                if (row == null)
+                {
+                    continue;
+                }
+                entries.Add(new StorageEntryVm(
+                    category: row.InventoryCategory,
+                    iconAddress: row.Image,
+                    name: row.Name,
+                    grade: row.ItemGrade,
+                    quantity: cargo.Amount,
+                    enhanceLevel: 0,
+                    isFacility: false,
+                    typeText: CategoryLabel(row.InventoryCategory),
+                    description: ResolveItemDescription(row)));
+            }
             return entries;
         }
 
