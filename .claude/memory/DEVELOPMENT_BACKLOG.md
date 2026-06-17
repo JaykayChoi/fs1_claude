@@ -289,8 +289,7 @@ UI with a quantity-input popup and a "모두 하역" (unload-all) button. Built 
   anchors, RALPLAN-DR rationale, 3-scenario pre-mortem, expanded test plan, ADR, risks, and the
   consensus changelog. DELIBERATE consensus — Architect SOUND + Critic APPROVED; all required
   changes already merged.
-- **Review records (background):** `.omc/state/architect-review-cargo.md`,
-  `.omc/state/architect-rereview-cargo.md`, `.omc/state/critic-review-cargo.md`,
+- **Review records (background):** `.omc/state/architect-rereview-cargo.md`,
   `.omc/state/critic-rereview-cargo.md`.
 - **Explore anchors:** `.omc/state/explore-cargo-api.md` (server trade/buy + cargo patterns),
   `.omc/state/explore-avgcost.md` (the single grant chokepoint), `.omc/state/explore-client-storage.md`
@@ -390,24 +389,164 @@ quantity popup + unload-all button, LocalBackend mirror) verified via `unity-cli
 
 ---
 
-## Tutorial (client quest-driven cinematic / presentation)
+## Use Cargo for Item Consumption (선창 fallback when docked)
 
-Client-side tutorial framework: for specific main quests, restrict input/view and play a scripted
-presentation around the existing dialogue flow. Unity client only (`FS1/`); no server work.
+When the player consumes **stackable goods materials** for a facility action, allow the consume to
+draw from the **first fleet's cargo hold (선창, `fleets.cargo`)** as a *fallback* — but only when the
+itemstore is short AND FirstFleet is **docked at homestead CMS port No.1**. Order is **itemstore
+first, shortfall from cargo**. Cargo is **never transferred** into the itemstore (no auto-load); the
+goods are consumed in place, so `items` + `fleets` are updated atomically and the updated fleet
+reaches the client only when cargo actually changed. Three surfaces: **Go server (lobbyd)**, **Unity
+client display** (red-coloring in 2 spots), and the **Steam offline LocalBackends**.
 
-- **Status:** framework + MQ1 implemented and live. The `QuestPresentationPipeline` spine carries
-  two MQ1 presentations: the fleet-arrival cinematic (`BeforeStartDialogue`) and the guided build
-  click-chain (`AfterStartDialogue`: construct → category → farm card → edit confirm → tray close
-  → reward claim, with full input masking and resume-on-relogin).
-- **Building the next tutorial:** see CLIENT_RULE §13 — copy the matching reference
-  implementation; the detailed rules live as code comments (`IQuestPresentationStep.cs` header is
-  the entry point). Regression gates: `FS1/Test/Run Mq1 Cinematic Diagnostics` +
-  `FS1/Test/Run Mq1 GuidedBuild Diagnostics`.
-- **Design rationale (background reading):** `.omc/specs/deep-interview-tutorial-presentation.md`
-  (locked decisions), `.omc/plans/tutorial-presentation-mq1-cinematic.md` (original build plan).
-- **Remaining backlog:** per-quest tutorials beyond MQ1 (~10 expected over time) — each lands as a
-  new scene-scoped step when its quest design is ready; the pipeline absorbs them without touching
-  `MainQuestFlowService` per-quest.
+- **Status:** design + consensus plan complete (Architect SOUND + Critic APPROVED, 2 iterations),
+  ready for implementation. **Zero code applied.**
+- **Spec:** [`.omc/specs/deep-interview-use-cargo-items.md`](../../.omc/specs/deep-interview-use-cargo-items.md)
+  — requirements, resolved decisions, acceptance criteria, technical context, ontology
+  (deep-interview output, ambiguity ~8%).
+- **Plan:** [`.omc/plans/use-cargo-items-plan.md`](../../.omc/plans/use-cargo-items-plan.md)
+  — **read this first to implement.** Self-contained: per-surface steps (A server / B client / C
+  offline) with file:line anchors, the lock-order resolution, RALPLAN-DR rationale, ADR, risks,
+  verification steps, and the consensus changelog.
+- **Review records (background):** `.omc/state/architect-review-use-cargo.md`,
+  `.omc/state/architect-review-use-cargo-2.md`, `.omc/state/critic-review-use-cargo.md`,
+  `.omc/state/critic-review-use-cargo-2.md`.
+- **Explore anchors:** `.omc/state/explore-server-items-cargo.md` (server itemstore/cargo/saves),
+  `.omc/state/explore-docking-storage.md` (정박 condition + storage popup),
+  `.omc/state/explore-facility-ui-counts.md` (client material-count read sites),
+  `.omc/state/explore-offline-cargo-backend.md` (Steam LocalBackend mirror).
+
+### 정박 (docking) definition — the gating condition
+
+- **Client + offline (precise):** FirstFleet's `TargetPosX/Y` within squared-distance ≤
+  `OceanConstants.HomeRadiusSqTiles` (16 = 4 tiles) of CMS port **No.1** — this is exactly the
+  condition `StoragePopupViewModel.IsFirstFleetAtHomestead()` uses to show the 선창 panel, so
+  "선창 보이면 = 선창 사용 가능".
+- **Server (rough guard, authority):** `wfleet.RoughPortDistance` over `fleet.PosX/PosY` (4.0-tile
+  Euclidean) + stationary check, against port No.1 resolved from CMS. Intentionally looser than the
+  client (PosX/Y is the frozen leg-start until the `/fleet/arrive` ACK), so just after a fleet arrives
+  home the client may show 선창 while the server briefly rejects — accepted.
+- Documented via **shared-function header comments** (server `wfleet` helper, client `StoragePopupVM`
+  helper, offline `LocalFacilityBackend` helper) + a **short MD pointer** (no standalone deep doc).
+
+### Scope (4 facility consume sites — do the lock-order step FIRST)
+
+Applies to the four callers of `witem.ConsumeStackItemToDiff` that consume goods materials. **Excludes**
+`trade/buy` (consumes gold = vault type, never cargo) and `cheat`.
+
+- `go/lobbyd/route/facility/buy.go:58` (building purchase materials)
+- `go/lobbyd/route/facility/add_produced_count.go:130` (production recipe materials)
+- `go/lobbyd/route/facility/facility.go:185` (settleAllFacilities — batch settle materials)
+- `go/lobbyd/route/facility/level_up_storage.go:92` (storage level-up materials)
+
+**Step 0 — Canonical lock order (BLOCKING, do first).** `GO_RULE.md`'s numbered RDB lock list is
+missing `fleets` entirely, yet `SaveTradeBuy`'s header comment self-asserts "fleets is lock rank 11"
+(colliding with `facilities`=11). Define **`fleets` after `ships`, before `main_quests`** →
+canonical `items(8) → facilities(11) → … → fleets → main_quests`. Update `GO_RULE.md`'s numbered
+list, fix the stale `SaveTradeBuy` comment, and mirror the order in the offline
+`LocalFacilityDatabase` lock-order comment. Subsequence proof: `SaveTradeBuy` (items→fleets→
+main_quests, no facilities) is a strict subsequence of the facility shape (items→facilities→fleets→
+main_quests) — same relative order, deadlock-free. Place the cargo `UPDATE fleets` strictly **after**
+each save's facility-table write.
+
+**Surface A — Go server (lobbyd):**
+
+- **A1 docking helper:** new `wfleet.IsFirstFleetDockedAtHomestead(store)` (rough PosX/Y guard, port
+  No.1 from CMS). **Do NOT refactor `trade/buy`** to call it — `trade/buy` checks the client-sent port,
+  not homestead No.1.
+- **A2 cargo helpers** (pure, unit-tested) in `go/lobbyd/genv/fleet.go`: `cargoAmountByNo(...)`;
+  `decrementCargo(...) ([]FFleetCargo, bool)` — slot Amount reduced, **AverageCost preserved**, slot
+  removed at 0, empty marshals to SQL NULL.
+- **A3 combined availability + consume helper** (`go/lobbyd/world/witem/cargo_fallback.go`):
+  `available = inventory CountByNo + (docked ? cargoAmountByNo : 0)`; insufficient → existing
+  `FItemDiff` insufficiency path (`CodeInsufficientItem`, no new code path); `invPart = min(need,
+  inv)`, `cargoPart = need - invPart`, **assert `invPart + cargoPart == need`**; call
+  `ConsumeStackItemToDiff` with `invPart` (NOT full amount); inventory part still flows through
+  `witem.ValidateDiff` exactly as today. Returns `(itemDiff, newCargo, cargoChanged)`.
+- **A4 saves:** add ONE shared `appendCargoUpdate(batch, userId, fleetIdx, newCargo)` snippet; extend
+  each of the **four bespoke saves** (`SaveFacilityBuy`, `SaveStorageLevelUp`,
+  `SaveFacilityAddProducedCount`, `SaveFacilityStatusBatchSettlement`) with a nil-safe `(newCargo,
+  cargoChanged)` tail. **Not a single shared save.** `cargoChanged=false`/nil ⇒ byte-identical to today.
+- **A5 handlers:** in each of the 4 sites **REPLACE** (do not supplement) the full-amount
+  `ConsumeStackItemToDiff` with the A3 helper; pass `(newCargo, cargoChanged)` to the save; mirror
+  memory post-commit (`witem.ApplyToInventory` + `fleet.Cargo = newCargo`).
+- **A6 settle batch** (`settleAllFacilities`): extend `ownedByNo` to add docked cargo and add a
+  cumulative **`consumedCargo` map** (mirroring `consumed`) so facility B sees the cargo facility A
+  drew — prevents intra-batch double-spend. One merged cargo delta → one `appendCargoUpdate` → one Fleet.
+- **A7 proto:** add an optional `fleet` field (`co.fleet`) to the four l2c responses (`facility_buy`,
+  `facility_add_produced_count`, `facility_level_up_storage`, `facility_status`) in
+  `go/codegen/protopro/desc/l2c.yml`; populate only when `cargoChanged`; run `go/codegen/codegen.exe`
+  (regenerates Go + Unity `*_gen` — never hand-edit generated files).
+
+**Surface B — Unity client display (red-coloring ONLY; 정산/창고증설 UIs unchanged):**
+
+- **B1** extract `StoragePopupViewModel.IsFirstFleetAtHomestead()` into a reusable client docking helper
+  (TargetPos ≤16, port No.1); repoint the storage popup to it.
+- **B2** client combined-availability helper: `itemStore.GetItemAmount(itemNo) + (docked ?
+  FirstFleet cargo amount : 0)`; inject `IFleetStore` where missing.
+- **B3** color **red on insufficiency** (display-only, non-blocking — server stays authoritative) in
+  exactly two spots: the **BottomTray** facility-build cost text (`BottomTraySection.cs`
+  `OnBuyFacilityClicked` path; no client check exists today — add one) and the **ProductionPopup**
+  required-material count text (`ProductionPopupView.cs:338-342`).
+
+**Surface C — Steam offline (mirror of A in `LocalFacilityBackend`):**
+
+- **C1** inject `LocalFleetModel` into `LocalFacilityBackend` (ctor + DI in `ProjectLifetimeScope`);
+  offline docking helper using the **same TargetPos ≤16 formula as B1** against the `Secure*` model
+  (NOT the exact-equality snippet in `explore-offline-cargo-backend.md` §4; NOT the Store).
+- **C2** `LocalFleetModel.ApplyCargoSpend(...)` (parse `CargoJson`, decrement, AverageCost preserved,
+  slot removed at 0); combined availability via `LocalItemModel.OwnedAmount`/`HasStack` + cargo.
+- **C3** atomic offline persist inside each consume's existing `RunInTransactionAsync`: `UPDATE
+  fleets SET cargo=?` in canonical order `items → facilities → fleets`; post-commit `SpendStack` +
+  `ApplyCargoSpend` + one `BackupVerifiedAsync`. SettleAllFacilities needs the same `consumedCargo`
+  extension as A6.
+- **C4** publish the updated fleet (reuse existing `FleetStatus`/`Fleet` generated type, **not** the
+  A7 per-response field) so `FleetStore` refreshes — **ship-roster guard:** `HandleFleetStatus`
+  replaces the fleet list, so do not blank `Ships`; confirm merge-vs-replace and use a narrower upsert
+  (`TradeBuy` silent-refresh path `FleetStore.cs:193-208`, or a `FleetCargoChanged { Fleet }` event)
+  if it replaces. Store stays a pure cache (STEAM rule).
+
+### Locked decisions (do not re-litigate — consensus-ratified)
+
+- **Cargo fallback, not transfer.** Goods are consumed in place; never auto-loaded into itemstore.
+- **Canonical lock order `items → facilities → fleets → main_quests`** (fleets after ships, before
+  main_quests). Documented in `GO_RULE.md` + offline; `SaveTradeBuy` comment fixed.
+- **Four bespoke saves + one shared `appendCargoUpdate` snippet** — NOT a single god-save.
+  `SaveTradeBuy` is only a PARTIAL template (it never touches `facilities`).
+- **Helper invariant `invPart + cargoPart == need`; REPLACE (not supplement) the existing
+  `ConsumeStackItemToDiff`; inventory part still goes through `ValidateDiff`** (regression safety).
+- **settleAllFacilities cargo double-spend guard = cumulative `consumedCargo` map** (server A6 +
+  offline C3). Mandatory two-facility / one-cargo-slot test.
+- **Server rough (PosX/Y) vs client+offline precise (TargetPos ≤16) docking formulas may differ by
+  design** — server is the looser authority.
+- **Response carries the updated Fleet only when cargo changed.** No new error code (existing
+  `CodeInsufficientItem` covers shortfall).
+- **Steam offline is in scope** — full mirror in the LocalBackends; offline Store fed only via L2C
+  events (no Steam-specific Store mutation).
+- **Client display = red-coloring only in BottomTray build-cost + ProductionPopup required text.** All
+  other facility UIs (정산, 창고증설) are left unchanged.
+
+### Prerequisites before implementation
+
+**User — none required.** No new CMS data, no new error codes, no schema change (`fleets.cargo`
+already exists on both MySQL and offline SQLite). The only possible touch is a localization string
+*if* a new `handle:toast` error code is ever added (none planned) — flag and wait, do not invent.
+
+**Claude — no user action (done during implementation):** the `GO_RULE.md` lock-order edit + the
+`SaveTradeBuy` comment fix, the server docking/cargo/availability helpers, the four save extensions +
+handler rewrites, the settle `consumedCargo` accounting, the proto edit + codegen, the two client
+red-coloring spots + client helpers, and the full offline LocalBackend mirror (incl. seed-cargo test
+fixture) — all verified via `go build`/`go test` and `unity-cli`.
+
+### Related
+
+- **Load / Unload Cargo API + UI** section above — the sibling feature that *moves* goods between
+  itemstore and `fleets.cargo` with `AverageCost` tracking. This feature only *consumes* from cargo
+  (no transfer) and **preserves** `AverageCost` on decrement; if both land, keep the cargo decrement
+  semantics (AverageCost preserved, slot removed at 0, empty → NULL) consistent across them and reuse
+  the shared docking helpers rather than duplicating the 정박 condition.
+- **Trade Sell API + UI** section above — also decrements first-fleet cargo preserving `AverageCost`;
+  share the cargo-decrement helper + lock-order convention if implemented around the same time.
 
 ---
 
