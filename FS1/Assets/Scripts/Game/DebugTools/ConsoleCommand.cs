@@ -366,6 +366,14 @@ namespace FS1.Game.DebugTools
                     return SceneScope.Homestead;
                 case SceneNames.Ocean:
                     return SceneScope.Ocean;
+                case SceneNames.Port:
+                    // PortScene is a UI-only port screen entered from Ocean
+                    // (and from Homestead) within an active post-login session.
+                    // It shares the Ocean gameplay context, so map it to Ocean
+                    // scope — this lets Ocean-scoped commands (cheats like
+                    // 'item') run there instead of defaulting to Bootstrap and
+                    // being rejected.
+                    return SceneScope.Ocean;
                 case SceneNames.Login:
                     return SceneScope.Login;
                 case SceneNames.Bootstrap:
