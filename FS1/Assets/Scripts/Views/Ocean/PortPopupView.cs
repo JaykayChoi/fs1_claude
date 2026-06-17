@@ -77,6 +77,12 @@ namespace FS1.Views.Ocean
             RefreshHeader();
             RefreshEta();
             RefreshActionButton();
+
+            // Fire the read-only 시세 fetch for this port (display-only — no buy here;
+            // see PortPopupViewModel.GetPortStatusAsync). Fires even in Move/too-far mode
+            // so the player previews real prices before sailing. Fire-and-forget: TradeStore
+            // raises GoodsChanged on arrival → OnGoodsChanged re-populates the 화물 rows.
+            viewModel.GetPortStatusAsync().Forget();
             PopulateTradeItems();
             SwitchTab("trade");
 
@@ -132,6 +138,7 @@ namespace FS1.Views.Ocean
             {
                 viewModel.PortName.ValueChanged += OnPortNameChanged;
                 viewModel.CloseRequested += RequestClose;
+                viewModel.GoodsChanged += OnGoodsChanged;
             }
             if (closeButton != null) closeButton.clicked += RequestClose;
             if (actionButton != null) actionButton.clicked += OnActionClicked;
@@ -150,6 +157,7 @@ namespace FS1.Views.Ocean
             {
                 viewModel.PortName.ValueChanged -= OnPortNameChanged;
                 viewModel.CloseRequested -= RequestClose;
+                viewModel.GoodsChanged -= OnGoodsChanged;
             }
             if (closeButton != null) closeButton.clicked -= RequestClose;
             if (actionButton != null) actionButton.clicked -= OnActionClicked;
@@ -218,7 +226,14 @@ namespace FS1.Views.Ocean
             }
         }
 
-        // ── Trade item population ──
+        // ── Trade item population (display-only 시세) ──
+
+        // Re-populate whenever a fresh port_status lands. SetupHandlers subscribes this to
+        // viewModel.GoodsChanged for the current open; RemoveHandlers unsubscribes on close.
+        private void OnGoodsChanged()
+        {
+            PopulateTradeItems();
+        }
 
         private void PopulateTradeItems()
         {
@@ -235,25 +250,29 @@ namespace FS1.Views.Ocean
 
             if (viewModel == null) return;
 
-            List<CmsItemRow> marketItems = viewModel.GetMarketItems();
+            List<PortGoodsRow> rows = viewModel.BuildGoodsRows();
 
             iconCts = new CancellationTokenSource();
             CancellationToken ct = iconCts.Token;
 
-            foreach (CmsItemRow item in marketItems)
+            foreach (PortGoodsRow data in rows)
             {
-                VisualElement row = CreateTradeItemRow(item);
+                VisualElement row = CreateTradeItemRow(data);
                 buyContainer?.Add(row);
 
-                if (!string.IsNullOrEmpty(item.Image))
+                if (!string.IsNullOrEmpty(data.Item.Image))
                 {
-                    LoadTradeItemIconAsync(row, item.Image, ct).Forget();
+                    LoadTradeItemIconAsync(row, data.Item.Image, ct).Forget();
                 }
             }
         }
 
-        private static VisualElement CreateTradeItemRow(CmsItemRow item)
+        // Display-only row: real server price + percent, no buy button (buying requires
+        // being docked — that lives in the Port HUD MarketPopup after entering).
+        private static VisualElement CreateTradeItemRow(PortGoodsRow data)
         {
+            CmsItemRow item = data.Item;
+
             var row = new VisualElement();
             row.AddToClassList("port-popup__trade-item");
 
@@ -265,7 +284,9 @@ namespace FS1.Views.Ocean
             iconLabel.AddToClassList("port-popup__item-icon-label");
             iconWrap.Add(iconLabel);
 
-            var cntBadge = new Label { text = "—" };
+            // Buyable count on the icon — server-authoritative (100 placeholder this
+            // pass via TradeStore.GetBuyableCount; real per-user allowance later).
+            var cntBadge = new Label { text = data.BuyableCount.ToString() };
             cntBadge.AddToClassList("port-popup__cnt-badge");
             iconWrap.Add(cntBadge);
 
@@ -276,19 +297,19 @@ namespace FS1.Views.Ocean
             nameLabel.AddToClassList("port-popup__item-name");
             row.Add(nameLabel);
 
-            // Price (dummy)
-            var priceLabel = new Label { text = "—" };
+            // Price — real server price.
+            var priceLabel = new Label { text = data.Price.ToString() };
             priceLabel.AddToClassList("port-popup__item-price");
             row.Add(priceLabel);
 
-            // Change % (dummy)
-            var changeLabel = new Label { text = "100%" };
+            // Change % — real server percent (100 = baseline this pass).
+            var changeLabel = new Label { text = $"{data.Percent}%" };
             changeLabel.AddToClassList("port-popup__item-change");
             changeLabel.AddToClassList("port-popup__item-change--eq");
             row.Add(changeLabel);
 
-            // Market badge (dummy)
-            var badge = new Label { text = "일반" };
+            // Market badge (dummy grade — no per-goods market grade data yet).
+            var badge = new Label { text = CmsLocalization.Get("CommonUI", "Loc_Trade_GradeNormal", "일반") };
             badge.AddToClassList("port-popup__market-badge");
             badge.AddToClassList("port-popup__market-badge--normal");
             row.Add(badge);

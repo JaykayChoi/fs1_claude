@@ -926,6 +926,10 @@ namespace FS1.Editor.Diagnostics
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<FacilityBuy>> ReqFacilityBuy(FacilityNo no, Action<FacilityBuy> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
+            public UniTask<NetworkResponse<TradePortStatus>> ReqTradePortStatus(PortNo portNo, Action<TradePortStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<TradeBuy>> ReqTradeBuy(PortNo portNo, GoodsNo goodsNo, int price, int count, Action<TradeBuy> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
             public UniTask<NetworkResponse<FacilityLevelUpStorage>> ReqFacilityLevelUpStorage(FacilityId id, Action<FacilityLevelUpStorage> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<CheatStorageLevel>> ReqCheatStorageLevel(int level, Action<CheatStorageLevel> s = null, Action<Proto> e = null)

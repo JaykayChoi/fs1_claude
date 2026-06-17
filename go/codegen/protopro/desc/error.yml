@@ -150,3 +150,10 @@ errors:
     handle: toast
   - name: quest_not_auto_finish          # complete called on a non-auto-finish quest (use reward)
     handle: toast
+  # Trade (port_status / buy) rejections — handle:toast so the player sees WHY and keeps playing.
+  - name: port_too_far                   # fleet is beyond the trade entry distance of the port
+    handle: toast
+  - name: trade_price_changed            # req.price != server price (client shows "가격이 변경되었습니다")
+    handle: toast
+  - name: fleet_cargo_full               # fleet cargo capacity would be exceeded by this buy
+    handle: toast

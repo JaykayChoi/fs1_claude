@@ -64,10 +64,12 @@ const (
 	C2lTrackMainQuestReward        EC2lType = 40
 	C2lTrackMainQuestComplete      EC2lType = 41
 	C2lTrackStatus                 EC2lType = 42
-	C2lVerify                      EC2lType = 43
+	C2lTradeBuy                    EC2lType = 43
+	C2lTradePortStatus             EC2lType = 44
+	C2lVerify                      EC2lType = 45
 )
 
-const C2lMax EC2lType = 44
+const C2lMax EC2lType = 46
 
 var gC2lNames = [...]string{
 	"CheatDelUniqueItem",
@@ -113,6 +115,8 @@ var gC2lNames = [...]string{
 	"TrackMainQuestReward",
 	"TrackMainQuestComplete",
 	"TrackStatus",
+	"TradeBuy",
+	"TradePortStatus",
 	"Verify",
 }
 
@@ -472,6 +476,25 @@ type FTrackStatus struct {
 
 func (this *FTrackStatus) PacketType() EC2lType {
 	return C2lTrackStatus
+}
+
+type FTradeBuy struct {
+	PortNo  cms.FPortNo
+	GoodsNo cms.FGoodsNo
+	Price   int32
+	Count   int32
+}
+
+func (this *FTradeBuy) PacketType() EC2lType {
+	return C2lTradeBuy
+}
+
+type FTradePortStatus struct {
+	PortNo cms.FPortNo
+}
+
+func (this *FTradePortStatus) PacketType() EC2lType {
+	return C2lTradePortStatus
 }
 
 type FVerify struct {

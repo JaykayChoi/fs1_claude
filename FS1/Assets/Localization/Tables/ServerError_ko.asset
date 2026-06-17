@@ -282,6 +282,18 @@ MonoBehaviour:
       \uC544\uB2D9\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
+  - m_Id: 104
+    m_Localized: "\uAC00\uACA9\uC774 \uBCC0\uACBD\uB418\uC5C8\uC2B5\uB2C8\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 105
+    m_Localized: "\uD56D\uAD6C\uC5D0\uC11C \uB108\uBB34 \uBA40\uB9AC \uC788\uC2B5\uB2C8\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 106
+    m_Localized: "\uC801\uC7AC \uACF5\uAC04\uC774 \uBD80\uC871\uD569\uB2C8\uB2E4"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -48,6 +48,24 @@ namespace FS1.Models
         public IReadOnlyList<Fleet> Fleets => fleets;
         public IReadOnlyList<Ship> Ships => ships;
 
+        // The first fleet, matched by fleet No (FirstFleetIdx) — NOT list index — so a
+        // future multi-fleet roster cannot pick the wrong entry. Null when no fleet with
+        // No == FirstFleetIdx is loaded. Mirrors HomesteadShipArrivalBinder.GetPrimaryFleet.
+        public Fleet FirstFleet
+        {
+            get
+            {
+                for (int i = 0; i < fleets.Count; i++)
+                {
+                    if (fleets[i].No.Value == FirstFleetIdx)
+                    {
+                        return fleets[i];
+                    }
+                }
+                return null;
+            }
+        }
+
         public event Action Loaded;
         public event Action FleetTargetUpdated;
         public event Action<FS1.Network.FleetWaypoints> FleetPathReceived;
@@ -63,6 +81,7 @@ namespace FS1.Models
             eventBus.Subscribe<FleetArrive>(HandleFleetArrive);
             eventBus.Subscribe<FS1.Network.L2C.FleetPath>(HandleFleetPath);
             eventBus.Subscribe<FleetAssignCrew>(HandleFleetAssignCrew);
+            eventBus.Subscribe<TradeBuy>(HandleTradeBuy);
             lobby.OnSessionExpired += HandleSessionExpired;
         }
 
@@ -73,6 +92,7 @@ namespace FS1.Models
             eventBus.Unsubscribe<FleetArrive>(HandleFleetArrive);
             eventBus.Unsubscribe<FS1.Network.L2C.FleetPath>(HandleFleetPath);
             eventBus.Unsubscribe<FleetAssignCrew>(HandleFleetAssignCrew);
+            eventBus.Unsubscribe<TradeBuy>(HandleTradeBuy);
             lobby.OnSessionExpired -= HandleSessionExpired;
         }
 
@@ -161,6 +181,31 @@ namespace FS1.Models
             }
 
             FleetTargetUpdated?.Invoke();
+        }
+
+        // trade/buy returns the updated Fleet (new cargo after the purchase). Refresh
+        // the cached fleet so the client's cargo total is current — e.g. the next
+        // MarketBuyPopup open computes the correct remaining capacity (without this the
+        // store keeps the pre-purchase cargo and the next buy fails the server's
+        // capacity gate). A buy never moves the fleet (pos/target unchanged), so this is
+        // a SILENT cache refresh — it does NOT raise FleetTargetUpdated (a movement
+        // signal); the popup reads CargoUsed live on open, so no event is needed.
+        private void HandleTradeBuy(TradeBuy data)
+        {
+            Fleet fleet = data?.Fleet;
+            if (fleet == null)
+            {
+                return;
+            }
+            for (int i = 0; i < fleets.Count; i++)
+            {
+                if (fleets[i].No.Equals(fleet.No))
+                {
+                    fleets[i] = fleet;
+                    return;
+                }
+            }
+            fleets = new List<Fleet> { fleet };
         }
 
         private void HandleFleetPath(FS1.Network.L2C.FleetPath data)

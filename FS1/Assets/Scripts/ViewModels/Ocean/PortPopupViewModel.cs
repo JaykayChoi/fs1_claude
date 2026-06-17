@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
+using FS1.Backend;
 using FS1.Cms;
 using FS1.Core.Base;
 using FS1.Core.Navigation;
+using FS1.Models;
 using FS1.Models.Application;
-using FS1.Network.Clients;
-using FS1.Backend;
-using UnityEngine;
+using FS1.Network;
 
 namespace FS1.ViewModels.Ocean
 {
@@ -16,8 +16,11 @@ namespace FS1.ViewModels.Ocean
     public sealed class PortPopupViewModel : IDisposable
     {
         private readonly IFleetBackend fleetBackend;
+        private readonly ITradeBackend tradeBackend;
+        private readonly ITradeStore tradeStore;
         private readonly ICameraFollowService cameraFollowService;
         private readonly IGameSceneService gameScene;
+        private readonly ICmsProvider cms;
 
         public CmsPortRow Port { get; private set; }
         public int? EtaSeconds { get; private set; }
@@ -34,11 +37,20 @@ namespace FS1.ViewModels.Ocean
 
         public event Action CloseRequested;
 
-        public PortPopupViewModel(IFleetBackend fleetBackend, ICameraFollowService cameraFollowService, IGameSceneService gameScene)
+        public PortPopupViewModel(
+            IFleetBackend fleetBackend,
+            ITradeBackend tradeBackend,
+            ITradeStore tradeStore,
+            ICameraFollowService cameraFollowService,
+            IGameSceneService gameScene,
+            ICmsProvider cms)
         {
             this.fleetBackend = fleetBackend;
+            this.tradeBackend = tradeBackend;
+            this.tradeStore = tradeStore;
             this.cameraFollowService = cameraFollowService;
             this.gameScene = gameScene;
+            this.cms = cms;
         }
 
         public void Initialize(CmsPortRow port, int? etaSeconds, PortPopupButtonMode mode,
@@ -50,6 +62,13 @@ namespace FS1.ViewModels.Ocean
             NavigableTargetX = navigableTargetX;
             NavigableTargetY = navigableTargetY;
             PortName.Value = port.Name;
+        }
+
+        // Raised when TradeStore replaces its goods cache (a fresh port_status landed).
+        public event Action GoodsChanged
+        {
+            add => tradeStore.GoodsChanged += value;
+            remove => tradeStore.GoodsChanged -= value;
         }
 
         public void MoveCommand()
@@ -88,16 +107,41 @@ namespace FS1.ViewModels.Ocean
             }
         }
 
-        // All market items for this port. Consumers iterate this list
-        // to build trade-item UI rows.
-        public List<CmsItemRow> GetMarketItems()
+        // Fire the read-only 시세 fetch for this port. The Ocean port-click popup is
+        // DISPLAY-ONLY (no buy) — buying requires being docked, which only holds inside
+        // the Port HUD popup after entering. This still fires even in Move/too-far mode so
+        // the player previews real prices before sailing. Fire-and-forget at the call site.
+        public UniTask GetPortStatusAsync()
         {
-            if (Port?.MarketItemNosRows == null)
+            int portNo = Port?.No ?? -1;
+            return tradeBackend.GetPortStatusAsync(new PortNo(portNo));
+        }
+
+        // Current per-goods 시세 rows from the TradeStore cache, joined with CMS display
+        // data. One row per goods_no (item_no → goods is 1:N); rows with a missing CMS row
+        // are skipped. Empty before any fetch / after Clear(). Display-only — no buy data.
+        public List<PortGoodsRow> BuildGoodsRows()
+        {
+            var result = new List<PortGoodsRow>();
+            IReadOnlyList<PortGoods> goods = tradeStore.Goods;
+            if (goods == null)
             {
-                return new List<CmsItemRow>();
+                return result;
             }
 
-            return new List<CmsItemRow>(Port.MarketItemNosRows);
+            foreach (PortGoods pg in goods)
+            {
+                CmsGoodsRow goodsRow = cms.GetGoods(pg.GoodsNo);
+                CmsItemRow itemRow = goodsRow?.ItemNoRow;
+                if (goodsRow == null || itemRow == null)
+                {
+                    continue;
+                }
+
+                result.Add(new PortGoodsRow(pg.Price, pg.Percent, pg.BuyableCount, itemRow));
+            }
+
+            return result;
         }
 
         public void RefreshLocalizedName()
@@ -111,6 +155,25 @@ namespace FS1.ViewModels.Ocean
         public void Dispose()
         {
             PortName.Dispose();
+        }
+    }
+
+    // One display-only 시세 row for the Ocean port-click popup: the server price /
+    // percent for a goods_no plus its CMS item row (name / image). No buy data — the
+    // Ocean popup is preview-only (the fleet is out of trade range when it shows).
+    public readonly struct PortGoodsRow
+    {
+        public int Price { get; }
+        public int Percent { get; }
+        public int BuyableCount { get; }
+        public CmsItemRow Item { get; }
+
+        public PortGoodsRow(int price, int percent, int buyableCount, CmsItemRow item)
+        {
+            Price = price;
+            Percent = percent;
+            BuyableCount = buyableCount;
+            Item = item;
         }
     }
 }

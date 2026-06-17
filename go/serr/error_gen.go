@@ -98,8 +98,11 @@ const (
 	CodeStorageUnlockRequired     ECodeType = 63
 	CodeQuestAutoFinishOnly       ECodeType = 64
 	CodeQuestNotAutoFinish        ECodeType = 65
+	CodePortTooFar                ECodeType = 66
+	CodeTradePriceChanged         ECodeType = 67
+	CodeFleetCargoFull            ECodeType = 68
 )
-const CodeMax ECodeType = 66
+const CodeMax ECodeType = 69
 
 var gStrsCode = [...]string{
 	"NoError",
@@ -168,6 +171,9 @@ var gStrsCode = [...]string{
 	"StorageUnlockRequired",
 	"QuestAutoFinishOnly",
 	"QuestNotAutoFinish",
+	"PortTooFar",
+	"TradePriceChanged",
+	"FleetCargoFull",
 }
 
 func (this ECodeType) String() string {
@@ -506,6 +512,21 @@ var gErrorList = []*FError{
 	},
 	{
 		CodeQuestNotAutoFinish,
+		HandleToast,
+		nil,
+	},
+	{
+		CodePortTooFar,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeTradePriceChanged,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFleetCargoFull,
 		HandleToast,
 		nil,
 	},

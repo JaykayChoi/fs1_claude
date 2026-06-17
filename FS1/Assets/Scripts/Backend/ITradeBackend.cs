@@ -1,0 +1,34 @@
+using System;
+using Cysharp.Threading.Tasks;
+using FS1.Cms;
+using FS1.Network.Core;
+using FS1.Network.Errors;
+using FS1.Network.L2C;
+
+namespace FS1.Backend
+{
+    // Domain port for trade (교역소) reads + mutations. Gameplay (the Market /
+    // Port popups) injects this instead of ILobbyClient so the transport stays a
+    // call-site detail — RemoteTradeBackend wraps ILobbyClient today. Unlike the
+    // Facility/Mail/Fleet/Track ports, Trade has NO offline LocalTradeBackend this
+    // pass (deferred — C5); 교역소 is hidden in FS1_STEAM_RELEASE (US-016) so the
+    // offline build never reaches a trade call. Signatures mirror ILobbyClient 1:1.
+    public interface ITradeBackend
+    {
+        // port_status — read-only 시세 fetch. SendAsync publishes L2C.TradePortStatus
+        // on NetworkEventBus, so TradeStore updates itself; callers usually Forget()
+        // this and re-read the cache once TradeStore.GoodsChanged fires.
+        UniTask<NetworkResponse<TradePortStatus>> GetPortStatusAsync(
+            PortNo portNo,
+            Action<TradePortStatus> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // buy — purchase `count` of `goodsNo` at the displayed `price`. The L2C.TradeBuy
+        // response carries the updated fleet + the gold ItemDiff (cost); the diff routes
+        // to ItemStore via the endpoint-agnostic ItemDiffEvent (NetworkClientBase).
+        UniTask<NetworkResponse<TradeBuy>> BuyAsync(
+            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            Action<TradeBuy> onSuccess = null,
+            Action<Proto> onError = null);
+    }
+}

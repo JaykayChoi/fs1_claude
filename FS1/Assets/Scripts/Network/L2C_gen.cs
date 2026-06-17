@@ -61,12 +61,14 @@ namespace FS1.Network.L2C
         TrackMainQuestReward = 40,
         TrackMainQuestComplete = 41,
         TrackStatus = 42,
-        Verify = 43,
+        TradeBuy = 43,
+        TradePortStatus = 44,
+        Verify = 45,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 44;
+        public const int Max = 46;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -550,6 +552,28 @@ namespace FS1.Network.L2C
         public EL2cType PacketType()
         {
             return EL2cType.TrackStatus;
+        }
+    }
+
+    [Serializable]
+    public class TradeBuy : IL2cPacket
+    {
+        public Fleet Fleet { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public TrackDiff TrackDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.TradeBuy;
+        }
+    }
+
+    [Serializable]
+    public class TradePortStatus : IL2cPacket
+    {
+        public List<PortGoods> Goods { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.TradePortStatus;
         }
     }
 

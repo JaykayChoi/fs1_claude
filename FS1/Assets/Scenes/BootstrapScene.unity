@@ -319,6 +319,7 @@ MonoBehaviour:
   portHudViewPrefab: {fileID: 2468391679555093560, guid: 4903f37ae9d3cd34c8fbb1e55ff27bfe, type: 3}
   innHudViewPrefab: {fileID: 7234901112358901237, guid: a8c2f493e6b71d480a5f9c3e8b1d764f, type: 3}
   marketPopupViewPrefab: {fileID: 4873927091681306912, guid: 6bcf82c5673e7894ab263c1ecf8998bc, type: 3}
+  marketBuyPopupViewPrefab: {fileID: 4873927091681307001, guid: 55cfcc9ecff3c9f4ba8c790ca87cf41e, type: 3}
   mailHudViewPrefab: {fileID: 8345012223469012348, guid: 1d56c6dd99706484bb395ca1297fe599, type: 3}
   consoleCommandPrefab: {fileID: 6821639116317164244, guid: 3832430ba6f2876498f27564d497e309, type: 3}
   productionPopupViewPrefab: {fileID: 8572232966256138612, guid: c061245cba52ea44995f4615e2e02ab7, type: 3}

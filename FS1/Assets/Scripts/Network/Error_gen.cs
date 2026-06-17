@@ -86,6 +86,9 @@ namespace FS1.Network.Errors
         StorageUnlockRequired = 63,
         QuestAutoFinishOnly = 64,
         QuestNotAutoFinish = 65,
+        PortTooFar = 66,
+        TradePriceChanged = 67,
+        FleetCargoFull = 68,
     }
 
     [Serializable]
@@ -181,6 +184,9 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.StorageUnlockRequired, CodeStr = "StorageUnlockRequired", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.QuestAutoFinishOnly, CodeStr = "QuestAutoFinishOnly", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.QuestNotAutoFinish, CodeStr = "QuestNotAutoFinish", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.PortTooFar, CodeStr = "PortTooFar", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.TradePriceChanged, CodeStr = "TradePriceChanged", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FleetCargoFull, CodeStr = "FleetCargoFull", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

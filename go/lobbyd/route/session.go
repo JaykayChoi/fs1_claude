@@ -21,6 +21,7 @@ import (
 	"fs1/lobbyd/route/user"
 
 	"fs1/lobbyd/route/track"
+	"fs1/lobbyd/route/trade"
 	"fs1/lobbyd/session"
 
 	"github.com/gin-gonic/gin"
@@ -46,6 +47,7 @@ func RouteSession(w *websvc.FWebSvc) {
 		mail.Route(secure)
 		// FS1: social/shop/checkin 미구현
 		track.Route(secure)
+		trade.Route(secure)
 
 		if gconf.CheatEnabled {
 			cheat.Route(secure)

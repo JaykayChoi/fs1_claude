@@ -104,7 +104,8 @@ namespace FS1.ViewModels.Storage
         /// </summary>
         public bool IsFirstFleetAtHomestead()
         {
-            if (fleetStore.Fleets.Count == 0)
+            Fleet first = fleetStore.FirstFleet;
+            if (first == null)
             {
                 return false;
             }
@@ -114,7 +115,6 @@ namespace FS1.ViewModels.Storage
                 return false;
             }
 
-            Fleet first = fleetStore.Fleets[0];
             int dx = first.PosX - homePort.PosX;
             int dy = first.PosY - homePort.PosY;
             return dx * dx + dy * dy <= OceanConstants.HomeRadiusSqTiles;

@@ -149,6 +149,13 @@ namespace FS1.Network.Core
             public const string TrackMainQuestComplete = "/secure/track/mainquest/complete";
             public const string CheatMainQuestGoTo = "/secure/cheat/mainQuestGoTo";
 
+            // Trade routes (lobbyd /secure/trade/*). port_status is a read-only 시세
+            // fetch (one port_goods per tradable goods sold at the port); buy is the
+            // gold→cargo purchase. 교역소 is hidden in FS1_STEAM_RELEASE (US-016), so
+            // these are never reached in the offline build.
+            public const string TradePortStatus = "/secure/trade/port_status";
+            public const string TradeBuy = "/secure/trade/buy";
+
             // gatewayd 직접 라우트 (NetworkConfig.GatewayAddress 와 조합).
             // /endpoint/status 가 multi-node 운영 시 클라에 동적 lobbyd / pushd URL 반환.
             public const string EndpointStatus = "/endpoint/status";

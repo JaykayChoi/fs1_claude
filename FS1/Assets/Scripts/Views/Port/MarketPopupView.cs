@@ -15,25 +15,19 @@ namespace FS1.Views.Port
 {
     // Market (교역소) popup, opened from PortHudView's 교역소 building tile via
     // PopupFactory<MarketPopupView>. Inherits PopupViewBase (backdrop dim + click-to-
-    // close, PopupManager registration, ESC routing through HudInputDriver) — it is no
-    // longer a full-screen HUD navigated through HudManager, so it pushes nothing onto
-    // HudOverlayState and never touches the TopBar.
+    // close, PopupManager registration, ESC routing through HudInputDriver).
     //
-    // Internal data behavior is identical to the former Market HUD: the 구매 (BUY) tab is
-    // populated from CmsPortRow.MarketItemNosRows (via MarketPopupViewModel) with item
-    // icons resolved async by IItemIconService; the 판매 (SELL) tab is an empty placeholder
-    // until server inventory integration lands; the per-row action buttons are non-
-    // functional dummies (no purchase/transaction). Layout from
-    // reference/claude_design/FS1-market-2 via market-popup.uxml/uss.
+    // The 구매 (BUY) tab renders one row PER goods_no (item_no → goods is 1:N) from the
+    // server 시세: MarketPopupViewModel fetches trade/port_status on open and the rows
+    // bind the real price / percent / buyable_count from ITradeStore, with the buy button
+    // wired to trade/buy at the displayed price. The 판매 (SELL) tab is an empty
+    // placeholder until server inventory integration lands.
     [RequireComponent(typeof(UIDocument))]
     public sealed class MarketPopupView : PopupViewBase
     {
-        // Temporary owned-count shown on every item icon until real inventory-count data
-        // is wired (the buy flow itself is still a dummy).
-        private const long PlaceholderQuantity = 100;
-
         private MarketPopupViewModel viewModel;
         private IItemIconService iconService;
+        private FS1.Factories.MarketBuyPopupFactory marketBuyPopupFactory;
 
         private Button tabBuy;
         private Button tabSell;
@@ -50,11 +44,17 @@ namespace FS1.Views.Port
         private bool elementsQueried;
         private bool scrollEnabled;
 
+        // True only while the popup is open — guards the GoodsChanged callback (the
+        // TradeStore subscription outlives a single open) from rebuilding a closed popup.
+        private bool isMarketOpen;
+
         [Inject]
-        public void Construct(MarketPopupViewModel viewModel, IItemIconService iconService)
+        public void Construct(MarketPopupViewModel viewModel, IItemIconService iconService,
+            FS1.Factories.MarketBuyPopupFactory marketBuyPopupFactory)
         {
             this.viewModel = viewModel;
             this.iconService = iconService;
+            this.marketBuyPopupFactory = marketBuyPopupFactory;
         }
 
         protected override void OnPopupOpened()
@@ -63,8 +63,15 @@ namespace FS1.Views.Port
 
             QueryElements();
 
-            // PopulateBuyItems owns the icon CTS (cancel-old-then-new), so no CTS is
-            // created here — it would just be cancelled/disposed unused on the next line.
+            isMarketOpen = true;
+
+            // PopupFactory.Open() is synchronous and never calls InitializeAsync, so the
+            // per-open 시세 fetch fires here as fire-and-forget. TradeStore raises
+            // GoodsChanged when the response lands → OnGoodsChanged re-populates.
+            viewModel.GetPortStatusAsync().Forget();
+
+            // Render whatever the cache already holds (last fetch / empty) immediately so
+            // the list is never blank-then-pop; the fetch above refreshes it on arrival.
             PopulateBuyItems();
 
             // Always open on the 구매 tab; reset both lists to the top (the cached popup
@@ -77,11 +84,12 @@ namespace FS1.Views.Port
         protected override void OnPopupClosed()
         {
             base.OnPopupClosed();
+            isMarketOpen = false;
             CancelIconLoading();
         }
 
-        // PopupViewBase fires this only while the popup is open. Rebuild the CMS-text-
-        // derived 구매 rows so KR↔EN swaps stay in sync.
+        // PopupViewBase fires this only while the popup is open. Rebuild the rows so the
+        // CMS-text-derived names stay in sync on a KR↔EN swap (price/percent unchanged).
         protected override void OnLocaleChanged()
         {
             PopulateBuyItems();
@@ -104,6 +112,10 @@ namespace FS1.Views.Port
             if (tabSell != null) tabSell.clicked += OnTabSellClicked;
             if (closeButton != null) closeButton.clicked += RequestClose;
 
+            // Re-populate whenever a fresh port_status lands (subscribed once; the guard
+            // in OnGoodsChanged keeps it inert while the popup is closed).
+            viewModel.GoodsChanged += OnGoodsChanged;
+
             // No visible scrollbar — drag + wheel still scroll (ScrollViewDragScroll below).
             if (buyList != null)
             {
@@ -124,6 +136,24 @@ namespace FS1.Views.Port
             }
 
             elementsQueried = true;
+        }
+
+        protected override void OnDestroy()
+        {
+            base.OnDestroy();
+            if (viewModel != null && elementsQueried)
+            {
+                viewModel.GoodsChanged -= OnGoodsChanged;
+            }
+        }
+
+        private void OnGoodsChanged()
+        {
+            if (!isMarketOpen)
+            {
+                return;
+            }
+            PopulateBuyItems();
         }
 
         private void OnTabBuyClicked() => SwitchTab(buyActive: true);
@@ -153,39 +183,42 @@ namespace FS1.Views.Port
 
             buyList.Clear();
 
-            List<CmsItemRow> items = viewModel.GetMarketItems();
+            List<MarketGoodsRow> rows = viewModel.BuildRows();
 
             iconCts = new CancellationTokenSource();
             CancellationToken ct = iconCts.Token;
 
-            foreach (CmsItemRow item in items)
+            foreach (MarketGoodsRow data in rows)
             {
-                VisualElement row = CreateBuyItemRow(item);
+                VisualElement row = CreateBuyItemRow(data);
                 buyList.Add(row);
 
                 ItemIconView icon = row.Q<ItemIconView>();
-                if (icon != null && !string.IsNullOrEmpty(item.Image))
+                if (icon != null && !string.IsNullOrEmpty(data.Item.Image))
                 {
-                    LoadItemIconAsync(icon, item.Image, item.ItemGrade, ct).Forget();
+                    LoadItemIconAsync(icon, data.Item.Image, data.Item.ItemGrade,
+                        data.BuyableCount, ct).Forget();
                 }
             }
         }
 
-        private static VisualElement CreateBuyItemRow(CmsItemRow item)
+        // Instance method (was static) so the buy button can capture goods_no + the
+        // displayed price and route the click to trade/buy through the ViewModel.
+        private VisualElement CreateBuyItemRow(MarketGoodsRow data)
         {
+            CmsItemRow item = data.Item;
+
             var row = new VisualElement();
             row.AddToClassList("market-popup__item");
 
             // Shared item icon (FS1.Core.UI.ItemIconView): rarity grade bar, async texture,
-            // stack-count badge, and a click-anchored tooltip. It fills a fixed-size slot.
-            // The count is a temporary placeholder (PlaceholderQuantity) until real owned-
-            // count data is wired; the texture is re-bound when IItemIconService resolves.
+            // stack-count badge (the buyable_count this pass), and a click-anchored tooltip.
             var iconSlot = new VisualElement();
             iconSlot.AddToClassList("market-popup__item-ico-slot");
 
             var icon = new ItemIconView();
             icon.AddToClassList("item-icon--tile");
-            icon.Bind(null, item.ItemGrade, PlaceholderQuantity, 0, showQuantity: true);
+            icon.Bind(null, item.ItemGrade, data.BuyableCount, 0, showQuantity: true);
             icon.EnableTooltip(item.Name, ResolveTypeText(item), ResolveDescription(item));
             iconSlot.Add(icon);
 
@@ -206,18 +239,18 @@ namespace FS1.Views.Port
 
             row.Add(main);
 
-            // Trend placeholder (no live price/trend data — dummy, as in the old HUD).
+            // Trend — real percent from the server 시세 (100 = baseline this pass).
             var meta = new VisualElement();
             meta.AddToClassList("market-popup__item-meta");
             meta.pickingMode = PickingMode.Ignore;
 
-            var trend = new Label { text = "— 0%" };
+            var trend = new Label { text = $"{data.Percent}%" };
             trend.AddToClassList("market-popup__trend");
             meta.Add(trend);
 
             row.Add(meta);
 
-            // Price placeholder.
+            // Price — real server price.
             var priceWrap = new VisualElement();
             priceWrap.AddToClassList("market-popup__item-price");
             priceWrap.pickingMode = PickingMode.Ignore;
@@ -227,15 +260,20 @@ namespace FS1.Views.Port
             goldIco.pickingMode = PickingMode.Ignore;
             priceWrap.Add(goldIco);
 
-            var priceVal = new Label { text = "—" };
+            var priceVal = new Label { text = data.Price.ToString() };
             priceVal.AddToClassList("market-popup__price-val");
             priceWrap.Add(priceVal);
 
             row.Add(priceWrap);
 
-            // Buy button — dummy (no handler, no transaction).
-            var buyBtn = new Button { text = "구매" };
+            // Buy button — opens the 구매 수량 (buy-quantity) popup for this row. The quantity
+            // popup carries the goods_no + the displayed price (so the server can still reject a
+            // stale price, trade_price_changed) and sends the buy for the chosen quantity through
+            // ITradeBackend itself. The captured MarketGoodsRow is a small immutable struct.
+            MarketGoodsRow rowData = data;
+            var buyBtn = new Button { text = CmsLocalization.Get("CommonUI", "Loc_Trade_Buy", "구매") };
             buyBtn.AddToClassList("market-popup__act-btn");
+            buyBtn.clicked += () => marketBuyPopupFactory.Open(rowData);
             row.Add(buyBtn);
 
             return row;
@@ -265,15 +303,15 @@ namespace FS1.Views.Port
         }
 
         private async UniTaskVoid LoadItemIconAsync(ItemIconView icon, string address,
-            EItemGrade grade, CancellationToken ct)
+            EItemGrade grade, int count, CancellationToken ct)
         {
             try
             {
                 Texture2D tex = await iconService.LoadIconAsync(address, ct);
                 if (ct.IsCancellationRequested || tex == null) return;
 
-                // Re-bind with the resolved texture, keeping the placeholder count + grade.
-                icon.Bind(tex, grade, PlaceholderQuantity, 0, showQuantity: true);
+                // Re-bind with the resolved texture, keeping the buyable-count + grade.
+                icon.Bind(tex, grade, count, 0, showQuantity: true);
             }
             catch (OperationCanceledException)
             {

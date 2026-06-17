@@ -41,6 +41,9 @@ namespace FS1.Views.Reward
         //  - FacilityLevelUpStorage: ItemDiff is the material COST to level up storage.
         //  - FacilityStatus: ItemDiff is the login batch-settlement delta (materials consumed
         //    settling production while away) — a status snapshot, not a player-facing reward.
+        //  - TradeBuy: ItemDiff is the gold COST of the purchase (negative), not a reward —
+        //    the same grant-vs-cost class as FacilityBuy (the bought goods land in fleet cargo,
+        //    never in the inventory the reward popup celebrates).
         public static readonly HashSet<Type> NotRewarding = new HashSet<Type>
         {
             typeof(FacilityBuy),
@@ -48,6 +51,7 @@ namespace FS1.Views.Reward
             typeof(FacilityAddProducedCount),
             typeof(FacilityLevelUpStorage),
             typeof(FacilityStatus),
+            typeof(TradeBuy),
         };
     }
 }

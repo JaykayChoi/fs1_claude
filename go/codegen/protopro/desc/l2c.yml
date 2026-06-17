@@ -269,6 +269,18 @@ protocols:
         type: co.main_quest
       - name: reg_server
         type: co.reg_server
+  - name: trade_buy
+    fields:
+      - name: fleet
+        type: co.fleet
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff
+        type: co.track_diff
+  - name: trade_port_status
+    fields:
+      - name: goods
+        type: array.co.port_goods
   - name: verify
     fields:
       - name: status

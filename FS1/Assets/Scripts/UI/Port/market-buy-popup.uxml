@@ -1,0 +1,95 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="market-buy-popup.uss" />
+
+    <!-- 구매 수량 (buy-quantity) popup — port of
+         reference/claude_design/FS1-market-3/"구매 수량 팝업 (popup).html".
+         Opened from MarketPopupView's per-goods 구매 button; the user picks a quantity
+         and confirming sends ITradeBackend.BuyAsync for that quantity.
+
+         PopupViewBase convention: root > backdrop (ElementAt(0), click closes) >
+         panel (ElementAt(0), StopPropagation). Header icon / name / price / qty value /
+         slider / chips / summary values / note are all populated and re-populated in C#
+         (MarketBuyPopupView) — the UXML carries only the static structure + localized
+         labels looked up at populate time. Warm common.uss tokens (the same mapping the
+         Market popup uses), not the design's green-teal palette. -->
+    <ui:VisualElement name="market-buy-popup__backdrop" class="popup__backdrop">
+        <ui:VisualElement name="market-buy-popup__panel" class="market-buy-popup__panel">
+
+            <!-- ── Header: item icon + name + trend + per-unit price ── -->
+            <ui:VisualElement name="market-buy-popup__header" class="market-buy-popup__header">
+                <ui:VisualElement name="market-buy-popup__icon-slot" class="market-buy-popup__icon-slot" />
+                <ui:VisualElement name="market-buy-popup__head-main" class="market-buy-popup__head-main">
+                    <ui:Label name="market-buy-popup__name" class="market-buy-popup__name" text="" />
+                    <ui:Label name="market-buy-popup__trend" class="market-buy-popup__trend" text="" />
+                </ui:VisualElement>
+                <ui:VisualElement name="market-buy-popup__unit-wrap" class="market-buy-popup__unit-wrap">
+                    <ui:Label name="market-buy-popup__unit-label" class="market-buy-popup__unit-label" text="" />
+                    <ui:VisualElement class="market-buy-popup__unit-price-row">
+                        <ui:VisualElement class="market-buy-popup__gold-ico" />
+                        <ui:Label name="market-buy-popup__unit-price" class="market-buy-popup__unit-price" text="" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- ── Quantity box: title + max, stepper, value, slider, preset chips ── -->
+            <ui:VisualElement name="market-buy-popup__qtybox" class="market-buy-popup__qtybox">
+                <ui:VisualElement class="market-buy-popup__qty-top">
+                    <ui:Label name="market-buy-popup__qty-title" class="market-buy-popup__qty-title" text="" />
+                    <ui:Label name="market-buy-popup__max-label" class="market-buy-popup__max-label" text="" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="market-buy-popup__stepper">
+                    <ui:Button name="market-buy-popup__minus" class="market-buy-popup__stepbtn market-buy-popup__stepbtn--minus" text="−" />
+                    <ui:VisualElement class="market-buy-popup__qnum-wrap">
+                        <ui:Label name="market-buy-popup__qnum" class="market-buy-popup__qnum" text="1" />
+                        <ui:Label name="market-buy-popup__qnum-unit" class="market-buy-popup__qnum-unit" text="" />
+                    </ui:VisualElement>
+                    <ui:Button name="market-buy-popup__plus" class="market-buy-popup__stepbtn market-buy-popup__stepbtn--plus" text="+" />
+                </ui:VisualElement>
+
+                <ui:SliderInt name="market-buy-popup__slider" class="market-buy-popup__slider" low-value="1" high-value="40" value="1" />
+
+                <ui:VisualElement name="market-buy-popup__chips" class="market-buy-popup__chips" />
+            </ui:VisualElement>
+
+            <!-- ── Summary: cargo capacity, gold, total payment, note ── -->
+            <ui:VisualElement name="market-buy-popup__summary" class="market-buy-popup__summary">
+                <ui:VisualElement class="market-buy-popup__srow">
+                    <ui:VisualElement class="market-buy-popup__cap-label-wrap">
+                        <ui:Label name="market-buy-popup__cap-label" class="market-buy-popup__srow-label" text="" />
+                        <ui:VisualElement class="market-buy-popup__cap-bar">
+                            <ui:VisualElement name="market-buy-popup__cap-fill" class="market-buy-popup__cap-fill" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Label name="market-buy-popup__cap-value" class="market-buy-popup__cap-value" text="" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="market-buy-popup__srow">
+                    <ui:Label name="market-buy-popup__gold-label" class="market-buy-popup__srow-label" text="" />
+                    <ui:VisualElement class="market-buy-popup__gold-wrap">
+                        <ui:VisualElement class="market-buy-popup__gold-ico" />
+                        <ui:Label name="market-buy-popup__gold-value" class="market-buy-popup__gold-value" text="" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="market-buy-popup__divider" />
+
+                <ui:VisualElement class="market-buy-popup__total-row">
+                    <ui:Label name="market-buy-popup__total-label" class="market-buy-popup__total-label" text="" />
+                    <ui:VisualElement class="market-buy-popup__gold-wrap">
+                        <ui:VisualElement class="market-buy-popup__gold-ico" />
+                        <ui:Label name="market-buy-popup__total-value" class="market-buy-popup__total-value" text="" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- ── Actions: 취소 / 구매 ── -->
+            <ui:VisualElement name="market-buy-popup__actions" class="market-buy-popup__actions">
+                <ui:Button name="market-buy-popup__cancel" class="market-buy-popup__btn market-buy-popup__btn--cancel" text="" />
+                <ui:Button name="market-buy-popup__buy" class="market-buy-popup__btn market-buy-popup__btn--buy" text="" />
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

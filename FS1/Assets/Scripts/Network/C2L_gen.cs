@@ -61,12 +61,14 @@ namespace FS1.Network.C2L
         TrackMainQuestReward = 40,
         TrackMainQuestComplete = 41,
         TrackStatus = 42,
-        Verify = 43,
+        TradeBuy = 43,
+        TradePortStatus = 44,
+        Verify = 45,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 44;
+        public const int Max = 46;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -513,6 +515,29 @@ namespace FS1.Network.C2L
         public EC2lType PacketType()
         {
             return EC2lType.TrackStatus;
+        }
+    }
+
+    [Serializable]
+    public class TradeBuy : IC2lPacket
+    {
+        public PortNo PortNo { get; set; }
+        public GoodsNo GoodsNo { get; set; }
+        public int Price { get; set; }
+        public int Count { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.TradeBuy;
+        }
+    }
+
+    [Serializable]
+    public class TradePortStatus : IC2lPacket
+    {
+        public PortNo PortNo { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.TradePortStatus;
         }
     }
 

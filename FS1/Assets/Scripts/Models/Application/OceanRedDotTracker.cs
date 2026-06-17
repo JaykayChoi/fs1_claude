@@ -166,9 +166,9 @@ namespace FS1.Models.Application
         {
             CmsPortRow matched = null;
 
-            if (fleetStore.Fleets.Count > 0 && tilemap != null)
+            Fleet fleet = fleetStore.FirstFleet;
+            if (fleet != null && tilemap != null)
             {
-                Fleet fleet = fleetStore.Fleets[0];
                 long now = gameClock.GetUnixSec();
                 // Resting position is always the leg goal: stationary snapshots
                 // have Pos == Target, and a clock-arrived fleet has reached

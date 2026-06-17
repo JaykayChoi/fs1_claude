@@ -70,6 +70,23 @@ namespace FS1.Network.Clients
             Action<L2C.FacilityBuy> onSuccess = null,
             Action<Proto> onError = null);
 
+        // trade/port_status — read-only 시세 fetch for one port. The response carries
+        // one Co.PortGoods per tradable goods sold at the port (price/percent/buyable_count);
+        // SendAsync publishes L2C.TradePortStatus on NetworkEventBus so TradeStore caches it.
+        UniTask<NetworkResponse<L2C.TradePortStatus>> ReqTradePortStatus(
+            PortNo portNo,
+            Action<L2C.TradePortStatus> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // trade/buy — purchase `count` of `goodsNo` at the displayed `price` from the port.
+        // State-mutating (gold COST → FirstFleet cargo); the server re-validates distance,
+        // market membership, the price match, cargo capacity, and gold before committing.
+        // The L2C.TradeBuy response carries the updated fleet + the gold ItemDiff (cost).
+        UniTask<NetworkResponse<L2C.TradeBuy>> ReqTradeBuy(
+            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            Action<L2C.TradeBuy> onSuccess = null,
+            Action<Proto> onError = null);
+
         UniTask<NetworkResponse<L2C.FacilityLevelUpStorage>> ReqFacilityLevelUpStorage(
             FacilityId facilityId,
             Action<L2C.FacilityLevelUpStorage> onSuccess = null,

@@ -197,6 +197,50 @@ MonoBehaviour:
     m_Localized: Unload All
     m_Metadata:
       m_Items: []
+  - m_Id: 17392817877667841
+    m_Localized: Buy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667842
+    m_Localized: Normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667843
+    m_Localized: Quantity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667844
+    m_Localized: Max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667845
+    m_Localized: Cargo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667846
+    m_Localized: Gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667847
+    m_Localized: Total
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667848
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667849
+    m_Localized: No Space
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667850
+    m_Localized: Each
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667851
+    m_Localized: ea
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

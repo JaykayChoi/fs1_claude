@@ -163,6 +163,13 @@ type FPlayTrack struct {
 	Value int32
 }
 
+type FPortGoods struct {
+	GoodsNo      cms.FGoodsNo
+	Price        int32
+	Percent      int32
+	BuyableCount int32
+}
+
 type FPushdEvent struct {
 	Category cms.EPushdCategory
 	Type     int8

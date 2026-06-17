@@ -753,6 +753,16 @@ namespace FS1.Editor.Diagnostics
                 Action<FacilityBuy> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqFacilityBuy should not be called");
 
+            public UniTask<NetworkResponse<TradePortStatus>> ReqTradePortStatus(
+                PortNo portNo,
+                Action<TradePortStatus> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqTradePortStatus should not be called");
+
+            public UniTask<NetworkResponse<TradeBuy>> ReqTradeBuy(
+                PortNo portNo, GoodsNo goodsNo, int price, int count,
+                Action<TradeBuy> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqTradeBuy should not be called");
+
             public UniTask<NetworkResponse<FacilityLevelUpStorage>> ReqFacilityLevelUpStorage(
                 FacilityId facilityId,
                 Action<FacilityLevelUpStorage> onSuccess = null, Action<Proto> onError = null) =>

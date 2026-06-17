@@ -149,6 +149,29 @@ namespace FS1.Network.Clients
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.TradePortStatus>> ReqTradePortStatus(
+            PortNo portNo,
+            Action<L2C.TradePortStatus> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.TradePortStatus;
+            return SendAsync<C2L.TradePortStatus, L2C.TradePortStatus>(
+                url, new C2L.TradePortStatus { PortNo = portNo },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.TradeBuy>> ReqTradeBuy(
+            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            Action<L2C.TradeBuy> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.TradeBuy;
+            return SendAsync<C2L.TradeBuy, L2C.TradeBuy>(
+                url,
+                new C2L.TradeBuy { PortNo = portNo, GoodsNo = goodsNo, Price = price, Count = count },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.FacilityLevelUpStorage>> ReqFacilityLevelUpStorage(
             FacilityId facilityId,
             Action<L2C.FacilityLevelUpStorage> onSuccess = null,

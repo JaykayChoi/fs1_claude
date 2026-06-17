@@ -239,6 +239,16 @@ protocols:
         type: string
       - name: value
         type: int32
+  - name: port_goods
+    fields:
+      - name: goods_no
+        type: cms.goods_no
+      - name: price
+        type: int32
+      - name: percent
+        type: int32
+      - name: buyable_count
+        type: int32
   - name: pushd_event
     fields:
       - name: category

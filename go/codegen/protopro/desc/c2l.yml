@@ -196,5 +196,19 @@ protocols:
         type: cms.main_quest_no
   - name: track_status
     fields:
+  - name: trade_buy
+    fields:
+      - name: port_no
+        type: cms.port_no
+      - name: goods_no
+        type: cms.goods_no
+      - name: price
+        type: int32
+      - name: count
+        type: int32
+  - name: trade_port_status
+    fields:
+      - name: port_no
+        type: cms.port_no
   - name: verify
     fields:

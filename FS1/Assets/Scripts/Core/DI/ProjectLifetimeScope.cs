@@ -87,6 +87,11 @@ namespace FS1.Core.DI
         [SerializeField] private PortHudView portHudViewPrefab;
         [SerializeField] private InnHudView innHudViewPrefab;
         [SerializeField] private MarketPopupView marketPopupViewPrefab;
+        // 구매 수량 (buy-quantity) popup, opened from MarketPopupView's per-goods 구매 button.
+        // FormerlySerializedAs preserves the BootstrapScene Inspector assignment across the
+        // field rename from buyQuantityPopupViewPrefab (the popup was renamed BuyQuantity→MarketBuy).
+        [FormerlySerializedAs("buyQuantityPopupViewPrefab")]
+        [SerializeField] private MarketBuyPopupView marketBuyPopupViewPrefab;
         [SerializeField] private MailHudView mailHudViewPrefab;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -222,6 +227,10 @@ namespace FS1.Core.DI
             if (marketPopupViewPrefab == null)
             {
                 Debug.LogError("[ProjectLifetimeScope] MarketPopupView prefab is not assigned.");
+            }
+            if (marketBuyPopupViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] MarketBuyPopupView prefab is not assigned.");
             }
             if (mailHudViewPrefab == null)
             {
@@ -459,6 +468,7 @@ namespace FS1.Core.DI
             builder.Register<FleetStore>(Lifetime.Singleton).As<IFleetStore>().AsSelf();
             builder.Register<MailStore>(Lifetime.Singleton).As<IMailStore>().AsSelf();
             builder.Register<TrackStore>(Lifetime.Singleton).As<ITrackStore>().AsSelf();
+            builder.Register<TradeStore>(Lifetime.Singleton).As<ITradeStore>().AsSelf();
 
             // OceanButton RedDot — derived display-state computer (fleet parked
             // within enter distance of a non-homestead port; see the class
@@ -670,6 +680,17 @@ namespace FS1.Core.DI
             {
                 builder.RegisterInstance(marketPopupViewPrefab);
             }
+
+            // 구매 수량 (buy-quantity) popup — opened from MarketPopupView's per-goods 구매 button
+            // via the parameterized MarketBuyPopupFactory (mirrors ProductionPopupFactory). The
+            // factory lazily instantiates the registered prefab; the VMFactory stamps each new VM
+            // with the pressed goods row. Like Market, it pushes nothing onto HudOverlayState.
+            if (marketBuyPopupViewPrefab != null)
+            {
+                builder.RegisterInstance(marketBuyPopupViewPrefab);
+            }
+            builder.Register<MarketBuyPopupViewModelFactory>(Lifetime.Singleton);
+            builder.Register<MarketBuyPopupFactory>(Lifetime.Singleton).AsSelf();
 
             // Mail HUD state + service — same shape as Inn/Market (slim
             // 1-file state, service uses HudOverlayState's PushLocalized
@@ -1040,6 +1061,16 @@ namespace FS1.Core.DI
             builder.Register<RemotePrologueBackend>(Lifetime.Singleton).As<IPrologueBackend>().AsSelf();
 #endif
 
+            // ITradeBackend (교역소) — bound UNCONDITIONALLY as RemoteTradeBackend in
+            // every mode (no #if). Compile-safe because ILobbyClient is itself registered
+            // unconditionally (see LobbyClient registration above), so ILobbyClient resolves
+            // even under FS1_STEAM_RELEASE.
+            // TODO trade: offline LocalTradeBackend (deferred — C5). Deviates from the
+            // Facility/Mail/Fleet/Track #if triad: Trade binds Remote unconditionally this
+            // pass; the 교역소 entry point is hidden in FS1_STEAM_RELEASE (PortHudView,
+            // US-016) so Steam never reaches the unreachable-lobbyd call site.
+            builder.Register<RemoteTradeBackend>(Lifetime.Singleton).As<ITradeBackend>().AsSelf();
+
             // ViewModels — Scoped so VContainer can inject Store dependencies into
             // them when MonoBehaviour Views are wired up via [Inject].
             builder.Register<MainViewModel>(Lifetime.Scoped);
@@ -1178,6 +1209,7 @@ namespace FS1.Core.DI
                 resolver.Resolve<FleetStore>();
                 resolver.Resolve<MailStore>();
                 resolver.Resolve<TrackStore>();
+                resolver.Resolve<TradeStore>();
                 resolver.Resolve<ServerErrorService>();
                 resolver.Resolve<ItemIconService>();
                 // SessionRecoveryManager 는 RegisterEntryPoint 로 등록되어 있어

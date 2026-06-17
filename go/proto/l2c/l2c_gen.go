@@ -64,10 +64,12 @@ const (
 	L2cTrackMainQuestReward        EL2cType = 40
 	L2cTrackMainQuestComplete      EL2cType = 41
 	L2cTrackStatus                 EL2cType = 42
-	L2cVerify                      EL2cType = 43
+	L2cTradeBuy                    EL2cType = 43
+	L2cTradePortStatus             EL2cType = 44
+	L2cVerify                      EL2cType = 45
 )
 
-const L2cMax EL2cType = 44
+const L2cMax EL2cType = 46
 
 var gL2cNames = [...]string{
 	"CheatDelUniqueItem",
@@ -113,6 +115,8 @@ var gL2cNames = [...]string{
 	"TrackMainQuestReward",
 	"TrackMainQuestComplete",
 	"TrackStatus",
+	"TradeBuy",
+	"TradePortStatus",
 	"Verify",
 }
 
@@ -509,6 +513,24 @@ type FTrackStatus struct {
 
 func (this *FTrackStatus) PacketType() EL2cType {
 	return L2cTrackStatus
+}
+
+type FTradeBuy struct {
+	Fleet     co.FFleet
+	ItemDiff  []co.FItem
+	TrackDiff co.FTrackDiff
+}
+
+func (this *FTradeBuy) PacketType() EL2cType {
+	return L2cTradeBuy
+}
+
+type FTradePortStatus struct {
+	Goods []co.FPortGoods
+}
+
+func (this *FTradePortStatus) PacketType() EL2cType {
+	return L2cTradePortStatus
 }
 
 type FVerify struct {

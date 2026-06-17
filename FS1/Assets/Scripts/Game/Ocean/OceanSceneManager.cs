@@ -243,9 +243,10 @@ namespace FS1.Game.Ocean
 
                 // Seed the fleet now if FleetStore is already populated.
                 // Otherwise wait for FleetStatus to arrive and replay once.
-                if (fleetStore.Fleets.Count > 0)
+                Fleet firstFleet = fleetStore.FirstFleet;
+                if (firstFleet != null)
                 {
-                    SeedFleet(fleetStore.Fleets[0]);
+                    SeedFleet(firstFleet);
                 }
                 else
                 {
@@ -310,24 +311,26 @@ namespace FS1.Game.Ocean
         {
             // Only react once — subsequent FleetStatus refreshes go through
             // the FleetTargetUpdated path or are no-ops here.
-            if (fleetSeeded || fleetStore.Fleets.Count == 0)
+            Fleet firstFleet = fleetStore.FirstFleet;
+            if (fleetSeeded || firstFleet == null)
             {
                 return;
             }
-            SeedFleet(fleetStore.Fleets[0]);
+            SeedFleet(firstFleet);
             fleetStore.Loaded -= HandleFleetStoreLoaded;
         }
 
         private void HandleFleetTargetUpdated()
         {
-            if (fleetStore.Fleets.Count == 0) return;
+            Fleet firstFleet = fleetStore.FirstFleet;
+            if (firstFleet == null) return;
             // FleetTarget / FleetArrive responses must not re-snap the camera
             // to the ship — that would undo a user-initiated drag-off. Mid-
             // flight retarget and arrival ACK both flow through here. A new
             // leg also resets the arrival-rejection retry counter — each leg
             // gets its own MaxArriveRejectAttempts budget.
             arriveRejectCount = 0;
-            ApplyFleetMovement(fleetStore.Fleets[0], lockCameraToShip: false);
+            ApplyFleetMovement(firstFleet, lockCameraToShip: false);
         }
 
         private void ApplyFleetMovement(Fleet fleet, bool lockCameraToShip)
@@ -601,7 +604,8 @@ namespace FS1.Game.Ocean
             int navX = Mathf.RoundToInt(navTarget.x);
             int navY = Mathf.RoundToInt(navTarget.y);
 
-            if (fleetStore.Fleets.Count > 0)
+            Fleet firstFleet = fleetStore.FirstFleet;
+            if (firstFleet != null)
             {
                 // Wrap-aware Euclidean distance for Move/Enter threshold (2 tiles).
                 // Distance is measured against navTarget — the tile the fleet
@@ -621,7 +625,7 @@ namespace FS1.Game.Ocean
                 // gameClock briefly runs ahead of the server snapshot.
                 if (mode == PortPopupButtonMode.Move)
                 {
-                    long etaUs = fleetStore.Fleets[0].EtaArrivalUs.Value;
+                    long etaUs = firstFleet.EtaArrivalUs.Value;
                     if (etaUs > 0)
                     {
                         etaSeconds = (int)Math.Max(0L, etaUs - gameClock.GetUnixSec());
@@ -684,9 +688,9 @@ namespace FS1.Game.Ocean
             // TargetXY. ACK only when the ship is actually close to that
             // target, so an off-path PathCompleted (e.g. ShipController quirk)
             // cannot teleport the ship to a tile it never reached.
-            if (fleetStore.Fleets.Count > 0)
+            Fleet fleet = fleetStore.FirstFleet;
+            if (fleet != null)
             {
-                Fleet fleet = fleetStore.Fleets[0];
                 bool serverThinksMoving = fleet.PosX != fleet.TargetPosX || fleet.PosY != fleet.TargetPosY;
                 if (serverThinksMoving)
                 {
@@ -740,8 +744,9 @@ namespace FS1.Game.Ocean
             {
                 case EErrorCode.ArriveTooEarly:
                     arriveRejectCount++;
-                    if (fleetStore.Fleets.Count == 0) return;
-                    DefaultFleetNo fleetNo = fleetStore.Fleets[0].No;
+                    Fleet firstFleet = fleetStore.FirstFleet;
+                    if (firstFleet == null) return;
+                    DefaultFleetNo fleetNo = firstFleet.No;
                     if (arriveRejectCount <= MaxArriveRejectAttempts)
                     {
                         Debug.LogWarning(
@@ -760,7 +765,7 @@ namespace FS1.Game.Ocean
                 case EErrorCode.PathUnreachable:
                     Debug.LogError(
                         $"[Ocean] fleet position unrepairable: " +
-                        $"fleet={(fleetStore.Fleets.Count > 0 ? fleetStore.Fleets[0].No.Value : 0)}");
+                        $"fleet={(fleetStore.FirstFleet?.No.Value ?? 0)}");
                     pendingPort = null;
                     arriveRejectCount = 0;
                     break;
@@ -920,8 +925,10 @@ namespace FS1.Game.Ocean
             // before Start() finishes loading assets, and ApplyFleetMovement
             // would crash on null tilemapData.
             if (!fleetSeeded) return;
-            if (fleetStore == null || fleetStore.Fleets.Count == 0) return;
-            ApplyFleetMovement(fleetStore.Fleets[0], lockCameraToShip: true);
+            if (fleetStore == null) return;
+            Fleet firstFleet = fleetStore.FirstFleet;
+            if (firstFleet == null) return;
+            ApplyFleetMovement(firstFleet, lockCameraToShip: true);
         }
 
         private void OnDestroy()

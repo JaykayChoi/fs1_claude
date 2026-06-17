@@ -275,6 +275,18 @@ MonoBehaviour:
     m_Key: QuestNotAutoFinish
     m_Metadata:
       m_Items: []
+  - m_Id: 104
+    m_Key: TradePriceChanged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 105
+    m_Key: PortTooFar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 106
+    m_Key: FleetCargoFull
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

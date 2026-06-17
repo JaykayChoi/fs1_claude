@@ -227,6 +227,50 @@ MonoBehaviour:
     m_Key: Loc_Storage_MoveAll
     m_Metadata:
       m_Items: []
+  - m_Id: 17392817877667841
+    m_Key: Loc_Trade_Buy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667842
+    m_Key: Loc_Trade_GradeNormal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667843
+    m_Key: Loc_Trade_QtyTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667844
+    m_Key: Loc_Trade_Max
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667845
+    m_Key: Loc_Trade_Capacity
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667846
+    m_Key: Loc_Trade_Gold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667847
+    m_Key: Loc_Trade_Total
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667848
+    m_Key: Loc_Common_Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667849
+    m_Key: Loc_Trade_CapFull
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667850
+    m_Key: Loc_Trade_Unit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 17392817877667851
+    m_Key: Loc_Trade_Count
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
