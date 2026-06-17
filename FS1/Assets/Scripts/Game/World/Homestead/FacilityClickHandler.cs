@@ -1,17 +1,12 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using FS1.Cms;
+using FS1.Core.UI;
 using FS1.Models.Application;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.UIElements;
 using VContainer;
-
-// RuntimePanelUtils.ScreenToPanel carries an obsolete tag but remains the supported
-// API for screen→panel coordinate conversion in UI Toolkit runtime panels.
-#pragma warning disable 618
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // MULTI-INSTANCE SHARED STATE CONTRACT
@@ -52,72 +47,6 @@ namespace FS1.Game.World.Homestead
         public static void NotifyInventoryPlacementRequested(FacilityId facilityId)
         {
             FacilityInventoryPlacementRequested?.Invoke(facilityId);
-        }
-
-        // UI Toolkit documents registered here are used by IsPointerOverUIToolkit.
-        // Must be registered via RegisterUIDocument / UnregisterUIDocument rather than
-        // discovered with FindObjectsOfType — avoids per-frame allocation and order issues.
-        private static readonly List<UIDocument> uiDocuments = new();
-
-        public static void RegisterUIDocument(UIDocument doc)
-        {
-            if (doc != null && !uiDocuments.Contains(doc))
-            {
-                uiDocuments.Add(doc);
-            }
-        }
-
-        public static void UnregisterUIDocument(UIDocument doc)
-        {
-            uiDocuments.Remove(doc);
-        }
-
-        public static bool IsPointerOverUIToolkit(Vector2 screenPos)
-        {
-            // Purge destroyed documents defensively — avoids null-ref and list growth.
-            uiDocuments.RemoveAll(d => d == null);
-
-            foreach (var doc in uiDocuments)
-            {
-                var root = doc.rootVisualElement;
-                if (root?.panel == null)
-                {
-                    continue;
-                }
-
-                // RuntimePanelUtils.ScreenToPanel converts screen coords to panel coords
-                // but does NOT flip the Y axis. Screen space is Y-up (origin = bottom-left),
-                // panel space is Y-down (origin = top-left). We must flip manually.
-                var rawPos = RuntimePanelUtils.ScreenToPanel(root.panel, screenPos);
-                float panelH = root.panel.visualTree.layout.height;
-                var panelPos = new Vector2(rawPos.x, panelH - rawPos.y);
-
-                var picked = root.panel.Pick(panelPos);
-
-                // Walk up the ancestor chain looking for a game-defined class. Pick can
-                // return a Unity-internal element (e.g. unity-content-container inside a
-                // ScrollView's empty area). Without walking up, an empty scroll region
-                // inside a popup wouldn't block world input. The walk stops at any element
-                // whose class list contains at least one non-"unity-" entry.
-                for (VisualElement cursor = picked; cursor != null; cursor = cursor.parent)
-                {
-                    if (cursor.GetClasses().Any(c => !c.StartsWith("unity-")))
-                    {
-                        return true;
-                    }
-                }
-
-                // Also check explicit "ui-block" overlay elements that cover world areas
-                // (e.g. the bottom tray panel background).
-                foreach (VisualElement blocker in root.Query<VisualElement>(className: "ui-block").ToList())
-                {
-                    if (blocker.worldBound.Contains(panelPos))
-                    {
-                        return true;
-                    }
-                }
-            }
-            return false;
         }
 
         private IInteractionState interaction;
@@ -232,7 +161,7 @@ namespace FS1.Game.World.Homestead
             bool releasedThisFrame = Mouse.current.leftButton.wasReleasedThisFrame;
             bool isHeld = Mouse.current.leftButton.isPressed;
             Vector2 mouseScreenPos = Mouse.current.position.ReadValue();
-            bool overUI = IsPointerOverUIToolkit(mouseScreenPos)
+            bool overUI = UIToolkitHitTest.IsPointerOverUIToolkit(mouseScreenPos)
                 || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject());
 
             bool isEditing = facilityEditState != null && facilityEditState.IsEditing.Value;

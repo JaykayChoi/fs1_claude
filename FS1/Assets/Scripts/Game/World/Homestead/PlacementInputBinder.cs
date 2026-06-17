@@ -68,7 +68,7 @@ namespace FS1.Game.World.Homestead
             }
 
             // EventSystem.IsPointerOverGameObject uses UGUI hit-testing.
-            // UI Toolkit is checked separately in FacilityClickHandler.IsPointerOverUIToolkit,
+            // UI Toolkit is checked separately in UIToolkitHitTest.IsPointerOverUIToolkit,
             // but placement confirm only needs to block on UGUI elements (toolbar, etc.).
             bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
 

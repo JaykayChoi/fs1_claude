@@ -1,4 +1,5 @@
 using FS1.Core.Config;
+using FS1.Core.UI;
 using FS1.Game.World;
 using FS1.Game.World.Homestead;
 using FS1.Game.World.Coords;
@@ -241,7 +242,7 @@ namespace FS1.Game.Camera
             }
 #endif
 
-            if (FacilityClickHandler.IsPointerOverUIToolkit(Mouse.current.position.ReadValue()))
+            if (UIToolkitHitTest.IsPointerOverUIToolkit(Mouse.current.position.ReadValue()))
             {
                 return;
             }
@@ -346,7 +347,7 @@ namespace FS1.Game.Camera
                 Vector2 mousePos = Mouse.current.position.ReadValue();
                 if (Mouse.current.leftButton.wasPressedThisFrame
                     && !(interaction != null && interaction.IsPointerDownOnBottomTray.Value)
-                    && !FacilityClickHandler.IsPointerOverUIToolkit(mousePos))
+                    && !UIToolkitHitTest.IsPointerOverUIToolkit(mousePos))
                 {
                     dragPanOrigin = mousePos;
                     isDragPanning = true;
@@ -402,7 +403,7 @@ namespace FS1.Game.Camera
                     Vector2 touchPos = singleTouch.position.ReadValue();
                     if (phase == UnityEngine.InputSystem.TouchPhase.Began
                         && !(interaction != null && interaction.IsPointerDownOnBottomTray.Value)
-                        && !FacilityClickHandler.IsPointerOverUIToolkit(touchPos))
+                        && !UIToolkitHitTest.IsPointerOverUIToolkit(touchPos))
                     {
                         dragPanOrigin = touchPos;
                         isDragPanning = true;

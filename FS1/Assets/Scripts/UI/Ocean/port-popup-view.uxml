@@ -20,55 +20,14 @@
             </ui:VisualElement>
 
             <!-- Body -->
+            <!-- Two-column body: trade tabs on the LEFT, navigation/customs on the RIGHT.
+                 (The two columns were swapped from the original left/right arrangement; each
+                 column keeps its own width — trade flex:1, nav fixed 270px — so only their
+                 positions changed, not their sizes.) -->
             <ui:VisualElement name="port-popup__body" class="port-popup__body">
 
-                <!-- Left Panel -->
-                <ui:VisualElement class="port-popup__left-panel">
-
-                    <!-- Navigation Card -->
-                    <ui:VisualElement class="port-popup__prod-card">
-                        <ui:Label class="port-popup__prod-card-label" text="항해 정보" />
-                        <ui:VisualElement class="port-popup__prod-current">
-                            <ui:VisualElement class="port-popup__prod-icon">
-                                <ui:Label class="port-popup__prod-icon-label" text="🚢" />
-                            </ui:VisualElement>
-                            <ui:VisualElement class="port-popup__prod-info">
-                                <ui:Label name="port-popup__prod-name" class="port-popup__prod-name" text="" />
-                                <ui:Label name="port-popup__prod-count" class="port-popup__prod-count" text="" />
-                            </ui:VisualElement>
-                        </ui:VisualElement>
-                        <!-- Port stats row -->
-                        <ui:VisualElement class="port-popup__port-stats">
-                            <ui:VisualElement class="port-popup__port-stat">
-                                <ui:Label class="port-popup__port-stat-val" text="3,754" />
-                                <ui:Label class="port-popup__port-stat-lbl" text="발전도" />
-                            </ui:VisualElement>
-                            <ui:VisualElement class="port-popup__port-stat port-popup__port-stat--last">
-                                <ui:Label class="port-popup__port-stat-val port-popup__port-stat-val--green" text="정상" />
-                                <ui:Label class="port-popup__port-stat-lbl" text="항로 상태" />
-                            </ui:VisualElement>
-                        </ui:VisualElement>
-                        <ui:Button name="port-popup__action-button" class="port-popup__action-button" text="⚓  이  동" />
-                    </ui:VisualElement>
-
-                    <!-- Alliance / Customs Section -->
-                    <ui:VisualElement class="port-popup__companion-section">
-                        <ui:Label class="port-popup__section-label" text="관세" />
-                        <ui:VisualElement class="port-popup__companion-slot">
-                            <ui:VisualElement class="port-popup__companion-avatar">
-                                <ui:Label class="port-popup__companion-avatar-label" text="🏴" />
-                            </ui:VisualElement>
-                            <ui:VisualElement class="port-popup__companion-info">
-                                <ui:Label class="port-popup__companion-name" text="네덜란드 동맹" />
-                                <ui:Label class="port-popup__companion-buff" text="🏷️ 거래세 −15%" />
-                            </ui:VisualElement>
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-
-                </ui:VisualElement>
-
-                <!-- Right Panel -->
-                <ui:VisualElement class="port-popup__right-panel">
+                <!-- Trade panel (tabs: 교역 / 항구 정보 / 투자) — left column -->
+                <ui:VisualElement class="port-popup__trade-panel">
 
                     <!-- Tabs -->
                     <ui:VisualElement class="port-popup__tabs">
@@ -207,6 +166,51 @@
                         </ui:VisualElement>
 
                     </ui:ScrollView>
+
+                </ui:VisualElement>
+
+                <!-- Navigation / Customs panel (항해 정보 / 관세) — right column -->
+                <ui:VisualElement class="port-popup__nav-panel">
+
+                    <!-- Navigation Card -->
+                    <ui:VisualElement class="port-popup__prod-card">
+                        <ui:Label class="port-popup__prod-card-label" text="항해 정보" />
+                        <ui:VisualElement class="port-popup__prod-current">
+                            <ui:VisualElement class="port-popup__prod-icon">
+                                <ui:Label class="port-popup__prod-icon-label" text="🚢" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-popup__prod-info">
+                                <ui:Label name="port-popup__prod-name" class="port-popup__prod-name" text="" />
+                                <ui:Label name="port-popup__prod-count" class="port-popup__prod-count" text="" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <!-- Port stats row -->
+                        <ui:VisualElement class="port-popup__port-stats">
+                            <ui:VisualElement class="port-popup__port-stat">
+                                <ui:Label class="port-popup__port-stat-val" text="3,754" />
+                                <ui:Label class="port-popup__port-stat-lbl" text="발전도" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-popup__port-stat port-popup__port-stat--last">
+                                <ui:Label class="port-popup__port-stat-val port-popup__port-stat-val--green" text="정상" />
+                                <ui:Label class="port-popup__port-stat-lbl" text="항로 상태" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:Button name="port-popup__action-button" class="port-popup__action-button" text="⚓  이  동" />
+                    </ui:VisualElement>
+
+                    <!-- Alliance / Customs Section -->
+                    <ui:VisualElement class="port-popup__companion-section">
+                        <ui:Label class="port-popup__section-label" text="관세" />
+                        <ui:VisualElement class="port-popup__companion-slot">
+                            <ui:VisualElement class="port-popup__companion-avatar">
+                                <ui:Label class="port-popup__companion-avatar-label" text="🏴" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="port-popup__companion-info">
+                                <ui:Label class="port-popup__companion-name" text="네덜란드 동맹" />
+                                <ui:Label class="port-popup__companion-buff" text="🏷️ 거래세 −15%" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
 
                 </ui:VisualElement>
 

@@ -139,7 +139,7 @@ namespace FS1.Views.Ocean
             }
 
             FacilityClickHandler.FacilityClicked += OnFacilityClicked;
-            FacilityClickHandler.RegisterUIDocument(GetComponent<UIDocument>());
+            UIToolkitHitTest.RegisterUIDocument(GetComponent<UIDocument>());
             root.RegisterCallback<GeometryChangedEvent>(OnHudGeometryChanged);
             navButtons.Setup();
         }
@@ -153,7 +153,7 @@ namespace FS1.Views.Ocean
             isWired = false;
 
             FacilityClickHandler.FacilityClicked -= OnFacilityClicked;
-            FacilityClickHandler.UnregisterUIDocument(GetComponent<UIDocument>());
+            UIToolkitHitTest.UnregisterUIDocument(GetComponent<UIDocument>());
             root?.UnregisterCallback<GeometryChangedEvent>(OnHudGeometryChanged);
             navButtons?.Teardown();
         }

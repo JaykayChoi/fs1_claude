@@ -73,7 +73,7 @@ namespace FS1.Views.Common
         private void Start()
         {
             var doc = GetComponent<UIDocument>();
-            FacilityClickHandler.RegisterUIDocument(doc);
+            UIToolkitHitTest.RegisterUIDocument(doc);
             var root = doc.rootVisualElement;
             topBarRoot = root.Q<VisualElement>("top-bar");
             goldLabel = root.Q<StrokeFillLabel>("top-bar__gold-label");
@@ -148,7 +148,7 @@ namespace FS1.Views.Common
 
         private void OnDestroy()
         {
-            FacilityClickHandler.UnregisterUIDocument(GetComponent<UIDocument>());
+            UIToolkitHitTest.UnregisterUIDocument(GetComponent<UIDocument>());
 
             if (viewModel != null)
             {

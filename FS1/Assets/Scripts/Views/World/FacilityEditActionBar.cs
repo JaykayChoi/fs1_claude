@@ -1,5 +1,5 @@
 using System;
-using FS1.Game.World.Homestead;
+using FS1.Core.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -17,7 +17,7 @@ namespace FS1.Views.World
     ///
     /// Input: clicks are delivered by UI Toolkit's own panel (no UGUI EventSystem needed —
     /// MainView's buttons prove the panel path works in this scene). The bar registers its
-    /// UIDocument with <see cref="FacilityClickHandler"/> so a tap on a button reports
+    /// UIDocument with <see cref="UIToolkitHitTest"/> so a tap on a button reports
     /// "over UI" and suppresses world facility drag / click-through; the world drag region
     /// (edit circle) still follows the facility, owned by FacilityEditController.
     ///
@@ -76,7 +76,7 @@ namespace FS1.Views.World
             // the visual tree (Build) is wired in Start (after UIDocument has built its root).
             if (document != null)
             {
-                FacilityClickHandler.RegisterUIDocument(document);
+                UIToolkitHitTest.RegisterUIDocument(document);
             }
         }
 
@@ -90,7 +90,7 @@ namespace FS1.Views.World
         {
             if (document != null)
             {
-                FacilityClickHandler.UnregisterUIDocument(document);
+                UIToolkitHitTest.UnregisterUIDocument(document);
             }
         }
 

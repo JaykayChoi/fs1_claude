@@ -149,7 +149,7 @@ namespace FS1.Views.Homestead
             // Only the active HUD routes facility clicks + registers its UIDocument (the
             // FacilityClicked event is static; registering both HUDs' docs would double-open).
             FacilityClickHandler.FacilityClicked += OnFacilityClicked;
-            FacilityClickHandler.RegisterUIDocument(GetComponent<UIDocument>());
+            UIToolkitHitTest.RegisterUIDocument(GetComponent<UIDocument>());
             root.RegisterCallback<GeometryChangedEvent>(OnHudGeometryChanged);
             navButtons.Setup();
         }
@@ -163,7 +163,7 @@ namespace FS1.Views.Homestead
             isWired = false;
 
             FacilityClickHandler.FacilityClicked -= OnFacilityClicked;
-            FacilityClickHandler.UnregisterUIDocument(GetComponent<UIDocument>());
+            UIToolkitHitTest.UnregisterUIDocument(GetComponent<UIDocument>());
             root?.UnregisterCallback<GeometryChangedEvent>(OnHudGeometryChanged);
             navButtons?.Teardown();
         }

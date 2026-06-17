@@ -60,7 +60,7 @@ namespace FS1.Core.UI
             // Screen.safeArea is a Rect in DEVICE PIXELS, Y-up, origin bottom-left.
             // Convert its two opposite corners to panel space. RuntimePanelUtils.ScreenToPanel
             // does NOT flip Y (screen Y-up, panel Y-down) — flip manually, mirroring the proven
-            // pattern in FacilityClickHandler.IsPointerOverUIToolkit. Converting corner POINTS
+            // pattern in UIToolkitHitTest.IsPointerOverUIToolkit. Converting corner POINTS
             // (not scaling each inset by a single factor) is required because ScaleWithScreenSize
             // is not a uniform factor when the device aspect != reference aspect.
             Rect safe = Screen.safeArea;

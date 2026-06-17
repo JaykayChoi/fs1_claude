@@ -121,21 +121,25 @@
 }
 
 /* ── Body grid ──
- * Two-column body beneath header (left = info, right = tabbed lists). */
+ * Two-column body beneath header (left = tabbed lists, right = nav/customs).
+ * The columns were swapped from the original layout; each keeps its own width
+ * (trade flex:1, nav fixed 270px) so only their positions changed, not sizes. */
 .port-popup__body {
     flex-direction: row;
     flex: 1;
     overflow: hidden;
 }
 
-/* ── Left panel ──
- * Fixed 270px wide column with current navigation card + companion slot. */
-.port-popup__left-panel {
+/* ── Navigation / customs panel (right column) ──
+ * Fixed 270px wide column with current navigation card + companion slot.
+ * Divider sits on its LEFT edge (border-left) because this column is now on the
+ * right — the hairline separates it from the trade panel to its left. */
+.port-popup__nav-panel {
     width: 270px;
     flex-shrink: 0;
     flex-direction: column;
-    border-right-width: 1px;
-    border-right-color: var(--divider-mid);
+    border-left-width: 1px;
+    border-left-color: var(--divider-mid);
     padding: 14px;
     overflow: hidden;
 }
@@ -370,9 +374,10 @@
     margin-top: 2px;
 }
 
-/* ── Right panel ── */
-
-.port-popup__right-panel {
+/* ── Trade panel (left column) ──
+ * Flexible-width column holding the tab strip + the 교역 / 항구 정보 / 투자 tab
+ * panels. flex:1 takes all width left of the fixed 270px nav/customs column. */
+.port-popup__trade-panel {
     flex: 1;
     flex-direction: column;
     overflow: hidden;

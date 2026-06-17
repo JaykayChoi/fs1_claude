@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using FS1.Core.Ocean;
+using FS1.Core.UI;
 using FS1.Game.Camera;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -220,11 +221,24 @@ namespace FS1.Game.Ocean
             // Begin drag/click sequence
             if (pressed)
             {
-                // Lock world-drag ONLY when the press is over an actual port marker (which has its
-                // own click handler), not over the whole Canvas. OceanScene's Canvas has a
-                // GraphicRaycaster (for markers), so the old EventSystem.IsPointerOverGameObject()
-                // returned true everywhere and killed drag on device.
-                if (IsPointerOverPortMarker(pointerPos))
+                // Lock world-drag (and the release world-click) when the press is over UI:
+                //   1. An actual port marker (UGUI, has its own click handler) — NOT the whole
+                //      Canvas. OceanScene's Canvas has a GraphicRaycaster (for markers), so the old
+                //      EventSystem.IsPointerOverGameObject() returned true everywhere and killed
+                //      drag on device; IsPointerOverPortMarker filters to the marker only.
+                //   2. Any open UI Toolkit panel — an open port/market popup's full-screen backdrop,
+                //      a HUD button, etc. UI Toolkit lives on its own panel (NOT the UGUI raycast
+                //      graph), so the marker raycast can't see it. Without this, dragging a popup's
+                //      ScrollView also pans the ocean camera behind it. Mirrors how CameraFollow
+                //      gates the Homestead camera via UIToolkitHitTest.
+                // This drag/world-click gate LATCHES the over-UI decision here at press and holds it
+                // for the whole drag (dragInputLocked), so a drag that begins on the world is never
+                // blocked mid-gesture. The zoom gate (HandleZoom) instead re-checks every frame via
+                // IsPrimaryPointerOverUI — intentionally asymmetric: wheel/pinch have no press edge
+                // to latch, and re-checking is the safe side (blocks rather than leaks zoom). Don't
+                // "unify" the two onto a press-latch — that would let a pinch over a popup leak zoom.
+                if (IsPointerOverPortMarker(pointerPos)
+                    || UIToolkitHitTest.IsPointerOverUIToolkit(pointerPos))
                 {
                     dragInputLocked = true;
                 }
@@ -311,6 +325,11 @@ namespace FS1.Game.Ocean
             bool overMarker = Mouse.current != null
                 && IsPointerOverPortMarker(Mouse.current.position.ReadValue());
 
+            // Suppress zoom when the pointer is over a UI Toolkit panel (an open popup's
+            // full-screen backdrop, a HUD button, etc.) so wheel / pinch over a popup never
+            // zooms the ocean behind it. Same gate the drag path uses; see HandlePointerDrag.
+            bool overUi = IsPrimaryPointerOverUI();
+
             // Capture the viewport extent BEFORE the zoom so we can re-anchor afterwards.
             // ViewW/ViewH are derived from zoomScale, so they must be read before it mutates.
             // Why this matters: in absolute-camera mode `absoluteCameraPos` is the viewport's
@@ -323,14 +342,14 @@ namespace FS1.Game.Ocean
             float oldViewH = ViewH;
 
             float wheel = CameraZoomInput.ReadWheel();
-            if (!overMarker && Mathf.Abs(wheel) > 0.01f)
+            if (!overMarker && !overUi && Mathf.Abs(wheel) > 0.01f)
             {
                 // Discrete notch per wheel tick (sign only) — preserves prior behavior.
                 zoomScale = Mathf.Clamp(zoomScale * (wheel > 0f ? 1.1f : 0.9f), minZoom, maxZoom);
             }
 
             float pinchDelta = CameraZoomInput.ReadPinchDelta(ref pinchState);
-            if (!overMarker && pinchDelta != 0f)
+            if (!overMarker && !overUi && pinchDelta != 0f)
             {
                 // Continuous multiplicative step from the raw pinch-distance delta.
                 zoomScale = Mathf.Clamp(
@@ -371,6 +390,34 @@ namespace FS1.Game.Ocean
             return new Vector2(
                 topLeft.x + (oldViewW - newViewW) * 0.5f,
                 topLeft.y + (oldViewH - newViewH) * 0.5f);
+        }
+
+        // True when the active pointer (mouse, or any pressed finger) sits over a UI Toolkit
+        // panel — an open popup's full-screen backdrop, a HUD button, etc. Used by HandleZoom to
+        // suppress wheel/pinch over UI. UI Toolkit lives on its own panel (NOT the UGUI raycast
+        // graph), so IsPointerOverPortMarker can't see it. Checks every pressed touch because a
+        // pinch is two-finger and either finger over the popup should still block the zoom.
+        private bool IsPrimaryPointerOverUI()
+        {
+            if (Mouse.current != null
+                && UIToolkitHitTest.IsPointerOverUIToolkit(Mouse.current.position.ReadValue()))
+            {
+                return true;
+            }
+
+            if (Touchscreen.current != null)
+            {
+                foreach (var t in Touchscreen.current.touches)
+                {
+                    if (t.press.isPressed
+                        && UIToolkitHitTest.IsPointerOverUIToolkit(t.position.ReadValue()))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         // True only when the screen position is over an actual PortMarker (a UGUI element with a

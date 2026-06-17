@@ -89,7 +89,7 @@ namespace FS1.Views.Common
             }
 
             var doc = GetComponent<UIDocument>();
-            FacilityClickHandler.RegisterUIDocument(doc);
+            UIToolkitHitTest.RegisterUIDocument(doc);
             root = doc.rootVisualElement;
 
             profileRoot = root.Q<VisualElement>("main-hud__profile");
@@ -140,7 +140,7 @@ namespace FS1.Views.Common
 
         private void OnDestroy()
         {
-            FacilityClickHandler.UnregisterUIDocument(GetComponent<UIDocument>());
+            UIToolkitHitTest.UnregisterUIDocument(GetComponent<UIDocument>());
 
             root?.UnregisterCallback<GeometryChangedEvent>(OnRootGeometryChanged);
 

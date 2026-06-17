@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
+using FS1.Core.UI;
 using FS1.Models.Application;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -49,6 +50,16 @@ namespace FS1.Core.Popup
         protected virtual void Awake()
         {
             UIDocument = GetComponent<UIDocument>();
+
+            // Register this popup's UIDocument so world-input handlers (OceanCamera,
+            // CameraFollow, FacilityClickHandler) treat a press over the popup as "over UI" and
+            // do NOT pan/zoom/click the world behind it — UI Toolkit lives on its own panel, not
+            // the UGUI raycast graph, so those handlers can't see it otherwise. Done here on the
+            // base so EVERY modal popup is covered uniformly (each has a full-screen
+            // popup__backdrop); a popup that forgot to register was the PortPopup-over-Ocean /
+            // Storage-over-Homestead input-leak bug. Closed popups are display:none, so
+            // UIToolkitHitTest.Pick returns nothing for them — registered-while-closed is harmless.
+            UIToolkitHitTest.RegisterUIDocument(UIDocument);
         }
 
         protected virtual void OnEnable()
@@ -69,6 +80,8 @@ namespace FS1.Core.Popup
         // (Unity invokes only the most-derived magic method).
         protected virtual void OnDestroy()
         {
+            UIToolkitHitTest.UnregisterUIDocument(UIDocument);
+
             // 추적 대상 팝업이 RequestClose/ForceClose 없이 파괴되는 경우에도 가시성을 내린다
             // (PopupManager.openPopups 는 이 경로를 견고히 못 잡지만 여기 단일 보고 지점이 잡는다).
             ReportVisibility(false);

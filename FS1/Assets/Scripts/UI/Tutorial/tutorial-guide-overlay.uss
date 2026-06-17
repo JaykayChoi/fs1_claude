@@ -18,7 +18,7 @@
 
 /* Dim blocker pieces (the 4 hole strips in stages 1-3 and the pooled chrome patches in
    stage 4). PICKABLE on purpose: they swallow clicks on everything they cover, and
-   FacilityClickHandler.IsPointerOverUIToolkit reports "over UI" wherever they sit, which
+   UIToolkitHitTest.IsPointerOverUIToolkit reports "over UI" wherever they sit, which
    also kills world taps under the dim. 0.55 black: noticeably darker than the live UI but
    lighter than the popup backdrop (0.8) — the world must stay readable behind the mask
    while the highlight hole pops. */

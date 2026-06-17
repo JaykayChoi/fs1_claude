@@ -103,18 +103,6 @@ namespace FS1.Views.Main
             this.rewardPopupFactory = rewardPopupFactory;
         }
 
-        protected override void Awake()
-        {
-            base.Awake();
-            FacilityClickHandler.RegisterUIDocument(UIDocument);
-        }
-
-        protected override void OnDestroy()
-        {
-            FacilityClickHandler.UnregisterUIDocument(UIDocument);
-            base.OnDestroy();
-        }
-
         public void OpenPopup(FacilityId facilityId)
         {
             currentFacilityId = facilityId;

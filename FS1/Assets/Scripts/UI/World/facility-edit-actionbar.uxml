@@ -3,7 +3,7 @@
     <ui:Style src="facility-edit-actionbar.uss" />
 
     <!-- Full-panel overlay. picking-mode Ignore so only the buttons intercept input:
-         FacilityClickHandler.IsPointerOverUIToolkit walks up from the picked element to
+         UIToolkitHitTest.IsPointerOverUIToolkit walks up from the picked element to
          the first non-"unity-" class, so a tap on a button reports "over UI" (and blocks
          world facility drag / click-through) while a tap on the empty overlay does not. -->
     <ui:VisualElement name="facility-edit-actionbar" class="facility-edit-actionbar" picking-mode="Ignore">
