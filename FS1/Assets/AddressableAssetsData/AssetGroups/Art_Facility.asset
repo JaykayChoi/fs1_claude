@@ -30,6 +30,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0301089e92a3ecc4e81a1784e688da71
+    m_Address: Facility_Gover
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 035e4b31392197b4585b8deab3345ae8
     m_Address: Facility_Storage1
     m_ReadOnly: 0
@@ -1227,6 +1232,11 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: ae78e7afee6348fc845104700abcc8be
     m_Address: Facility_Deco_Oak
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: aed9938336bf99e4eaf87a111907ce72
+    m_Address: Facility_Shipyard
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0

@@ -478,5 +478,29 @@
     "x_offset": 0,
     "noise": 20,
     "source": "reference/ai_img/facility/new/Facility_Apiary.png"
+  },
+  "Facility_Gover": {
+    "footprint": [
+      3,
+      3
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "FS1/Assets/Content/Homestead/Art/Facility/Facility_Gover.png"
+  },
+  "Facility_Shipyard": {
+    "footprint": [
+      7,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.48,
+    "base_y": 0.824,
+    "x_offset": -20,
+    "noise": 20,
+    "source": "FS1/Assets/Content/Homestead/Art/Facility/Facility_Shipyard.png"
   }
 }
