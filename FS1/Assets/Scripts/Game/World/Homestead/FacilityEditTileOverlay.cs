@@ -61,13 +61,17 @@ namespace FS1.Game.World.Homestead
             Hide();
             tileObjects = new GameObject[width * height];
 
+            // Whole-footprint verdict: a single blocked cell paints EVERY tile red, so the
+            // player reads "this placement is invalid" at a glance rather than hunting for the
+            // one offending tile. All-green means the whole footprint is placeable.
+            bool anyBlocked = IsAnyCellBlocked(posX, posY, width, height);
+
             for (int dx = 0; dx < width; dx++)
             {
                 for (int dy = 0; dy < height; dy++)
                 {
                     int index = dx * height + dy;
-                    bool blocked = IsCellBlocked(posX + dx, posY + dy);
-                    tileObjects[index] = CreateTileObject(posX + dx, posY + dy, grid, blocked);
+                    tileObjects[index] = CreateTileObject(posX + dx, posY + dy, grid, anyBlocked);
                 }
             }
         }
@@ -80,21 +84,39 @@ namespace FS1.Game.World.Homestead
                 return;
             }
 
+            // Re-evaluate the whole footprint each move; one blocked cell reddens every tile.
+            bool anyBlocked = IsAnyCellBlocked(posX, posY, width, height);
+
             for (int dx = 0; dx < width; dx++)
             {
                 for (int dy = 0; dy < height; dy++)
                 {
                     int index = dx * height + dy;
-                    bool blocked = IsCellBlocked(posX + dx, posY + dy);
-                    UpdateTileObject(tileObjects[index], posX + dx, posY + dy, grid, blocked);
+                    UpdateTileObject(tileObjects[index], posX + dx, posY + dy, grid, anyBlocked);
                 }
             }
         }
 
-        private bool IsCellBlocked(int x, int y)
+        // True when at least one cell in the width×height footprint anchored at (posX, posY)
+        // is non-passable. Mirrors FacilityEditController.HasBlockedFootprintCell so the
+        // overlay color and the OK-button validation always agree.
+        private bool IsAnyCellBlocked(int posX, int posY, int width, int height)
         {
-            return passability != null
-                && !passability.IsPassable(new Vector3Int(x, y, 0));
+            if (passability == null)
+            {
+                return false;
+            }
+            for (int dx = 0; dx < width; dx++)
+            {
+                for (int dy = 0; dy < height; dy++)
+                {
+                    if (!passability.IsPassable(new Vector3Int(posX + dx, posY + dy, 0)))
+                    {
+                        return true;
+                    }
+                }
+            }
+            return false;
         }
 
         public void Hide()
