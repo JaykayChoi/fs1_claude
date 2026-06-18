@@ -237,6 +237,12 @@ namespace FS1.Views.Main
             if (tabRecipes != null) tabRecipes.clicked += OnTabRecipesClicked;
             if (tabCompanions != null) tabCompanions.clicked += OnTabCompanionsClicked;
             if (collectButton != null) collectButton.clicked += OnCollectClicked;
+            // The "동료를 배치하세요" empty hint doubles as a shortcut into the 동료 배치 tab.
+            // It is a Label (no clicked event), so wire a ClickEvent callback instead.
+            if (companionEmptyHint != null)
+            {
+                companionEmptyHint.RegisterCallback<ClickEvent>(OnCompanionEmptyHintClicked);
+            }
         }
 
         private void RemoveHandlers()
@@ -245,11 +251,25 @@ namespace FS1.Views.Main
             if (tabRecipes != null) tabRecipes.clicked -= OnTabRecipesClicked;
             if (tabCompanions != null) tabCompanions.clicked -= OnTabCompanionsClicked;
             if (collectButton != null) collectButton.clicked -= OnCollectClicked;
+            if (companionEmptyHint != null)
+            {
+                companionEmptyHint.UnregisterCallback<ClickEvent>(OnCompanionEmptyHintClicked);
+            }
         }
 
         private void OnTabRecipesClicked() => SwitchTab("recipes");
 
         private void OnTabCompanionsClicked() => SwitchTab("companions");
+
+        // "동료를 배치하세요" press: jump to the 동료 배치 tab so the player can assign a crew.
+        // The hint is only visible while no crew is assigned (RefreshAssignedSlot hides it via
+        // the `hidden` class once one is), so a click here always means "I want to place a crew".
+        // Switching to the companions tab while already on it re-applies the same state — a no-op,
+        // which is exactly the "동료 배치 탭에서 누르면 아무 일도 안 일어남" requirement.
+        private void OnCompanionEmptyHintClicked(ClickEvent evt)
+        {
+            SwitchTab("companions");
+        }
 
         private void RefreshHeader()
         {
