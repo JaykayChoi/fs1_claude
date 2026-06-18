@@ -1,7 +1,6 @@
 using Cysharp.Threading.Tasks;
 using FS1.Backend;
 using FS1.Cms;
-using UnityEngine;
 
 namespace FS1.Models.Application
 {
@@ -42,16 +41,6 @@ namespace FS1.Models.Application
             state.SetEditing(false);
             state.SetEditingFacilityId(default);
             // Bottom tray intentionally NOT closed — stays open after edit mode ends.
-        }
-
-        public void SetEditCircle(Vector2 center, float radius)
-        {
-            state.SetEditCircle(center, radius);
-        }
-
-        public void SetEditCircleCenter(Vector2 center)
-        {
-            state.SetEditCircle(center, state.EditCircleRadius.Value);
         }
 
         public async UniTask<bool> ConfirmMoveAsync(

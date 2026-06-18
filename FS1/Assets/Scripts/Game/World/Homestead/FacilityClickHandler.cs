@@ -44,6 +44,14 @@ namespace FS1.Game.World.Homestead
         public static event Action<FacilityId> FacilityInventoryPlacementRequested;
         public static event Action<Vector3Int> FacilityDragMoved;
 
+        // Raised the instant a facility grab begins (isDragging false→true). Parallels
+        // FacilityDragMoved. FacilityEditController uses it to re-arm its per-drag grab-offset:
+        // the offset is captured on the FIRST FacilityDragMoved after each start, so without a
+        // start signal a SECOND drag within the same edit session (drag → release → drag again
+        // before OK) would reuse the first drag's offset and teleport the facility by the
+        // difference between the two grab points.
+        public static event Action FacilityDragStarted;
+
         public static void NotifyInventoryPlacementRequested(FacilityId facilityId)
         {
             FacilityInventoryPlacementRequested?.Invoke(facilityId);
@@ -84,6 +92,18 @@ namespace FS1.Game.World.Homestead
         // FacilityDragMoved is only raised when the cell actually changes, avoiding
         // redundant model updates while the pointer stays within the same cell.
         private Vector3Int lastDragCell;
+
+        // Previous-frame "is THIS facility the one being edited" state, used to detect the
+        // rising edge of edit mode for this instance. The long-press entry case (press held
+        // on the sprite, finger never lifted, edit mode opens) needs to start a drag without a
+        // fresh press — that rising edge is the only sanctioned non-press grab trigger. See
+        // HandleEditModeDrag for why the old every-frame re-arm was removed.
+        //
+        // Self-heals on exit: when edit mode for this facility ends, Update writes false back
+        // here (the isThisFacilityEditing assignment), so a later re-entry is seen as a fresh
+        // rising edge. No explicit exit hook is needed; OnDisable also resets it for pooled
+        // re-enable.
+        private bool wasEditingThisFacility;
 
         // Lazily resolves the world camera and re-acquires it when the cached reference is null
         // (including a destroyed camera's fake-null — see the mainCamera field). Returns null
@@ -168,11 +188,22 @@ namespace FS1.Game.World.Homestead
             FacilityId editingId = facilityEditState != null
                 ? facilityEditState.EditingFacilityId.Value
                 : default;
+            bool isThisFacilityEditing = isEditing && facilityId.Equals(editingId);
+
+            // Rising edge: edit mode just became active for THIS facility while the pointer is
+            // still held (long-press entry). The press necessarily landed on this sprite — that
+            // is what fired the long-press — so a drag may begin here without a fresh press.
+            // One-shot: true for exactly this frame, never re-armed on later held frames.
+            bool editJustEnteredWhileHeld =
+                isThisFacilityEditing && !wasEditingThisFacility && isHeld && !pressedThisFrame;
+            wasEditingThisFacility = isThisFacilityEditing;
 
             // Edit mode: delegate entirely to HandleEditModeDrag for the facility being edited.
-            if (isEditing && facilityId.Equals(editingId) && grid != null)
+            if (isThisFacilityEditing && grid != null)
             {
-                HandleEditModeDrag(pressedThisFrame, releasedThisFrame, isHeld, mouseScreenPos, overUI);
+                HandleEditModeDrag(
+                    pressedThisFrame, releasedThisFrame, isHeld, mouseScreenPos, overUI,
+                    editJustEnteredWhileHeld);
                 return;
             }
 
@@ -297,35 +328,73 @@ namespace FS1.Game.World.Homestead
 
         private void HandleEditModeDrag(
             bool pressedThisFrame, bool releasedThisFrame, bool isHeld,
-            Vector2 mouseScreenPos, bool overUI)
+            Vector2 mouseScreenPos, bool overUI, bool editJustEnteredWhileHeld)
         {
-            // Start dragging on fresh press OR when edit mode activated while button is
-            // already held (e.g. long-press triggered while holding the pointer).
-            // Drag area is the full edit circle, not just the sprite bounds.
-            //
             // overUI is true when the pointer is over the screen-space FacilityEditActionBar
             // (or any registered UI Toolkit panel) — it suppresses starting a world facility
             // drag from a button press. IsDragBlockedByButton is the legacy equivalent from the
             // old world-space radial UI; kept here harmlessly (nothing sets it now) so the guard
-            // still reads it. The action bar sits far from the facility, so a bar press is also
-            // outside the edit circle below — overUI is the robust, position-independent guard.
+            // still reads it. The action bar sits far from the facility, so a bar press also fails
+            // the sprite hit test below — overUI is the robust, position-independent guard.
             bool dragBlocked = interaction != null && interaction.IsDragBlockedByButton.Value;
-            Vector2 editCircleCenter = facilityEditState != null
-                ? facilityEditState.EditCircleCenter.Value
-                : Vector2.zero;
-            float editCircleRadius = facilityEditState != null
-                ? facilityEditState.EditCircleRadius.Value
-                : 0f;
 
-            if ((pressedThisFrame || (!isDragging && isHeld)) && !dragBlocked && !overUI)
+            // Facility drag begins ONLY from:
+            //   - a fresh press (pressedThisFrame) that lands ON the facility sprite, or
+            //   - the long-press entry frame (editJustEnteredWhileHeld) — the press is already
+            //     proven to be on the sprite (that is what fired the long-press).
+            //
+            // The grab region is the facility's alpha-outline silhouette (SpriteHitTest below),
+            // the SAME precise two-phase test the non-edit tap path uses — NOT a circle. The old
+            // edit-circle region was sprite-extent + 1.8 cells, so a press on empty ground near
+            // the facility grabbed it; the requirement is "grab only when the gesture starts ON
+            // the facility", which the silhouette test expresses exactly.
+            //
+            // The old `!isDragging && isHeld` every-frame re-arm was REMOVED. It re-tested the
+            // region each frame using the CURRENT pointer position with no memory of where the
+            // press STARTED, so a camera-pan drag begun on empty ground got hijacked into a
+            // facility move the instant the pointer — or the world point under a still finger as
+            // the camera panned — crossed onto the sprite. A press that starts off the facility
+            // must now stay a camera pan for its whole lifetime.
+            //
+            // The entry one-shot is additionally gated by IsCameraMovedSincePress: if the camera
+            // has already moved since the press, the gesture is unambiguously a pan, so refuse
+            // the grab. (A normal long-press holds the finger still, so this stays false there.)
+            // pressedThisFrame is intentionally NOT gated by it — a brand-new press has no
+            // meaningful "moved since press" history yet, and the value would be stale anyway:
+            // the only code that resets the flag to false at press-start is the NON-edit press
+            // branch in Update, which sits below the isThisFacilityEditing early return, so a
+            // press made while already in edit mode never clears it. Net invariant (load-bearing
+            // for any future reader): once in edit mode, IsCameraMovedSincePress may remain
+            // stale-true from an earlier pan, so only the one-shot — never pressedThisFrame —
+            // may consult it.
+            bool cameraMoved = interaction != null && interaction.IsCameraMovedSincePress.Value;
+            bool startGrab = pressedThisFrame || (editJustEnteredWhileHeld && !cameraMoved);
+
+            if (startGrab && !dragBlocked && !overUI)
             {
                 UnityEngine.Camera cam = MainCamera;
                 if (cam != null)
                 {
                     Vector2 worldPos2D = cam.ScreenToWorldPoint(mouseScreenPos);
-                    float distSq = (worldPos2D - editCircleCenter).sqrMagnitude;
-                    if (distSq <= editCircleRadius * editCircleRadius)
+
+                    // Two-phase hit test, identical to the non-edit tap path: cheap AABB
+                    // broad-phase (bounds.Contains) then the precise alpha-outline narrow-phase
+                    // (SpriteHitTest.Contains), which rejects presses on transparent corners of
+                    // the bounding box. `sr` is this handler's own facility renderer (resolved in
+                    // Awake); in edit mode this handler lives on the facility being edited —
+                    // including the inventory-preview object — so it is the correct sprite.
+                    if (sr != null
+                        && sr.bounds.Contains(
+                            new Vector3(worldPos2D.x, worldPos2D.y, sr.bounds.center.z))
+                        && SpriteHitTest.Contains(sr, worldPos2D))
                     {
+                        // Fire the start signal only on the real false→true edge so the
+                        // controller re-arms its grab-offset for THIS drag. Guard against a
+                        // redundant raise if the block is ever re-entered while already dragging.
+                        if (!isDragging)
+                        {
+                            FacilityDragStarted?.Invoke();
+                        }
                         isDragging = true;
                         interaction?.SetDraggingFacility(true);
                     }
@@ -366,6 +435,7 @@ namespace FS1.Game.World.Homestead
             isPressed = false;
             isDragging = false;
             pressedInBuildMode = false;
+            wasEditingThisFacility = false;
 
             // Only clear the shared IsDraggingFacility flag when THIS instance owns the
             // active edit drag. If another facility is being dragged, leave the flag alone.

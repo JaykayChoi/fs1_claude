@@ -86,6 +86,7 @@ namespace FS1.Game.World.Homestead
         {
             FacilityClickHandler.FacilityLongPressed += OnFacilityEnterEdit;
             FacilityClickHandler.FacilityInventoryPlacementRequested += OnFacilityEnterEdit;
+            FacilityClickHandler.FacilityDragStarted += OnFacilityDragStarted;
             FacilityClickHandler.FacilityDragMoved += OnFacilityDragMoved;
         }
 
@@ -93,6 +94,7 @@ namespace FS1.Game.World.Homestead
         {
             FacilityClickHandler.FacilityLongPressed -= OnFacilityEnterEdit;
             FacilityClickHandler.FacilityInventoryPlacementRequested -= OnFacilityEnterEdit;
+            FacilityClickHandler.FacilityDragStarted -= OnFacilityDragStarted;
             FacilityClickHandler.FacilityDragMoved -= OnFacilityDragMoved;
         }
 
@@ -204,11 +206,6 @@ namespace FS1.Game.World.Homestead
                     currentTileX, currentTileY, currentWidth, currentHeight,
                     grid, facilitySortingOrder);
             }
-
-            // The edit circle is the WORLD drag region (grab the facility to move it). It still
-            // follows the facility even though the action buttons are now a fixed screen bar.
-            (Vector3 center, float radius) = GetCircleParams(currentFacilityGo);
-            editService.SetEditCircle(new Vector2(center.x, center.y), radius);
 
             if (actionBar != null)
             {
@@ -470,6 +467,16 @@ namespace FS1.Game.World.Homestead
                 currentTileX, currentTileY, 0, currentWidth, currentHeight, 1));
         }
 
+        // Re-arm the grab-offset capture for each new drag. dragOffsetInitialized is also
+        // cleared on edit-mode entry, but a single edit session can hold several drags
+        // (drag → release → drag again before OK). Without this reset the second drag's first
+        // OnFacilityDragMoved would skip the offset recompute and reuse the first drag's offset,
+        // teleporting the facility by the difference between the two grab points.
+        private void OnFacilityDragStarted()
+        {
+            dragOffsetInitialized = false;
+        }
+
         private void OnFacilityDragMoved(Vector3Int cellPos)
         {
             if (currentFacilityGo == null || grid == null)
@@ -498,46 +505,6 @@ namespace FS1.Game.World.Homestead
                 tileOverlay.UpdatePosition(
                     currentTileX, currentTileY, currentWidth, currentHeight, grid);
             }
-
-            // Keep the world drag region centered on the facility as it moves. The action
-            // bar is screen-fixed, so it does not follow the facility anymore.
-            var sr = currentFacilityGo.GetComponent<SpriteRenderer>();
-            Vector3 center = sr != null && sr.bounds.size != Vector3.zero
-                ? sr.bounds.center
-                : GetFacilityCenter(currentFacilityGo);
-            editService.SetEditCircleCenter(new Vector2(center.x, center.y));
-        }
-
-        private Vector3 GetFacilityCenter(GameObject facilityGo)
-        {
-            return facilityGo.transform.position
-                + new Vector3(0f, currentHeight * grid.cellSize.y * 0.5f, 0f);
-        }
-
-        private (Vector3 center, float radius) GetCircleParams(GameObject facilityGo)
-        {
-            var sr = facilityGo.GetComponent<SpriteRenderer>();
-            if (sr != null)
-            {
-                if (sr.bounds.size == Vector3.zero)
-                {
-                    var anim = facilityGo.GetComponent<Animator>();
-                    if (anim != null)
-                    {
-                        anim.Update(0f);
-                    }
-                }
-
-                if (sr.bounds.size != Vector3.zero)
-                {
-                    Bounds b = sr.bounds;
-                    float radius = Mathf.Max(b.extents.x, b.extents.y) + grid.cellSize.x * 1.8f;
-                    return (b.center, radius);
-                }
-            }
-
-            float fallbackRadius = (Mathf.Max(currentWidth, currentHeight) + 1) * grid.cellSize.x * 0.5f;
-            return (GetFacilityCenter(facilityGo), fallbackRadius);
         }
 
         private static void SetFacilityAlpha(GameObject facilityGo, float alpha)
