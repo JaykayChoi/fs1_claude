@@ -1,0 +1,101 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="item-quantity-popup.uss" />
+
+    <!-- Shared item-quantity popup. A global VM-less callback popup (modeled on
+         ConfirmPopupView) reused by the market 구매 flow and the storage load/unload
+         flow. Which sections render is decided in C# (ItemQuantityPopupView) by the
+         opener's ItemQuantityPopupSections flags, which toggle the section roots'
+         hidden class per row.
+
+         PopupViewBase convention: root then backdrop (ElementAt(0), click closes)
+         then panel (ElementAt(0), StopPropagation). Header icon / name / price / qty
+         value / slider / chips / summary values are all populated and re-populated in
+         C# from the open-time snapshot; the UXML carries only the static structure +
+         localized labels looked up at populate time. Warm common.uss tokens.
+
+         Per-section toggle (see ItemQuantityPopupSections): the cap row, gold row,
+         divider, total row, and actions each carry a name so the View can query and
+         hide them individually. The summary wrapper stays a layout container only and
+         is never toggled as a whole. -->
+    <ui:VisualElement name="item-quantity-popup__backdrop" class="popup__backdrop">
+        <ui:VisualElement name="item-quantity-popup__panel" class="item-quantity-popup__panel">
+
+            <!-- Header: item icon, name, trend, per-unit price (Header section). -->
+            <ui:VisualElement name="item-quantity-popup__header" class="item-quantity-popup__header">
+                <ui:VisualElement name="item-quantity-popup__icon-slot" class="item-quantity-popup__icon-slot" />
+                <ui:VisualElement name="item-quantity-popup__head-main" class="item-quantity-popup__head-main">
+                    <ui:Label name="item-quantity-popup__name" class="item-quantity-popup__name" text="" />
+                    <ui:Label name="item-quantity-popup__trend" class="item-quantity-popup__trend" text="" />
+                </ui:VisualElement>
+                <ui:VisualElement name="item-quantity-popup__unit-wrap" class="item-quantity-popup__unit-wrap">
+                    <ui:Label name="item-quantity-popup__unit-label" class="item-quantity-popup__unit-label" text="" />
+                    <ui:VisualElement class="item-quantity-popup__unit-price-row">
+                        <ui:VisualElement class="item-quantity-popup__gold-ico" />
+                        <ui:Label name="item-quantity-popup__unit-price" class="item-quantity-popup__unit-price" text="" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Quantity box: title, max, stepper, value, slider, preset chips (Quantity section). -->
+            <ui:VisualElement name="item-quantity-popup__qtybox" class="item-quantity-popup__qtybox">
+                <ui:VisualElement class="item-quantity-popup__qty-top">
+                    <ui:Label name="item-quantity-popup__qty-title" class="item-quantity-popup__qty-title" text="" />
+                    <ui:Label name="item-quantity-popup__max-label" class="item-quantity-popup__max-label" text="" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="item-quantity-popup__stepper">
+                    <ui:Button name="item-quantity-popup__minus" class="item-quantity-popup__stepbtn item-quantity-popup__stepbtn--minus" text="−" />
+                    <ui:VisualElement class="item-quantity-popup__qnum-wrap">
+                        <ui:Label name="item-quantity-popup__qnum" class="item-quantity-popup__qnum" text="1" />
+                        <ui:Label name="item-quantity-popup__qnum-unit" class="item-quantity-popup__qnum-unit" text="" />
+                    </ui:VisualElement>
+                    <ui:Button name="item-quantity-popup__plus" class="item-quantity-popup__stepbtn item-quantity-popup__stepbtn--plus" text="+" />
+                </ui:VisualElement>
+
+                <ui:SliderInt name="item-quantity-popup__slider" class="item-quantity-popup__slider" low-value="1" high-value="40" value="1" />
+
+                <ui:VisualElement name="item-quantity-popup__chips" class="item-quantity-popup__chips" />
+            </ui:VisualElement>
+
+            <!-- Summary wrapper (layout only, never toggled). Its rows toggle individually:
+                 cap row (Capacity), gold row (Gold), divider + total row (Payment). -->
+            <ui:VisualElement name="item-quantity-popup__summary" class="item-quantity-popup__summary">
+                <ui:VisualElement name="item-quantity-popup__cap-row" class="item-quantity-popup__srow">
+                    <ui:VisualElement class="item-quantity-popup__cap-label-wrap">
+                        <ui:Label name="item-quantity-popup__cap-label" class="item-quantity-popup__srow-label" text="" />
+                        <ui:VisualElement class="item-quantity-popup__cap-bar">
+                            <ui:VisualElement name="item-quantity-popup__cap-fill" class="item-quantity-popup__cap-fill" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Label name="item-quantity-popup__cap-value" class="item-quantity-popup__cap-value" text="" />
+                </ui:VisualElement>
+
+                <ui:VisualElement name="item-quantity-popup__gold-row" class="item-quantity-popup__srow">
+                    <ui:Label name="item-quantity-popup__gold-label" class="item-quantity-popup__srow-label" text="" />
+                    <ui:VisualElement class="item-quantity-popup__gold-wrap">
+                        <ui:VisualElement class="item-quantity-popup__gold-ico" />
+                        <ui:Label name="item-quantity-popup__gold-value" class="item-quantity-popup__gold-value" text="" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement name="item-quantity-popup__divider" class="item-quantity-popup__divider" />
+
+                <ui:VisualElement name="item-quantity-popup__total-row" class="item-quantity-popup__total-row">
+                    <ui:Label name="item-quantity-popup__total-label" class="item-quantity-popup__total-label" text="" />
+                    <ui:VisualElement class="item-quantity-popup__gold-wrap">
+                        <ui:VisualElement class="item-quantity-popup__gold-ico" />
+                        <ui:Label name="item-quantity-popup__total-value" class="item-quantity-popup__total-value" text="" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Actions: cancel / confirm (Buttons section). -->
+            <ui:VisualElement name="item-quantity-popup__actions" class="item-quantity-popup__actions">
+                <ui:Button name="item-quantity-popup__cancel" class="item-quantity-popup__btn item-quantity-popup__btn--cancel" text="" />
+                <ui:Button name="item-quantity-popup__buy" class="item-quantity-popup__btn item-quantity-popup__btn--buy" text="" />
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

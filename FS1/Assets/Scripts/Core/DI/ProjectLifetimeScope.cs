@@ -87,11 +87,14 @@ namespace FS1.Core.DI
         [SerializeField] private PortHudView portHudViewPrefab;
         [SerializeField] private InnHudView innHudViewPrefab;
         [SerializeField] private MarketPopupView marketPopupViewPrefab;
-        // 구매 수량 (buy-quantity) popup, opened from MarketPopupView's per-goods 구매 button.
-        // FormerlySerializedAs preserves the BootstrapScene Inspector assignment across the
-        // field rename from buyQuantityPopupViewPrefab (the popup was renamed BuyQuantity→MarketBuy).
+        // Shared item-quantity popup, opened from the market 구매 button and the storage
+        // load/unload flow. The serialized field has been renamed twice; the stacked
+        // FormerlySerializedAs chain (buyQuantityPopupViewPrefab → marketBuyPopupViewPrefab →
+        // itemQuantityPopupViewPrefab) preserves the BootstrapScene Inspector assignment across
+        // both renames. The on-disk name today is marketBuyPopupViewPrefab.
         [FormerlySerializedAs("buyQuantityPopupViewPrefab")]
-        [SerializeField] private MarketBuyPopupView marketBuyPopupViewPrefab;
+        [FormerlySerializedAs("marketBuyPopupViewPrefab")]
+        [SerializeField] private ItemQuantityPopupView itemQuantityPopupViewPrefab;
         [SerializeField] private MailHudView mailHudViewPrefab;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -228,9 +231,9 @@ namespace FS1.Core.DI
             {
                 Debug.LogError("[ProjectLifetimeScope] MarketPopupView prefab is not assigned.");
             }
-            if (marketBuyPopupViewPrefab == null)
+            if (itemQuantityPopupViewPrefab == null)
             {
-                Debug.LogError("[ProjectLifetimeScope] MarketBuyPopupView prefab is not assigned.");
+                Debug.LogError("[ProjectLifetimeScope] ItemQuantityPopupView prefab is not assigned.");
             }
             if (mailHudViewPrefab == null)
             {
@@ -681,16 +684,18 @@ namespace FS1.Core.DI
                 builder.RegisterInstance(marketPopupViewPrefab);
             }
 
-            // 구매 수량 (buy-quantity) popup — opened from MarketPopupView's per-goods 구매 button
-            // via the parameterized MarketBuyPopupFactory (mirrors ProductionPopupFactory). The
-            // factory lazily instantiates the registered prefab; the VMFactory stamps each new VM
-            // with the pressed goods row. Like Market, it pushes nothing onto HudOverlayState.
-            if (marketBuyPopupViewPrefab != null)
+            // Shared item-quantity popup — a global ungated singleton (ConfirmPopup pattern),
+            // opened from the market 구매 button and the storage load/unload flow. The
+            // ItemQuantityPopupFactory lazily instantiates the registered prefab and forwards an
+            // ItemQuantityPopupParams snapshot; the popup is VM-less + callback-driven. Like Market,
+            // it pushes nothing onto HudOverlayState. MarketBuyPopupViewModelFactory is KEPT — the
+            // market call site uses it to build the popup's params snapshot from live stores.
+            if (itemQuantityPopupViewPrefab != null)
             {
-                builder.RegisterInstance(marketBuyPopupViewPrefab);
+                builder.RegisterInstance(itemQuantityPopupViewPrefab);
             }
             builder.Register<MarketBuyPopupViewModelFactory>(Lifetime.Singleton);
-            builder.Register<MarketBuyPopupFactory>(Lifetime.Singleton).AsSelf();
+            builder.Register<ItemQuantityPopupFactory>(Lifetime.Singleton).AsSelf();
 
             // Mail HUD state + service — same shape as Inn/Market (slim
             // 1-file state, service uses HudOverlayState's PushLocalized

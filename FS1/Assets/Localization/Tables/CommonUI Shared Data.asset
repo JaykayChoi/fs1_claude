@@ -287,6 +287,14 @@ MonoBehaviour:
     m_Key: Loc_MoveToHomestead
     m_Metadata:
       m_Items: []
+  - m_Id: 19325525621067776
+    m_Key: Loc_Storage_Load
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19325525751091200
+    m_Key: Loc_Storage_Unload
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

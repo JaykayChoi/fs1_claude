@@ -257,6 +257,14 @@ MonoBehaviour:
     m_Localized: Moving to the home port.
     m_Metadata:
       m_Items: []
+  - m_Id: 19325525621067776
+    m_Localized: Load
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19325525751091200
+    m_Localized: Unload
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

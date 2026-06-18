@@ -27,7 +27,8 @@ namespace FS1.Views.Port
     {
         private MarketPopupViewModel viewModel;
         private IItemIconService iconService;
-        private FS1.Factories.MarketBuyPopupFactory marketBuyPopupFactory;
+        private FS1.Factories.ItemQuantityPopupFactory itemQuantityPopupFactory;
+        private MarketBuyPopupViewModelFactory vmFactory;
 
         private Button tabBuy;
         private Button tabSell;
@@ -50,11 +51,13 @@ namespace FS1.Views.Port
 
         [Inject]
         public void Construct(MarketPopupViewModel viewModel, IItemIconService iconService,
-            FS1.Factories.MarketBuyPopupFactory marketBuyPopupFactory)
+            FS1.Factories.ItemQuantityPopupFactory itemQuantityPopupFactory,
+            MarketBuyPopupViewModelFactory vmFactory)
         {
             this.viewModel = viewModel;
             this.iconService = iconService;
-            this.marketBuyPopupFactory = marketBuyPopupFactory;
+            this.itemQuantityPopupFactory = itemQuantityPopupFactory;
+            this.vmFactory = vmFactory;
         }
 
         protected override void OnPopupOpened()
@@ -266,14 +269,19 @@ namespace FS1.Views.Port
 
             row.Add(priceWrap);
 
-            // Buy button — opens the 구매 수량 (buy-quantity) popup for this row. The quantity
-            // popup carries the goods_no + the displayed price (so the server can still reject a
-            // stale price, trade_price_changed) and sends the buy for the chosen quantity through
-            // ITradeBackend itself. The captured MarketGoodsRow is a small immutable struct.
+            // Buy button — opens the shared item-quantity popup for this row. A fresh per-click VM
+            // builds the open-time params snapshot (goods_no + the displayed price so the server can
+            // still reject a stale price, trade_price_changed; plus gold/cargo/buyable for gating).
+            // The VM is transient with no subscriptions to dispose, so building params and discarding
+            // it is safe. The captured MarketGoodsRow is a small immutable struct.
             MarketGoodsRow rowData = data;
             var buyBtn = new Button { text = CmsLocalization.Get("CommonUI", "Loc_Trade_Buy", "구매") };
             buyBtn.AddToClassList("market-popup__act-btn");
-            buyBtn.clicked += () => marketBuyPopupFactory.Open(rowData);
+            buyBtn.clicked += () =>
+            {
+                MarketBuyPopupViewModel vm = vmFactory.Create(rowData);
+                itemQuantityPopupFactory.Open(vm.BuildParams());
+            };
             row.Add(buyBtn);
 
             return row;

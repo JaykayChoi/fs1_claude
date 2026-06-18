@@ -132,6 +132,33 @@ namespace FS1.ViewModels.Storage
             return $"{CargoUsed()} / {FleetCargoMax}";
         }
 
+        /// <summary>
+        /// Ship hold (선창) capacity as numeric (used, max): used = the sum of the first fleet's
+        /// cargo amounts, max = the shared <c>FleetCargoMax</c> cap. The numeric twin of
+        /// <see cref="ShipHoldCapacityText"/> — reuses the same <see cref="CargoUsed"/> + cap so
+        /// the load-target capacity snapshot for <c>ItemQuantityPopupParams</c> never re-derives
+        /// the cap from a literal (it is the single source of the 100). <c>used</c> is bounded by
+        /// the cap (≤ 100), so the cast to int is safe.
+        /// </summary>
+        public (int used, int max) ShipHoldCapacity()
+        {
+            return ((int)CargoUsed(), FleetCargoMax);
+        }
+
+        /// <summary>
+        /// Warehouse capacity as numeric (used, max): used = the sum of all Goods amounts
+        /// (<see cref="IItemStore.GoodsAmountSum"/>), max = the placed storage facility's
+        /// capacity (<see cref="WarehouseCapacityMax"/>), or 0 when no storage is placed. The
+        /// numeric twin of <see cref="WarehouseCapacityText"/> — reuses the same internals so the
+        /// unload-target capacity snapshot never re-parses the text. <c>max</c> CAN be 0 (no
+        /// storage placed); the popup's capacity formulas guard <c>CapMax &lt;= 0</c>, so passing
+        /// the 0 through is safe.
+        /// </summary>
+        public (int used, int max) WarehouseCapacity()
+        {
+            return ((int)itemStore.GoodsAmountSum, (int)WarehouseCapacityMax());
+        }
+
         // ── Cargo move (창고 ↔ 선창) ──────────────────────────────────────────────────
 
         /// <summary>
@@ -247,17 +274,34 @@ namespace FS1.ViewModels.Storage
         /// </summary>
         public bool IsFirstFleetAtHomestead()
         {
+            // TODO(debug): temporary diagnostic for the "선창 안 뜸" bug — remove after diagnosis.
             Fleet first = fleetStore.FirstFleet;
             if (first == null)
             {
+                UnityEngine.Debug.Log("[StorageDock] FirstFleet=null -> 선창 hidden");
                 return false;
             }
             CmsPortRow homePort = cms?.GetPort(PortNoHomestead.Value);
             if (homePort == null)
             {
+                UnityEngine.Debug.Log("[StorageDock] homePort=null -> 선창 hidden");
                 return false;
             }
-            return FleetDockStatus.IsDockedAtPort(first, homePort.PosX, homePort.PosY);
+            bool stationary = first.PosX == first.TargetPosX && first.PosY == first.TargetPosY;
+            int dx = first.PosX - homePort.PosX;
+            int dy = first.PosY - homePort.PosY;
+            int distSq = dx * dx + dy * dy;
+            int radiusSq = FS1.Cms.DockRadius.Value * FS1.Cms.DockRadius.Value;
+            bool result = FleetDockStatus.IsDockedAtPort(first, homePort.PosX, homePort.PosY);
+            UnityEngine.Debug.Log(
+                "[StorageDock] fleetPos=(" + first.PosX + "," + first.PosY + ")"
+                + " target=(" + first.TargetPosX + "," + first.TargetPosY + ")"
+                + " homePort=(" + homePort.PosX + "," + homePort.PosY + ")"
+                + " stationary=" + stationary
+                + " distSqToPort=" + distSq + " radiusSq=" + radiusSq
+                + " moveStartUs=" + first.MoveStartUs.Value + " etaUs=" + first.EtaArrivalUs.Value
+                + " => IsDockedAtPort=" + result);
+            return result;
         }
 
         /// <summary>

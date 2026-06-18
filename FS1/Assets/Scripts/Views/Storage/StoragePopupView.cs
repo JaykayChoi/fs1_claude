@@ -10,9 +10,12 @@ using FS1.Core.Assets;
 using FS1.Core.Popup;
 using FS1.Core.Toast;
 using FS1.Core.UI;
+using FS1.Factories;
 using FS1.Models;
+using FS1.Models.Application;
 using FS1.Network.Errors;
 using FS1.ViewModels.Storage;
+using FS1.Views.Port;
 using VContainer;
 
 namespace FS1.Views.Storage
@@ -26,10 +29,17 @@ namespace FS1.Views.Storage
     ///
     /// The ship hold lists the first fleet's cargo manifest (via
     /// <see cref="StoragePopupViewModel.BuildShipHoldEntries"/>) in a single non-filtering
-    /// 1함대 tab, with capacity = carried amount / cargo cap. No drag yet (item move between
-    /// warehouse and ship hold is deferred until the move API exists). Parameterless — opened
+    /// 1함대 tab, with capacity = carried amount / cargo cap. Parameterless — opened
     /// via the generic <c>PopupFactory&lt;StoragePopupView&gt;</c>; data is re-read live on
     /// every open, so reopening after a trade buy reflects the new cargo.
+    ///
+    /// Goods cells can be DRAGGED across the warehouse↔ship-hold boundary to load/unload. The
+    /// drag spawns a translucent enlarged clone of the cell's <see cref="ItemIconView"/> (a
+    /// "ghost") that follows the pointer/finger while the original cell stays static; a valid
+    /// drop over the opposite panel opens the shared <see cref="ItemQuantityPopupView"/> (via
+    /// <see cref="ItemQuantityPopupFactory"/>) to pick the move quantity, whose
+    /// <c>OnConfirm</c> fires the load/unload. Mouse/pen arms the drag on the 8px travel
+    /// threshold; touch arms on a ~0.3s long-press (so a quick swipe still scrolls the grid).
     ///
     /// Each warehouse cell's <see cref="ItemIconView"/> gets
     /// <see cref="ItemIconView.EnableTooltip"/>, so pressing it shows the shared
@@ -54,6 +64,15 @@ namespace FS1.Views.Storage
         // ItemIconView tooltip still works because ClickEvent doesn't capture the pointer).
         private const float MoveDragThreshold = 8f;
 
+        // Touch long-press duration (ms) the press must be held (without crossing
+        // MoveDragThreshold) before the drag arms. Below this, a touch is a tap (tooltip) and a
+        // travelling touch is a grid swipe — so the drag never steals a scroll/tap on touch.
+        private const int TouchLongPressMs = 300;
+
+        // Unique marker class on the drag ghost wrapper. The AC5 leak probe asserts zero
+        // elements of THIS class remain under root after every drag/close path.
+        private const string DragGhostClass = "storage-popup__drag-ghost";
+
         // Sizes are fixed at the 1920×1080 reference (per UI_TOOLKIT.md); PanelSettings
         // scales for other devices. Square cells use a fixed width=height (UI Toolkit has no
         // aspect-ratio). CellSize/CellMargin MUST match the .storage-popup__cell USS
@@ -74,15 +93,29 @@ namespace FS1.Views.Storage
         private IItemIconService iconService;
         private IItemStore itemStore;
         private IFleetStore fleetStore;
+        private ItemQuantityPopupFactory itemQuantityPopupFactory;
 
         // True while a cargo move request is in flight (between a confirm and the rebuild on
-        // success/error). Guards against a second drag/confirm racing the first — the prompt
-        // is closed and pointer events are ignored until the response lands.
+        // success/error). Guards against a second drag/confirm racing the first — pointer events
+        // are ignored until the response lands.
         private bool moveInFlight;
 
-        // The quantity prompt overlay (built lazily on the panel root, reused across opens).
-        // Null until first needed. Shown over the two panels with its own dim backdrop.
-        private QuantityPrompt quantityPrompt;
+        // The translucent ghost that follows the pointer during a drag (a clone of the dragged
+        // cell's icon). Null when no drag is in progress; spawned on arm, removed on every
+        // up/cancel/close path. Lives as a DIRECT child of root (never inside a clipped panel).
+        private VisualElement dragGhost;
+
+        // Half the ghost's known width, cached at spawn. MoveGhost centers the ghost on the
+        // pointer using THIS instead of dragGhost.resolvedStyle.width, which is NaN until the
+        // first layout pass — reading it on the spawn frame yields a NaN left/top and renders
+        // the ghost at (0,0) (a one-frame flash in the top-left corner) before the next move.
+        private float dragGhostHalf;
+
+        // The currently-scheduled touch long-press timer, tracked on the View so it can be
+        // cancelled from OnPopupClosed / OnDestroy (the cached popup is reused, so a timer
+        // pending at close would otherwise fire later against stale per-cell state). Null when
+        // no long-press is pending. Set when a touch-down schedules it; cleared on fire/cancel.
+        private IVisualElementScheduledItem activeLongPress;
 
         // Whether OnItemsChanged is subscribed to itemStore.ItemsChanged. Tracked so the
         // subscribe/unsubscribe stays balanced across open/close (the popup is cached + reused).
@@ -108,12 +141,13 @@ namespace FS1.Views.Storage
         [Inject]
         public void Construct(
             StoragePopupViewModel viewModel, IItemIconService iconService, IItemStore itemStore,
-            IFleetStore fleetStore)
+            IFleetStore fleetStore, ItemQuantityPopupFactory itemQuantityPopupFactory)
         {
             this.viewModel = viewModel;
             this.iconService = iconService;
             this.itemStore = itemStore;
             this.fleetStore = fleetStore;
+            this.itemQuantityPopupFactory = itemQuantityPopupFactory;
         }
 
         protected override void OnPopupOpened()
@@ -219,8 +253,10 @@ namespace FS1.Views.Storage
                 fleetStore.FleetCargoChanged -= OnFleetCargoChanged;
                 cargoChangedSubscribed = false;
             }
-            // Hide a half-finished quantity prompt so a re-open starts clean.
-            quantityPrompt?.Hide();
+            // Cancel any pending touch long-press + drop a half-finished drag ghost so a
+            // re-open (the popup is cached) starts clean and no stale timer fires later.
+            CancelLongPress();
+            RemoveGhost();
             // Dismiss any open tooltip (programmatic close doesn't fire the outside-press
             // dismiss; the grid teardown covers tab/list rebuilds).
             ItemTooltip.Hide();
@@ -586,18 +622,22 @@ namespace FS1.Views.Storage
 
         // ── Drag-to-move (창고 ↔ 선창) ───────────────────────────────────────────────
 
-        // Attach a pointer-drag gesture to one goods cell. The gesture is a faithful subset of
-        // ScrollViewDragScroll's contract (the only in-repo drag precedent):
-        //  - touch pointers are skipped entirely (native elastic touch scrolling owns them);
+        // Attach a pointer-drag gesture to one goods cell. The gesture extends
+        // ScrollViewDragScroll's contract (the only in-repo drag precedent) to BOTH mouse/pen and
+        // touch — the only difference between the two is WHEN the drag arms:
+        //  - mouse/pen: arms once the pointer travels past MoveDragThreshold (8px), so a tiny
+        //    jitter stays a tap (tooltip) and a sub-threshold drag still falls through to the
+        //    ScrollView's own drag-scroll;
+        //  - touch: arms on a ~0.3s long-press (TouchLongPressMs) that has NOT moved past the
+        //    threshold. A pre-arm move past the threshold CANCELS the long-press and does NOT
+        //    arm — that gesture is a swipe and must reach the native Elastic touch scroll
+        //    (so we never StopPropagation on it).
         //  - all state is per-pointer (activePointerId), so a 2nd pointer can't drive it;
-        //  - the gesture only "arms" (captures + claims the move) once the pointer travels past
-        //    MoveDragThreshold, so a tiny jitter stays a tap (tooltip) and a longer drag below
-        //    the threshold still falls through to the ScrollView's own drag-scroll;
-        //  - on the move events we DON'T StopPropagation until armed, so the underlying
-        //    ScrollViewDragScroll keeps receiving them and scrolling works normally; once armed
-        //    we capture + StopPropagation so the grid does not also scroll under the move;
+        //  - once armed we capture the pointer (so we still get PointerUp if it leaves the cell
+        //    while dragging toward the other panel), spawn the follow-the-pointer ghost, and
+        //    StopPropagation so the grid does not also scroll under the in-progress move;
         //  - on release, if armed AND the pointer is over the OPPOSITE panel, we open the
-        //    quantity prompt; otherwise it's a no-op (the cell snaps back, nothing moves).
+        //    quantity popup; otherwise it's a no-op (the ghost vanishes, nothing moves).
         // fromWarehouse selects the move direction (warehouse cell → load; ship-hold cell →
         // unload). All callbacks register at TrickleDown so the cell sees the pointer before
         // the icon's children, exactly like ScrollViewDragScroll.
@@ -607,29 +647,108 @@ namespace FS1.Views.Storage
             bool tracking = false;
             bool armed = false;
             int activePointerId = -1;
+            bool isTouch = false;
+            // Last touch-move position, used by the long-press tick to (a) reject the tick when
+            // the finger has swiped past the threshold and (b) place the ghost on arm. Defaults
+            // to pointerStart so a long-press with NO intervening move still spawns the ghost at
+            // the press point (never at (0,0)).
+            Vector2 lastTouchPos = Vector2.zero;
+            // The per-cell long-press timer. Mirrored into the View's activeLongPress so close/
+            // destroy can cancel a timer that is still pending when the popup goes away.
+            IVisualElementScheduledItem longPressItem = null;
 
             cell.RegisterCallback<PointerDownEvent>(e =>
             {
-                if (e.pointerType == UnityEngine.UIElements.PointerType.touch)
-                {
-                    return;
-                }
                 // A move already in flight (awaiting the server) — ignore new presses so a
-                // second move can't race the first.
+                // second move can't race the first. Runs for BOTH mouse and touch (touch used
+                // to early-return BEFORE this guard — re-ordered so touch respects it too).
                 if (moveInFlight)
                 {
                     return;
                 }
                 pointerStart = e.position;
+                lastTouchPos = e.position;
                 activePointerId = e.pointerId;
                 tracking = true;
                 armed = false;
+                isTouch = e.pointerType == UnityEngine.UIElements.PointerType.touch;
+
+                if (isTouch)
+                {
+                    // Touch: schedule the long-press. It arms ONLY if, when it fires, the press is
+                    // still tracking, not yet armed, has not swiped past the threshold, and no
+                    // move is in flight. A pre-arm swipe cancels it (in PointerMove); an
+                    // up/cancel/close cancels it too. Capturing the pointer + spawning the ghost
+                    // here is what blocks the ScrollView from scrolling under the armed drag.
+                    longPressItem = cell.schedule.Execute(() =>
+                    {
+                        activeLongPress = null;
+                        if (!tracking || armed || moveInFlight)
+                        {
+                            return;
+                        }
+                        if ((lastTouchPos - pointerStart).magnitude > MoveDragThreshold)
+                        {
+                            return;
+                        }
+                        armed = true;
+                        cell.CapturePointer(activePointerId);
+                        SpawnGhost(entry, lastTouchPos);
+                    }).StartingIn(TouchLongPressMs);
+                    activeLongPress = longPressItem;
+                }
             }, TrickleDown.TrickleDown);
 
             cell.RegisterCallback<PointerMoveEvent>(e =>
             {
                 if (!tracking || e.pointerId != activePointerId)
                 {
+                    return;
+                }
+
+                if (isTouch)
+                {
+                    lastTouchPos = e.position;
+                    if (!armed)
+                    {
+                        // Pre-arm touch move. If it has swiped past the threshold, this is a grid
+                        // scroll, not a move: cancel the long-press and let the event fall through
+                        // to the native Elastic scroll (do NOT StopPropagation).
+                        if ((e.position - (Vector3)pointerStart).magnitude > MoveDragThreshold)
+                        {
+                            CancelLocalLongPress(ref longPressItem);
+                        }
+                        return;
+                    }
+                    // Armed touch drag: move the ghost and swallow the event so the grid does not
+                    // also scroll under the move.
+                    MoveGhost(e.position);
+                    e.StopPropagation();
+                    return;
+                }
+
+                // Mouse/pen path.
+                // A move drag requires the left button to be physically held. If we are still
+                // "tracking" from an earlier press whose PointerUp the cell never saw — e.g. the
+                // press was spent dismissing an open ItemTooltip (its card overlays the icon and
+                // OnRootPointerDown closes it) — then a bare HOVER would otherwise cross the
+                // threshold and arm a phantom drag that can never complete (no real release → no
+                // move, plus a stuck ghost). Guard on pressedButtons (bit 0 = left): no button
+                // down means this is a hover, never a drag — reset the stale state (clearing any
+                // stuck ghost / capture) and bail, so only a genuine press-drag ever arms.
+                if ((e.pressedButtons & 1) == 0)
+                {
+                    if (armed)
+                    {
+                        RemoveGhost();
+                    }
+                    if (cell.HasPointerCapture(e.pointerId))
+                    {
+                        cell.ReleasePointer(e.pointerId);
+                    }
+                    tracking = false;
+                    armed = false;
+                    activePointerId = -1;
                     return;
                 }
                 if (!armed)
@@ -646,14 +765,21 @@ namespace FS1.Views.Storage
                     // Capture so we receive PointerUp even if the pointer leaves the cell while
                     // dragging toward the other panel — without this the drop is missed.
                     cell.CapturePointer(e.pointerId);
+                    SpawnGhost(entry, e.position);
                 }
-                // Armed: swallow the move so the grid's ScrollViewDragScroll does not also
-                // scroll under the in-progress move gesture.
+                // Armed: follow the pointer with the ghost and swallow the move so the grid's
+                // ScrollViewDragScroll does not also scroll under the in-progress move gesture.
+                MoveGhost(e.position);
                 e.StopPropagation();
             }, TrickleDown.TrickleDown);
 
             cell.RegisterCallback<PointerUpEvent>(e =>
             {
+                // Always drop the ghost first — an invalid drop removes it instantly with no
+                // snap-back (a valid drop also removes it before the popup opens).
+                RemoveGhost();
+                CancelLocalLongPress(ref longPressItem);
+
                 bool wasArmed = armed;
                 if (cell.HasPointerCapture(e.pointerId))
                 {
@@ -679,6 +805,8 @@ namespace FS1.Views.Storage
 
             cell.RegisterCallback<PointerCancelEvent>(e =>
             {
+                RemoveGhost();
+                CancelLocalLongPress(ref longPressItem);
                 if (cell.HasPointerCapture(e.pointerId))
                 {
                     cell.ReleasePointer(e.pointerId);
@@ -690,6 +818,124 @@ namespace FS1.Views.Storage
                     activePointerId = -1;
                 }
             }, TrickleDown.TrickleDown);
+        }
+
+        // Cancel a per-cell long-press timer (the local closure's copy) and clear the View-level
+        // mirror if it points at the same timer. Pausing a scheduled item stops it from firing.
+        private void CancelLocalLongPress(ref IVisualElementScheduledItem longPressItem)
+        {
+            if (longPressItem != null)
+            {
+                longPressItem.Pause();
+                if (ReferenceEquals(activeLongPress, longPressItem))
+                {
+                    activeLongPress = null;
+                }
+                longPressItem = null;
+            }
+        }
+
+        // Cancel whatever long-press is currently pending on the View (used by OnPopupClosed /
+        // OnDestroy, which have no access to the per-cell closure). Idempotent.
+        private void CancelLongPress()
+        {
+            activeLongPress?.Pause();
+            activeLongPress = null;
+        }
+
+        // ── Drag ghost ──────────────────────────────────────────────────────────────
+
+        // Spawn the translucent follow-the-pointer ghost: a clone of the dragged cell's
+        // ItemIconView (grade bg + count + the item sprite). The sprite is loaded async
+        // (LoadGhostIconAsync) — cached by iconService since the source cell already loaded it,
+        // so it normally lands the same frame; grade bg + count render immediately meanwhile.
+        // The wrapper is absolutely positioned, slightly enlarged + dimmed, and NON-interactive
+        // (pickingMode Ignore on BOTH wrapper and inner icon — picking is per-element, not
+        // inherited — so it can never eat a pointer event mid-drag). It is a DIRECT child of root
+        // (sibling of the backdrop), NEVER inside a grid panel/ScrollView, because those clip with
+        // overflow:hidden and would crop the ghost as it crosses the boundary.
+        private void SpawnGhost(StorageEntryVm entry, Vector2 panelPos)
+        {
+            RemoveGhost();
+
+            var ghost = new VisualElement { name = "storage-popup__drag-ghost" };
+            ghost.AddToClassList(DragGhostClass);
+            ghost.pickingMode = PickingMode.Ignore;
+            ghost.style.position = Position.Absolute;
+            // Size relative to the fixed-1920 cell (CellSize), slightly enlarged. This is NOT
+            // screen-derived sizing (UI_TOOLKIT §1) — it scales a fixed reference size.
+            float ghostSize = CellSize * 1.08f;
+            ghost.style.width = ghostSize;
+            ghost.style.height = ghostSize;
+            ghost.style.opacity = 0.85f;
+            // Cache the half-extent now, while we know the size — MoveGhost must not read
+            // resolvedStyle.width on the spawn frame (it is NaN before the first layout).
+            dragGhostHalf = ghostSize * 0.5f;
+
+            var icon = new ItemIconView { pickingMode = PickingMode.Ignore };
+            // Same bind shape as the grid cell (no tooltip — a ghost is non-interactive). The
+            // sprite starts null and is filled in by LoadGhostIconAsync; grade bg + count show now.
+            icon.Bind(null, entry.Grade, entry.Quantity, entry.EnhanceLevel, showQuantity: true);
+            ghost.Add(icon);
+
+            root.Add(ghost);
+            ghost.BringToFront();
+            dragGhost = ghost;
+            MoveGhost(panelPos);
+
+            LoadGhostIconAsync(ghost, icon, entry, this.GetCancellationTokenOnDestroy()).Forget();
+        }
+
+        // Load the dragged item's sprite into the ghost icon. The texture is cached by iconService
+        // (the source cell already loaded it), so this normally completes the same frame. Bind only
+        // if THIS ghost is still the active one — a pointer-up / new drag swaps dragGhost, so a late
+        // load must never paint a removed or replaced ghost.
+        private async UniTaskVoid LoadGhostIconAsync(
+            VisualElement ghost, ItemIconView icon, StorageEntryVm entry, CancellationToken ct)
+        {
+            if (string.IsNullOrEmpty(entry.IconAddress))
+            {
+                return;
+            }
+            Texture2D tex;
+            try
+            {
+                tex = await iconService.LoadIconAsync(entry.IconAddress, ct);
+            }
+            catch (System.OperationCanceledException)
+            {
+                return;
+            }
+            if (ct.IsCancellationRequested || tex == null || dragGhost != ghost)
+            {
+                return;
+            }
+            icon.Bind(tex, entry.Grade, entry.Quantity, entry.EnhanceLevel, showQuantity: true);
+        }
+
+        // Center the ghost on the pointer. panelPos is panel-space (the same space as worldBound
+        // and the DroppedOnOppositePanel test); the ghost is absolutely positioned in the same
+        // document, so the coordinates align. Subtract root's origin so a non-zero root offset
+        // does not shift the ghost. Uses the cached dragGhostHalf (not resolvedStyle.width) so the
+        // very first placement on the spawn frame is already centered (no top-left flash).
+        private void MoveGhost(Vector2 panelPos)
+        {
+            if (dragGhost == null)
+            {
+                return;
+            }
+            float half = dragGhostHalf;
+            Vector2 origin = root.worldBound.position;
+            dragGhost.style.left = panelPos.x - origin.x - half;
+            dragGhost.style.top = panelPos.y - origin.y - half;
+        }
+
+        // Remove the drag ghost. Idempotent (safe to call when no ghost exists) — every
+        // up/cancel/close path calls it so the ghost can never leak.
+        private void RemoveGhost()
+        {
+            dragGhost?.RemoveFromHierarchy();
+            dragGhost = null;
         }
 
         // True when `panelPosition` (a panel-space pointer position) falls inside the panel the
@@ -707,10 +953,10 @@ namespace FS1.Views.Storage
             return target.worldBound.Contains(panelPosition);
         }
 
-        // Open the quantity prompt for a move. Computes the max from the VM (load: warehouse
+        // Open the shared quantity popup for a move. Computes the max from the VM (load: warehouse
         // stock vs hold room; unload: cargo amount vs warehouse room). Max 0 means there is
         // nothing to move (full hold / empty stock) — toast and abort rather than show an empty
-        // prompt. On confirm, fire the matching backend call.
+        // popup. On confirm, the popup fires OnConfirm → ExecuteMove and closes itself.
         private void BeginMove(StorageEntryVm entry, bool fromWarehouse)
         {
             if (moveInFlight)
@@ -726,15 +972,34 @@ namespace FS1.Views.Storage
                 return;
             }
 
-            EnsureQuantityPrompt();
-            string title = fromWarehouse
-                ? L("Loc_Storage_LoadTitle", "선적할 수량")
-                : L("Loc_Storage_UnloadTitle", "하역할 수량");
-            quantityPrompt.Show(
-                title, entry.Name, max,
-                onConfirm: count => ExecuteMove(entry, fromWarehouse, count),
-                confirmText: L("Loc_Common_Confirm", "확인"),
-                cancelText: L("Loc_Common_Cancel", "취소"));
+            // TARGET capacity snapshot (display-only live preview): load → ship-hold used/max;
+            // unload → warehouse used/max. The numeric accessors are the single source of the
+            // cap (no fresh literal here). Warehouse max CAN be 0 (no storage placed); the popup
+            // guards CapMax <= 0, so we just pass it through. The cap row never disables the
+            // confirm button here because max is already capacity-clamped upstream (MaxLoad/
+            // MaxUnload) — it is a saturating preview only.
+            (int used, int capMax) target = fromWarehouse
+                ? viewModel.ShipHoldCapacity()
+                : viewModel.WarehouseCapacity();
+
+            itemQuantityPopupFactory.Open(new ItemQuantityPopupParams
+            {
+                Sections = ItemQuantityPopupSections.Quantity
+                    | ItemQuantityPopupSections.Capacity
+                    | ItemQuantityPopupSections.Buttons,
+                Max = max,
+                CapUsed = target.used,
+                CapMax = target.capMax,
+                // Button labels as (key, fallback) so the popup relocalizes on a locale flip.
+                // 선적 / 하역 are not yet in CommonUI — follow-up to add via the localization
+                // workflow; the fallback shows meanwhile.
+                ConfirmKey = fromWarehouse ? "Loc_Storage_Load" : "Loc_Storage_Unload",
+                ConfirmFallback = fromWarehouse ? "선적" : "하역",
+                CancelKey = "Loc_Common_Cancel",
+                CancelFallback = "취소",
+                OnConfirm = count => ExecuteMove(entry, fromWarehouse, count),
+                // Header / Gold / Payment / UnitPrice left default — those sections are off.
+            });
         }
 
         // Fire the load/unload request for `count`. The grids are NOT rebuilt in the request
@@ -750,7 +1015,7 @@ namespace FS1.Views.Storage
             {
                 return;
             }
-            quantityPrompt?.Hide();
+            // The global quantity popup closes itself on confirm (RequestClose), so no hide here.
             moveInFlight = true;
             if (fromWarehouse)
             {
@@ -834,21 +1099,12 @@ namespace FS1.Views.Storage
             }
         }
 
-        // Build the quantity prompt once on the panel root (reused across opens). The popup root
-        // (`root`) is the StoragePopup's own UIDocument tree — the prompt overlays the panels
-        // with its own dim, so it sits above them and below nothing else in this document.
-        private void EnsureQuantityPrompt()
-        {
-            if (quantityPrompt != null)
-            {
-                return;
-            }
-            quantityPrompt = new QuantityPrompt();
-            root.Add(quantityPrompt.Root);
-        }
-
         protected override void OnDestroy()
         {
+            // Cancel a still-pending touch long-press + drop any drag ghost so a destroy mid-drag
+            // (the cached popup is reused / torn down) leaks neither a timer nor a ghost element.
+            CancelLongPress();
+            RemoveGhost();
             // Runtime textures are not GC'd — destroy the cell gradient (CLIENT_RULE §12).
             if (cellGradient != null)
             {
@@ -882,9 +1138,9 @@ namespace FS1.Views.Storage
             return LocalizationSettings.StringDatabase.GetLocalizedString(LocTable, key);
         }
 
-        // Localized lookup with a hard-coded fallback (used by the in-code quantity prompt,
-        // whose labels may not yet have CommonUI entries). Mirrors MarketBuyPopupView's L(key,
-        // fallback) — CmsLocalization.Get returns the fallback when the entry/table is missing.
+        // Localized lookup with a hard-coded fallback (used for move labels whose CommonUI
+        // entries may not exist yet, e.g. the no-space toast). CmsLocalization.Get returns the
+        // fallback when the entry/table is missing.
         private static string L(string key, string fallback)
         {
             return CmsLocalization.Get(LocTable, key, fallback);

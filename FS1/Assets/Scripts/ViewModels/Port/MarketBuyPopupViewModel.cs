@@ -4,6 +4,7 @@ using FS1.Cms;
 using FS1.Models;
 using FS1.Models.Application;
 using FS1.Network;
+using FS1.Views.Port;
 
 namespace FS1.ViewModels.Port
 {
@@ -17,6 +18,13 @@ namespace FS1.ViewModels.Port
     // so the View owns its disposal. Holds no event subscriptions — every value is read live from
     // the injected stores on each Snapshot()/recompute call, so a balance change between opens (or
     // a locale refresh re-populate) always reflects the current state.
+    //
+    // Now also serves as the market-side params builder for the shared ItemQuantityPopupView: the
+    // market call site creates a fresh VM per 구매 click and calls BuildParams() to emit an
+    // ItemQuantityPopupParams snapshot (reading the live stores ONCE at build time). The popup is
+    // VM-less; the gating math the View used to call here now lives on the params struct (the VM's
+    // own TotalFor/CanBuy/IsCapFull/ClampQty/CapLeft are kept for BuildParams' reads + zero-risk
+    // parity, and may be pruned in a later cleanup).
     public sealed class MarketBuyPopupViewModel
     {
         // Cargo total capacity is hardcoded on the client this pass; the server uses a
@@ -154,6 +162,33 @@ namespace FS1.ViewModels.Port
             CmsPortRow port = portHudState.CurrentPort;
             var portNo = new PortNo(port?.No ?? -1);
             return tradeBackend.BuyAsync(portNo, goods.GoodsNo, goods.Price, qty);
+        }
+
+        // Build the open-time snapshot for the shared ItemQuantityPopupView. Reads every live
+        // store value ONCE here (the modal does not change them while open). The popup is VM-less
+        // and self-computes total/gating from this snapshot. Button labels are passed as
+        // (key, fallback) pairs — NOT resolved strings — so the popup relocalizes on a locale flip.
+        public ItemQuantityPopupParams BuildParams()
+        {
+            return new ItemQuantityPopupParams
+            {
+                Sections = ItemQuantityPopupSections.All,
+                Max = MaxQty,
+                HeaderName = Item.Name,
+                Percent = Percent,
+                UnitPrice = Price,
+                HeaderIconAddress = Item.Image,
+                IconGrade = Item.ItemGrade,
+                IconCount = BuyableCount,
+                CapUsed = CargoUsed,
+                CapMax = CargoCap,
+                Gold = Gold,
+                ConfirmKey = "Loc_Trade_Buy",
+                ConfirmFallback = "구매",
+                CancelKey = "Loc_Common_Cancel",
+                CancelFallback = "취소",
+                OnConfirm = qty => BuyAsync(qty).Forget(),
+            };
         }
     }
 }

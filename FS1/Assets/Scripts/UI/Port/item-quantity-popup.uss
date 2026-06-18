@@ -1,12 +1,14 @@
 /* ───────────────────────────────────────────────────────────────────────────
-   market-buy-popup.uss
-   구매 수량 (buy-quantity) popup — port of
-   reference/claude_design/FS1-market-3/"구매 수량 팝업 (popup).html".
+   item-quantity-popup.uss
+   Shared item-quantity popup — the global VM-less callback popup reused by the
+   market 구매 flow and the storage load/unload flow. Originally ported from
+   reference/claude_design/FS1-market-3/"구매 수량 팝업 (popup).html"; section
+   visibility is now driven per-row in C# (ItemQuantityPopupView) so the same
+   stylesheet serves both the full market modal and the trimmed storage modal.
 
-   The reference modal is 380px wide on a phone-portrait canvas. UI Toolkit's
-   reference resolution is 1920×1080, so dimensions here are the design value
-   scaled up (~×1.65) to read at game scale, proportions preserved — the same
-   strategy the sibling market-popup.uss uses.
+   Dimensions are the design value scaled up (~×1.65) against UI Toolkit's
+   1920×1080 reference resolution, proportions preserved — the same strategy the
+   sibling market-popup.uss uses.
 
    Color strategy mirrors market-popup.uss: the design's green-teal tokens are
    remapped onto the warm brown/gold FS1 tokens in UI/Common/common.uss so the
@@ -23,7 +25,7 @@
 /* Centered modal panel (the .popup__backdrop centers it). A column stack of the
    four sections with a consistent gap. Widened to 680 so the MarketPopup-sized
    103px header icon sits in a proportional popup. */
-.market-buy-popup__panel {
+.item-quantity-popup__panel {
     width: 680px;
     background-color: var(--panel-bg);
     border-width: 2px;
@@ -38,7 +40,7 @@
 
 /* ─────────────────── Header ─────────────────── */
 /* Row: item icon | name+trend (grows) | per-unit price (right-aligned). */
-.market-buy-popup__header {
+.item-quantity-popup__header {
     flex-direction: row;
     align-items: center;
     margin-bottom: 26px;
@@ -47,7 +49,7 @@
 /* Host slot for the shared ItemIconView (fills it 100%). Matches the MarketPopup
    row icon (103px) so the shared ItemIconView renders at the same scale in both
    trade popups (the buyable count rides on the icon via showQuantity). */
-.market-buy-popup__icon-slot {
+.item-quantity-popup__icon-slot {
     width: 103px;
     height: 103px;
     flex-shrink: 0;
@@ -55,14 +57,14 @@
 }
 
 /* Name + trend column — grows to push the price column to the right edge. */
-.market-buy-popup__head-main {
+.item-quantity-popup__head-main {
     flex-grow: 1;
     flex-shrink: 1;
     min-width: 0;
     flex-direction: column;
 }
 
-.market-buy-popup__name {
+.item-quantity-popup__name {
     font-size: 36px;
     -unity-font-style: bold;
     color: var(--ink);              /* falls back to a warm cream if token absent */
@@ -72,7 +74,7 @@
 }
 
 /* Percent/trend line — flat tone this pass (no live 시세 event styling). */
-.market-buy-popup__trend {
+.item-quantity-popup__trend {
     font-size: 19px;
     -unity-font-style: bold;
     color: var(--ink-muted);
@@ -80,24 +82,24 @@
 }
 
 /* Per-unit price column, right-aligned. */
-.market-buy-popup__unit-wrap {
+.item-quantity-popup__unit-wrap {
     flex-shrink: 0;
     flex-direction: column;
     align-items: flex-end;
 }
 
-.market-buy-popup__unit-label {
+.item-quantity-popup__unit-label {
     font-size: 17px;
     color: var(--ink-dim);
     margin-bottom: 4px;
 }
 
-.market-buy-popup__unit-price-row {
+.item-quantity-popup__unit-price-row {
     flex-direction: row;
     align-items: center;
 }
 
-.market-buy-popup__unit-price {
+.item-quantity-popup__unit-price {
     font-size: 25px;
     -unity-font-style: bold;
     color: var(--gold);
@@ -105,7 +107,7 @@
 
 /* Solid gold circle standing in for the design's inline-SVG coin. Shared by the
    header per-unit price and the two summary gold rows. */
-.market-buy-popup__gold-ico {
+.item-quantity-popup__gold-ico {
     width: 23px;
     height: 23px;
     margin-right: 8px;
@@ -116,7 +118,7 @@
 
 /* ─────────────────── Quantity box ─────────────────── */
 /* Inset darker panel grouping the stepper + slider + chips. */
-.market-buy-popup__qtybox {
+.item-quantity-popup__qtybox {
     flex-direction: column;
     background-color: var(--item-bg);
     border-width: 1px;
@@ -130,34 +132,34 @@
 }
 
 /* "수량" title row with the right-aligned "최대 N" hint. */
-.market-buy-popup__qty-top {
+.item-quantity-popup__qty-top {
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
     margin-bottom: 21px;
 }
 
-.market-buy-popup__qty-title {
+.item-quantity-popup__qty-title {
     font-size: 20px;
     -unity-font-style: bold;
     letter-spacing: 2px;
     color: var(--ink-dim);
 }
 
-.market-buy-popup__max-label {
+.item-quantity-popup__max-label {
     font-size: 18px;
     color: var(--ink-dim);
 }
 
 /* Stepper row: [−] [ big number / unit ] [+]. */
-.market-buy-popup__stepper {
+.item-quantity-popup__stepper {
     flex-direction: row;
     align-items: center;
     margin-bottom: 21px;
 }
 
 /* Square step buttons. 52px design ×1.65 ≈ 86. */
-.market-buy-popup__stepbtn {
+.item-quantity-popup__stepbtn {
     width: 86px;
     height: 86px;
     flex-shrink: 0;
@@ -170,45 +172,45 @@
 }
 
 /* Minus — dark wood ghost with a brass border, gold glyph. */
-.market-buy-popup__stepbtn--minus {
+.item-quantity-popup__stepbtn--minus {
     background-color: rgba(18, 15, 10, 0.9);
     border-width: 2px;
     border-color: var(--gold-dark);
     color: var(--gold);
 }
 
-.market-buy-popup__stepbtn--minus:hover {
+.item-quantity-popup__stepbtn--minus:hover {
     border-color: var(--gold);
 }
 
 /* Plus — filled gold (the primary stepper affordance). */
-.market-buy-popup__stepbtn--plus {
+.item-quantity-popup__stepbtn--plus {
     background-color: var(--gold-deep);
     border-width: 1px;
     border-color: var(--gold-dark);
     color: #2a1808;
 }
 
-.market-buy-popup__stepbtn--plus:hover {
+.item-quantity-popup__stepbtn--plus:hover {
     background-color: var(--gold);
 }
 
 /* Center quantity value + "개" unit caption. Grows so the [−]/[+] pin to the edges. */
-.market-buy-popup__qnum-wrap {
+.item-quantity-popup__qnum-wrap {
     flex-grow: 1;
     flex-direction: column;
     align-items: center;
     justify-content: center;
 }
 
-.market-buy-popup__qnum {
+.item-quantity-popup__qnum {
     font-size: 76px;
     -unity-font-style: bold;
     color: var(--ink);
     -unity-text-align: middle-center;
 }
 
-.market-buy-popup__qnum-unit {
+.item-quantity-popup__qnum-unit {
     font-size: 17px;
     letter-spacing: 4px;
     color: var(--ink-dim);
@@ -216,13 +218,13 @@
 }
 
 /* Range slider (min 1 .. max = maxQty, set in C#). Wider track, gold thumb. */
-.market-buy-popup__slider {
+.item-quantity-popup__slider {
     margin-top: 4px;
     margin-bottom: 21px;
 }
 
 /* The slider's filled track — the dragger container line. */
-.market-buy-popup__slider .unity-base-slider__tracker {
+.item-quantity-popup__slider .unity-base-slider__tracker {
     background-color: rgba(0, 0, 0, 0.45);
     border-width: 1px;
     border-color: var(--divider);
@@ -231,7 +233,7 @@
 }
 
 /* The draggable thumb — gold knob. */
-.market-buy-popup__slider .unity-base-slider__dragger {
+.item-quantity-popup__slider .unity-base-slider__dragger {
     width: 36px;
     height: 36px;
     border-radius: 18px;
@@ -242,13 +244,13 @@
 }
 
 /* Preset chip row (×1 / ×10 / ×30 / 최대). Equal-width chips fill the row. */
-.market-buy-popup__chips {
+.item-quantity-popup__chips {
     flex-direction: row;
     justify-content: space-between;
 }
 
-/* A single preset chip. Built in C#; .market-buy-popup__chip--on marks the active one. */
-.market-buy-popup__chip {
+/* A single preset chip. Built in C#; .item-quantity-popup__chip--on marks the active one. */
+.item-quantity-popup__chip {
     flex-grow: 1;
     flex-basis: 0;
     margin-left: 6px;
@@ -266,45 +268,45 @@
 }
 
 /* First/last chip flush to the row edges (margins only between chips). */
-.market-buy-popup__chip:hover {
+.item-quantity-popup__chip:hover {
     border-color: var(--card-border-hi);
     color: var(--ink);
 }
 
 /* Active preset — gold tint + gold label. */
-.market-buy-popup__chip--on {
+.item-quantity-popup__chip--on {
     background-color: rgba(243, 196, 74, 0.16);
     border-color: rgba(243, 196, 74, 0.45);
     color: var(--gold);
 }
 
 /* ─────────────────── Summary ─────────────────── */
-.market-buy-popup__summary {
+.item-quantity-popup__summary {
     flex-direction: column;
     margin-bottom: 26px;
 }
 
 /* A label/value summary row (cargo capacity, gold). */
-.market-buy-popup__srow {
+.item-quantity-popup__srow {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 18px;
 }
 
-.market-buy-popup__srow-label {
+.item-quantity-popup__srow-label {
     font-size: 20px;
     color: var(--ink-dim);
 }
 
 /* Cargo label + its inline mini capacity bar. */
-.market-buy-popup__cap-label-wrap {
+.item-quantity-popup__cap-label-wrap {
     flex-direction: row;
     align-items: center;
 }
 
 /* Mini cargo-capacity bar track. */
-.market-buy-popup__cap-bar {
+.item-quantity-popup__cap-bar {
     width: 158px;
     height: 10px;
     margin-left: 12px;
@@ -316,36 +318,36 @@
 }
 
 /* Fill of the cargo bar — width set in C# (used+qty / cap). */
-.market-buy-popup__cap-fill {
+.item-quantity-popup__cap-fill {
     height: 100%;
     width: 0;
     background-color: var(--gold);
 }
 
-/* Cargo "used / cap" value. Turns red (.market-buy-popup__cap-value--full) at the cap. */
-.market-buy-popup__cap-value {
+/* Cargo "used / cap" value. Turns red (.item-quantity-popup__cap-value--full) at the cap. */
+.item-quantity-popup__cap-value {
     font-size: 20px;
     -unity-font-style: bold;
     color: var(--ink);
 }
 
-.market-buy-popup__cap-value--full {
+.item-quantity-popup__cap-value--full {
     color: var(--red);
 }
 
-.market-buy-popup__gold-wrap {
+.item-quantity-popup__gold-wrap {
     flex-direction: row;
     align-items: center;
 }
 
-.market-buy-popup__gold-value {
+.item-quantity-popup__gold-value {
     font-size: 26px;
     -unity-font-style: bold;
     color: var(--ink);
 }
 
 /* Hairline divider between the gold row and the total row. */
-.market-buy-popup__divider {
+.item-quantity-popup__divider {
     height: 1px;
     background-color: var(--divider);
     margin-top: 4px;
@@ -353,37 +355,37 @@
 }
 
 /* Total payment row — bottom-aligned, larger gold value. */
-.market-buy-popup__total-row {
+.item-quantity-popup__total-row {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
 }
 
-.market-buy-popup__total-label {
+.item-quantity-popup__total-label {
     font-size: 22px;
     -unity-font-style: bold;
     color: var(--ink);
 }
 
-.market-buy-popup__total-value {
+.item-quantity-popup__total-value {
     font-size: 44px;
     -unity-font-style: bold;
     color: var(--gold);
 }
 
 /* Total value when the payment exceeds the gold balance — red (buy is disabled). */
-.market-buy-popup__total-value--over {
+.item-quantity-popup__total-value--over {
     color: var(--red);
 }
 
 /* ─────────────────── Actions ─────────────────── */
-.market-buy-popup__actions {
+.item-quantity-popup__actions {
     flex-direction: row;
 }
 
 /* Shared action button base. The two buttons share the row with a fixed gap (gap is
    unstable on Button — margin-left on the buy button supplies it). */
-.market-buy-popup__btn {
+.item-quantity-popup__btn {
     height: 80px;
     font-size: 25px;
     -unity-font-style: bold;
@@ -393,7 +395,7 @@
 }
 
 /* 취소 — dark wood ghost, brass border. Narrower than 구매 (flex 1 vs 1.6). */
-.market-buy-popup__btn--cancel {
+.item-quantity-popup__btn--cancel {
     flex-grow: 1;
     flex-basis: 0;
     background-color: rgba(18, 15, 10, 0.9);
@@ -402,12 +404,12 @@
     color: var(--ink);
 }
 
-.market-buy-popup__btn--cancel:hover {
+.item-quantity-popup__btn--cancel:hover {
     border-color: var(--gold);
 }
 
 /* 구매 — filled gold, the primary CTA. Wider (flex 1.6). */
-.market-buy-popup__btn--buy {
+.item-quantity-popup__btn--buy {
     flex-grow: 1.6;
     flex-basis: 0;
     margin-left: 16px;
@@ -417,12 +419,12 @@
     color: #2a1808;
 }
 
-.market-buy-popup__btn--buy:hover {
+.item-quantity-popup__btn--buy:hover {
     background-color: var(--gold);
 }
 
 /* Disabled 구매 (cargo full or total > gold) — dimmed, no hover affordance. */
-.market-buy-popup__btn--buy:disabled {
+.item-quantity-popup__btn--buy:disabled {
     opacity: 0.45;
     background-color: var(--gold-deep);
 }
