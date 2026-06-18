@@ -115,6 +115,8 @@ namespace FS1.Editor.Diagnostics
                 TestUnloadEmptyingAndUnloadAll, v => passed += v, e => failed += e);
             await Run("(5) Reject gates: param/goods/moving/full/insufficient/storage",
                 TestRejectGates, v => passed += v, e => failed += e);
+            await Run("(7) UnloadAll partial fill: 84/100 + cargo 58 → 16 moved/42 left; full→reject",
+                TestUnloadAllPartialFill, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -547,6 +549,93 @@ namespace FS1.Editor.Diagnostics
                     throw new Exception(
                         $"unloadAll on an empty hold rejected, Code={CodeOfUnloadAll(resp)} " +
                         "(want idempotent no-op success)");
+                }
+            }
+        }
+
+        // (7) UnloadAll partial fill — "전량 하역" fills the warehouse only up to its remaining
+        // capacity instead of rejecting the whole batch on overflow (the server parity change):
+        //   - warehouse 84/100 with 58 in cargo → exactly 16 move (the headroom), itemstore → 100,
+        //     42 left in the hold;
+        //   - a full warehouse (used == capacity, zero headroom) admits nothing → reject
+        //     StorageCapacityExceeded with the cargo left untouched (no partial write).
+        private static async UniTask TestUnloadAllPartialFill()
+        {
+            int storageNo = ResolveStorageFacilityNo();
+            if (storageNo == 0)
+            {
+                throw new Exception(
+                    "no FacilityType==Storage CMS row — cannot run unloadAll partial-fill test");
+            }
+            long capacity = new CmsProvider().GetStorageLevel(1).Capacity; // 100
+
+            // --- 84/100 + cargo 58 → 16 moved, 42 left ---
+            {
+                await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+                (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+                int fleetIdx;
+                const int cargoAmt = 58;
+                long used = capacity - 16; // 84 → headroom 16.
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    fleetIdx = FirstFleetIdx(raw, userId);
+                    SeedFacilityOpt(raw, userId, 994L, storageNo, state: 1,
+                        posX: 6, posY: 6, opt: "{\"level\":1}");
+                    SetItemAmountCost(raw, userId, goodsItemNo, used, averageCost: 0);
+                    SetFleetCargo(raw, userId, fleetIdx, CargoJson(goodsItemNo, cargoAmt, 0));
+                }
+
+                (CargoCtx ctx, ItemUnloadAllCargo all, ItemDiffEvent diff) =
+                    await UnloadAllCargoCapturing(backend, fleetIdx);
+
+                long itemstore = await ItemAmountFromDb(userId, goodsItemNo);
+                if (itemstore != capacity)
+                {
+                    throw new Exception(
+                        $"partial unloadAll itemstore={itemstore}, want {capacity} (84+16)");
+                }
+                long leftover = await CargoAmountFromDb(userId, fleetIdx, goodsItemNo);
+                if (leftover != cargoAmt - 16)
+                {
+                    throw new Exception(
+                        $"partial unloadAll cargo leftover={leftover}, want {cargoAmt - 16}");
+                }
+                if (all.Fleet?.Cargos == null || all.Fleet.Cargos.Count == 0)
+                {
+                    throw new Exception("partial unloadAll emptied the hold, want 42 left");
+                }
+            }
+
+            // --- full warehouse (used == capacity) → reject, cargo untouched ---
+            {
+                await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+                (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+                int fleetIdx;
+                const int cargoAmt = 5;
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    fleetIdx = FirstFleetIdx(raw, userId);
+                    SeedFacilityOpt(raw, userId, 995L, storageNo, state: 1,
+                        posX: 7, posY: 7, opt: "{\"level\":1}");
+                    SetItemAmountCost(raw, userId, goodsItemNo, capacity, averageCost: 0); // 100 == cap.
+                    SetFleetCargo(raw, userId, fleetIdx, CargoJson(goodsItemNo, cargoAmt, 0));
+                }
+                CargoCtx ctx = await BuildCargoBackend(backend);
+                NetworkResponse<ItemUnloadAllCargo> resp =
+                    await ctx.Cargo.UnloadAllCargoAsync((DefaultFleetNo)fleetIdx);
+                if (resp.IsSuccess || CodeOfUnloadAll(resp) != EErrorCode.StorageCapacityExceeded)
+                {
+                    throw new Exception(
+                        $"full-warehouse unloadAll Code={CodeOfUnloadAll(resp)}, " +
+                        "want StorageCapacityExceeded");
+                }
+                long leftover = await CargoAmountFromDb(userId, fleetIdx, goodsItemNo);
+                if (leftover != cargoAmt)
+                {
+                    throw new Exception(
+                        $"rejected unloadAll mutated cargo: leftover={leftover}, want {cargoAmt}");
                 }
             }
         }

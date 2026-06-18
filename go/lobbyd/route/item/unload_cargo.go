@@ -143,16 +143,22 @@ func handleUnloadCargo(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
-// handleUnloadAllCargo serves POST /secure/item/unloadAllCargo — moves the ENTIRE
-// FirstFleet cargo back into the itemstore in ONE atomic transaction (the "모두 하역"
-// button). Unlike a client loop, this builds ONE merged itemDiff over all slots and runs
-// a SINGLE storage-capacity validation over the whole net increase, so the batch is
-// all-or-nothing and the capacity gate sees the full increase.
+// handleUnloadAllCargo serves POST /secure/item/unloadAllCargo — moves the FirstFleet
+// cargo back into the itemstore in ONE atomic transaction (the "전량 하역" button), filling
+// the warehouse up to its remaining capacity rather than rejecting the whole batch when it
+// would overflow. This is a PARTIAL FILL clamped to witem.GoodsHeadroom (the same
+// storage-gate slack get_all_produced_items.go's harvest-all spends): e.g. warehouse 84/100
+// with 58 in cargo moves only 16 and leaves 42 in the hold, instead of erroring with
+// CodeStorageCapacityExceeded.
 //
-// Each slot grants with its OWN IncomingCost (its AverageCost) so per-item blends stay
-// correct. GetItem tracking accumulates once per slot (per-itemNo, PRE-mutation) into one
-// merged trackDiff committed in the single tx. An already-empty cargo is an idempotent
-// no-op success (current snapshot, no write).
+// Cargo is goods-only, so capacity is a single total-Goods scalar (GoodsHeadroom). We spend
+// it greedily in cargo-slot order: each goods slot moves min(slot.Amount, remaining room),
+// the slot's leftover stays in the hold (the slot is dropped only when fully moved), and once
+// the room is exhausted the remaining slots stay in cargo untouched. Each moved chunk grants
+// with its slot's OWN IncomingCost (its AverageCost) so per-item blends stay correct, and
+// accumulates a PRE-mutation per-slot GetItem track into one merged trackDiff committed in the
+// single tx. An already-empty cargo is an idempotent no-op success; a full warehouse that can
+// admit nothing (room <= 0, so nothing moves) rejects CodeStorageCapacityExceeded with no write.
 func handleUnloadAllCargo(c *gin.Context) {
 	packet := &c2l.FItemUnloadAllCargo{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -185,33 +191,62 @@ func handleUnloadAllCargo(c *gin.Context) {
 		return
 	}
 
-	// Build ONE merged grant diff + ONE merged trackDiff over every cargo slot. Each
-	// slot carries its own AverageCost as IncomingCost; non-goods cargo (defensive — a
-	// fleet should only ever hold goods) is skipped rather than corrupting the grant.
+	// Remaining placed-storage capacity in Goods units — the scalar we spend greedily across
+	// cargo slots. Reuses the EXACT two terms the storage gate compares, so the partial fill
+	// can never drift from CheckStorageCapacity's "<=" boundary.
+	room := witem.GoodsHeadroom(s.Store(), s.Store().Inven)
+
+	// Build the merged grant diff + merged trackDiff over each cargo slot AND the new cargo
+	// manifest (the leftovers) in one pass. Each goods slot moves only what room remains; its
+	// unmoved remainder stays in the hold. Non-goods cargo (defensive — a fleet should only
+	// ever hold goods) is never gated and is kept in the hold as-is rather than dropped/granted.
 	itemDiff := genv.NewItemDiff()
 	trackDiff := genv.NewTrackDiff()
+	var newCargo []genv.FFleetCargo
 	for _, slot := range fleet.Cargo {
 		row := cms.Item[slot.ItemNo]
 		if !isGoodsItem(row) {
+			newCargo = append(newCargo, slot) // keep unexpected non-goods untouched
 			continue
 		}
-		witem.IncItemGroupToDiff(s, &genv.FItem{
-			Row:          row,
-			Amount:       int(slot.Amount),
-			IncomingCost: slot.AverageCost,
-		}, itemDiff)
-		// PRE-mutation per-slot GetItem accumulation, keyed on this slot's itemNo.
-		wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, int(slot.Amount), int(slot.ItemNo), 0, trackDiff)
+
+		// How much of this slot fits in the remaining room (whole units; cargo amounts are
+		// integral). Zero once the warehouse is full — the rest of the hold stays loaded.
+		move := min(slot.Amount, room)
+
+		if move > 0 {
+			witem.IncItemGroupToDiff(s, &genv.FItem{
+				Row:          row,
+				Amount:       int(move),
+				IncomingCost: slot.AverageCost,
+			}, itemDiff)
+			// PRE-mutation per-slot GetItem accumulation, keyed on this slot's itemNo, sized to
+			// the amount actually moved (not the full slot).
+			wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, int(move), int(slot.ItemNo), 0, trackDiff)
+			room -= move
+		}
+
+		// The unmoved remainder stays in the hold; a fully-moved slot is dropped (so an empty
+		// fleet marshals to SQL NULL).
+		if leftover := slot.Amount - move; leftover > 0 {
+			kept := slot
+			kept.Amount = leftover
+			newCargo = append(newCargo, kept)
+		}
 	}
 
-	// Single storage-capacity validation over the WHOLE merged net increase.
-	if err := witem.ValidateDiff(c, s, itemDiff); err != nil {
-		rtutil.JsonSerrFull(c, err)
+	// Nothing fit (warehouse already full) → storage-cap toast, no write. Mirrors the
+	// harvest-all AC-10 path: a partial fill that admits zero units rejects rather than
+	// committing an empty move.
+	if len(itemDiff.Actions) == 0 {
+		rtutil.JsonSerr(c, serr.CodeStorageCapacityExceeded)
 		return
 	}
 
-	// Empty the cargo entirely (nil marshals to SQL NULL).
-	var newCargo []genv.FFleetCargo
+	// No separate ValidateDiff: the GoodsHeadroom clamp above guarantees the granted Goods
+	// total never pushes used over capacity, so the gate's invariant is honored by
+	// construction (ValidateDiff is all-or-nothing and would defeat the partial fill —
+	// same reasoning as get_all_produced_items.go).
 
 	if err := wdb.SaveItemCargoMove(s.UserId(), fleet.Idx, newCargo, itemDiff, trackDiff); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeFleetSaveFailed, err)

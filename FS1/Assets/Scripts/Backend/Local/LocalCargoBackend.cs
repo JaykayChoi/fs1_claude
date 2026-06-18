@@ -378,13 +378,19 @@ namespace FS1.Backend.Local
             }
         }
 
-        // item/unloadAllCargo — move the ENTIRE cargo hold back into the itemstore in ONE atomic
-        // tx. Faithful mirror of go handleUnloadAllCargo: every slot grants with its OWN
-        // AverageCost as the incoming cost (per-slot blend), a SINGLE storage-capacity check over
-        // the WHOLE merged net increase, and the cargo emptied. An already-empty hold is an
-        // idempotent no-op success (current Fleet snapshot, no tx). Gates: moving → PortTooFar;
-        // storage overflow → StorageCapacityExceeded. No per-item param/goods gate (the whole hold
-        // moves); non-goods cargo is defensively skipped. NO quest tracking offline (the gap).
+        // item/unloadAllCargo — move the cargo hold back into the itemstore in ONE atomic tx,
+        // filling the warehouse up to its remaining capacity (PARTIAL FILL) rather than rejecting
+        // the whole batch on overflow. Faithful mirror of go handleUnloadAllCargo: the moved Goods
+        // total is clamped to the storage headroom (capacity − used Goods, clamped at 0), spent
+        // greedily in slot order — each goods slot moves min(slot.Amount, remaining room), its
+        // leftover stays in the hold, and once the room is exhausted the remaining slots stay
+        // loaded. E.g. warehouse 84/100 with 58 in cargo moves only 16 and leaves 42. Each moved
+        // chunk grants with its slot's OWN AverageCost as the incoming cost (per-slot blend, sized
+        // to the amount actually moved). An already-empty hold is an idempotent no-op success
+        // (current Fleet snapshot, no tx); a full warehouse that can admit nothing rejects
+        // StorageCapacityExceeded with no write. Gates: moving → PortTooFar; zero headroom →
+        // StorageCapacityExceeded. No per-item param/goods gate (the whole hold moves); non-goods
+        // cargo is defensively kept in the hold. NO quest tracking offline (the gap).
         public async UniTask<NetworkResponse<ItemUnloadAllCargo>> UnloadAllCargoAsync(
             DefaultFleetNo fleetIdx,
             Action<ItemUnloadAllCargo> onSuccess = null,
@@ -428,52 +434,78 @@ namespace FS1.Backend.Local
                     return new NetworkResponse<ItemUnloadAllCargo> { IsSuccess = true, Data = noop };
                 }
 
-                // Build the merged grant over every goods slot (each at its OWN AverageCost as the
-                // incoming cost — per-slot blend) and the merged net-Goods-increase for the SINGLE
-                // storage check. Non-goods cargo is defensively skipped (a fleet should only ever
-                // hold goods) rather than corrupting the grant — go parity.
+                // Remaining placed-storage capacity in Goods units — the scalar spent greedily
+                // across cargo slots, the offline mirror of go witem.GoodsHeadroom (capacity −
+                // used Goods, clamped at 0). Read ONCE against the Secure* models before the tx.
+                long capacity = facilityModel.PlacedStorageCapacity(cms);
+                long room = capacity - LocalStorageGuard.UsedGoods(itemModel, cms);
+                if (room < 0)
+                {
+                    room = 0;
+                }
+
+                // Build the merged grant (only the units that fit) AND the new cargo manifest (the
+                // leftovers) in one pass. Each goods slot moves min(slot.Amount, remaining room);
+                // its unmoved remainder stays in the hold, and once room is exhausted later goods
+                // slots stay fully loaded. Each moved chunk grants with its slot's OWN AverageCost
+                // as the incoming cost (per-slot blend, sized to the amount ACTUALLY moved). Each
+                // slot is a distinct item_no in a well-formed cargo, so owned/oldCost are read per
+                // slot from the live model (not mutated until post-commit, so reads stay pre-grant).
+                // Non-goods cargo (defensive — a fleet should only ever hold goods) is never gated
+                // and is kept in the hold as-is rather than dropped/granted (go parity).
                 var grants = new List<CargoGrant>(slots.Count);
-                var gateGrants = new Dictionary<int, long>();
+                var keptSlots = new List<CargoSlot>();
                 foreach (CargoSlot s in slots)
                 {
                     if (!IsGoods(s.ItemNo))
                     {
+                        keptSlots.Add(s);
                         continue;
                     }
-                    // Per-slot blend: the itemstore stack's CURRENT (amount, cost) blended with
-                    // this slot's amount at its AverageCost. Each slot is a distinct item_no in a
-                    // well-formed cargo, so owned/oldCost are read per slot from the live model
-                    // (the model is not mutated until post-commit, so reads stay pre-grant — and a
-                    // duplicate item_no across slots is not produced by the load/merge path).
-                    long owned = itemModel.OwnedAmount(s.ItemNo);
-                    int oldCost = itemModel.StackAverageCost(s.ItemNo);
-                    int blendedCost = CargoCostBlend.Blend(owned, oldCost, s.Amount, s.AverageCost);
-                    grants.Add(new CargoGrant
+
+                    long move = System.Math.Min(s.Amount, room);
+                    if (move > 0)
                     {
-                        ItemNo = s.ItemNo,
-                        Count = s.Amount,
-                        AverageCost = blendedCost,
-                    });
-                    gateGrants.TryGetValue(s.ItemNo, out long running);
-                    gateGrants[s.ItemNo] = running + s.Amount;
+                        long owned = itemModel.OwnedAmount(s.ItemNo);
+                        int oldCost = itemModel.StackAverageCost(s.ItemNo);
+                        int blendedCost = CargoCostBlend.Blend(owned, oldCost, move, s.AverageCost);
+                        grants.Add(new CargoGrant
+                        {
+                            ItemNo = s.ItemNo,
+                            Count = move,
+                            AverageCost = blendedCost,
+                        });
+                        room -= move;
+                    }
+
+                    // The unmoved remainder stays in the hold; a fully-moved slot is dropped (so an
+                    // empty hold marshals to SQL NULL).
+                    long leftover = s.Amount - move;
+                    if (leftover > 0)
+                    {
+                        keptSlots.Add(new CargoSlot
+                        {
+                            ItemNo = s.ItemNo,
+                            Amount = leftover,
+                            AverageCost = s.AverageCost,
+                        });
+                    }
                 }
 
-                // (5) SINGLE storage-capacity check over the WHOLE merged net increase (go's one
-                // ValidateDiff over the merged diff). All-or-nothing — a batch that would overflow
-                // rejects entirely without persisting.
-                long used = LocalStorageGuard.UsedGoods(itemModel, cms);
-                long net = LocalStorageGuard.NetGoodsDelta(gateGrants, cms);
-                long capacity = facilityModel.PlacedStorageCapacity(cms);
-                if (!LocalStorageGuard.Check(used, net, capacity))
+                // Nothing fit (warehouse already full) → storage-cap toast, no write. Mirrors the
+                // go handler: a partial fill that admits zero units rejects rather than committing
+                // an empty move. No separate LocalStorageGuard.Check — the room clamp above
+                // guarantees the granted Goods total never pushes used over capacity, so the gate's
+                // invariant is honored by construction (exactly as the go handler skips ValidateDiff).
+                if (grants.Count == 0)
                 {
                     return RejectUnloadAll(EErrorCode.StorageCapacityExceeded, onError);
                 }
 
                 long userId = backend.ActiveSaveId.Value.Value;
 
-                // The cargo is emptied entirely (null marshals to SQL NULL). Built off the copy.
-                var emptiedSlots = new List<CargoSlot>();
-                string newCargoJson = LocalFleetModel.MarshalCargoSlots(emptiedSlots);
+                // The cargo keeps only the leftovers (an empty list marshals to SQL NULL).
+                string newCargoJson = LocalFleetModel.MarshalCargoSlots(keptSlots);
 
                 // (6) Persist (the FIRST await) — every grant + the cargo-clear UPDATE in ONE tx.
                 List<ItemRow> granted;
@@ -490,7 +522,7 @@ namespace FS1.Backend.Local
                 // cargo, refresh the backup, publish the L2C ItemUnloadAllCargo + the merged
                 // ItemDiffEvent. No TrackDiff (the documented offline gap).
                 List<Item> itemDiff = ApplyGrantsAndBuildDiff(granted);
-                fleetModel.ApplyCargo(fleet, emptiedSlots);
+                fleetModel.ApplyCargo(fleet, keptSlots);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
                 // Wire-shape Fleet DTO (go ToProtoFleet parity), NOT the internal calculator-feed

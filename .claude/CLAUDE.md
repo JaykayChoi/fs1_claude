@@ -69,6 +69,7 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 
 ### Working Style
 - When two requested goals conflict and cannot both be achieved, pick the better one and proceed — but always report the dropped alternative separately so the user can review and choose later. Never silently drop a requested goal.
+- **Server + LocalBackend parity is mandatory: any change to a `go/` server handler that has an offline twin MUST be mirrored in the matching `FS1/Assets/Scripts/Backend/Local/Local*Backend.cs` in the SAME task — never server-only.** When asked to "fix the server", treat the offline LocalBackend authority as part of the same deliverable (it is lobbyd's offline mirror; see `LOCALBACKEND.md`). If a server change genuinely should NOT be mirrored (rare), say so explicitly and ask before skipping it — do not silently leave them diverged.
 - **Subagent deliverables must be written to a file, not returned as the final message.** Subagent final messages are intermittently lost in transit (only a short closing line arrives, and the content is unrecoverable afterward). For any subagent whose report matters (explore findings, reviews), instruct it to Write the full deliverable to a file (e.g. under `.omc/state/`) and read that file back; treat the chat reply as a status line only.
 
 ### Git Rules

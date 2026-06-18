@@ -197,6 +197,66 @@ func TestCargoUnloadAllHappy(t *testing.T) {
 	}
 }
 
+// TestCargoUnloadAllPartialFill: "전량 하역" fills the warehouse only up to its remaining
+// capacity instead of rejecting the whole batch on overflow. Warehouse 84/100 with 58 in
+// cargo moves exactly 16 (the headroom), credits the itemstore to the cap, and leaves 42 in
+// the hold — the example from the feature request.
+func TestCargoUnloadAllPartialFill(t *testing.T) {
+	k, idx := dockedBotWithStorage(t)
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+	goodsNo := findGoodsItemNos(t, 1)[0]
+
+	// Put 58 into cargo (cheat 58 -> itemstore 58, load all 58 -> itemstore 0, cargo 58),
+	// then refill the itemstore to 84 so only 16 of the 58 fit under the level-1 cap (100).
+	k.CheatItem(goodsNo, 58)
+	k.ReqItemLoadCargo(idx, goodsNo, 58)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("loadCargo failed: %v"), k.GetLastErr())
+	}
+	k.CheatItem(goodsNo, 84)
+
+	k.ReqItemUnloadAllCargo(idx)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("unloadAllCargo (partial) failed: %v"), k.GetLastErr())
+	}
+
+	if got := k.CountItem(goodsNo); got != 100 {
+		t.Fatalf(color.Red("partial unloadAll itemstore: want 100 (84+16), got %d"), got)
+	}
+	if amt := cargoAmount(k, idx, goodsNo); amt != 42 {
+		t.Fatalf(color.Red("partial unloadAll cargo leftover: want 42 (58-16), got %d"), amt)
+	}
+}
+
+// TestCargoUnloadAllFullWarehouse: when the warehouse is already at capacity, "전량 하역"
+// can admit nothing, so it rejects with CodeStorageCapacityExceeded and leaves the cargo
+// untouched (no partial write).
+func TestCargoUnloadAllFullWarehouse(t *testing.T) {
+	k, idx := dockedBotWithStorage(t)
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+	goodsNo := findGoodsItemNos(t, 1)[0]
+
+	k.CheatItem(goodsNo, 20)
+	k.ReqItemLoadCargo(idx, goodsNo, 20)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("loadCargo failed: %v"), k.GetLastErr())
+	}
+	k.CheatItem(goodsNo, 100) // itemstore 100 == cap -> zero headroom
+	cargoBefore := cargoAmount(k, idx, goodsNo)
+
+	k.ReqItemUnloadAllCargo(idx)
+	if k.GetLastSerr() != serr.CodeStorageCapacityExceeded {
+		t.Fatalf(color.Red("full-warehouse unloadAll: want CodeStorageCapacityExceeded, got %v"), k.GetLastSerr())
+	}
+	if after := cargoAmount(k, idx, goodsNo); after != cargoBefore {
+		t.Fatalf(color.Red("rejected unloadAll mutated cargo: before %d, after %d"), cargoBefore, after)
+	}
+}
+
 // TestCargoLoadInsufficient: loading more than the itemstore holds is rejected with
 // CodeInsufficientItem (toast) without mutating cargo.
 func TestCargoLoadInsufficient(t *testing.T) {
