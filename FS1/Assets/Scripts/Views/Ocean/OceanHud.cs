@@ -32,6 +32,8 @@ namespace FS1.Views.Ocean
         private ProductionPopupFactory popupFactory;
         private IReadOnlyFacilityEditState facilityEditState;
         private BottomTrayView bottomTray;
+        private ConfirmPopupFactory confirmPopupFactory;
+        private IPortNavigationService portNavigationService;
 
         private OceanNavSection navButtons;
 
@@ -56,7 +58,9 @@ namespace FS1.Views.Ocean
             ICameraFollowService cameraFollowService,
             ProductionPopupFactory popupFactory,
             IReadOnlyFacilityEditState facilityEditState,
-            BottomTrayView bottomTray)
+            BottomTrayView bottomTray,
+            ConfirmPopupFactory confirmPopupFactory,
+            IPortNavigationService portNavigationService)
         {
             this.viewModel = viewModel;
             this.overlay = overlay;
@@ -65,6 +69,8 @@ namespace FS1.Views.Ocean
             this.popupFactory = popupFactory;
             this.facilityEditState = facilityEditState;
             this.bottomTray = bottomTray;
+            this.confirmPopupFactory = confirmPopupFactory;
+            this.portNavigationService = portNavigationService;
         }
 
         protected override void Awake()
@@ -135,7 +141,8 @@ namespace FS1.Views.Ocean
             if (navButtons == null)
             {
                 navButtons = new OceanNavSection(
-                    root, viewModel, bottomTrayService, cameraFollowService);
+                    root, viewModel, bottomTrayService, cameraFollowService,
+                    confirmPopupFactory, portNavigationService);
             }
 
             FacilityClickHandler.FacilityClicked += OnFacilityClicked;

@@ -117,6 +117,10 @@ namespace FS1.Cms
     {
         public const int Value = 20;
     }
+    public static class DockRadius
+    {
+        public const int Value = 3;
+    }
     
     
     
@@ -240,6 +244,13 @@ namespace FS1.Cms
     public static class UnlockNoChat
     {
         public static readonly UnlockNo Value = new UnlockNo(10);
+    }
+    
+    
+    
+    public static class PortNoHomestead
+    {
+        public static readonly PortNo Value = new PortNo(1);
     }
     
 }

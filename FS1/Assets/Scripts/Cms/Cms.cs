@@ -433,7 +433,6 @@ namespace FS1.Cms
         public int RegionNo;
         public int PosX;
         public int PosY;
-        public int SnapRadius;
         public List<int> MarketItemNos;
         
         // Foreign Key References

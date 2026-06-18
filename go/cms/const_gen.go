@@ -35,6 +35,7 @@ const (
 	HomesteadInitialOwnedAreaSideLengthInTiles int32 = 20
 	HomesteadExpansionStepSideLengthInTiles    int32 = 4
 	HomesteadMaxExpansionCount                 int32 = 20
+	DockRadius                                 int32 = 3
 )
 
 // Float32
@@ -79,4 +80,9 @@ const (
 	UnlockNoCrewButton           FUnlockNo = 8
 	UnlockNoFleetButton          FUnlockNo = 9
 	UnlockNoChat                 FUnlockNo = 10
+)
+
+// Port
+const (
+	PortNoHomestead FPortNo = 1
 )

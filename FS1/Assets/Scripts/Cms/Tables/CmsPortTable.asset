@@ -18,320 +18,274 @@ MonoBehaviour:
     RegionNo: 1
     PosX: 776
     PosY: 398
-    SnapRadius: 0
     MarketItemNos: 
   - No: 2
     NameSource: "\uB9C8\uB370\uC774\uB77C"
     RegionNo: 1
     PosX: 794
     PosY: 402
-    SnapRadius: 0
     MarketItemNos: 320c0000b80b00002f0c0000ba0b0000bc0b0000370c0000e60b0000bb0b0000
   - No: 3
     NameSource: "\uB9AC\uC2A4\uBCF8"
     RegionNo: 1
     PosX: 840
     PosY: 358
-    SnapRadius: 0
     MarketItemNos: e70b00000c0c0000fe0b0000c20b0000be0b0000c10b0000
   - No: 4
     NameSource: "\uC138\uBE4C\uB9AC\uC544"
     RegionNo: 1
     PosX: 862
     PosY: 372
-    SnapRadius: 0
     MarketItemNos: db0b0000350c0000ed0b0000f30b0000e40b0000fd0b0000bd0b0000
   - No: 5
     NameSource: "\uC138\uC6B0\uD0C0"
     RegionNo: 1
     PosX: 864
     PosY: 384
-    SnapRadius: 0
     MarketItemNos: fc0b0000320c0000c10b0000d90b00000a0c00002f0c0000370c0000
   - No: 6
     NameSource: "\uBCF4\uB974\uB3C4"
     RegionNo: 1
     PosX: 890
     PosY: 314
-    SnapRadius: 0
     MarketItemNos: 0c0c0000fe0b0000e30b0000c20b0000e10b0000e00b0000220c0000e50b0000
   - No: 7
     NameSource: "\uB0AD\uD2B8"
     RegionNo: 1
     PosX: 886
     PosY: 296
-    SnapRadius: 0
     MarketItemNos: e70b00000c0c0000fe0b0000e30b0000e10b0000e00b0000220c0000
   - No: 8
     NameSource: "\uB7F0\uB358"
     RegionNo: 2
     PosX: 900
     PosY: 262
-    SnapRadius: 0
     MarketItemNos: e50b0000e70b00002f0c00000c0c0000fe0b0000f10b0000e00b0000220c0000
   - No: 9
     NameSource: "\uB354\uBE14\uB9B0"
     RegionNo: 2
     PosX: 856
     PosY: 252
-    SnapRadius: 0
     MarketItemNos: e90b0000ba0b00002c0c0000be0b0000350c0000d70b00000b0c0000
   - No: 10
     NameSource: "\uBE0C\uB9AC\uC2A4\uD2C0"
     RegionNo: 2
     PosX: 880
     PosY: 264
-    SnapRadius: 0
     MarketItemNos: 0b0c0000320c0000b80b0000e00b0000ba0b0000d70b0000e10b0000c00b0000220c0000
   - No: 11
     NameSource: "\uC5D4\uD2B8\uC6CC\uD504"
     RegionNo: 2
     PosX: 934
     PosY: 258
-    SnapRadius: 0
     MarketItemNos: 2c0c0000e30b0000370c00002f0c0000350c0000e90b0000320c0000bd0b0000e60b00000b0c0000
   - No: 12
     NameSource: "\uC554\uC2A4\uD14C\uB974\uB2F4"
     RegionNo: 2
     PosX: 936
     PosY: 248
-    SnapRadius: 0
     MarketItemNos: 070c00002d0c0000380c0000ed0b0000c20b0000dc0b0000f30b0000e50b0000
   - No: 13
     NameSource: "\uD568\uBD80\uB974\uD06C"
     RegionNo: 2
     PosX: 960
     PosY: 244
-    SnapRadius: 0
     MarketItemNos: 390c0000360c0000fc0b0000e30b0000e70b0000b80b0000
   - No: 14
     NameSource: "\uBC1C\uB80C\uC2DC\uC544"
     RegionNo: 3
     PosX: 898
     PosY: 356
-    SnapRadius: 0
     MarketItemNos: e30b0000e70b0000c20b0000dc0b0000b80b0000
   - No: 15
     NameSource: "\uC54C\uC81C"
     RegionNo: 3
     PosX: 920
     PosY: 376
-    SnapRadius: 0
     MarketItemNos: 380c0000370c00002f0c0000dc0b0000b80b0000e50b0000
   - No: 16
     NameSource: "\uD314\uB9C8"
     RegionNo: 3
     PosX: 916
     PosY: 358
-    SnapRadius: 0
     MarketItemNos: 320c00000b0c0000c10b0000c00b0000e90b0000e30b00000c0c0000ed0b0000
   - No: 17
     NameSource: "\uBC14\uB974\uC140\uB85C\uB098"
     RegionNo: 3
     PosX: 914
     PosY: 342
-    SnapRadius: 0
     MarketItemNos: fc0b0000ba0b0000c20b0000ed0b00000c0c0000dc0b0000b80b0000
   - No: 18
     NameSource: "\uB9C8\uB974\uC138\uC774\uC720"
     RegionNo: 3
     PosX: 932
     PosY: 326
-    SnapRadius: 0
     MarketItemNos: 070c00002c0c00002d0c0000dc0b0000320c0000e10b0000e00b0000220c0000
   - No: 19
     NameSource: "\uD280\uB2C8\uC2A4"
     RegionNo: 3
     PosX: 962
     PosY: 372
-    SnapRadius: 0
     MarketItemNos: 090c0000f00b0000d90b0000320c0000e20b0000ea0b0000ef0b0000d10b0000
   - No: 20
     NameSource: "\uC81C\uB178\uBC14"
     RegionNo: 3
     PosX: 950
     PosY: 320
-    SnapRadius: 0
     MarketItemNos: e10b0000e00b0000370c00002f0c0000f20b0000e20b0000ef0b0000
   - No: 21
     NameSource: "\uD53C\uC0AC"
     RegionNo: 3
     PosX: 960
     PosY: 328
-    SnapRadius: 0
     MarketItemNos: e40b00002f0c0000370c0000090c0000350c0000e20b0000ef0b0000
   - No: 22
     NameSource: "\uD2B8\uB9AC\uD3F4\uB9AC"
     RegionNo: 3
     PosX: 978
     PosY: 406
-    SnapRadius: 0
     MarketItemNos: fd0b0000080c00002f0c0000370c0000d00b0000f30b0000f00b0000140c0000e60b0000
   - No: 23
     NameSource: "\uB098\uD3F4\uB9AC"
     RegionNo: 3
     PosX: 980
     PosY: 348
-    SnapRadius: 0
     MarketItemNos: 130c0000140c00002e0c00001a0c0000120c0000230c0000f10b0000080c0000fd0b0000f00b0000d10b0000
   - No: 24
     NameSource: "\uC2DC\uB77C\uCFE0\uC0AC"
     RegionNo: 3
     PosX: 990
     PosY: 376
-    SnapRadius: 0
     MarketItemNos: 090c00002f0c0000370c00003d0c0000f00b0000e20b0000ef0b0000d50b0000e60b0000
   - No: 25
     NameSource: "\uBCA0\uB124\uCE58\uC544"
     RegionNo: 3
     PosX: 978
     PosY: 318
-    SnapRadius: 0
     MarketItemNos: 000c0000fd0b0000e80b0000d50b0000dc0b0000160c0000150c0000010c0000e40b0000e10b0000
   - No: 26
     NameSource: "\uB77C\uAD6C\uC0AC"
     RegionNo: 3
     PosX: 1008
     PosY: 338
-    SnapRadius: 0
     MarketItemNos: 160c0000150c0000000c0000fd0b00002f0c0000370c0000f20b0000e40b0000e60b0000
   - No: 27
     NameSource: "\uBCB5\uAE30\uC9C0"
     RegionNo: 3
     PosX: 1019
     PosY: 410
-    SnapRadius: 0
     MarketItemNos: 1a0c0000fb0b0000140c0000130c00002e0c0000ff0b0000120c0000f10b00000e0c0000070c0000220c0000
   - No: 28
     NameSource: "\uAC04\uB514\uC544"
     RegionNo: 3
     PosX: 1050
     PosY: 386
-    SnapRadius: 0
     MarketItemNos: f10b0000f20b00000e0c0000150c0000150c0000160c0000030c0000180c0000db0b0000020c0000dd0b0000
   - No: 29
     NameSource: "\uC544\uD14C\uB124"
     RegionNo: 3
     PosX: 1044
     PosY: 366
-    SnapRadius: 0
     MarketItemNos: 180c0000190c0000110c0000030c0000040c0000db0b0000020c0000de0b0000f10b0000de0b0000dd0b0000
   - No: 30
     NameSource: "\uC0AC\uB85C\uB2C8\uCE74"
     RegionNo: 3
     PosX: 1036
     PosY: 344
-    SnapRadius: 0
     MarketItemNos: 1a0c0000fb0b0000ff0b00000f0c0000010c0000dc0b0000000c0000160c0000e80b0000
   - No: 31
     NameSource: "\uC774\uC2A4\uD0C4\uBD88"
     RegionNo: 3
     PosX: 1072
     PosY: 344
-    SnapRadius: 0
     MarketItemNos: 210c0000160c0000150c0000fb0b0000
   - No: 32
     NameSource: "\uC54C\uB809\uC0B0\uB4DC\uB9AC\uC544"
     RegionNo: 3
     PosX: 1078
     PosY: 416
-    SnapRadius: 0
     MarketItemNos: 1a0c0000fb0b0000e80b00001d0c0000ff0b0000df0b0000180c0000320c0000020c0000bc0b0000dd0b0000
   - No: 33
     NameSource: "\uB2C8\uCF54\uC2DC\uC544"
     RegionNo: 3
     PosX: 1098
     PosY: 386
-    SnapRadius: 0
     MarketItemNos: f50b00001a0c0000c40b0000100c0000130c0000e60b0000230c0000d10b0000ee0b0000e10b00002f0c0000
   - No: 34
     NameSource: "\uC58D\uD30C"
     RegionNo: 3
     PosX: 1110
     PosY: 410
-    SnapRadius: 0
     MarketItemNos: d50b00003d0c0000e10b00000a0c0000080c0000220c0000d90b0000b80b0000
   - No: 35
     NameSource: "\uBCA0\uC774\uB8E8\uD2B8"
     RegionNo: 3
     PosX: 1112
     PosY: 402
-    SnapRadius: 0
     MarketItemNos: 080c0000fd0b00002f0c0000e10b0000d00b0000220c0000e40b0000e00b0000
   - No: 36
     NameSource: "\uBCA0\uB974\uAC90"
     RegionNo: 2
     PosX: 930
     PosY: 192
-    SnapRadius: 0
     MarketItemNos: fd0b0000f80b0000250c0000f30b0000f60b0000f50b0000050c0000df0b0000ee0b0000e40b0000
   - No: 37
     NameSource: "\uC624\uC2AC\uB85C"
     RegionNo: 2
     PosX: 962
     PosY: 190
-    SnapRadius: 0
     MarketItemNos: 200c0000250c0000220c0000080c0000fd0b0000270c0000260c00002f0c0000370c0000
   - No: 38
     NameSource: "\uCF54\uD39C\uD558\uAC90"
     RegionNo: 2
     PosX: 974
     PosY: 230
-    SnapRadius: 0
     MarketItemNos: d50b0000080c0000f10b00003d0c00000e0c0000220c0000b80b0000e00b0000e10b0000
   - No: 39
     NameSource: "\uB93C\uBCA0\uD06C"
     RegionNo: 2
     PosX: 964
     PosY: 242
-    SnapRadius: 0
     MarketItemNos: f80b0000f60b0000f50b00002a0c0000f20b00001c0c00001b0c0000ee0b0000
   - No: 40
     NameSource: "\uB2E8\uCE58\uD788"
     RegionNo: 2
     PosX: 1008
     PosY: 240
-    SnapRadius: 0
     MarketItemNos: f10b0000200c0000080c0000f50b0000220c00003d0c0000ee0b0000
   - No: 41
     NameSource: "\uC2A4\uD1A1\uD640\uB984"
     RegionNo: 2
     PosX: 1014
     PosY: 196
-    SnapRadius: 0
     MarketItemNos: f30b00001e0c0000230c0000f20b0000ed0b0000220c0000080c0000d10b0000
   - No: 42
     NameSource: "\uB9AC\uAC00"
     RegionNo: 2
     PosX: 1042
     PosY: 218
-    SnapRadius: 0
     MarketItemNos: f80b0000f60b0000210c0000f50b00001f0c0000270c0000260c0000300c0000240c0000d20b0000080c0000
   - No: 43
     NameSource: "\uB098\uB974\uBE44\uD06C"
     RegionNo: 2
     PosX: 998
     PosY: 114
-    SnapRadius: 0
     MarketItemNos: d50b0000300c0000300c0000240c0000d20b00002f0c0000370c0000
   - No: 44
     NameSource: "\uCE85\uD30C"
     RegionNo: 3
     PosX: 1106
     PosY: 316
-    SnapRadius: 0
     MarketItemNos: 070c0000280c0000290c00001f0c0000f80b0000f40b0000f60b0000ee0b0000270c0000260c0000
   - No: 45
     NameSource: "\uD0C0\uB098"
     RegionNo: 3
     PosX: 1130
     PosY: 302
-    SnapRadius: 0
     MarketItemNos: 1b0c00001c0c0000e60b00002f0c00000a0c0000320c0000080c0000d90b0000
   - No: 46
     NameSource: "\uD2B8\uB808\uBE44\uC874\uD2B8"
     RegionNo: 3
     PosX: 1138
     PosY: 344
-    SnapRadius: 0
     MarketItemNos: cd0b0000bc0b0000f10b0000e10b0000e60b0000370c00002f0c00003d0c0000

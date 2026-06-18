@@ -754,6 +754,14 @@
     background-image: url("../../../Resources/Art/UI/Icons/icon-port-list.png");
 }
 
+/* "귀항" (return-home) button — sails the fleet back to the home port (CMS
+ * port No.1). Same small-medal sizing as cur-pos; the source icon is a tight
+ * crop (no baked margin) so the medal's inherited scale-to-fit centers it
+ * within the 108×108 box, preserving the icon's natural aspect (no stretch). */
+#main-hud__return-home-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-return-home.png");
+}
+
 /* Homestead button — uses the same medal sizing but its image lives on the
  * class instead of an ID because it can be reused in multiple contexts. */
 .main-hud__homestead-btn {

@@ -54,23 +54,6 @@ namespace FS1.Models.Application
     /// </summary>
     public sealed class OceanRedDotTracker : IOceanRedDotTracker, IInitializable, IDisposable
     {
-        // CMS Port "No" of the homestead settlement — parked there means "you
-        // are home", never a red dot. Mirrors OceanSceneManager's port-1 branch
-        // and HomesteadShipArrivalBinder.HomesteadPortNo.
-        private const int HomesteadPortNo = 1;
-
-        // Enter threshold in tiles, wrap-aware Euclidean against the resolved
-        // dock tile. MUST stay equal to the Ocean port-click Enter/Move
-        // decision (OceanSceneManager.HandlePortClicked) — the badge promises
-        // "you can enter", so the two judgments must never disagree.
-        private const float EnterDistanceTiles = 2.0f;
-
-        // Broad-phase pre-filter: a port whose raw wrap-aware delta to the
-        // resting position exceeds dock-search-radius + enter-margin can never
-        // pass the fine check, so skip its 31x31 dock scan entirely.
-        private const float BroadPhaseRadius =
-            PortDockTileResolver.DefaultSearchRadius + EnterDistanceTiles;
-
         // Small grace after EtaArrivalUs before re-evaluating, absorbing
         // clock-diff jitter so the timer never fires a tick too early.
         private const int EtaEpsilonSec = 1;
@@ -251,28 +234,21 @@ namespace FS1.Models.Application
         // nearest-by-distance only if that ambiguity ever matters.
         private CmsPortRow FindEnterableForeignPort(Vector2 restingPos)
         {
+            // restingPos is the fleet's TARGET tile (integer port/dock coords), so rounding is exact.
+            int rx = Mathf.RoundToInt(restingPos.x);
+            int ry = Mathf.RoundToInt(restingPos.y);
             foreach (CmsPortRow port in cmsProvider.GetAllPortRows())
             {
-                if (port == null || port.No == HomesteadPortNo) continue;
+                if (port == null || port.No == PortNoHomestead.Value) continue;
 
-                // Broad phase: same wrap-aware X delta as the fine check —
-                // a plain |x1-x2| would false-negative seam-adjacent ports.
-                float bdx = OceanCoordConverter.GetWrapAround(restingPos.x, port.PosX);
-                float bdy = restingPos.y - port.PosY;
-                if (bdx * bdx + bdy * bdy > BroadPhaseRadius * BroadPhaseRadius) continue;
-
-                // Fine phase: identical dock resolution + threshold as the
-                // Ocean Enter/Move decision (parity requirement).
-                if (!PortDockTileResolver.TryFind(
-                        port.PosX, port.PosY, restingPos, tilemap,
-                        out Vector2 dockTile))
-                {
-                    continue;
-                }
-
-                float dx = OceanCoordConverter.GetWrapAround(restingPos.x, dockTile.x);
-                float dy = dockTile.y - restingPos.y;
-                if (Mathf.Sqrt(dx * dx + dy * dy) <= EnterDistanceTiles)
+                // Shared dock-radius judgment (OceanPortProximity, raw-port + DockRadius tiles) —
+                // the SAME geometry the 귀항 gate / storage / homestead dock-ship use. The precise
+                // per-port dock-tile resolution the Ocean Enter/Move click path runs is skipped
+                // here: by the (clock) arrival point the fleet has reached its target dock tile, so
+                // raw-port proximity within DockRadius identifies the arrived port reliably. The
+                // dock-tile precision was only a guard for the near-impossible "not yet at target
+                // at eta" case.
+                if (OceanPortProximity.IsWithinDockRadius(rx, ry, port.PosX, port.PosY))
                 {
                     return port;
                 }

@@ -49,21 +49,11 @@ namespace FS1.Game.World.Homestead
         // moved row 3 → 2 in one such edit, starving the readiness gate for 15 s and failing
         // every login), while the FacilityNo is the stable identity of the ship facility.
         private const int ShipFacilityNo = 20;
-        // CMS Port "No" of the homestead settlement (정착지) on the Ocean map.
-        private const int HomesteadPortNo = 1;
         private const string MovingShipSpriteAddress = "Facility_Ship_2";
         // Pennant-wave Animator controller for the moving ship. Deliberately NOT named
         // "Facility_Ship_2": IAssetLoader's cached-handle table is keyed by address alone,
         // so a same-address controller would collide with the sprite load above.
         private const string MovingShipControllerAddress = "Facility_Ship_2_Pennant";
-
-        // The fleet rests at / targets a navigable DOCK TILE a couple cells off the port
-        // marker (Ocean FindPortDockTile), not Port 1's exact coords — e.g. (415,417) for
-        // Port 1 at (415,415). So "home" is proximity to the port, not an exact match. 4
-        // tiles (squared 16) covers the dock offset with margin; ports are far apart so it
-        // never matches another port. Port 1 is mid-map, far from the X wrap seam, so plain
-        // (non-wrapped) squared distance is correct here.
-        private const int HomeRadiusSqTiles = 16;
 
         private IFleetStore fleetStore;
         private IGameClock clock;
@@ -379,12 +369,9 @@ namespace FS1.Game.World.Homestead
                 return false;
             }
             Fleet fleet = GetPrimaryFleet();
-            if (fleet == null)
-            {
-                return false;
-            }
-            bool stationary = fleet.PosX == fleet.TargetPosX && fleet.PosY == fleet.TargetPosY;
-            return stationary && NearHome(fleet.PosX, fleet.PosY);
+            // The SAME shared predicate the Ocean 귀항 button gates on, so "ship is docked
+            // at home" means exactly one thing across the homestead arrival path and Ocean.
+            return FleetDockStatus.IsDockedAtPort(fleet, homesteadPortX, homesteadPortY);
         }
 
         /// <summary>
@@ -583,7 +570,7 @@ namespace FS1.Game.World.Homestead
             {
                 // Cache the homestead port (정착지) ocean coords from CMS (initialized at
                 // Bootstrap, so available here).
-                CmsPortRow port = cms.GetPort(HomesteadPortNo);
+                CmsPortRow port = cms.GetPort(PortNoHomestead.Value);
                 if (port != null)
                 {
                     homesteadPortX = port.PosX;
@@ -593,7 +580,7 @@ namespace FS1.Game.World.Homestead
                 else
                 {
                     Debug.LogWarning(
-                        $"[HomesteadShipArrivalBinder] CMS Port no {HomesteadPortNo} not found.");
+                        $"[HomesteadShipArrivalBinder] CMS Port no {PortNoHomestead.Value} not found.");
                 }
 
                 // Subscribe + resolve T BEFORE loading the sprite. The docked/empty dock
@@ -741,11 +728,14 @@ namespace FS1.Game.World.Homestead
         }
 
         // True when ocean tile (x,y) is at/near the homestead settlement (Port 1 dock).
+        // The fleet rests at / targets a navigable DOCK TILE a couple cells off the port
+        // marker (Ocean FindPortDockTile), not Port 1's exact coords, so "home" is proximity
+        // to the port, not an exact match. Geometry is the shared OceanPortProximity primitive
+        // (radius = CMS FS1.Cms.DockRadius, squared) so this and StoragePopupViewModel /
+        // the Ocean 귀항 gate never disagree.
         private bool NearHome(int x, int y)
         {
-            int dx = x - homesteadPortX;
-            int dy = y - homesteadPortY;
-            return dx * dx + dy * dy <= HomeRadiusSqTiles;
+            return OceanPortProximity.IsWithinDockRadius(x, y, homesteadPortX, homesteadPortY);
         }
 
         private Fleet GetPrimaryFleet()

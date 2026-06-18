@@ -271,6 +271,22 @@ MonoBehaviour:
     m_Key: Loc_Trade_Count
     m_Metadata:
       m_Items: []
+  - m_Id: 19172734445408256
+    m_Key: Loc_Nav_ReturnHome
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19172734588014592
+    m_Key: Loc_ReturnHome_Prompt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19211520105631744
+    m_Key: Loc_ReturnHome_AlreadyHome
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19249513763819520
+    m_Key: Loc_MoveToHomestead
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

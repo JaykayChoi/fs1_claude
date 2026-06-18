@@ -362,7 +362,6 @@ type FPortRow struct {
 	RegionNo          FRegionNo
 	PosX              int32
 	PosY              int32
-	SnapRadius        int32
 	MarketItemNos     []FItemNo
 	RegionNoRow       *FRegionRow
 	MarketItemNosRows []*FItemRow

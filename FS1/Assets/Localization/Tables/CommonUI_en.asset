@@ -241,6 +241,22 @@ MonoBehaviour:
     m_Localized: ea
     m_Metadata:
       m_Items: []
+  - m_Id: 19172734445408256
+    m_Localized: Return Home
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19172734588014592
+    m_Localized: Move to the settlement?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19211520105631744
+    m_Localized: The fleet is already at the settlement.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19249513763819520
+    m_Localized: Moving to the home port.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

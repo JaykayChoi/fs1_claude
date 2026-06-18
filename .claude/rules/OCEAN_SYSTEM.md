@@ -77,7 +77,7 @@ The tilemap load + cleaning is owned by `IWorldTilemapProvider` (`FS1.Core.Ocean
 
 ## Port Markers (`PortMarkerManager` + `PortMarkerClickHandler`)
 
-- Port list source: `ICmsProvider.GetAllPortRows()` — `CmsPortRow` exposes `No` (PortNo primary key), `NameSource` (English), `PosX`, `PosY`, `SnapRadius`, `RegionNo`.
+- Port list source: `ICmsProvider.GetAllPortRows()` — `CmsPortRow` exposes `No` (PortNo primary key), `NameSource` (English), `PosX`, `PosY`, `RegionNo`.
 - `PortMarkerManager.Init(OceanCamera, IReadOnlyList<CmsPortRow>)` caches the list and calls `BuildMarkers`.
 - `BuildMarkers` instantiates one prefab per row under `markerContainer`, fixes `anchorMin/Max = pivot = (0, 0)`, attaches `PortMarkerClickHandler`, and binds it with the `CmsPortRow` + `p => PortClicked?.Invoke(p)`.
 - `PortMarkerClickHandler` implements `IPointerClickHandler`. On left-click it invokes the bound callback with its `CmsPortRow`. The port marker's `m_RaycastTarget = 1` is preserved — the UGUI event system intercepts the click and dispatches it here; `OceanCamera.IsPointerOverPortMarker` independently `RaycastAll`s for a `PortMarkerClickHandler` under the press (walking up parents, since the raycast graphic may be a child label/icon) and suppresses its own world-drag/click for that press only.
@@ -132,10 +132,9 @@ Port records live in the CMS pipeline. `CmsPortRow` fields used by Ocean:
 | `No` (PortNo) | Primary key |
 | `NameSource` | English name (display + logs) |
 | `PosX`, `PosY` | World tile coordinates |
-| `SnapRadius` | Per-port pathfinder snap budget; `≤ 0` falls back to `DefaultPortSnapRadius = 20` |
 | `RegionNo` (FK) | Region affiliation; not consumed by Ocean today |
 
-Default `snapRadius = 20` works for every port in the current table because `OceanReachability` collapses the world into a single navigable component. Per-port `SnapRadius` is reserved for future inland ports that need a larger budget; the current code path does not yet read it.
+The A* goal-snap radius (`OceanPathfinder.FindPath`'s `snapRadius = 20`) handles every port in the current table because `OceanReachability` collapses the world into a single navigable component.
 
 ## Asset Paths
 

@@ -12,6 +12,10 @@
     <ui:VisualElement name="ocean-hud" class="main-hud screen" picking-mode="Ignore">
 
         <ui:VisualElement name="main-hud__nav-btns" class="main-hud__nav-btns main-hud__nav-btns--ocean">
+            <ui:VisualElement name="main-hud__return-home-col" class="main-hud__medal-col">
+                <ui:Button name="main-hud__return-home-button" class="main-hud__medal-btn main-hud__medal-btn--sm" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__return-home-label" class="main-hud__medal-label" />
+            </ui:VisualElement>
             <ui:VisualElement name="main-hud__cur-pos-col" class="main-hud__medal-col">
                 <ui:Button name="main-hud__cur-pos-button" class="main-hud__medal-btn main-hud__medal-btn--sm" />
                 <FS1.Core.UI.StrokeFillLabel name="main-hud__cur-pos-label" class="main-hud__medal-label" />

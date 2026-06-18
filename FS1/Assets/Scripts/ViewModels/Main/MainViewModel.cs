@@ -5,6 +5,7 @@ using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Base;
 using FS1.Core.Navigation;
+using FS1.Core.Ocean;
 using FS1.Models;
 using FS1.Models.Application;
 using FS1.Network;
@@ -26,6 +27,9 @@ namespace FS1.ViewModels.Main
         private readonly IItemStore itemStore;
         private readonly IMailHudService mailHudService;
         private readonly IOceanRedDotTracker oceanRedDotTracker;
+        // Read-only fleet access for HUD judgments (e.g. whether the first fleet is already
+        // moored at the homestead, which gates the Ocean 귀항 button).
+        private readonly IFleetStore fleetStore;
         private readonly IReadOnlyQuestHudSectionState questHudSectionState;
         private readonly IReadOnlyGameplayInputBlockState inputBlockState;
 
@@ -115,6 +119,22 @@ namespace FS1.ViewModels.Main
         // OceanRedDotTracker; NavButtonsSection just toggles a class on this.
         public IReadOnlyReactiveProperty<bool> IsOceanRedDotVisible => oceanRedDotTracker.IsRedDotVisible;
 
+        // True when the first fleet is currently moored at the homestead (정착지) port. Uses the
+        // shared FleetDockStatus.IsDockedAtPort predicate — the SAME judgment the homestead
+        // ship-arrival binder uses to decide the dock ship is docked — so the Ocean 귀항 button
+        // can no-op (no confirm popup, no move) when the fleet is already home. Reads as "not
+        // home" before fleet/CMS data is present (the correct default).
+        public bool IsFirstFleetDockedAtHome()
+        {
+            CmsPortRow homePort = cmsProvider.GetPort(PortNoHomestead.Value);
+            if (homePort == null)
+            {
+                return false;
+            }
+            return FleetDockStatus.IsDockedAtPort(
+                fleetStore.FirstFleet, homePort.PosX, homePort.PosY);
+        }
+
         // The non-homestead port the fleet can currently enter (null when none / red dot hidden).
         // Read by HomesteadNavSection at ocean-button click to route to PortScene vs OceanScene and
         // pass the target port. Delegates to the tracker, which writes it atomically with the badge.
@@ -181,6 +201,7 @@ namespace FS1.ViewModels.Main
             IItemStore itemStore,
             IMailHudService mailHudService,
             IOceanRedDotTracker oceanRedDotTracker,
+            IFleetStore fleetStore,
             ICmsProvider cmsProvider,
             ITrackStore trackStore,
             ITrackBackend trackBackend,
@@ -200,6 +221,7 @@ namespace FS1.ViewModels.Main
             this.itemStore = itemStore;
             this.mailHudService = mailHudService;
             this.oceanRedDotTracker = oceanRedDotTracker;
+            this.fleetStore = fleetStore;
             this.questHudSectionState = questHudSectionState;
             this.inputBlockState = inputBlockState;
             this.unlockService = unlockService;

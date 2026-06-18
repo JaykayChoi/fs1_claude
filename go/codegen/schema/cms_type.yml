@@ -258,8 +258,6 @@ port:
       type: int32
     - name: pos_y
       type: int32
-    - name: snap_radius
-      type: int32
     - name: market_item_nos
       type: ref.id.item.array
 

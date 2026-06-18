@@ -1909,7 +1909,7 @@ namespace FS1.Editor.Cms
         
         private static CmsPortRow ParsePortRow(string[] values)
         {
-            // port.csv format: no,name,region_no,pos_x,pos_y,snap_radius,market_item_nos
+            // port.csv format: no,name,region_no,pos_x,pos_y,market_item_nos
             var row = new CmsPortRow
             {
                 
@@ -1929,10 +1929,7 @@ namespace FS1.Editor.Cms
                 PosY = ParseInt(values[5]),
                 
                 
-                SnapRadius = ParseInt(values[6]),
-                
-                
-                MarketItemNos = ParseIntList(values[7]),
+                MarketItemNos = ParseIntList(values[6]),
                 
                 
             };

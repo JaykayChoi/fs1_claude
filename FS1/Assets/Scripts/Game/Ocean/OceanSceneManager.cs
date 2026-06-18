@@ -48,9 +48,6 @@ namespace FS1.Game.Ocean
         private const string WorldTilesetAddress = "worldTileset";
         private const string WorldShipsAddress = "worldShips";
 
-        // Default A* snap radius used when a port has no override in CMS.
-        private const int DefaultPortSnapRadius = 20;
-
         // FindPortDockTile search radius. A 31x31 window is overkill for any
         // current port; the cost is one IsBlocked call per candidate (~961 max)
         // which is invisible at port-click cadence.
@@ -237,6 +234,7 @@ namespace FS1.Game.Ocean
                 shipRenderer.Init(shipController, oceanCamera, shipSprite);
                 shipController.PathCompleted += HandleShipArrived;
                 portNavigationService.NavigateRequested += HandleNavigateRequested;
+                portNavigationService.ReturnHomeRequested += HandleReturnHomeRequested;
                 cameraFollowService.FleetFocusRequested += HandleFleetFocusRequested;
                 fleetStore.FleetTargetUpdated += HandleFleetTargetUpdated;
                 fleetStore.FleetPathReceived += HandleFleetPathReceived;
@@ -866,6 +864,37 @@ namespace FS1.Game.Ocean
             portMarkerManager.RaisePortClicked(port, fromTray: true);
         }
 
+        // "귀항" (return-home) from the Ocean HUD button, after the confirm popup.
+        // Unlike a port-1 marker click (HandlePortClicked), this ALWAYS issues a move
+        // toward the home port's dock tile — never the Enter-mode homestead scene
+        // transition — so "already at home" is a harmless no-op move, matching the
+        // chosen behavior. Mirrors the port-1 Move branch of HandlePortClicked: snap
+        // off the (possibly land) port marker to a navigable dock tile, stash
+        // pendingPort so arrival routing still fires, toast, send the target, and
+        // refocus the camera on the fleet so the player sees it set sail.
+        private void HandleReturnHomeRequested()
+        {
+            CmsPortRow home = cmsProvider.GetPort(PortNoHomestead.Value);
+            if (home == null)
+            {
+                Debug.LogWarning(
+                    "[OceanSceneManager] Return-home requested but home port "
+                    + $"(No={PortNoHomestead.Value}) is missing from the CMS port table.");
+                return;
+            }
+
+            Vector2 fleetPos = shipController != null ? shipController.Position : Vector2.zero;
+            Vector2 navTarget = FindPortDockTile(home, fleetPos);
+            int navX = Mathf.RoundToInt(navTarget.x);
+            int navY = Mathf.RoundToInt(navTarget.y);
+
+            pendingPort = home;
+            ToastMsg.Show(CmsLocalization.Get(
+                "CommonUI", "Loc_MoveToHomestead", "본거지로 이동합니다"));
+            fleetBackend.TargetAsync(navX, navY).Forget();
+            cameraFollowService.FocusFleet();
+        }
+
         private void HandleFleetFocusRequested()
         {
             if (oceanCamera == null)
@@ -940,7 +969,10 @@ namespace FS1.Game.Ocean
             if (shipController != null)
                 shipController.PathCompleted -= HandleShipArrived;
             if (portNavigationService != null)
+            {
                 portNavigationService.NavigateRequested -= HandleNavigateRequested;
+                portNavigationService.ReturnHomeRequested -= HandleReturnHomeRequested;
+            }
             if (cameraFollowService != null)
                 cameraFollowService.FleetFocusRequested -= HandleFleetFocusRequested;
             if (fleetStore != null)

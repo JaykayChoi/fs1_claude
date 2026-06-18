@@ -235,14 +235,15 @@ namespace FS1.ViewModels.Storage
         }
 
         /// <summary>
-        /// True when the first fleet's RESTING position is the homestead port (정착지, port 1)
-        /// — the condition under which the popup also shows the ship hold (선창) panel.
-        /// Computed from the squared tile distance of the fleet's resting position
-        /// (TargetPosX/Y, NOT the frozen leg-start PosX/Y) to the homestead port, matching
-        /// OceanRedDotTracker's restingPos convention. The first fleet is matched by No
-        /// (<see cref="IFleetStore.FirstFleet"/>); with no fleet or homestead port row
-        /// loaded this reads as "not home" (warehouse-only), the correct default before
-        /// fleet/CMS data is present.
+        /// True ONLY when the first fleet is moored at the homestead port (정착지, port 1) — i.e.
+        /// stationary AND within the port's dock radius. This is the sole condition under which
+        /// the popup shows the ship hold (선창) panel: transferring cargo requires the fleet to be
+        /// physically docked at home, so the panel stays hidden while the fleet is sailing
+        /// (including sailing home) and during the brief arrive-ACK window — by design. Uses the
+        /// shared <see cref="FleetDockStatus.IsDockedAtPort"/> judgment, shared with the homestead
+        /// dock-ship visual and the Ocean 귀항 gate. With no fleet or homestead port row loaded
+        /// this reads as "not home" (warehouse-only), the correct default before fleet/CMS data
+        /// is present.
         /// </summary>
         public bool IsFirstFleetAtHomestead()
         {
@@ -251,20 +252,12 @@ namespace FS1.ViewModels.Storage
             {
                 return false;
             }
-            CmsPortRow homePort = cms?.GetPort(OceanConstants.HomesteadPortNo);
+            CmsPortRow homePort = cms?.GetPort(PortNoHomestead.Value);
             if (homePort == null)
             {
                 return false;
             }
-
-            // Use the RESTING position (TargetPosX/Y), NOT PosX/Y. PosX/Y is the frozen
-            // leg-START — it stays at the departure point until the server's /fleet/arrive
-            // ACK lands — so a fleet that has sailed/clock-arrived home still reports its
-            // OLD (away) PosX/Y while TargetPosX/Y already equals the homestead. A
-            // stationary fleet has Pos == Target, so this is identical at rest and also
-            // correct in-transit. Mirrors OceanRedDotTracker's restingPos convention.
-            return OceanHomeArrival.IsWithinHomeRadius(
-                first.TargetPosX, first.TargetPosY, homePort.PosX, homePort.PosY);
+            return FleetDockStatus.IsDockedAtPort(first, homePort.PosX, homePort.PosY);
         }
 
         /// <summary>
