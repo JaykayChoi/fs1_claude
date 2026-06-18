@@ -17,7 +17,7 @@ namespace FS1.Views.Tutorial
     //   - chrome mode (stage ④ only): pickable patches over each HUD chrome region + the
     //     edit action bar's back/keep/sell buttons ONLY — the world stays un-covered and the
     //     root ignores picking, so facility dragging keeps flowing.
-    //   - the SVG highlight (pulse ring + finger pointer VectorImages) over the target.
+    //   - the highlight (pulse ring VectorImage + finger pointer texture) over the target.
     //
     // The Stage → target ELEMENT NAME mapping lives here, not in the App State, so the
     // state stays UI-agnostic. Targets are resolved panel-wide (root.panel.visualTree.Q)
@@ -43,10 +43,19 @@ namespace FS1.Views.Tutorial
         // Ring element side = max(hole side) × this, centered — the SVG ring sits well
         // inside its viewBox, so the visual circle hugs the hole.
         private const float RingScale = 1.35f;
-        // Fingertip position inside TutorialFingerPointer.svg as a fraction of the box
-        // (tip ≈ (21,21) in the 96 viewBox — keep in sync with the SVG comment).
-        private const float FingerTipFraction = 21f / 96f;
-        private const float FingerSizePx = 72f;
+        // Fingertip position inside TutorialFingerPointer.png as a fraction of the element box.
+        // The hand points straight UP, so the tip sits on the TOP edge (Y≈0) ~40% across from
+        // the left — measured from the tightly-cropped art (144×192). The View anchors the
+        // element so this point kisses the hole; re-measure if the art is re-cropped.
+        private const float FingerTipFractionX = 0.3993f;
+        private const float FingerTipFractionY = 0f;
+        // Element box, authored at the 1920 reference (USS .tutorial-guide__finger). Kept here
+        // too so the anchor math (PlaceHighlight) needs no resolvedStyle read — must match USS.
+        private const float FingerWidthPx = 66f;
+        private const float FingerHeightPx = 88f;
+        // Small downward nudge of the fingertip from the hole centre, so the tip reads as
+        // resting just inside the target rather than dead-centre on the edge.
+        private const float FingerTipNudgeY = 40f;
 
         // Stage-④ chrome regions to block (verified against main-view.uxml / top-bar.uxml /
         // facility-edit-actionbar). The patches are INVISIBLE (see the --clear USS class):
@@ -77,7 +86,7 @@ namespace FS1.Views.Tutorial
         };
 
         [SerializeField] private VectorImage pulseRingImage;
-        [SerializeField] private VectorImage fingerPointerImage;
+        [SerializeField] private Texture2D fingerPointerImage;
 
         private IReadOnlyTutorialGuideState guideState;
 
@@ -464,29 +473,33 @@ namespace FS1.Views.Tutorial
             }
         }
 
-        // Ring centered on the hole; finger anchored so its SVG fingertip kisses the hole's
-        // bottom-right edge, body extending down-right (it points up-left into the target).
-        // Each element is null-guarded independently (they resolve separately in
-        // CacheElements; this runs inside the 50 ms poll, so an NRE here would spam).
+        // Ring centered on the hole; the upright finger's TIP touches the hole's center (the
+        // target's centre), pointing straight up, with the hand hanging down from there. Each
+        // element is null-guarded independently (they resolve separately in CacheElements; this
+        // runs inside the 50 ms poll, so an NRE here would spam).
         private void PlaceHighlight(Rect hole)
         {
+            float ringSide = Mathf.Max(hole.width, hole.height) * RingScale;
+            Vector2 center = hole.center;
+
             if (ring != null)
             {
-                float side = Mathf.Max(hole.width, hole.height) * RingScale;
-                Vector2 center = hole.center;
                 ring.style.display = DisplayStyle.Flex;
-                ring.style.left = center.x - side * 0.5f;
-                ring.style.top = center.y - side * 0.5f;
-                ring.style.width = side;
-                ring.style.height = side;
+                ring.style.left = center.x - ringSide * 0.5f;
+                ring.style.top = center.y - ringSide * 0.5f;
+                ring.style.width = ringSide;
+                ring.style.height = ringSide;
             }
 
             if (finger != null)
             {
-                float tipInset = FingerSizePx * FingerTipFraction;
+                // Tip kisses the hole centre, nudged down a touch so it sits just inside it.
+                // tipFractionY≈0 (tip on the element's top edge) so the hand hangs straight down
+                // from there; tipFractionX recenters the hand horizontally so the index finger —
+                // not the wrist — lines up on the centre.
                 finger.style.display = DisplayStyle.Flex;
-                finger.style.left = hole.xMax - 4f - tipInset;
-                finger.style.top = hole.yMax - 4f - tipInset;
+                finger.style.left = center.x - FingerWidthPx * FingerTipFractionX;
+                finger.style.top = center.y - FingerHeightPx * FingerTipFractionY + FingerTipNudgeY;
             }
         }
 

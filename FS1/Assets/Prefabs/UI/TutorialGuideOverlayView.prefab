@@ -69,4 +69,4 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FS1.Views.Tutorial.TutorialGuideOverlayView
   pulseRingImage: {fileID: 7388822144124034973, guid: 721f4045af5ca6c4b88ea65e52ce5d80, type: 3}
-  fingerPointerImage: {fileID: 7388822144124034973, guid: 51fbd117f6f844e428e53774e7162ab9, type: 3}
+  fingerPointerImage: {fileID: 2800000, guid: f9979294d150bdc4180e72f50aafbfdc, type: 3}

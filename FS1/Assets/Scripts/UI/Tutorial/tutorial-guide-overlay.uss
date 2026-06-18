@@ -52,18 +52,20 @@
     opacity: 0.35;
 }
 
-/* Finger pointer (TutorialFingerPointer.svg VectorImage; points up-left, fingertip at
-   ~22% of the box). Anchored by the View so the tip kisses the hole's bottom-right edge.
-   72px: large enough to read over the dim, small enough not to cover the target. */
+/* Finger pointer (TutorialFingerPointer.png texture; the hand points straight UP, fingertip
+   on the top edge ~40% across). Anchored by the View so the tip kisses the hole's bottom-right
+   edge. 66x88 keeps the cropped art's 0.75 aspect (texture is 144x192) so it never distorts —
+   large enough to read over the dim, small enough not to cover the target. Both dimensions are
+   mirrored as FingerWidthPx/FingerHeightPx in TutorialGuideOverlayView; keep them in sync. */
 .tutorial-guide__finger {
     position: absolute;
-    width: 72px;
-    height: 72px;
+    width: 66px;
+    height: 88px;
     transition: translate 0.52s ease-in-out;
 }
 
-/* Bob apex: the View toggles this every 525 ms — the finger nudges diagonally toward the
+/* Bob apex: the View toggles this every 525 ms — the upright finger nudges UP toward the
    target and back, reinforcing the "tap here" read without text. */
 .tutorial-guide__finger--bob {
-    translate: -10px -10px;
+    translate: 0 -12px;
 }
