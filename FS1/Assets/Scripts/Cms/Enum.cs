@@ -631,7 +631,9 @@ namespace FS1.Cms
         Ship = 4,
         Marketplace = 5,
         Storage = 6,
-        Max = 7
+        Gover = 7,
+        Shipyard = 8,
+        Max = 9
     }
 
     public static class EFacilityTypeExtensions
@@ -645,6 +647,8 @@ namespace FS1.Cms
             { "Ship", EFacilityType.Ship },
             { "Marketplace", EFacilityType.Marketplace },
             { "Storage", EFacilityType.Storage },
+            { "Gover", EFacilityType.Gover },
+            { "Shipyard", EFacilityType.Shipyard },
         };
         
         private static readonly Dictionary<EFacilityType, string> valueToName = new Dictionary<EFacilityType, string>
@@ -656,9 +660,11 @@ namespace FS1.Cms
             { EFacilityType.Ship, "Ship" },
             { EFacilityType.Marketplace, "Marketplace" },
             { EFacilityType.Storage, "Storage" },
+            { EFacilityType.Gover, "Gover" },
+            { EFacilityType.Shipyard, "Shipyard" },
         };
         
-        public const int Max = 7;
+        public const int Max = 9;
         
         public static bool IsValid(this EFacilityType value)
         {
@@ -1325,7 +1331,8 @@ namespace FS1.Cms
         HasCargo = 5,
         RecruitCrew = 6,
         EnterInn = 7,
-        Max = 8
+        UserLevel = 8,
+        Max = 9
     }
 
     public static class ETrackingTypeExtensions
@@ -1340,6 +1347,7 @@ namespace FS1.Cms
             { "HasCargo", ETrackingType.HasCargo },
             { "RecruitCrew", ETrackingType.RecruitCrew },
             { "EnterInn", ETrackingType.EnterInn },
+            { "UserLevel", ETrackingType.UserLevel },
         };
         
         private static readonly Dictionary<ETrackingType, string> valueToName = new Dictionary<ETrackingType, string>
@@ -1352,9 +1360,10 @@ namespace FS1.Cms
             { ETrackingType.HasCargo, "HasCargo" },
             { ETrackingType.RecruitCrew, "RecruitCrew" },
             { ETrackingType.EnterInn, "EnterInn" },
+            { ETrackingType.UserLevel, "UserLevel" },
         };
         
-        public const int Max = 8;
+        public const int Max = 9;
         
         public static bool IsValid(this ETrackingType value)
         {

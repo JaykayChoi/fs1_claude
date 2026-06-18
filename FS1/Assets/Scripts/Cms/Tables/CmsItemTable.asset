@@ -104,6 +104,32 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
+  - No: 1030
+    NameSource: "\uACF5\uAD00"
+    ItemType: 2
+    InventoryCategory: 2
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
+  - No: 1031
+    NameSource: "\uC870\uC120\uC18C"
+    ItemType: 2
+    InventoryCategory: 2
+    ItemGrade: 0
+    MaxAmount: 1
+    Image: 
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
   - No: 1100
     NameSource: "\uBC2D"
     ItemType: 2
@@ -3499,7 +3525,7 @@ MonoBehaviour:
     BroadcastingTextSource: 
   - No: 1637
     NameSource: "\uAC08\uC0C9 \uB9D0\uB69D\uD615 \uC6B8\uD0C0\uB9AC (\uC88C)"
-    ItemType: 2
+    ItemType: 0
     InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 100000
@@ -3512,7 +3538,7 @@ MonoBehaviour:
     BroadcastingTextSource: 
   - No: 1638
     NameSource: "\uAC08\uC0C9 \uB9D0\uB69D\uD615 \uC6B8\uD0C0\uB9AC (\uC6B0)"
-    ItemType: 2
+    ItemType: 0
     InventoryCategory: 2
     ItemGrade: 0
     MaxAmount: 100000
@@ -3645,7 +3671,7 @@ MonoBehaviour:
     ItemType: 0
     InventoryCategory: 2
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: Icon_Facility_Deco_WhiteStepFence2
     DescriptionTextSource: 
     TooltipNameTextSource: 
@@ -3658,7 +3684,7 @@ MonoBehaviour:
     ItemType: 0
     InventoryCategory: 2
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: Icon_Facility_Deco_LogFence1
     DescriptionTextSource: 
     TooltipNameTextSource: 

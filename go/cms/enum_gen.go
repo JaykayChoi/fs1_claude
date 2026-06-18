@@ -595,8 +595,10 @@ const (
 	FacilityTypeShip        EFacilityType = 4
 	FacilityTypeMarketplace EFacilityType = 5
 	FacilityTypeStorage     EFacilityType = 6
+	FacilityTypeGover       EFacilityType = 7
+	FacilityTypeShipyard    EFacilityType = 8
 )
-const FacilityTypeMax EFacilityType = 7
+const FacilityTypeMax EFacilityType = 9
 
 var gFacilityTypeValues = map[string]EFacilityType{
 	"Production":  FacilityTypeProduction,
@@ -606,6 +608,8 @@ var gFacilityTypeValues = map[string]EFacilityType{
 	"Ship":        FacilityTypeShip,
 	"Marketplace": FacilityTypeMarketplace,
 	"Storage":     FacilityTypeStorage,
+	"Gover":       FacilityTypeGover,
+	"Shipyard":    FacilityTypeShipyard,
 }
 
 var gFacilityTypeNames = map[EFacilityType]string{
@@ -616,6 +620,8 @@ var gFacilityTypeNames = map[EFacilityType]string{
 	FacilityTypeShip:        "Ship",
 	FacilityTypeMarketplace: "Marketplace",
 	FacilityTypeStorage:     "Storage",
+	FacilityTypeGover:       "Gover",
+	FacilityTypeShipyard:    "Shipyard",
 }
 
 func (this EFacilityType) String() string {
@@ -1245,8 +1251,9 @@ const (
 	TrackingTypeHasCargo      ETrackingType = 5
 	TrackingTypeRecruitCrew   ETrackingType = 6
 	TrackingTypeEnterInn      ETrackingType = 7
+	TrackingTypeUserLevel     ETrackingType = 8
 )
-const TrackingTypeMax ETrackingType = 8
+const TrackingTypeMax ETrackingType = 9
 
 var gTrackingTypeValues = map[string]ETrackingType{
 	"Production":    TrackingTypeProduction,
@@ -1257,6 +1264,7 @@ var gTrackingTypeValues = map[string]ETrackingType{
 	"HasCargo":      TrackingTypeHasCargo,
 	"RecruitCrew":   TrackingTypeRecruitCrew,
 	"EnterInn":      TrackingTypeEnterInn,
+	"UserLevel":     TrackingTypeUserLevel,
 }
 
 var gTrackingTypeNames = map[ETrackingType]string{
@@ -1268,6 +1276,7 @@ var gTrackingTypeNames = map[ETrackingType]string{
 	TrackingTypeHasCargo:      "HasCargo",
 	TrackingTypeRecruitCrew:   "RecruitCrew",
 	TrackingTypeEnterInn:      "EnterInn",
+	TrackingTypeUserLevel:     "UserLevel",
 }
 
 func (this ETrackingType) String() string {

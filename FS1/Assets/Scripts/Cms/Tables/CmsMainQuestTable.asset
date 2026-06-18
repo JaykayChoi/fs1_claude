@@ -109,3 +109,15 @@ MonoBehaviour:
     RewardItemNos: 0300000001000000
     RewardItemAmounts: 64000000e8030000
     UsePlayTrack: 0
+  - No: 9
+    DescSource: "100\uB808\uBCA8 \uB2EC\uC131"
+    TrackingType: 8
+    ConditionValue1: 0
+    ConditionValue2: 0
+    QuestCount: 100
+    PrevStartDialogueNo: 0
+    PrevEndDialogueNo: 0
+    IsAutoFinishOnComplete: 0
+    RewardItemNos: 0300000001000000
+    RewardItemAmounts: 64000000e8030000
+    UsePlayTrack: 0

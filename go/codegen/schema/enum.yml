@@ -20,7 +20,7 @@
 - name: facility_state
   elems: [inventory, placed]
 - name: facility_type
-  elems: [production, decoration, house, dock, ship, marketplace, storage]
+  elems: [production, decoration, house, dock, ship, marketplace, storage, gover, shipyard]
 - name: game_event_type
   elems: [new_mail]
 - name: gm_ban_status
@@ -46,6 +46,6 @@
   elems: [gm, item, lostBattleField, assume_guild_master]
 - name: tracking_type
   elems: [production, has_item, get_item, place_facility, arrive_port, has_cargo, recruit_crew, 
-    enter_inn]
+    enter_inn, user_level]
 - name: unlock_type
   elems: [main_quest, user_level]

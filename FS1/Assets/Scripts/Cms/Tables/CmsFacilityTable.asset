@@ -67,7 +67,35 @@ MonoBehaviour:
     Height: 5
     Sprite: Facility_Storage1
     IsPassable: 0
-    IsKeepable: 1
+    IsKeepable: 0
+    IsMovable: 1
+  - No: 31
+    ItemNo: 1030
+    FacilityType: 7
+    ConstructCategory: 1
+    Image: 
+    UnlockLevel: 0
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
+    Width: 3
+    Height: 3
+    Sprite: Facility_Gover
+    IsPassable: 0
+    IsKeepable: 0
+    IsMovable: 1
+  - No: 32
+    ItemNo: 1031
+    FacilityType: 8
+    ConstructCategory: 1
+    Image: 
+    UnlockLevel: 0
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 14000000
+    Width: 7
+    Height: 7
+    Sprite: Facility_Shipyard
+    IsPassable: 0
+    IsKeepable: 0
     IsMovable: 1
   - No: 101
     ItemNo: 1100
