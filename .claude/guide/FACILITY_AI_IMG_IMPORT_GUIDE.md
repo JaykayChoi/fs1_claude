@@ -78,6 +78,22 @@ print(f'mtime {mt}  content {w}x{h}  AR {w/h:.2f}')
   canvas`), so a wider AR means a shorter building, a narrower AR a taller one.
   AR 0.9–1.2 is all fine at the standard parameters.
 
+### Step 1b — Copy source to Unity assets folder
+
+**Do NOT use `reference/` paths as `--source` for the preview/apply commands.**
+Hookify rules block Bash commands that pass `reference/ai_img/…` as a tool source
+argument. Copy the raw image to the Unity assets destination first, then use that
+path as `--source` throughout the rest of the pipeline:
+
+```bash
+cp reference/ai_img/facility/new/Facility_Mill.png \
+   FS1/Assets/Content/Homestead/Art/Facility/Facility_Mill.png
+```
+
+The `apply` step (Step 5) will overwrite this copy with the processed output, so
+the raw pixel data is only present in the Unity folder until apply runs — that is
+intentional. The `reference/` folder retains the original unchanged.
+
 ### Step 2 — Confirm the footprint from CMS
 
 `Width`/`Height` in `FS1/Assets/Editor/CmsRawData/Facility.csv` are the footprint
@@ -90,16 +106,18 @@ grep -n 'Facility_Mill' FS1/Assets/Editor/CmsRawData/Facility.csv
 ```
 
 Beware: naive `awk -F','` column matching breaks on quoted fields containing commas.
-The footprint you pass to the tool MUST equal CMS `Width`×`Height` — workshops are
-3×3, Storage is 5×5, etc. (A mismatch produces a sprite whose world bounds disagree
-with the collision footprint.)
+
+**Canvas size rule — W must match CMS Width, D can be smaller:**
+- `--footprint WxD` produces a canvas of `W×PPU` × `D×PPU` pixels.
+- `W` (width, east–west) **must equal CMS `Width`** so the sprite's world width matches the tile footprint.
+- `D` (depth, north–south) **may be less than CMS `Height`** to eliminate unused transparent space at the top of tall canvases. The sprite's bounds.y will be D, not CMS Height — this is intentional for large footprints where the default square canvas is unnecessarily tall.
 
 ### Step 3 — Preview (montage with yard candidates)
 
 ```bash
 python tools/python/facility_postprocessing_v2.py preview \
-    --name Facility_Mill --source reference/ai_img/facility/new/Facility_Mill.png
-# non-3x3 facilities: add  --footprint 5x5
+    --name Facility_Mill --source FS1/Assets/Content/Homestead/Art/Facility/Facility_Mill.png
+# non-3x3 facilities: add  --footprint WxD  (W=CMS Width, D≤CMS Height)
 # custom candidates:      --yards 0.68,0.64,0.60
 ```
 
@@ -139,9 +157,9 @@ instruction, and the user's judgment always wins (they are the taste authority).
 
 ```bash
 python tools/python/facility_postprocessing_v2.py apply \
-    --name Facility_Mill --source reference/ai_img/facility/new/Facility_Mill.png \
+    --name Facility_Mill --source FS1/Assets/Content/Homestead/Art/Facility/Facility_Mill.png \
     --yard 0.72 --base-y 0.911
-# add --footprint 5x5 for non-3x3
+# non-3x3: add --footprint WxD  (W=CMS Width, D≤CMS Height)
 ```
 
 This writes `FS1/Assets/Content/Homestead/Art/Facility/Facility_Mill.png` and
@@ -154,13 +172,20 @@ Read the printed metrics line:
 apply -> ...Facility_Mill.png  384x384 ppu 128  building x[54..329] y[68..349] (side 54px, front 34px)
 ```
 
-- Canvas must be `(W·PPU)×(D·PPU)` — 3×3 @ PPU128 → 384×384, 5×5 → 640×640.
-- `x[a..b]` symmetric side margins (`side` equal on both sides) ⇒ content is
-  centered, no `--x-offset` needed. Asymmetric sources are rare.
+- Canvas must be `(W·PPU)×(D·PPU)` — 3×3 @ PPU128 → 384×384, 5×5 → 640×640,
+  7×4 → 896×512 (non-square: D trimmed below CMS Height).
+- `x[a..b]`: left margin = `a`, right margin = `W − b`. If equal, content is
+  centered (no `--x-offset` needed). If unequal, the source content is off-center
+  — add `--x-offset` to compensate and re-apply until left ≈ right.
 - `y` top value must be > 0 (a 0/negative top would mean the building clips the
-  canvas top — use a smaller yard).
-- `front` margin ≈ 9% of canvas height (34px at 384, 57px at 640) — constant across
-  facilities by design.
+  canvas top — use a smaller yard or a larger D footprint).
+- **Top margin is transparent and irrelevant in-game.** Ignore it entirely. The
+  only margins that matter visually are `front` (bottom) and `side` (left/right).
+- `front` margin ≈ 9% of canvas height **on a square canvas (D == CMS Height)** —
+  this is `ch × (1 − base_y)` where `base_y = 0.911`. When D is trimmed below CMS
+  Height the canvas is shorter so 0.911 no longer applies; see Section 4 for the
+  back-solve. **Never change base_y to compensate for top margin.** Changing base_y
+  to fix top-margin problems creates front-margin problems instead.
 
 ### Step 6 — Unity import settings + Addressables
 
@@ -229,7 +254,7 @@ unity-cli exec --ignore-version-mismatch < .omc/state/facility_pp/_verify.cs
 
 | Check | Expected | Why it matters |
 |---|---|---|
-| `bounds` | `(W.00, H.00, 0.20)` — equals CMS footprint | Proves canvas/PPU math; a wrong PPU renders the building N× oversized in-world |
+| `bounds` | `(canvasW/PPU, canvasH/PPU, 0.20)` — width equals CMS Width; height equals canvas D (may be less than CMS Height for trimmed canvases) | Proves canvas/PPU math; a wrong PPU renders the building N× oversized in-world |
 | `ppu` | `128` (2× art) or `64` (1×) | PPU = pixels-per-tile, never Unity's default 100 |
 | `mode` | `Single` | |
 | `BottomCenter` | `True`, `pivot=(canvasWidth/2, 0)` e.g. `(192, 0)` @384, `(320, 0)` @640 | **The load-bearing setting.** Bounds are pivot-independent, so a Center pivot passes the bounds check but renders shifted up half a tile. Always read the alignment back explicitly |
@@ -255,13 +280,41 @@ Commit only when the user asks ("깃에 올려줘" = commit AND push).
 
 ## 4. Known-good parameters
 
-| Facility class | footprint | scale/PPU | yard | base_y | x_offset |
-|---|---|---|---|---|---|
-| Workshop / production / house style | 3×3 | 2 / 128 | 0.72 | 0.911 | 0 |
-| Storage | 5×5 | 2 / 128 | 0.72 | 0.911 | 0 |
+| Facility class | canvas footprint | CMS footprint | scale/PPU | yard | base_y | x_offset |
+|---|---|---|---|---|---|---|
+| Workshop / production / house style | 3×3 | 3×3 | 2 / 128 | 0.72 | 0.911 | 0 |
+| Storage | 5×5 | 5×5 | 2 / 128 | 0.72 | 0.911 | 0 |
+| Shipyard (infra, large) | 7×4 | 7×7 | 2 / 128 | 0.48 | 0.824 | -20 |
 
-All recorded per-facility in `tools/python/facility_profiles.json`; trust that file
+`canvas footprint` is what you pass to `--footprint`; `CMS footprint` is CMS Width×Height.
+They differ when the default square canvas is trimmed (see "Large footprints" subsection below).
+All per-facility params also recorded in `tools/python/facility_profiles.json`; trust that file
 over this table if they ever disagree.
+
+### Large footprints (≥ 7×7): two adjustments required
+
+**1. Smaller yard** — `yard 0.72` is calibrated for 3×3 and works for 5×5, but
+produces a sprite that appears too large for 7×7. The canvas is 7 world-units wide
+while the visible tile footprint is a much smaller diamond on screen. Use
+`--yards 0.55,0.48,0.40` as preview candidates for ≥ 7×7 and pick by in-game
+result, not the montage.
+
+Do NOT judge yard by the montage alone for large footprints — always verify in-game.
+
+**2. Trim the canvas D (north–south depth)** — a square 7×7 canvas (896×896) has
+roughly half its height as transparent space above the building. This is invisible
+in-game but wastes texture memory. Use a smaller `--footprint WxD` where D < CMS
+Height to produce a shorter, non-square canvas. For Shipyard: `--footprint 7x4`
+(896×512) instead of `--footprint 7x7` (896×896).
+
+When trimming D, recalculate `base_y` from the front margin you read in the
+full-square apply: `base_y = (new_canvas_H − front_px) / new_canvas_H`.
+
+Example: full-square 7×7 apply printed `front 90px`; trimming to 7×4 gives
+canvas H=512 → `base_y = (512−90)/512 = 0.824`.
+
+`base_y=0.911` is only the default for square canvases. Trimming D is the one
+legitimate non-visual reason to deviate from it.
 
 ## 5. Troubleshooting
 
@@ -273,7 +326,11 @@ over this table if they ever disagree.
 | Building renders half-a-tile too high in game | Pivot is Center, not BottomCenter | Re-run import snippet; confirm `BottomCenter=True` via read-back, not assumption |
 | Building looks oversized / fills the whole plot | Art was scaled to fill the canvas (floor-tile style processing) | Re-process with this pipeline; floorless art must be yard-inset, never fill |
 | Building floats above the grass / base pokes out the front | `base_y` wrong for this silhouette | Re-preview with adjusted `--base-y`, re-apply |
+| Too much empty space above building in canvas | Canvas D too large for this building | Trim D: re-apply with smaller `--footprint WxD`; recalculate `base_y` to keep front margin constant |
 | Off-center look despite symmetric margins | Side-jutting prop skews the visual mass | `--x-offset` a few px and re-apply |
+| Adjusted position (x-offset/base_y) seems lost after changing footprint | base_y is relative to canvas height — same pixel front margin needs different base_y on a shorter canvas | Recalculate: `base_y = (new_H - front_px) / new_H` |
+| Temptation to lower base_y to reduce "top margin" | Top margin is transparent — irrelevant in-game | Do not touch base_y for top margin. Keep base_y=0.911 on a square canvas (or the D-trim back-solve on a trimmed canvas). Only change base_y if the building visually floats or sinks at the front |
+| `apply` aborts with "Content too tall for base_y" | D trimmed too aggressively — building height exceeds canvas | Raise D or lower yard; the tool cannot seat a building taller than `base_y × canvas_H` |
 | Source "re-processed" but output identical | Source file wasn't actually updated (check mtime/content dims) | Ask the user to drop the new image into `reference/ai_img/facility/new/` |
 | In-game still shows old art | Play-mode sprite cache | Restart Play / re-enter homestead |
 

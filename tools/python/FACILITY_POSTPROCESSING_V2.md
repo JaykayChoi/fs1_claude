@@ -85,7 +85,7 @@ same PNG. That is what makes the batch repeatable.
 |------|---------|---------|--------|
 | `--name` | Sprite/asset name (`Facility_Mill`) → output `…/Art/Facility/<name>.png` | — | — |
 | `--source` | Raw AI image path | profile | — |
-| `--footprint` | `WxD` tiles | `3x3` | match CMS `Width`×`Height` |
+| `--footprint` | `WxD` tiles | `3x3` | `W` must match CMS `Width`; `D` may be less than CMS `Height` to trim unused transparent space at the top (large footprints only — see FACILITY_AI_IMG_IMPORT_GUIDE.md §4) |
 | `--scale` | 1 (PPU 64) or 2 (PPU 128) | `2` | 2 for detailed art |
 | `--yard` (apply) / `--yards` (preview) | building width as fraction of canvas | apply: profile · preview: `0.82,0.72,0.62` | ↑ bigger building / smaller yard, ↓ smaller / roomier |
 | `--base-y` | building-bottom seat as fraction of canvas height | `0.911` | ↑ building forward (less front yard), ↓ back (more) |
