@@ -1142,6 +1142,8 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
                 var sampleShip = shipTable.GetRow(1); // Using ID 1 as sample
                 if (sampleShip == null)
                 {

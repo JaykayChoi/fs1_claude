@@ -26,8 +26,9 @@ crew:
       type: name
     - name: crew_assign_type
       type: ref.enum.crew_assign_type
-    - name: assignable_facilities
-      type: ref.id.facility.array
+    - name: region_no
+      type: backref.region
+      nullable: true
 
 default_facility:
   export: all

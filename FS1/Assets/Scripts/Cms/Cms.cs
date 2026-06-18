@@ -48,13 +48,13 @@ namespace FS1.Cms
         public int ItemNo;
         public string Sprite;
         public ECrewAssignType CrewAssignType;
-        public List<int> AssignableFacilities;
+        public int RegionNo;
         
         // Foreign Key References
         [System.NonSerialized]
         public CmsItemRow ItemNoRow;
         [System.NonSerialized]
-        public List<CmsFacilityRow> AssignableFacilitiesRows = new List<CmsFacilityRow>();
+        public CmsRegionRow RegionNoRow;
 
         public bool IsInvalid()
         {
@@ -492,6 +492,8 @@ namespace FS1.Cms
         public string NameSource;
         
         // Foreign Key References
+        [System.NonSerialized]
+        public List<CmsCrewRow> CrewNoRows = new List<CmsCrewRow>();
         [System.NonSerialized]
         public List<CmsPortRow> PortNoRows = new List<CmsPortRow>();
         public string Name =>
@@ -1690,12 +1692,12 @@ namespace FS1.Cms
                         row.ItemNoRow.CrewNoRows.Add(row);
                     }
                 }
-                foreach (var target in row.AssignableFacilities)
+                if (row.RegionNo != 0)
                 {
-                    var fkRow = facilityTable.GetRow(target);
-                    if (fkRow != null)
+                    row.RegionNoRow = regionTable.GetRow(row.RegionNo);
+                    if (row.RegionNoRow != null)
                     {
-                        row.AssignableFacilitiesRows.Add(fkRow);
+                        row.RegionNoRow.CrewNoRows.Add(row);
                     }
                 }
             }

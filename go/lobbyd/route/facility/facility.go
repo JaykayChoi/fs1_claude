@@ -334,13 +334,7 @@ func handleAssignCrew(c *gin.Context) {
 			rtutil.JsonSerr(c, serr.CodeInvalidParam)
 			return
 		}
-		// assignable_facilities is a facility_no whitelist — EXCEPT an empty
-		// array means the crew may work ANY facility (wildcard, by design).
-		if len(crewRow.AssignableFacilities) > 0 &&
-			!slices.Contains(crewRow.AssignableFacilities, target.No) {
-			rtutil.JsonSerr(c, serr.CodeInvalidParam)
-			return
-		}
+		// A facility-type crew may work ANY facility — no per-facility whitelist.
 
 		// Target's current crew is displaced to unassigned (unless it IS the
 		// incoming crew — then this is a no-op reassign onto the same spot).

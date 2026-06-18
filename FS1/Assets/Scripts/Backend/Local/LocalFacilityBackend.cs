@@ -611,10 +611,10 @@ namespace FS1.Backend.Local
         // SaveCrewAssignments single-batch mirror).
         //
         // Validations (same order + same reject codes as go, asserted by the parity tests):
-        // crew exists; crew_assign_type == Facility; target facility exists; target's
-        // facility_no in crew.assignable_facilities UNLESS that list is EMPTY (= any
-        // facility allowed, the wildcard) — each → InvalidParam. Freshness / tx-throw →
-        // InvalidState (the established offline convention).
+        // crew exists; crew_assign_type == Facility (a facility-type crew may work ANY
+        // facility — no per-facility whitelist); target facility exists — each →
+        // InvalidParam. Freshness / tx-throw → InvalidState (the established offline
+        // convention).
         public async UniTask<NetworkResponse<FacilityAssignCrew>> AssignCrewAsync(
             FacilityId facilityId, CrewNo crewNo,
             Action<FacilityAssignCrew> onSuccess = null,
@@ -665,17 +665,10 @@ namespace FS1.Backend.Local
                         return RejectAssign(EErrorCode.InvalidParam, onError);
                     }
 
-                    // (5) CMS gates: the crew must be facility-assignable, and the target's
-                    // facility_no must be in assignable_facilities — EXCEPT an empty list
-                    // means ANY facility is allowed (the wildcard, by design).
+                    // (5) CMS gate: the crew must be facility-assignable. A facility-type
+                    // crew may work ANY facility — there is no per-facility whitelist.
                     CmsCrewRow crewRow = cms.GetCrew((CrewNo)requestedCrewNo);
                     if (crewRow == null || crewRow.CrewAssignType != ECrewAssignType.Facility)
-                    {
-                        return RejectAssign(EErrorCode.InvalidParam, onError);
-                    }
-                    if (crewRow.AssignableFacilities != null &&
-                        crewRow.AssignableFacilities.Count > 0 &&
-                        !crewRow.AssignableFacilities.Contains(target.FacilityNo))
                     {
                         return RejectAssign(EErrorCode.InvalidParam, onError);
                     }

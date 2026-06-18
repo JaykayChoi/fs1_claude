@@ -1481,7 +1481,7 @@ namespace FS1.Editor.Cms
         
         private static CmsCrewRow ParseCrewRow(string[] values)
         {
-            // crew.csv format: no,item_no,sprite,crew_assign_type,assignable_facilities
+            // crew.csv format: no,item_no,sprite,crew_assign_type,region_no
             var row = new CmsCrewRow
             {
                 
@@ -1498,7 +1498,7 @@ namespace FS1.Editor.Cms
                 CrewAssignType = ParseEnum<ECrewAssignType>(values[4]),
                 
                 
-                AssignableFacilities = ParseIntList(values[5]),
+                RegionNo = ParseInt(values[5]),
                 
                 
             };
@@ -1984,6 +1984,7 @@ namespace FS1.Editor.Cms
                 
                 
                 NameSource = values[2],
+                
                 
                 
                 

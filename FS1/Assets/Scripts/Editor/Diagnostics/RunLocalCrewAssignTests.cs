@@ -31,8 +31,8 @@ namespace FS1.Editor.Diagnostics
     // because the model loaded by one backend is not the same object the other validates.
     //
     // CMS data used:
-    //   Crew No=1 — Ship type (CrewAssignType=0), AssignableFacilities=[] (ships only)
-    //   Crew No=2 — Facility type (CrewAssignType=1), AssignableFacilities=[] (wildcard)
+    //   Crew No=1 — Ship type (CrewAssignType=0) — ships only
+    //   Crew No=2 — Facility type (CrewAssignType=1) — may work any facility
     //   CmsDefaultShipTable has exactly ONE row: No=1, ShipNo=1, FleetIdx=1
     //
     // Because only one ship is seeded by CreateNew, the pull-from-other-ship test raw-inserts

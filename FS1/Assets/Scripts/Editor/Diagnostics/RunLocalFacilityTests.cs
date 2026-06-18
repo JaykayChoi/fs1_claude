@@ -173,9 +173,9 @@ namespace FS1.Editor.Diagnostics
         // delta-vs-post-state distinction rather than a storage reject.
         private const int HighStorageLevel = 5;
 
-        // Facility-type crew No 2 (CrewAssignType=Facility, AssignableFacilities empty =
-        // wildcard → any facility) — seeded by New Game (item 5001 routes into crews). Used by
-        // every production test that needs a crew (production only ticks WITH a crew assigned).
+        // Facility-type crew No 2 (CrewAssignType=Facility — may work any facility) —
+        // seeded by New Game (item 5001 routes into crews). Used by every production test
+        // that needs a crew (production only ticks WITH a crew assigned).
         private const int FacilityCrewNo = 2;
 
         [MenuItem("FS1/Test/Run LocalFacility Tests")]
@@ -4135,8 +4135,8 @@ namespace FS1.Editor.Diagnostics
 
         // --- facility/status BATCH settlement (the go settleAllFacilities offline mirror) ---
 
-        // A SECOND facility-type crew (CrewNo 14 — confirmed CrewAssignType=Facility, empty
-        // AssignableFacilities = wildcard, like CrewNo 2) so the contested-material batch test can
+        // A SECOND facility-type crew (CrewNo 14 — confirmed CrewAssignType=Facility,
+        // may work any facility, like CrewNo 2) so the contested-material batch test can
         // crew TWO mills at once (a crew's assigned_id points at one facility, so two producing
         // facilities need two distinct crews). New Game seeds only CrewNo 2's row, so the batch
         // tests INSERT this second crews row directly; the rebuilder force-loads it from crews at

@@ -996,6 +996,8 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
                 var ship1 = CmsManager.GetShip(1); // Using ID 1 as sample
                 if (ship1 == null)
                 {

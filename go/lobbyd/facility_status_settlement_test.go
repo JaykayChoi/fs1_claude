@@ -9,7 +9,6 @@ import (
 	"fs1/lobbyd/wdb"
 	"fs1/proto/l2c"
 	"fs1/serr"
-	"slices"
 	"testing"
 	"time"
 )
@@ -602,15 +601,12 @@ func settleTwoContestedMills(t *testing.T, recipe30 *cms.FProductionRow, millRow
 	return k, lo, hi, netWheat
 }
 
-// pickSecondFacilityCrew returns a facility-type crew No distinct from firstCrewNo that may work the
-// Mill (empty assignable_facilities = wildcard). Skips when CMS has none.
+// pickSecondFacilityCrew returns a facility-type crew No distinct from firstCrewNo (a
+// facility-type crew may work any facility). Skips when CMS has none.
 func pickSecondFacilityCrew(t *testing.T, firstCrewNo cms.FCrewNo) cms.FCrewNo {
 	t.Helper()
 	for _, row := range cms.CrewArr {
 		if row.CrewAssignType != cms.CrewAssignTypeFacility || row.No == firstCrewNo {
-			continue
-		}
-		if len(row.AssignableFacilities) > 0 && !slices.Contains(row.AssignableFacilities, millFacilityNo) {
 			continue
 		}
 		return row.No

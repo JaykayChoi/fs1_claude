@@ -36,13 +36,13 @@ func (this FChatCategoryTable) KeyName() string {
 type FChatCategoryArr []*FChatCategoryRow
 
 type FCrewRow struct {
-	No                       FCrewNo
-	ItemNo                   FItemNo
-	Sprite                   string
-	CrewAssignType           ECrewAssignType
-	AssignableFacilities     []FFacilityNo
-	ItemNoRow                *FItemRow
-	AssignableFacilitiesRows []*FFacilityRow
+	No             FCrewNo
+	ItemNo         FItemNo
+	Sprite         string
+	CrewAssignType ECrewAssignType
+	RegionNo       FRegionNo
+	ItemNoRow      *FItemRow
+	RegionNoRow    *FRegionRow
 }
 
 func (this *FCrewRow) IsInvalid() bool {
@@ -408,7 +408,9 @@ type FProductionArr []*FProductionRow
 type FRegionRow struct {
 	No         FRegionNo
 	Name       string
+	CrewNo     []FCrewNo
 	PortNo     []FPortNo
+	CrewNoRows []*FCrewRow
 	PortNoRows []*FPortRow
 }
 
@@ -620,11 +622,15 @@ func loadCms() error {
 				return fmt.Errorf("Crew %d has invalid ItemNo %d", row.No, row.ItemNo)
 			}
 		}
-		for _, target := range row.AssignableFacilities {
-			if dst, ok := Facility[target]; ok {
-				row.AssignableFacilitiesRows = append(row.AssignableFacilitiesRows, dst)
+		if row.RegionNo == 0 {
+			row.RegionNoRow = nil
+		} else {
+			if dst, ok := Region[row.RegionNo]; ok {
+				row.RegionNoRow = dst
+				dst.CrewNo = append(dst.CrewNo, row.No)
+				dst.CrewNoRows = append(dst.CrewNoRows, row)
 			} else {
-				return fmt.Errorf("Crew %d has invalid AssignableFacilities %d", row.No, target)
+				return fmt.Errorf("Crew %d has invalid RegionNo %d", row.No, row.RegionNo)
 			}
 		}
 	}

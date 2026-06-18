@@ -24,11 +24,10 @@ import (
 // is the CAPTAIN's cabin (crew_nos[i] → i+1).
 //
 // CMS data constraints (current Crew.csv: crew 1 = Ship-type, crew 2 =
-// Facility-type, BOTH with empty assignable_facilities = wildcard; one
-// DefaultShip): cases needing a second facility-type crew (occupied-target
-// displacement), a 4+ crew roster (MaxAssignableCrew=3 overflow), or a crew with
-// a NON-empty assignable_facilities list cannot be exercised against this data
-// and are skipped with a note — extend when CMS data grows.
+// Facility-type; one DefaultShip): cases needing a second facility-type crew
+// (occupied-target displacement) or a 4+ crew roster (MaxAssignableCrew=3
+// overflow) cannot be exercised against this data and are skipped with a note —
+// extend when CMS data grows. (A facility-type crew may work any facility.)
 
 // findCrewByAssignType returns the first CMS crew of the given assign type, or
 // nil when the data has none.
@@ -238,8 +237,7 @@ func TestFacilityAssignCrew(t *testing.T) {
 
 	crewNo := facilityCrew.No
 
-	// (1) Happy path (also the empty-assignable_facilities WILDCARD pass — the
-	// CMS row's list is empty, so ANY facility is allowed).
+	// (1) Happy path — a facility-type crew may be assigned to any facility.
 	k.ReqFacilityAssignCrew(facilityA, crewNo)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("facility/assignCrew failed: %v"), k.GetLastErr())
@@ -326,9 +324,6 @@ func TestFacilityAssignCrew(t *testing.T) {
 	expectAssignCrewReject(t, k, "unknown facility", func(kr *kaiju.FKaiju) {
 		kr.ReqFacilityAssignCrew(cms.FFacilityId(123456789), crewNo)
 	})
-	// NOTE: the non-empty assignable_facilities MISS reject is untestable with
-	// current CMS data (every crew's list is empty = wildcard) — add when a
-	// restricted crew lands in Crew.csv.
 }
 
 // expectAssignCrewReject runs one reject case on a FRESH clone session and

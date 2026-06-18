@@ -17,384 +17,384 @@ MonoBehaviour:
     ItemNo: 5000
     Sprite: Crew_Raphael
     CrewAssignType: 0
-    AssignableFacilities: 
+    RegionNo: 0
   - No: 2
     ItemNo: 5001
     Sprite: Crew_Isabella
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 0
   - No: 11
     ItemNo: 5010
     Sprite: anne_bonny
     CrewAssignType: 0
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 12
     ItemNo: 5011
     Sprite: mary_read
     CrewAssignType: 0
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 13
     ItemNo: 5012
     Sprite: jeanne_de_clisson
     CrewAssignType: 0
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 14
     ItemNo: 5013
     Sprite: onorata_rodiana
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 15
     ItemNo: 5014
     Sprite: caterina_sforza
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 16
     ItemNo: 5015
     Sprite: christian_davies
     CrewAssignType: 0
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 17
     ItemNo: 5016
     Sprite: julie_daubigny
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 18
     ItemNo: 5017
     Sprite: jeanne_hachette
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 19
     ItemNo: 5018
     Sprite: artemisia_gentileschi
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 20
     ItemNo: 5019
     Sprite: lavinia_fontana
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 21
     ItemNo: 5020
     Sprite: rachel_ruysch
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 22
     ItemNo: 5021
     Sprite: maria_sibylla_merian
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 23
     ItemNo: 5022
     Sprite: elisabetta_sirani
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 24
     ItemNo: 5023
     Sprite: anna_maria_van_schurman
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 25
     ItemNo: 5024
     Sprite: giovanna_garzoni
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 26
     ItemNo: 5025
     Sprite: arcangela_paladini
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 27
     ItemNo: 5026
     Sprite: anna_roemers_visscher
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 28
     ItemNo: 5027
     Sprite: tesselschade_visscher
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 29
     ItemNo: 5028
     Sprite: isabella_cortese
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 30
     ItemNo: 5029
     Sprite: marie_meurdrac
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 31
     ItemNo: 5030
     Sprite: hannah_woolley
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 32
     ItemNo: 5031
     Sprite: katharina_von_bora
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 33
     ItemNo: 5032
     Sprite: camilla_erculiani
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 34
     ItemNo: 5033
     Sprite: caterina_vitale
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 35
     ItemNo: 5034
     Sprite: onorata_visconti
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 36
     ItemNo: 5035
     Sprite: lucrezia_marinella
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 37
     ItemNo: 5036
     Sprite: don_juan_of_austria
     CrewAssignType: 0
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 38
     ItemNo: 5037
     Sprite: edward_teach
     CrewAssignType: 0
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 39
     ItemNo: 5038
     Sprite: francis_drake
     CrewAssignType: 0
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 40
     ItemNo: 5039
     Sprite: pappenheim
     CrewAssignType: 0
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 41
     ItemNo: 5040
     Sprite: john_harrison
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 42
     ItemNo: 5041
     Sprite: john_hadley
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 43
     ItemNo: 5042
     Sprite: john_dee
     CrewAssignType: 0
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 44
     ItemNo: 5043
     Sprite: duhamel_du_monceau
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 45
     ItemNo: 5044
     Sprite: pierre_bouguer
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 46
     ItemNo: 5045
     Sprite: joseph_montgolfier
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 47
     ItemNo: 5046
     Sprite: rembrandt
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 48
     ItemNo: 5047
     Sprite: antonie_van_leeuwenhoek
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 49
     ItemNo: 5048
     Sprite: galileo_galilei
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 50
     ItemNo: 5049
     Sprite: george_ravenscroft
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 51
     ItemNo: 5050
     Sprite: fahrenheit
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 52
     ItemNo: 5051
     Sprite: reaumur
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 3
   - No: 53
     ItemNo: 5052
     Sprite: johann_friedrich_bottger
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 54
     ItemNo: 5053
     Sprite: antoine_lavoisier
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 55
     ItemNo: 5054
     Sprite: robert_boyle
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 56
     ItemNo: 5055
     Sprite: joseph_priestley
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 57
     ItemNo: 5056
     Sprite: carl_wilhelm_scheele
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 58
     ItemNo: 5057
     Sprite: william_cookworthy
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 59
     ItemNo: 5058
     Sprite: antoine_parmentier
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 60
     ItemNo: 5059
     Sprite: gian_lorenzo_bernini
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 61
     ItemNo: 5060
     Sprite: donatello
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 62
     ItemNo: 5061
     Sprite: john_evelyn
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 63
     ItemNo: 5062
     Sprite: andre_charles_boulle
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 64
     ItemNo: 5063
     Sprite: abraham_louis_breguet
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 65
     ItemNo: 5064
     Sprite: wenzel_jamnitzer
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 66
     ItemNo: 5065
     Sprite: joseph_bramah
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 67
     ItemNo: 5066
     Sprite: jacques_de_vaucanson
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 68
     ItemNo: 5067
     Sprite: felice_fontana
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 69
     ItemNo: 5068
     Sprite: robert_bakewell
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 70
     ItemNo: 5069
     Sprite: arthur_young
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 71
     ItemNo: 5070
     Sprite: jethro_tull
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 1
   - No: 72
     ItemNo: 5071
     Sprite: benjamin_huntsman
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 73
     ItemNo: 5072
     Sprite: abraham_darby
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 74
     ItemNo: 5073
     Sprite: john_wilkinson
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 75
     ItemNo: 5074
     Sprite: christopher_polhem
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 76
     ItemNo: 5075
     Sprite: thomas_newcomen
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 77
     ItemNo: 5076
     Sprite: hans_sachs
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 78
     ItemNo: 5077
     Sprite: richard_arkwright
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 79
     ItemNo: 5078
     Sprite: edmund_cartwright
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 80
     ItemNo: 5079
     Sprite: georgius_agricola
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 81
     ItemNo: 5080
     Sprite: james_brindley
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 82
     ItemNo: 5081
     Sprite: john_smeaton
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 83
     ItemNo: 5082
     Sprite: cornelis_uitgeest
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 84
     ItemNo: 5083
     Sprite: sofonisba_anguissola
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
   - No: 85
     ItemNo: 5084
     Sprite: leonardo_da_vinci
     CrewAssignType: 1
-    AssignableFacilities: 
+    RegionNo: 2
