@@ -42,6 +42,13 @@ type FItemActionIncStack struct {
 	Amount int
 	Lv     int
 	Id     cms.FItemId
+	// IncomingCost is copied from the granting FItem.IncomingCost (0 for all normal
+	// grants; the cargo slot's AverageCost for unload). Read once by the blend.
+	IncomingCost int32
+	// BlendedAverageCost is the weighted-average acquisition cost computed ONCE in the
+	// first pass of finalizeItemActionInc. saveItemsBatch and applyItemActionIncStack
+	// only COPY this value — they never recompute it.
+	BlendedAverageCost int32
 }
 
 type FItemActionDecStack struct {

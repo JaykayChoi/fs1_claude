@@ -71,6 +71,10 @@ namespace FS1.Models
         public event Action<FS1.Network.FleetWaypoints> FleetPathReceived;
         // Raised when an assignCrew response changed one or more ships' rosters.
         public event Action ShipUpdated;
+        // Raised by RefreshFleetCache after a cargo move updates the cached fleet's cargo. See
+        // the IFleetStore.FleetCargoChanged doc: a movement-silent signal that cargo CONTENTS
+        // changed, so hold-displaying UIs (StoragePopup ship-hold) can re-render.
+        public event Action FleetCargoChanged;
 
         public FleetStore(NetworkEventBus eventBus, ILobbyClient lobby)
         {
@@ -82,6 +86,9 @@ namespace FS1.Models
             eventBus.Subscribe<FS1.Network.L2C.FleetPath>(HandleFleetPath);
             eventBus.Subscribe<FleetAssignCrew>(HandleFleetAssignCrew);
             eventBus.Subscribe<TradeBuy>(HandleTradeBuy);
+            eventBus.Subscribe<ItemLoadCargo>(HandleItemLoadCargo);
+            eventBus.Subscribe<ItemUnloadCargo>(HandleItemUnloadCargo);
+            eventBus.Subscribe<ItemUnloadAllCargo>(HandleItemUnloadAllCargo);
             lobby.OnSessionExpired += HandleSessionExpired;
         }
 
@@ -93,6 +100,9 @@ namespace FS1.Models
             eventBus.Unsubscribe<FS1.Network.L2C.FleetPath>(HandleFleetPath);
             eventBus.Unsubscribe<FleetAssignCrew>(HandleFleetAssignCrew);
             eventBus.Unsubscribe<TradeBuy>(HandleTradeBuy);
+            eventBus.Unsubscribe<ItemLoadCargo>(HandleItemLoadCargo);
+            eventBus.Unsubscribe<ItemUnloadCargo>(HandleItemUnloadCargo);
+            eventBus.Unsubscribe<ItemUnloadAllCargo>(HandleItemUnloadAllCargo);
             lobby.OnSessionExpired -= HandleSessionExpired;
         }
 
@@ -183,29 +193,49 @@ namespace FS1.Models
             FleetTargetUpdated?.Invoke();
         }
 
-        // trade/buy returns the updated Fleet (new cargo after the purchase). Refresh
-        // the cached fleet so the client's cargo total is current — e.g. the next
-        // MarketBuyPopup open computes the correct remaining capacity (without this the
-        // store keeps the pre-purchase cargo and the next buy fails the server's
-        // capacity gate). A buy never moves the fleet (pos/target unchanged), so this is
-        // a SILENT cache refresh — it does NOT raise FleetTargetUpdated (a movement
-        // signal); the popup reads CargoUsed live on open, so no event is needed.
-        private void HandleTradeBuy(TradeBuy data)
+        // trade/buy and item/{load,unload,unloadAll}Cargo all return an updated Fleet whose
+        // cargo totals changed but whose movement state (pos/target) did not. They share ONE
+        // silent cache-refresh body (RefreshFleetCache): replace the cached fleet in place so the
+        // next capacity check (e.g. the next MarketBuyPopup / StoragePopup open) computes the
+        // correct remaining capacity, WITHOUT raising FleetTargetUpdated (a movement signal). The
+        // popups read CargoUsed live on open, so no event is needed; without this refresh the
+        // store would keep the pre-move cargo and the next move could fail the server capacity gate.
+        private void HandleTradeBuy(TradeBuy data) => RefreshFleetCache(data?.Fleet);
+
+        private void HandleItemLoadCargo(ItemLoadCargo data) => RefreshFleetCache(data?.Fleet);
+
+        private void HandleItemUnloadCargo(ItemUnloadCargo data) => RefreshFleetCache(data?.Fleet);
+
+        private void HandleItemUnloadAllCargo(ItemUnloadAllCargo data) => RefreshFleetCache(data?.Fleet);
+
+        // Silently replace the cached fleet matching `fleet.No`, or seed a single-element list if
+        // none is cached yet. nil fleet (a response without a Fleet) is a no-op. Raises NO event —
+        // see the cargo/buy handlers above for why this is a pure cache refresh.
+        private void RefreshFleetCache(Fleet fleet)
         {
-            Fleet fleet = data?.Fleet;
             if (fleet == null)
             {
                 return;
             }
+            bool replaced = false;
             for (int i = 0; i < fleets.Count; i++)
             {
                 if (fleets[i].No.Equals(fleet.No))
                 {
                     fleets[i] = fleet;
-                    return;
+                    replaced = true;
+                    break;
                 }
             }
-            fleets = new List<Fleet> { fleet };
+            if (!replaced)
+            {
+                fleets = new List<Fleet> { fleet };
+            }
+            // Notify hold-displaying UIs that cargo contents changed. Fires AFTER the cache is
+            // updated (this runs inside PublishL2CResponse, so a subscriber rebuilding from
+            // FirstFleet.Cargos sees the fresh cargo — unlike the response onSuccess callback,
+            // which the transport invokes BEFORE PublishL2CResponse). Still movement-silent.
+            FleetCargoChanged?.Invoke();
         }
 
         private void HandleFleetPath(FS1.Network.L2C.FleetPath data)

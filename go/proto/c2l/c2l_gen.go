@@ -48,28 +48,31 @@ const (
 	C2lFleetPath                   EC2lType = 24
 	C2lFleetStatus                 EC2lType = 25
 	C2lFleetTarget                 EC2lType = 26
-	C2lItemStatus                  EC2lType = 27
-	C2lLogout                      EC2lType = 28
-	C2lMailDelete                  EC2lType = 29
-	C2lMailRead                    EC2lType = 30
-	C2lMailReceive                 EC2lType = 31
-	C2lMailReceiveAll              EC2lType = 32
-	C2lMailStatus                  EC2lType = 33
-	C2lPing                        EC2lType = 34
-	C2lPrologueCompleted           EC2lType = 35
-	C2lRegisterChat                EC2lType = 36
-	C2lRegisterNickname            EC2lType = 37
-	C2lServiceStatus               EC2lType = 38
-	C2lTrackMainQuestAccept        EC2lType = 39
-	C2lTrackMainQuestReward        EC2lType = 40
-	C2lTrackMainQuestComplete      EC2lType = 41
-	C2lTrackStatus                 EC2lType = 42
-	C2lTradeBuy                    EC2lType = 43
-	C2lTradePortStatus             EC2lType = 44
-	C2lVerify                      EC2lType = 45
+	C2lItemLoadCargo               EC2lType = 27
+	C2lItemStatus                  EC2lType = 28
+	C2lItemUnloadAllCargo          EC2lType = 29
+	C2lItemUnloadCargo             EC2lType = 30
+	C2lLogout                      EC2lType = 31
+	C2lMailDelete                  EC2lType = 32
+	C2lMailRead                    EC2lType = 33
+	C2lMailReceive                 EC2lType = 34
+	C2lMailReceiveAll              EC2lType = 35
+	C2lMailStatus                  EC2lType = 36
+	C2lPing                        EC2lType = 37
+	C2lPrologueCompleted           EC2lType = 38
+	C2lRegisterChat                EC2lType = 39
+	C2lRegisterNickname            EC2lType = 40
+	C2lServiceStatus               EC2lType = 41
+	C2lTrackMainQuestAccept        EC2lType = 42
+	C2lTrackMainQuestReward        EC2lType = 43
+	C2lTrackMainQuestComplete      EC2lType = 44
+	C2lTrackStatus                 EC2lType = 45
+	C2lTradeBuy                    EC2lType = 46
+	C2lTradePortStatus             EC2lType = 47
+	C2lVerify                      EC2lType = 48
 )
 
-const C2lMax EC2lType = 46
+const C2lMax EC2lType = 49
 
 var gC2lNames = [...]string{
 	"CheatDelUniqueItem",
@@ -99,7 +102,10 @@ var gC2lNames = [...]string{
 	"FleetPath",
 	"FleetStatus",
 	"FleetTarget",
+	"ItemLoadCargo",
 	"ItemStatus",
+	"ItemUnloadAllCargo",
+	"ItemUnloadCargo",
 	"Logout",
 	"MailDelete",
 	"MailRead",
@@ -359,11 +365,39 @@ func (this *FFleetTarget) PacketType() EC2lType {
 	return C2lFleetTarget
 }
 
+type FItemLoadCargo struct {
+	FleetIdx cms.FDefaultFleetNo
+	ItemNo   cms.FItemNo
+	Count    int32
+}
+
+func (this *FItemLoadCargo) PacketType() EC2lType {
+	return C2lItemLoadCargo
+}
+
 type FItemStatus struct {
 }
 
 func (this *FItemStatus) PacketType() EC2lType {
 	return C2lItemStatus
+}
+
+type FItemUnloadAllCargo struct {
+	FleetIdx cms.FDefaultFleetNo
+}
+
+func (this *FItemUnloadAllCargo) PacketType() EC2lType {
+	return C2lItemUnloadAllCargo
+}
+
+type FItemUnloadCargo struct {
+	FleetIdx cms.FDefaultFleetNo
+	ItemNo   cms.FItemNo
+	Count    int32
+}
+
+func (this *FItemUnloadCargo) PacketType() EC2lType {
+	return C2lItemUnloadCargo
 }
 
 type FLogout struct {

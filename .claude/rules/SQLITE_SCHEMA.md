@@ -112,6 +112,11 @@ keyed on the **instance** id (`item_id`), mirroring the server `items` PK `(user
 item_id)` — not `item_no`, which would collapse distinct unique instances. Holds everything
 except facility-type and crew-type items (those route elsewhere via `ItemTypeEx`). `opt` is
 a JSON string. Stack-merge by `item_no` for stackable types; unique items are one row each.
+`average_cost` is the weighted-average acquisition cost of the stack (smallest currency unit),
+the mirror of the server's `items.average_cost` — an ABSOLUTE per-item value the cargo
+load/unload blend reads and writes (NOT a delta). It is a cheat-relevant economy value, so the
+in-memory model (`LocalItemModel`) wraps it in `SecureInt`. Every seeded/normal-grant row holds
+the DEFAULT 0 ("no recorded cost"); only the cargo load/unload path records a non-zero cost.
 
 ```sql
 CREATE TABLE items (
@@ -120,6 +125,7 @@ CREATE TABLE items (
     item_no INTEGER NOT NULL,
     amount INTEGER NOT NULL,
     lv INTEGER NOT NULL,
+    average_cost INTEGER NOT NULL DEFAULT 0,
     opt TEXT NOT NULL DEFAULT '{}',
     PRIMARY KEY (user_id, item_id)
 );
@@ -353,7 +359,7 @@ CREATE TABLE IF NOT EXISTS migrations (
 );
 ```
 
-The chain is currently **eight entries**: `Migration_0001_InitialSchema`
+The chain is currently **nine entries**: `Migration_0001_InitialSchema`
 (`20260605120000-initial_schema`, the rewritten baseline the pre-release users refactor
 collapsed the original chain into), `Migration_0002_TrackTables`
 (`20260606220000-track_tables`, the `main_quests` + `play_tracks` tables),
@@ -370,7 +376,11 @@ mirroring the server RDB migration; no backfill — every shipped row holds the 
 (`20260613120000-facility_produced_production_no`, an additive
 `ALTER TABLE facilities ADD COLUMN produced_production_no INTEGER NOT NULL DEFAULT 0`
 mirroring the server RDB column; no backfill — every shipped row holds the DEFAULT 0, valid
-because `getProducedItems` gates on `produced_count > 0 AND produced_production_no != 0`).
+because `getProducedItems` gates on `produced_count > 0 AND produced_production_no != 0`), and
+`Migration_0009_ItemAverageCost` (`20260618120000-item_average_cost`, an additive
+`ALTER TABLE items ADD COLUMN average_cost INTEGER NOT NULL DEFAULT 0` mirroring the server RDB
+column; no backfill — every shipped row holds the DEFAULT 0, valid because 0 = "no recorded
+acquisition cost" and only the cargo load/unload blend records a non-zero cost).
 A dev DB
 created before the baseline rewrite records the old chain's ids in its ledger; those are
 unknown to this registry, so the open **refuses it as TooNew (preserve, never wipe)** —

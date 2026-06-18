@@ -47,29 +47,32 @@ const (
 	L2cFleetPath                   EL2cType = 23
 	L2cFleetStatus                 EL2cType = 24
 	L2cFleetTarget                 EL2cType = 25
-	L2cItemStatus                  EL2cType = 26
-	L2cLogin                       EL2cType = 27
-	L2cLogout                      EL2cType = 28
-	L2cMailDelete                  EL2cType = 29
-	L2cMailRead                    EL2cType = 30
-	L2cMailReceive                 EL2cType = 31
-	L2cMailReceiveAll              EL2cType = 32
-	L2cMailStatus                  EL2cType = 33
-	L2cPong                        EL2cType = 34
-	L2cPrologueCompleted           EL2cType = 35
-	L2cRegisterChat                EL2cType = 36
-	L2cRegisterNickname            EL2cType = 37
-	L2cServiceStatus               EL2cType = 38
-	L2cTrackMainQuestAccept        EL2cType = 39
-	L2cTrackMainQuestReward        EL2cType = 40
-	L2cTrackMainQuestComplete      EL2cType = 41
-	L2cTrackStatus                 EL2cType = 42
-	L2cTradeBuy                    EL2cType = 43
-	L2cTradePortStatus             EL2cType = 44
-	L2cVerify                      EL2cType = 45
+	L2cItemLoadCargo               EL2cType = 26
+	L2cItemStatus                  EL2cType = 27
+	L2cItemUnloadAllCargo          EL2cType = 28
+	L2cItemUnloadCargo             EL2cType = 29
+	L2cLogin                       EL2cType = 30
+	L2cLogout                      EL2cType = 31
+	L2cMailDelete                  EL2cType = 32
+	L2cMailRead                    EL2cType = 33
+	L2cMailReceive                 EL2cType = 34
+	L2cMailReceiveAll              EL2cType = 35
+	L2cMailStatus                  EL2cType = 36
+	L2cPong                        EL2cType = 37
+	L2cPrologueCompleted           EL2cType = 38
+	L2cRegisterChat                EL2cType = 39
+	L2cRegisterNickname            EL2cType = 40
+	L2cServiceStatus               EL2cType = 41
+	L2cTrackMainQuestAccept        EL2cType = 42
+	L2cTrackMainQuestReward        EL2cType = 43
+	L2cTrackMainQuestComplete      EL2cType = 44
+	L2cTrackStatus                 EL2cType = 45
+	L2cTradeBuy                    EL2cType = 46
+	L2cTradePortStatus             EL2cType = 47
+	L2cVerify                      EL2cType = 48
 )
 
-const L2cMax EL2cType = 46
+const L2cMax EL2cType = 49
 
 var gL2cNames = [...]string{
 	"CheatDelUniqueItem",
@@ -98,7 +101,10 @@ var gL2cNames = [...]string{
 	"FleetPath",
 	"FleetStatus",
 	"FleetTarget",
+	"ItemLoadCargo",
 	"ItemStatus",
+	"ItemUnloadAllCargo",
+	"ItemUnloadCargo",
 	"Login",
 	"Logout",
 	"MailDelete",
@@ -347,6 +353,15 @@ func (this *FFleetTarget) PacketType() EL2cType {
 	return L2cFleetTarget
 }
 
+type FItemLoadCargo struct {
+	Fleet    co.FFleet
+	ItemDiff []co.FItem
+}
+
+func (this *FItemLoadCargo) PacketType() EL2cType {
+	return L2cItemLoadCargo
+}
+
 type FItemStatus struct {
 	Items              []co.FItem
 	DpTransformedItems []cms.FItemNo
@@ -354,6 +369,26 @@ type FItemStatus struct {
 
 func (this *FItemStatus) PacketType() EL2cType {
 	return L2cItemStatus
+}
+
+type FItemUnloadAllCargo struct {
+	Fleet     co.FFleet
+	ItemDiff  []co.FItem
+	TrackDiff co.FTrackDiff
+}
+
+func (this *FItemUnloadAllCargo) PacketType() EL2cType {
+	return L2cItemUnloadAllCargo
+}
+
+type FItemUnloadCargo struct {
+	Fleet     co.FFleet
+	ItemDiff  []co.FItem
+	TrackDiff co.FTrackDiff
+}
+
+func (this *FItemUnloadCargo) PacketType() EL2cType {
+	return L2cItemUnloadCargo
 }
 
 type FLogin struct {

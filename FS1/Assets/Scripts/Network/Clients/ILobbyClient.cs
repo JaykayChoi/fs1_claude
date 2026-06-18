@@ -87,6 +87,30 @@ namespace FS1.Network.Clients
             Action<L2C.TradeBuy> onSuccess = null,
             Action<Proto> onError = null);
 
+        // item/loadCargo — move `count` of `itemNo` (goods only) from the itemstore into
+        // the fleet's cargo hold. Response carries the updated Fleet + a consume ItemDiff.
+        // State-mutating (cargo grows, itemstore shrinks) — NOT eligible for SendWithRetry.
+        UniTask<NetworkResponse<L2C.ItemLoadCargo>> ReqItemLoadCargo(
+            DefaultFleetNo fleetIdx, ItemNo itemNo, int count,
+            Action<L2C.ItemLoadCargo> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // item/unloadCargo — move `count` of `itemNo` from the fleet's cargo hold back into
+        // the itemstore. Response carries the updated Fleet + a grant ItemDiff (+ TrackDiff
+        // when GetItem accumulation changed). State-mutating — NOT eligible for SendWithRetry.
+        UniTask<NetworkResponse<L2C.ItemUnloadCargo>> ReqItemUnloadCargo(
+            DefaultFleetNo fleetIdx, ItemNo itemNo, int count,
+            Action<L2C.ItemUnloadCargo> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // item/unloadAllCargo — move the ENTIRE cargo hold back into the itemstore in one
+        // atomic batch ("모두 하역"). Response carries the (emptied) Fleet + the merged grant
+        // ItemDiff (+ TrackDiff when changed). State-mutating — NOT eligible for SendWithRetry.
+        UniTask<NetworkResponse<L2C.ItemUnloadAllCargo>> ReqItemUnloadAllCargo(
+            DefaultFleetNo fleetIdx,
+            Action<L2C.ItemUnloadAllCargo> onSuccess = null,
+            Action<Proto> onError = null);
+
         UniTask<NetworkResponse<L2C.FacilityLevelUpStorage>> ReqFacilityLevelUpStorage(
             FacilityId facilityId,
             Action<L2C.FacilityLevelUpStorage> onSuccess = null,

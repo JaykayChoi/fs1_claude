@@ -126,7 +126,7 @@ namespace FS1.Backend.Local
             }
 
             return await backend.Db.QueryAsync<ItemRow>(
-                "SELECT user_id, item_id, item_no, amount, lv, opt " +
+                "SELECT user_id, item_id, item_no, amount, lv, average_cost, opt " +
                 "FROM items WHERE user_id = ?",
                 backend.ActiveSaveId.Value.Value);
         }
@@ -268,7 +268,7 @@ namespace FS1.Backend.Local
                 // Stack: merge into the existing row when present, else insert a new one. ONE
                 // row per stack item_no, so the lookup hits at most a single row.
                 List<ItemRow> existing = conn.Query<ItemRow>(
-                    "SELECT user_id, item_id, item_no, amount, lv, opt " +
+                    "SELECT user_id, item_id, item_no, amount, lv, average_cost, opt " +
                     "FROM items WHERE user_id = ? AND item_no = ?",
                     userId, itemNo);
 
@@ -286,6 +286,9 @@ namespace FS1.Backend.Local
                         ItemNo = itemNo,
                         Amount = newAmount,
                         Lv = row.Lv,
+                        // Preserve the existing stack's average_cost (this normal-grant path
+                        // does not change the recorded cost — only the cargo unload blend does).
+                        AverageCost = row.AverageCost,
                         Opt = row.Opt,
                     });
                 }
@@ -355,7 +358,7 @@ namespace FS1.Backend.Local
                     // Consume: deduct the negative magnitude, then re-read the single stack row.
                     DeductStack(conn, userId, itemNo, -amount);
                     List<ItemRow> rows = conn.Query<ItemRow>(
-                        "SELECT user_id, item_id, item_no, amount, lv, opt " +
+                        "SELECT user_id, item_id, item_no, amount, lv, average_cost, opt " +
                         "FROM items WHERE user_id = ? AND item_no = ?",
                         userId, itemNo);
                     if (rows.Count > 0)

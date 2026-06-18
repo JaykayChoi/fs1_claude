@@ -13,11 +13,12 @@ import (
 )
 
 type FItem struct {
-	Id     cms.FItemId
-	No     cms.FItemNo
-	Amount int
-	Lv     int
-	Opt    string
+	Id          cms.FItemId
+	No          cms.FItemNo
+	Amount      int
+	Lv          int
+	Opt         string
+	AverageCost int32 // items.average_cost; 0 for vaults (no such column there)
 }
 
 type FItemArr []*FItem
@@ -160,8 +161,31 @@ func SaveHuntRewardsBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch db
 	return builder.RowCount()
 }
 
+// loadItems reads the real inventory, including the items-only average_cost column
+// (보관 원가). hunt_rewards has no such column, so it keeps the generic loadAnyItems path.
 func loadItems(userId cms.FUserId) (FItemArr, error) {
-	return loadAnyItems(userId, "items")
+	ret := make(FItemArr, 0)
+
+	const query string = `
+	SELECT item_id, item_no, amount, lv, opt, average_cost FROM items WHERE user_id = ? ORDER BY item_no
+	`
+
+	rows, err := gDbe.Query(query, userId)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		item := &FItem{}
+		err = rows.Scan(&item.Id, &item.No, &item.Amount, &item.Lv, &item.Opt, &item.AverageCost)
+		if err != nil {
+			return nil, err
+		}
+		ret = append(ret, item)
+	}
+
+	return ret, rows.Err()
 }
 
 func loadAnyItems(userId cms.FUserId, table string) (FItemArr, error) {
@@ -241,6 +265,18 @@ func saveItemsBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe.IBat
 	deleteCount := 0
 	updateCount := 0
 
+	// average_cost is an ABSOLUTE value and MUST NOT ride the delta-accumulating
+	// IncStack builder below (amount = amount + VALUES(amount)). Collect one absolute
+	// write per IncStack action here and flush them AFTER the INSERT...ON DUPLICATE KEY
+	// builder runs, so a brand-new item's row already exists when its UPDATE matches it
+	// (mirrors the DecStack ModifySingle precedent). prepareItemActionIncSingle coalesces
+	// same-itemNo grants into one action, so there is exactly one write per item_id.
+	type fAvgCostWrite struct {
+		id   cms.FItemId
+		cost int32
+	}
+	var avgCostWrites []fAvgCostWrite
+
 	for _, action := range itemDiff.Actions {
 		if action.Err() != nil {
 			continue
@@ -263,6 +299,7 @@ func saveItemsBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe.IBat
 		case genv.ItemActionTypeIncStack:
 			ia := action.(*genv.FItemActionIncStack)
 			builder.AddValues(userId, ia.Id, ia.No(), ia.Amount, ia.Lv, "{}", curTime)
+			avgCostWrites = append(avgCostWrites, fAvgCostWrite{ia.Id, ia.BlendedAverageCost})
 		case genv.ItemActionTypeDecStack:
 			ia := action.(*genv.FItemActionDecStack)
 			batch.ModifySingle("UPDATE items SET amount = amount - ?, updated_dt = ? WHERE user_id = ? AND item_id = ?",
@@ -303,6 +340,14 @@ func saveItemsBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe.IBat
 	if builder.RowCount() > 0 {
 		query, vals := builder.Build()
 		batch.ModifyN(builder.RowCount(), query, vals...)
+	}
+
+	// Flush the absolute average_cost writes AFTER the INSERT...ON DUPLICATE KEY above,
+	// so the row exists (new items are inserted by the builder; merges already existed).
+	for _, w := range avgCostWrites {
+		batch.ModifySingle("UPDATE items SET average_cost = ?, updated_dt = ? WHERE user_id = ? AND item_id = ?",
+			w.cost, curTime, userId, w.id)
+		updateCount++
 	}
 
 	return deleteCount + updateCount + builder.RowCount()

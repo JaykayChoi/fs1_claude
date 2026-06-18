@@ -45,30 +45,33 @@ namespace FS1.Network.C2L
         FleetPath = 24,
         FleetStatus = 25,
         FleetTarget = 26,
-        ItemStatus = 27,
-        Logout = 28,
-        MailDelete = 29,
-        MailRead = 30,
-        MailReceive = 31,
-        MailReceiveAll = 32,
-        MailStatus = 33,
-        Ping = 34,
-        PrologueCompleted = 35,
-        RegisterChat = 36,
-        RegisterNickname = 37,
-        ServiceStatus = 38,
-        TrackMainQuestAccept = 39,
-        TrackMainQuestReward = 40,
-        TrackMainQuestComplete = 41,
-        TrackStatus = 42,
-        TradeBuy = 43,
-        TradePortStatus = 44,
-        Verify = 45,
+        ItemLoadCargo = 27,
+        ItemStatus = 28,
+        ItemUnloadAllCargo = 29,
+        ItemUnloadCargo = 30,
+        Logout = 31,
+        MailDelete = 32,
+        MailRead = 33,
+        MailReceive = 34,
+        MailReceiveAll = 35,
+        MailStatus = 36,
+        Ping = 37,
+        PrologueCompleted = 38,
+        RegisterChat = 39,
+        RegisterNickname = 40,
+        ServiceStatus = 41,
+        TrackMainQuestAccept = 42,
+        TrackMainQuestReward = 43,
+        TrackMainQuestComplete = 44,
+        TrackStatus = 45,
+        TradeBuy = 46,
+        TradePortStatus = 47,
+        Verify = 48,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 46;
+        public const int Max = 49;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -368,11 +371,45 @@ namespace FS1.Network.C2L
     }
 
     [Serializable]
+    public class ItemLoadCargo : IC2lPacket
+    {
+        public DefaultFleetNo FleetIdx { get; set; }
+        public ItemNo ItemNo { get; set; }
+        public int Count { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.ItemLoadCargo;
+        }
+    }
+
+    [Serializable]
     public class ItemStatus : IC2lPacket
     {
         public EC2lType PacketType()
         {
             return EC2lType.ItemStatus;
+        }
+    }
+
+    [Serializable]
+    public class ItemUnloadAllCargo : IC2lPacket
+    {
+        public DefaultFleetNo FleetIdx { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.ItemUnloadAllCargo;
+        }
+    }
+
+    [Serializable]
+    public class ItemUnloadCargo : IC2lPacket
+    {
+        public DefaultFleetNo FleetIdx { get; set; }
+        public ItemNo ItemNo { get; set; }
+        public int Count { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.ItemUnloadCargo;
         }
     }
 

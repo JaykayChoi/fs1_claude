@@ -144,8 +144,28 @@ protocols:
         type: int32
       - name: target_pos_y
         type: int32
+  - name: item_load_cargo # itemstore(창고) goods → 함대 cargo(선창) 적재
+    fields:
+      - name: fleet_idx
+        type: cms.default_fleet_no
+      - name: item_no
+        type: cms.item_no
+      - name: count
+        type: int32
   - name: item_status
     fields:
+  - name: item_unload_all_cargo # 함대 cargo 전체 → itemstore 일괄 하역 (모두 하역)
+    fields:
+      - name: fleet_idx
+        type: cms.default_fleet_no
+  - name: item_unload_cargo # 함대 cargo(선창) → itemstore(창고) 단건 하역
+    fields:
+      - name: fleet_idx
+        type: cms.default_fleet_no
+      - name: item_no
+        type: cms.item_no
+      - name: count
+        type: int32
   - name: logout
     fields:
   - name: mail_delete

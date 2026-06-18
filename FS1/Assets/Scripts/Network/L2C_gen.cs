@@ -44,31 +44,34 @@ namespace FS1.Network.L2C
         FleetPath = 23,
         FleetStatus = 24,
         FleetTarget = 25,
-        ItemStatus = 26,
-        Login = 27,
-        Logout = 28,
-        MailDelete = 29,
-        MailRead = 30,
-        MailReceive = 31,
-        MailReceiveAll = 32,
-        MailStatus = 33,
-        Pong = 34,
-        PrologueCompleted = 35,
-        RegisterChat = 36,
-        RegisterNickname = 37,
-        ServiceStatus = 38,
-        TrackMainQuestAccept = 39,
-        TrackMainQuestReward = 40,
-        TrackMainQuestComplete = 41,
-        TrackStatus = 42,
-        TradeBuy = 43,
-        TradePortStatus = 44,
-        Verify = 45,
+        ItemLoadCargo = 26,
+        ItemStatus = 27,
+        ItemUnloadAllCargo = 28,
+        ItemUnloadCargo = 29,
+        Login = 30,
+        Logout = 31,
+        MailDelete = 32,
+        MailRead = 33,
+        MailReceive = 34,
+        MailReceiveAll = 35,
+        MailStatus = 36,
+        Pong = 37,
+        PrologueCompleted = 38,
+        RegisterChat = 39,
+        RegisterNickname = 40,
+        ServiceStatus = 41,
+        TrackMainQuestAccept = 42,
+        TrackMainQuestReward = 43,
+        TrackMainQuestComplete = 44,
+        TrackStatus = 45,
+        TradeBuy = 46,
+        TradePortStatus = 47,
+        Verify = 48,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 46;
+        public const int Max = 49;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -354,6 +357,17 @@ namespace FS1.Network.L2C
     }
 
     [Serializable]
+    public class ItemLoadCargo : IL2cPacket
+    {
+        public Fleet Fleet { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.ItemLoadCargo;
+        }
+    }
+
+    [Serializable]
     public class ItemStatus : IL2cPacket
     {
         public List<Item> Items { get; set; }
@@ -361,6 +375,30 @@ namespace FS1.Network.L2C
         public EL2cType PacketType()
         {
             return EL2cType.ItemStatus;
+        }
+    }
+
+    [Serializable]
+    public class ItemUnloadAllCargo : IL2cPacket
+    {
+        public Fleet Fleet { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public TrackDiff TrackDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.ItemUnloadAllCargo;
+        }
+    }
+
+    [Serializable]
+    public class ItemUnloadCargo : IL2cPacket
+    {
+        public Fleet Fleet { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public TrackDiff TrackDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.ItemUnloadCargo;
         }
     }
 

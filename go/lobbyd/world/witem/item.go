@@ -577,7 +577,15 @@ func prepareItemActionIncSingle(src *genv.FItem, diff *genv.FItemDiff) fItemActi
 	if isUnique {
 		action = genv.NewItemActionIncUnique(src.Row, src.Lv, src.Opt)
 	} else {
-		action = genv.NewItemActionIncStack(src.Row, src.Lv, src.Amount)
+		stackAction := genv.NewItemActionIncStack(src.Row, src.Lv, src.Amount)
+		// Carry the grant's acquisition cost onto the action so the blend at
+		// finalizeItemActionInc can read it. 0 for all normal grants; only unload
+		// passes a nonzero cargo AverageCost. (Same-itemNo coalescing above keeps the
+		// first action's IncomingCost — our unload flows never coalesce mixed costs:
+		// unloadCargo is a single grant and unloadAllCargo grants one distinct itemNo
+		// per cargo slot.)
+		stackAction.IncomingCost = src.IncomingCost
+		action = stackAction
 	}
 	diff.Actions = append(diff.Actions, action)
 	return fItemActionInc{action, true}
@@ -620,6 +628,35 @@ func finalizeItemActionInc(s genv.ISession, action genv.IItemAction, diff *genv.
 		} else {
 			ia.Id = GenId()
 			// FS1: StartLv 미구현, 기본값 0 사용
+		}
+
+		// average_cost weighted-average blend — the SINGLE compute site, run ONCE here.
+		// The re-entrancy guard above (ia.Id != cms.ItemIdInvalid → break) ensures a
+		// re-invoked finalize never recomputes; saveItemsBatch and applyItemActionIncStack
+		// only COPY ia.BlendedAverageCost. oldAmount = totalOwned (pre-grant owned amount),
+		// oldCost = existing stack AverageCost (0 for a brand-new stack), addAmount = grant
+		// amount, incomingCost = 0 for every normal grant and the cargo slot cost for unload.
+		{
+			oldCost := int32(0)
+			if ia.AppliedGroup() != nil {
+				oldCost = ia.AppliedGroup().ToStackItem().AverageCost
+			}
+			addAmount := ia.GetAmount()
+			incomingCost := ia.IncomingCost
+			switch {
+			case oldCost == 0 && incomingCost == 0:
+				// cost-0 short-circuit: every normal game grant (incomingCost defaults 0)
+				// onto an empty/cost-0 stack stays 0 — skip the arithmetic entirely.
+				ia.BlendedAverageCost = 0
+			case totalOwned+addAmount == 0:
+				// div-by-zero guard (degenerate 0-amount grant onto an empty stack).
+				ia.BlendedAverageCost = 0
+			default:
+				// int64 intermediates, truncating division — bit-identical to mergeCargo (buy.go:229).
+				blended := (int64(totalOwned)*int64(oldCost) + int64(addAmount)*int64(incomingCost)) /
+					int64(totalOwned+addAmount)
+				ia.BlendedAverageCost = int32(blended)
+			}
 		}
 	case genv.ItemActionTypeIncUnique:
 		ia := action.(*genv.FItemActionIncUnique)
@@ -749,6 +786,8 @@ func applyItemActionIncStack(s genv.ISession, action *genv.FItemActionIncStack) 
 			Row:    action.Row(),
 			Amount: action.Amount,
 			Lv:     action.Lv,
+			// Copy the blend computed in finalizeItemActionInc (no recompute).
+			AverageCost: action.BlendedAverageCost,
 		}
 
 		prevAmount = 0
@@ -762,6 +801,8 @@ func applyItemActionIncStack(s genv.ISession, action *genv.FItemActionIncStack) 
 		sg = action.AppliedGroup().ToStackItem()
 		prevAmount = sg.GetAmount()
 		sg.ApplyInc(action.Amount)
+		// Copy the blend computed in finalizeItemActionInc (no recompute).
+		sg.AverageCost = action.BlendedAverageCost
 	}
 
 	if s.CanLogItemDiff() {

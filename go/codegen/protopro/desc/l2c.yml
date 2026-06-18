@@ -132,12 +132,34 @@ protocols:
     fields:
       - name: fleet
         type: co.fleet
+  - name: item_load_cargo # itemstore goods 차감 + 함대 cargo 적재 (load 는 cargo 행이라 trackdiff 없음)
+    fields:
+      - name: fleet
+        type: co.fleet
+      - name: item_diff
+        type: array.co.item
   - name: item_status
     fields:
       - name: items
         type: array.co.item
       - name: dp_transformed_items
         type: array.cms.item_no
+  - name: item_unload_all_cargo # 함대 cargo 전체 → itemstore 일괄 하역
+    fields:
+      - name: fleet
+        type: co.fleet
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff # 변경분 있을 때만 채움 (GetItem 누적)
+        type: co.track_diff
+  - name: item_unload_cargo # 함대 cargo → itemstore 단건 하역
+    fields:
+      - name: fleet
+        type: co.fleet
+      - name: item_diff
+        type: array.co.item
+      - name: track_diff # 변경분 있을 때만 채움 (GetItem 누적)
+        type: co.track_diff
   - name: login
     fields:
       - name: session_id

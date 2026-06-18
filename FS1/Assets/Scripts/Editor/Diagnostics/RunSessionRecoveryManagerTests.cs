@@ -762,6 +762,12 @@ namespace FS1.Editor.Diagnostics
                 PortNo portNo, GoodsNo goodsNo, int price, int count,
                 Action<TradeBuy> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqTradeBuy should not be called");
+            public UniTask<NetworkResponse<ItemLoadCargo>> ReqItemLoadCargo(DefaultFleetNo f, ItemNo n, int c, Action<ItemLoadCargo> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<ItemUnloadCargo>> ReqItemUnloadCargo(DefaultFleetNo f, ItemNo n, int c, Action<ItemUnloadCargo> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<ItemUnloadAllCargo>> ReqItemUnloadAllCargo(DefaultFleetNo f, Action<ItemUnloadAllCargo> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
 
             public UniTask<NetworkResponse<FacilityLevelUpStorage>> ReqFacilityLevelUpStorage(
                 FacilityId facilityId,

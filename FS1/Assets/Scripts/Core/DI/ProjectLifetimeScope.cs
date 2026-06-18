@@ -846,6 +846,13 @@ namespace FS1.Core.DI
             // facility/ship derived views; injected by the facility/fleet backends.
             builder.Register<LocalAssignmentRebuilder>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalFleetDatabase>(Lifetime.Singleton).As<ILocalFleetDatabase>();
+            // Cargo move (item/loadCargo·unloadCargo·unloadAllCargo) owns its own composite
+            // tx (itemstore stack +/- ABSOLUTE average_cost write + fleets.cargo UPDATE), so
+            // it has a dedicated DB class registered here in the Local infra block (mirroring
+            // ILocalFleetDatabase / ILocalItemDatabase). LocalCargoBackend (the offline
+            // authority) is NOT a status loader — its sole registration lives in the
+            // ICargoBackend triad below.
+            builder.Register<LocalCargoDatabase>(Lifetime.Singleton).As<ILocalCargoDatabase>();
             // NOTE: LocalFleetBackend is NOT registered here in the loader block. Like
             // LocalFacilityBackend, it is ALSO the IFleetBackend mutation authority
             // (Target/Arrive validate the in-memory model the loader populates), so it MUST
@@ -1059,6 +1066,27 @@ namespace FS1.Core.DI
                 .As<IPrologueBackend>().AsSelf();
 #else
             builder.Register<RemotePrologueBackend>(Lifetime.Singleton).As<IPrologueBackend>().AsSelf();
+#endif
+
+            // ICargoBackend (함대 화물 적재·하역) — build-gated triad like Facility/Mail/Fleet,
+            // but LocalCargoBackend is a PURE mutation backend (NOT a status loader: cargo rides
+            // FleetStatus via the fleets.cargo column, so there is no second ILocalStatusLoader
+            // role and no reference-equality invariant to preserve). It validates/mutates the
+            // SHARED LocalItemModel (itemstore) + LocalFleetModel (cargo) the Item/Fleet loaders
+            // fill, so it is .AsSelf() only.
+            //   - Steam release  : fixed to LocalCargoBackend.
+            //   - Dev build      : Remote + Local both compiled; CargoBackendResolverForDev
+            //                       dispatches by BuildMode at call time.
+            //   - Network/mobile : LocalBackend excluded; fixed to RemoteCargoBackend.
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalCargoBackend>(Lifetime.Singleton).As<ICargoBackend>();
+#elif FS1_INCLUDE_LOCALBACKEND
+            builder.Register<RemoteCargoBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalCargoBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<CargoBackendResolverForDev>(Lifetime.Singleton)
+                .As<ICargoBackend>().AsSelf();
+#else
+            builder.Register<RemoteCargoBackend>(Lifetime.Singleton).As<ICargoBackend>().AsSelf();
 #endif
 
             // ITradeBackend (교역소) — bound UNCONDITIONALLY as RemoteTradeBackend in

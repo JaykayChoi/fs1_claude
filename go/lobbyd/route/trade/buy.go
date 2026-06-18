@@ -18,11 +18,6 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-// FLEET_CARGO_MAX is the hard-coded total cargo capacity (sum of all cargo
-// amounts) of a fleet for this pass. Once a real per-fleet capacity model (ship
-// hold sizes etc.) lands this becomes a fleet-derived value.
-const FLEET_CARGO_MAX int64 = 100 // TODO trade: 함대 적재량 구현
-
 // nowFn is the trade package's clock seam, mirroring route/fleet.nowFn. The buy
 // response embeds a proto fleet (wfleet.ToProtoFleet needs a `now` to compute the
 // fleet's expected position / eta), so tests override this to get deterministic
@@ -145,7 +140,7 @@ func handleBuy(c *gin.Context) {
 	// 3.5 capacity — total cargo (sum of amounts) must not exceed FLEET_CARGO_MAX
 	// after this buy. Computed from in-memory fleet.Cargo, which is mirrored after
 	// each commit, so back-to-back buys in one session see the running total.
-	if cargoTotal(fleet.Cargo)+int64(packet.Count) > FLEET_CARGO_MAX {
+	if genv.CargoTotal(fleet.Cargo)+int64(packet.Count) > genv.FleetCargoMax {
 		rtutil.JsonSerr(c, serr.CodeFleetCargoFull)
 		return
 	}
@@ -170,7 +165,7 @@ func handleBuy(c *gin.Context) {
 	// until the tx commits). Merge by item_no: an existing slot's AverageCost is
 	// recomputed as the amount-weighted blend (wide int64 math, truncated to the
 	// int32 column) so it stays the true acquisition cost basis for future sells.
-	newCargo := mergeCargo(fleet.Cargo, goods.ItemNo, int64(packet.Count), serverPrice)
+	newCargo := genv.MergeCargo(fleet.Cargo, goods.ItemNo, int64(packet.Count), serverPrice)
 
 	// trackDiff is built for response symmetry but intentionally NOT accumulated:
 	// a port purchase credits fleet.cargo, NOT the inventory, so the GO_RULE GetItem
@@ -199,42 +194,4 @@ func handleBuy(c *gin.Context) {
 		out.TrackDiff = genv.ToProtoTrackDiff(trackDiff)
 	}
 	c.JSON(http.StatusOK, out)
-}
-
-// cargoTotal sums the amounts across all cargo slots (int64, matching the column).
-func cargoTotal(cargo []genv.FFleetCargo) int64 {
-	var total int64
-	for _, slot := range cargo {
-		total += slot.Amount
-	}
-	return total
-}
-
-// mergeCargo returns a NEW cargo slice with `addAmount` units of `itemNo`
-// (acquired at `unitPrice`) folded in. An existing slot for the item gets its
-// amount increased and its AverageCost re-blended; otherwise a fresh slot is
-// appended. The input slice is not mutated.
-func mergeCargo(cargo []genv.FFleetCargo, itemNo cms.FItemNo, addAmount int64,
-	unitPrice int32) []genv.FFleetCargo {
-	out := make([]genv.FFleetCargo, len(cargo))
-	copy(out, cargo)
-
-	for i := range out {
-		if out[i].ItemNo != itemNo {
-			continue
-		}
-		oldAmount := out[i].Amount
-		newAmount := oldAmount + addAmount
-		// Amount-weighted average, computed wide then truncated to int32.
-		blended := (oldAmount*int64(out[i].AverageCost) + addAmount*int64(unitPrice)) / newAmount
-		out[i].Amount = newAmount
-		out[i].AverageCost = int32(blended)
-		return out
-	}
-
-	return append(out, genv.FFleetCargo{
-		ItemNo:      itemNo,
-		Amount:      addAmount,
-		AverageCost: unitPrice,
-	})
 }

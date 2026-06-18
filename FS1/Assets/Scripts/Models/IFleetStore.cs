@@ -20,6 +20,11 @@ namespace FS1.Models
         event Action<FleetWaypoints> FleetPathReceived;
         // Raised when an assignCrew response changed one or more ships' rosters.
         event Action ShipUpdated;
+        // Raised after a cargo move (trade/buy or item/{load,unload,unloadAll}Cargo) refreshes
+        // the cached fleet's cargo. A SILENT cache refresh raises no movement signal, but cargo
+        // CONTENTS changed — UIs that display the hold (StoragePopup ship-hold grid) subscribe to
+        // this so they re-render after a move. Movement state is unaffected (see FleetTargetUpdated).
+        event Action FleetCargoChanged;
         void Clear();
     }
 }

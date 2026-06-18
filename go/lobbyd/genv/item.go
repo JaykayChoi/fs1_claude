@@ -35,6 +35,12 @@ type FItem struct {
 	Amount int
 	Lv     int
 	Opt    any
+	// IncomingCost is the per-unit acquisition cost of THIS grant, used by the
+	// average_cost weighted-average blend at finalizeItemActionInc. Go zero-value 0
+	// for every normal acquisition (production, mail, quest, drop, cheat, defaults,
+	// facility buy); ONLY unloadCargo/unloadAllCargo set it to the cargo slot's
+	// AverageCost. No existing caller needs a code change.
+	IncomingCost int32
 }
 
 type FStackItem struct {
@@ -42,6 +48,10 @@ type FStackItem struct {
 	Row    *cms.FItemRow
 	Amount int
 	Lv     int
+	// AverageCost is the weighted-average acquisition cost (보관 원가) of this stack,
+	// int32 to match FFleetCargo.AverageCost. Persisted in items.average_cost as an
+	// ABSOLUTE value (never through the delta-accumulating IncStack DB builder).
+	AverageCost int32
 }
 
 type FUniqueItem struct {
@@ -326,4 +336,3 @@ func (this *FUniqueItemGroup) ToUniqueGroup() *FUniqueItemGroup {
 func (this *FUniqueItemGroup) IsVaultType() bool {
 	return false
 }
-

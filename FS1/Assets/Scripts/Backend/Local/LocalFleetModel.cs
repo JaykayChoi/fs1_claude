@@ -474,6 +474,85 @@ namespace FS1.Backend.Local
             return fleets;
         }
 
+        // ── Cargo (선창) access for the offline LocalCargoBackend ──────────────────────────
+        //
+        // The Cargo field on FleetModelEntry is a raw JSON passthrough for the load/wire path
+        // (ParseCargos), but the cargo load/unload AUTHORITY mutates it, so these helpers give
+        // the backend a parsed, mutable view that re-serializes back onto the entry. The slot
+        // list is the offline mirror of the server's []genv.FFleetCargo. average_cost stays
+        // PLAIN here (a cargo slot is a transient manifest entry, not a persisted Secure* model
+        // field — the persisted/validated authority is the items model + the fleets.cargo JSON;
+        // a RAM edit of the parsed list changes nothing until it is re-serialized + committed,
+        // and the cargo backend always rebuilds the list fresh from the entry before mutating).
+
+        // Parses the entry's raw cargo JSON into a mutable list of slots (reusing the same
+        // tolerant ParseCargos parse the wire path uses, then projecting to the internal slot
+        // shape). NULL / empty / unparseable yields an empty list. The returned list is a fresh
+        // copy — the caller mutates it freely and hands the result to SetCargoJson.
+        internal List<CargoSlot> ParseCargoSlots(FleetModelEntry entry)
+        {
+            var slots = new List<CargoSlot>();
+            foreach (FleetCargo c in ParseCargos(entry.Cargo))
+            {
+                slots.Add(new CargoSlot
+                {
+                    ItemNo = (int)c.ItemNo,
+                    Amount = c.Amount,
+                    AverageCost = c.AverageCost,
+                });
+            }
+            return slots;
+        }
+
+        // Serializes a cargo slot list back to the entry's raw Cargo JSON string (the offline
+        // mirror of genv.MarshalCargo): an empty list marshals to NULL (cargo cleared), matching
+        // the column's NULL-means-empty convention and the server's marshal. The keys are
+        // snake_case ("item_no" quoted-string / "amount" / "average_cost") so the round-trip
+        // matches the server manifest shape the load path tolerantly parses. The post-commit
+        // mutator (ApplyCargo) calls this; it does NOT itself decide what to persist — the
+        // backend has already committed the same JSON to the DB.
+        internal static string MarshalCargoSlots(List<CargoSlot> slots)
+        {
+            if (slots == null || slots.Count == 0)
+            {
+                return null;
+            }
+            var jsonSlots = new List<CargoJson>(slots.Count);
+            foreach (CargoSlot s in slots)
+            {
+                jsonSlots.Add(new CargoJson
+                {
+                    ItemNo = s.ItemNo,
+                    Amount = s.Amount,
+                    AverageCost = s.AverageCost,
+                });
+            }
+            return JsonConvert.SerializeObject(jsonSlots);
+        }
+
+        // True when the entry is mid-voyage (NOT docked) — the offline mirror of the server's
+        // item.isFleetMoving: a move-start is recorded AND pos != target. Only a docked
+        // (stationary) fleet may load/unload cargo; a moving fleet rejects PortTooFar. Reads the
+        // Secure* positions + move-start (the deobfuscation hops run on plaintext a scanner
+        // cannot locate). Mirrors the stationary short-circuit in ToWireDto.
+        internal bool IsMoving(FleetModelEntry entry)
+        {
+            long moveStart = entry.MoveStartUs.HasValue ? (long)entry.MoveStartUs.Value : 0L;
+            bool stationary =
+                (int)entry.PosX == (int)entry.TargetPosX
+                && (int)entry.PosY == (int)entry.TargetPosY;
+            return moveStart > 0 && !stationary;
+        }
+
+        // Applies a committed new cargo manifest to the entry (the post-commit half of a cargo
+        // load/unload — mutate-after-commit, so model == DB). Re-serializes the slot list onto
+        // the entry's Cargo string; the wire DTO's Cargos re-parses it on the next emit. The
+        // caller invokes this only AFTER the DB tx (fleets.cargo UPDATE) succeeds.
+        internal void ApplyCargo(FleetModelEntry entry, List<CargoSlot> slots)
+        {
+            entry.Cargo = MarshalCargoSlots(slots);
+        }
+
         // Records a new movement leg on the entry (the offline mirror of go handleTarget's
         // in-memory write at fleet.go:229-233). The new leg's START position is the fleet's
         // expected position on the OLD leg (computed by the caller via CurrentInterpolatedPos
@@ -598,6 +677,23 @@ namespace FS1.Backend.Local
         public long Amount { get; set; }
 
         [JsonProperty("average_cost")]
+        public int AverageCost { get; set; }
+    }
+
+    // One parsed, mutable cargo slot — the offline mirror of the server's genv.FFleetCargo,
+    // and the in-memory shape the LocalCargoBackend validates/mutates a fleet's cargo against
+    // (load merges into it, unload decrements/drops it). Distinct from CargoJson (the
+    // Newtonsoft wire/persist DTO) and FleetCargo (the L2C wire DTO): this is the backend's
+    // working type. All fields PLAIN — a cargo slot is a transient manifest entry rebuilt
+    // fresh from the entry's persisted JSON before every mutation, never a standalone Secure*
+    // authority (the persisted authority is the items model + the fleets.cargo column).
+    // `internal` — only the same-assembly cargo backend + fleet model construct/consume it.
+    internal sealed class CargoSlot
+    {
+        public int ItemNo { get; set; }
+
+        public long Amount { get; set; }
+
         public int AverageCost { get; set; }
     }
 }

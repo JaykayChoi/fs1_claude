@@ -56,10 +56,11 @@ func LoadInventoryFromDbItems(userId cms.FUserId, items wdb.FItemArr) *genv.FInv
 
 func loadStackItem(inven *genv.FInven, dbItem *wdb.FItem, row *cms.FItemRow) {
 	item := &genv.FStackItem{
-		Id:     dbItem.Id,
-		Row:    row,
-		Amount: dbItem.Amount,
-		Lv:     dbItem.Lv,
+		Id:          dbItem.Id,
+		Row:         row,
+		Amount:      dbItem.Amount,
+		Lv:          dbItem.Lv,
+		AverageCost: dbItem.AverageCost,
 	}
 
 	inven.MapByItemId[item.Id] = item

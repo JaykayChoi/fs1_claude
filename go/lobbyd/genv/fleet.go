@@ -57,6 +57,52 @@ func MarshalCargo(cargo []FFleetCargo) (any, error) {
 	return string(b), nil
 }
 
+// FleetCargoMax is the hard-coded total cargo capacity (sum of all cargo slot
+// amounts) of a fleet for this pass. It lives in genv (L1) so both route/trade
+// (trade/buy) and route/item (load/unloadCargo) import it downward without an
+// L6↔L6 cross-import. Once a real per-fleet capacity model (ship hold sizes etc.)
+// lands this becomes a fleet-derived value.
+const FleetCargoMax int64 = 100 // TODO: 함대 적재량 정식 산정 (CMS/장비 기반)
+
+// CargoTotal sums the amounts across all cargo slots (int64, matching the column).
+func CargoTotal(cargo []FFleetCargo) int64 {
+	var total int64
+	for _, slot := range cargo {
+		total += slot.Amount
+	}
+	return total
+}
+
+// MergeCargo returns a NEW cargo slice with `addAmount` units of `itemNo`
+// (acquired at `unitPrice`) folded in. An existing slot for the item gets its
+// amount increased and its AverageCost re-blended (amount-weighted, wide int64
+// math truncated to the int32 column — identical to the itemstore average_cost
+// blend); otherwise a fresh slot is appended. The input slice is not mutated.
+// Callers MUST guarantee addAmount > 0 so newAmount (the divisor) is never zero.
+func MergeCargo(cargo []FFleetCargo, itemNo cms.FItemNo, addAmount int64,
+	unitPrice int32) []FFleetCargo {
+	out := make([]FFleetCargo, len(cargo))
+	copy(out, cargo)
+
+	for i := range out {
+		if out[i].ItemNo != itemNo {
+			continue
+		}
+		oldAmount := out[i].Amount
+		newAmount := oldAmount + addAmount
+		blended := (oldAmount*int64(out[i].AverageCost) + addAmount*int64(unitPrice)) / newAmount
+		out[i].Amount = newAmount
+		out[i].AverageCost = int32(blended)
+		return out
+	}
+
+	return append(out, FFleetCargo{
+		ItemNo:      itemNo,
+		Amount:      addAmount,
+		AverageCost: unitPrice,
+	})
+}
+
 // FFleetItem mirrors one row of the `fleets` table. Fleets are keyed by
 // (user_id, fleet_idx) — there is no per-row instance id like facility_id.
 //
@@ -75,14 +121,14 @@ func MarshalCargo(cargo []FFleetCargo) (any, error) {
 // e.g. unreachable goal or budget exhausted) is intentionally NOT
 // cached so the rare retry case still gets a fresh attempt.
 type FFleetItem struct {
-	Idx            cms.FDefaultFleetNo
-	PosX           int32
-	PosY           int32
-	TargetPosX     int32
-	TargetPosY     int32
-	MoveStartTime  time.Time    // zero == DB NULL (fleet is not moving)
-	Cargo          []FFleetCargo // nil and [] are both treated as "no cargo"; persisted as NULL when empty
-	cachedPath     []FVec2      // in-memory only; see InvalidatePathCache
+	Idx           cms.FDefaultFleetNo
+	PosX          int32
+	PosY          int32
+	TargetPosX    int32
+	TargetPosY    int32
+	MoveStartTime time.Time     // zero == DB NULL (fleet is not moving)
+	Cargo         []FFleetCargo // nil and [] are both treated as "no cargo"; persisted as NULL when empty
+	cachedPath    []FVec2       // in-memory only; see InvalidatePathCache
 }
 
 // InvalidatePathCache clears the cached A* result. Callers MUST invoke

@@ -146,6 +146,63 @@ namespace FS1.Backend.Local
             }
         }
 
+        // Reports the current weighted-average acquisition cost of the stack item with the
+        // given item_no — the offline mirror of the itemstore stack's average_cost the cargo
+        // load reads (the SOURCE cost a load blends into the destination cargo slot) and the
+        // unload's blend reads (the existing stack cost the incoming cargo cost blends with).
+        // For a stack item there is one folded row per item_no, so this returns that row's
+        // cost; returns 0 when no entry exists (no stack to cost). The (int) cast is the single
+        // implicit deobfuscation hop on the Secure* cost, so it runs on the plaintext value a
+        // scanner cannot locate in RAM.
+        internal int StackAverageCost(int itemNo)
+        {
+            foreach (ItemModelEntry entry in entries)
+            {
+                if (entry.No == itemNo)
+                {
+                    return (int)entry.AverageCost;
+                }
+            }
+            return 0;
+        }
+
+        // Applies a granted item row to the model AND overwrites its average_cost with the
+        // DB-returned blended ABSOLUTE value — the post-commit half of a cargo UNLOAD grant
+        // (mirrors the server writing the freshly-blended average_cost as an absolute UPDATE).
+        // Identical upsert-by-item_id semantics to ApplyGrant (a stack merge re-uses the row's
+        // item_id, a brand-new row carries a minted id), with the additional average_cost
+        // write so model == DB on the cost too. The amount + cost are re-wrapped through
+        // (SecureLong)/(SecureInt) so neither Secure* field is ever left `default`. Returns the
+        // entry so the caller can build the post-state Item DTO for the ItemDiffEvent.
+        internal ItemModelEntry ApplyGrantWithCost(
+            long itemId, int itemNo, long amount, int averageCost, int lv, string opt)
+        {
+            foreach (ItemModelEntry existing in entries)
+            {
+                if (existing.Id == itemId)
+                {
+                    existing.No = itemNo;
+                    existing.Amount = (SecureLong)amount;
+                    existing.AverageCost = (SecureInt)averageCost;
+                    existing.Lv = lv;
+                    existing.Opt = opt;
+                    return existing;
+                }
+            }
+
+            var entry = new ItemModelEntry
+            {
+                Id = itemId,
+                No = itemNo,
+                Amount = (SecureLong)amount,
+                AverageCost = (SecureInt)averageCost,
+                Lv = lv,
+                Opt = opt,
+            };
+            entries.Add(entry);
+            return entry;
+        }
+
         // Deducts `amount` from the stack item with the given item_no — the post-commit half
         // of a cross-domain spend (Facility.Buy mutates this model AFTER its tx commits, the
         // mutate-after-commit rule). Assumes HasStack already validated sufficiency for this
@@ -185,6 +242,11 @@ namespace FS1.Backend.Local
         // re-wrapped through (SecureLong) so the Secure* field is never left `default`. Using
         // the DB-returned post-state (not a model-side recompute) guarantees the model and the
         // items table can never disagree on the granted amount or the minted id.
+        //
+        // WARNING: this overload does NOT touch AverageCost — use it ONLY for cost-0 grants (mail,
+        // cheat, quest reward). A grant that CHANGES the stack's acquisition cost (cargo unload)
+        // MUST use ApplyGrantWithCost, or the model's AverageCost diverges from the items row the
+        // DB just wrote an absolute average_cost to.
         internal ItemModelEntry ApplyGrant(long itemId, int itemNo, long amount, int lv, string opt)
         {
             foreach (ItemModelEntry existing in entries)
@@ -246,6 +308,13 @@ namespace FS1.Backend.Local
         public int No { get; set; }
 
         public SecureLong Amount { get; set; }
+
+        // The stack's weighted-average acquisition cost (the offline items.average_cost
+        // mirror). SecureInt-wrapped like Amount: it is a cheat-relevant economy value the
+        // cargo blend reads/writes, so a RAM scanner must not find a plaintext cost. ABSOLUTE
+        // per-item value (NOT a delta) — the cargo unload grant writes the blended cost over
+        // the prior one. 0 for every seeded/normal-grant stack (no recorded cost).
+        public SecureInt AverageCost { get; set; }
 
         public int Lv { get; set; }
 

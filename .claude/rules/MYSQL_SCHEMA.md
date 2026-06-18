@@ -98,6 +98,7 @@ CREATE TABLE `items` (
 	`item_no` INT NOT NULL,
 	`amount` BIGINT NOT NULL DEFAULT '0',
 	`lv` INT NOT NULL DEFAULT '0',
+	`average_cost` INT NOT NULL DEFAULT '0',
 	`opt` JSON NOT NULL,
 	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
 	PRIMARY KEY (`user_id`, `item_id`),

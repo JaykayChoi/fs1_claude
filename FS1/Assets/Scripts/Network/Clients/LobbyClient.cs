@@ -172,6 +172,51 @@ namespace FS1.Network.Clients
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.ItemLoadCargo>> ReqItemLoadCargo(
+            DefaultFleetNo fleetIdx, ItemNo itemNo, int count,
+            Action<L2C.ItemLoadCargo> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.ItemLoadCargo;
+            // State-mutating (cargo grows, itemstore shrinks) — plain SendAsync, no retry.
+            return SendAsync<C2L.ItemLoadCargo, L2C.ItemLoadCargo>(
+                url,
+                new C2L.ItemLoadCargo { FleetIdx = fleetIdx, ItemNo = itemNo, Count = count },
+                withSessionHeaders: true,
+                onSuccess: data => { onSuccess?.Invoke(data); },
+                onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.ItemUnloadCargo>> ReqItemUnloadCargo(
+            DefaultFleetNo fleetIdx, ItemNo itemNo, int count,
+            Action<L2C.ItemUnloadCargo> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.ItemUnloadCargo;
+            // State-mutating (cargo shrinks, itemstore grows) — plain SendAsync, no retry.
+            return SendAsync<C2L.ItemUnloadCargo, L2C.ItemUnloadCargo>(
+                url,
+                new C2L.ItemUnloadCargo { FleetIdx = fleetIdx, ItemNo = itemNo, Count = count },
+                withSessionHeaders: true,
+                onSuccess: data => { onSuccess?.Invoke(data); },
+                onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.ItemUnloadAllCargo>> ReqItemUnloadAllCargo(
+            DefaultFleetNo fleetIdx,
+            Action<L2C.ItemUnloadAllCargo> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.ItemUnloadAllCargo;
+            // State-mutating batch ("모두 하역") — plain SendAsync, no retry.
+            return SendAsync<C2L.ItemUnloadAllCargo, L2C.ItemUnloadAllCargo>(
+                url,
+                new C2L.ItemUnloadAllCargo { FleetIdx = fleetIdx },
+                withSessionHeaders: true,
+                onSuccess: data => { onSuccess?.Invoke(data); },
+                onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.FacilityLevelUpStorage>> ReqFacilityLevelUpStorage(
             FacilityId facilityId,
             Action<L2C.FacilityLevelUpStorage> onSuccess = null,

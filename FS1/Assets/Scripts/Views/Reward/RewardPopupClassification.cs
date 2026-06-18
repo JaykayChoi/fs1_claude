@@ -44,6 +44,11 @@ namespace FS1.Views.Reward
         //  - TradeBuy: ItemDiff is the gold COST of the purchase (negative), not a reward —
         //    the same grant-vs-cost class as FacilityBuy (the bought goods land in fleet cargo,
         //    never in the inventory the reward popup celebrates).
+        //  - ItemLoadCargo: ItemDiff is the itemstore COST (goods leave the warehouse for the
+        //    fleet's cargo) — a player-initiated move, not a reward.
+        //  - ItemUnloadCargo / ItemUnloadAllCargo: ItemDiff is a grant back INTO the itemstore,
+        //    but it is the player moving their OWN goods out of cargo (a 하역 move), not a
+        //    server-granted reward — so it deliberately opens no popup.
         public static readonly HashSet<Type> NotRewarding = new HashSet<Type>
         {
             typeof(FacilityBuy),
@@ -52,6 +57,9 @@ namespace FS1.Views.Reward
             typeof(FacilityLevelUpStorage),
             typeof(FacilityStatus),
             typeof(TradeBuy),
+            typeof(ItemLoadCargo),
+            typeof(ItemUnloadCargo),
+            typeof(ItemUnloadAllCargo),
         };
     }
 }

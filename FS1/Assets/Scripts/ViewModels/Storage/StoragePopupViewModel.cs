@@ -1,8 +1,14 @@
+using System;
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using FS1.Backend;
 using FS1.Cms;
 using FS1.Core.Ocean;
 using FS1.Models;
 using FS1.Network;
+using FS1.Network.Core;
+using FS1.Network.Errors;
+using FS1.Network.L2C;
 
 namespace FS1.ViewModels.Storage
 {
@@ -20,10 +26,17 @@ namespace FS1.ViewModels.Storage
     /// </summary>
     public sealed class StoragePopupViewModel
     {
+        // Shared cargo cap. The server's FLEET_CARGO_MAX placeholder is 100; the load/unload
+        // capacity math below clamps against it so the client never sends a request the
+        // server would reject for overflow. Mirrors MarketBuyPopupViewModel.CargoCap (kept
+        // equal until real per-ship cargo stats land).
+        private const int FleetCargoMax = 100;
+
         private readonly IItemStore itemStore;
         private readonly IFacilityStore facilityStore;
         private readonly IFleetStore fleetStore;
         private readonly ICmsProvider cms;
+        private readonly ICargoBackend cargoBackend;
 
         // The category tabs after the 전체(All) sentinel: every EInventoryCategory
         // except None(0) and Max — i.e. Facility, Goods, Item — in declaration order.
@@ -32,12 +45,13 @@ namespace FS1.ViewModels.Storage
 
         public StoragePopupViewModel(
             IItemStore itemStore, IFacilityStore facilityStore, IFleetStore fleetStore,
-            ICmsProvider cms)
+            ICmsProvider cms, ICargoBackend cargoBackend)
         {
             this.itemStore = itemStore;
             this.facilityStore = facilityStore;
             this.fleetStore = fleetStore;
             this.cms = cms;
+            this.cargoBackend = cargoBackend;
 
             tabCategories = new List<EInventoryCategory>();
             foreach (EInventoryCategory cat in
@@ -70,28 +84,30 @@ namespace FS1.ViewModels.Storage
         /// </summary>
         public string WarehouseCapacityText()
         {
-            long used = itemStore.GoodsAmountSum;
-            long max = 0;
+            return $"{itemStore.GoodsAmountSum} / {WarehouseCapacityMax()}";
+        }
+
+        // The placed storage facility's CmsStorageLevelRow.Capacity (the warehouse 용량 max),
+        // or 0 when no storage is placed. Shared by WarehouseCapacityText (display) and
+        // MaxUnload (the unload clamp — unload must not overflow the warehouse).
+        private long WarehouseCapacityMax()
+        {
             int? level = facilityStore.PlacedStorageLevel;
             if (level.HasValue)
             {
                 CmsStorageLevelRow row = cms?.GetStorageLevel(level.Value);
                 if (row != null)
                 {
-                    max = row.Capacity;
+                    return row.Capacity;
                 }
             }
-            return $"{used} / {max}";
+            return 0;
         }
 
-        /// <summary>
-        /// Ship hold (선창) capacity as "used / max": used = the sum of the first fleet's
-        /// cargo amounts (<see cref="FleetCargo.Amount"/>), max = the shared cargo cap
-        /// (the FLEET_CARGO_MAX placeholder, kept in one place on
-        /// <see cref="FS1.ViewModels.Port.MarketBuyPopupViewModel.CargoCap"/> until real
-        /// per-ship capacity lands). No fleet / empty cargo reads as "0 / max".
-        /// </summary>
-        public string ShipHoldCapacityText()
+        // Total goods currently carried in the first fleet's hold (sum of cargo amounts).
+        // Shared by ShipHoldCapacityText (display) and MaxLoad (the load clamp against the
+        // FLEET_CARGO_MAX cap). A missing fleet / empty cargo reads as 0.
+        private long CargoUsed()
         {
             long used = 0;
             Fleet first = fleetStore.FirstFleet;
@@ -102,7 +118,120 @@ namespace FS1.ViewModels.Storage
                     used += cargo.Amount;
                 }
             }
-            return $"{used} / {FS1.ViewModels.Port.MarketBuyPopupViewModel.CargoCap}";
+            return used;
+        }
+
+        /// <summary>
+        /// Ship hold (선창) capacity as "used / max": used = the sum of the first fleet's
+        /// cargo amounts (<see cref="FleetCargo.Amount"/>), max = the shared cargo cap
+        /// (the local <c>FleetCargoMax</c> mirror of the server FLEET_CARGO_MAX placeholder,
+        /// until real per-ship capacity lands). No fleet / empty cargo reads as "0 / max".
+        /// </summary>
+        public string ShipHoldCapacityText()
+        {
+            return $"{CargoUsed()} / {FleetCargoMax}";
+        }
+
+        // ── Cargo move (창고 ↔ 선창) ──────────────────────────────────────────────────
+
+        /// <summary>
+        /// Largest count of <paramref name="itemNo"/> that can be LOADED (창고 → 선창) right
+        /// now: limited by how much of that goods the warehouse holds AND the remaining hold
+        /// room before the FLEET_CARGO_MAX cap. Clamped at 0 so a full hold / empty stock
+        /// reads as "nothing to move". The server re-validates, so this is only a UX clamp
+        /// (it keeps the quantity prompt's range valid and avoids a doomed request).
+        /// </summary>
+        public int MaxLoad(ItemNo itemNo)
+        {
+            long inStore = itemStore.GetItemAmount(itemNo);
+            long roomLeft = FleetCargoMax - CargoUsed();
+            // Both operands are bounded (roomLeft <= FleetCargoMax = 100; inStore is a stack
+            // amount), so the min fits an int — clamp only the negative (full-hold) case to 0.
+            long max = Math.Min(inStore, roomLeft);
+            return max < 0 ? 0 : (int)max;
+        }
+
+        /// <summary>
+        /// Largest count of <paramref name="itemNo"/> that can be UNLOADED (선창 → 창고) right
+        /// now: limited by the amount carried in that cargo slot AND the warehouse's remaining
+        /// capacity (so an unload cannot overflow settlement storage). Clamped at 0. When no
+        /// storage is placed (capacity max == 0) the remaining room is treated as the carried
+        /// amount, leaving the server as the authority for that edge (matches the display which
+        /// shows "/ 0").
+        /// </summary>
+        public int MaxUnload(ItemNo itemNo)
+        {
+            long inCargo = CargoSlotAmount(itemNo);
+            long capMax = WarehouseCapacityMax();
+            // With a storage facility placed, the warehouse free room caps the unload; with no
+            // storage (capMax == 0) we don't pre-clamp on a meaningless 0 — let the cargo slot
+            // amount drive the prompt and the server reject any true overflow.
+            if (capMax > 0)
+            {
+                long roomLeft = capMax - itemStore.GoodsAmountSum;
+                long clamped = Math.Min(inCargo, roomLeft);
+                return clamped < 0 ? 0 : (int)clamped;
+            }
+            // inCargo is bounded by FleetCargoMax (the hold can hold at most 100), fits an int.
+            return inCargo < 0 ? 0 : (int)inCargo;
+        }
+
+        // Amount of `itemNo` carried in the first fleet's hold (0 when absent). Used by
+        // MaxUnload and to validate an unload target.
+        private long CargoSlotAmount(ItemNo itemNo)
+        {
+            Fleet first = fleetStore.FirstFleet;
+            if (first?.Cargos == null)
+            {
+                return 0;
+            }
+            foreach (FleetCargo cargo in first.Cargos)
+            {
+                if (cargo.ItemNo.Equals(itemNo))
+                {
+                    return cargo.Amount;
+                }
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// Load (창고 → 선창) <paramref name="count"/> of <paramref name="itemNo"/> into the
+        /// first fleet's hold. Resolves the fleet idx from <see cref="FleetStore.FirstFleetIdx"/>
+        /// (the canonical single-fleet index) and calls the backend; <paramref name="onSuccess"/>
+        /// fires AFTER the store caches have ingested the response (ItemDiff → ItemStore,
+        /// updated Fleet → FleetStore), so the View can rebuild both grids from current state.
+        /// Errors are toasted by the framework error path — the View applies no optimistic UI.
+        /// </summary>
+        public UniTask<NetworkResponse<ItemLoadCargo>> LoadCargoAsync(
+            ItemNo itemNo, int count, Action<ItemLoadCargo> onSuccess = null)
+        {
+            return cargoBackend.LoadCargoAsync(
+                new DefaultFleetNo(FleetStore.FirstFleetIdx), itemNo, count, onSuccess);
+        }
+
+        /// <summary>
+        /// Unload (선창 → 창고) <paramref name="count"/> of <paramref name="itemNo"/> from the
+        /// first fleet's hold back into the warehouse. Same fleet-idx resolution + onSuccess
+        /// ordering contract as <see cref="LoadCargoAsync"/>.
+        /// </summary>
+        public UniTask<NetworkResponse<ItemUnloadCargo>> UnloadCargoAsync(
+            ItemNo itemNo, int count, Action<ItemUnloadCargo> onSuccess = null)
+        {
+            return cargoBackend.UnloadCargoAsync(
+                new DefaultFleetNo(FleetStore.FirstFleetIdx), itemNo, count, onSuccess);
+        }
+
+        /// <summary>
+        /// Unload the ENTIRE hold (모두 하역) back into the warehouse in one atomic batch.
+        /// An already-empty hold is a no-op success. Mirrors the single-call precedent of
+        /// ProductionPopupView's collect-all wiring.
+        /// </summary>
+        public UniTask<NetworkResponse<ItemUnloadAllCargo>> UnloadAllCargoAsync(
+            Action<ItemUnloadAllCargo> onSuccess = null)
+        {
+            return cargoBackend.UnloadAllCargoAsync(
+                new DefaultFleetNo(FleetStore.FirstFleetIdx), onSuccess);
         }
 
         /// <summary>
@@ -134,9 +263,8 @@ namespace FS1.ViewModels.Storage
             // OLD (away) PosX/Y while TargetPosX/Y already equals the homestead. A
             // stationary fleet has Pos == Target, so this is identical at rest and also
             // correct in-transit. Mirrors OceanRedDotTracker's restingPos convention.
-            int dx = first.TargetPosX - homePort.PosX;
-            int dy = first.TargetPosY - homePort.PosY;
-            return dx * dx + dy * dy <= OceanConstants.HomeRadiusSqTiles;
+            return OceanHomeArrival.IsWithinHomeRadius(
+                first.TargetPosX, first.TargetPosY, homePort.PosX, homePort.PosY);
         }
 
         /// <summary>
@@ -155,8 +283,16 @@ namespace FS1.ViewModels.Storage
                 {
                     continue;
                 }
+                // A 0-amount stack must not show in 창고. The server leaves a 0-amount items row
+                // after its whole stock is loaded into cargo (parity with saveItemsBatch DecStack —
+                // see the cargo review), so the store can hold an amount-0 entry; hide it.
+                if (item.Amount.Value <= 0)
+                {
+                    continue;
+                }
                 entries.Add(new StorageEntryVm(
                     category: row.InventoryCategory,
+                    itemNo: item.No,
                     iconAddress: row.Image,
                     name: row.Name,
                     grade: row.ItemGrade,
@@ -168,10 +304,17 @@ namespace FS1.ViewModels.Storage
             }
 
             // Group owned facilities by FacilityNo so each kind is one tile with a count
-            // (like the build-catalog storage tab), rather than many "1" tiles.
+            // (like the build-catalog storage tab), rather than many "1" tiles. ONLY unplaced
+            // (Inventory-state) facilities are warehouse stock — a Placed facility lives on the
+            // homestead map, not in 창고, so it must not appear here. Mirrors the on-map test in
+            // FacilityStore.PlacedStorageLevel (State >= Placed = on-map).
             var facilityCounts = new Dictionary<int, int>();
             foreach (Facility facility in facilityStore.Facilities)
             {
+                if (facility.State >= EFacilityState.Placed)
+                {
+                    continue;
+                }
                 int no = (int)facility.No.Value;
                 facilityCounts[no] = facilityCounts.TryGetValue(no, out int c) ? c + 1 : 1;
             }
@@ -184,6 +327,7 @@ namespace FS1.ViewModels.Storage
                 CmsItemRow itemRow = row.ItemNoRow;
                 entries.Add(new StorageEntryVm(
                     category: EInventoryCategory.Facility,
+                    itemNo: ItemNo.Invalid,             // facilities are grouped by FacilityNo, not movable cargo
                     iconAddress: itemRow?.Image,
                     name: itemRow?.Name ?? string.Empty,
                     grade: EItemGrade.Common,           // facilities have no grade — neutral border
@@ -220,8 +364,15 @@ namespace FS1.ViewModels.Storage
                 {
                     continue;
                 }
+                // Defensive: a 0-amount cargo slot must not show in 선창. The server/offline drop
+                // a slot at 0 (decrementCargoSlot), so this is belt-and-suspenders against a stray 0.
+                if (cargo.Amount <= 0)
+                {
+                    continue;
+                }
                 entries.Add(new StorageEntryVm(
                     category: row.InventoryCategory,
+                    itemNo: cargo.ItemNo,
                     iconAddress: row.Image,
                     name: row.Name,
                     grade: row.ItemGrade,
@@ -260,26 +411,37 @@ namespace FS1.ViewModels.Storage
     public sealed class StorageEntryVm
     {
         public EInventoryCategory Category { get; }
+        // The item's CMS No — the load/unload target identifier. ItemNo.Invalid (0) for
+        // facility rows (which are grouped by FacilityNo, not a single item) and any row
+        // that is not a movable item; the View only drags rows where IsGoods is true.
+        public ItemNo ItemNo { get; }
         public string IconAddress { get; }
         public string Name { get; }
         public EItemGrade Grade { get; }
         public long Quantity { get; }
         public int EnhanceLevel { get; }
         public bool IsFacility { get; }
+        // True only for goods-category items (Category == Goods, not a facility). The View
+        // gates drag-to-move on this flag so only goods cross the warehouse↔ship-hold
+        // boundary — facilities and other item categories are not movable cargo.
+        public bool IsGoods { get; }
         public string TypeText { get; }
         public string Description { get; }
 
         public StorageEntryVm(
-            EInventoryCategory category, string iconAddress, string name, EItemGrade grade,
-            long quantity, int enhanceLevel, bool isFacility, string typeText, string description)
+            EInventoryCategory category, ItemNo itemNo, string iconAddress, string name,
+            EItemGrade grade, long quantity, int enhanceLevel, bool isFacility,
+            string typeText, string description)
         {
             Category = category;
+            ItemNo = itemNo;
             IconAddress = iconAddress;
             Name = name;
             Grade = grade;
             Quantity = quantity;
             EnhanceLevel = enhanceLevel;
             IsFacility = isFacility;
+            IsGoods = !isFacility && category == EInventoryCategory.Goods;
             TypeText = typeText;
             Description = description;
         }

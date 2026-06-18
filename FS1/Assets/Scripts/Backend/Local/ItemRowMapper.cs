@@ -38,6 +38,14 @@ namespace FS1.Backend.Local
         [Column("lv")]
         public int Lv { get; set; }
 
+        // The weighted-average acquisition cost of this stack (smallest currency unit), the
+        // offline mirror of the server's items.average_cost column. ABSOLUTE per-item value
+        // (NOT a delta): the cargo unload grant blends and writes it over the prior cost.
+        // DEFAULT 0 ("no recorded cost") for every seeded/normal-grant row — only the cargo
+        // load/unload path records a non-zero cost. sqlite-net maps the INTEGER column here.
+        [Column("average_cost")]
+        public int AverageCost { get; set; }
+
         [Column("opt")]
         public string Opt { get; set; }
     }
@@ -79,6 +87,11 @@ namespace FS1.Backend.Local
                 Id = row.ItemId,
                 No = row.ItemNo,
                 Amount = (SecureLong)row.Amount,
+                // average_cost is a cheat-relevant economy value (it backs the cargo blend),
+                // so it is wrapped IN through (SecureInt) — the same RAM-obfuscation rule the
+                // amount follows, guaranteeing the Secure* field is never left `default`
+                // (default(SecureInt) deobfuscates to a plaintext 0 a scanner could lock onto).
+                AverageCost = (SecureInt)row.AverageCost,
                 Lv = row.Lv,
                 Opt = row.Opt,
             };

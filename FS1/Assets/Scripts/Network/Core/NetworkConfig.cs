@@ -149,6 +149,14 @@ namespace FS1.Network.Core
             public const string TrackMainQuestComplete = "/secure/track/mainquest/complete";
             public const string CheatMainQuestGoTo = "/secure/cheat/mainQuestGoTo";
 
+            // Item cargo routes (lobbyd /secure/item/*). loadCargo moves goods from the
+            // itemstore into the fleet's hold; unloadCargo returns one type; unloadAllCargo
+            // returns the entire hold in one batch. All three carry an updated Fleet +
+            // ItemDiff. The offline mirror lives in LocalCargoBackend.
+            public const string ItemLoadCargo = "/secure/item/loadCargo";
+            public const string ItemUnloadCargo = "/secure/item/unloadCargo";
+            public const string ItemUnloadAllCargo = "/secure/item/unloadAllCargo";
+
             // Trade routes (lobbyd /secure/trade/*). port_status is a read-only 시세
             // fetch (one port_goods per tradable goods sold at the port); buy is the
             // gold→cargo purchase. 교역소 is hidden in FS1_STEAM_RELEASE (US-016), so

@@ -1,0 +1,640 @@
+#if FS1_INCLUDE_LOCALBACKEND
+using System;
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using FS1.Backend;
+using FS1.Backend.Dto;
+using FS1.Cms;
+using FS1.Network;
+using FS1.Network.Core;
+using FS1.Network.Errors;
+using FS1.Network.L2C;
+
+namespace FS1.Backend.Local
+{
+    // Cargo (선창) domain offline backend — the offline authority for fleet cargo moves
+    // (LOCALBACKEND.md §4 Layer 3 / the go server's route/item/{load,unload}_cargo.go). It
+    // implements ICargoBackend (LoadCargo / UnloadCargo / UnloadAllCargo) and is the offline
+    // twin of those three go handlers.
+    //
+    // NOT a status loader (no ILocalStatusLoader): cargo has no status-load slot of its own —
+    // a fleet's cargo rides the Fleet domain's FleetStatus (the fleets.cargo column, loaded by
+    // LocalFleetBackend). This backend is mutation-ONLY. It does NOT own a model: it validates
+    // against and mutates the SHARED LocalItemModel (the itemstore) + LocalFleetModel (the
+    // fleet's cargo), the same DI singletons the Item/Fleet loaders populate — so the cheat-
+    // defense invariant (validate against the in-memory Secure* models the loaders filled,
+    // never a Store) holds without this backend ever loading anything itself. The freshness
+    // guard reads BOTH models' LoadedForSaveId.
+    //
+    // The flow mirrors the go handlers and the established LocalFacility/Fleet pattern exactly:
+    // validate every gate against the in-memory models BEFORE the first await (the tx), persist
+    // in ONE tx (the cargo DB's composite items+fleets write), then AFTER commit (main thread
+    // via the resumed SyncContext) mutate the models, refresh the backup, and publish the L2C
+    // event AND — because offline publishing bypasses NetworkClientBase.DispatchResponseEffects
+    // (the LOCALBACKEND.md GOTCHA) — the matching ItemDiffEvent so ItemStore updates (a load's
+    // negative consume delta, an unload's post-state grant). On a tx throw the models are still
+    // untouched (mutate-after-commit → model == DB), so the reject leaves them consistent.
+    //
+    // Reject codes mirror the go handlers, SPECIFIC reason per gate (handle:toast — the player
+    // is told why, the game never closes): count <= 0 / non-goods item → InvalidParam; moving
+    // (not docked) fleet → PortTooFar; cargoTotal + count > FleetCargoMax → FleetCargoFull;
+    // itemstore short / cargo slot missing-or-short → InsufficientItem; storage-capacity
+    // overflow on the unload grant → StorageCapacityExceeded. InvalidState is reserved for the
+    // offline-only guards with no go analogue — the freshness guard (stale/never-loaded model;
+    // the go server's genv is always live) and the tx-throw path — never a routine rejection.
+    //
+    // KNOWN GAP — no offline GetItem quest tracking on unload. The server's unload IS an
+    // itemstore acquisition, so it accumulates a GetItem TrackDiff in the same tx (unload_cargo.go
+    // wtrack.AccumulateToDiff). Offline this is intentionally NOT ported: LocalTrackBackend's
+    // GetItem accumulation is a non-trivial same-tx upsert wired only into the item DB's grant
+    // primitives, and the cargo move uses its own dedicated composite tx (LocalCargoDatabase)
+    // that does not route through that primitive. The published L2C events therefore carry no
+    // TrackDiff, so a "unload N goods" quest would not progress offline. Documented as a gap, not
+    // a defect — load already accumulates nothing (server parity), and unload-driven quests are
+    // not part of the offline quest set today.
+    public sealed class LocalCargoBackend : ICargoBackend
+    {
+        private readonly LocalBackend backend;
+        private readonly ILocalCargoDatabase db;
+        private readonly NetworkEventBus eventBus;
+        private readonly ICmsProvider cms;
+
+        // The SHARED in-memory itemstore model (the SAME DI singleton LocalItemBackend loads).
+        // Cargo moves spend/grant against it: load validates the source stack's sufficiency +
+        // reads its average_cost (the blend source), unload grants into it (stack-merge + the
+        // blended absolute average_cost). NEVER `new`d here — validated against, never the Store.
+        private readonly LocalItemModel itemModel;
+
+        // The SHARED in-memory fleet model (the SAME DI singleton LocalFleetBackend loads,
+        // which also owns the fleet's cargo manifest). Cargo moves read/mutate the FirstFleet's
+        // cargo through it (ParseCargoSlots / ApplyCargo), validate the docked gate (IsMoving),
+        // and publish the updated Fleet DTO.
+        private readonly LocalFleetModel fleetModel;
+
+        // The shared facility model — read-only here: LocalStorageGuard reads its
+        // PlacedStorageCapacity for the unload grant's storage-capacity gate (the offline mirror
+        // of the server's witem.ValidateOptionalDiff storage clause). The SAME DI singleton
+        // LocalFacilityBackend maintains; this backend only READS its capacity, never mutates it.
+        private readonly LocalFacilityModel facilityModel;
+
+        // Serializes the WHOLE of each mutation (validate → tx → mutate → publish) on this
+        // instance, exactly like LocalFacility/FleetBackend.mutationLock. Both the itemstore and
+        // the cargo are validated BEFORE the first await and mutated AFTER commit, so without
+        // this lock two overlapping calls (a rapid double-click while the first awaits its tx)
+        // could both validate the same pre-state and both commit — double-spending itemstore on
+        // load, or double-granting on unload. Online the go server serializes every request per
+        // session; offline this lock plays that role. ONE lock for all three methods because
+        // they share the same item + fleet models.
+        private readonly System.Threading.SemaphoreSlim mutationLock =
+            new System.Threading.SemaphoreSlim(1, 1);
+
+        // The hard-coded total cargo capacity (sum of all slot amounts) — the offline mirror of
+        // genv.FleetCargoMax (100). Kept in lockstep with the server constant (a real per-fleet
+        // capacity model would replace both together).
+        private const long FleetCargoMax = 100;
+
+        public LocalCargoBackend(
+            LocalBackend backend, ILocalCargoDatabase db, NetworkEventBus eventBus,
+            ICmsProvider cms, LocalItemModel itemModel, LocalFleetModel fleetModel,
+            LocalFacilityModel facilityModel)
+        {
+            this.backend = backend;
+            this.db = db;
+            this.eventBus = eventBus;
+            this.cms = cms;
+            this.itemModel = itemModel;
+            this.fleetModel = fleetModel;
+            this.facilityModel = facilityModel;
+        }
+
+        // item/loadCargo — move `count` of goods `itemNo` from the itemstore into the FirstFleet's
+        // cargo. Faithful mirror of go handleLoadCargo. Gates IN ORDER (each its own reject code,
+        // no state mutated until all pass): count <= 0 → InvalidParam; item not goods →
+        // InvalidParam; fleet moving → PortTooFar; cargoTotal + count > FleetCargoMax →
+        // FleetCargoFull; itemstore stack < count → InsufficientItem. The destination cargo slot's
+        // AverageCost is blended (CargoCostBlend) from the existing slot + the SOURCE stack's
+        // average_cost (count units at unitPrice = the source stack's average_cost); the source
+        // stack's average_cost is UNCHANGED. NO quest tracking (cargo is not an inventory acquire).
+        public async UniTask<NetworkResponse<ItemLoadCargo>> LoadCargoAsync(
+            DefaultFleetNo fleetIdx, ItemNo itemNo, int count,
+            Action<ItemLoadCargo> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                // (1) param — count <= 0 → InvalidParam (go handleLoadCargo gate 1).
+                if (count <= 0)
+                {
+                    return RejectLoad(EErrorCode.InvalidParam, onError);
+                }
+
+                // (2) Freshness guard (LOCALBACKEND.md G1) on BOTH shared models — a cargo move
+                // validates/mutates the itemstore AND the fleet cargo, so both must have been
+                // loaded for the currently active save. null = never loaded; a mismatch = a stale
+                // singleton from a different save. The offline-only InvalidState reject.
+                if (!ModelsFresh())
+                {
+                    return RejectLoad(EErrorCode.InvalidState, onError);
+                }
+
+                // (3) goods — unknown item / non-goods → InvalidParam (go gate 3). Only the goods
+                // category may ride cargo; facility/unique/other types are rejected.
+                int itemNoValue = (int)itemNo;
+                if (!IsGoods(itemNoValue))
+                {
+                    return RejectLoad(EErrorCode.InvalidParam, onError);
+                }
+
+                // (4) fleet — the SINGLE active fleet is the offline FirstFleet (go
+                // wfleet.FirstFleet). No fleet loaded = session corruption (status never ran) →
+                // InvalidState (go gate 4's FirstFleet == nil is CodeInvalidState).
+                if (!fleetModel.TryGetFirstEntry(out FleetModelEntry fleet))
+                {
+                    return RejectLoad(EErrorCode.InvalidState, onError);
+                }
+
+                // (5) docked — a moving (not docked) fleet rejects PortTooFar (go gate 5).
+                if (fleetModel.IsMoving(fleet))
+                {
+                    return RejectLoad(EErrorCode.PortTooFar, onError);
+                }
+
+                // (6) capacity — total cargo (sum of slot amounts) must not exceed FleetCargoMax
+                // after the load → FleetCargoFull (go gate 6).
+                List<CargoSlot> slots = fleetModel.ParseCargoSlots(fleet);
+                long cargoTotal = 0;
+                foreach (CargoSlot s in slots)
+                {
+                    cargoTotal += s.Amount;
+                }
+                if (cargoTotal + count > FleetCargoMax)
+                {
+                    return RejectLoad(EErrorCode.FleetCargoFull, onError);
+                }
+
+                // (7) sufficiency — the itemstore must hold enough of the goods to move → else
+                // InsufficientItem (go gate 7). Validated against the Secure* items model.
+                if (!itemModel.HasStack(itemNoValue, count))
+                {
+                    return RejectLoad(EErrorCode.InsufficientItem, onError);
+                }
+
+                // Build the post-load cargo off a COPY (no model mutation until the tx commits).
+                // The destination slot's AverageCost blends from the SOURCE stack's average_cost:
+                // count units at unitPrice = the source stack's recorded cost. mergeCargo parity.
+                int sourceCost = itemModel.StackAverageCost(itemNoValue);
+                MergeCargoSlot(slots, itemNoValue, count, sourceCost);
+                string newCargoJson = LocalFleetModel.MarshalCargoSlots(slots);
+
+                long userId = backend.ActiveSaveId.Value.Value;
+
+                // (8) Persist (the FIRST await) — itemstore consume + fleet cargo UPDATE in ONE
+                // atomic tx. On a DB throw, reject InvalidState — the models are still untouched
+                // (mutated only after commit), so model == DB holds.
+                try
+                {
+                    await db.SaveLoadCargoAsync(userId, fleet.FleetIdx, itemNoValue, count, newCargoJson);
+                }
+                catch
+                {
+                    return RejectLoad(EErrorCode.InvalidState, onError);
+                }
+
+                // (9) After commit (main thread via the resumed SyncContext): mutate the models —
+                // deduct the moved goods from the itemstore (the source average_cost is left
+                // unchanged: SpendStack only changes amount), apply the new cargo manifest to the
+                // fleet — refresh the write-driven backup once per committed tx, then publish.
+                ItemModelEntry spent = itemModel.SpendStack(itemNoValue, count);
+                fleetModel.ApplyCargo(fleet, slots);
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                // The itemstore consume delta (NEGATIVE amount) — the offline ItemDiffEvent bridge
+                // (DispatchResponseEffects does not run offline; spends → negative deltas matched
+                // by Id). Built from the spent entry's identity/display fields.
+                var itemDiff = new List<Item>();
+                if (spent != null)
+                {
+                    itemDiff.Add(new Item
+                    {
+                        Id = (ItemId)(ulong)spent.Id,
+                        No = (ItemNo)spent.No,
+                        Amount = (I64Id)(-(long)count),
+                        Lv = spent.Lv,
+                        Opt = spent.Opt,
+                    });
+                }
+
+                // Publish the L2C ItemLoadCargo (updated Fleet + the consume ItemDiff) so any
+                // direct subscriber ingests it like a server response, AND the ItemDiffEvent so
+                // ItemStore reflects the consume (the manual offline bridge).
+                // Wire-shape Fleet DTO (go ToProtoFleet parity), NOT the internal calculator-feed
+                // ToDto. A cargo move only ever runs on a DOCKED (stationary) fleet, so ToWireDto
+                // takes the stationary short-circuit and never touches the tilemap — null is safe.
+                Fleet fleetDto = fleetModel.ToWireDto(fleet, null);
+                var result = new ItemLoadCargo { Fleet = fleetDto, ItemDiff = itemDiff };
+                eventBus.Publish<ItemLoadCargo>(result);
+                if (itemDiff.Count > 0)
+                {
+                    eventBus.Publish(new ItemDiffEvent(itemDiff));
+                }
+                onSuccess?.Invoke(result);
+
+                return new NetworkResponse<ItemLoadCargo> { IsSuccess = true, Data = result };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // item/unloadCargo — move `count` of `itemNo` from the FirstFleet's cargo back into the
+        // itemstore. Faithful mirror of go handleUnloadCargo. Gates IN ORDER: count <= 0 →
+        // InvalidParam; non-goods → InvalidParam; moving → PortTooFar; cargo slot missing or
+        // amount < count → InsufficientItem; storage-capacity overflow → StorageCapacityExceeded.
+        // The itemstore stack's average_cost is BLENDED (CargoCostBlend) from its current
+        // amount/cost + the count units at the cargo slot's AverageCost (the incoming cost),
+        // written ABSOLUTELY. The cargo slot is decremented (dropped at 0). NO quest tracking
+        // offline (the documented gap — the server accumulates a GetItem TrackDiff here).
+        public async UniTask<NetworkResponse<ItemUnloadCargo>> UnloadCargoAsync(
+            DefaultFleetNo fleetIdx, ItemNo itemNo, int count,
+            Action<ItemUnloadCargo> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                // (1) param.
+                if (count <= 0)
+                {
+                    return RejectUnload(EErrorCode.InvalidParam, onError);
+                }
+
+                // (2) Freshness guard on both shared models.
+                if (!ModelsFresh())
+                {
+                    return RejectUnload(EErrorCode.InvalidState, onError);
+                }
+
+                // (3) goods.
+                int itemNoValue = (int)itemNo;
+                if (!IsGoods(itemNoValue))
+                {
+                    return RejectUnload(EErrorCode.InvalidParam, onError);
+                }
+
+                // (4) fleet (FirstFleet).
+                if (!fleetModel.TryGetFirstEntry(out FleetModelEntry fleet))
+                {
+                    return RejectUnload(EErrorCode.InvalidState, onError);
+                }
+
+                // (5) docked.
+                if (fleetModel.IsMoving(fleet))
+                {
+                    return RejectUnload(EErrorCode.PortTooFar, onError);
+                }
+
+                // (6) cargo sufficiency — the slot must exist and hold at least count → else
+                // InsufficientItem (go handleUnloadCargo gate 6).
+                List<CargoSlot> slots = fleetModel.ParseCargoSlots(fleet);
+                CargoSlot slot = FindSlot(slots, itemNoValue);
+                if (slot == null || slot.Amount < count)
+                {
+                    return RejectUnload(EErrorCode.InsufficientItem, onError);
+                }
+
+                // (7) storage — the unload is an itemstore acquisition, so the grant must pass the
+                // storage-capacity gate (go gate 7, auto via ValidateDiff). The net Goods increase
+                // is `count` of itemNoValue; LocalStorageGuard validates used + net <= capacity
+                // against the Secure* item/facility models. The offline analog of the server's
+                // central storage clause; a New Goods-granting path MUST add this call.
+                var grantForGate = new Dictionary<int, long> { { itemNoValue, count } };
+                long used = LocalStorageGuard.UsedGoods(itemModel, cms);
+                long net = LocalStorageGuard.NetGoodsDelta(grantForGate, cms);
+                long capacity = facilityModel.PlacedStorageCapacity(cms);
+                if (!LocalStorageGuard.Check(used, net, capacity))
+                {
+                    return RejectUnload(EErrorCode.StorageCapacityExceeded, onError);
+                }
+
+                // Compute the BLENDED absolute average_cost for the itemstore grant: blend the
+                // itemstore stack's CURRENT (amount, cost) with the incoming count units at the
+                // cargo slot's AverageCost. The shared formula (CargoCostBlend) is identical to
+                // the server's finalizeItemActionInc blend. `owned` is the pre-grant amount.
+                long owned = itemModel.OwnedAmount(itemNoValue);
+                int oldCost = itemModel.StackAverageCost(itemNoValue);
+                int blendedCost = CargoCostBlend.Blend(owned, oldCost, count, slot.AverageCost);
+
+                // Decrement the cargo slot off a COPY (drop at 0) — no model mutation until commit.
+                DecrementSlot(slots, itemNoValue, count);
+                string newCargoJson = LocalFleetModel.MarshalCargoSlots(slots);
+
+                long userId = backend.ActiveSaveId.Value.Value;
+                var grants = new List<CargoGrant>
+                {
+                    new CargoGrant { ItemNo = itemNoValue, Count = count, AverageCost = blendedCost },
+                };
+
+                // (8) Persist (the FIRST await) — itemstore grant (+ absolute average_cost) + fleet
+                // cargo UPDATE in ONE atomic tx. On a DB throw, reject InvalidState (models
+                // untouched). The DB returns each granted stack's post-state row.
+                List<ItemRow> granted;
+                try
+                {
+                    granted = await db.SaveUnloadCargoAsync(userId, fleet.FleetIdx, grants, newCargoJson);
+                }
+                catch
+                {
+                    return RejectUnload(EErrorCode.InvalidState, onError);
+                }
+
+                // (9) After commit: mirror the DB grant post-state into the itemstore model (amount
+                // + blended cost), apply the new cargo manifest to the fleet, refresh the backup,
+                // then publish the L2C ItemUnloadCargo (updated Fleet + grant ItemDiff) AND the
+                // matching ItemDiffEvent (post-state grants — the offline bridge). No TrackDiff
+                // (the documented offline gap).
+                List<Item> itemDiff = ApplyGrantsAndBuildDiff(granted);
+                fleetModel.ApplyCargo(fleet, slots);
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                // Wire-shape Fleet DTO (go ToProtoFleet parity), NOT the internal calculator-feed
+                // ToDto. A cargo move only ever runs on a DOCKED (stationary) fleet, so ToWireDto
+                // takes the stationary short-circuit and never touches the tilemap — null is safe.
+                Fleet fleetDto = fleetModel.ToWireDto(fleet, null);
+                var result = new ItemUnloadCargo { Fleet = fleetDto, ItemDiff = itemDiff };
+                eventBus.Publish<ItemUnloadCargo>(result);
+                if (itemDiff.Count > 0)
+                {
+                    eventBus.Publish(new ItemDiffEvent(itemDiff));
+                }
+                onSuccess?.Invoke(result);
+
+                return new NetworkResponse<ItemUnloadCargo> { IsSuccess = true, Data = result };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // item/unloadAllCargo — move the ENTIRE cargo hold back into the itemstore in ONE atomic
+        // tx. Faithful mirror of go handleUnloadAllCargo: every slot grants with its OWN
+        // AverageCost as the incoming cost (per-slot blend), a SINGLE storage-capacity check over
+        // the WHOLE merged net increase, and the cargo emptied. An already-empty hold is an
+        // idempotent no-op success (current Fleet snapshot, no tx). Gates: moving → PortTooFar;
+        // storage overflow → StorageCapacityExceeded. No per-item param/goods gate (the whole hold
+        // moves); non-goods cargo is defensively skipped. NO quest tracking offline (the gap).
+        public async UniTask<NetworkResponse<ItemUnloadAllCargo>> UnloadAllCargoAsync(
+            DefaultFleetNo fleetIdx,
+            Action<ItemUnloadAllCargo> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                // (1) Freshness guard on both shared models.
+                if (!ModelsFresh())
+                {
+                    return RejectUnloadAll(EErrorCode.InvalidState, onError);
+                }
+
+                // (2) fleet (FirstFleet).
+                if (!fleetModel.TryGetFirstEntry(out FleetModelEntry fleet))
+                {
+                    return RejectUnloadAll(EErrorCode.InvalidState, onError);
+                }
+
+                // (3) docked.
+                if (fleetModel.IsMoving(fleet))
+                {
+                    return RejectUnloadAll(EErrorCode.PortTooFar, onError);
+                }
+
+                List<CargoSlot> slots = fleetModel.ParseCargoSlots(fleet);
+
+                // (4) Already empty → idempotent no-op success (no tx, current Fleet snapshot).
+                // The empty ItemDiff matches the server's empty-diff reply (go gate: len==0).
+                if (slots.Count == 0)
+                {
+                    Fleet emptyDto = fleetModel.ToWireDto(fleet, null);
+                    var noop = new ItemUnloadAllCargo
+                    {
+                        Fleet = emptyDto,
+                        ItemDiff = new List<Item>(),
+                    };
+                    eventBus.Publish<ItemUnloadAllCargo>(noop);
+                    onSuccess?.Invoke(noop);
+                    return new NetworkResponse<ItemUnloadAllCargo> { IsSuccess = true, Data = noop };
+                }
+
+                // Build the merged grant over every goods slot (each at its OWN AverageCost as the
+                // incoming cost — per-slot blend) and the merged net-Goods-increase for the SINGLE
+                // storage check. Non-goods cargo is defensively skipped (a fleet should only ever
+                // hold goods) rather than corrupting the grant — go parity.
+                var grants = new List<CargoGrant>(slots.Count);
+                var gateGrants = new Dictionary<int, long>();
+                foreach (CargoSlot s in slots)
+                {
+                    if (!IsGoods(s.ItemNo))
+                    {
+                        continue;
+                    }
+                    // Per-slot blend: the itemstore stack's CURRENT (amount, cost) blended with
+                    // this slot's amount at its AverageCost. Each slot is a distinct item_no in a
+                    // well-formed cargo, so owned/oldCost are read per slot from the live model
+                    // (the model is not mutated until post-commit, so reads stay pre-grant — and a
+                    // duplicate item_no across slots is not produced by the load/merge path).
+                    long owned = itemModel.OwnedAmount(s.ItemNo);
+                    int oldCost = itemModel.StackAverageCost(s.ItemNo);
+                    int blendedCost = CargoCostBlend.Blend(owned, oldCost, s.Amount, s.AverageCost);
+                    grants.Add(new CargoGrant
+                    {
+                        ItemNo = s.ItemNo,
+                        Count = s.Amount,
+                        AverageCost = blendedCost,
+                    });
+                    gateGrants.TryGetValue(s.ItemNo, out long running);
+                    gateGrants[s.ItemNo] = running + s.Amount;
+                }
+
+                // (5) SINGLE storage-capacity check over the WHOLE merged net increase (go's one
+                // ValidateDiff over the merged diff). All-or-nothing — a batch that would overflow
+                // rejects entirely without persisting.
+                long used = LocalStorageGuard.UsedGoods(itemModel, cms);
+                long net = LocalStorageGuard.NetGoodsDelta(gateGrants, cms);
+                long capacity = facilityModel.PlacedStorageCapacity(cms);
+                if (!LocalStorageGuard.Check(used, net, capacity))
+                {
+                    return RejectUnloadAll(EErrorCode.StorageCapacityExceeded, onError);
+                }
+
+                long userId = backend.ActiveSaveId.Value.Value;
+
+                // The cargo is emptied entirely (null marshals to SQL NULL). Built off the copy.
+                var emptiedSlots = new List<CargoSlot>();
+                string newCargoJson = LocalFleetModel.MarshalCargoSlots(emptiedSlots);
+
+                // (6) Persist (the FIRST await) — every grant + the cargo-clear UPDATE in ONE tx.
+                List<ItemRow> granted;
+                try
+                {
+                    granted = await db.SaveUnloadCargoAsync(userId, fleet.FleetIdx, grants, newCargoJson);
+                }
+                catch
+                {
+                    return RejectUnloadAll(EErrorCode.InvalidState, onError);
+                }
+
+                // (7) After commit: mirror every grant into the itemstore model, empty the fleet's
+                // cargo, refresh the backup, publish the L2C ItemUnloadAllCargo + the merged
+                // ItemDiffEvent. No TrackDiff (the documented offline gap).
+                List<Item> itemDiff = ApplyGrantsAndBuildDiff(granted);
+                fleetModel.ApplyCargo(fleet, emptiedSlots);
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                // Wire-shape Fleet DTO (go ToProtoFleet parity), NOT the internal calculator-feed
+                // ToDto. A cargo move only ever runs on a DOCKED (stationary) fleet, so ToWireDto
+                // takes the stationary short-circuit and never touches the tilemap — null is safe.
+                Fleet fleetDto = fleetModel.ToWireDto(fleet, null);
+                var result = new ItemUnloadAllCargo { Fleet = fleetDto, ItemDiff = itemDiff };
+                eventBus.Publish<ItemUnloadAllCargo>(result);
+                if (itemDiff.Count > 0)
+                {
+                    eventBus.Publish(new ItemDiffEvent(itemDiff));
+                }
+                onSuccess?.Invoke(result);
+
+                return new NetworkResponse<ItemUnloadAllCargo> { IsSuccess = true, Data = result };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // All THREE shared models a cargo move touches must have been loaded for the currently
+        // active save — the offline freshness guard (LOCALBACKEND.md G1). A move validates/mutates
+        // the itemstore (itemModel) AND the fleet cargo (fleetModel), and the unload path reads the
+        // warehouse capacity from facilityModel.PlacedStorageCapacity — so a stale/never-loaded
+        // facility model would gate the unload against the WRONG save's capacity (a save switch
+        // where item+fleet reloaded but facility did not yet). Requiring all three fresh rejects
+        // that window rather than admitting/denying an unload by a stale ceiling; the facility
+        // model is loaded at login like the others, so this never spuriously rejects in the normal
+        // flow. SaveId's == lifts to nullable, so null (never-loaded) and mismatch (stale) both fail.
+        private bool ModelsFresh()
+        {
+            SaveId? active = backend.ActiveSaveId;
+            return itemModel.LoadedForSaveId != null
+                && itemModel.LoadedForSaveId == active
+                && fleetModel.LoadedForSaveId != null
+                && fleetModel.LoadedForSaveId == active
+                && facilityModel.LoadedForSaveId != null
+                && facilityModel.LoadedForSaveId == active;
+        }
+
+        // True when the item_no resolves to a Goods-type CMS row — the offline mirror of go
+        // item.isGoodsItem. Only the goods category may ride cargo; an unknown item_no (null row)
+        // or a non-goods type is rejected.
+        private bool IsGoods(int itemNo)
+        {
+            CmsItemRow row = cms.GetItem(itemNo);
+            return row != null && row.ItemType == EItemType.Goods;
+        }
+
+        // Mirrors every DB-granted post-state row into the shared itemstore model (amount +
+        // blended absolute average_cost via ApplyGrantWithCost) and builds the POSITIVE post-state
+        // ItemDiff for the ItemDiffEvent/L2C response. Post-state (not a delta) because ItemStore's
+        // grant path upserts by Id to the post-state amount — the established offline grant bridge
+        // (LocalItemModel.ApplyGrant + the mail/cheat grant pattern). One entry per granted row.
+        private List<Item> ApplyGrantsAndBuildDiff(List<ItemRow> granted)
+        {
+            var itemDiff = new List<Item>(granted != null ? granted.Count : 0);
+            if (granted == null)
+            {
+                return itemDiff;
+            }
+            foreach (ItemRow row in granted)
+            {
+                ItemModelEntry entry = itemModel.ApplyGrantWithCost(
+                    row.ItemId, row.ItemNo, row.Amount, row.AverageCost, row.Lv, row.Opt);
+                itemDiff.Add(itemModel.ToDto(entry));
+            }
+            return itemDiff;
+        }
+
+        // ── Pure cargo-slot helpers (the offline mirrors of genv.MergeCargo / decrementCargoSlot /
+        // findCargoSlot). Operate on the parsed slot copy — no model state until ApplyCargo. ──
+
+        // Merges `addAmount` units of `itemNo` (acquired at `unitPrice`) into the slot list — an
+        // existing slot's amount grows and its AverageCost re-blends (CargoCostBlend), else a new
+        // slot is appended. The offline mirror of genv.MergeCargo. Caller guarantees addAmount > 0.
+        private static void MergeCargoSlot(
+            List<CargoSlot> slots, int itemNo, long addAmount, int unitPrice)
+        {
+            foreach (CargoSlot s in slots)
+            {
+                if (s.ItemNo == itemNo)
+                {
+                    s.AverageCost = CargoCostBlend.Blend(s.Amount, s.AverageCost, addAmount, unitPrice);
+                    s.Amount += addAmount;
+                    return;
+                }
+            }
+            slots.Add(new CargoSlot { ItemNo = itemNo, Amount = addAmount, AverageCost = unitPrice });
+        }
+
+        // Removes `amount` units of `itemNo` from its slot, dropping the slot when it reaches 0
+        // (so an empty fleet marshals to NULL). The offline mirror of decrementCargoSlot. Caller
+        // has validated the slot exists with >= amount.
+        private static void DecrementSlot(List<CargoSlot> slots, int itemNo, long amount)
+        {
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (slots[i].ItemNo == itemNo)
+                {
+                    slots[i].Amount -= amount;
+                    if (slots[i].Amount <= 0)
+                    {
+                        slots.RemoveAt(i);
+                    }
+                    return;
+                }
+            }
+        }
+
+        // Returns the slot for itemNo, or null when the fleet holds none. Mirror of findCargoSlot.
+        private static CargoSlot FindSlot(List<CargoSlot> slots, int itemNo)
+        {
+            foreach (CargoSlot s in slots)
+            {
+                if (s.ItemNo == itemNo)
+                {
+                    return s;
+                }
+            }
+            return null;
+        }
+
+        // Typed reject helpers — thin wrappers over the shared LocalReject.Create, one per L2C
+        // payload (NetworkResponse is generic on the payload). LocalReject resolves the code's
+        // Handle and publishes the Proto on the bus so ServerErrorService toasts it, matching the
+        // online HandleError path.
+        private NetworkResponse<ItemLoadCargo> RejectLoad(EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<ItemLoadCargo>(eventBus, code, onError);
+        }
+
+        private NetworkResponse<ItemUnloadCargo> RejectUnload(EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<ItemUnloadCargo>(eventBus, code, onError);
+        }
+
+        private NetworkResponse<ItemUnloadAllCargo> RejectUnloadAll(
+            EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<ItemUnloadAllCargo>(eventBus, code, onError);
+        }
+    }
+}
+#endif
