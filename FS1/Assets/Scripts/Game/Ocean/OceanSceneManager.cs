@@ -6,7 +6,6 @@ using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Config;
 using FS1.Core.Navigation;
-using FS1.Core.Toast;
 using FS1.Factories;
 using FS1.Core.Ocean;
 using FS1.Game.Ocean.Rendering;
@@ -19,6 +18,7 @@ using FS1.Network.Core;
 using FS1.Network.Errors;
 using FS1.ViewModels.Ocean;
 using UnityEngine;
+using UnityEngine.Localization.Settings;
 using VContainer;
 
 namespace FS1.Game.Ocean
@@ -67,6 +67,10 @@ namespace FS1.Game.Ocean
         // when comparing against server-issued _us timestamps.
         private IGameClock gameClock;
         private PortPopupFactory portPopupFactory;
+        // Shared 귀항-style confirm popup (ungated singleton). Used for the homestead
+        // (port No.1) selection, which opens no port popup and instead confirms before
+        // sailing home — mirroring the Ocean HUD return-home button.
+        private ConfirmPopupFactory confirmPopupFactory;
         private IGameSceneService gameScene;
         // Shared singleton that lazily loads, cleans (MarkInlandWaterAsLand),
         // and caches the WorldTilemapData so both OceanSceneManager and
@@ -118,6 +122,7 @@ namespace FS1.Game.Ocean
             IFleetStore fleetStore, IFleetBackend fleetBackend,
             IGameClock gameClock,
             PortPopupFactory portPopupFactory,
+            ConfirmPopupFactory confirmPopupFactory,
             IGameSceneService gameScene,
             IWorldTilemapProvider tilemapProvider,
             ISceneReadinessGate gate)
@@ -130,6 +135,7 @@ namespace FS1.Game.Ocean
             this.fleetBackend = fleetBackend;
             this.gameClock = gameClock;
             this.portPopupFactory = portPopupFactory;
+            this.confirmPopupFactory = confirmPopupFactory;
             this.gameScene = gameScene;
             this.tilemapProvider = tilemapProvider;
             this.gate = gate;
@@ -631,9 +637,9 @@ namespace FS1.Game.Ocean
                 }
             }
 
-            // Port 1 is the homestead. Enter → transition immediately;
+            // The homestead. Enter → transition immediately;
             // Move → sail there without showing the port popup.
-            if (port.No == 1)
+            if (port.No == PortNoHomestead.Value)
             {
                 if (mode == PortPopupButtonMode.Enter)
                 {
@@ -645,10 +651,15 @@ namespace FS1.Game.Ocean
                     return;
                 }
 
-                pendingPort = port;
-                ToastMsg.Show(CmsLocalization.Get(
-                    "CommonUI", "Loc_MoveToHomestead", "본거지로 이동합니다"));
-                fleetBackend.TargetAsync(navX, navY).Forget();
+                // Move: the homestead opens NO port popup, so it also performs no
+                // camera-center (CenterPortAt is tied to the popup-open path below).
+                // Instead show the same confirm popup as the Ocean HUD 귀항 button and,
+                // on 확인, run the identical return-home flow (RequestReturnHome →
+                // HandleReturnHomeRequested: dock-resolve + TargetAsync + FocusFleet =
+                // the "현재 위치" behavior). No toast.
+                string prompt = LocalizationSettings.StringDatabase.GetLocalizedString(
+                    "CommonUI", "Loc_ReturnHome_Prompt");
+                confirmPopupFactory.Open(prompt, onConfirm: portNavigationService.RequestReturnHome);
                 return;
             }
 
@@ -668,6 +679,12 @@ namespace FS1.Game.Ocean
 
             // Stash port-entry context for HandleShipArrived (Move path only).
             pendingPort = port;
+
+            // Camera-center is tied to opening the port popup: a port that shows the
+            // popup centers the camera on it. The homestead opens no popup (handled
+            // above), so it never centers — that is why selecting home base does not
+            // move the camera to the home base.
+            oceanCamera.CenterPortAt(new Vector2(port.PosX, port.PosY), 0.92f);
 
             // Popup is the production path. IsManualMoveUnlocked no longer gates port
             // clicks — only HandleWorldClick still respects that dev toggle.
@@ -860,7 +877,9 @@ namespace FS1.Game.Ocean
         private void HandleNavigateRequested(CmsPortRow port)
         {
             if (port == null) return;
-            oceanCamera.CenterPortAt(new Vector2(port.PosX, port.PosY), 0.92f);
+            // Camera-center is NOT issued here — it is coupled to the port-popup-open
+            // path in HandlePortClicked, so the popup-less homestead does not pan the
+            // camera to the home base.
             portMarkerManager.RaisePortClicked(port, fromTray: true);
         }
 
@@ -889,8 +908,6 @@ namespace FS1.Game.Ocean
             int navY = Mathf.RoundToInt(navTarget.y);
 
             pendingPort = home;
-            ToastMsg.Show(CmsLocalization.Get(
-                "CommonUI", "Loc_MoveToHomestead", "본거지로 이동합니다"));
             fleetBackend.TargetAsync(navX, navY).Forget();
             cameraFollowService.FocusFleet();
         }
