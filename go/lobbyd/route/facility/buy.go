@@ -7,6 +7,7 @@ import (
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wfacility"
+	"fs1/lobbyd/world/wfleet"
 	"fs1/lobbyd/world/witem"
 	"fs1/lobbyd/world/wtrack"
 	"fs1/proto/c2l"
@@ -44,22 +45,22 @@ func handleBuy(c *gin.Context) {
 		return
 	}
 
-	itemDiff := genv.NewItemDiff()
-	for i, matItemNo := range facilityRow.MaterialItemNos {
-		amount := 1
-		if i < len(facilityRow.MaterialItemAmounts) {
-			amount = int(facilityRow.MaterialItemAmounts[i])
-		}
-		stackItem := witem.GetStackable(s.Store().Inven, matItemNo)
-		if stackItem == nil {
-			rtutil.JsonSerr(c, serr.CodeInsufficientItem)
-			return
-		}
-		witem.ConsumeStackItemToDiff(stackItem, amount, itemDiff)
-	}
+	// Consume materials itemstore-first, drawing any shortfall from the FirstFleet's
+	// 선창 (cargo) when docked at the homestead (cargo fallback). The helper REPLACES
+	// the old per-material GetStackable+ConsumeStackItemToDiff loop: a material absent
+	// from the itemstore but present in docked cargo is now valid. The inventory part
+	// still flows through ValidateDiff below exactly as before.
+	needByNo := witem.FoldMaterialNeeds(facilityRow.MaterialItemNos, facilityRow.MaterialItemAmounts)
+	itemDiff, newCargo, cargoChanged := witem.ConsumeWithCargoFallback(s.Store(), needByNo)
 
+	// Validate the inventory part with ValidateOptionalDiff (NOT ValidateDiff): when the
+	// 선창 cargo covered the ENTIRE cost (invPart==0 for every material), itemDiff is empty
+	// yet the consume is valid — ValidateDiff would reject that empty diff as CodeUnavailable.
+	// ValidateOptionalDiff still runs the storage gate and the insufficiency path (the helper
+	// marks InsufficientItems when itemstore+cargo cannot cover a material), so a true shortfall
+	// is still rejected with CodeInsufficientItem.
 	if len(facilityRow.MaterialItemNos) > 0 {
-		if err := witem.ValidateDiff(c, s, itemDiff); err != nil {
+		if err := witem.ValidateOptionalDiff(c, s, itemDiff); err != nil {
 			rtutil.JsonSerrFull(c, err)
 			return
 		}
@@ -82,7 +83,16 @@ func handleBuy(c *gin.Context) {
 	trackDiff := genv.NewTrackDiff()
 	wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, 1, int(facilityRow.ItemNoRow.No), 0, trackDiff)
 
-	if err := wdb.SaveFacilityBuy(s.UserId(), newFacility, itemDiff, trackDiff); err != nil {
+	// FirstFleet idx for the cargo UPDATE (only used when cargoChanged). nil fleet ⇒
+	// cargoChanged is false (the helper never draws cargo without a docked fleet).
+	fleet := wfleet.FirstFleet(s.Store())
+	var fleetIdx cms.FDefaultFleetNo
+	if fleet != nil {
+		fleetIdx = fleet.Idx
+	}
+
+	if err := wdb.SaveFacilityBuy(s.UserId(), newFacility, itemDiff, trackDiff,
+		fleetIdx, newCargo, cargoChanged); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 		return
 	}
@@ -90,6 +100,10 @@ func handleBuy(c *gin.Context) {
 	witem.ApplyToInventory(s, itemDiff)
 	s.Store().Facility.Add(newFacility)
 	wtrack.ApplyTrackDiff(s, trackDiff)
+	// Mirror the cargo decrement to memory only when cargo was drawn (GO_RULE step 5).
+	if cargoChanged && fleet != nil {
+		fleet.Cargo = newCargo
+	}
 
 	out := &l2c.FFacilityBuy{
 		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
@@ -99,6 +113,9 @@ func handleBuy(c *gin.Context) {
 	if trackDiff.HasChange() {
 		out.TrackDiff = genv.ToProtoTrackDiff(trackDiff)
 	}
+	// Updated Fleet is included ONLY when cargo changed — populated below once the
+	// l2c.FFacilityBuy.Fleet proto field exists (A7 codegen).
+	setFacilityRespFleet(&out.Fleet, fleet, cargoChanged)
 
 	c.JSON(http.StatusOK, out)
 }

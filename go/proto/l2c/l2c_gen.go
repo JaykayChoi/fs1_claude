@@ -216,6 +216,7 @@ func (this *FDeleteAccount) PacketType() EL2cType {
 type FFacilityAddProducedCount struct {
 	Facility co.FFacility
 	ItemDiff []co.FItem
+	Fleet    co.FFleet
 }
 
 func (this *FFacilityAddProducedCount) PacketType() EL2cType {
@@ -235,6 +236,7 @@ type FFacilityBuy struct {
 	Facility  co.FFacility
 	ItemDiff  []co.FItem
 	TrackDiff co.FTrackDiff
+	Fleet     co.FFleet
 }
 
 func (this *FFacilityBuy) PacketType() EL2cType {
@@ -280,6 +282,7 @@ func (this *FFacilityKeep) PacketType() EL2cType {
 type FFacilityLevelUpStorage struct {
 	ItemDiff []co.FItem
 	Facility co.FFacility
+	Fleet    co.FFleet
 }
 
 func (this *FFacilityLevelUpStorage) PacketType() EL2cType {
@@ -305,6 +308,7 @@ func (this *FFacilityPlace) PacketType() EL2cType {
 type FFacilityStatus struct {
 	Facilities []co.FFacility
 	ItemDiff   []co.FItem
+	Fleet      co.FFleet
 }
 
 func (this *FFacilityStatus) PacketType() EL2cType {

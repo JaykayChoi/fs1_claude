@@ -50,6 +50,8 @@ protocols:
         type: co.facility
       - name: item_diff # 소비한 재료 (생산물은 지급하지 않음 — produced_count 에 누적)
         type: array.co.item
+      - name: fleet # 선창(cargo) fallback 으로 재료를 차감했을 때만 채움 (fleet_idx==0 이면 변경 없음)
+        type: co.fleet
   - name: facility_assign_crew
     fields:
       - name: facilities # every facility whose derived assigned_crew_no changed
@@ -64,6 +66,8 @@ protocols:
         type: array.co.item
       - name: track_diff # 변경분 있을 때만 채움 (main_quest.no==0 이면 변경 없음)
         type: co.track_diff
+      - name: fleet # 선창(cargo) fallback 으로 재료를 차감했을 때만 채움 (fleet_idx==0 이면 변경 없음)
+        type: co.fleet
   - name: facility_change_production
     fields:
       - name: facility
@@ -94,6 +98,8 @@ protocols:
         type: array.co.item
       - name: facility
         type: co.facility
+      - name: fleet # 선창(cargo) fallback 으로 재료를 차감했을 때만 채움 (fleet_idx==0 이면 변경 없음)
+        type: co.fleet
   - name: facility_move
     fields:
       - name: facility
@@ -108,6 +114,8 @@ protocols:
         type: array.co.facility
       - name: item_diff # 배치 정산으로 소비한 재료 (생산물은 지급 안 함 — produced_count 에 누적)
         type: array.co.item
+      - name: fleet # 선창(cargo) fallback 으로 재료를 차감했을 때만 채움 (fleet_idx==0 이면 변경 없음)
+        type: co.fleet
   - name: fleet_arrive
     fields:
       - name: fleet

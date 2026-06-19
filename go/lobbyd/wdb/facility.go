@@ -174,14 +174,50 @@ func MoveFacility(userId cms.FUserId, facilityId cms.FFacilityId, posX, posY, di
 	return batch.End()
 }
 
+// appendCargoUpdate is the shared cargo-write tail for the four facility consume
+// saves: when a consume drew materials from the FirstFleet's 선창 (cargo fallback),
+// it persists the fleet's new cargo. It is a no-op when cargoChanged is false, so the
+// not-docked / itemstore-covered path is byte-identical to the pre-cargo behavior.
+//
+// It MUST be appended in the canonical lock slot: AFTER the facilities write and
+// BEFORE main_quests (saveTrackDiffBatch) — order items(8) → facilities(11) →
+// fleets(14) → main_quests(15) (GO_RULE.md). The write is a single-row UPDATE of just
+// the `cargo` JSON column keyed on (user_id, fleet_idx) — pos/target/move_start are
+// untouched (a consume does not move the fleet). newCargo is the fully-decremented
+// post-consume slice; an empty slice marshals to SQL NULL (cargo cleared), matching
+// the column default. Mirrors SaveTradeBuy's fleets write (the partial template that
+// skips facilities), reused here so the four bespoke facility saves stay bespoke while
+// sharing only the cargo SQL.
+func appendCargoUpdate(batch dbe.IBatch, userId cms.FUserId, fleetIdx cms.FDefaultFleetNo,
+	newCargo []genv.FFleetCargo, cargoChanged bool) error {
+	if !cargoChanged {
+		return nil
+	}
+	cargoVal, err := genv.MarshalCargo(newCargo)
+	if err != nil {
+		return err
+	}
+	batch.ModifySingle(
+		`UPDATE fleets SET cargo = ?, updated_dt = ? WHERE user_id = ? AND fleet_idx = ?`,
+		cargoVal, timeop.UnixSecNow(), userId, fleetIdx,
+	)
+	return nil
+}
+
 // SaveFacilityBuy atomically deducts materialitems and inserts one new facility row.
 // trackDiff is the GetItem accumulation that rides this same transaction (nil-safe —
 // non-acquisition callers pass nil); saveTrackDiffBatch is appended LAST so the
 // main_quests write follows the domain writes, honouring the lock order
-// items(8) < facilities(11) < main_quests(14).
-// DB lock order: items (via saveInventoryBatch) then facilities then main_quests.
+// items(8) < facilities(11) < fleets(14) < main_quests(15).
+//
+// fleetIdx/newCargo/cargoChanged carry the 선창 cargo-fallback tail: when the material
+// consume drew a shortfall from the FirstFleet's cargo, the fleets UPDATE rides this
+// same transaction in the canonical slot (after facilities, before main_quests).
+// cargoChanged=false ⇒ byte-identical to the pre-cargo behavior.
+// DB lock order: items (via saveInventoryBatch) then facilities then fleets then main_quests.
 func SaveFacilityBuy(userId cms.FUserId, newFacility *genv.FFacilityItem,
-	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
+	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff,
+	fleetIdx cms.FDefaultFleetNo, newCargo []genv.FFleetCargo, cargoChanged bool) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
@@ -206,6 +242,11 @@ func SaveFacilityBuy(userId cms.FUserId, newFacility *genv.FFacilityItem,
 	query, vals := builder.Build()
 	batch.ModifyN(1, query, vals...)
 
+	// fleets next (lock order) — cargo-fallback tail, no-op unless cargo changed.
+	if err := appendCargoUpdate(batch, userId, fleetIdx, newCargo, cargoChanged); err != nil {
+		return err
+	}
+
 	// main_quests last (lock order). Nil-safe no-op for non-acquisition callers.
 	saveTrackDiffBatch(userId, trackDiff, batch)
 
@@ -219,7 +260,9 @@ func SaveFacilityBuy(userId cms.FUserId, newFacility *genv.FFacilityItem,
 // the defined order accounts → … → items(8) → facilities(11). The facilities
 // write is a ModifySingle opt UPDATE keyed on (user_id, facility_id), expecting
 // exactly one matched row.
-func SaveStorageLevelUp(userId cms.FUserId, facilityId cms.FFacilityId, newOpt string, itemDiff *genv.FItemDiff) error {
+func SaveStorageLevelUp(userId cms.FUserId, facilityId cms.FFacilityId, newOpt string,
+	itemDiff *genv.FItemDiff,
+	fleetIdx cms.FDefaultFleetNo, newCargo []genv.FFleetCargo, cargoChanged bool) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
@@ -234,6 +277,11 @@ func SaveStorageLevelUp(userId cms.FUserId, facilityId cms.FFacilityId, newOpt s
 		 WHERE user_id = ? AND facility_id = ?`,
 		newOpt, userId, facilityId,
 	)
+
+	// then fleets (lock order) — cargo-fallback tail, no-op unless cargo changed.
+	if err := appendCargoUpdate(batch, userId, fleetIdx, newCargo, cargoChanged); err != nil {
+		return err
+	}
 
 	return batch.End()
 }
@@ -314,7 +362,8 @@ func SaveFacilityChangeProduction(userId cms.FUserId, facilityId cms.FFacilityId
 // (time-limited) or the unchanged current value (material-limited).
 func SaveFacilityAddProducedCount(userId cms.FUserId, facilityId cms.FFacilityId,
 	newProducedCount int32, productionNo cms.FProductionNo, producingStartTime time.Time,
-	itemDiff *genv.FItemDiff) error {
+	itemDiff *genv.FItemDiff,
+	fleetIdx cms.FDefaultFleetNo, newCargo []genv.FFleetCargo, cargoChanged bool) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
@@ -331,6 +380,11 @@ func SaveFacilityAddProducedCount(userId cms.FUserId, facilityId cms.FFacilityId
 		 WHERE user_id = ? AND facility_id = ?`,
 		newProducedCount, productionNo, producingStartDtArg(producingStartTime), userId, facilityId,
 	)
+
+	// then fleets (lock order) — cargo-fallback tail, no-op unless cargo changed.
+	if err := appendCargoUpdate(batch, userId, fleetIdx, newCargo, cargoChanged); err != nil {
+		return err
+	}
 
 	return batch.End()
 }
@@ -361,7 +415,8 @@ type FFacilitySettlementRow struct {
 // The caller must skip invoking this entirely when there is nothing to persist (empty settlements
 // AND empty diff) — gDbe.End() warns on an empty batch.
 func SaveFacilityStatusBatchSettlement(userId cms.FUserId,
-	settlements []FFacilitySettlementRow, mergedDiff *genv.FItemDiff) error {
+	settlements []FFacilitySettlementRow, mergedDiff *genv.FItemDiff,
+	fleetIdx cms.FDefaultFleetNo, newCargo []genv.FFleetCargo, cargoChanged bool) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
@@ -378,6 +433,13 @@ func SaveFacilityStatusBatchSettlement(userId cms.FUserId,
 			 WHERE user_id = ? AND facility_id = ?`,
 			st.NewProducedCount, st.NewProductionNo, producingStartDtArg(st.NewProducingStart), userId, st.FacilityId,
 		)
+	}
+
+	// then fleets (lock order) — ONE merged cargo delta from the batch's cargo draws,
+	// no-op unless cargo changed. The settle batch accumulates all facilities' cargo
+	// consumption into a single newCargo (see settleAllFacilities consumedCargo).
+	if err := appendCargoUpdate(batch, userId, fleetIdx, newCargo, cargoChanged); err != nil {
+		return err
 	}
 
 	return batch.End()
@@ -492,20 +554,22 @@ type FFacilityProductionClockChange struct {
 }
 
 // SaveCrewAssignmentsWithFacilityClock persists, in ONE transaction, an optional
-// facility production-clock UPDATE followed by the crew assignment UPDATEs. This
-// is the Option-A combined primitive for assignCrew: when a crew is assigned to /
-// unassigned from a producing facility, the facility's producing_start_dt (and on
-// unassign, possibly production_no) must change atomically with the crew row.
+// facility production-clock UPDATE followed by the crew assignment UPDATEs. This is
+// the Option-A combined primitive for assignCrew: assigning a crew onto a crewless
+// facility that already has a recipe STARTS its clock (producing_start_dt = now), and
+// that single facility write must commit atomically with the crew row. Removing a crew
+// does NOT touch the facility (the recipe stays selected — the "생산 대기" model), so the
+// only facility change is the at-most-one START; hence a single optional pointer.
 //
-// Lock order: facilities(11) BEFORE crews(12). The facilities UPDATE is issued
-// first in the batch by construction (mirrors the KeepFacility precedent). A torn
-// write between the two tables would leave the clock state inconsistent with the
-// crew assignment — exactly the dual-write divergence Option A exists to prevent.
+// Lock order: facilities(11) BEFORE crews(12). The facilities UPDATE is issued first in
+// the batch by construction (mirrors the KeepFacility precedent). A torn write between
+// the two tables would leave the clock state inconsistent with the crew assignment —
+// exactly the dual-write divergence Option A exists to prevent.
 //
 // facilityChange == nil ⇒ behaviour identical to SaveCrewAssignments (crews only).
-// facilityChange != nil with FacilityId == 0 ⇒ error (defensive invariant guard:
-// a zero FacilityId would match no row at best, or — worse, with a zero-value
-// struct — silently clear a producing facility's recipe/clock).
+// facilityChange != nil with FacilityId == 0 ⇒ error (defensive invariant guard: a zero
+// FacilityId would match no row at best, or — worse, with a zero-value struct — silently
+// clear a producing facility's recipe/clock).
 func SaveCrewAssignmentsWithFacilityClock(userId cms.FUserId,
 	facilityChange *FFacilityProductionClockChange, changes []FCrewAssignChange) error {
 	// Nothing to do at all — preserve SaveCrewAssignments' empty-changes no-op.

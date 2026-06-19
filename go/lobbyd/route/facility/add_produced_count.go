@@ -8,6 +8,7 @@ import (
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wfacility"
+	"fs1/lobbyd/world/wfleet"
 	"fs1/lobbyd/world/witem"
 	"fs1/proto/c2l"
 	"fs1/proto/l2c"
@@ -90,15 +91,23 @@ func handleAddProducedCount(c *gin.Context) {
 		return
 	}
 
-	// materialCount = max N such that inventory >= N * amount[i] for EVERY material
+	// materialCount = max N such that owned >= N * amount[i] for EVERY material
 	// (AC-AP2). Computed by the multiplication/division form with amount>=1, never
 	// dividing by a zero amount. Empty-materials → unbounded sentinel → produced =
-	// timeCount. ownedByNo is the inventory adapter (0 when the stack is absent).
+	// timeCount. ownedByNo counts itemstore PLUS the FirstFleet's 선창 (cargo) when
+	// docked at the homestead (cargo fallback), so cargo extends how many cycles can
+	// settle; the actual consume below draws itemstore-first then cargo for the shortfall.
+	fleet := wfleet.FirstFleet(s.Store())
+	docked := fleet != nil && wfleet.IsFirstFleetDockedAtHomestead(s.Store())
 	ownedByNo := func(itemNo cms.FItemNo) int32 {
+		base := int32(0)
 		if stackItem := witem.GetStackable(s.Store().Inven, itemNo); stackItem != nil {
-			return int32(stackItem.GetAmount())
+			base = int32(stackItem.GetAmount())
 		}
-		return 0
+		if docked {
+			base += int32(genv.CargoAmountByNo(fleet.Cargo, itemNo))
+		}
+		return base
 	}
 	materialCount := productionMaterialCount(prod, ownedByNo)
 
@@ -117,30 +126,36 @@ func handleAddProducedCount(c *gin.Context) {
 	// facility/status batch path, so this arithmetic lives in exactly one place).
 	settle := buildFacilitySettlement(f, prod, timeCount, materialCount)
 
-	// Build the consume diff for the materials actually spent. The GetStackable nil-check
-	// keeps the single-facility CodeInsufficientItem toast path: materialCount accounting
-	// guaranteed sufficiency, so an absent stack here means a concurrent drain — fail safe.
-	itemDiff := genv.NewItemDiff()
+	// Build the consume diff for the materials actually spent, itemstore-first then the
+	// 선창 (cargo) shortfall when docked — the same cargo fallback ownedByNo counted above.
+	// materialCount accounting already guaranteed combined sufficiency, so the helper
+	// never marks an insufficiency here; ValidateDiff still runs (storage gate parity).
+	needByNo := make(map[cms.FItemNo]int64, len(settle.Spends))
 	for _, spend := range settle.Spends {
-		stackItem := witem.GetStackable(s.Store().Inven, spend.ItemNo)
-		if stackItem == nil {
-			rtutil.JsonSerr(c, serr.CodeInsufficientItem)
-			return
-		}
-		witem.ConsumeStackItemToDiff(stackItem, int(spend.Amount), itemDiff)
+		needByNo[spend.ItemNo] += int64(spend.Amount)
 	}
+	itemDiff, newCargo, cargoChanged := witem.ConsumeWithCargoFallback(s.Store(), needByNo)
 	// Validate the accumulated consume diff ONCE (insufficient-item / storage gate).
-	// Skipped only for a material-free recipe (empty diff — ValidateDiff would treat
-	// it as an error, mirroring buy.go's len-guarded ValidateDiff).
+	// ValidateOptionalDiff (NOT ValidateDiff): when the 선창 cargo covered the ENTIRE settle
+	// cost (invPart==0), itemDiff is empty yet valid — ValidateDiff would reject it as
+	// CodeUnavailable. ValidateOptionalDiff keeps the storage gate + insufficiency path, and
+	// is skipped entirely for a material-free recipe (no diff to validate).
 	if len(prod.MaterialItemNos) > 0 {
-		if err := witem.ValidateDiff(c, s, itemDiff); err != nil {
+		if err := witem.ValidateOptionalDiff(c, s, itemDiff); err != nil {
 			rtutil.JsonSerrFull(c, err)
 			return
 		}
 	}
 
+	// FirstFleet idx for the cargo UPDATE (only used when cargoChanged).
+	var fleetIdx cms.FDefaultFleetNo
+	if fleet != nil {
+		fleetIdx = fleet.Idx
+	}
+
 	if err := wdb.SaveFacilityAddProducedCount(s.UserId(), packet.FacilityId,
-		settle.NewProducedCount, settle.NewProductionNo, settle.NewProducingStart, itemDiff); err != nil {
+		settle.NewProducedCount, settle.NewProductionNo, settle.NewProducingStart, itemDiff,
+		fleetIdx, newCargo, cargoChanged); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 		return
 	}
@@ -154,11 +169,16 @@ func handleAddProducedCount(c *gin.Context) {
 	f.ProducedCount = settle.NewProducedCount
 	f.ProductionNo = settle.NewProductionNo
 	f.ProducingStartTime = settle.NewProducingStart
+	if cargoChanged && fleet != nil {
+		fleet.Cargo = newCargo
+	}
 
 	// NO GetItem accumulation hook (AC-AP5): this API only CONSUMES materials; the
 	// produced items are granted later by getProducedItems, which hooks then.
-	c.JSON(http.StatusOK, &l2c.FFacilityAddProducedCount{
+	out := &l2c.FFacilityAddProducedCount{
 		Facility: wfacility.ToProtoFacility(f),
 		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
-	})
+	}
+	setFacilityRespFleet(&out.Fleet, fleet, cargoChanged)
+	c.JSON(http.StatusOK, out)
 }

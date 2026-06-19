@@ -103,6 +103,54 @@ func MergeCargo(cargo []FFleetCargo, itemNo cms.FItemNo, addAmount int64,
 	})
 }
 
+// CargoAmountByNo returns the Amount held in the cargo slot for itemNo, or 0 when
+// the fleet carries none of that item. Cargo holds at most one slot per ItemNo
+// (MergeCargo dedups on acquisition), so this is a single-slot lookup, not a sum.
+func CargoAmountByNo(cargo []FFleetCargo, itemNo cms.FItemNo) int64 {
+	for _, slot := range cargo {
+		if slot.ItemNo == itemNo {
+			return slot.Amount
+		}
+	}
+	return 0
+}
+
+// DecrementCargo returns a NEW cargo slice with `amount` units of `itemNo` removed
+// from its slot, plus a `changed` flag. The input slice is never mutated.
+//
+//   - AverageCost is PRESERVED: a consume never reblends cost — the remaining units
+//     keep their acquisition basis (only acquisition via MergeCargo reblends).
+//   - A slot reduced to exactly 0 is dropped entirely, so an emptied cargo marshals
+//     to SQL NULL via MarshalCargo (matching the column's NULL default).
+//
+// Callers must pass 0 < amount <= the slot's Amount; the combined-availability check
+// upstream (cargoPart = need - invPart, bounded by CargoAmountByNo) guarantees this.
+// A non-positive amount, a missing slot, or an over-draw leaves cargo untouched and
+// returns changed=false (fail-safe: never partial-consume past what the slot holds).
+func DecrementCargo(cargo []FFleetCargo, itemNo cms.FItemNo, amount int64) ([]FFleetCargo, bool) {
+	if amount <= 0 {
+		return cargo, false
+	}
+	for i := range cargo {
+		if cargo[i].ItemNo != itemNo {
+			continue
+		}
+		if amount > cargo[i].Amount {
+			return cargo, false
+		}
+		out := make([]FFleetCargo, 0, len(cargo))
+		out = append(out, cargo[:i]...)
+		if remaining := cargo[i].Amount - amount; remaining > 0 {
+			slot := cargo[i] // value copy — AverageCost preserved, input untouched
+			slot.Amount = remaining
+			out = append(out, slot)
+		}
+		out = append(out, cargo[i+1:]...)
+		return out, true
+	}
+	return cargo, false
+}
+
 // FFleetItem mirrors one row of the `fleets` table. Fleets are keyed by
 // (user_id, fleet_idx) — there is no per-row instance id like facility_id.
 //

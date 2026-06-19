@@ -11,8 +11,11 @@ import (
 // an optional trackDiff. It mirrors SaveFacilityBuy's single-TX discipline.
 //
 // DB lock order: vaults/items (via saveInventoryBatch) → fleets → main_quests
-// (via saveTrackDiffBatch). fleets is lock rank 11, between items (8) and
-// main_quests (14) — already in the canonical order, so no new ordering concern.
+// (via saveTrackDiffBatch). fleets is lock rank 14, between ships (13) and
+// main_quests (15) — already in the canonical order (GO_RULE.md), so no new
+// ordering concern. This buy skips facilities entirely, so its item→fleets→
+// main_quests order is a valid subsequence of the facility-consume-from-cargo
+// saves' items→facilities→fleets→main_quests order — both are deadlock-free.
 // There is NO new table: cargo is the `cargo` JSON column on the EXISTING
 // (user_id, fleet_idx) fleets row, so no schema change and no cleanup-helper
 // update are needed.

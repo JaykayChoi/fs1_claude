@@ -144,8 +144,15 @@ Current order:
 11. **facilities**
 12. **crews**
 13. **ships**
-14. **main_quests**
-15. **play_tracks**
+14. **fleets**
+15. **main_quests**
+16. **play_tracks**
+
+`fleets` sits after `ships` and before `main_quests`. This keeps `facilities`(11) strictly
+before `fleets`(14), so a transaction that touches both (the facility-consume-from-cargo saves)
+acquires `items → facilities → fleets → main_quests`, and `SaveTradeBuy`'s `items → fleets →
+main_quests` (no facilities) is a valid subsequence of it — both agree, no opposite-order
+acquisition is possible.
 
 When adding a new table: add it to the order list in this file first, then write the transaction code.
 

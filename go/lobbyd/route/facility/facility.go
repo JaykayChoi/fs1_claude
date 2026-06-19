@@ -9,6 +9,7 @@ import (
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wcrew"
 	"fs1/lobbyd/world/wfacility"
+	"fs1/lobbyd/world/wfleet"
 	"fs1/lobbyd/world/witem"
 	"fs1/proto/c2l"
 	"fs1/proto/co"
@@ -73,7 +74,12 @@ func handleStatus(c *gin.Context) {
 	wfacility.DeriveAssignedCrew(s.Store().Facility, s.Store().Crew)
 
 	now := timeop.UnixSecNow().Unix()
-	settled, mergedDiff := settleAllFacilities(s, now)
+	settled, mergedDiff, newCargo, cargoChanged := settleAllFacilities(s, now)
+
+	// FirstFleet for the cargo UPDATE idx + memory mirror + response. cargoChanged is
+	// only ever true when settled>0 (cargo is drawn only during a settle), so a nil
+	// fleet here implies cargoChanged==false.
+	fleet := wfleet.FirstFleet(s.Store())
 
 	if len(settled) > 0 {
 		// Validate the merged consume diff ONCE, only when non-empty (ValidateDiff returns
@@ -87,7 +93,12 @@ func handleStatus(c *gin.Context) {
 			}
 		}
 
-		if err := wdb.SaveFacilityStatusBatchSettlement(s.UserId(), settled, mergedDiff); err != nil {
+		var fleetIdx cms.FDefaultFleetNo
+		if fleet != nil {
+			fleetIdx = fleet.Idx
+		}
+		if err := wdb.SaveFacilityStatusBatchSettlement(s.UserId(), settled, mergedDiff,
+			fleetIdx, newCargo, cargoChanged); err != nil {
 			rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 			return
 		}
@@ -104,15 +115,22 @@ func handleStatus(c *gin.Context) {
 				f.ProducingStartTime = row.NewProducingStart
 			}
 		}
+
+		// Mirror the merged cargo decrement to memory only when cargo was drawn.
+		if cargoChanged && fleet != nil {
+			fleet.Cargo = newCargo
+		}
 	}
 
 	// Response carries the cumulative consumed-material itemDiff (empty when nothing settled). The
 	// ONLINE client applies it to its item store automatically via DispatchResponseEffects reflection
 	// (no extra wiring); the offline backend publishes its own ItemDiffEvent. NO GetItem hook here.
+	// The updated Fleet rides along ONLY when cargo changed (optional field).
 	out := &l2c.FFacilityStatus{
 		Facilities: wfacility.ToProtoFacilities(facility),
 		ItemDiff:   witem.ItemDiffToProtoItems(s, mergedDiff),
 	}
+	setFacilityRespFleet(&out.Fleet, fleet, cargoChanged)
 
 	c.JSON(http.StatusOK, out)
 }
@@ -140,9 +158,21 @@ func handleStatus(c *gin.Context) {
 // ConsumeStackItemToDiff folds the consume by item_no and witem.ValidateDiff would then reject — so
 // the worst case is a legitimate settle rejected, never an over-spend. No current recipe duplicates a
 // material; the offline backend folds by distinct item_no (a documented, pre-existing divergence).
-func settleAllFacilities(s *session.FSession, now int64) ([]wdb.FFacilitySettlementRow, *genv.FItemDiff) {
+// The cargo-fallback extension (선창): when the FirstFleet is docked at the homestead,
+// ownedByNo also counts the fleet's cargo (net of what earlier facilities already drew
+// from it, tracked by the SECOND cumulative map `consumedCargo` — the mirror of
+// `consumed` for inventory). Each spend is split itemstore-first then cargo, so facility
+// B sees the cargo facility A already consumed (no intra-batch double-spend). All cargo
+// draws fold into ONE `newCargo` slice → ONE appendCargoUpdate → ONE Fleet in the response.
+// Returns the per-facility rows, the merged inventory consume diff, the post-batch cargo
+// slice, and cargoChanged (true iff any spend drew from cargo).
+func settleAllFacilities(s *session.FSession, now int64,
+) ([]wdb.FFacilitySettlementRow, *genv.FItemDiff, []genv.FFleetCargo, bool) {
 	facility := s.Store().Facility
 	inven := s.Store().Inven
+
+	fleet := wfleet.FirstFleet(s.Store())
+	docked := fleet != nil && wfleet.IsFirstFleetDockedAtHomestead(s.Store())
 
 	// facility_id ascending — deterministic contested-material order.
 	ids := make([]cms.FFacilityId, 0, len(facility.MapByFacilityId))
@@ -151,17 +181,30 @@ func settleAllFacilities(s *session.FSession, now int64) ([]wdb.FFacilitySettlem
 	}
 	slices.Sort(ids)
 
-	consumed := make(map[cms.FItemNo]int32)
-	ownedByNo := func(itemNo cms.FItemNo) int32 {
-		base := int32(0)
+	consumed := make(map[cms.FItemNo]int32)      // itemstore consumed so far this batch
+	consumedCargo := make(map[cms.FItemNo]int32) // 선창 cargo consumed so far this batch
+	liveInv := func(itemNo cms.FItemNo) int32 {
 		if stackItem := witem.GetStackable(inven, itemNo); stackItem != nil {
-			base = int32(stackItem.GetAmount())
+			return int32(stackItem.GetAmount())
 		}
-		return base - consumed[itemNo]
+		return 0
+	}
+	ownedByNo := func(itemNo cms.FItemNo) int32 {
+		invAvail := liveInv(itemNo) - consumed[itemNo]
+		cargoAvail := int32(0)
+		if docked {
+			cargoAvail = int32(genv.CargoAmountByNo(fleet.Cargo, itemNo)) - consumedCargo[itemNo]
+		}
+		return invAvail + cargoAvail
 	}
 
 	var settled []wdb.FFacilitySettlementRow
 	mergedDiff := genv.NewItemDiff()
+	var newCargo []genv.FFleetCargo
+	if fleet != nil {
+		newCargo = fleet.Cargo
+	}
+	cargoChanged := false
 
 	for _, id := range ids {
 		f := facility.MapByFacilityId[id]
@@ -175,15 +218,29 @@ func settleAllFacilities(s *session.FSession, now int64) ([]wdb.FFacilitySettlem
 			continue // silently skip a non-settleable facility (no recipe/crew/time/materials).
 		}
 
-		// Fold this facility's spends into the ONE merged diff and the `consumed` accumulator,
-		// each exactly once, so the next (higher facility_id) facility's ownedByNo sees the
-		// reduction. Every material stack is guaranteed present: settleFacilityOnce only returned
-		// ok==true because materialCount>=1, i.e. ownedByNo(no) = liveStack − consumed >= amount >= 1
-		// for every material, so liveStack >= 1 (GetStackable non-nil). No mutation happened since,
-		// so the same stacks are still there.
+		// Fold this facility's spends into the ONE merged diff and the cumulative
+		// accumulators, splitting each spend itemstore-first then cargo. ownedByNo already
+		// guaranteed combined sufficiency (invAvail + cargoAvail >= amount), so the cargo
+		// part never exceeds the remaining cargo. The accumulators make the next (higher
+		// facility_id) facility see both reductions — preventing intra-batch double-spend.
 		for _, spend := range res.Spends {
-			witem.ConsumeStackItemToDiff(witem.GetStackable(inven, spend.ItemNo), int(spend.Amount), mergedDiff)
-			consumed[spend.ItemNo] += spend.Amount
+			invAvail := liveInv(spend.ItemNo) - consumed[spend.ItemNo]
+			if invAvail < 0 {
+				invAvail = 0
+			}
+			invPart := min(spend.Amount, invAvail)
+			cargoPart := spend.Amount - invPart
+
+			if invPart > 0 {
+				witem.ConsumeStackItemToDiff(witem.GetStackable(inven, spend.ItemNo), int(invPart), mergedDiff)
+				consumed[spend.ItemNo] += invPart
+			}
+			if cargoPart > 0 {
+				var ch bool
+				newCargo, ch = genv.DecrementCargo(newCargo, spend.ItemNo, int64(cargoPart))
+				cargoChanged = cargoChanged || ch
+				consumedCargo[spend.ItemNo] += cargoPart
+			}
 		}
 
 		settled = append(settled, wdb.FFacilitySettlementRow{
@@ -194,7 +251,7 @@ func settleAllFacilities(s *session.FSession, now int64) ([]wdb.FFacilitySettlem
 		})
 	}
 
-	return settled, mergedDiff
+	return settled, mergedDiff, newCargo, cargoChanged
 }
 
 func handleKeep(c *gin.Context) {
@@ -369,28 +426,23 @@ func handleAssignCrew(c *gin.Context) {
 		}
 	}
 
-	// Production-clock side effect — both branches change the facility ATOMICALLY with
-	// the crew row via the combined Option-A primitive (writes facilities BEFORE crews,
-	// lock order facilities(11) → crews(12)). The primitive's UPDATE sets only
-	// production_no + producing_start_dt, so produced_production_no is preserved in
-	// either case (the accumulated produced_count's recipe survives the stop). A nil
-	// facilityChange ⇒ crews-only write.
-	//   - ASSIGN onto a crewless facility that already has a recipe STARTS the clock
+	// Production-clock side effect — only the ASSIGN-to-a-crewless-facility case touches the
+	// facility, and it touches the TARGET alone, so a single optional change rides the combined
+	// Option-A primitive (writes facilities BEFORE crews, lock order facilities(11) → crews(12)).
+	// Removing a crew (explicit unassign OR auto-move pull) deliberately does NOT clear
+	// production_no: the recipe stays SELECTED and the facility enters the "생산 대기" state
+	// (production_no set, no crew). "Producing" is the production_no AND assigned_crew_no 2-AND —
+	// the client display AND the server settlement (settleAllFacilities / addProducedCount both
+	// require a crew) gate on crew presence — so a crewless facility never produces even with a
+	// recipe set; re-assigning a crew restamps the clock (the branch below) and resumes it.
+	//   - ASSIGN onto a crewless target that already has a recipe (re)STARTS its clock
 	//     (producing_start_dt = now); production_no unchanged.
-	//   - UNASSIGN from a producing facility STOPS it: production_no = 0 while leaving
-	//     producing_start_dt at its CURRENT value (passed through, not advanced/NULLed).
 	var facilityChange *wdb.FFacilityProductionClockChange
 	if packet.CrewNo != 0 && wasCrewless && target.ProductionNo != 0 {
 		facilityChange = &wdb.FFacilityProductionClockChange{
 			FacilityId:         target.Id,
 			ProductionNo:       target.ProductionNo,
 			ProducingStartTime: timeop.UnixSecNow(),
-		}
-	} else if packet.CrewNo == 0 && !wasCrewless && target.ProductionNo != 0 {
-		facilityChange = &wdb.FFacilityProductionClockChange{
-			FacilityId:         target.Id,
-			ProductionNo:       cms.FProductionNo(0),
-			ProducingStartTime: target.ProducingStartTime,
 		}
 	}
 
@@ -399,10 +451,9 @@ func handleAssignCrew(c *gin.Context) {
 		return
 	}
 
-	// Memory mirror of the facility clock change (kept BEFORE the crew mirror to
-	// match the DB batch ordering, though order is irrelevant in memory). The
-	// affected facility `target` is already in affectedFacilities, so the response
-	// below serializes the updated clock state.
+	// Memory mirror of the facility clock change (only the target can change). Kept BEFORE the
+	// crew mirror to match the DB batch ordering, though order is irrelevant in memory. The
+	// target is already in affectedFacilities, so the response below serializes the new clock.
 	if facilityChange != nil {
 		target.ProductionNo = facilityChange.ProductionNo
 		target.ProducingStartTime = facilityChange.ProducingStartTime

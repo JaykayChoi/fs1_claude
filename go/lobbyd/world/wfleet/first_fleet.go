@@ -46,6 +46,49 @@ func FirstFleet(store *genv.FStore) *genv.FFleetItem {
 	return store.Fleet.MapByIdx[firstNo]
 }
 
+// IsFirstFleetDockedAtHomestead answers "is the user's FirstFleet docked at the
+// homestead (CMS port No.1)?" — the server-side gate that decides whether a
+// facility consume may draw its shortfall from the fleet's 선창 (cargo).
+//
+// This is a deliberately ROUGH guard and the server is the AUTHORITY for whether
+// cargo may actually be consumed. It reuses the exact condition trade/buy applies:
+//
+//   - stationary: a mid-voyage fleet is never docked. PosX/PosY is the stored
+//     leg-START, which equals the live dock position ONLY when parked, so a moving
+//     fleet whose leg merely started near the port would otherwise pass the
+//     distance gate from anywhere along the leg. "Moving" mirrors wfleet.ToProtoFleet:
+//     MoveStartTime is non-zero AND pos != target. (/fleet/arrive snaps pos = target
+//     but leaves MoveStartTime set, so a just-arrived fleet reads as stationary.)
+//   - distance: RoughPortDistance(PosX/PosY → port marker) within
+//     FLEET_PORT_ENTER_MAX_TILES (4.0 tiles, wrap-aware).
+//
+// The CLIENT and OFFLINE backends use a DIFFERENT, tighter formula (TargetPos vs
+// port No.1, squared distance ≤ OceanConstants.HomeRadiusSqTiles): they read
+// TargetPos (the frozen leg-start is stale until the /fleet/arrive ACK), so right
+// after a fleet arrives home the client may show 선창 while the server briefly still
+// rejects this consume — accepted by design (the server is the looser authority).
+//
+// Returns false when FirstFleet is unseeded or the homestead port row is absent
+// from CMS — cargo is simply not counted, leaving today's itemstore-only behavior.
+func IsFirstFleetDockedAtHomestead(store *genv.FStore) bool {
+	fleet := FirstFleet(store)
+	if fleet == nil {
+		return false
+	}
+	port, ok := cms.Port[cms.PortNoHomestead]
+	if !ok {
+		return false
+	}
+
+	isMoving := !fleet.MoveStartTime.IsZero() &&
+		(fleet.PosX != fleet.TargetPosX || fleet.PosY != fleet.TargetPosY)
+	if isMoving {
+		return false
+	}
+
+	return RoughPortDistance(fleet, port) <= FLEET_PORT_ENTER_MAX_TILES
+}
+
 // RoughPortDistance returns the rough wrap-aware Euclidean tile distance from a
 // fleet's leg-start position (item.PosX/PosY — the stored leg origin, which at a
 // parked/arrived port equals the live dock position because SetFleetArrive snaps
