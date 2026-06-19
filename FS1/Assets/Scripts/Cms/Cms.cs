@@ -49,12 +49,16 @@ namespace FS1.Cms
         public string Sprite;
         public ECrewAssignType CrewAssignType;
         public int RegionNo;
+        public int RecruitItemNo;
+        public int RecruitItemAmount;
         
         // Foreign Key References
         [System.NonSerialized]
         public CmsItemRow ItemNoRow;
         [System.NonSerialized]
         public CmsRegionRow RegionNoRow;
+        [System.NonSerialized]
+        public CmsItemRow RecruitItemNoRow;
 
         public bool IsInvalid()
         {
@@ -1699,6 +1703,10 @@ namespace FS1.Cms
                     {
                         row.RegionNoRow.CrewNoRows.Add(row);
                     }
+                }
+                if (row.RecruitItemNo != 0)
+                {
+                    row.RecruitItemNoRow = itemTable.GetRow(row.RecruitItemNo);
                 }
             }
             foreach (var row in defaultFacilityTable.GetAllRows())

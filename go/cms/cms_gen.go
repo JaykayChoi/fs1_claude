@@ -36,13 +36,16 @@ func (this FChatCategoryTable) KeyName() string {
 type FChatCategoryArr []*FChatCategoryRow
 
 type FCrewRow struct {
-	No             FCrewNo
-	ItemNo         FItemNo
-	Sprite         string
-	CrewAssignType ECrewAssignType
-	RegionNo       FRegionNo
-	ItemNoRow      *FItemRow
-	RegionNoRow    *FRegionRow
+	No                FCrewNo
+	ItemNo            FItemNo
+	Sprite            string
+	CrewAssignType    ECrewAssignType
+	RegionNo          FRegionNo
+	RecruitItemNo     FItemNo
+	RecruitItemAmount int32
+	ItemNoRow         *FItemRow
+	RegionNoRow       *FRegionRow
+	RecruitItemNoRow  *FItemRow
 }
 
 func (this *FCrewRow) IsInvalid() bool {
@@ -631,6 +634,15 @@ func loadCms() error {
 				dst.CrewNoRows = append(dst.CrewNoRows, row)
 			} else {
 				return fmt.Errorf("Crew %d has invalid RegionNo %d", row.No, row.RegionNo)
+			}
+		}
+		if row.RecruitItemNo == 0 {
+			row.RecruitItemNoRow = nil
+		} else {
+			if dst, ok := Item[row.RecruitItemNo]; ok {
+				row.RecruitItemNoRow = dst
+			} else {
+				return fmt.Errorf("Crew %d has invalid RecruitItemNo %d", row.No, row.RecruitItemNo)
 			}
 		}
 	}

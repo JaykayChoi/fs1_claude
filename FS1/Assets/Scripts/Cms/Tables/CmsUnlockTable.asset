@@ -25,7 +25,7 @@ MonoBehaviour:
     IsVisibleWhenLocked: 0
   - No: 3
     UnlockType: 0
-    ConditionValue1: 1
+    ConditionValue1: 2
     ConditionValue2: 2
     IsVisibleWhenLocked: 0
   - No: 4

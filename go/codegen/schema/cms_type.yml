@@ -29,6 +29,11 @@ crew:
     - name: region_no
       type: backref.region
       nullable: true
+    - name: recruit_item_no
+      type: ref.id.item
+      nullable: true
+    - name: recruit_item_amount
+      type: int32
 
 default_facility:
   export: all
