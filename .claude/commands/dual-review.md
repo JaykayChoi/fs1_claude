@@ -32,8 +32,21 @@ Both agents run in background. You will be notified when each completes. Do NOT 
 
 ## Step 3: Synthesize Results
 
-Compare the two sets of findings and produce a unified report:
+Compare the two sets of findings and produce a unified report in two parts:
 
+### Part 1 — Review Findings
+
+Write out the consolidated review content: list each finding from both reviewers, note whether the two reviewers agree or disagree on it, and assign a confidence level based on that agreement and the strength of the evidence.
+
+### Part 2 — My Assessment (write this part in Korean)
+
+After laying out the findings, add **your own opinion** on the review. This is the key deliverable: do not just relay the reviewers' output — react to it. For each finding (or group of findings), state whether it is worth accepting or better to pass on, and why. For example:
+
+- Which findings you agree with and think should be acted on.
+- Which findings you would skip — e.g. false positives, stylistic nitpicks, suggestions that conflict with this project's conventions, or changes whose cost outweighs the benefit.
+- Anything the reviewers missed or got wrong.
+
+**Write this Part 2 assessment in Korean (한글)**, even though the rest of the report and the findings may be in English. Make it concrete and decision-oriented so the user can quickly see what is worth doing.
 
 ## Rules
 
