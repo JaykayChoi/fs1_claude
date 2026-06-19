@@ -345,6 +345,38 @@ func ConsumeStackItemToDiff(item *genv.FStackItem, amount int, diff *genv.FItemD
 	}
 }
 
+// AddStackItemToDiff CREDITS `amount` units of `item` (an already-resolved stack)
+// into `diff` — the symmetric INVERSE of ConsumeStackItemToDiff above (which
+// debits). It is the single sanctioned stack-credit entry point: trade-sell gold
+// proceeds use it, and future refunds / reward grants of a KNOWN stack should reuse
+// it rather than hand-building an IncStack action.
+//
+// Sign convention (shared with ConsumeStackItemToDiff): `amount` is a POSITIVE
+// magnitude — never a negative "inverse debit". A credit carries no sufficiency
+// check (unlike a debit), subject only to the storage-capacity gate that runs later
+// inside ValidateDiff. amount == 0 is a no-op; a negative amount is a programmer
+// error and panics, mirroring Consume.
+//
+// It delegates to IncItemGroupToDiff — the SAME finalize path every other grant
+// (drops, production collect, facility buy, unloadCargo) runs through — so the
+// produced IncStack action gets its item Id resolved, vault-vs-items routing, and
+// average_cost blend handled identically to a normal acquisition. A gold credit is
+// a vault stack with no acquisition cost, so IncomingCost is left 0 (no blend).
+func AddStackItemToDiff(s genv.ISession, item *genv.FStackItem, amount int, diff *genv.FItemDiff) {
+	if amount < 0 {
+		panic("negative amount to add")
+	}
+	if amount == 0 {
+		return
+	}
+
+	IncItemGroupToDiff(s, &genv.FItem{
+		Row:    item.GetRow(),
+		Amount: amount,
+		Lv:     item.GetLv(),
+	}, diff)
+}
+
 func LvItemToDiff(item *genv.IItem, lv int, diff *genv.FItemDiff) {
 	stackItem := (*item).ToStackItem()
 	if stackItem != nil {

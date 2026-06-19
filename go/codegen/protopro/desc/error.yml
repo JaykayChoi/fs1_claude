@@ -157,3 +157,5 @@ errors:
     handle: toast
   - name: fleet_cargo_full               # fleet cargo capacity would be exceeded by this buy
     handle: toast
+  - name: trade_no_cargo                 # sell rejected: first fleet lacks the goods/count to sell
+    handle: toast

@@ -9,19 +9,32 @@ using UnityEngine;
 namespace FS1.Models
 {
     // Pure server-state cache for trade (교역소) 시세, mirroring ItemStore: it
-    // subscribes to L2C.TradePortStatus on the NetworkEventBus, caches the goods
-    // list, raises GoodsChanged, and clears on session expiry. It performs NO
+    // subscribes to the trade L2C responses on the NetworkEventBus, caches the goods
+    // list PER PORT, raises GoodsChanged, and clears on session expiry. It performs NO
     // validation and holds NO Secure* fields — the offline authority (a future
-    // LocalTradeBackend) would publish the same L2C event for this Store to ingest
+    // LocalTradeBackend) would publish the same L2C events for this Store to ingest
     // (STEAM_BUILD_MODE hard rule: Stores stay pure caches across modes).
+    //
+    // Per-port keying: TradePortStatus, TradeBuy, and TradeSell each carry their own
+    // port_no + goods, so the cache is a Dictionary keyed by port. The single mutating
+    // path (Ingest) overwrites dict[res.PortNo] from any of the three, so a buy/sell at
+    // one port never clobbers another port's cached 시세. NetworkEventBus is
+    // multi-subscriber: FleetStore/ItemStore independently consume the fleet/item slices
+    // of the SAME responses — TradeStore only owns the Goods slice.
     public sealed class TradeStore : ITradeStore, IDisposable
     {
+        private static readonly IReadOnlyList<PortGoods> Empty = new List<PortGoods>();
+
         private readonly NetworkEventBus eventBus;
         private readonly ILobbyClient lobby;
 
-        private List<PortGoods> goods = new();
+        private readonly Dictionary<int, List<PortGoods>> goodsByPort = new();
 
-        public IReadOnlyList<PortGoods> Goods => goods;
+        // The last port whose goods were written, so the backward-compatible Goods
+        // accessor returns "the current popup's port" without the caller knowing which.
+        private int currentPortNo;
+
+        public IReadOnlyList<PortGoods> Goods => GoodsForPort(currentPortNo);
 
         public event Action GoodsChanged;
 
@@ -30,28 +43,49 @@ namespace FS1.Models
             this.eventBus = eventBus;
             this.lobby = lobby;
             eventBus.Subscribe<TradePortStatus>(HandlePortStatus);
+            eventBus.Subscribe<TradeBuy>(HandleTradeBuy);
+            eventBus.Subscribe<TradeSell>(HandleTradeSell);
             lobby.OnSessionExpired += HandleSessionExpired;
         }
 
         public void Dispose()
         {
             eventBus.Unsubscribe<TradePortStatus>(HandlePortStatus);
+            eventBus.Unsubscribe<TradeBuy>(HandleTradeBuy);
+            eventBus.Unsubscribe<TradeSell>(HandleTradeSell);
             lobby.OnSessionExpired -= HandleSessionExpired;
         }
 
-        // port_status post-state snapshot: replace the whole list. Defensive copy —
-        // do not retain the packet's own List<PortGoods> reference (a future
-        // subscriber that also retains the packet could otherwise mutate our cache).
-        private void HandlePortStatus(TradePortStatus data)
+        public IReadOnlyList<PortGoods> GoodsForPort(int portNo)
         {
-            goods = data.Goods != null ? new List<PortGoods>(data.Goods) : new List<PortGoods>();
-            Debug.Log($"[TradeStore] PortStatus loaded: {goods.Count} goods");
+            return goodsByPort.TryGetValue(portNo, out List<PortGoods> list) ? list : Empty;
+        }
+
+        // The three trade responses overwrite the SAME per-port slice. port_status is a
+        // pure read; buy/sell carry the recomputed goods alongside their fleet/item
+        // diffs (those slices are consumed by FleetStore/ItemStore independently).
+        private void HandlePortStatus(TradePortStatus data) => Ingest(data.PortNo, data.Goods, "PortStatus");
+
+        private void HandleTradeBuy(TradeBuy data) => Ingest(data.PortNo, data.Goods, "Buy");
+
+        private void HandleTradeSell(TradeSell data) => Ingest(data.PortNo, data.Goods, "Sell");
+
+        // Replace the port's goods list with a defensive copy — do not retain the
+        // packet's own List<PortGoods> reference (a later subscriber that also holds the
+        // packet could otherwise mutate our cache). Sets currentPortNo so Goods tracks
+        // the most recent port.
+        private void Ingest(int portNo, List<PortGoods> goods, string source)
+        {
+            goodsByPort[portNo] = goods != null ? new List<PortGoods>(goods) : new List<PortGoods>();
+            currentPortNo = portNo;
+            Debug.Log($"[TradeStore] {source} loaded for port {portNo}: {goodsByPort[portNo].Count} goods");
             GoodsChanged?.Invoke();
         }
 
         public void Clear()
         {
-            goods = new List<PortGoods>();
+            goodsByPort.Clear();
+            currentPortNo = 0;
             GoodsChanged?.Invoke();
         }
 

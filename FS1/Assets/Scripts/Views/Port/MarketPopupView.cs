@@ -20,8 +20,10 @@ namespace FS1.Views.Port
     // The 구매 (BUY) tab renders one row PER goods_no (item_no → goods is 1:N) from the
     // server 시세: MarketPopupViewModel fetches trade/port_status on open and the rows
     // bind the real price / percent / buyable_count from ITradeStore, with the buy button
-    // wired to trade/buy at the displayed price. The 판매 (SELL) tab is an empty
-    // placeholder until server inventory integration lands.
+    // wired to trade/buy at the displayed price. The 판매 (SELL) tab is the structural
+    // inverse: it lists the first fleet's cargo intersected with THIS port's tradable goods
+    // (deterministic per-GoodsNo mapping via BuildSellRows), each row's 판매 button wired to
+    // trade/sell at the displayed price through the SAME shared item-quantity popup as buy.
     [RequireComponent(typeof(UIDocument))]
     public sealed class MarketPopupView : PopupViewBase
     {
@@ -29,6 +31,11 @@ namespace FS1.Views.Port
         private IItemIconService iconService;
         private FS1.Factories.ItemQuantityPopupFactory itemQuantityPopupFactory;
         private MarketBuyPopupViewModelFactory vmFactory;
+        private MarketSellPopupViewModelFactory sellVmFactory;
+
+        // Which tab is showing, so a fresh port_status / cargo change (GoodsChanged) rebuilds
+        // the VISIBLE list (the hidden tab rebuilds when next shown — no wasted icon loads).
+        private bool sellActive;
 
         private Button tabBuy;
         private Button tabSell;
@@ -52,12 +59,14 @@ namespace FS1.Views.Port
         [Inject]
         public void Construct(MarketPopupViewModel viewModel, IItemIconService iconService,
             FS1.Factories.ItemQuantityPopupFactory itemQuantityPopupFactory,
-            MarketBuyPopupViewModelFactory vmFactory)
+            MarketBuyPopupViewModelFactory vmFactory,
+            MarketSellPopupViewModelFactory sellVmFactory)
         {
             this.viewModel = viewModel;
             this.iconService = iconService;
             this.itemQuantityPopupFactory = itemQuantityPopupFactory;
             this.vmFactory = vmFactory;
+            this.sellVmFactory = sellVmFactory;
         }
 
         protected override void OnPopupOpened()
@@ -73,15 +82,11 @@ namespace FS1.Views.Port
             // GoodsChanged when the response lands → OnGoodsChanged re-populates.
             viewModel.GetPortStatusAsync().Forget();
 
-            // Render whatever the cache already holds (last fetch / empty) immediately so
-            // the list is never blank-then-pop; the fetch above refreshes it on arrival.
-            PopulateBuyItems();
-
-            // Always open on the 구매 tab; reset both lists to the top (the cached popup
-            // would otherwise keep a prior open's scroll offset — UI_TOOLKIT.md §3).
+            // Always open on the 구매 tab; SwitchTab renders that tab's list immediately from
+            // whatever the cache already holds (last fetch / empty) so it is never blank-then-pop
+            // (the fetch above refreshes it on arrival) and resets that list's scroll offset, which
+            // the cached popup would otherwise keep from a prior open (UI_TOOLKIT.md §3).
             SwitchTab(buyActive: true);
-            if (buyList != null) buyList.scrollOffset = Vector2.zero;
-            if (sellList != null) sellList.scrollOffset = Vector2.zero;
         }
 
         protected override void OnPopupClosed()
@@ -156,21 +161,42 @@ namespace FS1.Views.Port
             {
                 return;
             }
-            PopulateBuyItems();
+            // Rebuild only the visible tab — a fresh port_status (or a post-trade cargo change)
+            // affects both lists, but the hidden one rebuilds when next shown.
+            if (sellActive)
+            {
+                PopulateSellItems();
+            }
+            else
+            {
+                PopulateBuyItems();
+            }
         }
 
         private void OnTabBuyClicked() => SwitchTab(buyActive: true);
 
         private void OnTabSellClicked() => SwitchTab(buyActive: false);
 
-        // Toggles which list renders + the active-tab underline. The 판매 list is empty
-        // today, so the 판매 tab simply shows an empty scroll area (placeholder).
+        // Toggles which list renders + the active-tab underline, and populates the now-visible
+        // list (so a tab switch always reflects the current 시세 / cargo).
         private void SwitchTab(bool buyActive)
         {
+            sellActive = !buyActive;
             tabBuy?.EnableInClassList("market-popup__tab--active", buyActive);
             tabSell?.EnableInClassList("market-popup__tab--active", !buyActive);
             buyList?.EnableInClassList("hidden", !buyActive);
             sellList?.EnableInClassList("hidden", buyActive);
+
+            if (buyActive)
+            {
+                PopulateBuyItems();
+                if (buyList != null) buyList.scrollOffset = Vector2.zero;
+            }
+            else
+            {
+                PopulateSellItems();
+                if (sellList != null) sellList.scrollOffset = Vector2.zero;
+            }
         }
 
         // ── 구매 (BUY) item population ──
@@ -283,6 +309,114 @@ namespace FS1.Views.Port
                 itemQuantityPopupFactory.Open(vm.BuildParams());
             };
             row.Add(buyBtn);
+
+            return row;
+        }
+
+        // ── 판매 (SELL) item population ──
+
+        private void PopulateSellItems()
+        {
+            CancelIconLoading();
+
+            if (sellList == null || viewModel == null)
+            {
+                return;
+            }
+
+            sellList.Clear();
+
+            List<MarketSellRow> rows = viewModel.BuildSellRows();
+
+            iconCts = new CancellationTokenSource();
+            CancellationToken ct = iconCts.Token;
+
+            foreach (MarketSellRow data in rows)
+            {
+                VisualElement row = CreateSellItemRow(data);
+                sellList.Add(row);
+
+                ItemIconView icon = row.Q<ItemIconView>();
+                if (icon != null && !string.IsNullOrEmpty(data.Item.Image))
+                {
+                    LoadItemIconAsync(icon, data.Item.Image, data.Item.ItemGrade,
+                        (int)data.CargoAmount, ct).Forget();
+                }
+            }
+        }
+
+        // Sell row mirrors the buy row, but the icon badge shows the amount HELD in cargo (the
+        // sell upper bound) and the 판매 button opens the shared item-quantity popup seeded with a
+        // fresh per-click MarketSellPopupViewModel (goods_no + the displayed sell price so the
+        // server can still reject a stale price, trade_price_changed). The captured MarketSellRow
+        // is a small immutable struct; the VM is transient with no subscriptions to dispose.
+        private VisualElement CreateSellItemRow(MarketSellRow data)
+        {
+            CmsItemRow item = data.Item;
+            int held = (int)data.CargoAmount;
+
+            var row = new VisualElement();
+            row.AddToClassList("market-popup__item");
+
+            var iconSlot = new VisualElement();
+            iconSlot.AddToClassList("market-popup__item-ico-slot");
+
+            var icon = new ItemIconView();
+            icon.AddToClassList("item-icon--tile");
+            icon.Bind(null, item.ItemGrade, held, 0, showQuantity: true);
+            icon.EnableTooltip(item.Name, ResolveTypeText(item), ResolveDescription(item));
+            iconSlot.Add(icon);
+
+            row.Add(iconSlot);
+
+            var main = new VisualElement();
+            main.AddToClassList("market-popup__item-main");
+            main.pickingMode = PickingMode.Ignore;
+
+            var nameLabel = new Label { text = item.Name };
+            nameLabel.AddToClassList("market-popup__item-name");
+            main.Add(nameLabel);
+
+            var catLabel = new Label { text = "" };
+            catLabel.AddToClassList("market-popup__item-cat");
+            main.Add(catLabel);
+
+            row.Add(main);
+
+            var meta = new VisualElement();
+            meta.AddToClassList("market-popup__item-meta");
+            meta.pickingMode = PickingMode.Ignore;
+
+            var trend = new Label { text = $"{data.Percent}%" };
+            trend.AddToClassList("market-popup__trend");
+            meta.Add(trend);
+
+            row.Add(meta);
+
+            var priceWrap = new VisualElement();
+            priceWrap.AddToClassList("market-popup__item-price");
+            priceWrap.pickingMode = PickingMode.Ignore;
+
+            var goldIco = new VisualElement();
+            goldIco.AddToClassList("market-popup__gold-ico");
+            goldIco.pickingMode = PickingMode.Ignore;
+            priceWrap.Add(goldIco);
+
+            var priceVal = new Label { text = data.Price.ToString() };
+            priceVal.AddToClassList("market-popup__price-val");
+            priceWrap.Add(priceVal);
+
+            row.Add(priceWrap);
+
+            MarketSellRow rowData = data;
+            var sellBtn = new Button { text = CmsLocalization.Get("CommonUI", "Loc_Trade_Sell", "판매") };
+            sellBtn.AddToClassList("market-popup__act-btn");
+            sellBtn.clicked += () =>
+            {
+                MarketSellPopupViewModel vm = sellVmFactory.Create(rowData);
+                itemQuantityPopupFactory.Open(vm.BuildParams());
+            };
+            row.Add(sellBtn);
 
             return row;
         }

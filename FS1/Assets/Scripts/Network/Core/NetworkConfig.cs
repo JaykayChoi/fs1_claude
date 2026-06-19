@@ -163,6 +163,7 @@ namespace FS1.Network.Core
             // these are never reached in the offline build.
             public const string TradePortStatus = "/secure/trade/port_status";
             public const string TradeBuy = "/secure/trade/buy";
+            public const string TradeSell = "/secure/trade/sell";
 
             // gatewayd 직접 라우트 (NetworkConfig.GatewayAddress 와 조합).
             // /endpoint/status 가 multi-node 운영 시 클라에 동적 lobbyd / pushd URL 반환.

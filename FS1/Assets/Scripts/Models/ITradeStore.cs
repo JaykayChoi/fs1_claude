@@ -4,18 +4,26 @@ using FS1.Network;
 
 namespace FS1.Models
 {
-    // Read-only slice of the trade (교역소) 시세 cache exposed to ViewModels. Holds
-    // the goods list from the LAST L2C.TradePortStatus the client received — there is
-    // no per-port keying because both trade popups fetch port_status on open and read
-    // the result back immediately (one in-flight port at a time). Consumers re-read
-    // Goods after GoodsChanged fires.
+    // Read-only slice of the trade (교역소) 시세 cache exposed to ViewModels. The cache
+    // is keyed PER PORT: every relevant L2C response (TradePortStatus / TradeBuy /
+    // TradeSell) now carries its own port_no, so the client overwrites that port's
+    // goods list directly off the response rather than assuming a single in-flight
+    // port. Consumers re-read after GoodsChanged fires.
     public interface ITradeStore
     {
-        // One PortGoods per tradable goods sold at the most recently fetched port
-        // (price / percent / buyable_count). Empty before any fetch or after Clear().
+        // One PortGoods per tradable goods sold at the MOST RECENTLY updated port
+        // (price / percent / buyable_count) — a backward-compatible current-port
+        // accessor for consumers that only ever look at the open popup's port. Empty
+        // before any fetch or after Clear(). Prefer GoodsForPort when the port is known.
         IReadOnlyList<PortGoods> Goods { get; }
 
-        // Raised after Goods is replaced by a fresh L2C.TradePortStatus (and on Clear()).
+        // The goods list cached for a specific port, or an empty list if that port has
+        // not been fetched/traded this session. Deterministic per-port lookup used by
+        // the sell UI to intersect the port's tradable goods with fleet cargo.
+        IReadOnlyList<PortGoods> GoodsForPort(int portNo);
+
+        // Raised after any port's goods list is replaced by a fresh L2C response
+        // (TradePortStatus / TradeBuy / TradeSell) and on Clear().
         event Action GoodsChanged;
     }
 }

@@ -30,5 +30,14 @@ namespace FS1.Backend
             PortNo portNo, GoodsNo goodsNo, int price, int count,
             Action<TradeBuy> onSuccess = null,
             Action<Proto> onError = null);
+
+        // sell — sell `count` of `goodsNo` from FirstFleet cargo at `price` (inverse of
+        // buy: cargo → gold CREDIT). The L2C.TradeSell response carries the updated fleet
+        // + the gold ItemDiff (credit), routed to ItemStore via ItemDiffEvent, and the
+        // recomputed port goods, ingested by TradeStore.
+        UniTask<NetworkResponse<TradeSell>> SellAsync(
+            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            Action<TradeSell> onSuccess = null,
+            Action<Proto> onError = null);
     }
 }

@@ -694,6 +694,7 @@ namespace FS1.Core.DI
                 builder.RegisterInstance(itemQuantityPopupViewPrefab);
             }
             builder.Register<MarketBuyPopupViewModelFactory>(Lifetime.Singleton);
+            builder.Register<MarketSellPopupViewModelFactory>(Lifetime.Singleton);
             builder.Register<ItemQuantityPopupFactory>(Lifetime.Singleton).AsSelf();
 
             // Mail HUD state + service — same shape as Inn/Market (slim

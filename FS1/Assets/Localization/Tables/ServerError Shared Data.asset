@@ -287,6 +287,10 @@ MonoBehaviour:
     m_Key: FleetCargoFull
     m_Metadata:
       m_Items: []
+  - m_Id: 107
+    m_Key: TradeNoCargo
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

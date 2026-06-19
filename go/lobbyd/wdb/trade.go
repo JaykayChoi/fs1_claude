@@ -6,9 +6,13 @@ import (
 	"fs1/lobbyd/genv"
 )
 
-// SaveTradeBuy atomically commits a trade purchase in ONE transaction: the gold
-// deduction (an item diff against vaults/items) and the fleet's new cargo, plus
-// an optional trackDiff. It mirrors SaveFacilityBuy's single-TX discipline.
+// SaveTradeCargo atomically commits a trade cargo mutation in ONE transaction: a
+// gold item diff against vaults/items, the fleet's new cargo, plus an optional
+// trackDiff. It is shared by BOTH trade flows — buy (gold DEBIT + cargo merged up)
+// and sell (gold CREDIT + cargo decremented down) — because the transaction body
+// is direction-agnostic: the gold sign lives entirely in the caller-built itemDiff
+// and the post-mutation cargo slice is the caller-computed newCargo. It mirrors
+// SaveFacilityBuy's single-TX discipline.
 //
 // DB lock order: vaults/items (via saveInventoryBatch) → fleets → main_quests
 // (via saveTrackDiffBatch). fleets is lock rank 14, between ships (13) and
@@ -27,7 +31,7 @@ import (
 // column default. trackDiff is nil-safe (a cargo buy does not accumulate GetItem
 // this pass, so callers pass a never-accumulated diff or nil — saveTrackDiffBatch
 // no-ops either way).
-func SaveTradeBuy(userId cms.FUserId, fleetIdx cms.FDefaultFleetNo,
+func SaveTradeCargo(userId cms.FUserId, fleetIdx cms.FDefaultFleetNo,
 	newCargo []genv.FFleetCargo, itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {

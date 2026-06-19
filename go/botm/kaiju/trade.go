@@ -68,6 +68,52 @@ func (this *FKaiju) onTradeBuy() (l2c.IPacket, error) {
 	return packet, nil
 }
 
+// ReqTradeSell drives /secure/trade/sell — decrement goods from FirstFleet cargo,
+// credit the gold proceeds to the vault. The inverse of ReqTradeBuy. On success the
+// bot mirror applies the (positive) gold ItemDiff and replaces the fleet's cargo
+// from the response so cargo/gold assertions see the post-sell state.
+func (this *FKaiju) ReqTradeSell(portNo cms.FPortNo, goodsNo cms.FGoodsNo, price, count int32) {
+	packet := &c2l.FTradeSell{
+		PortNo:  portNo,
+		GoodsNo: goodsNo,
+		Price:   price,
+		Count:   count,
+	}
+	this.request("/secure/trade/sell", packet, this.onTradeSell)
+}
+
+func (this *FKaiju) onTradeSell() (l2c.IPacket, error) {
+	packet := &l2c.FTradeSell{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	// Mirror the gold credit — ItemDiff carries the (positive) gold delta. The same
+	// signed-add loop as onTradeBuy works unchanged: for a sale the delta is a
+	// credit (+), so `sg.Amount += int(src.Amount)` adds gold. Goods are NEVER in
+	// this diff (they leave cargo, not the inventory).
+	for i := range packet.ItemDiff {
+		src := &packet.ItemDiff[i]
+		ig := this.store.Inven.MapByItemNo[src.No]
+		if ig == nil {
+			continue
+		}
+		if sg := ig.ToStackItem(); sg != nil {
+			sg.Amount += int(src.Amount)
+		}
+	}
+
+	// Mirror the fleet's new cargo (and pos/target) from the response.
+	if this.store.Fleet != nil {
+		if item, ok := this.store.Fleet.MapByIdx[packet.Fleet.No]; ok {
+			applyFleetProto(item, packet.Fleet)
+			item.Cargo = cargoFromProto(packet.Fleet.Cargos)
+		}
+	}
+
+	return packet, nil
+}
+
 // cargoFromProto converts the wire cargo slice to the genv cargo slice. Empty
 // input yields nil (matches "no cargo" persistence).
 func cargoFromProto(src []co.FFleetCargo) []genv.FFleetCargo {

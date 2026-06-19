@@ -66,12 +66,13 @@ namespace FS1.Network.C2L
         TrackStatus = 45,
         TradeBuy = 46,
         TradePortStatus = 47,
-        Verify = 48,
+        TradeSell = 48,
+        Verify = 49,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 49;
+        public const int Max = 50;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -575,6 +576,19 @@ namespace FS1.Network.C2L
         public EC2lType PacketType()
         {
             return EC2lType.TradePortStatus;
+        }
+    }
+
+    [Serializable]
+    public class TradeSell : IC2lPacket
+    {
+        public PortNo PortNo { get; set; }
+        public GoodsNo GoodsNo { get; set; }
+        public int Price { get; set; }
+        public int Count { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.TradeSell;
         }
     }
 

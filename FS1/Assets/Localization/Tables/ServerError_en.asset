@@ -123,39 +123,39 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 67
-    m_Localized: 
+    m_Localized: "The fleet hasn't arrived yet."
     m_Metadata:
       m_Items: []
   - m_Id: 68
-    m_Localized: 
+    m_Localized: "That destination is unreachable."
     m_Metadata:
       m_Items: []
   - m_Id: 69
-    m_Localized: 
+    m_Localized: "Mail not found."
     m_Metadata:
       m_Items: []
   - m_Id: 70
-    m_Localized: 
+    m_Localized: "This mail has already been received."
     m_Metadata:
       m_Items: []
   - m_Id: 71
-    m_Localized: 
+    m_Localized: "This mail has expired."
     m_Metadata:
       m_Items: []
   - m_Id: 72
-    m_Localized: 
+    m_Localized: "Cannot delete mail that still has attachments."
     m_Metadata:
       m_Items: []
   - m_Id: 73
-    m_Localized: 
+    m_Localized: "This mail has no attachments."
     m_Metadata:
       m_Items: []
   - m_Id: 74
-    m_Localized: 
+    m_Localized: "This quest is not complete yet."
     m_Metadata:
       m_Items: []
   - m_Id: 75
-    m_Localized: 
+    m_Localized: "Reward already claimed."
     m_Metadata:
       m_Items: []
   - m_Id: 76
@@ -163,83 +163,83 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 77
-    m_Localized: 
+    m_Localized: "Failed to load fleet data."
     m_Metadata:
       m_Items: []
   - m_Id: 78
-    m_Localized: 
+    m_Localized: "Failed to save fleet data."
     m_Metadata:
       m_Items: []
   - m_Id: 79
-    m_Localized: 
+    m_Localized: "Failed to load facility data."
     m_Metadata:
       m_Items: []
   - m_Id: 80
-    m_Localized: 
+    m_Localized: "Failed to save facility data."
     m_Metadata:
       m_Items: []
   - m_Id: 81
-    m_Localized: 
+    m_Localized: "Failed to load crew data."
     m_Metadata:
       m_Items: []
   - m_Id: 82
-    m_Localized: 
+    m_Localized: "Failed to save crew data."
     m_Metadata:
       m_Items: []
   - m_Id: 83
-    m_Localized: 
+    m_Localized: "Failed to load inventory."
     m_Metadata:
       m_Items: []
   - m_Id: 84
-    m_Localized: 
+    m_Localized: "Failed to save inventory."
     m_Metadata:
       m_Items: []
   - m_Id: 85
-    m_Localized: 
+    m_Localized: "Failed to load mail."
     m_Metadata:
       m_Items: []
   - m_Id: 86
-    m_Localized: 
+    m_Localized: "Failed to save mail."
     m_Metadata:
       m_Items: []
   - m_Id: 87
-    m_Localized: 
+    m_Localized: "Failed to load progress data."
     m_Metadata:
       m_Items: []
   - m_Id: 88
-    m_Localized: 
+    m_Localized: "Failed to save progress data."
     m_Metadata:
       m_Items: []
   - m_Id: 89
-    m_Localized: 
+    m_Localized: "Failed to load user data."
     m_Metadata:
       m_Items: []
   - m_Id: 90
-    m_Localized: 
+    m_Localized: "Failed to save user data."
     m_Metadata:
       m_Items: []
   - m_Id: 91
-    m_Localized: 
+    m_Localized: "Login failed."
     m_Metadata:
       m_Items: []
   - m_Id: 92
-    m_Localized: 
+    m_Localized: "Failed to register chat."
     m_Metadata:
       m_Items: []
   - m_Id: 93
-    m_Localized: 
+    m_Localized: "The facility is not placed."
     m_Metadata:
       m_Items: []
   - m_Id: 94
-    m_Localized: 
+    m_Localized: "No production item selected."
     m_Metadata:
       m_Items: []
   - m_Id: 95
-    m_Localized: 
+    m_Localized: "No crew assigned."
     m_Metadata:
       m_Items: []
   - m_Id: 96
-    m_Localized: 
+    m_Localized: "Not ready yet."
     m_Metadata:
       m_Items: []
   - m_Id: 97
@@ -247,27 +247,27 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 98
-    m_Localized: 
+    m_Localized: "Already producing."
     m_Metadata:
       m_Items: []
   - m_Id: 99
-    m_Localized: 
+    m_Localized: "Collect the produced items first."
     m_Metadata:
       m_Items: []
   - m_Id: 100
-    m_Localized: 
+    m_Localized: "This facility cannot be stored."
     m_Metadata:
       m_Items: []
   - m_Id: 101
-    m_Localized: 
+    m_Localized: "This facility cannot be moved."
     m_Metadata:
       m_Items: []
   - m_Id: 102
-    m_Localized: 
+    m_Localized: "Storage is already at the maximum level."
     m_Metadata:
       m_Items: []
   - m_Id: 103
-    m_Localized: 
+    m_Localized: "You don't meet the requirement for the next storage level."
     m_Metadata:
       m_Items: []
   - m_Id: 147037000438763520
@@ -276,6 +276,22 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 147037000698810368
     m_Localized: This quest is not an auto-finish quest.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 104
+    m_Localized: The price has changed.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 105
+    m_Localized: You are too far from the port.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 106
+    m_Localized: The fleet's cargo hold is full.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107
+    m_Localized: "You don't have that cargo to sell."
     m_Metadata:
       m_Items: []
   references:

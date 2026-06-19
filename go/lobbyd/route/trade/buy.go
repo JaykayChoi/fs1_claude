@@ -54,7 +54,7 @@ func RestoreNowFn() { nowFn = time.Now }
 //
 // CRITICAL: the bought goods go into fleet.Cargo ONLY — never the items RDB /
 // itemstore. The gold debit is an item diff against the vault; the cargo credit
-// is a JSON column on the fleets row. Both commit in the SAME wdb.SaveTradeBuy
+// is a JSON column on the fleets row. Both commit in the SAME wdb.SaveTradeCargo
 // transaction (GO_RULE single-transaction discipline), then memory is mirrored.
 func handleBuy(c *gin.Context) {
 	packet := &c2l.FTradeBuy{}
@@ -176,7 +176,7 @@ func handleBuy(c *gin.Context) {
 
 	// Single transaction: vault gold + fleet cargo (+ no-op trackDiff) commit
 	// together, so gold and cargo can never diverge on a crash.
-	if err := wdb.SaveTradeBuy(s.UserId(), fleet.Idx, newCargo, itemDiff, trackDiff); err != nil {
+	if err := wdb.SaveTradeCargo(s.UserId(), fleet.Idx, newCargo, itemDiff, trackDiff); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeFleetSaveFailed, err)
 		return
 	}
@@ -186,9 +186,13 @@ func handleBuy(c *gin.Context) {
 	witem.ApplyToInventory(s, itemDiff)
 	fleet.Cargo = newCargo
 
+	// port_no + goods mirror handlePortStatus so the client can key the port's
+	// 시세 list off this buy response too (computePortGoods is the shared walk).
 	out := &l2c.FTradeBuy{
+		PortNo:   packet.PortNo,
 		Fleet:    wfleet.ToProtoFleet(fleet, nowFn()),
 		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
+		Goods:    computePortGoods(s, port),
 	}
 	if trackDiff.HasChange() {
 		out.TrackDiff = genv.ToProtoTrackDiff(trackDiff)

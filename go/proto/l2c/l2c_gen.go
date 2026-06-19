@@ -69,10 +69,11 @@ const (
 	L2cTrackStatus                 EL2cType = 45
 	L2cTradeBuy                    EL2cType = 46
 	L2cTradePortStatus             EL2cType = 47
-	L2cVerify                      EL2cType = 48
+	L2cTradeSell                   EL2cType = 48
+	L2cVerify                      EL2cType = 49
 )
 
-const L2cMax EL2cType = 49
+const L2cMax EL2cType = 50
 
 var gL2cNames = [...]string{
 	"CheatDelUniqueItem",
@@ -123,6 +124,7 @@ var gL2cNames = [...]string{
 	"TrackStatus",
 	"TradeBuy",
 	"TradePortStatus",
+	"TradeSell",
 	"Verify",
 }
 
@@ -555,9 +557,11 @@ func (this *FTrackStatus) PacketType() EL2cType {
 }
 
 type FTradeBuy struct {
+	PortNo    cms.FPortNo
 	Fleet     co.FFleet
 	ItemDiff  []co.FItem
 	TrackDiff co.FTrackDiff
+	Goods     []co.FPortGoods
 }
 
 func (this *FTradeBuy) PacketType() EL2cType {
@@ -565,11 +569,24 @@ func (this *FTradeBuy) PacketType() EL2cType {
 }
 
 type FTradePortStatus struct {
-	Goods []co.FPortGoods
+	PortNo cms.FPortNo
+	Goods  []co.FPortGoods
 }
 
 func (this *FTradePortStatus) PacketType() EL2cType {
 	return L2cTradePortStatus
+}
+
+type FTradeSell struct {
+	PortNo    cms.FPortNo
+	Fleet     co.FFleet
+	ItemDiff  []co.FItem
+	TrackDiff co.FTrackDiff
+	Goods     []co.FPortGoods
+}
+
+func (this *FTradeSell) PacketType() EL2cType {
+	return L2cTradeSell
 }
 
 type FVerify struct {

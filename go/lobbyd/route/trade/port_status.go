@@ -46,8 +46,25 @@ func handlePortStatus(c *gin.Context) {
 		return
 	}
 
-	// Walk item_no → goods (1:N) over the existing CMS link chain; one row per
-	// tradable goods. A port with no tradable goods yields an empty slice.
+	c.JSON(http.StatusOK, &l2c.FTradePortStatus{
+		PortNo: packet.PortNo,
+		Goods:  computePortGoods(s, port),
+	})
+}
+
+// computePortGoods builds the 시세 list for one port — the single source of truth
+// shared by handlePortStatus, handleBuy, and handleSell so all three return an
+// IDENTICAL goods set for the same port (the client keys port_goods off the
+// response, so they must agree).
+//
+// It walks the existing CMS link chain — port.MarketItemNos are item_no values,
+// and one item_no maps to MULTIPLE goods rows (1:N), so we walk
+// port.MarketItemNosRows[].GoodsNoRows and emit one port_goods per TRADABLE goods
+// row. No new ex-map and no raw CMS array scan (the chain already exists), which
+// satisfies the CmsEx no-raw-scan rule directly. Price/percent/buyableCount read
+// through the genv.TradeStore seam (placeholder values today; a one-line swap when
+// dynamic pricing lands). A port with no tradable goods yields an empty slice.
+func computePortGoods(s *session.FSession, port *cms.FPortRow) []co.FPortGoods {
 	goods := make([]co.FPortGoods, 0)
 	for _, itemRow := range port.MarketItemNosRows {
 		if itemRow == nil {
@@ -65,6 +82,5 @@ func handlePortStatus(c *gin.Context) {
 			})
 		}
 	}
-
-	c.JSON(http.StatusOK, &l2c.FTradePortStatus{Goods: goods})
+	return goods
 }

@@ -125,39 +125,39 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 67
-    m_Localized: 
+    m_Localized: "함대가 아직 도착하지 않았습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 68
-    m_Localized: 
+    m_Localized: "갈 수 없는 경로입니다."
     m_Metadata:
       m_Items: []
   - m_Id: 69
-    m_Localized: 
+    m_Localized: "우편을 찾을 수 없습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 70
-    m_Localized: 
+    m_Localized: "이미 수령한 우편입니다."
     m_Metadata:
       m_Items: []
   - m_Id: 71
-    m_Localized: 
+    m_Localized: "기간이 만료된 우편입니다."
     m_Metadata:
       m_Items: []
   - m_Id: 72
-    m_Localized: 
+    m_Localized: "첨부물이 남아 있어 삭제할 수 없습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 73
-    m_Localized: 
+    m_Localized: "받을 첨부물이 없습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 74
-    m_Localized: 
+    m_Localized: "아직 완료하지 않은 퀘스트입니다."
     m_Metadata:
       m_Items: []
   - m_Id: 75
-    m_Localized: 
+    m_Localized: "이미 보상을 받았습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 76
@@ -165,83 +165,83 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 77
-    m_Localized: 
+    m_Localized: "함대 정보를 불러오지 못했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 78
-    m_Localized: 
+    m_Localized: "함대 정보를 저장하지 못했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 79
-    m_Localized: 
+    m_Localized: "시설 정보를 불러오지 못했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 80
-    m_Localized: 
+    m_Localized: "시설 정보를 저장하지 못했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 81
-    m_Localized: 
+    m_Localized: "동료 정보를 불러오지 못했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 82
-    m_Localized: 
+    m_Localized: "동료 정보를 저장하지 못했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 83
-    m_Localized: 
+    m_Localized: "인벤토리를 불러오지 못했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 84
-    m_Localized: 
+    m_Localized: "인벤토리를 저장하지 못했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 85
-    m_Localized: 
+    m_Localized: "우편을 불러오지 못했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 86
-    m_Localized: 
+    m_Localized: "우편을 저장하지 못했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 87
-    m_Localized: 
+    m_Localized: "진행 정보를 불러오지 못했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 88
-    m_Localized: 
+    m_Localized: "진행 정보를 저장하지 못했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 89
-    m_Localized: 
+    m_Localized: "사용자 정보를 불러오지 못했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 90
-    m_Localized: 
+    m_Localized: "사용자 정보를 저장하지 못했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 91
-    m_Localized: 
+    m_Localized: "로그인에 실패했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 92
-    m_Localized: 
+    m_Localized: "채팅 등록에 실패했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 93
-    m_Localized: 
+    m_Localized: "시설이 설치되어 있지 않습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 94
-    m_Localized: 
+    m_Localized: "생산할 품목을 선택하세요."
     m_Metadata:
       m_Items: []
   - m_Id: 95
-    m_Localized: 
+    m_Localized: "배치된 동료가 없습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 96
-    m_Localized: 
+    m_Localized: "아직 준비되지 않았습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 97
@@ -249,27 +249,27 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 98
-    m_Localized: 
+    m_Localized: "이미 생산 중입니다."
     m_Metadata:
       m_Items: []
   - m_Id: 99
-    m_Localized: 
+    m_Localized: "생산물을 먼저 수확하세요."
     m_Metadata:
       m_Items: []
   - m_Id: 100
-    m_Localized: 
+    m_Localized: "보관할 수 없는 시설입니다."
     m_Metadata:
       m_Items: []
   - m_Id: 101
-    m_Localized: 
+    m_Localized: "이동할 수 없는 시설입니다."
     m_Metadata:
       m_Items: []
   - m_Id: 102
-    m_Localized: 
+    m_Localized: "창고가 이미 최대 레벨입니다."
     m_Metadata:
       m_Items: []
   - m_Id: 103
-    m_Localized: 
+    m_Localized: "다음 창고 레벨 조건을 충족하지 못했습니다."
     m_Metadata:
       m_Items: []
   - m_Id: 147037000438763520
@@ -292,6 +292,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 106
     m_Localized: "\uC801\uC7AC \uACF5\uAC04\uC774 \uBD80\uC871\uD569\uB2C8\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 107
+    m_Localized: "판매할 화물이 없습니다."
     m_Metadata:
       m_Items: []
   references:

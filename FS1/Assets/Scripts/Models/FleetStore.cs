@@ -86,6 +86,7 @@ namespace FS1.Models
             eventBus.Subscribe<FS1.Network.L2C.FleetPath>(HandleFleetPath);
             eventBus.Subscribe<FleetAssignCrew>(HandleFleetAssignCrew);
             eventBus.Subscribe<TradeBuy>(HandleTradeBuy);
+            eventBus.Subscribe<TradeSell>(HandleTradeSell);
             eventBus.Subscribe<ItemLoadCargo>(HandleItemLoadCargo);
             eventBus.Subscribe<ItemUnloadCargo>(HandleItemUnloadCargo);
             eventBus.Subscribe<ItemUnloadAllCargo>(HandleItemUnloadAllCargo);
@@ -107,6 +108,7 @@ namespace FS1.Models
             eventBus.Unsubscribe<FS1.Network.L2C.FleetPath>(HandleFleetPath);
             eventBus.Unsubscribe<FleetAssignCrew>(HandleFleetAssignCrew);
             eventBus.Unsubscribe<TradeBuy>(HandleTradeBuy);
+            eventBus.Unsubscribe<TradeSell>(HandleTradeSell);
             eventBus.Unsubscribe<ItemLoadCargo>(HandleItemLoadCargo);
             eventBus.Unsubscribe<ItemUnloadCargo>(HandleItemUnloadCargo);
             eventBus.Unsubscribe<ItemUnloadAllCargo>(HandleItemUnloadAllCargo);
@@ -212,6 +214,13 @@ namespace FS1.Models
         // popups read CargoUsed live on open, so no event is needed; without this refresh the
         // store would keep the pre-move cargo and the next move could fail the server capacity gate.
         private void HandleTradeBuy(TradeBuy data) => RefreshFleetCache(data?.Fleet);
+
+        // trade/sell is the inverse of buy: the response Fleet carries the post-sale cargo (a slot
+        // decremented, or removed when fully sold). Refresh the cache the same silent way so the
+        // MarketPopup sell list — which reads FirstFleet.Cargos — reflects the reduced/removed
+        // quantity the moment TradeStore raises GoodsChanged (FleetStore is subscribed BEFORE
+        // TradeStore, so the cargo is already refreshed when the sell-list rebuild reads it).
+        private void HandleTradeSell(TradeSell data) => RefreshFleetCache(data?.Fleet);
 
         private void HandleItemLoadCargo(ItemLoadCargo data) => RefreshFleetCache(data?.Fleet);
 

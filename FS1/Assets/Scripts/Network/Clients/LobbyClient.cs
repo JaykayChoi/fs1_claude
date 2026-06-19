@@ -172,6 +172,18 @@ namespace FS1.Network.Clients
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.TradeSell>> ReqTradeSell(
+            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            Action<L2C.TradeSell> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.TradeSell;
+            return SendAsync<C2L.TradeSell, L2C.TradeSell>(
+                url,
+                new C2L.TradeSell { PortNo = portNo, GoodsNo = goodsNo, Price = price, Count = count },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.ItemLoadCargo>> ReqItemLoadCargo(
             DefaultFleetNo fleetIdx, ItemNo itemNo, int count,
             Action<L2C.ItemLoadCargo> onSuccess = null,

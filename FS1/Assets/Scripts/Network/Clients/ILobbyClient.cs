@@ -87,6 +87,15 @@ namespace FS1.Network.Clients
             Action<L2C.TradeBuy> onSuccess = null,
             Action<Proto> onError = null);
 
+        // trade/sell — sell `count` of `goodsNo` from FirstFleet cargo at the displayed
+        // `price` (inverse of buy: cargo → gold CREDIT). The server re-validates distance,
+        // market membership, cargo holding, and the price match before committing. The
+        // L2C.TradeSell response carries the updated fleet + the gold ItemDiff (credit).
+        UniTask<NetworkResponse<L2C.TradeSell>> ReqTradeSell(
+            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            Action<L2C.TradeSell> onSuccess = null,
+            Action<Proto> onError = null);
+
         // item/loadCargo — move `count` of `itemNo` (goods only) from the itemstore into
         // the fleet's cargo hold. Response carries the updated Fleet + a consume ItemDiff.
         // State-mutating (cargo grows, itemstore shrinks) — NOT eligible for SendWithRetry.

@@ -69,10 +69,11 @@ const (
 	C2lTrackStatus                 EC2lType = 45
 	C2lTradeBuy                    EC2lType = 46
 	C2lTradePortStatus             EC2lType = 47
-	C2lVerify                      EC2lType = 48
+	C2lTradeSell                   EC2lType = 48
+	C2lVerify                      EC2lType = 49
 )
 
-const C2lMax EC2lType = 49
+const C2lMax EC2lType = 50
 
 var gC2lNames = [...]string{
 	"CheatDelUniqueItem",
@@ -123,6 +124,7 @@ var gC2lNames = [...]string{
 	"TrackStatus",
 	"TradeBuy",
 	"TradePortStatus",
+	"TradeSell",
 	"Verify",
 }
 
@@ -529,6 +531,17 @@ type FTradePortStatus struct {
 
 func (this *FTradePortStatus) PacketType() EC2lType {
 	return C2lTradePortStatus
+}
+
+type FTradeSell struct {
+	PortNo  cms.FPortNo
+	GoodsNo cms.FGoodsNo
+	Price   int32
+	Count   int32
+}
+
+func (this *FTradeSell) PacketType() EC2lType {
+	return C2lTradeSell
 }
 
 type FVerify struct {

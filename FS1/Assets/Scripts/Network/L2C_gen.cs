@@ -66,12 +66,13 @@ namespace FS1.Network.L2C
         TrackStatus = 45,
         TradeBuy = 46,
         TradePortStatus = 47,
-        Verify = 48,
+        TradeSell = 48,
+        Verify = 49,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 49;
+        public const int Max = 50;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -600,9 +601,11 @@ namespace FS1.Network.L2C
     [Serializable]
     public class TradeBuy : IL2cPacket
     {
+        public PortNo PortNo { get; set; }
         public Fleet Fleet { get; set; }
         public List<Item> ItemDiff { get; set; }
         public TrackDiff TrackDiff { get; set; }
+        public List<PortGoods> Goods { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.TradeBuy;
@@ -612,10 +615,25 @@ namespace FS1.Network.L2C
     [Serializable]
     public class TradePortStatus : IL2cPacket
     {
+        public PortNo PortNo { get; set; }
         public List<PortGoods> Goods { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.TradePortStatus;
+        }
+    }
+
+    [Serializable]
+    public class TradeSell : IL2cPacket
+    {
+        public PortNo PortNo { get; set; }
+        public Fleet Fleet { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public TrackDiff TrackDiff { get; set; }
+        public List<PortGoods> Goods { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.TradeSell;
         }
     }
 

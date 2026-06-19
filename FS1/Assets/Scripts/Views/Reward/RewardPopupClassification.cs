@@ -23,36 +23,19 @@ namespace FS1.Views.Reward
     public static class RewardPopupClassification
     {
         // Responses whose ItemDiff is a player-facing GRANT shown in the reward popup.
-        //  - FacilityGetAllProducedItems: harvest-all aggregate grant (OnHarvestAllClicked).
-        //  - TrackMainQuestReward: main-quest reward claim grant (ClaimMainQuestAsync).
-        // Both open the popup via IRewardPresentationService.ShowFromDiff(resp.Data.ItemDiff).
+        // All open the popup via IRewardPresentationService.ShowFromDiff(resp.Data.ItemDiff).
         public static readonly HashSet<Type> ShowsRewardPopup = new HashSet<Type>
         {
             typeof(FacilityGetAllProducedItems),
             typeof(TrackMainQuestReward),
+            typeof(TradeSell),
+            typeof(FacilityGetProducedItems),
         };
 
         // Responses that carry an ItemDiff but deliberately do NOT open the reward popup.
-        //  - FacilityBuy: ItemDiff is the material COST (negative amounts) consumed to buy.
-        //  - FacilityGetProducedItems: single-facility collect — ingested as inventory state,
-        //    not surfaced as a celebratory grant (only harvest-all pops).
-        //  - FacilityAddProducedCount: ItemDiff is the material COST spent to start/continue
-        //    production, not a grant.
-        //  - FacilityLevelUpStorage: ItemDiff is the material COST to level up storage.
-        //  - FacilityStatus: ItemDiff is the login batch-settlement delta (materials consumed
-        //    settling production while away) — a status snapshot, not a player-facing reward.
-        //  - TradeBuy: ItemDiff is the gold COST of the purchase (negative), not a reward —
-        //    the same grant-vs-cost class as FacilityBuy (the bought goods land in fleet cargo,
-        //    never in the inventory the reward popup celebrates).
-        //  - ItemLoadCargo: ItemDiff is the itemstore COST (goods leave the warehouse for the
-        //    fleet's cargo) — a player-initiated move, not a reward.
-        //  - ItemUnloadCargo / ItemUnloadAllCargo: ItemDiff is a grant back INTO the itemstore,
-        //    but it is the player moving their OWN goods out of cargo (a 하역 move), not a
-        //    server-granted reward — so it deliberately opens no popup.
         public static readonly HashSet<Type> NotRewarding = new HashSet<Type>
         {
             typeof(FacilityBuy),
-            typeof(FacilityGetProducedItems),
             typeof(FacilityAddProducedCount),
             typeof(FacilityLevelUpStorage),
             typeof(FacilityStatus),
