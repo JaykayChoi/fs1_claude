@@ -100,6 +100,26 @@
     color: #ff8277;
 }
 
+/* ─────────────────── Header section (top) ───────────────────
+   A thin top row above the card grid — NO divider/border. Holds a single
+   right-aligned refresh-time stamp. margin-bottom separates it from the cards;
+   adding this row is also what makes the popup a little taller. */
+.inn-popup__header {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+/* Refresh-time stamp (placeholder data). Right-aligned via the header's
+   justify-content:flex-end; margin-right insets it from the panel edge so it
+   clears the corner close button (which overlaps the panel's top-right). */
+.inn-popup__refresh-time {
+    font-size: 30px;
+    color: var(--ink-muted);
+    margin-right: 22px;
+}
+
 /* ─────────────────── Card row ───────────────────
    Three fixed-width cards side by side. align-items:stretch so all three match
    the tallest card's height. Card spacing via per-card margins (~20px gap =
@@ -475,7 +495,7 @@
    Single shared line under the cards with a top divider (the design's bordered
    footer). white-space:normal lets it wrap inside the panel width. */
 .inn-popup__disclaimer {
-    font-size: 22px;
+    font-size: 26px;
     color: var(--ink-soft);
     -unity-text-align: middle-center;
     white-space: normal;

@@ -18,6 +18,13 @@
                  or this would be cropped. Closes via RequestClose wired in the View. -->
             <ui:Button name="inn-popup__close" class="inn-popup__close" text="✕" />
 
+            <!-- Top header section (no divider). A single right-aligned refresh-time
+                 stamp; placeholder text until real data wires in (named so it can be
+                 queried later). -->
+            <ui:VisualElement name="inn-popup__header" class="inn-popup__header">
+                <ui:Label name="inn-popup__refresh-time" class="inn-popup__refresh-time" text="" />
+            </ui:VisualElement>
+
             <!-- Card row. Three fixed-width hire cards. -->
             <ui:VisualElement name="inn-popup__cards" class="inn-popup__cards">
 

@@ -307,6 +307,10 @@ MonoBehaviour:
     m_Key: Loc_Production_StopConfirm
     m_Metadata:
       m_Items: []
+  - m_Id: 19700355298086912
+    m_Key: Loc_Inn_RefreshTime
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

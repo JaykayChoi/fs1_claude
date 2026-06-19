@@ -277,6 +277,10 @@ MonoBehaviour:
     m_Localized: Stop production?
     m_Metadata:
       m_Items: []
+  - m_Id: 19700355298086912
+    m_Localized: Updated 00:00:00
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

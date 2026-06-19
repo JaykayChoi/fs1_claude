@@ -315,6 +315,10 @@ MonoBehaviour:
     m_Localized: "\uC0DD\uC0B0\uC744 \uC911\uB2E8\uD558\uC2DC\uACA0\uC2B5\uB2C8\uAE4C?"
     m_Metadata:
       m_Items: []
+  - m_Id: 19700355298086912
+    m_Localized: "\uAC31\uC2E0 \uC2DC\uAC04 00:00:00"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

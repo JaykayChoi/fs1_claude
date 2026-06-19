@@ -24,8 +24,9 @@ namespace FS1.Views.Port
     //
     // Card content (names, skills, intimacy, prices) is hardcoded placeholder until
     // a real hire/gift economy lands — the design's gift/hire JS is demo-only, so
-    // those buttons stay inert here (no click handlers). The bottom disclaimer text
-    // comes from the CommonUI localization table so KR/EN copy stays in sync.
+    // those buttons stay inert here (no click handlers). The bottom disclaimer and the
+    // header refresh-time stamp come from the CommonUI localization table (placeholder
+    // copy) so KR/EN stay in sync — no display strings are hardcoded in UXML/C#.
     //
     // On each open, three random crew portraits are loaded from the Addressables
     // pool and assigned to the card portrait slots (placeholder art until the
@@ -40,6 +41,10 @@ namespace FS1.Views.Port
     {
         private const string LocTableName = "CommonUI";
         private const string LocDisclaimerKey = "Loc_Inn_HireDisclaimer";
+        // Refresh-time stamp text (header). The full "갱신 시간 00:00:00" string lives in
+        // CommonUI as placeholder until a real refresh timestamp wires in; localized so
+        // KR/EN stay in sync (never hardcoded in UXML/C# — LOCALIZATION.md).
+        private const string LocRefreshTimeKey = "Loc_Inn_RefreshTime";
 
         // Addressable address for the game's gold currency icon — the same entry
         // the TopBar gold pill loads ("Item_Gold"). Assigned to every price-icon
@@ -72,6 +77,7 @@ namespace FS1.Views.Port
 
         private Button closeButton;
         private Label disclaimerLabel;
+        private Label refreshTimeLabel;
         private VisualElement[] portraitFigures;
         private List<VisualElement> priceIcons;
         private bool elementsQueried;
@@ -97,6 +103,7 @@ namespace FS1.Views.Port
             {
                 closeButton = root.Q<Button>("inn-popup__close");
                 disclaimerLabel = root.Q<Label>("inn-popup__disclaimer");
+                refreshTimeLabel = root.Q<Label>("inn-popup__refresh-time");
                 portraitFigures = new[]
                 {
                     root.Q<VisualElement>("inn-popup__portrait-figure--elena"),
@@ -114,17 +121,17 @@ namespace FS1.Views.Port
                 elementsQueried = true;
             }
 
-            // Fresh random portraits + disclaimer text on every open (mirrors the old
-            // Inn HUD's OnEnterHud behavior).
-            RefreshDisclaimer();
+            // Fresh localized texts (disclaimer + refresh-time stamp) + random portraits
+            // on every open (mirrors the old Inn HUD's OnEnterHud behavior).
+            RefreshLocalizedTexts();
             AssignRandomPortraitsAsync().Forget();
         }
 
         // Fires only while the popup is open (PopupViewBase contract). Re-resolve the
-        // disclaimer so a KR<->EN swap mid-open stays in sync.
+        // localized texts so a KR<->EN swap mid-open stays in sync.
         protected override void OnLocaleChanged()
         {
-            RefreshDisclaimer();
+            RefreshLocalizedTexts();
         }
 
         // Pick 3 unique portraits from the pool via a Fisher–Yates partial shuffle,
@@ -200,14 +207,21 @@ namespace FS1.Views.Port
             }
         }
 
-        private void RefreshDisclaimer()
+        // Resolve every CommonUI-driven label (bottom disclaimer + header refresh-time
+        // stamp) from the active locale. Both are placeholder copy today but localized so
+        // a KR<->EN swap stays in sync.
+        private void RefreshLocalizedTexts()
         {
-            if (disclaimerLabel == null)
+            if (disclaimerLabel != null)
             {
-                return;
+                disclaimerLabel.text = LocalizationSettings.StringDatabase
+                    .GetLocalizedString(LocTableName, LocDisclaimerKey);
             }
-            disclaimerLabel.text = LocalizationSettings.StringDatabase
-                .GetLocalizedString(LocTableName, LocDisclaimerKey);
+            if (refreshTimeLabel != null)
+            {
+                refreshTimeLabel.text = LocalizationSettings.StringDatabase
+                    .GetLocalizedString(LocTableName, LocRefreshTimeKey);
+            }
         }
     }
 }
