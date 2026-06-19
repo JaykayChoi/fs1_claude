@@ -484,7 +484,8 @@ namespace FS1.Editor.Diagnostics
             // non-Goods item cheats they run; the wiring just satisfies the new ctor deps.
             var facilityModel = new LocalFacilityModel();
             var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
-            var facilityDb = new LocalFacilityDatabase(backend, itemDb, crewDb);
+            var facilityFleetDb = new LocalFleetDatabase(backend);
+            var facilityDb = new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDb);
             var track = new LocalTrackBackend(
                 backend, bus, new LocalTrackDatabase(backend, itemDb), cms,
                 new LocalTrackModel(), itemModel, facilityModel);
@@ -499,7 +500,7 @@ namespace FS1.Editor.Diagnostics
             var rebuilder = new LocalAssignmentRebuilder(backend, crewDb, crewModel, facilityModel, fleetModel, cms);
             var facilityBackend = new LocalFacilityBackend(
                 backend, facilityDb, bus, cms, itemModel, facilityModel, track,
-                crewModel, crewDb, rebuilder);
+                crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb);
             var cheat = new LocalCheatBackend(
                 backend, bus, cms, itemModel, facilityModel, itemDb, mailDb, mail, track,
                 facilityBackend);

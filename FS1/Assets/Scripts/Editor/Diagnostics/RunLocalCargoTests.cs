@@ -882,10 +882,11 @@ namespace FS1.Editor.Diagnostics
             var track = new LocalTrackBackend(backend, bus,
                 new LocalTrackDatabase(backend, itemDb), cms,
                 new LocalTrackModel(), itemModel, facilityModel);
+            var facilityFleetDb = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
-                backend, new LocalFacilityDatabase(backend, itemDb, crewDb), bus, cms,
+                backend, new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDb), bus, cms,
                 itemModel, facilityModel, track,
-                crewModel, crewDb, rebuilder);
+                crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb);
             await facilityBackend.LoadAndPublishAsync();
 
             var cargo = new LocalCargoBackend(

@@ -553,6 +553,77 @@ namespace FS1.Backend.Local
             entry.Cargo = MarshalCargoSlots(slots);
         }
 
+        // ── Cargo fallback (선창 consume) for LocalFacilityBackend's facility-consume paths ──
+        //
+        // A facility material consume draws the itemstore FIRST, then any shortfall from the
+        // FirstFleet's cargo (선창) — but only when the fleet is docked at the homestead (the
+        // backend's docking gate). These helpers give that backend the parsed read + the
+        // in-place decrement, the offline mirror of the server's genv.CargoAmountByNo /
+        // DecrementCargo (genv/fleet.go). They operate on the parsed CargoSlot list (the same
+        // working type the cargo load/unload uses) so the consume backend folds every draw into
+        // ONE slot list, marshals it once (MarshalCargoSlots), persists it in the consume tx, and
+        // applies it post-commit (ApplyCargo) — exactly the load/unload discipline.
+
+        // Returns the Amount held in the cargo slot for itemNo on this entry, or 0 when the fleet
+        // carries none of that item — the offline mirror of genv.CargoAmountByNo. Cargo holds at
+        // most one slot per ItemNo, so this is a single-slot lookup, not a sum. Reads the parsed
+        // manifest (ParseCargoSlots) fresh from the entry, so it reflects the persisted cargo.
+        internal long CargoAmountByNo(FleetModelEntry entry, int itemNo)
+        {
+            foreach (CargoSlot slot in ParseCargoSlots(entry))
+            {
+                if (slot.ItemNo == itemNo)
+                {
+                    return slot.Amount;
+                }
+            }
+            return 0;
+        }
+
+        // Decrements `amount` units of `itemNo` from the slot list IN PLACE — the offline mirror
+        // of genv.DecrementCargo. AverageCost is PRESERVED (a consume never reblends cost — the
+        // remaining units keep their acquisition basis; only the cargo load/unload blend reblends),
+        // and a slot reduced to exactly 0 is REMOVED so an emptied manifest marshals to NULL
+        // (MarshalCargoSlots returns null for an empty list, matching the column's NULL-means-empty
+        // convention). Returns true iff a slot was actually decremented.
+        //
+        // Callers must pass 0 < amount <= the slot's Amount; the combined-availability split
+        // upstream (cargoPart = need - invPart, bounded by CargoAmountByNo) guarantees this. A
+        // non-positive amount, a missing slot, or an over-draw leaves the list untouched and
+        // returns false (fail-safe: never partial-consume past what the slot holds) — mirroring
+        // the server's DecrementCargo guard.
+        internal static bool DecrementCargoSlot(List<CargoSlot> slots, int itemNo, long amount)
+        {
+            if (slots == null || amount <= 0)
+            {
+                return false;
+            }
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (slots[i].ItemNo != itemNo)
+                {
+                    continue;
+                }
+                if (amount > slots[i].Amount)
+                {
+                    return false;
+                }
+                long remaining = slots[i].Amount - amount;
+                if (remaining > 0)
+                {
+                    // AverageCost preserved — only the amount changes on a consume.
+                    slots[i].Amount = remaining;
+                }
+                else
+                {
+                    // Slot drained to 0 → drop it (emptied cargo marshals to NULL).
+                    slots.RemoveAt(i);
+                }
+                return true;
+            }
+            return false;
+        }
+
         // Records a new movement leg on the entry (the offline mirror of go handleTarget's
         // in-memory write at fleet.go:229-233). The new leg's START position is the fleet's
         // expected position on the OLD leg (computed by the caller via CurrentInterpolatedPos

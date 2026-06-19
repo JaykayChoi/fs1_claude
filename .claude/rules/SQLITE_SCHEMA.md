@@ -199,8 +199,20 @@ seeds it NULL. `cargo` is a JSON TEXT manifest array
 (`[{"item_no":"123","amount":5,"average_cost":10}, ...]`, mirroring the server's
 `fleets.cargo` JSON; the go server serializes `item_no` as a quoted decimal string, which
 the offline load parses tolerantly) — NULLABLE, with NULL / empty / `[]` read as an empty
-cargo list. It is a load/persist passthrough only (parity for the Fleet DTO `Cargos`); there
-are no offline cargo consumers or mutations, so a new save seeds it NULL.
+cargo list, and a new save seeds it NULL.
+
+`cargo` is mutated by two offline paths (both write the column inside their own composite tx):
+
+- **Cargo load / unload** (`LocalCargoBackend` → `LocalCargoDatabase`): moves goods between the
+  itemstore and the hold; an unload blends `average_cost`, a load reads it as the blend source.
+- **Facility consume fallback** (`LocalFacilityBackend` → `LocalFacilityDatabase`): when a docked
+  facility consume (buy / level-up / addProducedCount / login settlement) is short on the itemstore,
+  it draws the shortfall from the FirstFleet's cargo (itemstore-first, then cargo). On a cargo draw,
+  `AverageCost` is PRESERVED (a consume never reblends — only a load/unload does), a slot reduced to
+  exactly 0 is dropped, and an emptied manifest is written back as SQL NULL. The fleets `cargo`
+  UPDATE commits in the SAME tx as the items + facilities writes, AFTER the facilities write
+  (canonical lock order `items → facilities → fleets`). Docked = the precise client `FleetDockStatus`
+  formula (stationary AND within the homestead port's dock radius), NOT the rougher go server guard.
 
 ```sql
 CREATE TABLE fleets (

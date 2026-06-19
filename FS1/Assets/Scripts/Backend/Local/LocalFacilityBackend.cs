@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Backend;
 using FS1.Cms;
+using FS1.Core.Ocean;
 using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Errors;
@@ -113,11 +114,32 @@ namespace FS1.Backend.Local
         // before Keep (which must know the facility's current crew to clear it).
         private readonly LocalAssignmentRebuilder rebuilder;
 
+        // The SHARED in-memory fleet model (the SAME DI singleton LocalFleetBackend loads,
+        // which also owns the FirstFleet's cargo manifest). The 선창 (cargo) fallback: when a
+        // facility material consume is short on the itemstore AND the FirstFleet is docked at the
+        // homestead, the shortfall is drawn from the fleet's cargo (itemstore-first, then cargo)
+        // — the offline mirror of the go server's witem.ConsumeWithCargoFallback. This backend
+        // READS the cargo amount (CargoAmountByNo), splits each consume itemstore-first/cargo,
+        // persists the new cargo column in the SAME consume tx (fleets after facilities), and
+        // mutates the model post-commit (ApplyCargo). NEVER `new`d here — the SAME shared Secure*
+        // model the Fleet loader fills, so the cheat-defense invariant (validate/mutate the model
+        // the loader populated, never a Store) holds. IsFirstFleetDockedAtHomestead validates the
+        // docking gate against this model's Secure* FleetModelEntry (TargetPos/Pos), never the Store.
+        private readonly LocalFleetModel fleetModel;
+
+        // The fleets DB — the cargo fallback persists the FirstFleet's new cargo column via
+        // UpdateCargo(conn, …) INSIDE each consume tx (the conn-taking, synchronous DB→DB edge,
+        // mirroring itemDb.DeductStack / crewDb.UpdateAssignments). The fleets UPDATE comes AFTER
+        // the facilities write — canonical lock order items → facilities → fleets (GO_RULE.md;
+        // documented in this file's DB-half LocalFacilityDatabase header).
+        private readonly ILocalFleetDatabase fleetDb;
+
         public LocalFacilityBackend(
             LocalBackend backend, ILocalFacilityDatabase db, NetworkEventBus eventBus,
             ICmsProvider cms, LocalItemModel itemModel, LocalFacilityModel model,
             LocalTrackBackend trackBackend, LocalCrewModel crewModel,
-            ILocalCrewDatabase crewDb, LocalAssignmentRebuilder rebuilder)
+            ILocalCrewDatabase crewDb, LocalAssignmentRebuilder rebuilder,
+            LocalFleetModel fleetModel, ILocalFleetDatabase fleetDb)
         {
             this.backend = backend;
             this.db = db;
@@ -129,6 +151,8 @@ namespace FS1.Backend.Local
             this.crewModel = crewModel;
             this.crewDb = crewDb;
             this.rebuilder = rebuilder;
+            this.fleetModel = fleetModel;
+            this.fleetDb = fleetDb;
         }
 
         public int Order => 2;
@@ -283,13 +307,30 @@ namespace FS1.Backend.Local
         {
             long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
-            // The ONLY running state: per-item_no amount already consumed by earlier (lower
-            // facility_id) facilities this pass. ownedByNo subtracts it from the live owned amount
-            // so each facility's affordability is net of its predecessors (no double-spend).
+            // The ONLY running ITEMSTORE state: per-item_no amount already consumed from the
+            // itemstore by earlier (lower facility_id) facilities this pass. ownedByNo subtracts it
+            // from the live owned amount so each facility's affordability is net of its
+            // predecessors (no double-spend).
             var consumed = new Dictionary<int, long>();
-            // The pass-wide merged spends (per distinct item_no) — the single total persisted +
-            // applied + published. Folds every facility's per-material consumption by item_no.
+            // The pass-wide merged ITEMSTORE spends (per distinct item_no) — the single total
+            // persisted + applied + published. Folds every facility's itemstore consumption by
+            // item_no (the cargo part is tracked separately, below).
             var mergedSpends = new Dictionary<int, long>();
+
+            // 선창 (cargo) fallback — the SECOND cumulative map, the mirror of `consumed` for the
+            // FirstFleet's cargo (the server's settleAllFacilities consumedCargo). When the fleet
+            // is docked, ownedByNo ALSO counts the cargo net of what earlier facilities already
+            // drew from it (tracked here), so facility B sees the cargo facility A consumed — no
+            // intra-batch double-spend. Each spend is split itemstore-first then cargo; all cargo
+            // draws fold into ONE shared parsed slot list (cargoSlots), marshaled once into ONE
+            // newCargoJson → ONE fleets UPDATE → ONE published fleet (the server's single newCargo).
+            bool docked = IsFirstFleetDockedAtHomestead();
+            fleetModel.TryGetFirstEntry(out FleetModelEntry fleet); // null-safe below
+            var consumedCargo = new Dictionary<int, long>();
+            List<CargoSlot> cargoSlots =
+                (docked && fleet != null) ? fleetModel.ParseCargoSlots(fleet) : null;
+            bool cargoChanged = false;
+
             // One row per facility that actually settled (the per-UPDATE payload + the post-commit
             // memory-mirror source). Built in facility_id-asc order (deterministic).
             var settlementRows = new List<FacilitySettlementRow>();
@@ -359,6 +400,13 @@ namespace FS1.Backend.Local
                 {
                     consumed.TryGetValue(need.Key, out long already);
                     long ownedNet = itemModel.OwnedAmount(need.Key) - already;
+                    // ownedByNo also counts the docked cargo, net of what earlier facilities drew
+                    // from it (consumedCargo) — the server's ownedByNo cargo extension (A6).
+                    if (docked && fleet != null)
+                    {
+                        consumedCargo.TryGetValue(need.Key, out long cargoAlready);
+                        ownedNet += fleetModel.CargoAmountByNo(fleet, need.Key) - cargoAlready;
+                    }
                     long affordable = ownedNet / need.Value;
                     if (affordable < materialCount)
                     {
@@ -372,16 +420,44 @@ namespace FS1.Backend.Local
                 }
 
                 // (8) produced = min(timeCount, materialCount) (>= 1). The materials consumed are
-                // perCycle * produced per distinct item_no — folded into mergedSpends AND consumed
-                // (each exactly once) so the next facility's ownedByNo sees the reduction.
+                // perCycle * produced per distinct item_no. Each spend is split ITEMSTORE-FIRST then
+                // cargo, using BOTH cumulative maps so a later facility sees both reductions:
+                //   invAvail = OwnedAmount - consumed[no] (clamped >= 0); invPart = min(spend, invAvail);
+                //   cargoPart = spend - invPart.
+                // The inv part folds into mergedSpends + consumed (the itemstore total); the cargo
+                // part decrements the shared cargoSlots list + folds into consumedCargo. ownedByNo
+                // above already guaranteed inv + cargo covers the spend, so cargoPart never exceeds
+                // the remaining cargo. This is the offline mirror of the server settleAllFacilities
+                // per-spend inv-first/cargo split.
                 int produced = timeCount < materialCount ? timeCount : materialCount;
                 foreach (KeyValuePair<int, long> need in perCycleByNo)
                 {
                     long spend = need.Value * produced;
-                    mergedSpends.TryGetValue(need.Key, out long mergedRunning);
-                    mergedSpends[need.Key] = mergedRunning + spend;
-                    consumed.TryGetValue(need.Key, out long consumedRunning);
-                    consumed[need.Key] = consumedRunning + spend;
+
+                    consumed.TryGetValue(need.Key, out long invAlready);
+                    long invAvail = itemModel.OwnedAmount(need.Key) - invAlready;
+                    if (invAvail < 0)
+                    {
+                        invAvail = 0;
+                    }
+                    long invPart = spend < invAvail ? spend : invAvail; // min(spend, invAvail)
+                    long cargoPart = spend - invPart;
+
+                    if (invPart > 0)
+                    {
+                        mergedSpends.TryGetValue(need.Key, out long mergedRunning);
+                        mergedSpends[need.Key] = mergedRunning + invPart;
+                        consumed[need.Key] = invAlready + invPart;
+                    }
+                    if (cargoPart > 0 && cargoSlots != null)
+                    {
+                        if (LocalFleetModel.DecrementCargoSlot(cargoSlots, need.Key, cargoPart))
+                        {
+                            consumedCargo.TryGetValue(need.Key, out long cargoRunning);
+                            consumedCargo[need.Key] = cargoRunning + cargoPart;
+                            cargoChanged = true;
+                        }
+                    }
                 }
 
                 // (9) Stop model (produced_production_no never written here — STICKY):
@@ -424,14 +500,23 @@ namespace FS1.Backend.Local
                 return null;
             }
 
-            // (10) Persist (the FIRST await) — merged material deductions + one facility UPDATE
-            // per settled row, in ONE atomic tx (lock order items → facilities). On a DB throw,
-            // leave both models untouched (mutate-after-commit) and skip publishing — the published
-            // status below still reflects the loaded (unsettled) model, so model == DB holds.
+            // Marshal the merged cargo delta ONCE (the server's single newCargo). Null when no
+            // cargo was drawn (no fleets write); NULL string when the cargo emptied.
+            string newCargoJson = cargoChanged
+                ? LocalFleetModel.MarshalCargoSlots(cargoSlots)
+                : null;
+            int fleetIdx = fleet != null ? fleet.FleetIdx : 0;
+
+            // (10) Persist (the FIRST await) — merged ITEMSTORE deductions + one facility UPDATE
+            // per settled row, plus ONE fleets.cargo UPDATE when cargo was drawn, in ONE atomic tx
+            // (lock order items → facilities → fleets). On a DB throw, leave all models untouched
+            // (mutate-after-commit) and skip publishing — the published status below still reflects
+            // the loaded (unsettled) model, so model == DB holds.
             try
             {
                 await db.SaveStatusBatchSettlementAsync(
-                    backend.ActiveSaveId.Value.Value, settlementRows, mergedSpends);
+                    backend.ActiveSaveId.Value.Value, settlementRows, mergedSpends,
+                    fleetIdx, newCargoJson, cargoChanged);
             }
             catch
             {
@@ -440,10 +525,13 @@ namespace FS1.Backend.Local
 
             // (11) After commit (main thread via the resumed SyncContext): mirror each settled
             // facility's post-settlement fields into the model (ApplyAddProducedCount leaves
-            // produced_production_no untouched — STICKY), then deduct the merged spends from the
-            // shared items model ONCE, building the cumulative NEGATIVE-delta itemDiff for the
-            // ItemDiffEvent. Refresh the write-driven backup ONCE for the whole tx (LOCALBACKEND.md
-            // §6 step 5). NO GetItem accumulation (consumption only). NO crew change.
+            // produced_production_no untouched — STICKY), then deduct the merged ITEMSTORE spends
+            // from the shared items model ONCE, building the cumulative NEGATIVE-delta itemDiff for
+            // the ItemDiffEvent (cargo is NOT in this diff — it rides the fleet publish), mirror the
+            // merged cargo decrement into the fleet model, and (when cargo changed) publish the
+            // updated FirstFleet (silent cargo refresh, no ship-roster blanking — the C4 path).
+            // Refresh the write-driven backup ONCE for the whole tx. NO GetItem accumulation
+            // (consumption only). NO crew change.
             foreach ((FacilityModelEntry entry, FacilitySettlementRow row) in settledEntries)
             {
                 model.ApplyAddProducedCount(
@@ -467,7 +555,20 @@ namespace FS1.Backend.Local
                 }
             }
 
+            if (cargoChanged && fleet != null)
+            {
+                fleetModel.ApplyCargo(fleet, cargoSlots);
+            }
+
             await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+            // Publish the updated FirstFleet when cargo was drawn — co-located with the cargo
+            // model mutation (the caller LoadAndPublishAsync publishes the FacilityStatus +
+            // ItemDiffEvent; the fleet publish is owned here because the cargo state lives here).
+            if (cargoChanged && fleet != null)
+            {
+                PublishCargoChangedFleet(fleet);
+            }
 
             return itemDiff;
         }
@@ -718,42 +819,27 @@ namespace FS1.Backend.Local
                 }
 
                 // (5b) Producing-clock change (the go handleAssignCrew facility-clock mirror;
-                // Option A — combined tx). Both crew transitions can touch the facility when it
-                // has a running recipe (ProductionNo != 0):
+                // Option A — combined tx). Only ONE transition touches the facility:
                 //   - assign branch (request crew != 0, was crewless, a recipe is set): STAMP
                 //     producing_start_us = now — the facility starts ticking. production_no
                 //     unchanged.
-                //   - unassign branch (request crew == 0, was crewed, a recipe is set): STOP —
-                //     set production_no = 0 (no active recipe), leave producing_start_us UNTOUCHED
-                //     (pass the current value through), and leave produced_production_no UNTOUCHED
-                //     (the clock primitive never writes it — STICKY). A re-assign later restarts
-                //     production via changeProduction (which restamps both recipes).
-                //   - else: no facility change (no recipe, or no crew transition that affects it).
-                // The facility write commits in the SAME tx as the crew change-set, facilities
-                // before crews (lock order facilities(11) < crews(12); GO_RULE.md).
+                //   - else: NO facility change. Removing a crew (explicit unassign OR auto-move
+                //     pull) deliberately does NOT clear production_no — the recipe stays SELECTED
+                //     and the facility enters the "생산 대기" state (production_no set, no crew).
+                //     "Producing" is the production_no AND assigned_crew_no 2-AND (client display
+                //     AND offline settlement both require a crew), so a crewless facility never
+                //     produces even with a recipe set; re-assigning a crew restamps the clock here
+                //     and resumes the recipe.
                 FacilityProductionClockChange facilityClock = null;
                 if (target.ProductionNo != 0 && requestedCrewNo != 0 && wasCrewless)
                 {
-                    // Assign onto a crewless facility with a recipe — start the clock.
+                    // Assign onto a crewless facility with a recipe — (re)start the clock.
                     long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                     facilityClock = new FacilityProductionClockChange
                     {
                         FacilityId = target.FacilityId,
                         ProductionNo = target.ProductionNo,
                         ProducingStartUs = nowSec,
-                    };
-                }
-                else if (target.ProductionNo != 0 && requestedCrewNo == 0 && !wasCrewless)
-                {
-                    // Unassign the crew from a crewed, producing facility — STOP production.
-                    // production_no = 0; producing_start_us UNTOUCHED (current value passed
-                    // through so the primitive's SET is a no-op for that column);
-                    // produced_production_no UNTOUCHED (not written by the clock primitive).
-                    facilityClock = new FacilityProductionClockChange
-                    {
-                        FacilityId = target.FacilityId,
-                        ProductionNo = 0,
-                        ProducingStartUs = target.ProducingStartUs,
                     };
                 }
 
@@ -877,6 +963,38 @@ namespace FS1.Backend.Local
                 if (requestedNo == entry.ProductionNo)
                 {
                     return RejectChangeProduction(EErrorCode.FacilityAlreadyProducing, onError);
+                }
+
+                // STOP branch (production_no == 0): clear the active recipe — production_no → 0,
+                // producing_start → NULL — keeping produced_production_no STICKY so accrued output
+                // stays collectable. Allowed regardless of pending output (stopping never strands
+                // it). The go stop-branch mirror; the same-recipe guard above already rejected a
+                // redundant 0 on an already-stopped facility, and the CMS recipe validation +
+                // output-uncollected gate below apply ONLY to selecting a real recipe.
+                if (requestedNo == 0)
+                {
+                    try
+                    {
+                        await db.SaveStopProductionAsync(userId, entry.FacilityId);
+                    }
+                    catch
+                    {
+                        return RejectChangeProduction(EErrorCode.InvalidState, onError);
+                    }
+                    // ApplyProductionClock sets production_no + producing_start_us only —
+                    // produced_production_no is untouched (sticky), matching the DB write.
+                    model.ApplyProductionClock(entry, 0, null);
+                    await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                    Facility stopDto = model.ToDto(entry);
+                    var stopAck = new FacilityChangeProduction { Facility = stopDto };
+                    eventBus.Publish<FacilityChangeProduction>(stopAck);
+                    onSuccess?.Invoke(stopAck);
+                    return new NetworkResponse<FacilityChangeProduction>
+                    {
+                        IsSuccess = true,
+                        Data = stopAck,
+                    };
                 }
 
                 // (5) Recipe validity (AC-CP3) — the new production_no must exist in CMS AND its
@@ -1071,13 +1189,25 @@ namespace FS1.Backend.Local
                     perCycleByNo[matNo] = running + amount;
                 }
 
-                // materialCount is the largest N for which the inventory covers N cycles of
-                // EVERY distinct material. With no materials the set is empty, so materialCount
-                // is unbounded → start at timeCount and never lower it (produced = timeCount).
+                // 선창 (cargo) fallback: the affordability must count the FirstFleet's cargo when
+                // docked, exactly like the server's cargo-aware ownedByNo — otherwise a facility
+                // whose materials live only in cargo would settle 0 cycles offline while the server
+                // settles them. Resolve the docking gate + the FirstFleet entry ONCE here, BEFORE
+                // computing materialCount, and add the docked cargo amount into `owned`.
+                bool docked = IsFirstFleetDockedAtHomestead();
+                fleetModel.TryGetFirstEntry(out FleetModelEntry fleet); // null-safe below
+
+                // materialCount is the largest N for which inventory + (docked ? cargo : 0) covers
+                // N cycles of EVERY distinct material. With no materials the set is empty, so
+                // materialCount is unbounded → start at timeCount and never lower it.
                 int materialCount = timeCount;
                 foreach (KeyValuePair<int, long> need in perCycleByNo)
                 {
                     long owned = itemModel.OwnedAmount(need.Key);
+                    if (docked && fleet != null)
+                    {
+                        owned += fleetModel.CargoAmountByNo(fleet, need.Key);
+                    }
                     // Max N with owned >= N * need.Value (need.Value > 0 guaranteed above).
                     long affordable = owned / need.Value;
                     if (affordable < materialCount)
@@ -1112,6 +1242,22 @@ namespace FS1.Backend.Local
                     materialSpends[need.Key] = need.Value * produced;
                 }
 
+                // Split the actual consumption itemstore-first / 선창 (cargo). The affordability
+                // above already counted docked cargo, so this split always succeeds (Ok == true) —
+                // but routing it through the shared helper keeps the itemstore-part / cargo-part
+                // arithmetic and the cargo decrement in ONE place (the BuyAsync discipline).
+                // split.InvSpends is what the DB deducts + the model SpendStacks; the cargo part is
+                // written to fleets.cargo in the same tx.
+                CargoFallbackSplit split =
+                    SplitMaterialsWithCargoFallback(materialSpends, docked, fleet);
+                if (!split.Ok)
+                {
+                    // Unreachable — the affordability gate guaranteed inv + cargo covers the spend.
+                    // Defensive: treat as insufficient rather than over-consume.
+                    return RejectAddProducedCount(EErrorCode.InsufficientItem, onError);
+                }
+                int fleetIdx = fleet != null ? fleet.FleetIdx : 0;
+
                 // (9) Stop model (the produced_production_no model). produced_production_no is
                 // never touched here (it is STICKY — the accumulated output keeps belonging to
                 // its recipe). The two outcomes:
@@ -1145,14 +1291,16 @@ namespace FS1.Backend.Local
                     newProductionNo = 0;
                 }
 
-                // (10) Persist (the FIRST await) — material deductions + facility UPDATE in ONE
-                // tx (lock order items → facilities). No crew write (the crew stays assigned). On
-                // a DB throw, reject InvalidState (models untouched).
+                // (10) Persist (the FIRST await) — itemstore material deductions (split.InvSpends)
+                // + facility UPDATE in ONE tx, plus the fleets.cargo UPDATE when cargo was drawn
+                // (lock order items → facilities → fleets). No crew write (the crew stays
+                // assigned). On a DB throw, reject InvalidState (models untouched).
                 try
                 {
                     await db.SaveAddProducedCountAsync(
                         userId, entry.FacilityId, newProducedCount, newProductionNo,
-                        newStartUs, materialSpends);
+                        newStartUs, split.InvSpends,
+                        fleetIdx, split.NewCargoJson, split.CargoChanged);
                 }
                 catch
                 {
@@ -1160,19 +1308,19 @@ namespace FS1.Backend.Local
                 }
 
                 // (11) After commit: mutate the facility model (ApplyAddProducedCount leaves
-                // produced_production_no untouched — STICKY), deduct the consumed materials from
-                // the shared items model (building the NEGATIVE-delta itemdiff for the packet +
-                // ItemDiffEvent). Refresh the backup, publish FacilityAddProducedCount
-                // { Facility, ItemDiff } ALWAYS, and ItemDiffEvent (negative deltas) ONLY when
-                // the diff is non-empty (the BuyAsync:676 discipline — a material-free recipe
-                // publishes the facility event with an empty ItemDiff and NO ItemDiffEvent). NO
-                // track accumulation (consumption, not acquisition — AC-AP5). NO crew change, so
-                // no Crews publish (addProducedCount no longer frees a crew).
+                // produced_production_no untouched — STICKY), deduct the consumed ITEMSTORE
+                // materials from the shared items model (building the NEGATIVE-delta itemdiff for
+                // the packet + ItemDiffEvent — cargo is NOT in this diff; it rides the fleet
+                // publish), mirror the cargo decrement into the fleet model. Refresh the backup,
+                // publish FacilityAddProducedCount { Facility, ItemDiff } ALWAYS, ItemDiffEvent
+                // ONLY when non-empty (the BuyAsync discipline), and the updated FirstFleet ONLY
+                // when cargo changed. NO track accumulation (consumption, not acquisition). NO crew
+                // change.
                 model.ApplyAddProducedCount(
                     entry, newProducedCount, newProductionNo, newStartUs);
 
-                var itemDiff = new List<Item>(materialSpends.Count);
-                foreach (KeyValuePair<int, long> spend in materialSpends)
+                var itemDiff = new List<Item>(split.InvSpends.Count);
+                foreach (KeyValuePair<int, long> spend in split.InvSpends)
                 {
                     ItemModelEntry spent = itemModel.SpendStack(spend.Key, spend.Value);
                     if (spent != null)
@@ -1188,6 +1336,11 @@ namespace FS1.Backend.Local
                     }
                 }
 
+                if (split.CargoChanged && fleet != null)
+                {
+                    fleetModel.ApplyCargo(fleet, split.CargoSlots);
+                }
+
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
                 Facility dto = model.ToDto(entry);
@@ -1200,6 +1353,12 @@ namespace FS1.Backend.Local
                 if (itemDiff.Count > 0)
                 {
                     eventBus.Publish(new ItemDiffEvent(itemDiff));
+                }
+                // When cargo was drawn, publish the updated FirstFleet (silent cargo refresh, no
+                // ship-roster blanking — see PublishCargoChangedFleet).
+                if (split.CargoChanged && fleet != null)
+                {
+                    PublishCargoChangedFleet(fleet);
                 }
                 onSuccess?.Invoke(ack);
 
@@ -1866,25 +2025,35 @@ namespace FS1.Backend.Local
                     needByNo[matNo] = running + req;
                 }
 
-                // Validate ONCE per distinct material against its folded total, so a duplicated
-                // item_no is checked against the full cumulative requirement (not each half).
-                foreach (KeyValuePair<int, long> need in needByNo)
+                // (4b) 선창 (cargo) fallback split — validate combined availability (itemstore +
+                // docked cargo) and split each material itemstore-first / cargo. This REPLACES the
+                // old per-material HasStack loop: SplitMaterialsWithCargoFallback checks inv +
+                // (docked ? cargo : 0) >= need per material and, on Ok, yields the itemstore part
+                // (InvSpends — what the DB deducts + the model SpendStacks) plus the cargo draw
+                // (NewCargoJson / CargoChanged). Insufficient TOTAL → the SAME InsufficientItem
+                // reject the itemstore-only path used (no new code). When not docked, cargo is not
+                // counted, so InvSpends == needByNo and the result is byte-identical to before.
+                bool docked = IsFirstFleetDockedAtHomestead();
+                fleetModel.TryGetFirstEntry(out FleetModelEntry fleet); // null-safe; split guards null
+                CargoFallbackSplit split =
+                    SplitMaterialsWithCargoFallback(needByNo, docked, fleet);
+                if (!split.Ok)
                 {
-                    if (!itemModel.HasStack(need.Key, need.Value))
-                    {
-                        return RejectBuy(EErrorCode.InsufficientItem, onError);
-                    }
+                    return RejectBuy(EErrorCode.InsufficientItem, onError);
                 }
 
                 // (5) Persist (the FIRST await) — delegate to the DB layer, which owns the tx
                 // and composes the facility insert + every material deduction into ONE atomic
                 // unit (the go SaveFacilityBuy mirror; SQL/atomicity live in
-                // LocalFacilityDatabase.SaveBuyAsync now). needByNo is the FOLDED per-distinct-
-                // item_no totals, so the DB deducts each material exactly once at its summed
-                // amount — matching the single HasStack check above and the single SpendStack
-                // below. The DB mints + returns the new facility_id. On any DB throw, reject
-                // InvalidState — both models are still untouched (they mutate only after the
-                // await returns = after commit), so model == DB holds.
+                // LocalFacilityDatabase.SaveBuyAsync now). split.InvSpends is the FOLDED per-
+                // distinct-item_no ITEMSTORE totals (invPart — NOT the full need; the cargo part is
+                // drawn from fleets.cargo, never the itemstore), so the DB deducts each material's
+                // invPart exactly once — matching the single SpendStack below. When cargo was
+                // drawn, the SAME tx ALSO writes the FirstFleet's new cargo column (after the
+                // facility write — lock order items → facilities → fleets). The DB mints + returns
+                // the new facility_id. On any DB throw, reject InvalidState — both models are still
+                // untouched (they mutate only after the await returns = after commit), so model ==
+                // DB holds.
                 // GetItem 적립 (GO_RULE 훅 규칙의 오프라인 미러): 시설 구매는 시설의
                 // backing item number(row.ItemNo)로 적립한다 — FacilityNo 가 아님 (GetItem
                 // 키는 ItemNo; 서버 D4 와 동일 규칙). 소모 재료는 미적립 (spend 는 향후
@@ -1906,11 +2075,14 @@ namespace FS1.Backend.Local
                     ? "{\"level\":1}"
                     : "{}";
 
+                int fleetIdx = fleet != null ? fleet.FleetIdx : 0;
+
                 long mintedFacilityId;
                 try
                 {
                     mintedFacilityId = await db.SaveBuyAsync(
-                        userId, facilityNoValue, initialOpt, needByNo, trackUpsert);
+                        userId, facilityNoValue, initialOpt, split.InvSpends, trackUpsert,
+                        fleetIdx, split.NewCargoJson, split.CargoChanged);
                 }
                 catch
                 {
@@ -1946,26 +2118,38 @@ namespace FS1.Backend.Local
                 FacilityModelEntry newEntry =
                     model.AddBought(mintedFacilityId, facilityNoValue, initialOpt);
 
-                var itemDiff = new List<Item>(needByNo.Count);
-                foreach (KeyValuePair<int, long> need in needByNo)
+                // ITEMSTORE deltas only (split.InvSpends — the invPart). Cargo was consumed in
+                // place in fleets.cargo (NOT moved into the itemstore), so it must NOT appear in
+                // the item ItemDiff — it is reflected by the fleet publish below (server parity:
+                // the response ItemDiff carries the itemstore deductions; the updated Fleet carries
+                // the cargo change). A purely-cargo-covered material has invPart 0, so it simply
+                // does not appear here.
+                var itemDiff = new List<Item>(split.InvSpends.Count);
+                foreach (KeyValuePair<int, long> spend in split.InvSpends)
                 {
-                    // SpendStack deducts the folded total and returns the affected entry. Build
+                    // SpendStack deducts the itemstore part and returns the affected entry. Build
                     // the NEGATIVE-delta DTO from the entry's identity fields (Id/No/Lv/Opt) and
-                    // the negated total: -need.Value is the spend delta ItemStore.HandleItemDiff
-                    // will accumulate onto the matching cache entry (existing.Amount + d.Amount =
-                    // balance).
-                    ItemModelEntry spent = itemModel.SpendStack(need.Key, need.Value);
+                    // the negated invPart: -spend.Value is the delta ItemStore.HandleItemDiff
+                    // accumulates onto the matching cache entry (existing.Amount + d.Amount).
+                    ItemModelEntry spent = itemModel.SpendStack(spend.Key, spend.Value);
                     if (spent != null)
                     {
                         itemDiff.Add(new Item
                         {
                             Id = (ItemId)(ulong)spent.Id,
                             No = (ItemNo)spent.No,
-                            Amount = (I64Id)(-need.Value),
+                            Amount = (I64Id)(-spend.Value),
                             Lv = spent.Lv,
                             Opt = spent.Opt,
                         });
                     }
+                }
+
+                // Mirror the cargo decrement into the fleet model (mutate-after-commit — the DB tx
+                // already wrote the same JSON to fleets.cargo). Only when cargo was drawn.
+                if (split.CargoChanged && fleet != null)
+                {
+                    fleetModel.ApplyCargo(fleet, split.CargoSlots);
                 }
 
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
@@ -1985,7 +2169,14 @@ namespace FS1.Backend.Local
                 {
                     eventBus.Publish(new ItemDiffEvent(itemDiff));
                 }
-                // (c) GetItem 적립 반영: track 모델 미러 + TrackStatus publish (커밋 후).
+                // (c) When cargo was drawn, publish the updated FirstFleet so FleetStore refreshes
+                // its cached cargo (silent, no movement, no ship-roster blanking — see
+                // PublishCargoChangedFleet). Skipped when no cargo changed (regression-safe).
+                if (split.CargoChanged && fleet != null)
+                {
+                    PublishCargoChangedFleet(fleet);
+                }
+                // (d) GetItem 적립 반영: track 모델 미러 + TrackStatus publish (커밋 후).
                 trackBackend.ApplyAndPublish(trackResult);
                 onSuccess?.Invoke(buy);
 
@@ -2094,25 +2285,36 @@ namespace FS1.Backend.Local
                     needByNo[matNo] = running + req;
                 }
 
-                foreach (KeyValuePair<int, long> need in needByNo)
+                // 선창 (cargo) fallback split — REPLACES the per-material HasStack loop: validate
+                // itemstore + (docked ? cargo : 0) >= need per material and split itemstore-first /
+                // cargo. Insufficient total → the SAME InsufficientItem reject. Not docked → cargo
+                // not counted, byte-identical to before. See SplitMaterialsWithCargoFallback.
+                bool docked = IsFirstFleetDockedAtHomestead();
+                fleetModel.TryGetFirstEntry(out FleetModelEntry fleet); // null-safe; split guards null
+                CargoFallbackSplit split =
+                    SplitMaterialsWithCargoFallback(needByNo, docked, fleet);
+                if (!split.Ok)
                 {
-                    if (!itemModel.HasStack(need.Key, need.Value))
-                    {
-                        return RejectLevelUp(EErrorCode.InsufficientItem, onError);
-                    }
+                    return RejectLevelUp(EErrorCode.InsufficientItem, onError);
                 }
 
                 // The new opt blob (go's `fmt.Sprintf("{\"level\":%d}", next)`).
                 string newOpt = $"{{\"level\":{nextLevel}}}";
 
-                // (7) Persist (the FIRST await) — DB-owned tx: deduct each distinct material once
-                // at its folded total AND update the facility's opt, atomically (the
-                // SaveStorageLevelUp mirror). NO GetItem accumulation here — go's handleLevelUpStorage
-                // only spends materials (the GetItem hook is for acquisitions, not spends). On a
+                int fleetIdx = fleet != null ? fleet.FleetIdx : 0;
+
+                // (7) Persist (the FIRST await) — DB-owned tx: deduct each distinct material's
+                // ITEMSTORE part (split.InvSpends — NOT the full need; cargo is drawn from
+                // fleets.cargo) AND update the facility's opt, atomically (the SaveStorageLevelUp
+                // mirror). When cargo was drawn, the SAME tx ALSO writes the FirstFleet's new cargo
+                // column (after the facility write — lock order items → facilities → fleets). NO
+                // GetItem accumulation here — go's handleLevelUpStorage only spends materials. On a
                 // DB throw, reject InvalidState — both models still untouched (model == DB holds).
                 try
                 {
-                    await db.SaveStorageLevelUpAsync(userId, entry.FacilityId, newOpt, needByNo);
+                    await db.SaveStorageLevelUpAsync(
+                        userId, entry.FacilityId, newOpt, split.InvSpends,
+                        fleetIdx, split.NewCargoJson, split.CargoChanged);
                 }
                 catch
                 {
@@ -2122,30 +2324,38 @@ namespace FS1.Backend.Local
                 // (8) After commit (main thread via the resumed SyncContext): mutate BOTH models,
                 // refresh the write-driven backup ONCE for the whole tx, then publish
                 // FacilityLevelUpStorage carrying:
-                //   - ItemDiff: the material deductions as NEGATIVE deltas (the same online-bridge
-                //     semantics Buy uses — ItemStore.HandleItemDiff applies existing.Amount +
-                //     d.Amount matched by Id), one entry per distinct material at its folded total.
+                //   - ItemDiff: the ITEMSTORE deductions (invPart) as NEGATIVE deltas (the same
+                //     online-bridge semantics Buy uses). Cargo was consumed in place in fleets.cargo
+                //     (NOT moved into the itemstore), so it is NOT in this ItemDiff — it rides the
+                //     fleet publish below.
                 //   - Facility: the upgraded facility (new opt / parsed level).
                 // FacilityStore.HandleFacilityLevelUpStorage upserts the facility by Id, and the
                 // ItemStore bridge applies the deductions — exactly the two effects the online
                 // NetworkClientBase.DispatchResponseEffects produces from a server response.
                 model.ApplyOpt(entry, newOpt);
 
-                var itemDiff = new List<Item>(needByNo.Count);
-                foreach (KeyValuePair<int, long> need in needByNo)
+                var itemDiff = new List<Item>(split.InvSpends.Count);
+                foreach (KeyValuePair<int, long> spend in split.InvSpends)
                 {
-                    ItemModelEntry spent = itemModel.SpendStack(need.Key, need.Value);
+                    ItemModelEntry spent = itemModel.SpendStack(spend.Key, spend.Value);
                     if (spent != null)
                     {
                         itemDiff.Add(new Item
                         {
                             Id = (ItemId)(ulong)spent.Id,
                             No = (ItemNo)spent.No,
-                            Amount = (I64Id)(-need.Value),
+                            Amount = (I64Id)(-spend.Value),
                             Lv = spent.Lv,
                             Opt = spent.Opt,
                         });
                     }
+                }
+
+                // Mirror the cargo decrement into the fleet model (mutate-after-commit). Only when
+                // cargo was drawn.
+                if (split.CargoChanged && fleet != null)
+                {
+                    fleetModel.ApplyCargo(fleet, split.CargoSlots);
                 }
 
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
@@ -2160,6 +2370,12 @@ namespace FS1.Backend.Local
                 if (itemDiff.Count > 0)
                 {
                     eventBus.Publish(new ItemDiffEvent(itemDiff));
+                }
+                // When cargo was drawn, publish the updated FirstFleet (silent cargo refresh, no
+                // ship-roster blanking — see PublishCargoChangedFleet).
+                if (split.CargoChanged && fleet != null)
+                {
+                    PublishCargoChangedFleet(fleet);
                 }
                 onSuccess?.Invoke(levelUp);
 
@@ -2568,6 +2784,174 @@ namespace FS1.Backend.Local
             EErrorCode code, Action<Proto> onError)
         {
             return LocalReject.Create<FacilityGetAllProducedItems>(eventBus, code, onError);
+        }
+
+        // ── 선창 (cargo) fallback for facility material consumes ──────────────────────────────
+        //
+        // IsFirstFleetDockedAtHomestead answers "is the user's FirstFleet docked at the homestead
+        // (CMS port No.1)?" — the offline gate that decides whether a facility consume may draw
+        // its shortfall from the fleet's 선창 (cargo). It is the offline authority's docking judgment
+        // (LOCALBACKEND.md §4: validate against the in-memory Secure* model, never the Store).
+        //
+        // PRECISE TargetPos formula (intentional divergence from the go server): the CLIENT and
+        // this offline backend use the SAME tight condition the storage popup / 선창 display use —
+        // FleetDockStatus.IsDockedAtPort: the fleet is STATIONARY (leg-start == target — not
+        // mid-voyage) AND parked within the homestead port's dock radius (squared tile distance
+        // ≤ Cms.DockRadius², via OceanPortProximity.IsWithinDockRadius). The go server
+        // (wfleet.IsFirstFleetDockedAtHomestead) uses a ROUGHER PosX/PosY guard (RoughPortDistance
+        // ≤ 4 tiles); the difference is deliberate and documented on the server helper — the
+        // server is the looser authority online, while offline THIS backend is the authority and
+        // must agree with the client's 선창 display so "선창 shown ⇒ consume can draw it".
+        //
+        // Reads the SECURE* FleetModelEntry positions (TargetPosX/Y and PosX/Y), NEVER the Store
+        // and NEVER the raw exact-equality-to-port snippet — a docked fleet's TargetPos sits ON its
+        // dock tile, which the dock-radius check accepts. The deobfuscation hops run on plaintext a
+        // scanner cannot locate. Returns false when no FirstFleet is loaded or the homestead port
+        // row is absent from CMS — cargo is simply not counted, leaving today's itemstore-only
+        // behavior (the regression-safe default).
+        private bool IsFirstFleetDockedAtHomestead()
+        {
+            if (!fleetModel.TryGetFirstEntry(out FleetModelEntry fleet))
+            {
+                return false;
+            }
+            CmsPortRow homePort = cms.GetPort(PortNoHomestead.Value.Value);
+            if (homePort == null)
+            {
+                return false;
+            }
+            // Stationary judgment against the Secure* target/pos (the mirror of FleetDockStatus:
+            // a mid-voyage fleet — pos != target — is never docked). A just-arrived fleet reads
+            // pos == target, so it is treated as docked.
+            int posX = (int)fleet.TargetPosX;
+            int posY = (int)fleet.TargetPosY;
+            bool stationary = (int)fleet.PosX == posX && (int)fleet.PosY == posY;
+            return stationary
+                && OceanPortProximity.IsWithinDockRadius(posX, posY, homePort.PosX, homePort.PosY);
+        }
+
+        // The result of splitting a folded material requirement itemstore-first / cargo-fallback —
+        // the offline mirror of the server's ConsumeWithCargoFallback return. `InvSpends` is the
+        // per-distinct-item_no ITEMSTORE part (invPart) the DB deducts + the model SpendStacks
+        // (NOT the full need — the cargo part is consumed separately); `CargoSlots` is the parsed
+        // cargo manifest with the cargo parts already removed (in place, AverageCost preserved,
+        // slots dropped at 0); `NewCargoJson` is that list marshaled (NULL when emptied);
+        // `CargoChanged` is true iff any cargo part was drawn (the gate on persisting/publishing the
+        // fleet); `Ok` is false when itemstore+cargo together cannot cover some material (the caller
+        // drives the existing InsufficientItem reject). On Ok the invariant invPart + cargoPart ==
+        // need holds per material by construction.
+        private struct CargoFallbackSplit
+        {
+            public Dictionary<int, long> InvSpends;
+            public List<CargoSlot> CargoSlots;
+            public string NewCargoJson;
+            public bool CargoChanged;
+            public bool Ok;
+        }
+
+        // SplitMaterialsWithCargoFallback computes the itemstore-first / 선창-fallback split for a
+        // folded per-item_no material requirement — the offline mirror of the server's
+        // witem.ConsumeWithCargoFallback. The itemstore is drawn FIRST; any shortfall is taken from
+        // the FirstFleet's cargo, but ONLY when `docked` (the caller passes
+        // IsFirstFleetDockedAtHomestead, so cargo is simply not counted when not docked — preserving
+        // today's itemstore-only behavior). `fleet` is the FirstFleet model entry (the cargo source);
+        // it may be null when no fleet is loaded, in which case cargo is not counted regardless of
+        // `docked`.
+        //
+        // For each material: inv = itemModel.OwnedAmount; cargoAvail = (docked && fleet != null) ?
+        // CargoAmountByNo : 0. If inv + cargoAvail < need → Ok=false (the caller rejects exactly as
+        // its itemstore-only path does). Else invPart = min(need, inv), cargoPart = need - invPart;
+        // invPart folds into InvSpends, and cargoPart (when > 0) decrements the parsed cargo slot list
+        // (DecrementCargoSlot — AverageCost preserved, slot dropped at 0). The cargo list is parsed
+        // ONCE from the entry and mutated across all materials, then marshaled once into NewCargoJson,
+        // so a multi-material consume folds into ONE cargo delta (the server's single newCargo).
+        private CargoFallbackSplit SplitMaterialsWithCargoFallback(
+            IReadOnlyDictionary<int, long> needByNo, bool docked, FleetModelEntry fleet)
+        {
+            var result = new CargoFallbackSplit
+            {
+                InvSpends = new Dictionary<int, long>(needByNo.Count),
+                Ok = true,
+            };
+
+            // Parse the cargo manifest ONCE — every material's cargo draw decrements THIS list, so
+            // a later material sees the reduction an earlier one made (a recipe listing the same
+            // item_no twice was already folded by the caller, so this is per distinct item_no, but
+            // the single shared list is still the correct discipline). Null when no fleet / not docked.
+            List<CargoSlot> cargoSlots =
+                (docked && fleet != null) ? fleetModel.ParseCargoSlots(fleet) : null;
+
+            foreach (KeyValuePair<int, long> need in needByNo)
+            {
+                long required = need.Value;
+                if (required <= 0)
+                {
+                    continue;
+                }
+
+                long inv = itemModel.OwnedAmount(need.Key);
+                long cargoAvail = cargoSlots != null
+                    ? fleetModel.CargoAmountByNo(fleet, need.Key)
+                    : 0;
+
+                if (inv + cargoAvail < required)
+                {
+                    // Even itemstore + cargo cannot cover this material — drive the caller's
+                    // existing InsufficientItem reject (no new error code).
+                    result.Ok = false;
+                    return result;
+                }
+
+                long invPart = required < inv ? required : inv; // min(required, inv)
+                long cargoPart = required - invPart;             // invPart + cargoPart == required
+
+                if (invPart > 0)
+                {
+                    result.InvSpends[need.Key] = invPart;
+                }
+                if (cargoPart > 0)
+                {
+                    // DecrementCargoSlot returns false only on an over-draw / missing slot, which
+                    // the inv + cargoAvail >= required guard above already precludes — but keep the
+                    // result honest: a false here means the cargo could not actually cover the part,
+                    // so treat it as insufficient rather than silently under-consuming.
+                    if (!LocalFleetModel.DecrementCargoSlot(cargoSlots, need.Key, cargoPart))
+                    {
+                        result.Ok = false;
+                        return result;
+                    }
+                    result.CargoChanged = true;
+                }
+            }
+
+            result.CargoSlots = cargoSlots;
+            result.NewCargoJson = result.CargoChanged
+                ? LocalFleetModel.MarshalCargoSlots(cargoSlots)
+                : null;
+            return result;
+        }
+
+        // Publishes the FirstFleet's updated cargo to FleetStore WITHOUT a movement signal and
+        // WITHOUT blanking the ship roster — the C4 fleet-publish for a 선창 (cargo) draw. A facility
+        // consume that drew cargo only changed the fleet's cargo CONTENTS (pos/target unchanged), so
+        // this reuses the EXISTING silent cargo-refresh path FleetStore already has for the cargo
+        // load/unload domain: publishing ItemUnloadAllCargo { Fleet } routes to
+        // FleetStore.HandleItemUnloadAllCargo → RefreshFleetCache, which REPLACES only the matching
+        // fleet entry in `fleets` (raising the movement-silent FleetCargoChanged) and NEVER touches
+        // `shipsById` — so the ship roster is preserved (the ship-roster guard). This is deliberately
+        // NOT a FleetStatus publish: FleetStore.HandleFleetStatus FULL-REPLACES both the fleet list
+        // AND the ship list, so a FleetStatus carrying Fleets=[updatedFleet] would blank Ships. We
+        // also do NOT use the server's per-response `fleet` field (it is not on these offline
+        // generated response types). ItemDiff is left null — the facility path publishes its OWN
+        // material ItemDiffEvent, and ItemStore does not subscribe to ItemUnloadAllCargo, so there is
+        // no double-apply. The fleet is DOCKED (stationary) whenever cargo was drawn, so ToWireDto
+        // takes the stationary short-circuit and never touches the tilemap (null is safe — the
+        // LocalCargoBackend precedent).
+        private void PublishCargoChangedFleet(FleetModelEntry fleet)
+        {
+            Fleet fleetDto = fleetModel.ToWireDto(fleet, null);
+            eventBus.Publish<ItemUnloadAllCargo>(
+                new ItemUnloadAllCargo { Fleet = fleetDto, ItemDiff = null });
         }
 
         // computeTimeCount — the shared settlement arithmetic (the go computeTimeCount mirror):

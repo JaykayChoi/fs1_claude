@@ -409,10 +409,11 @@ namespace FS1.Editor.Diagnostics
                 var crewModel = new LocalCrewModel();
                 var fleetModel = new LocalFleetModel();
                 var rebuilder = new LocalAssignmentRebuilder(backend, crewDb, crewModel, facilityModel, fleetModel, cms);
+                var facilityFleetDb = new LocalFleetDatabase(backend);
                 var facilityBackend = new LocalFacilityBackend(
-                    backend, new LocalFacilityDatabase(backend, itemDb, crewDb), bus, cms,
+                    backend, new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDb), bus, cms,
                     itemModel, facilityModel, track,
-                    crewModel, crewDb, rebuilder);
+                    crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb);
                 var mail = new LocalMailBackend(
                     backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
                 var cheat = new LocalCheatBackend(
@@ -529,10 +530,11 @@ namespace FS1.Editor.Diagnostics
                 var crewModel2 = new LocalCrewModel();
                 var fleetModel2 = new LocalFleetModel();
                 var rebuilder2 = new LocalAssignmentRebuilder(backend, crewDb2, crewModel2, facilityModel, fleetModel2, cms);
+                var facilityFleetDb2 = new LocalFleetDatabase(backend);
                 var facilityBackend = new LocalFacilityBackend(
-                    backend, new LocalFacilityDatabase(backend, itemDb, crewDb2), bus, cms,
+                    backend, new LocalFacilityDatabase(backend, itemDb, crewDb2, facilityFleetDb2), bus, cms,
                     itemModel, facilityModel, track,
-                    crewModel2, crewDb2, rebuilder2);
+                    crewModel2, crewDb2, rebuilder2, fleetModel2, facilityFleetDb2);
                 var mail = new LocalMailBackend(
                     backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
                 var cheat = new LocalCheatBackend(
@@ -763,9 +765,11 @@ namespace FS1.Editor.Diagnostics
                 var fleetModel2 = new LocalFleetModel();
                 var rebuilder2 = new LocalAssignmentRebuilder(
                     backend, crewDb2, crewModel2, facilityModel, fleetModel2, cms);
+                var facilityFleetDb2b = new LocalFleetDatabase(backend);
                 var facilityBackend = new LocalFacilityBackend(
-                    backend, new LocalFacilityDatabase(backend, itemDb, crewDb2), bus, cms,
-                    itemModel, facilityModel, track, crewModel2, crewDb2, rebuilder2);
+                    backend, new LocalFacilityDatabase(backend, itemDb, crewDb2, facilityFleetDb2b), bus, cms,
+                    itemModel, facilityModel, track, crewModel2, crewDb2, rebuilder2,
+                    fleetModel2, facilityFleetDb2b);
                 var mail = new LocalMailBackend(
                     backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
                 var cheat = new LocalCheatBackend(
@@ -920,9 +924,11 @@ namespace FS1.Editor.Diagnostics
                 var fleetModel = new LocalFleetModel();
                 var rebuilder = new LocalAssignmentRebuilder(
                     backend, crewDb, crewModel, facilityModel, fleetModel, cms);
+                var facilityFleetDbR = new LocalFleetDatabase(backend);
                 var facilityBackend = new LocalFacilityBackend(
-                    backend, new LocalFacilityDatabase(backend, itemDb, crewDb), bus, cms,
-                    itemModel, facilityModel, trackReject, crewModel, crewDb, rebuilder);
+                    backend, new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDbR), bus, cms,
+                    itemModel, facilityModel, trackReject, crewModel, crewDb, rebuilder,
+                    fleetModel, facilityFleetDbR);
                 await facilityBackend.LoadAndPublishAsync();
 
                 await trackReject.LoadAndPublishAsync();
@@ -1045,10 +1051,11 @@ namespace FS1.Editor.Diagnostics
                 var crewModel3 = new LocalCrewModel();
                 var fleetModel3 = new LocalFleetModel();
                 var rebuilder3 = new LocalAssignmentRebuilder(backend, crewDb3, crewModel3, facilityModel, fleetModel3, cms);
+                var facilityFleetDb3 = new LocalFleetDatabase(backend);
                 var facilityBackend = new LocalFacilityBackend(
-                    backend, new LocalFacilityDatabase(backend, itemDb, crewDb3), bus, cms,
+                    backend, new LocalFacilityDatabase(backend, itemDb, crewDb3, facilityFleetDb3), bus, cms,
                     itemModel, facilityModel, track,
-                    crewModel3, crewDb3, rebuilder3);
+                    crewModel3, crewDb3, rebuilder3, fleetModel3, facilityFleetDb3);
                 var mail = new LocalMailBackend(
                     backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
                 var cheat = new LocalCheatBackend(

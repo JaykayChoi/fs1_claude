@@ -23,6 +23,12 @@ namespace FS1.Backend.Local
     // offline diverges from go's layering is the NEW-GAME seed composer — see
     // LocalSaveDatabase — not these facility-mutation primitives.)
     //
+    // Canonical lock order (mirrors the go server's GO_RULE.md numbered list): when a
+    // consume also draws materials from the first fleet's 선창 (cargo fallback), the UPDATE
+    // fleets write comes AFTER the facilities write — order `items → facilities → fleets`
+    // (fleets sits after facilities, before main_quests). The cargo-consuming saves below
+    // keep that order; saves that touch only items+facilities are an unchanged subsequence.
+    //
     // The interface lets the domain's business logic be tested against a fake database
     // (no SQLite) — sidestepping the shared static async-pool crash hazard in tests
     // (LOCALBACKEND.md Testing). The concrete impl is SQLite over the shared
@@ -74,9 +80,17 @@ namespace FS1.Backend.Local
         // throws and the backend's catch rejects with its models untouched (model == DB).
         // `trackUpsert` (null 허용): GetItem 적립(시설의 backing item)의 track 행 upsert 를
         // 이 tx 의 마지막에 함께 기록 (R2 오프라인 same-tx 규칙).
+        // 선창 (cargo) fallback (cargoChanged): when the docked-fleet cargo covered part of the
+        // material shortfall, the consume tx ALSO writes the FirstFleet's new cargo column AFTER
+        // the items+facility writes (lock order items → facilities → fleets). `fleetIdx` +
+        // `newCargoJson` (the already-marshaled manifest, NULL when emptied) are the fleets UPDATE
+        // payload; `cargoChanged == false` ⇒ no fleets write (byte-identical to the itemstore-only
+        // path). The cargo column is written via fleetDb.UpdateCargo on THIS tx's conn (the DB→DB
+        // edge, mirroring itemDb.DeductStack).
         UniTask<long> SaveBuyAsync(
             long userId, int facilityNo, string opt, IReadOnlyDictionary<int, long> spends,
-            TrackUpsertData trackUpsert = null);
+            TrackUpsertData trackUpsert = null,
+            int fleetIdx = 0, string newCargoJson = null, bool cargoChanged = false);
 
         // Persists a storage level-up in ONE tx (the go `wdb.SaveStorageLevelUp` mirror):
         // deduct the next level's material stacks (itemDb.DeductStack on the SAME conn — the
@@ -85,9 +99,14 @@ namespace FS1.Backend.Local
         // totals; `newOpt` is the new opt the backend computed. tx-owning — the backend has no
         // conn / no SQL; on a DB error this throws and the backend's catch rejects with its
         // models untouched (model == DB).
+        // 선창 (cargo) fallback (cargoChanged): same tail as SaveBuyAsync — the FirstFleet's new
+        // cargo column is written AFTER the items+facility writes (lock order items → facilities →
+        // fleets) when the docked cargo covered part of the material shortfall; cargoChanged ==
+        // false ⇒ no fleets write.
         UniTask SaveStorageLevelUpAsync(
             long userId, long facilityId, string newOpt,
-            IReadOnlyDictionary<int, long> spends);
+            IReadOnlyDictionary<int, long> spends,
+            int fleetIdx = 0, string newCargoJson = null, bool cargoChanged = false);
 
         // Persists a cheat storage-level force-set in ONE tx (the go `wdb.SaveFacilityOpt`
         // mirror): UPDATE the storage facility's opt to the requested {"level":N} blob. No
@@ -125,6 +144,14 @@ namespace FS1.Backend.Local
         UniTask SaveChangeProductionAsync(
             long userId, long facilityId, int productionNo, long? producingStartUs);
 
+        // changeProduction STOP persist (production_no → 0): clear the active recipe and the
+        // producing clock (producing_start_us → NULL) while leaving produced_production_no
+        // STICKY so accrued produced_count stays collectable. The offline mirror of the go
+        // stop branch (SaveFacilityChangeProduction with 0 + the current produced_production_no
+        // + zero clock). Distinct from SaveChangeProductionAsync, which sets BOTH recipe columns.
+        // tx-owning; on a DB error this throws and the backend's catch rejects (model == DB).
+        UniTask SaveStopProductionAsync(long userId, long facilityId);
+
         // addProducedCount persist (the go SaveFacilityAddProducedCount mirror, stop model) —
         // deduct each distinct material stack by its folded total via the items DB
         // (itemDb.DeductStack on the SAME conn — the DB→DB edge), THEN UPDATE the facility's
@@ -139,9 +166,14 @@ namespace FS1.Backend.Local
         // when time-limited) and producingStartUs (carried-forward when time-limited, the
         // unchanged current value when material-limited — the stop model never nulls it here).
         // tx-owning.
+        // 선창 (cargo) fallback (cargoChanged): same tail as SaveBuyAsync — the FirstFleet's new
+        // cargo column is written AFTER the items+facility writes (lock order items → facilities →
+        // fleets) when the docked cargo covered part of the material shortfall; cargoChanged ==
+        // false ⇒ no fleets write.
         UniTask SaveAddProducedCountAsync(
             long userId, long facilityId, int newProducedCount, int productionNo,
-            long? producingStartUs, IReadOnlyDictionary<int, long> materialSpends);
+            long? producingStartUs, IReadOnlyDictionary<int, long> materialSpends,
+            int fleetIdx = 0, string newCargoJson = null, bool cargoChanged = false);
 
         // getProducedItems persist (the go SaveFacilityGetProducedItems mirror) — grant the
         // produced output items via the items DB (itemDb.GrantAttachments on the SAME conn —
@@ -187,11 +219,13 @@ namespace FS1.Backend.Local
         // assignCrew combined-tx persist (Option A — the go SaveCrewAssignmentsWithFacilityClock
         // mirror) — open ONE tx and, when `facilityClock != null`, issue the facilities
         // production-clock UPDATE FIRST (lock order facilities(11) before crews(12)), then the
-        // crews change-set via crewDb.UpdateAssignments(conn, …) on the SAME conn. A null
-        // facilityClock behaves identically to UpdateAssignmentsAsync (crews only). The facility
-        // write and the crew write commit atomically — a crash window between them would leave
-        // the producing clock inconsistent with crew presence (the dual-write divergence Option
-        // A removes). tx-owning. An empty change-set with a null clock is a no-op (no tx).
+        // crews change-set via crewDb.UpdateAssignments(conn, …) on the SAME conn. Only the
+        // ASSIGN-to-a-crewless-facility START touches the facility (removing a crew keeps the
+        // recipe — the 생산 대기 model), so it is at most one change. A null facilityClock behaves
+        // identically to UpdateAssignmentsAsync (crews only). The facility write and the crew
+        // write commit atomically — a crash window between them would leave the producing clock
+        // inconsistent with crew presence (the dual-write divergence Option A removes). tx-owning.
+        // An empty change-set with a null clock is a no-op (no tx).
         UniTask SaveAssignCrewWithFacilityClockAsync(
             long userId, FacilityProductionClockChange facilityClock,
             IReadOnlyList<CrewAssignChange> changes);
@@ -211,9 +245,15 @@ namespace FS1.Backend.Local
         // leaves the crew assigned). tx-owning — on a DB error this throws and the backend's catch
         // path leaves both models untouched (mutate-after-commit → model == DB). The caller MUST
         // skip this entirely when there is nothing to persist (no rows AND no spends).
+        // 선창 (cargo) fallback (cargoChanged): the batch can ALSO draw cargo (the settle's
+        // cumulative consumedCargo accounting folds every facility's cargo draw into ONE merged
+        // delta), so the FirstFleet's new cargo column is written ONCE AFTER the items+facility
+        // writes (lock order items → facilities → fleets) when cargoChanged; cargoChanged == false
+        // ⇒ no fleets write. ONE fleets UPDATE per settle pass (not per facility).
         UniTask SaveStatusBatchSettlementAsync(
             long userId, IReadOnlyList<FacilitySettlementRow> rows,
-            IReadOnlyDictionary<int, long> mergedSpends);
+            IReadOnlyDictionary<int, long> mergedSpends,
+            int fleetIdx = 0, string newCargoJson = null, bool cargoChanged = false);
     }
 
     // One settled facility's persisted fields for the facility/status batch settlement (the
@@ -276,12 +316,31 @@ namespace FS1.Backend.Local
         // same DB→DB edge as itemDb.DeductStack; the go KeepFacility batch mirror).
         private readonly ILocalCrewDatabase crewDb;
 
+        // The fleets DB, injected so the 선창 (cargo) fallback can write the FirstFleet's new
+        // cargo column inside a facility-consume tx while the fleets SQL stays in the fleets DB
+        // (the same DB→DB edge as itemDb.DeductStack). UpdateCargo is the only method called
+        // here, and only from the cargo-fallback tail of the 4 consume primitives (after their
+        // facilities write — lock order items → facilities → fleets).
+        //
+        // It is the LAST ctor param with a default of null SOLELY so the many editor test helpers
+        // that construct a LocalFacilityDatabase for a non-cargo path (the 3-arg form) keep
+        // compiling — production ALWAYS injects the registered ILocalFleetDatabase singleton (the
+        // DI container resolves every ctor param against its registrations regardless of the
+        // default; VContainer's "default is ignored, it throws on an UNregistered param" caveat
+        // does not bite here because ILocalFleetDatabase IS registered in ProjectLifetimeScope).
+        // A consume that actually draws cargo would NPE on a null fleetDb, but no production graph
+        // can reach that with a null — only a test that exercises the cargo path must pass a real
+        // LocalFleetDatabase (and the cargo tests do).
+        private readonly ILocalFleetDatabase fleetDb;
+
         public LocalFacilityDatabase(
-            LocalBackend backend, ILocalItemDatabase itemDb, ILocalCrewDatabase crewDb)
+            LocalBackend backend, ILocalItemDatabase itemDb, ILocalCrewDatabase crewDb,
+            ILocalFleetDatabase fleetDb = null)
         {
             this.backend = backend;
             this.itemDb = itemDb;
             this.crewDb = crewDb;
+            this.fleetDb = fleetDb;
         }
 
         public async UniTask<List<FacilityRow>> GetActiveSaveFacilityRowsAsync()
@@ -370,7 +429,8 @@ namespace FS1.Backend.Local
         // InvalidState with its models still untouched (mutate-after-commit → model == DB).
         public async UniTask<long> SaveBuyAsync(
             long userId, int facilityNo, string opt, IReadOnlyDictionary<int, long> spends,
-            TrackUpsertData trackUpsert = null)
+            TrackUpsertData trackUpsert = null,
+            int fleetIdx = 0, string newCargoJson = null, bool cargoChanged = false)
         {
             long minted = 0;
             await backend.Db.RunInTransactionAsync(conn =>
@@ -401,6 +461,16 @@ namespace FS1.Backend.Local
                     itemDb.DeductStack(conn, userId, kv.Key, kv.Value);
                 }
 
+                // 선창 (cargo) fallback — write the FirstFleet's new cargo column AFTER the
+                // items+facility writes (lock order items → facilities → fleets) when the docked
+                // cargo covered part of the material shortfall. The DB→DB edge keeps the fleets
+                // SQL in the fleets DB. cargoChanged == false ⇒ byte-identical to the itemstore-only
+                // buy. Sits BEFORE the track upsert (main_quests/play_tracks are the last lock rank).
+                if (cargoChanged)
+                {
+                    fleetDb.UpdateCargo(conn, userId, fleetIdx, newCargoJson);
+                }
+
                 // GetItem 적립(시설의 backing item)의 track upsert — 같은 tx 의 마지막
                 // (items/facilities < main_quests/play_tracks 락 순서). null 이면 no-op.
                 LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
@@ -417,7 +487,8 @@ namespace FS1.Backend.Local
         // the backend's catch rejects with its models untouched (mutate-after-commit).
         public async UniTask SaveStorageLevelUpAsync(
             long userId, long facilityId, string newOpt,
-            IReadOnlyDictionary<int, long> spends)
+            IReadOnlyDictionary<int, long> spends,
+            int fleetIdx = 0, string newCargoJson = null, bool cargoChanged = false)
         {
             await backend.Db.RunInTransactionAsync(conn =>
             {
@@ -429,6 +500,12 @@ namespace FS1.Backend.Local
                 conn.Execute(
                     "UPDATE facilities SET opt = ? WHERE user_id = ? AND facility_id = ?",
                     newOpt, userId, facilityId);
+
+                // 선창 (cargo) fallback — fleets AFTER facilities (lock order); see SaveBuyAsync.
+                if (cargoChanged)
+                {
+                    fleetDb.UpdateCargo(conn, userId, fleetIdx, newCargoJson);
+                }
             });
         }
 
@@ -477,6 +554,17 @@ namespace FS1.Backend.Local
                     productionNo, productionNo, producingStartUs, userId, facilityId));
         }
 
+        // STOP: production_no → 0, producing_start_us → NULL; produced_production_no is NOT in
+        // the SET (sticky), so accrued output stays collectable. The go stop-branch mirror.
+        public async UniTask SaveStopProductionAsync(long userId, long facilityId)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+                conn.Execute(
+                    "UPDATE facilities SET production_no = 0, producing_start_us = NULL " +
+                    "WHERE user_id = ? AND facility_id = ?",
+                    userId, facilityId));
+        }
+
         // addProducedCount persist (stop model) — deduct each distinct material once at its
         // folded total via itemDb.DeductStack on THIS conn (the DB→DB edge), THEN UPDATE
         // produced_count + production_no + producing_start_us — all in ONE atomic tx (lock order
@@ -490,7 +578,8 @@ namespace FS1.Backend.Local
         // throws and the backend's catch rejects with its models untouched (mutate-after-commit).
         public async UniTask SaveAddProducedCountAsync(
             long userId, long facilityId, int newProducedCount, int productionNo,
-            long? producingStartUs, IReadOnlyDictionary<int, long> materialSpends)
+            long? producingStartUs, IReadOnlyDictionary<int, long> materialSpends,
+            int fleetIdx = 0, string newCargoJson = null, bool cargoChanged = false)
         {
             await backend.Db.RunInTransactionAsync(conn =>
             {
@@ -506,6 +595,12 @@ namespace FS1.Backend.Local
                     "UPDATE facilities SET produced_count = ?, production_no = ?, " +
                     "producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
                     newProducedCount, productionNo, producingStartUs, userId, facilityId);
+
+                // 선창 (cargo) fallback — fleets AFTER facilities (lock order); see SaveBuyAsync.
+                if (cargoChanged)
+                {
+                    fleetDb.UpdateCargo(conn, userId, fleetIdx, newCargoJson);
+                }
             });
         }
 
@@ -619,6 +714,8 @@ namespace FS1.Backend.Local
 
             await backend.Db.RunInTransactionAsync(conn =>
             {
+                // facilities FIRST (lock order facilities(11) before crews(12)). Only the
+                // ASSIGN-to-a-crewless-facility START touches the facility here.
                 if (hasClock)
                 {
                     conn.Execute(
@@ -647,7 +744,8 @@ namespace FS1.Backend.Local
         // error throws and the backend's catch leaves both models untouched (mutate-after-commit).
         public async UniTask SaveStatusBatchSettlementAsync(
             long userId, IReadOnlyList<FacilitySettlementRow> rows,
-            IReadOnlyDictionary<int, long> mergedSpends)
+            IReadOnlyDictionary<int, long> mergedSpends,
+            int fleetIdx = 0, string newCargoJson = null, bool cargoChanged = false)
         {
             await backend.Db.RunInTransactionAsync(conn =>
             {
@@ -676,6 +774,15 @@ namespace FS1.Backend.Local
                             row.NewProducedCount, row.NewProductionNo,
                             row.NewProducingStartUs, userId, row.FacilityId);
                     }
+                }
+
+                // 선창 (cargo) fallback — fleets LAST (lock order items → facilities → fleets).
+                // ONE merged cargo UPDATE for the whole settle pass (the cumulative consumedCargo
+                // accounting in the backend folded every facility's draw into one newCargoJson),
+                // mirroring the server's single appendCargoUpdate. cargoChanged == false ⇒ no write.
+                if (cargoChanged)
+                {
+                    fleetDb.UpdateCargo(conn, userId, fleetIdx, newCargoJson);
                 }
             });
         }

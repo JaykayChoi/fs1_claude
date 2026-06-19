@@ -1505,10 +1505,11 @@ namespace FS1.Editor.Diagnostics
             var track = new LocalTrackBackend(backend, bus,
                 new LocalTrackDatabase(backend, itemDb), cms,
                 new LocalTrackModel(), itemModel, facilityModel);
+            var facFleetDb = new LocalFleetDatabase(backend);
             var fac = new LocalFacilityBackend(
-                backend, new LocalFacilityDatabase(backend, itemDb, crewDb), bus, cms,
+                backend, new LocalFacilityDatabase(backend, itemDb, crewDb, facFleetDb), bus, cms,
                 itemModel, facilityModel, track,
-                crewModel, crewDb, rebuilder);
+                crewModel, crewDb, rebuilder, fleetModel, facFleetDb);
             await fac.LoadAndPublishAsync();
             return (bus, fac, itemModel);
         }
@@ -1530,7 +1531,8 @@ namespace FS1.Editor.Diagnostics
             var crewModel2 = new LocalCrewModel();
             var fleetModel2 = new LocalFleetModel();
             var rebuilder2 = new LocalAssignmentRebuilder(backend, crewDb2, crewModel2, facilityModel, fleetModel2, cms);
-            var facilityDb = new LocalFacilityDatabase(backend, itemDb, crewDb2);
+            var facilityFleetDb2 = new LocalFleetDatabase(backend);
+            var facilityDb = new LocalFacilityDatabase(backend, itemDb, crewDb2, facilityFleetDb2);
             var track = new LocalTrackBackend(backend, bus,
                 new LocalTrackDatabase(backend, itemDb), cms,
                 new LocalTrackModel(), itemModel, facilityModel);
@@ -1539,7 +1541,7 @@ namespace FS1.Editor.Diagnostics
                 backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
             var facilityBackend = new LocalFacilityBackend(
                 backend, facilityDb, bus, cms, itemModel, facilityModel, track,
-                crewModel2, crewDb2, rebuilder2);
+                crewModel2, crewDb2, rebuilder2, fleetModel2, facilityFleetDb2);
             // Load the facility model so the placed storage's capacity is visible to the gate.
             await facilityBackend.LoadAndPublishAsync();
             return new LocalCheatBackend(
@@ -1579,10 +1581,11 @@ namespace FS1.Editor.Diagnostics
                 new LocalTrackDatabase(backend, itemDb), cms,
                 new LocalTrackModel(), itemModel, facilityModel);
             // Load the facility model so the placed storage's capacity is live for the gate.
+            var facilityFleetDb3 = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
-                backend, new LocalFacilityDatabase(backend, itemDb, crewDb3), bus, cms,
+                backend, new LocalFacilityDatabase(backend, itemDb, crewDb3, facilityFleetDb3), bus, cms,
                 itemModel, facilityModel, track,
-                crewModel3, crewDb3, rebuilder3);
+                crewModel3, crewDb3, rebuilder3, fleetModel3, facilityFleetDb3);
             await facilityBackend.LoadAndPublishAsync();
 
             var mail = new LocalMailBackend(
@@ -2235,6 +2238,7 @@ namespace FS1.Editor.Diagnostics
             public bool IsLoaded => true;
             public int? PlacedStorageLevel => PlacedLevel;
             public bool IsProducing(Facility facility) => false;
+            public int CountByNo(FacilityNo no) => 0;
             public event Action Loaded;
             public event Action FacilityUpdated;
             public void Clear() { }

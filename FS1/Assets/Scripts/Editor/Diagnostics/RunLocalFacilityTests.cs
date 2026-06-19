@@ -289,6 +289,9 @@ namespace FS1.Editor.Diagnostics
             await Run("changeProduction reject: CMS無 production_no → InvalidParam",
                 TestChangeProductionRejectInvalidProductionNo, v => passed += v, e => failed += e);
 
+            await Run("changeProduction STOP(0): production_no→0, clock NULL, sticky/crew 유지",
+                TestChangeProductionStop, v => passed += v, e => failed += e);
+
             await Run("changeProduction reject: FacilityNo 불일치 production → InvalidParam",
                 TestChangeProductionRejectFacilityNoMismatch, v => passed += v, e => failed += e);
 
@@ -366,12 +369,12 @@ namespace FS1.Editor.Diagnostics
             await Run("assignCrew clock: assign to crewless w/ production_no → producing_start=now",
                 TestAssignCrewClockAssignStampsStart, v => passed += v, e => failed += e);
 
-            await Run("assignCrew unassign(produced==0): STOP → production_no=0, start+sticky UNCHANGED",
-                TestAssignCrewUnassignStopsZeroProduced,
+            await Run("assignCrew unassign(produced==0): 생산 대기 → production_no/start/sticky UNCHANGED, crew 제거",
+                TestAssignCrewUnassignKeepsRecipeZeroProduced,
                 v => passed += v, e => failed += e);
 
-            await Run("assignCrew unassign(produced>0): STOP → production_no=0, start+sticky UNCHANGED",
-                TestAssignCrewUnassignStopsHasProduced,
+            await Run("assignCrew unassign(produced>0): 생산 대기 → production_no/start/sticky UNCHANGED, crew 제거",
+                TestAssignCrewUnassignKeepsRecipeHasProduced,
                 v => passed += v, e => failed += e);
 
             await Run("cheat facilityProducingStart reject: not producing(no recipe) → FacilityNoRecipe",
@@ -400,6 +403,25 @@ namespace FS1.Editor.Diagnostics
             await Run("status batch idempotent reload: 1차 정산 후 2차 LoadAndPublish 는 무정산 " +
                 "(produced_count 불변, 2차 ItemDiffEvent 미발행/빈)",
                 TestStatusBatchIdempotentReload, v => passed += v, e => failed += e);
+
+            // --- 선창 (cargo) fallback: docked facility consume draws the itemstore shortfall from
+            //     the FirstFleet's cargo (the go ConsumeWithCargoFallback offline mirror) ---
+
+            await Run("cargo fallback Buy docked: Gold 부족 + 선창 보충 → 성공, items=invPart 차감, " +
+                "cargo 차감, ItemUnloadAllCargo(Fleet) 발행",
+                TestBuyCargoFallbackDocked, v => passed += v, e => failed += e);
+
+            await Run("cargo fallback Buy NOT docked: Gold 부족 + 선창 있어도 미집계 → InsufficientItem, " +
+                "items/cargo 불변",
+                TestBuyCargoFallbackNotDockedRejects, v => passed += v, e => failed += e);
+
+            await Run("cargo fallback addProducedCount docked: 자재 전량 선창 → 정산(produced≥1), " +
+                "items 불변, cargo 차감",
+                TestAddProducedCountCargoFallbackDocked, v => passed += v, e => failed += e);
+
+            await Run("cargo fallback settle two-facility/one-slot: itemstore=0, cargo wheat=10, " +
+                "mill A 전량 / mill B 기아 → 더블스펜드 없음, cargo 비움",
+                TestStatusBatchCargoNoDoubleSpend, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -1814,11 +1836,12 @@ namespace FS1.Editor.Diagnostics
             var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
             var crewModel = new LocalCrewModel();
             var fleetModel = new LocalFleetModel();
+            var fleetDb = new LocalFleetDatabase(backend);
             var rebuilder = new LocalAssignmentRebuilder(backend, crewDb, crewModel, facilityModel, fleetModel, cms);
             var facilityBackend = new LocalFacilityBackend(
-                backend, new LocalFacilityDatabase(backend, itemDb, crewDb),
+                backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
                 eventBus, cms, itemModel, facilityModel, trackBackend,
-                crewModel, crewDb, rebuilder);
+                crewModel, crewDb, rebuilder, fleetModel, fleetDb);
             await facilityBackend.LoadAndPublishAsync();
 
             // 적립 경로(ApplyAndPublish)는 온라인 패리티로 TrackDiffEvent 를 publish 한다.
@@ -1944,16 +1967,18 @@ namespace FS1.Editor.Diagnostics
             var sharedCrewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
             var sharedCrewModel = new LocalCrewModel();
             var sharedFleetModel = new LocalFleetModel();
+            var sharedFleetDb = new LocalFleetDatabase(backend);
             var sharedRebuilder = new LocalAssignmentRebuilder(backend, sharedCrewDb, sharedCrewModel, sharedFacilityModel, sharedFleetModel, sharedCms);
             return new LocalFacilityBackend(
-                backend, new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), sharedCrewDb),
+                backend, new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), sharedCrewDb, sharedFleetDb),
                 eventBus, sharedCms,
                 sharedItemModel, sharedFacilityModel,
                 new LocalTrackBackend(backend, eventBus,
                     new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
                     sharedCms, new LocalTrackModel(), sharedItemModel,
                     sharedFacilityModel),
-                sharedCrewModel, sharedCrewDb, sharedRebuilder);
+                sharedCrewModel, sharedCrewDb, sharedRebuilder,
+                sharedFleetModel, sharedFleetDb);
         }
 
         // Inserts one facility row via a raw keyed connection. `null` binds SQL NULL for the
@@ -3041,6 +3066,80 @@ namespace FS1.Editor.Diagnostics
             AssertRawProductionNo(userId, prodId, 0);
         }
 
+        // changeProduction STOP (production_no = 0): an actively-producing facility's recipe is
+        // cleared — production_no → 0, producing_start → NULL — but produced_production_no stays
+        // STICKY and the crew is left assigned. The 생산 중단 path the popup's button sends.
+        private static async UniTask TestChangeProductionStop()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 660L;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 3, posY: 3, producedCount: 0, productionNo: 0);
+            }
+
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend, _, _) =
+                await NewProductionBackend(backend);
+
+            // Assign a crew + set a recipe → producing (production_no = FreeRecipeNo, clock set).
+            NetworkResponse<FacilityAssignCrew> assignResp =
+                await facilityBackend.AssignCrewAsync((FacilityId)(ulong)prodId, (CrewNo)FacilityCrewNo);
+            if (!assignResp.IsSuccess)
+            {
+                throw new Exception($"assignCrew IsSuccess=false, Code={CodeOfAssign(assignResp)}");
+            }
+            NetworkResponse<FacilityChangeProduction> cpResp =
+                await facilityBackend.ChangeProductionAsync(
+                    (FacilityId)(ulong)prodId, (ProductionNo)FreeRecipeNo);
+            if (!cpResp.IsSuccess)
+            {
+                throw new Exception(
+                    $"changeProduction IsSuccess=false, Code={CodeOfChangeProduction(cpResp)}");
+            }
+            AssertRawProducingStartNotNull(userId, prodId);
+
+            // STOP: changeProduction(0). Publishes FacilityChangeProduction with production_no=0.
+            FacilityChangeProduction stopEvent = null;
+            Action<FacilityChangeProduction> handler = e => stopEvent = e;
+            eventBus.Subscribe(handler);
+            NetworkResponse<FacilityChangeProduction> stopResp;
+            try
+            {
+                stopResp = await facilityBackend.ChangeProductionAsync(
+                    (FacilityId)(ulong)prodId, (ProductionNo)0);
+            }
+            finally
+            {
+                eventBus.Unsubscribe(handler);
+            }
+            if (!stopResp.IsSuccess)
+            {
+                throw new Exception(
+                    $"stop changeProduction(0) IsSuccess=false, Code={CodeOfChangeProduction(stopResp)}");
+            }
+            if (stopEvent == null || stopEvent.Facility == null)
+            {
+                throw new Exception("stop did not publish FacilityChangeProduction");
+            }
+            if ((int)stopEvent.Facility.ProductionNo != 0)
+            {
+                throw new Exception(
+                    $"stop event ProductionNo={(int)stopEvent.Facility.ProductionNo}, want 0");
+            }
+
+            // DB: production_no 0, clock NULL, produced_production_no STICKY (FreeRecipeNo),
+            // crew still assigned to this facility.
+            AssertRawProductionNo(userId, prodId, 0);
+            AssertRawProducingStartNull(userId, prodId);
+            AssertRawProducedProductionNo(userId, prodId, FreeRecipeNo);
+            AssertRawCrewAssignedId(userId, FacilityCrewNo, prodId);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
         // changeProduction reject (FacilityNo mismatch): recipe 30 belongs to FacilityNo 123, but
         // the facility is No 101 → the new production's FacilityNo != the facility's type →
         // InvalidParam.
@@ -3995,11 +4094,12 @@ namespace FS1.Editor.Diagnostics
             AssertCoreInvariantRaw(userId, prodId);
         }
 
-        // assignCrew unassign (stop model, produced_count==0): a Placed facility with a recipe +
-        // crew + clock + produced_count==0, assignCrew(0) → the crew is removed AND production
-        // STOPS: production_no = 0, while producing_start_us is left UNTOUCHED and
-        // produced_production_no is left UNTOUCHED (sticky). The next changeProduction restarts.
-        private static async UniTask TestAssignCrewUnassignStopsZeroProduced()
+        // assignCrew unassign (생산 대기 model, produced_count==0): a Placed facility with a recipe +
+        // crew + clock + produced_count==0, assignCrew(0) → ONLY the crew is removed. The recipe
+        // stays SELECTED (production_no UNCHANGED), and producing_start_us + produced_production_no
+        // are UNTOUCHED. The facility enters 생산 대기 (recipe set, no crew); re-assigning a crew
+        // restamps the clock and resumes. "Producing" is the production_no AND crew 2-AND.
+        private static async UniTask TestAssignCrewUnassignKeepsRecipeZeroProduced()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
             (LocalBackendImpl backend, long userId) = await NewSaveAsync();
@@ -4030,21 +4130,21 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"unassign IsSuccess=false, Code={CodeOfAssign(resp)}");
             }
-            // Unassign STOPS production: production_no = 0, clock UNTOUCHED, sticky recipe UNTOUCHED.
+            // Unassign KEEPS the recipe (생산 대기): production_no UNCHANGED, clock + sticky UNCHANGED.
             AssertRawProducingStart(userId, prodId, startUs);
-            AssertRawProductionNo(userId, prodId, 0);
+            AssertRawProductionNo(userId, prodId, FreeRecipeNo);
             AssertRawProducedProductionNo(userId, prodId, FreeRecipeNo);
             // The crew was removed (crews.assigned_id == 0).
             AssertRawCrewAssignedId(userId, FacilityCrewNo, 0);
             AssertCoreInvariantRaw(userId, prodId);
         }
 
-        // assignCrew unassign (stop model, produced_count>0): a Placed facility with a recipe +
-        // crew + clock + produced_count>0, assignCrew(0) → the crew is removed AND production STOPS
-        // (production_no = 0), while producing_start_us and produced_production_no are UNTOUCHED.
-        // produced_production_no stays non-zero (the accumulated output is still collectable), so
-        // the core invariant holds even with production_no == 0.
-        private static async UniTask TestAssignCrewUnassignStopsHasProduced()
+        // assignCrew unassign (생산 대기 model, produced_count>0): a Placed facility with a recipe +
+        // crew + clock + produced_count>0, assignCrew(0) → ONLY the crew is removed. production_no,
+        // producing_start_us, produced_production_no and produced_count are ALL UNTOUCHED — the
+        // facility enters 생산 대기 with its accumulated output still collectable. (It does not
+        // produce while crewless — the production_no AND crew 2-AND fails.)
+        private static async UniTask TestAssignCrewUnassignKeepsRecipeHasProduced()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
             (LocalBackendImpl backend, long userId) = await NewSaveAsync();
@@ -4075,9 +4175,9 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"unassign IsSuccess=false, Code={CodeOfAssign(resp)}");
             }
-            // Unassign STOPS production: production_no = 0; clock + sticky recipe UNTOUCHED.
+            // Unassign KEEPS the recipe (생산 대기): production_no UNCHANGED; clock + sticky + count UNTOUCHED.
             AssertRawProducingStart(userId, prodId, startUs);
-            AssertRawProductionNo(userId, prodId, 0);
+            AssertRawProductionNo(userId, prodId, FreeRecipeNo);
             AssertRawProducedProductionNo(userId, prodId, FreeRecipeNo);
             AssertRawProducedCount(userId, prodId, 3);
             AssertRawCrewAssignedId(userId, FacilityCrewNo, 0);
@@ -4710,10 +4810,11 @@ namespace FS1.Editor.Diagnostics
             var trackBackend = new LocalTrackBackend(
                 backend, eventBus, new LocalTrackDatabase(backend, itemDb), cms,
                 new LocalTrackModel(), itemModel, facilityModel);
+            var fleetDb = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
-                backend, new LocalFacilityDatabase(backend, itemDb, crewDb),
+                backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
                 eventBus, cms, itemModel, facilityModel, trackBackend,
-                crewModel, crewDb, rebuilder);
+                crewModel, crewDb, rebuilder, fleetModel, fleetDb);
             return (eventBus, facilityBackend);
         }
 
@@ -4746,10 +4847,11 @@ namespace FS1.Editor.Diagnostics
             var trackBackend = new LocalTrackBackend(
                 backend, eventBus, new LocalTrackDatabase(backend, itemDb), cms,
                 new LocalTrackModel(), itemModel, facilityModel);
+            var fleetDb = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
-                backend, new LocalFacilityDatabase(backend, itemDb, crewDb),
+                backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
                 eventBus, cms, itemModel, facilityModel, trackBackend,
-                crewModel, crewDb, rebuilder);
+                crewModel, crewDb, rebuilder, fleetModel, fleetDb);
 
             // Load the facility model (stamps LoadedForSaveId for the mutation freshness guard)
             // WITHOUT running the batch settlement: these per-facility production tests seed a
@@ -4759,6 +4861,442 @@ namespace FS1.Editor.Diagnostics
             // TestStatusBatch* cases via LoadAndPublishAsync.
             await facilityBackend.LoadAndPublishWithoutSettleAsync();
             return (eventBus, facilityBackend, itemModel, facilityModel);
+        }
+
+        // ─────────────────────────────────────────────────────────────────────────────────────
+        // 선창 (cargo) fallback tests — a docked facility consume draws its itemstore shortfall
+        // from the FirstFleet's cargo (the go ConsumeWithCargoFallback offline mirror). There is
+        // no offline cargo-ACQUISITION path, so these seed a non-NULL fleets.cargo row directly and
+        // dock the FirstFleet at the homestead port, then exercise each consume with the itemstore
+        // short + cargo covering the rest.
+        // ─────────────────────────────────────────────────────────────────────────────────────
+
+        // Builds a backend graph whose injected LocalFleetModel is actually LOADED (via the real
+        // LocalFleetBackend) so IsFirstFleetDockedAtHomestead sees the seeded docked fleet + its
+        // cargo. Mirrors NewProductionBackend but ALSO loads the fleet model (the production helper
+        // leaves it empty, which would read as "no fleet → not docked"). Items are loaded; the
+        // facility model is loaded WITHOUT settle so a seeded facility is exercised in isolation.
+        // Returns the bus + facility backend + the shared item + fleet models so a test can assert
+        // post-consume state directly on the models (in addition to the raw DB).
+        private static async UniTask<(NetworkEventBus, LocalFacilityBackend, LocalItemModel,
+            LocalFleetModel)> NewCargoFallbackBackend(LocalBackendImpl backend)
+        {
+            var eventBus = new NetworkEventBus();
+            var cms = new CmsProvider();
+            var itemModel = new LocalItemModel();
+            var facilityModel = new LocalFacilityModel();
+            var fleetModel = new LocalFleetModel();
+            var itemDb = new LocalItemDatabase(backend);
+            var crewDb = new LocalCrewDatabase(backend);
+            var crewModel = new LocalCrewModel();
+            var fleetDb = new LocalFleetDatabase(backend);
+
+            // Load the items + fleet models for the active save (the consume validates against the
+            // items model; the docking gate reads the fleet model). A docked fleet is stationary,
+            // so the AllOcean tilemap is never touched by ToWireDto's stationary short-circuit.
+            var itemBackend = new LocalItemBackend(backend, eventBus, itemDb, itemModel);
+            await itemBackend.LoadAndPublishAsync();
+
+            var rebuilder = new LocalAssignmentRebuilder(
+                backend, crewDb, crewModel, facilityModel, fleetModel, cms);
+            var fleetBackend = new LocalFleetBackend(
+                backend, fleetDb, eventBus,
+                FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
+                fleetModel, crewModel, crewDb, rebuilder, cms);
+            await fleetBackend.LoadAndPublishAsync();
+
+            var trackBackend = new LocalTrackBackend(
+                backend, eventBus, new LocalTrackDatabase(backend, itemDb), cms,
+                new LocalTrackModel(), itemModel, facilityModel);
+            var facilityBackend = new LocalFacilityBackend(
+                backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
+                eventBus, cms, itemModel, facilityModel, trackBackend,
+                crewModel, crewDb, rebuilder, fleetModel, fleetDb);
+            await facilityBackend.LoadAndPublishWithoutSettleAsync();
+            return (eventBus, facilityBackend, itemModel, fleetModel);
+        }
+
+        // Docks the FirstFleet at the homestead port (CMS port No.1) and sets its cargo manifest.
+        // The seeded New-Game fleet is placed at the CMS default position; this UPDATEs pos ==
+        // target == the homestead port tile so IsFirstFleetDockedAtHomestead reads stationary AND
+        // within the dock radius (the precise client FleetDockStatus formula). `cargoJson` is the
+        // raw manifest string (quoted item_no, mirroring the server) or NULL for an empty hold.
+        // There is exactly one fleet row per save, so the UPDATE keys on user_id only.
+        private static void DockFleetWithCargo(
+            SQLite.SQLiteConnection raw, long userId, ICmsProvider cms, string cargoJson)
+        {
+            CmsPortRow home = cms.GetPort(PortNoHomestead.Value.Value);
+            if (home == null)
+            {
+                throw new Exception("CMS homestead port (No.1) row missing — cannot dock the fleet");
+            }
+            raw.Execute(
+                "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, target_pos_y = ?, " +
+                "move_start_us = NULL, cargo = ? WHERE user_id = ?",
+                home.PosX, home.PosY, home.PosX, home.PosY, cargoJson, userId);
+        }
+
+        // Moves the FirstFleet far from the homestead port (NOT docked) and sets its cargo. Used by
+        // the not-docked regression: the cargo exists but must NOT be counted, so the consume falls
+        // back to itemstore-only and rejects. Pos == target keeps it stationary (so the rejection is
+        // purely the distance gate, not the moving gate). The offset is well beyond the dock radius.
+        private static void UndockFleetWithCargo(
+            SQLite.SQLiteConnection raw, long userId, ICmsProvider cms, string cargoJson)
+        {
+            CmsPortRow home = cms.GetPort(PortNoHomestead.Value.Value);
+            if (home == null)
+            {
+                throw new Exception("CMS homestead port (No.1) row missing");
+            }
+            int farX = home.PosX + 100;
+            int farY = home.PosY + 100;
+            raw.Execute(
+                "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, target_pos_y = ?, " +
+                "move_start_us = NULL, cargo = ? WHERE user_id = ?",
+                farX, farY, farX, farY, cargoJson, userId);
+        }
+
+        // Reads the raw fleets.cargo JSON for the single fleet row (NULL → null). DrainAndReset
+        // FIRST (a preceding consume ran a tx + BackupVerifiedAsync on the shared pool).
+        private static async UniTask<string> ReadRawFleetCargo(long userId)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                List<CargoStrRow> rows = raw.Query<CargoStrRow>(
+                    "SELECT cargo FROM fleets WHERE user_id = ?", userId);
+                return rows.Count > 0 ? rows[0].Cargo : null;
+            }
+        }
+
+        // Asserts the amount of `itemNo` carried in the raw fleets.cargo manifest (0 when absent or
+        // the manifest is NULL). Parses the JSON with the same tolerant shape the model uses.
+        private static async UniTask AssertRawCargoAmount(long userId, int itemNo, long expect)
+        {
+            string json = await ReadRawFleetCargo(userId);
+            long actual = CargoAmountInJson(json, itemNo);
+            if (actual != expect)
+            {
+                throw new Exception(
+                    $"raw fleets.cargo item_no {itemNo} amount={actual}, want {expect} (json={json ?? "NULL"})");
+            }
+        }
+
+        // Tiny tolerant parse of the cargo manifest for the test assertions — the manifest is a
+        // small JSON array of {"item_no":"N","amount":M,"average_cost":C}; this sums the amounts for
+        // the matching item_no. Uses the same CargoJson POCO the model parses with (quoted item_no
+        // maps onto the int tolerantly). NULL/empty → 0.
+        private static long CargoAmountInJson(string json, int itemNo)
+        {
+            if (string.IsNullOrEmpty(json) || json == "null" || json == "[]")
+            {
+                return 0;
+            }
+            List<CargoJson> parsed =
+                Newtonsoft.Json.JsonConvert.DeserializeObject<List<CargoJson>>(json);
+            if (parsed == null)
+            {
+                return 0;
+            }
+            long total = 0;
+            foreach (CargoJson c in parsed)
+            {
+                if (c.ItemNo == itemNo)
+                {
+                    total += c.Amount;
+                }
+            }
+            return total;
+        }
+
+        // Row POCO for the raw cargo-column read (sqlite-net maps the nullable TEXT column).
+        private sealed class CargoStrRow
+        {
+            [SQLite.Column("cargo")]
+            public string Cargo { get; set; }
+        }
+
+        // Builds a single-slot cargo manifest JSON for `itemNo` x `amount` (average_cost 0),
+        // matching the server's quoted-item_no shape so the load round-trips it.
+        private static string CargoJsonOf(int itemNo, long amount)
+        {
+            return $"[{{\"item_no\":\"{itemNo}\",\"amount\":{amount},\"average_cost\":0}}]";
+        }
+
+        // cargo fallback Buy (docked): seed Gold below the buy cost but cargo holding the rest, dock
+        // the fleet, and Buy. Expect success; the itemstore is deducted only by its part (invPart),
+        // the cargo by the shortfall, and the updated Fleet is published (ItemUnloadAllCargo — the
+        // silent cargo refresh that does NOT blank the ship roster).
+        private static async UniTask TestBuyCargoFallbackDocked()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            // BuyableNo costs BuyableGoldCost (100) Gold. Put 40 in the itemstore and 60 in cargo —
+            // combined 100 covers exactly. invPart = 40, cargoPart = 60.
+            const long goldInStore = 40L;
+            const long goldInCargo = 60L;
+
+            var cms = new CmsProvider();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SetItemAmount(raw, userId, GoldItemNo, goldInStore);
+                DockFleetWithCargo(raw, userId, cms, CargoJsonOf(GoldItemNo, goldInCargo));
+            }
+
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend, _, _) =
+                await NewCargoFallbackBackend(backend);
+
+            // Capture the silent cargo-refresh fleet publish (ItemUnloadAllCargo) the cargo draw
+            // emits — it must carry the updated Fleet and must NOT blank ships.
+            ItemUnloadAllCargo fleetRefresh = null;
+            Action<ItemUnloadAllCargo> fleetHandler = e => fleetRefresh = e;
+            eventBus.Subscribe(fleetHandler);
+            NetworkResponse<FacilityBuy> resp;
+            try
+            {
+                resp = await facilityBackend.BuyAsync((FacilityNo)BuyableNo);
+            }
+            finally
+            {
+                eventBus.Unsubscribe(fleetHandler);
+            }
+
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"docked cargo Buy IsSuccess=false, Code={CodeOfBuy(resp)}");
+            }
+
+            // The fleet publish must have fired with an updated Fleet (the silent refresh path).
+            if (fleetRefresh == null || fleetRefresh.Fleet == null)
+            {
+                throw new Exception("docked cargo Buy did not publish the updated Fleet (ItemUnloadAllCargo)");
+            }
+
+            // Itemstore: Gold deducted by invPart (40) → 0. Cargo: deducted by cargoPart (60) → 0
+            // (the slot drained, so the manifest marshals to NULL).
+            await AssertRawItemAmount(userId, GoldItemNo, 0);
+            await AssertRawCargoAmount(userId, GoldItemNo, 0);
+
+            // The facility row was inserted (Buy succeeded).
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                long facCount = raw.ExecuteScalar<long>(
+                    "SELECT COUNT(*) FROM facilities WHERE user_id = ? AND facility_no = ?",
+                    userId, BuyableNo);
+                if (facCount != 1)
+                {
+                    throw new Exception($"docked cargo Buy: facilities rows for No={BuyableNo} = {facCount}, want 1");
+                }
+            }
+        }
+
+        // cargo fallback Buy NOT docked: same seeds (Gold 40 in store, 60 in cargo) but the fleet is
+        // far from the homestead → cargo is NOT counted → 40 < 100 → InsufficientItem. The itemstore
+        // and the cargo are both unchanged (the reject persists nothing). This is the regression
+        // guard: not-docked behaves exactly like the itemstore-only path.
+        private static async UniTask TestBuyCargoFallbackNotDockedRejects()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long goldInStore = 40L;
+            const long goldInCargo = 60L;
+
+            var cms = new CmsProvider();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SetItemAmount(raw, userId, GoldItemNo, goldInStore);
+                UndockFleetWithCargo(raw, userId, cms, CargoJsonOf(GoldItemNo, goldInCargo));
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) =
+                await NewCargoFallbackBackend(backend);
+
+            NetworkResponse<FacilityBuy> resp = await facilityBackend.BuyAsync((FacilityNo)BuyableNo);
+
+            if (resp.IsSuccess)
+            {
+                throw new Exception("not-docked cargo Buy unexpectedly succeeded (cargo must not be counted)");
+            }
+            if (CodeOfBuy(resp) != EErrorCode.InsufficientItem)
+            {
+                throw new Exception($"not-docked cargo Buy Code={CodeOfBuy(resp)}, want InsufficientItem");
+            }
+
+            // Nothing consumed: Gold still 40, cargo still 60, no facility row inserted.
+            await AssertRawItemAmount(userId, GoldItemNo, goldInStore);
+            await AssertRawCargoAmount(userId, GoldItemNo, goldInCargo);
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                long facCount = raw.ExecuteScalar<long>(
+                    "SELECT COUNT(*) FROM facilities WHERE user_id = ? AND facility_no = ?",
+                    userId, BuyableNo);
+                if (facCount != 0)
+                {
+                    throw new Exception($"not-docked cargo Buy: facilities rows for No={BuyableNo} = {facCount}, want 0");
+                }
+            }
+        }
+
+        // cargo fallback addProducedCount (docked): a producing mill needs Wheat, but ALL the Wheat
+        // is in cargo (itemstore has none). Docked → the affordability counts cargo → produced ≥ 1,
+        // the itemstore is untouched, the cargo is decremented. Proves the affordability is
+        // cargo-aware (else materialCount would be 0 and the call would reject InsufficientItem).
+        private static async UniTask TestAddProducedCountCargoFallbackDocked()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long millId = 820L;
+            const int elapsed = 3;          // 3 cycles elapsed (time is not the limiter).
+            const long wheatInCargo = 3L;   // exactly 3 cycles' worth, all in cargo.
+
+            var cms = new CmsProvider();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, millId, MaterialFacilityNo, state: 1,
+                    posX: 2, posY: 2, producedCount: 0, productionNo: MaterialRecipeNo);
+                SeedCrewAssignedToFacility(raw, userId, FacilityCrewNo, millId);
+                long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    nowSec - (long)elapsed * MaterialRecipeDurationSec, userId, millId);
+                // NO wheat in the itemstore — it lives entirely in cargo.
+                DockFleetWithCargo(raw, userId, cms, CargoJsonOf(MaterialRecipeMaterialNo, wheatInCargo));
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) =
+                await NewCargoFallbackBackend(backend);
+
+            NetworkResponse<FacilityAddProducedCount> resp =
+                await facilityBackend.AddProducedCountAsync((FacilityId)(ulong)millId);
+
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"docked cargo addProducedCount IsSuccess=false, Code=" +
+                    $"{(resp.ErrorData?.Info != null ? resp.ErrorData.Info.Code : EErrorCode.NoError)} " +
+                    "(affordability must count docked cargo)");
+            }
+
+            // produced == 3 (min(timeCount 3, materialCount 3 from cargo)). Wheat cargo drained to 0;
+            // the itemstore Wheat row was never created (no itemstore consumption).
+            AssertRawProducedCount(userId, millId, elapsed);
+            await AssertRawCargoAmount(userId, MaterialRecipeMaterialNo, 0);
+            await AssertRawItemAmount(userId, MaterialRecipeMaterialNo, 0);
+        }
+
+        // cargo fallback settle two-facility / one cargo slot (the consumedCargo double-spend guard,
+        // the offline mirror of the server settle's consumedCargo accounting): itemstore has NO wheat,
+        // cargo holds 10 wheat, two mills (lower id A + higher id B) each backdated ≥10 cycles. On
+        // LoadAndPublishAsync the batch settle runs: A draws its full 10 from cargo, then B sees the
+        // cargo NET of A's draw (consumedCargo) = 0 → B settles nothing. Total cargo consumed = 10
+        // (the slot empties), NOT 20 (which a missing consumedCargo would double-spend). Proves the
+        // second facility sees the reduced cargo.
+        private static async UniTask TestStatusBatchCargoNoDoubleSpend()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long millLowId = 830L;
+            const long millHighId = 831L;
+            const int elapsed = 10;
+            const long wheatInCargo = 10L; // one shared cargo pool, enough for ONE mill only.
+
+            var cms = new CmsProvider();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, millLowId, MaterialFacilityNo, state: 1,
+                    posX: 2, posY: 2, producedCount: 0, productionNo: MaterialRecipeNo);
+                SeedFacilityFull(raw, userId, millHighId, MaterialFacilityNo, state: 1,
+                    posX: 3, posY: 3, producedCount: 0, productionNo: MaterialRecipeNo);
+                SeedCrewAssignedToFacility(raw, userId, FacilityCrewNo, millLowId);
+                SeedCrewAssignedToFacility(raw, userId, FacilityCrewNo2, millHighId);
+                long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                long backdated = nowSec - (long)elapsed * MaterialRecipeDurationSec;
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    backdated, userId, millLowId);
+                raw.Execute(
+                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    backdated, userId, millHighId);
+                // NO itemstore wheat — the whole pool is in cargo.
+                DockFleetWithCargo(raw, userId, cms, CargoJsonOf(MaterialRecipeMaterialNo, wheatInCargo));
+            }
+
+            // LoadAndPublishAsync RUNS the batch settle (NewCargoFallbackBackend loads WITHOUT
+            // settle, so call the settling load here on a backend whose fleet model is loaded).
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend, _, _) =
+                await NewSettlingCargoBackend(backend);
+
+            ItemUnloadAllCargo fleetRefresh = null;
+            Action<ItemUnloadAllCargo> fleetHandler = e => fleetRefresh = e;
+            eventBus.Subscribe(fleetHandler);
+            try
+            {
+                await facilityBackend.LoadAndPublishAsync();
+            }
+            finally
+            {
+                eventBus.Unsubscribe(fleetHandler);
+            }
+
+            // A (lower id) produced 10 from cargo; B (higher id) starved → produced 0. No double-spend.
+            AssertRawProducedCount(userId, millLowId, elapsed);
+            AssertRawProducedCount(userId, millHighId, 0);
+            // Cargo wheat consumed = exactly 10 (the slot empties), proving B saw consumedCargo.
+            await AssertRawCargoAmount(userId, MaterialRecipeMaterialNo, 0);
+            // No itemstore wheat row was ever created (the draw was cargo-only).
+            await AssertRawItemAmount(userId, MaterialRecipeMaterialNo, 0);
+            // The settle published the updated Fleet (cargo emptied).
+            if (fleetRefresh == null || fleetRefresh.Fleet == null)
+            {
+                throw new Exception("cargo settle did not publish the updated Fleet (ItemUnloadAllCargo)");
+            }
+        }
+
+        // Like NewSettlingBackend, but with the fleet model LOADED so the settle's docking gate
+        // sees the seeded docked fleet (NewSettlingBackend leaves the fleet model empty → never
+        // docked). Loads items + fleet, returns the bus + facility backend + item + fleet models.
+        private static async UniTask<(NetworkEventBus, LocalFacilityBackend, LocalItemModel,
+            LocalFleetModel)> NewSettlingCargoBackend(LocalBackendImpl backend)
+        {
+            var eventBus = new NetworkEventBus();
+            var cms = new CmsProvider();
+            var itemModel = new LocalItemModel();
+            var facilityModel = new LocalFacilityModel();
+            var fleetModel = new LocalFleetModel();
+            var itemDb = new LocalItemDatabase(backend);
+            var crewDb = new LocalCrewDatabase(backend);
+            var crewModel = new LocalCrewModel();
+            var fleetDb = new LocalFleetDatabase(backend);
+
+            var itemBackend = new LocalItemBackend(backend, eventBus, itemDb, itemModel);
+            await itemBackend.LoadAndPublishAsync();
+
+            var rebuilder = new LocalAssignmentRebuilder(
+                backend, crewDb, crewModel, facilityModel, fleetModel, cms);
+            var fleetBackend = new LocalFleetBackend(
+                backend, fleetDb, eventBus,
+                FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
+                fleetModel, crewModel, crewDb, rebuilder, cms);
+            await fleetBackend.LoadAndPublishAsync();
+
+            var trackBackend = new LocalTrackBackend(
+                backend, eventBus, new LocalTrackDatabase(backend, itemDb), cms,
+                new LocalTrackModel(), itemModel, facilityModel);
+            var facilityBackend = new LocalFacilityBackend(
+                backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
+                eventBus, cms, itemModel, facilityModel, trackBackend,
+                crewModel, crewDb, rebuilder, fleetModel, fleetDb);
+            return (eventBus, facilityBackend, itemModel, fleetModel);
         }
 
         // Seeds a Placed producing facility (recipe set, crew assigned, clock backdated
@@ -5126,11 +5664,12 @@ namespace FS1.Editor.Diagnostics
         private static LocalSaveDatabase NewSaveDb(LocalBackendImpl backend)
         {
             var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
+            var fleetDb = new LocalFleetDatabase(backend);
             return new LocalSaveDatabase(
                 backend,
                 new LocalItemDatabase(backend),
-                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
-                new LocalFleetDatabase(backend),
+                new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb, fleetDb),
+                fleetDb,
                 new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
                 crewDb);
         }

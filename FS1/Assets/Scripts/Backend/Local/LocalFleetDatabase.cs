@@ -61,6 +61,20 @@ namespace FS1.Backend.Local
         // tx-owning.
         UniTask SetFleetArriveAsync(
             long userId, int fleetIdx, int posX, int posY, long moveStartSec);
+
+        // Conn-TAKING, SYNCHRONOUS cargo-column UPDATE — the DB→DB edge the facility 선창
+        // (cargo) fallback uses INSIDE a facility-consume tx (mirroring ILocalItemDatabase.DeductStack
+        // / ILocalCrewDatabase.UpdateAssignments). When a docked facility consume draws its material
+        // shortfall from the FirstFleet's cargo, LocalFacilityDatabase's consume primitive (SaveBuy /
+        // SaveStorageLevelUp / SaveAddProducedCount / SaveStatusBatchSettlement) calls this AFTER its
+        // facilities write (canonical lock order items → facilities → fleets; GO_RULE.md), so the
+        // items deduction, the facilities UPDATE, and the fleets.cargo UPDATE all commit in ONE tx.
+        // `newCargoJson` is the already-marshaled manifest (NULL when the cargo emptied —
+        // MarshalCargoSlots returns null for an empty list, matching the column's NULL-means-empty
+        // convention). It does NOT open its own tx — it runs on the caller's conn; a load/unload-style
+        // standalone cargo write keeps owning its own composite tx (LocalCargoDatabase). This is the
+        // fleets-table mirror of the items/crews DB→DB edges already used by SaveBuyAsync.
+        void UpdateCargo(SQLiteConnection conn, long userId, int fleetIdx, string newCargoJson);
     }
 
     public sealed class LocalFleetDatabase : ILocalFleetDatabase
@@ -205,6 +219,21 @@ namespace FS1.Backend.Local
                     "target_pos_y = ?, move_start_us = ? WHERE user_id = ? AND fleet_idx = ?",
                     posX, posY, posX, posY, moveStartSec, userId, fleetIdx);
             });
+        }
+
+        // Cargo-column UPDATE on the CALLER's conn (the DB→DB edge for the facility 선창 fallback —
+        // see the interface doc). Single-row UPDATE keyed on (user_id, fleet_idx); pos / target /
+        // move_start are untouched (a cargo draw does not move the fleet — server parity). Runs
+        // synchronously inside the facility-consume tx after the facilities write (lock order
+        // items → facilities → fleets), so it never opens its own tx. `newCargoJson` is NULL when
+        // the cargo emptied (binds as SQL NULL — the column's NULL-means-empty convention). A
+        // throw out of here aborts the facility-consume tx (the backend's catch leaves the models
+        // untouched — mutate-after-commit → model == DB).
+        public void UpdateCargo(SQLiteConnection conn, long userId, int fleetIdx, string newCargoJson)
+        {
+            conn.Execute(
+                "UPDATE fleets SET cargo = ? WHERE user_id = ? AND fleet_idx = ?",
+                newCargoJson, userId, fleetIdx);
         }
     }
 }

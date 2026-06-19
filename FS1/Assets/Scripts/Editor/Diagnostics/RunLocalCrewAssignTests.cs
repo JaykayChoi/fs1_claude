@@ -83,6 +83,8 @@ namespace FS1.Editor.Diagnostics
                 TestFacilityAssignHappyPath, v => passed += v, e => failed += e);
             await Run("Facility: crew_no=2를 A→B로 재배정 시 A는 해제되고 B에 배정",
                 TestFacilityAutoMove, v => passed += v, e => failed += e);
+            await Run("Facility: 생산 중 시설의 crew를 다른 시설로 옮기면 원 시설은 생산 대기(production_no 유지)",
+                TestFacilityAutoMoveKeepsRecipe, v => passed += v, e => failed += e);
             await Run("Facility: crewNo=0으로 배정 해제",
                 TestFacilityUnassign, v => passed += v, e => failed += e);
             await Run("Facility: crew_no=1(Ship형)을 시설에 배정하면 InvalidParam",
@@ -251,6 +253,74 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception(
                     $"Facility B AssignedCrewNo={(int)entryB.AssignedCrewNo}, " +
                     $"want {FacilityTypeCrewNo}");
+            }
+        }
+
+        // Test 2b — Auto-move leaves the pulled-from facility in 생산 대기. Facility A has a
+        // recipe (production_no != 0) with crew No=2 on it; reassigning that crew to facility B
+        // removes A's crew but KEEPS A's production_no (the recipe stays selected). "Producing"
+        // is the production_no AND assigned_crew_no 2-AND, so A no longer produces; the client
+        // (crop overlay + 생산 중 popup) keys on the same 2-AND and stops animating the instant
+        // the crew leaves.
+        private static async UniTask TestFacilityAutoMoveKeepsRecipe()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+
+            (LocalBackendImpl backend, long userId) = await CreateNewSaveAsync();
+            const int productionNo = 1;
+            const long producingStartUs = 1_000_000_000L;
+            long facilityIdA = await SeedProducingFacilityAsync(userId, productionNo, producingStartUs);
+            long facilityIdB = await SeedFacilityAsync(userId);
+            // The crew starts ON facility A (so the move pulls it off A).
+            await SeedCrewAssignedToFacilityAsync(userId, FacilityTypeCrewNo, facilityIdA);
+
+            Graph graph = await BuildGraphAsync(backend);
+            await graph.FacilityBackend.LoadAndPublishAsync();
+            await graph.FleetBackend.LoadAndPublishAsync();
+
+            // Move the crew A → B.
+            FacilityAssignCrew movePacket = null;
+            string moveError = null;
+            await graph.FacilityBackend.AssignCrewAsync(
+                new FacilityId((ulong)facilityIdB),
+                new CrewNo(FacilityTypeCrewNo),
+                r => movePacket = r,
+                e => moveError = e?.GetType().Name ?? "error");
+            if (moveError != null)
+            {
+                throw new Exception($"Auto-move AssignCrewAsync failed: errorCode={moveError}");
+            }
+            if (movePacket == null)
+            {
+                throw new Exception("Auto-move AssignCrewAsync did not invoke onSuccess");
+            }
+
+            Facility entryA = movePacket.Facilities
+                ?.FirstOrDefault(f => (ulong)f.Id == (ulong)facilityIdA);
+            if (entryA == null)
+            {
+                throw new Exception(
+                    $"Auto-move packet has no entry for pulled-from facilityIdA={facilityIdA}");
+            }
+            if ((int)entryA.AssignedCrewNo != 0)
+            {
+                throw new Exception(
+                    $"Facility A AssignedCrewNo={(int)entryA.AssignedCrewNo}, want 0 (crew moved away)");
+            }
+            if ((int)entryA.ProductionNo != productionNo)
+            {
+                throw new Exception(
+                    $"Facility A ProductionNo={(int)entryA.ProductionNo}, want {productionNo} " +
+                    "(pulling the crew must KEEP the recipe selected — 생산 대기, not stop it)");
+            }
+
+            Facility entryB = movePacket.Facilities
+                ?.FirstOrDefault(f => (ulong)f.Id == (ulong)facilityIdB);
+            if (entryB == null || (int)entryB.AssignedCrewNo != FacilityTypeCrewNo)
+            {
+                throw new Exception(
+                    $"Facility B must hold the moved crew {FacilityTypeCrewNo}, " +
+                    $"got {(entryB == null ? "missing" : ((int)entryB.AssignedCrewNo).ToString())}");
             }
         }
 
@@ -750,10 +820,11 @@ namespace FS1.Editor.Diagnostics
             var track = new LocalTrackBackend(backend, bus,
                 new LocalTrackDatabase(backend, itemDb), cms,
                 new LocalTrackModel(), itemModel, facilityModel);
+            var facilityFleetDb = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
-                backend, new LocalFacilityDatabase(backend, itemDb, crewDb), bus, cms,
+                backend, new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDb), bus, cms,
                 itemModel, facilityModel, track,
-                crewModel, crewDb, rebuilder);
+                crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb);
             var fleetBackend = new LocalFleetBackend(
                 backend, new LocalFleetDatabase(backend), bus,
                 FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
@@ -801,6 +872,28 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        // Raw-inserts a PRODUCING placed facility (state=Placed, production_no + a non-zero
+        // producing_start_us set) so the auto-move test can assert production STOPS on the
+        // facility a crew is pulled off of. Returns the minted facility_id.
+        private static async UniTask<long> SeedProducingFacilityAsync(
+            long userId, int productionNo, long producingStartUs)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                long nextId = raw.ExecuteScalar<long>(
+                    "SELECT COALESCE(MAX(facility_id), 0) + 1 FROM facilities WHERE user_id = ?",
+                    userId);
+                raw.Execute(
+                    "INSERT INTO facilities " +
+                    "(user_id, facility_id, facility_no, state, pos_x, pos_y, " +
+                    "production_no, producing_start_us) " +
+                    "VALUES (?, ?, 1, 1, 0, 0, ?, ?)",
+                    userId, nextId, productionNo, producingStartUs);
+                return nextId;
+            }
+        }
+
         // Upserts a crew row for the given crew_no with assigned_id=0 and ship_cabin_idx=0
         // (unassigned). INSERT OR REPLACE is safe to re-call within the same test.
         private static async UniTask SeedCrewAsync(long userId, int crewNo)
@@ -813,6 +906,22 @@ namespace FS1.Editor.Diagnostics
                     "(user_id, crew_no, assigned_id, ship_cabin_idx) " +
                     "VALUES (?, ?, 0, 0)",
                     userId, crewNo);
+            }
+        }
+
+        // Upserts a crew row already assigned to a facility (assigned_id=facilityId,
+        // ship_cabin_idx=0). Used to put a crew "on" a producing facility before the move.
+        private static async UniTask SeedCrewAssignedToFacilityAsync(
+            long userId, int crewNo, long facilityId)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                raw.Execute(
+                    "INSERT OR REPLACE INTO crews " +
+                    "(user_id, crew_no, assigned_id, ship_cabin_idx) " +
+                    "VALUES (?, ?, ?, 0)",
+                    userId, crewNo, facilityId);
             }
         }
 
