@@ -105,16 +105,19 @@ namespace FS1.Game.World.Homestead
         }
 
         // Decides whether a crop overlay should show this tick and, if so, at which stage.
-        // Show condition: the facility is placed and a production recipe is running with its
-        // clock set (ProductionNo != 0 && ProducingStartUs != 0 — crops carry no materials, so
-        // this "clock is running" test is equivalent to IsProducing for them while also giving
-        // the start time the stage math needs), and that production's CMS row has a GrowImage.
+        // Show condition (the "producing" 2-AND): the facility is placed, a recipe is selected
+        // (ProductionNo != 0) AND a crew is assigned (AssignedCrewNo != 0) — a facility with a
+        // recipe but no worker is NOT producing, so its crops must not animate. The clock must
+        // also be set (ProducingStartUs != 0) since the stage math needs the start time; crops
+        // carry no materials, so crew + recipe + clock is the full producing predicate for them.
+        // That production's CMS row must also have a GrowImage.
         private void Refresh()
         {
             Facility facility = FindFacility();
             if (facility == null
                 || facility.State < EFacilityState.Placed
                 || facility.ProductionNo.Value == 0
+                || facility.AssignedCrewNo.Value == 0
                 || facility.ProducingStartUs.Value == 0)
             {
                 Hide();

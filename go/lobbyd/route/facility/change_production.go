@@ -35,9 +35,13 @@ import (
 //     the output. On a crewless facility the clock is NULL so computeTimeCount returns 0
 //     and this guard passes (AC-CP5).
 //
-// Core invariant: this path never clears production_no to 0 while
-// produced_count > 0 — it is blocked outright when produced_count > 0, and on the
-// success path it SETS a non-zero production_no. (plan AC-INV)
+// production_no == 0 is the STOP request (생산 중단, sent by the production popup's
+// 생산 중 / 생산 대기 button): clear the active recipe and the clock, keeping
+// produced_production_no STICKY so any accrued produced_count stays collectable.
+// Allowed regardless of pending output (stopping never strands it). The load-bearing
+// invariant is on produced_production_no, NOT production_no: whenever produced_count > 0,
+// produced_production_no must stay non-zero — both the stop branch and the new-recipe
+// path preserve that.
 func handleChangeProduction(c *gin.Context) {
 	packet := &c2l.FFacilityChangeProduction{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -65,9 +69,31 @@ func handleChangeProduction(c *gin.Context) {
 	}
 
 	// AC-CP1: requesting the recipe already set is a no-op the client should not
-	// have sent — reject so callers cannot accidentally restamp the clock.
+	// have sent — reject so callers cannot accidentally restamp the clock. (Also
+	// rejects a redundant STOP, i.e. 0 on an already-stopped facility.)
 	if packet.ProductionNo == f.ProductionNo {
 		rtutil.JsonSerr(c, serr.CodeFacilityAlreadyProducing)
+		return
+	}
+
+	// STOP branch (production_no == 0): clear the active recipe — production_no → 0,
+	// producing_start → NULL — while keeping produced_production_no STICKY so any accrued
+	// produced_count stays collectable. Allowed regardless of pending output (stopping does
+	// not strand it). This is the 생산 중단 path; the new-recipe validation + output-uncollected
+	// guard below apply ONLY to selecting a real recipe.
+	if packet.ProductionNo == 0 {
+		if err := wdb.SaveFacilityChangeProduction(s.UserId(), packet.FacilityId,
+			cms.FProductionNo(0), f.ProducedProductionNo, time.Time{}); err != nil {
+			rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
+			return
+		}
+		// Memory mirror (GO_RULE.md §API Coding Flow step 5). produced_production_no is left
+		// untouched (sticky); the clock is cleared (zero == NULL).
+		f.ProductionNo = cms.FProductionNo(0)
+		f.ProducingStartTime = time.Time{}
+		c.JSON(http.StatusOK, &l2c.FFacilityChangeProduction{
+			Facility: wfacility.ToProtoFacility(f),
+		})
 		return
 	}
 

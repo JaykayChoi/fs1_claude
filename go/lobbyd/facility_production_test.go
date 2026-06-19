@@ -1214,6 +1214,97 @@ func TestProduction_ChangeProductionSameRecipeResume(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
+// changeProduction STOP (production_no = 0) — the 생산 중단 path the production popup's
+// 생산 중 / 생산 대기 button sends. Clears the active recipe + clock, keeps
+// produced_production_no sticky, never touches the crew, and is allowed with pending output.
+// ---------------------------------------------------------------------------
+
+func TestProduction_ChangeProductionStop(t *testing.T) {
+	recipe1 := requireProductionRecipe(t, cropRecipe1No, cropFacilityNo)
+	cropRow := requireBuyableProductionFacility(t, cropFacilityNo)
+
+	// --- stop a producing facility: production_no → 0, clock NULL, produced_production_no
+	//     sticky, crew left assigned. ---
+	t.Run("stop clears recipe keeps sticky pointer and crew", func(t *testing.T) {
+		k, crewNo := prepareProductionBot(t)
+		if !gKeepTestDb {
+			defer removeKaijuFromDb(k)
+		}
+		facilityId := buyAndPlaceProductionFacility(t, k, cropRow, 10, 10)
+		k.ReqFacilityAssignCrew(facilityId, crewNo)
+		k.ReqFacilityChangeProduction(facilityId, cropRecipe1No)
+		if k.GetLastErr() != nil {
+			t.Fatalf(color.Red("setup failed: %v"), k.GetLastErr())
+		}
+		before := facilityField(t, k, facilityId)
+		if before.ProductionNo != cropRecipe1No || before.ProducingStartZ {
+			t.Fatal(color.Red("facility must be producing before stop"))
+		}
+
+		// Stop: changeProduction(0).
+		k.ReqFacilityChangeProduction(facilityId, cms.FProductionNo(0))
+		if k.GetLastErr() != nil {
+			t.Fatalf(color.Red("stop changeProduction(0) failed: %v"), k.GetLastErr())
+		}
+		snap := facilityField(t, k, facilityId)
+		if snap.ProductionNo != 0 {
+			t.Fatalf(color.Red("stop must clear production_no, got %d"), snap.ProductionNo)
+		}
+		if !snap.ProducingStartZ {
+			t.Fatal(color.Red("stop must NULL the producing clock"))
+		}
+		if snap.ProducedProductionNo != cropRecipe1No {
+			t.Fatalf(color.Red("stop must keep produced_production_no sticky (=%d), got %d"), cropRecipe1No, snap.ProducedProductionNo)
+		}
+		if snap.AssignedCrewNo != crewNo {
+			t.Fatalf(color.Red("stop must NOT touch the crew, got assigned_crew_no=%d"), snap.AssignedCrewNo)
+		}
+		assertNoProductionInvariantViolation(t, k, facilityId, "stop clears recipe")
+		t.Log(color.Green("✓ 생산 중단: production_no=0, 클럭 NULL, produced_production_no 보존, 크루 유지"))
+	})
+
+	// --- stop is ALLOWED with pending output, and preserves produced_count +
+	//     produced_production_no so the output stays collectable. ---
+	t.Run("stop allowed with pending output", func(t *testing.T) {
+		k, crewNo := prepareProductionBot(t)
+		if !gKeepTestDb {
+			defer removeKaijuFromDb(k)
+		}
+		facilityId := buyAndPlaceProductionFacility(t, k, cropRow, 10, 10)
+		k.ReqFacilityAssignCrew(facilityId, crewNo)
+		k.ReqFacilityChangeProduction(facilityId, cropRecipe1No)
+		// Accrue produced_count > 0 (material-free recipe → time-limited, clock advances).
+		k.ReqCheatFacilityProducingStart(facilityId, 2*recipe1.DurationSec)
+		k.ReqFacilityAddProducedCount(facilityId)
+		if k.GetLastErr() != nil {
+			t.Fatalf(color.Red("setup (accrue) failed: %v"), k.GetLastErr())
+		}
+		before := facilityField(t, k, facilityId)
+		if before.ProducedCount == 0 {
+			t.Fatal(color.Red("expected produced_count > 0"))
+		}
+
+		// Stop while output pending — must be ALLOWED (not OutputUncollected-rejected).
+		k.ReqFacilityChangeProduction(facilityId, cms.FProductionNo(0))
+		if k.GetLastErr() != nil {
+			t.Fatalf(color.Red("stop with pending output must be allowed: %v"), k.GetLastErr())
+		}
+		snap := facilityField(t, k, facilityId)
+		if snap.ProductionNo != 0 {
+			t.Fatalf(color.Red("stop must clear production_no, got %d"), snap.ProductionNo)
+		}
+		if snap.ProducedProductionNo != cropRecipe1No {
+			t.Fatalf(color.Red("produced_production_no MUST survive stop (=%d), got %d"), cropRecipe1No, snap.ProducedProductionNo)
+		}
+		if snap.ProducedCount != before.ProducedCount {
+			t.Fatalf(color.Red("produced_count must be preserved across stop: got %d, want %d"), snap.ProducedCount, before.ProducedCount)
+		}
+		assertNoProductionInvariantViolation(t, k, facilityId, "stop with pending output")
+		t.Log(color.Green("✓ 미수령 있어도 생산 중단 허용: produced_production_no/produced_count 보존"))
+	})
+}
+
+// ---------------------------------------------------------------------------
 // getProducedItems EDGES
 // ---------------------------------------------------------------------------
 
@@ -1338,10 +1429,11 @@ func TestProduction_AssignCrewClockEdges(t *testing.T) {
 		t.Log(color.Green("✓ 크루 할당 시 클럭 시작(now)"))
 	})
 
-	// --- unassign from a producing facility STOPS it: production_no = 0,
-	//     producing_start LEFT UNCHANGED (current value, not advanced/NULLed),
-	//     produced_production_no untouched, crew removed. New stop model. ---
-	t.Run("unassign stops production leaves clock untouched", func(t *testing.T) {
+	// --- unassign from a producing facility KEEPS its recipe SELECTED (생산 대기):
+	//     production_no UNCHANGED, producing_start UNCHANGED, crew removed. "Producing" is
+	//     the production_no AND assigned_crew_no 2-AND, so a crewless facility does not
+	//     produce even with a recipe set; re-assigning a crew resumes it. ---
+	t.Run("unassign keeps recipe selected (생산 대기)", func(t *testing.T) {
 		k, crewNo := prepareProductionBot(t)
 		if !gKeepTestDb {
 			defer removeKaijuFromDb(k)
@@ -1356,8 +1448,8 @@ func TestProduction_AssignCrewClockEdges(t *testing.T) {
 		if before.ProducingStartZ {
 			t.Fatal(color.Red("clock should be running before unassign"))
 		}
-		// Unassign (crew_no 0) — produced_count == 0. Unassign writes the facility:
-		// production_no → 0; producing_start preserved (passed through, not NULLed).
+		// Unassign (crew_no 0). The facility is NOT written — production_no and
+		// producing_start are left exactly as they were; only the crew is removed.
 		k.ReqFacilityAssignCrew(facilityId, 0)
 		if k.GetLastErr() != nil {
 			t.Fatalf(color.Red("unassign failed: %v"), k.GetLastErr())
@@ -1366,22 +1458,19 @@ func TestProduction_AssignCrewClockEdges(t *testing.T) {
 		if snap.AssignedCrewNo != 0 {
 			t.Fatalf(color.Red("unassign must remove the crew, got assigned_crew_no=%d"), snap.AssignedCrewNo)
 		}
-		if snap.ProductionNo != 0 {
-			t.Fatalf(color.Red("unassign must STOP production (production_no=0), got %d"), snap.ProductionNo)
-		}
-		if snap.ProducingStartZ {
-			t.Fatal(color.Red("unassign must NOT NULL the clock (producing_start passed through)"))
+		if snap.ProductionNo != cropRecipe1No {
+			t.Fatalf(color.Red("unassign must KEEP the recipe (생산 대기), got production_no=%d, want %d"), snap.ProductionNo, cropRecipe1No)
 		}
 		if snap.ProducingStartU != before.ProducingStartU {
 			t.Fatalf(color.Red("unassign must LEAVE producing_start unchanged: got %d, want %d"), snap.ProducingStartU, before.ProducingStartU)
 		}
-		assertNoProductionInvariantViolation(t, k, facilityId, "unassign stops production")
-		t.Log(color.Green("✓ 크루 해제: production_no=0, producing_start 불변, 크루 제거"))
+		assertNoProductionInvariantViolation(t, k, facilityId, "unassign keeps recipe")
+		t.Log(color.Green("✓ 크루 해제: production_no 유지(생산 대기), producing_start 불변, 크루 제거"))
 	})
 
-	// --- unassign while producing with produced_count > 0 → production_no=0 but
-	//     produced_production_no PRESERVED (output still collectable), clock unchanged. ---
-	t.Run("unassign preserves produced recipe when output pending", func(t *testing.T) {
+	// --- unassign while producing with produced_count > 0 → production_no KEPT (생산 대기)
+	//     and produced_production_no PRESERVED (output still collectable), clock unchanged. ---
+	t.Run("unassign with pending output keeps recipe", func(t *testing.T) {
 		k, crewNo := prepareProductionBot(t)
 		if !gKeepTestDb {
 			defer removeKaijuFromDb(k)
@@ -1404,7 +1493,7 @@ func TestProduction_AssignCrewClockEdges(t *testing.T) {
 		}
 		assertNoProductionInvariantViolation(t, k, facilityId, "before unassign (pending)")
 
-		// Unassign → production_no = 0 but produced_production_no preserved, clock unchanged.
+		// Unassign → production_no KEPT (생산 대기), produced_production_no preserved, clock unchanged.
 		k.ReqFacilityAssignCrew(facilityId, 0)
 		if k.GetLastErr() != nil {
 			t.Fatalf(color.Red("unassign failed: %v"), k.GetLastErr())
@@ -1413,8 +1502,8 @@ func TestProduction_AssignCrewClockEdges(t *testing.T) {
 		if snap.AssignedCrewNo != 0 {
 			t.Fatalf(color.Red("unassign must remove the crew, got assigned_crew_no=%d"), snap.AssignedCrewNo)
 		}
-		if snap.ProductionNo != 0 {
-			t.Fatalf(color.Red("unassign must STOP production (production_no=0), got %d"), snap.ProductionNo)
+		if snap.ProductionNo != cropRecipe1No {
+			t.Fatalf(color.Red("unassign must KEEP the recipe (생산 대기), got production_no=%d, want %d"), snap.ProductionNo, cropRecipe1No)
 		}
 		if snap.ProducedProductionNo != cropRecipe1No {
 			t.Fatalf(color.Red("produced_production_no MUST be preserved (=%d), got %d"), cropRecipe1No, snap.ProducedProductionNo)
@@ -1425,8 +1514,59 @@ func TestProduction_AssignCrewClockEdges(t *testing.T) {
 		if snap.ProducingStartU != before.ProducingStartU {
 			t.Fatalf(color.Red("producing_start must be unchanged: got %d, want %d"), snap.ProducingStartU, before.ProducingStartU)
 		}
-		assertNoProductionInvariantViolation(t, k, facilityId, "unassign preserves produced recipe")
-		t.Log(color.Green("✓ 미수령 있을 때 크루 해제: production_no=0, produced_production_no 보존, 클럭 불변"))
+		assertNoProductionInvariantViolation(t, k, facilityId, "unassign with pending output keeps recipe")
+		t.Log(color.Green("✓ 미수령 있을 때 크루 해제: production_no 유지(생산 대기), produced_production_no 보존, 클럭 불변"))
+	})
+
+	// --- AUTO-MOVE: reassigning a producing facility's crew to ANOTHER facility leaves the
+	//     pulled-from facility in 생산 대기 — production_no KEPT, producing_start UNCHANGED,
+	//     crew removed. It no longer produces (the 2-AND fails on crew), but the recipe stays
+	//     selected so a returning crew resumes it. The client (crop overlay + 생산 중 popup)
+	//     keys on the same 2-AND, so the field stops animating the instant its crew leaves. ---
+	t.Run("auto-move leaves pulled-from in 생산 대기", func(t *testing.T) {
+		millRow := requireBuyableProductionFacility(t, millFacilityNo)
+		k, crewNo := prepareProductionBot(t)
+		if !gKeepTestDb {
+			defer removeKaijuFromDb(k)
+		}
+		// Facility A (cropland): set producing with the crew.
+		facilityA := buyAndPlaceProductionFacility(t, k, cropRow, 10, 10)
+		k.ReqFacilityAssignCrew(facilityA, crewNo)
+		k.ReqFacilityChangeProduction(facilityA, cropRecipe1No)
+		if k.GetLastErr() != nil {
+			t.Fatalf(color.Red("setup A failed: %v"), k.GetLastErr())
+		}
+		beforeA := facilityField(t, k, facilityA)
+		if beforeA.ProductionNo != cropRecipe1No || beforeA.ProducingStartZ {
+			t.Fatal(color.Red("facility A must be producing before the move"))
+		}
+		// Facility B (mill): a separate crew target, no recipe set on it.
+		facilityB := buyAndPlaceProductionFacility(t, k, millRow, 12, 12)
+
+		// Move the crew A → B. A loses its crew but KEEPS its recipe (생산 대기).
+		k.ReqFacilityAssignCrew(facilityB, crewNo)
+		if k.GetLastErr() != nil {
+			t.Fatalf(color.Red("auto-move assignCrew failed: %v"), k.GetLastErr())
+		}
+		snapA := facilityField(t, k, facilityA)
+		if snapA.AssignedCrewNo != 0 {
+			t.Fatalf(color.Red("facility A must lose its crew, got assigned_crew_no=%d"), snapA.AssignedCrewNo)
+		}
+		if snapA.ProductionNo != cropRecipe1No {
+			t.Fatalf(color.Red("auto-move must KEEP pulled-from recipe (생산 대기), got production_no=%d, want %d"), snapA.ProductionNo, cropRecipe1No)
+		}
+		// producing_start left exactly as it was (the pulled-from facility is not written).
+		if snapA.ProducingStartZ || snapA.ProducingStartU != beforeA.ProducingStartU {
+			t.Fatalf(color.Red("producing_start must be left unchanged: got %d (zero=%v), want %d"),
+				snapA.ProducingStartU, snapA.ProducingStartZ, beforeA.ProducingStartU)
+		}
+		snapB := facilityField(t, k, facilityB)
+		if snapB.AssignedCrewNo != crewNo {
+			t.Fatalf(color.Red("facility B must hold the moved crew, got %d"), snapB.AssignedCrewNo)
+		}
+		assertNoProductionInvariantViolation(t, k, facilityA, "auto-move leaves A in 생산 대기")
+		assertNoProductionInvariantViolation(t, k, facilityB, "auto-move target B")
+		t.Log(color.Green("✓ 크루 이동: 출발 시설 생산 대기(production_no 유지, 크루 제거), producing_start 불변"))
 	})
 }
 
