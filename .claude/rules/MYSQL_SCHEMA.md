@@ -289,3 +289,30 @@ CREATE TABLE `play_tracks` (
 	PRIMARY KEY (`user_id`)
 );
 ```
+
+## ports
+
+```sql
+CREATE TABLE `ports` (
+    `user_id` INT NOT NULL,
+    `port_no` INT NOT NULL,
+    `inn_updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `inn_crew_no_1` INT NOT NULL DEFAULT '0',
+    `inn_crew_no_2` INT NOT NULL DEFAULT '0',
+    `inn_crew_no_3` INT NOT NULL DEFAULT '0',
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`, `port_no`)
+);
+```
+
+## crew_unhired_records
+
+```sql
+CREATE TABLE `crew_unhired_records` (
+    `user_id` INT NOT NULL,
+    `crew_no` INT NOT NULL,
+    `intimacy` TINYINT NOT NULL DEFAULT '0',
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`, `crew_no`)
+);
+```
