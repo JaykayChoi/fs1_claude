@@ -47,9 +47,10 @@ namespace FS1.Editor.Diagnostics
     //
     // White-box note (assembly boundary): LocalBackend.Db is `internal` to
     // Assembly-CSharp and there is no [InternalsVisibleTo] for this editor
-    // assembly, so row-count / cascade / seed inspection goes through our OWN
-    // keyed raw SQLite.SQLiteConnection opened with the public
-    // SaveKeyDerivation.DeriveKey — mirroring LocalBackend.OpenKeyedAsync. The
+    // assembly, so row-count / cascade / seed inspection goes through our OWN raw
+    // SQLite.SQLiteConnection. In the editor the backend opens PLAINTEXT (the
+    // parameterless ctor defaults to unencrypted — see LocalBackend.encrypt), so OpenRaw
+    // here opens the same unencrypted `.editor.db` with `key: null` (no derived key). The
     // sqlite pool locks the file, so LocalBackendTestSupport.DrainAndResetPoolAsync()
     // (which quiesces the background write queue before resetting the shared static
     // pool) is awaited before every raw open and before deleting the test DB files.
@@ -690,12 +691,12 @@ namespace FS1.Editor.Diagnostics
         // DB file (the key is per-SteamID, so the connection string must key off the same id).
         private static SQLite.SQLiteConnection OpenRaw(ulong steamId)
         {
-            byte[] key = SaveKeyDerivation.DeriveKey(steamId);
+            // Backend default (editor) mode is plaintext (see LocalBackend.encrypt), so white-box inspection opens the same unencrypted .editor.db with no key.
             var connString = new SQLite.SQLiteConnectionString(
                 TestDbPath(steamId),
                 SQLite.SQLiteOpenFlags.Create | SQLite.SQLiteOpenFlags.ReadWrite | SQLite.SQLiteOpenFlags.FullMutex,
                 storeDateTimeAsTicks: false,
-                key: key);
+                key: null);
             return new SQLite.SQLiteConnection(connString);
         }
 
@@ -707,7 +708,7 @@ namespace FS1.Editor.Diagnostics
         private static string TestDbPath(ulong steamId)
         {
             return System.IO.Path.Combine(
-                Application.persistentDataPath, $"LocalBackend_{steamId}.db");
+                Application.persistentDataPath, $"LocalBackend_{steamId}.editor.db");
         }
 
         // Constructs a real LocalSaveDatabase (the Save domain's DB half) over the test

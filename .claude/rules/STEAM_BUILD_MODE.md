@@ -92,6 +92,16 @@ the binary can bypass it — we raise the bar, not unbreakable.
 authority a memory scanner would target, and Layer 3 is the validation that runs
 against that `Secure*` model.)
 
+**Layer 1 encryption is a PLAYER-BUILD guarantee only.** The Unity Editor and
+CLI/batchmode tests open a plaintext `LocalBackend_{id}.editor.db` (DB-viewer access +
+fast, no-PBKDF2 test opens) — controlled by the `LocalBackend.encrypt` field, which
+`#if UNITY_EDITOR` defaults to false while EVERY player build (including development
+Windows/standalone builds, not just Steam release) encrypts. This is a dev-convenience
+hole on the editor machine only; it never ships. The encrypted-path parity suites
+(`RunSaveEncryptionTests`, `RunSaveMigrationTests`) force encryption inside the editor
+via `LocalBackend.CreateEncryptingWithKeyForTest(_ => fixedKey)` (a fixed 32-byte raw key,
+no PBKDF2) so the real SQLCipher path stays under test.
+
 ### Binding rules — apply when building any offline domain
 
 1. **Never change a Store (or any shared client class) for Steam.** Offline state reaches the Store only via published L2C events.

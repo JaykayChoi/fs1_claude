@@ -120,8 +120,8 @@ namespace FS1.Editor.Diagnostics
                 TestBuyWritesStorageOpt, v => passed += v, e => failed += e);
             await Run("(b) Buy reject: 두 번째 storage → ItemLimitExceeded, 개수 1 유지",
                 TestSecondStorageBuyRejected, v => passed += v, e => failed += e);
-            await Run("(c) Keep→재배치: opt level 보존 (cheat 3 후)",
-                TestKeepRePlacePreservesLevel, v => passed += v, e => failed += e);
+            await Run("(c) Storage Keep 거부(keepable=false) + cheat 3 후 Move 재배치 opt 보존",
+                TestStorageNotKeepableAndMovePreservesLevel, v => passed += v, e => failed += e);
             await Run("(d) LevelUpStorage 성공: level 2 + 자재 차감 + L2C 발행 + opt 영속",
                 TestLevelUpSuccess, v => passed += v, e => failed += e);
             await Run("(e) LevelUpStorage 실패: 자재부족/레벨미달/최대/비-storage (무변경)",
@@ -527,7 +527,7 @@ namespace FS1.Editor.Diagnostics
         // first, Keep it (Inventory), then Move it back to Placed — its opt {"level":3} must
         // survive (Keep/Move never touch opt), so PlacedStorageLevel == 3 after re-placement and
         // the raw opt column is still {"level":3}.
-        private static async UniTask TestKeepRePlacePreservesLevel()
+        private static async UniTask TestStorageNotKeepableAndMovePreservesLevel()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
             (LocalBackendImpl backend, long userId) = await NewSaveAsync();
@@ -551,28 +551,41 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"cheat to level 3 failed, Code={CodeOfCheat(cheat)}");
             }
 
-            // Keep it -> Inventory. (Storage is keepable in CMS; if not, this would reject — the
-            // assertion surfaces that.)
+            // Storage is NOT keepable in CMS (IsKeepable=false), so Keep MUST reject with
+            // FacilityNotKeepable — a storage can never be sent back to inventory. This
+            // mirrors the go server, which gates handleKeep on cmsRow.IsKeepable.
             NetworkResponse<FacilityKeep> keep =
                 await fac.KeepAsync((FacilityId)(ulong)storageId);
-            if (!keep.IsSuccess)
+            if (keep.IsSuccess || CodeOfKeep(keep) != EErrorCode.FacilityNotKeepable)
             {
-                throw new Exception($"Keep of placed storage failed, Code={CodeOfKeep(keep)}");
+                throw new Exception(
+                    "Keep of a non-keepable storage should reject FacilityNotKeepable, got " +
+                    $"IsSuccess={keep.IsSuccess}, Code={CodeOfKeep(keep)}");
             }
 
-            // Re-place via Move back to (5,5).
+            // The rejected Keep mutated nothing — the cheated level is still persisted.
+            string optAfterKeep = await ReadFacilityOptById(userId, storageId);
+            if (optAfterKeep != "{\"level\":3}")
+            {
+                throw new Exception(
+                    $"after rejected Keep opt='{optAfterKeep}', want '{{\"level\":3}}'");
+            }
+
+            // The opt (level) must survive a re-placement. The storage is still placed, so
+            // Move it to a new free cell and confirm the cheated level persisted through the
+            // position change (the opt blob is carried by Move, not reset).
             NetworkResponse<FacilityMove> move =
-                await fac.MoveAsync((FacilityId)(ulong)storageId, 5, 5, 0);
+                await fac.MoveAsync((FacilityId)(ulong)storageId, 6, 7, 0);
             if (!move.IsSuccess)
             {
-                throw new Exception($"re-place Move failed, Code={CodeOfMove(move)}");
+                throw new Exception($"Move failed, Code={CodeOfMove(move)}");
             }
 
-            // The opt level survived: raw opt still {"level":3}.
+            // The opt level survived the Move: raw opt still {"level":3}.
             string opt = await ReadFacilityOptById(userId, storageId);
             if (opt != "{\"level\":3}")
             {
-                throw new Exception($"after Keep/re-place opt='{opt}', want '{{\"level\":3}}'");
+                throw new Exception($"after Move opt='{opt}', want '{{\"level\":3}}'");
             }
         }
 
@@ -2038,22 +2051,22 @@ namespace FS1.Editor.Diagnostics
                 crewDb);
         }
 
-        // Opens our OWN keyed raw connection to the test DB (white-box seeding/inspection).
+        // Opens our OWN raw connection to the test DB (white-box seeding/inspection).
         private static SQLite.SQLiteConnection OpenRaw()
         {
-            byte[] key = SaveKeyDerivation.DeriveKey(TestSteamId);
+            // Backend default (editor) mode is plaintext (see LocalBackend.encrypt), so white-box inspection opens the same unencrypted .editor.db with no key.
             var connString = new SQLite.SQLiteConnectionString(
                 TestDbPath(),
                 SQLite.SQLiteOpenFlags.Create | SQLite.SQLiteOpenFlags.ReadWrite | SQLite.SQLiteOpenFlags.FullMutex,
                 storeDateTimeAsTicks: false,
-                key: key);
+                key: null);
             return new SQLite.SQLiteConnection(connString);
         }
 
         private static string TestDbPath()
         {
             return System.IO.Path.Combine(
-                Application.persistentDataPath, $"LocalBackend_{TestSteamId}.db");
+                Application.persistentDataPath, $"LocalBackend_{TestSteamId}.editor.db");
         }
 
         // Minimal ILobbyClient stub for constructing a FacilityStore in the Store parse tests.

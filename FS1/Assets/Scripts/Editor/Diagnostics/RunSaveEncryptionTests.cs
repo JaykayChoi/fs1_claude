@@ -40,12 +40,38 @@ namespace FS1.Editor.Diagnostics
     //     for the same steamId (intended idempotency), so the same instance could
     //     never re-trigger the restore.
     //
+    // Encryption mode: builds the backend via LocalBackend.CreateEncryptingWithKeyForTest
+    // with a FIXED 32-byte raw key (FixedTestKey), so the real SQLCipher open/restore runs
+    // even though the editor default is now plaintext (see LocalBackend.encrypt) — and at
+    // near-zero cost, since a raw byte[] key skips the 100k-iteration PBKDF2. This is the
+    // KEPT encrypted-path parity suite — do NOT switch it to the default plaintext ctor, or
+    // the on-disk-non-plaintext / wrong-key / restore assertions below would silently stop
+    // testing encryption. The raw white-box opens use the SAME FixedTestKey.
+    //
     // 실행: 유니티 메뉴 "FS1/Test/Run SaveEncryption Tests" 또는
     //   unity-cli exec "FS1.Editor.Diagnostics.RunSaveEncryptionTests.RunAllTests();"
     public static class RunSaveEncryptionTests
     {
         private const ulong TestSteamId = 1234567890123456UL;
         private const string ResultKey = "FS1.Test.RunSaveEncryptionTests.Result";
+
+        // A fixed 32-byte raw SQLCipher key for these encrypted-path tests. Passing a raw
+        // byte[] key (instead of SaveKeyDerivation) skips the 100k-iteration PBKDF2 cost
+        // while still exercising the genuine AES open/restore — sqlite-net treats a byte[]
+        // key as a SQLCipher raw key. Deterministic so a re-opened / restored file
+        // decrypts identically. The backend (via CreateEncryptingWithKeyForTest) and the
+        // raw white-box opens both use THIS key, so the two sides always agree.
+        private static readonly byte[] FixedTestKey = BuildFixedTestKey();
+
+        private static byte[] BuildFixedTestKey()
+        {
+            byte[] key = new byte[32];
+            for (int i = 0; i < key.Length; i++)
+            {
+                key[i] = (byte)(i + 1);
+            }
+            return key;
+        }
 
         // The plaintext SQLite file magic. An UNENCRYPTED sqlite db begins with
         // these 16 bytes ("SQLite format 3\0"); an encrypted db must NOT.
@@ -115,7 +141,7 @@ namespace FS1.Editor.Diagnostics
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
-            var backend = new LocalBackendImpl();
+            var backend = LocalBackendImpl.CreateEncryptingWithKeyForTest(_ => FixedTestKey);
             var clock = new GameClock();
             var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), NewSaveDb(backend));
 
@@ -129,7 +155,7 @@ namespace FS1.Editor.Diagnostics
             // Release the async pool so the file is unlocked, then re-open with our
             // own keyed connection (same derived key) and read the row back.
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
-            using (var raw = OpenRaw(SaveKeyDerivation.DeriveKey(TestSteamId)))
+            using (var raw = OpenRaw(FixedTestKey))
             {
                 int count = raw.ExecuteScalar<int>("SELECT COUNT(*) FROM users");
                 if (count != 1)
@@ -143,7 +169,7 @@ namespace FS1.Editor.Diagnostics
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
-            var backend = new LocalBackendImpl();
+            var backend = LocalBackendImpl.CreateEncryptingWithKeyForTest(_ => FixedTestKey);
             var clock = new GameClock();
             var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), NewSaveDb(backend));
 
@@ -180,7 +206,7 @@ namespace FS1.Editor.Diagnostics
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
-            var backend = new LocalBackendImpl();
+            var backend = LocalBackendImpl.CreateEncryptingWithKeyForTest(_ => FixedTestKey);
             var clock = new GameClock();
             var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), NewSaveDb(backend));
 
@@ -226,7 +252,7 @@ namespace FS1.Editor.Diagnostics
             // --- Session A: create a save. CreateNewSaveAsync refreshes the rolling
             // last-known-good .bak right after its commit, so a verified backup now
             // exists alongside the main DB.
-            var backendA = new LocalBackendImpl();
+            var backendA = LocalBackendImpl.CreateEncryptingWithKeyForTest(_ => FixedTestKey);
             var clock = new GameClock();
             var saveBackendA = new LocalSaveBackend(backendA, clock, new FS1.Cms.CmsProvider(), NewSaveDb(backendA));
 
@@ -267,12 +293,12 @@ namespace FS1.Editor.Diagnostics
             // same id early-returns on an already-open handle, so the restore can
             // only be exercised by a new instance that has nothing cached. Its open
             // must detect the corrupt main file and restore from the verified .bak.
-            var backendB = new LocalBackendImpl();
+            var backendB = LocalBackendImpl.CreateEncryptingWithKeyForTest(_ => FixedTestKey);
             await backendB.EnsureOpenAsync(TestSteamId);
 
             // Release the backend's handle so we can raw-read the restored file.
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
-            using (var raw = OpenRaw(SaveKeyDerivation.DeriveKey(TestSteamId)))
+            using (var raw = OpenRaw(FixedTestKey))
             {
                 int count = raw.ExecuteScalar<int>("SELECT COUNT(*) FROM users");
                 if (count != 1)

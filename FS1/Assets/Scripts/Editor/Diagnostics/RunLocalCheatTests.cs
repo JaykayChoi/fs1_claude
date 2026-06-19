@@ -664,23 +664,23 @@ namespace FS1.Editor.Diagnostics
             return $"[{{\"No\":{itemNo},\"Amount\":{amount}}}]";
         }
 
-        // Opens our OWN keyed raw connection to the test DB (white-box inspection of the items
+        // Opens our OWN raw connection to the test DB (white-box inspection of the items
         // table). Same shape as RunLocalMailMutationTests.OpenRaw.
         private static SQLite.SQLiteConnection OpenRaw()
         {
-            byte[] key = SaveKeyDerivation.DeriveKey(TestSteamId);
+            // Backend default (editor) mode is plaintext (see LocalBackend.encrypt), so white-box inspection opens the same unencrypted .editor.db with no key.
             var connString = new SQLite.SQLiteConnectionString(
                 TestDbPath(),
                 SQLite.SQLiteOpenFlags.Create | SQLite.SQLiteOpenFlags.ReadWrite | SQLite.SQLiteOpenFlags.FullMutex,
                 storeDateTimeAsTicks: false,
-                key: key);
+                key: null);
             return new SQLite.SQLiteConnection(connString);
         }
 
         private static string TestDbPath()
         {
             return System.IO.Path.Combine(
-                Application.persistentDataPath, $"LocalBackend_{TestSteamId}.db");
+                Application.persistentDataPath, $"LocalBackend_{TestSteamId}.editor.db");
         }
 
         // Constructs a real LocalSaveDatabase over the test LocalBackend (the same nested graph

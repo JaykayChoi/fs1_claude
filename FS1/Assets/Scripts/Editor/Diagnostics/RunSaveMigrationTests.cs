@@ -41,12 +41,37 @@ namespace FS1.Editor.Diagnostics
     //                off users, ApplyAsync rollback + FK-finally + empty-Up guard,
     //                .premig lifecycle.
     //
+    // Encryption mode: this suite builds LocalBackend via CreateEncryptingWithKeyForTest
+    // with a FIXED 32-byte raw key (FixedTestKey), so it drives the REAL SQLCipher keyed
+    // open / .bak restore inside the editor (the editor default is now plaintext — see
+    // LocalBackend.encrypt) at near-zero cost (a raw key skips PBKDF2). It white-box-
+    // inspects the encrypted .db bytes at the canonical "LocalBackend_{id}.db" path, so it
+    // must stay on the encrypting factory (the plaintext default would write
+    // "{id}.editor.db" and the raw byte assertions would not line up).
+    //
     // 실행: 유니티 메뉴 "FS1/Test/Run SaveMigration Tests" 또는
     //   unity-cli menu "FS1/Test/Run SaveMigration Tests"
     public static class RunSaveMigrationTests
     {
         private const ulong TestSteamId = 9234567890123456UL;
         private const string ResultKey = "FS1.Test.RunSaveMigrationTests.Result";
+
+        // A fixed 32-byte raw SQLCipher key for this encrypted-path migration suite. A raw
+        // byte[] key skips the 100k-iteration PBKDF2 cost while still exercising the real
+        // SQLCipher open/restore (sqlite-net treats a byte[] key as a raw key). The backend
+        // (via CreateEncryptingWithKeyForTest) and the raw white-box opens both use THIS
+        // key, so create and re-open always agree.
+        private static readonly byte[] FixedTestKey = BuildFixedTestKey();
+
+        private static byte[] BuildFixedTestKey()
+        {
+            byte[] key = new byte[32];
+            for (int i = 0; i < key.Length; i++)
+            {
+                key[i] = (byte)(i + 1);
+            }
+            return key;
+        }
 
         // The current (rewritten) chain's single id.
         private const string InitialSchemaId = "20260605120000-initial_schema";
@@ -307,7 +332,7 @@ namespace FS1.Editor.Diagnostics
             byte[] before = File.ReadAllBytes(TestDbPath());
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
 
-            var backend = new LocalBackendImpl();
+            var backend = LocalBackendImpl.CreateEncryptingWithKeyForTest(_ => FixedTestKey);
             ISaveBackend saveBackend = NewSaveBackend(backend);
 
             IReadOnlyList<SaveFileInfo> saves =
@@ -431,7 +456,7 @@ namespace FS1.Editor.Diagnostics
             byte[] before = File.ReadAllBytes(TestDbPath());
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
 
-            var backend = new LocalBackendImpl();
+            var backend = LocalBackendImpl.CreateEncryptingWithKeyForTest(_ => FixedTestKey);
             ISaveBackend saveBackend = NewSaveBackend(backend);
 
             IReadOnlyList<SaveFileInfo> saves =
@@ -463,7 +488,7 @@ namespace FS1.Editor.Diagnostics
             BuildCurrentDb(extraMigrationIds: null, playtimeSeconds: -1L);
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
 
-            var backend = new LocalBackendImpl();
+            var backend = LocalBackendImpl.CreateEncryptingWithKeyForTest(_ => FixedTestKey);
             ISaveBackend saveBackend = NewSaveBackend(backend);
 
             IReadOnlyList<SaveFileInfo> saves =
@@ -718,7 +743,7 @@ namespace FS1.Editor.Diagnostics
         // and returns the listed saves. Drives the production EnsureOpenAsync path.
         private static async UniTask<IReadOnlyList<SaveFileInfo>> OpenAndListAsync()
         {
-            var backend = new LocalBackendImpl();
+            var backend = LocalBackendImpl.CreateEncryptingWithKeyForTest(_ => FixedTestKey);
             ISaveBackend saveBackend = NewSaveBackend(backend);
             return await saveBackend.ListSavesAsync(TestSteamId, CancellationToken.None);
         }
@@ -749,7 +774,7 @@ namespace FS1.Editor.Diagnostics
             }
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
 
-            var backend = new LocalBackendImpl();
+            var backend = LocalBackendImpl.CreateEncryptingWithKeyForTest(_ => FixedTestKey);
             ISaveBackend saveBackend = NewSaveBackend(backend);
             await saveBackend.ListSavesAsync(TestSteamId, CancellationToken.None);
             AssertTrue(saveBackend.IsOpenedDbUnreadableForVersion == expectRefused, what);
@@ -913,7 +938,7 @@ namespace FS1.Editor.Diagnostics
 
         private static SQLite.SQLiteConnection OpenRaw()
         {
-            byte[] key = SaveKeyDerivation.DeriveKey(TestSteamId);
+            byte[] key = FixedTestKey;
             var connString = new SQLite.SQLiteConnectionString(
                 TestDbPath(),
                 SQLite.SQLiteOpenFlags.Create | SQLite.SQLiteOpenFlags.ReadWrite | SQLite.SQLiteOpenFlags.FullMutex,
@@ -924,7 +949,7 @@ namespace FS1.Editor.Diagnostics
 
         private static SQLite.SQLiteAsyncConnection OpenRawAsync()
         {
-            byte[] key = SaveKeyDerivation.DeriveKey(TestSteamId);
+            byte[] key = FixedTestKey;
             var connString = new SQLite.SQLiteConnectionString(
                 TestDbPath(),
                 SQLite.SQLiteOpenFlags.Create | SQLite.SQLiteOpenFlags.ReadWrite | SQLite.SQLiteOpenFlags.FullMutex,

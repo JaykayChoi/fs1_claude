@@ -387,19 +387,18 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
-        // Opens our OWN keyed raw (synchronous) connection to the test DB, mirroring
-        // LocalBackend.OpenKeyedAsync (same flags + PBKDF2 key). Used only for the
+        // Opens our OWN raw (synchronous) connection to the test DB for the
         // last_login_dt white-box assertion; the caller must drain/reset the async pool
         // first so the file is unlocked for a second handle.
         private static SQLite.SQLiteConnection OpenRaw()
         {
-            byte[] key = SaveKeyDerivation.DeriveKey(TestSteamId);
+            // Backend default (editor) mode is plaintext (see LocalBackend.encrypt), so white-box inspection opens the same unencrypted .editor.db with no key.
             var connString = new SQLite.SQLiteConnectionString(
                 System.IO.Path.Combine(
-                    Application.persistentDataPath, $"LocalBackend_{TestSteamId}.db"),
+                    Application.persistentDataPath, $"LocalBackend_{TestSteamId}.editor.db"),
                 SQLite.SQLiteOpenFlags.Create | SQLite.SQLiteOpenFlags.ReadWrite | SQLite.SQLiteOpenFlags.FullMutex,
                 storeDateTimeAsTicks: false,
-                key: key);
+                key: null);
             return new SQLite.SQLiteConnection(connString);
         }
 

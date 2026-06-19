@@ -151,8 +151,16 @@ live as comments at the seed sites: `LocalSaveDatabase.cs`,
 
 ### Connection & active-save lifecycle
 
-Per-user encrypted DB at `Application.persistentDataPath/LocalBackend_{steamId}.db`
-(the encryption key is per-SteamID). The open is **deferred, keyed, and serialized**
+Per-user DB at `Application.persistentDataPath/LocalBackend_{steamId}.db`
+(the encryption key is per-SteamID). Player builds encrypt this file; the Unity Editor
+and CLI/batchmode tests instead open an UNENCRYPTED `LocalBackend_{steamId}.editor.db`
+beside it — a DISTINCT filename because encrypted and plaintext files are not
+interchangeable (a cross-mode open throws `SQLITE_NOTADB`) — for DB-viewer access and
+fast (no-PBKDF2) test opens. The mode is the `LocalBackend.encrypt` field: `#if
+UNITY_EDITOR` defaults to plaintext, every player build (INCLUDING development
+Windows/standalone builds) encrypts; the diagnostics factory
+`LocalBackend.CreateEncryptingWithKeyForTest` (with a fixed raw key) forces encryption for
+the encrypted-path parity suites. The open is **deferred, keyed, and serialized**
 (`EnsureOpenAsync(steamId)`); the DB owner is **`OpenedSteamId`, not the active-save
 context** — steamId-less methods (`LoadSaveAsync` / `DeleteSaveAsync` /
 `AutoSaveAsync`) operate on the already-open DB and must NOT re-open by a stale
@@ -173,7 +181,10 @@ section is **how the layers are built** (Steam build only).
 open flow (physical integrity → migrate → schema sanity; **refuse-never-wipe**, §7) +
 rolling `.bak`/restore. Casual-cheat deterrence only. Code: `LocalBackend.cs`,
 `SaveKeyDerivation.cs`, `Backend/Local/Migrations/`. (`.bak` write-rule for new
-mutations: §6 step 5.)
+mutations: §6 step 5.) **Encryption is a PLAYER-BUILD guarantee only**: the Unity
+Editor and CLI/batchmode tests open a plaintext `.editor.db` (DB-viewer + fast tests;
+see §3 Connection & active-save lifecycle and `LocalBackend.encrypt`). This is not a
+weakening of the shipped build — Layer 1 is fully active in every player build.
 
 **Offline expiry time = wall-clock, by design.** Offline Mail (and the dev Cheat)
 stamp expiry from wall-clock, not `IGameClock` — a system-clock rollback defeating
@@ -184,7 +195,11 @@ mail expiry is an accepted casual-cheat hole, not a defect. Rationale: comment o
 persisted gameplay state lives in the encrypted DB and is reached only through
 `LocalBackend`'s keyed/verified connection.** Voided by: state persisted outside the
 DB (PlayerPrefs / plaintext file / second un-encrypted SQLite); any open bypassing
-`EnsureOpenAsync`; or a weakened `SaveKeyDerivation` (constant key / changed `AppSalt`).
+`EnsureOpenAsync`; a weakened `SaveKeyDerivation` (constant key / changed `AppSalt`); or
+hardcoding the plaintext `.editor.db` suffix anywhere outside `PathForSteam` (the suffix
+MUST stay `encrypt`-derived so a shipped build can only ever produce the encrypted `.db`).
+(The editor's intentional plaintext `.editor.db` mode is NOT a void of this invariant:
+it never ships — every player build encrypts via `LocalBackend.encrypt`, §3.)
 
 **Client unchanged.** Stores stay pure caches; gameplay calls `IXxxBackend`.
 Offline state reaches a Store only via L2C events a `LocalXBackend` publishes —
@@ -395,6 +410,16 @@ in that file's comments. Run runners one at a time (never chain all in one `exec
 run the play-mode `RunBootDiSmoke` last and alone (a domain reload mid-drain is the
 same hazard), and read a play-mode runner's `PlayerPrefs` result AFTER exiting play
 mode (the unity-cli connector drops on play-mode entry).
+
+**Encryption coverage in tests (deliberate asymmetry).** The per-domain runners
+(`RunLocalItemLoadTests` … `RunLocalStorageTests`, etc.) build the backend with the
+parameterless ctor, so in the editor they run against a PLAINTEXT `.editor.db` (fast, no
+PBKDF2) and do NOT touch the SQLCipher layer. The cipher open / `.bak`-restore / migration
+paths are covered ONLY by `RunSaveEncryptionTests` and `RunSaveMigrationTests`, which force
+encryption via `LocalBackend.CreateEncryptingWithKeyForTest` with a fixed 32-byte raw key
+(real AES open, PBKDF2 skipped for speed). This is intentional — the cipher layer is
+domain-agnostic, so re-running all per-domain suites under encryption would re-pay cost for
+no new signal. A regression in the keyed open or `pragma key` fails those two suites.
 
 ## Known issues / caveats
 

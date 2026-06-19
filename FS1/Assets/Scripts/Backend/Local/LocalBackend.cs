@@ -12,9 +12,12 @@ namespace FS1.Backend.Local
     // and implements IReadOnlyActiveSaveContext.
     //
     // Responsibilities:
-    //   1. Lazily opens an ENCRYPTED SQLiteAsyncConnection at a per-Steam-user path
-    //      Application.persistentDataPath + "/LocalBackend_{steamId}.db", keyed with
-    //      a 32-byte SQLCipher key derived from the SteamID (see SaveKeyDerivation).
+    //   1. Lazily opens a SQLiteAsyncConnection at a per-Steam-user path under
+    //      Application.persistentDataPath. Player builds key it with a 32-byte
+    //      SQLCipher key derived from the SteamID (see SaveKeyDerivation) at
+    //      "/LocalBackend_{steamId}.db"; the Unity Editor (and CLI/batchmode tests)
+    //      open an UNENCRYPTED DB at "/LocalBackend_{steamId}.editor.db" instead,
+    //      for DB-viewer access and fast test opens (see the `encrypt` field).
     //      The open is DEFERRED to EnsureOpenAsync(steamId) because the SteamID is
     //      only known asynchronously at login (ISteamIdProvider.GetSteamIdAsync),
     //      after this object is constructed by the DI container.
@@ -118,6 +121,33 @@ namespace FS1.Backend.Local
         private readonly System.Threading.SemaphoreSlim openGate =
             new System.Threading.SemaphoreSlim(1, 1);
 
+        // Whether THIS backend encrypts its DB (SQLCipher key) or opens it as plain
+        // SQLite. Decided ONCE at construction:
+        //   * Player builds (Windows standalone, INCLUDING development builds — any
+        //     build that is NOT the Unity Editor) ALWAYS encrypt. This is the
+        //     cheat-defense Layer 1 invariant for the shipped/offline build
+        //     (STEAM_BUILD_MODE.md) and must never be relaxed for a player build.
+        //   * The Unity Editor (which is also where CLI/batchmode test runs execute —
+        //     UNITY_EDITOR is defined there) defaults to PLAINTEXT, on purpose: a plain
+        //     .db opens in any standard SQLite viewer (DB Browser / DataGrip) AND skips
+        //     the ~100-200ms PBKDF2 key derivation that dominates test-suite open time.
+        // The CreateEncryptingWithKeyForTest factory re-enables encryption inside the
+        // editor for the encrypted-path PARITY tests (RunSaveEncryptionTests /
+        // RunSaveMigrationTests), so the real SQLCipher open/restore path never silently
+        // rots. When false, DeriveKeyOrNullAsync returns null and OpenKeyedAsync issues
+        // no `pragma key`, i.e. a standard unencrypted SQLite database.
+        private readonly bool encrypt;
+
+        // Produces the 32-byte SQLCipher key for a SteamID when `encrypt` is true; null
+        // (and unused) in plaintext mode. This is the SEAM that separates "which key"
+        // from "encrypt or not": player builds plug in SaveKeyDerivation.DeriveKey
+        // (PBKDF2, 100k rounds — the real cost), while the parity-test factory plugs in a
+        // FIXED 32-byte raw key so the encrypted-path suites exercise the genuine
+        // SQLCipher open/restore at near-zero cost. (sqlite-net treats a byte[] key as a
+        // SQLCipher RAW key, so PBKDF2 lives in OUR code, not the cipher — skipping it
+        // still tests the real AES open.) Invoked off the main thread (DeriveKeyOrNullAsync).
+        private readonly System.Func<ulong, byte[]> keyDeriver;
+
         // Exposed as internal so LocalSaveBackend can perform SQL operations on the
         // same connection without another open handle. THROWS if accessed before
         // EnsureOpenAsync has opened the connection — a deliberate fail-fast so the
@@ -180,20 +210,83 @@ namespace FS1.Backend.Local
         // The connection is NOT opened here: the SQLCipher key derives from the
         // SteamID which is only known async at login, after DI constructs this
         // singleton. EnsureOpenAsync(steamId) performs the deferred keyed open.
+        //
+        // The encryption mode is fixed by the build: every player build (anything that
+        // is NOT the Unity Editor — Windows standalone incl. development builds) encrypts
+        // with the real PBKDF2 deriver; the Editor (and CLI/batchmode test runs) defaults
+        // to plaintext. See the `encrypt` field for the rationale. The DI composition root
+        // resolves this parameterless ctor, so production wiring is unchanged.
+        //
+        // EDGE CASE — do NOT widen this guard to DEVELOPMENT_BUILD. The split must be
+        // editor-vs-player (a dev standalone build / APK must stay encrypted), and
+        // `#if UNITY_EDITOR` is the only axis that achieves that. The single uncovered
+        // case is PlayMode tests BUILT AS A STANDALONE PLAYER (UNITY_EDITOR is false
+        // there, so they would encrypt); the normal `-batchmode -runTests` flow runs
+        // in-process in the editor and never hits this. If a player-built test run is
+        // ever needed, add a dedicated `FS1_TEST_PLAINTEXT` scripting define to that build
+        // target and OR it in here (`#if UNITY_EDITOR || FS1_TEST_PLAINTEXT`) — never
+        // DEVELOPMENT_BUILD.
+        //
+        // [VContainer.Inject] is REQUIRED now that this type has more than one ctor: with
+        // no attribute, VContainer's reflection injector picks the ctor with the MOST
+        // parameters (the private all-args ctor below) and then fails at resolve time with
+        // "No such registration of type: System.Boolean". This parameterless ctor is the
+        // ONLY production construction path, so mark it explicitly. Fully-qualified to
+        // match this file's no-`using`-for-attributes style.
+        [VContainer.Inject]
         public LocalBackend()
         {
+#if UNITY_EDITOR
+            encrypt = false;
+            keyDeriver = null;
+#else
+            encrypt = true;
+            keyDeriver = SaveKeyDerivation.DeriveKey;
+#endif
+        }
+
+        // Private all-args ctor backing the parameterless ctor and the test factory.
+        private LocalBackend(bool encrypt, System.Func<ulong, byte[]> keyDeriver)
+        {
+            this.encrypt = encrypt;
+            this.keyDeriver = keyDeriver;
+        }
+
+        // Diagnostics/test-only factory: builds an ENCRYPTING backend whose key comes
+        // from `keyDeriver` instead of the production PBKDF2 path. The encrypted-path
+        // parity suites pass a FIXED 32-byte raw key (`_ => fixedKey`) so they exercise
+        // the genuine SQLCipher open / .bak-restore inside the editor WITHOUT paying the
+        // ~100-200ms PBKDF2 cost per open. Production never calls this — it resolves the
+        // parameterless ctor via DI. A NAMED factory (not a `bool` ctor) keeps this
+        // test-only seam off the normal construction surface and names its one legitimate
+        // use at the call site. Public because the editor test assembly cannot see
+        // runtime-assembly internals (no InternalsVisibleTo by project convention).
+        public static LocalBackend CreateEncryptingWithKeyForTest(
+            System.Func<ulong, byte[]> keyDeriver)
+        {
+            return new LocalBackend(encrypt: true, keyDeriver: keyDeriver);
         }
 
         // ------------------------------------------------------------------ //
         //  Deferred keyed open — call before first DB access for a Steam user
         // ------------------------------------------------------------------ //
 
-        // Builds the per-user encrypted DB path. Each Steam user gets an isolated
-        // file because the encryption key is per-SteamID (see class doc).
-        private static string PathForSteam(ulong steamId)
+        // Builds the per-user DB path. Each Steam user gets an isolated file because
+        // the encryption key is per-SteamID (see class doc).
+        //
+        // The filename suffix is MODE-DEPENDENT and that is load-bearing: an encrypted
+        // SQLCipher file and a plaintext SQLite file are NOT interchangeable — opening
+        // one in the other mode throws SQLITE_NOTADB. Editor (plaintext) and player
+        // builds (encrypted) can share one persistentDataPath on the same machine, so
+        // they MUST NOT share a filename or a mode switch would corrupt-open the other
+        // mode's file. Encrypted builds keep the canonical "LocalBackend_{id}.db"; the
+        // editor's plaintext DB lives beside it as "LocalBackend_{id}.editor.db".
+        // Instance method (not static) because the suffix depends on `encrypt`.
+        private string PathForSteam(ulong steamId)
         {
+            string suffix = encrypt ? ".db" : ".editor.db";
             return System.IO.Path.Combine(
-                Application.persistentDataPath, $"LocalBackend_{steamId}.db");
+                Application.persistentDataPath, $"LocalBackend_{steamId}{suffix}");
         }
 
         // Builds the per-user rolling last-known-good BACKUP path
@@ -202,7 +295,7 @@ namespace FS1.Backend.Local
         // is openable with the SAME derived key as the main file (Phase 8b
         // resilience). Sitting next to the main file means a future Steam Cloud
         // sync rule can choose to sync or skip it explicitly.
-        private static string BakPathForSteam(ulong steamId)
+        private string BakPathForSteam(ulong steamId)
         {
             return PathForSteam(steamId) + ".bak";
         }
@@ -213,7 +306,7 @@ namespace FS1.Backend.Local
         // / invalid-schema verdict can restore the exact pre-migration bytes WITHOUT
         // clobbering the last-known-good .bak (which stays at the old verified state).
         // Deleted only after a successful migration + .bak refresh.
-        private static string PreMigPathForSteam(ulong steamId)
+        private string PreMigPathForSteam(ulong steamId)
         {
             return PathForSteam(steamId) + ".premig";
         }
@@ -293,12 +386,13 @@ namespace FS1.Backend.Local
                 ClearActiveContext();
             }
 
-            // Derive the 32-byte SQLCipher key OFF the main thread: PBKDF2 runs
-            // 100k HMAC-SHA256 rounds (CPU-bound) and this happens at a
-            // user-visible login moment, so we must not hitch the UI. This is the
-            // one sanctioned System.Threading.Tasks use in game code (a CPU-bound
-            // thread-pool hop), bridged back to UniTask by RunOnThreadPool.
-            byte[] key = await UniTask.RunOnThreadPool(() => SaveKeyDerivation.DeriveKey(steamId));
+            // Resolve the SQLCipher key (encrypted builds) or null (editor/test
+            // plaintext mode). For encrypted builds this derives the 32-byte key OFF
+            // the main thread — PBKDF2 runs 100k HMAC-SHA256 rounds (CPU-bound) at a
+            // user-visible login moment, so we must not hitch the UI. In plaintext mode
+            // it returns null immediately (no PBKDF2), which is what makes editor test
+            // opens fast. See DeriveKeyOrNullAsync.
+            byte[] key = await DeriveKeyOrNullAsync(steamId);
 
             string dbPath = PathForSteam(steamId);
 
@@ -541,7 +635,7 @@ namespace FS1.Backend.Local
                 }
                 catch (System.IO.IOException)
                 {
-                    byte[] key = await UniTask.RunOnThreadPool(() => SaveKeyDerivation.DeriveKey(steamId));
+                    byte[] key = await DeriveKeyOrNullAsync(steamId);
                     SQLiteAsyncConnection.ResetPool();
                     db = null;
                     openedSteamId = null;
@@ -605,7 +699,7 @@ namespace FS1.Backend.Local
         // Deletes the pre-migration snapshot if present (called after a successful
         // migration + .bak refresh). A leftover .premig from a killed process is
         // harmless — the next successful open re-creates and then removes it.
-        private static void DeletePreMigrationSnapshot(ulong steamId)
+        private void DeletePreMigrationSnapshot(ulong steamId)
         {
             string premigPath = PreMigPathForSteam(steamId);
             if (System.IO.File.Exists(premigPath))
@@ -633,18 +727,43 @@ namespace FS1.Backend.Local
             }
         }
 
-        // Opens a keyed connection at dbPath, forces a real connection + a
-        // per-connection PRAGMA before the schema runs (so a wrong-key/format file
-        // surfaces its error HERE, inside the caller's try/catch), then ensures the
-        // schema. On success records `openedSteamId` so EnsureOpenAsync is idempotent.
+        // Returns the 32-byte SQLCipher key for this backend, or null to open the DB
+        // as PLAINTEXT. Encrypted backends run `keyDeriver` OFF the main thread — PBKDF2
+        // for player builds (100k HMAC-SHA256 rounds, CPU-bound), or a cheap fixed raw
+        // key for the parity-test factory. Plaintext mode (editor/test — see the
+        // `encrypt` field) returns null with no work: that null flows into
+        // SQLiteConnectionString so sqlite-net issues NO `pragma key`, i.e. a standard
+        // unencrypted SQLite database. Centralized here so the open path and both the
+        // .premig / .bak sharing-violation re-open fallbacks pick the SAME mode/key — a
+        // mismatch between create and re-open would make the re-open fail to decrypt.
+        private async UniTask<byte[]> DeriveKeyOrNullAsync(ulong steamId)
+        {
+            if (!encrypt)
+            {
+                return null;
+            }
+
+            return await UniTask.RunOnThreadPool(() => keyDeriver(steamId));
+        }
+
+        // Opens a connection at dbPath, forces a real connection + a per-connection
+        // PRAGMA before the schema runs (so a wrong-key/format file surfaces its error
+        // HERE, inside the caller's try/catch), then ensures the schema. On success
+        // records `openedSteamId` so EnsureOpenAsync is idempotent.
         private async UniTask OpenKeyedAsync(ulong steamId, string dbPath, byte[] key)
         {
             // FullMutex is REQUIRED for the async connection pool (the short
             // non-flags ctor omits it). Create | ReadWrite are the normal
             // open-or-create flags. storeDateTimeAsTicks:false preserves the
-            // existing INTEGER unix-timestamp columns. Passing `key` (a 32-byte
-            // array) makes the pooled connection auto-run `pragma key = x'<hex>'`
-            // on open — that is the SQLCipher activation.
+            // existing INTEGER unix-timestamp columns.
+            //
+            // `key` semantics: a non-null 32-byte array makes the pooled connection
+            // auto-run `pragma key = x'<hex>'` on open — that is the SQLCipher
+            // activation. A NULL key (editor/test plaintext mode) makes sqlite-net skip
+            // the pragma entirely, opening/creating a standard unencrypted SQLite file
+            // (an empty string "" would NOT — it still runs `pragma key = ''`; we always
+            // pass null, never ""). The key-validation read below still runs in both
+            // modes: in plaintext mode it simply parses the unencrypted schema page.
             var connString = new SQLiteConnectionString(
                 dbPath,
                 SQLiteOpenFlags.Create | SQLiteOpenFlags.ReadWrite | SQLiteOpenFlags.FullMutex,
@@ -850,7 +969,7 @@ namespace FS1.Backend.Local
                     // lock that blocks File.Copy while the handle is open. Drop the
                     // pool to release the OS file handle, copy, then transparently
                     // re-open the keyed connection so callers see no state change.
-                    byte[] key = await UniTask.RunOnThreadPool(() => SaveKeyDerivation.DeriveKey(steamId));
+                    byte[] key = await DeriveKeyOrNullAsync(steamId);
                     SQLiteAsyncConnection.ResetPool();
                     db = null;
                     openedSteamId = null;

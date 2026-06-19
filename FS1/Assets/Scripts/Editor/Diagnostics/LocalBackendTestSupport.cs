@@ -42,25 +42,33 @@ namespace FS1.Editor.Diagnostics
         }
 
         // Drains + resets the pool, then deletes the TEST DB and its sidecars for the
-        // given test SteamID. Computes the same path the runners do
-        // (LocalBackend_{testSteamId}.db under persistentDataPath). Each delete is
-        // retried briefly because a just-closed native handle may linger; a file that
-        // still cannot be deleted is logged, never thrown — a leftover test file must
-        // not fail the suite. Only ever touches the TEST id's files.
+        // given test SteamID. Each delete is retried briefly because a just-closed
+        // native handle may linger; a file that still cannot be deleted is logged, never
+        // thrown — a leftover test file must not fail the suite. Only ever touches the
+        // TEST id's files.
+        //
+        // Cleans BOTH on-disk variants the backend can produce: the encrypted
+        // "LocalBackend_{id}.db" (player builds + the encrypted-path parity runners that
+        // construct LocalBackend with encrypt:true) AND the plaintext
+        // "LocalBackend_{id}.editor.db" (the default editor/test mode), plus each one's
+        // .bak / .premig snapshots and -wal / -shm sidecars. Wiping both means a runner
+        // started in either mode never inherits a stale file the other mode left behind.
         public static async UniTask CleanupTestDbFilesAsync(ulong testSteamId)
         {
             await DrainAndResetPoolAsync();
 
-            // Compute the path AFTER the drain: DrainAndResetPoolAsync resumes on the
+            // Compute the paths AFTER the drain: DrainAndResetPoolAsync resumes on the
             // main thread, so Application.persistentDataPath is safe to read here.
-            string db = Path.Combine(
+            string encrypted = Path.Combine(
                 Application.persistentDataPath, $"LocalBackend_{testSteamId}.db");
+            string plaintext = Path.Combine(
+                Application.persistentDataPath, $"LocalBackend_{testSteamId}.editor.db");
             string[] paths =
             {
-                db,
-                db + ".bak",
-                db + "-wal",
-                db + "-shm",
+                encrypted, encrypted + ".bak", encrypted + ".premig",
+                encrypted + "-wal", encrypted + "-shm",
+                plaintext, plaintext + ".bak", plaintext + ".premig",
+                plaintext + "-wal", plaintext + "-shm",
             };
             foreach (string path in paths)
             {
