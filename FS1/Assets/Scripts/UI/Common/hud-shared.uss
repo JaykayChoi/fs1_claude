@@ -1055,6 +1055,14 @@
     picking-mode: Ignore;
 }
 
+/* Insufficient build cost (toggled by BottomTraySection.CreateItemCard when the combined
+ * warehouse + docked-선창 pool can't afford the facility). Display-only affordability cue —
+ * recolors the cost number to the shared --red alert token (from common.uss :root, which
+ * cascades into this .main-hud document). The buy itself is gated elsewhere, not by this class. */
+.bottom-tray-card__cost-label--insufficient {
+    color: var(--red);
+}
+
 /* ── Port card (PortList mode) ──
  * Variant of the bottom-tray card used when the tray is showing the port
  * list. Mirrors reference/claude_design/port_list.html .v1-item layout.

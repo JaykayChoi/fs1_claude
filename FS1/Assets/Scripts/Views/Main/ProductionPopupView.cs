@@ -47,10 +47,14 @@ namespace FS1.Views.Main
         private const string LocProductionWaiting = "Loc_Production_Waiting";
         // Shared "재료 부족" toast (reused) shown when 생산 is pressed without enough materials.
         private const string LocNotEnoughItem = "Loc_NotEnoughItem";
+        // Confirm-popup message when stopping an actively-producing facility (생산 중 button).
+        private const string LocStopConfirm = "Loc_Production_StopConfirm";
 
         private ProductionPopupViewModelFactory vmFactory;
         private IItemIconService iconService;
         private FS1.Factories.RewardPopupFactory rewardPopupFactory;
+        // Shared two-button confirm popup, used for the "생산을 중단하시겠습니까?" stop prompt.
+        private FS1.Factories.ConfirmPopupFactory confirmPopupFactory;
 
         private ProductionPopupViewModel viewModel;
         private FacilityId currentFacilityId;
@@ -108,11 +112,13 @@ namespace FS1.Views.Main
         public void Construct(
             ProductionPopupViewModelFactory vmFactory,
             IItemIconService iconService,
-            FS1.Factories.RewardPopupFactory rewardPopupFactory)
+            FS1.Factories.RewardPopupFactory rewardPopupFactory,
+            FS1.Factories.ConfirmPopupFactory confirmPopupFactory)
         {
             this.vmFactory = vmFactory;
             this.iconService = iconService;
             this.rewardPopupFactory = rewardPopupFactory;
+            this.confirmPopupFactory = confirmPopupFactory;
         }
 
         public void OpenPopup(FacilityId facilityId)
@@ -663,26 +669,44 @@ namespace FS1.Views.Main
 
         // ── Production: start / collect / progress ───────────────────────────────────
 
-        // 생산 press: set this facility's active recipe. A client-side pre-flight first blocks the
-        // two locally-decidable doomed cases (already producing this recipe; uncollected output on
-        // a switch to a different recipe) with a ConstraintMessage toast, so no doomed request is
-        // sent. Otherwise success flows back through FacilityChangeProduction → FacilityStore →
-        // FacilityUpdated → viewModel.Changed → OnVmChanged, which flips the row to "생산 중". Any
-        // residual backend rejection still surfaces via the backend's standard error/toast path
-        // (we do not swallow it).
-        private async void OnProduceClicked(int productionNo)
+        // Produce-button press. The pressed recipe row is in one of three states (CreateRecipeRow):
+        //   - 생산 중 (this IS the active recipe AND a crew is assigned): pressing STOPS production.
+        //     Confirm first ("생산을 중단하시겠습니까?"); on 확인, send changeProduction(0).
+        //   - 생산 대기 (this IS the active recipe but NO crew): pressing STOPS too, but with no
+        //     confirm — nothing is actually producing to lose — so send changeProduction(0) at once.
+        //   - 생산 (a DIFFERENT recipe): START it, after a client-side pre-flight that blocks the
+        //     locally-decidable doomed cases (uncollected output on a switch; not enough materials)
+        //     with a toast so no doomed request is sent.
+        // Success flows back through FacilityChangeProduction → FacilityStore → FacilityUpdated →
+        // viewModel.Changed → OnVmChanged, which re-renders the row. Residual backend rejections
+        // still surface via the backend's standard error/toast path (we do not swallow them).
+        private void OnProduceClicked(int productionNo)
         {
             if (viewModel == null)
             {
                 return;
             }
 
-            // Client-side pre-flight: block a changeProduction the server/offline authority would
-            // reject (already producing this exact recipe, or uncollected output on a switch to a
-            // DIFFERENT recipe) and toast the localized reason from the ConstraintMessage table,
-            // instead of round-tripping it into a server-error toast. A null key = allowed (incl.
-            // the D2 same-recipe resume). The fallback string is the key itself (only shows if the
-            // ConstraintMessage entry is missing).
+            // Pressing the ACTIVE recipe's button = STOP it (changeProduction → 0).
+            if (productionNo != 0 && productionNo == viewModel.CurrentProductionNo)
+            {
+                if (viewModel.HasAssignedCrew)
+                {
+                    // 생산 중: a live cycle is at stake — confirm before stopping.
+                    confirmPopupFactory.Open(L(LocStopConfirm), onConfirm: StopProduction);
+                }
+                else
+                {
+                    // 생산 대기: not actually producing, so stop immediately with no prompt.
+                    StopProduction();
+                }
+                return;
+            }
+
+            // Starting a DIFFERENT recipe. Client-side pre-flight: block a changeProduction the
+            // server/offline authority would reject (uncollected output on a switch to a DIFFERENT
+            // recipe) with a ConstraintMessage toast, instead of round-tripping it into a
+            // server-error toast. A null key = allowed.
             string blockKey = viewModel.GetChangeProductionBlockKey(productionNo);
             if (blockKey != null)
             {
@@ -690,9 +714,9 @@ namespace FS1.Views.Main
                 return;
             }
 
-            // Material pre-flight: pressing 생산 without enough materials for the recipe shows the
-            // shared "재료 부족" toast (CommonUI Loc_NotEnoughItem) and blocks the changeProduction —
-            // a recipe with no materials would only sit idle, so warn rather than silently set it.
+            // Material pre-flight: starting a recipe without enough materials shows the shared
+            // "재료 부족" toast (CommonUI Loc_NotEnoughItem) and blocks the changeProduction — a
+            // recipe with no materials would only sit idle, so warn rather than silently set it.
             if (!viewModel.HasEnoughMaterialsForProduction(productionNo))
             {
                 ToastMsg.Show(L(LocNotEnoughItem));
@@ -700,6 +724,27 @@ namespace FS1.Views.Main
             }
 
             viewModel.SelectRecipe(productionNo);
+            SendChangeProduction(productionNo);
+        }
+
+        // Fire-and-forget changeProduction(0) — the 생산 중단 path shared by the 생산 중 (after
+        // confirm) and 생산 대기 (immediate) presses. production_no → 0 stops the facility while
+        // keeping any accrued output collectable (the backend keeps produced_production_no sticky).
+        private async void StopProduction()
+        {
+            try
+            {
+                await viewModel.ChangeProductionAsync(0);
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[ProductionPopupView] Stop production failed: {e}");
+            }
+        }
+
+        // Fire-and-forget changeProduction(productionNo) — starting a newly-selected recipe.
+        private async void SendChangeProduction(int productionNo)
+        {
             try
             {
                 await viewModel.ChangeProductionAsync(productionNo);

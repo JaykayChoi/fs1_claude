@@ -36,6 +36,9 @@ namespace FS1.Views.Main.Sections
             public int Quantity;
             public Texture2D FacilityTexture;
             public Texture2D PriceIconTexture;
+            // Build mode only: true when the combined homestead pool (warehouse + docked 선창) can't
+            // cover this facility's cost. Drives the red cost text. Always false for storage cards.
+            public bool CostInsufficient;
         }
 
         private readonly IInteractionState interaction;
@@ -647,6 +650,8 @@ namespace FS1.Views.Main.Sections
                 CostAmount = costAmount,
                 FacilityTexture = facilityTexture,
                 PriceIconTexture = priceIconTexture,
+                // Affordability against the combined warehouse + docked-선창 pool (display cue only).
+                CostInsufficient = viewModel != null && viewModel.IsAnyBuildMaterialShort(facility),
             };
         }
 
@@ -709,6 +714,13 @@ namespace FS1.Views.Main.Sections
                     coinBadge.style.backgroundImage = new StyleBackground(Background.FromTexture2D(item.PriceIconTexture));
                 }
                 costLabel.text = item.CostAmount.ToString();
+                // Red cost text when the combined warehouse + docked-선창 pool can't afford the build.
+                // Display-only cue (the buy is gated separately by HasEnoughMaterials); storage cards
+                // show a count, not a cost, so they never get this.
+                if (item.CostInsufficient)
+                {
+                    costLabel.AddToClassList("bottom-tray-card__cost-label--insufficient");
+                }
             }
 
             costRow.Add(coinBadge);
@@ -778,7 +790,18 @@ namespace FS1.Views.Main.Sections
                 return;
             }
 
-            if (!viewModel.HasEnoughMaterials(facility))
+            // Max-count pre-check FIRST: a facility already owned at its CMS max cannot be built
+            // regardless of materials, so show the dedicated message instead of a resource shortfall.
+            if (viewModel.IsFacilityAtMaxCount(facility))
+            {
+                string maxMessage = LocalizationSettings.StringDatabase.GetLocalizedString("CommonUI", "Loc_FacilityMaxCount");
+                ToastMsg.Show(maxMessage);
+                return;
+            }
+
+            // Material pre-check — cargo-aware: counts the docked 선창 (cargo) the server/offline
+            // authority itself draws from, so a cargo-covered build is NOT wrongly blocked here.
+            if (viewModel.IsAnyBuildMaterialShort(facility))
             {
                 string message = LocalizationSettings.StringDatabase.GetLocalizedString("CommonUI", "Loc_NotEnoughItem");
                 ToastMsg.Show(message);

@@ -303,6 +303,18 @@ MonoBehaviour:
     m_Localized: "\uD558\uC5ED"
     m_Metadata:
       m_Items: []
+  - m_Id: 19540365191008256
+    m_Localized: "\uC0DD\uC0B0 \uB300\uAE30"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19547664102051840
+    m_Localized: "\uB354 \uC774\uC0C1 \uC124\uCE58\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19554413232115712
+    m_Localized: "\uC0DD\uC0B0\uC744 \uC911\uB2E8\uD558\uC2DC\uACA0\uC2B5\uB2C8\uAE4C?"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

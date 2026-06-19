@@ -105,6 +105,18 @@ namespace FS1.Editor.Diagnostics
             public bool IsLoaded => true;
             public int? PlacedStorageLevel => null;
             public bool IsProducing(Facility facility) => false;
+            public int CountByNo(FacilityNo no)
+            {
+                int count = 0;
+                foreach (Facility f in List)
+                {
+                    if (f.No.Value == no.Value)
+                    {
+                        count++;
+                    }
+                }
+                return count;
+            }
 
             public event Action Loaded { add { } remove { } }
             public event Action FacilityUpdated { add { } remove { } }

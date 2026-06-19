@@ -274,20 +274,10 @@ namespace FS1.ViewModels.Storage
         /// </summary>
         public bool IsFirstFleetAtHomestead()
         {
-            Fleet first = fleetStore.FirstFleet;
-            if (first == null)
-            {
-                return false;
-            }
-            CmsPortRow homePort = cms?.GetPort(PortNoHomestead.Value);
-            if (homePort == null)
-            {
-                return false;
-            }
-            // Plain stationary judgment. HomesteadArrivalCommitter proactively commits Pos == Target
-            // on homecoming even outside the Ocean scene, so the shared IsDockedAtPort check is
-            // accurate here — no clock-arrival workaround is needed.
-            return FleetDockStatus.IsDockedAtPort(first, homePort.PosX, homePort.PosY);
+            // Delegate to the shared homestead-docking judgment so there is ONE definition of
+            // "first fleet moored at home" across the warehouse popup and the material/cost red
+            // checks (production popup, build catalog) — see HomesteadCargoAvailability.
+            return HomesteadCargoAvailability.IsFirstFleetAtHomestead(fleetStore, cms);
         }
 
         /// <summary>

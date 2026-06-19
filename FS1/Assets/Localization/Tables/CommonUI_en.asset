@@ -265,6 +265,18 @@ MonoBehaviour:
     m_Localized: Unload
     m_Metadata:
       m_Items: []
+  - m_Id: 19540365191008256
+    m_Localized: Awaiting Crew
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19547664102051840
+    m_Localized: Cannot install any more.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19554413232115712
+    m_Localized: Stop production?
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

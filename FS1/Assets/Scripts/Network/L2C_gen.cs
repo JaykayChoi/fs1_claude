@@ -189,6 +189,7 @@ namespace FS1.Network.L2C
     {
         public Facility Facility { get; set; }
         public List<Item> ItemDiff { get; set; }
+        public Fleet Fleet { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.FacilityAddProducedCount;
@@ -212,6 +213,7 @@ namespace FS1.Network.L2C
         public Facility Facility { get; set; }
         public List<Item> ItemDiff { get; set; }
         public TrackDiff TrackDiff { get; set; }
+        public Fleet Fleet { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.FacilityBuy;
@@ -267,6 +269,7 @@ namespace FS1.Network.L2C
     {
         public List<Item> ItemDiff { get; set; }
         public Facility Facility { get; set; }
+        public Fleet Fleet { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.FacilityLevelUpStorage;
@@ -298,6 +301,7 @@ namespace FS1.Network.L2C
     {
         public List<Facility> Facilities { get; set; }
         public List<Item> ItemDiff { get; set; }
+        public Fleet Fleet { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.FacilityStatus;

@@ -18,6 +18,7 @@ namespace FS1.ViewModels.Main
         private readonly ICrewStore crewStore;
         private readonly IFacilityBackend facilityBackend;
         private readonly IItemStore itemStore;
+        private readonly IFleetStore fleetStore;
         private readonly IGameClock clock;
 
         public ProductionPopupViewModelFactory(
@@ -26,6 +27,7 @@ namespace FS1.ViewModels.Main
             ICrewStore crewStore,
             IFacilityBackend facilityBackend,
             IItemStore itemStore,
+            IFleetStore fleetStore,
             IGameClock clock)
         {
             this.facilityStore = facilityStore;
@@ -33,13 +35,15 @@ namespace FS1.ViewModels.Main
             this.crewStore = crewStore;
             this.facilityBackend = facilityBackend;
             this.itemStore = itemStore;
+            this.fleetStore = fleetStore;
             this.clock = clock;
         }
 
         public ProductionPopupViewModel Create(FacilityId facilityId)
         {
             var vm = new ProductionPopupViewModel();
-            vm.Initialize(facilityId, facilityStore, cms, crewStore, facilityBackend, itemStore, clock);
+            vm.Initialize(
+                facilityId, facilityStore, cms, crewStore, facilityBackend, itemStore, fleetStore, clock);
             return vm;
         }
     }

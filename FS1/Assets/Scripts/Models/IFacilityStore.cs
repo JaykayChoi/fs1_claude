@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FS1.Cms;
 using FS1.Network;
 
 namespace FS1.Models
@@ -8,6 +9,10 @@ namespace FS1.Models
     {
         IReadOnlyList<Facility> Facilities { get; }
         bool IsLoaded { get; }
+        // Number of owned facilities (placed + inventory) of this CMS facility no — the
+        // client mirror of the server's count input to the buy limit (CanIncItemAmount over
+        // facility.MapByFacilityNo[no]). Used by the build max-count pre-check.
+        int CountByNo(FacilityNo no);
         // Parsed level of the placed storage facility (from its Opt JSON
         // {"level":N}), or null when no storage is placed / Opt is missing or
         // malformed. Read by the TopBar capacity cell and the spawner's

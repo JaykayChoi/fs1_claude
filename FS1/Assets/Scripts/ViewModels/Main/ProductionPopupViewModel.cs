@@ -30,6 +30,10 @@ namespace FS1.ViewModels.Main
         // needs (icon address resolved async by IItemIconService, rarity border, count).
         public readonly struct ItemSlot
         {
+            // The item's CMS No — the combined-availability lookup key for the material-short
+            // red check (IsMaterialShort). Carried on products too (harmless; the View only
+            // runs the check on material slots).
+            public ItemNo No { get; }
             public string IconAddress { get; }
             public EItemGrade Grade { get; }
             public int Amount { get; }
@@ -40,9 +44,10 @@ namespace FS1.ViewModels.Main
             public string Description { get; }
 
             public ItemSlot(
-                string iconAddress, EItemGrade grade, int amount, string name,
+                ItemNo no, string iconAddress, EItemGrade grade, int amount, string name,
                 string typeText, string description)
             {
+                No = no;
                 IconAddress = iconAddress;
                 Grade = grade;
                 Amount = amount;
@@ -90,7 +95,7 @@ namespace FS1.ViewModels.Main
                     }
                     int amount = i < amountCount ? amounts[i] : 0;
                     slots.Add(new ItemSlot(
-                        row.Image, row.ItemGrade, amount, row.Name,
+                        new ItemNo(row.No), row.Image, row.ItemGrade, amount, row.Name,
                         ResolveTypeText(row), ResolveDescription(row)));
                 }
                 return slots;
@@ -184,6 +189,9 @@ namespace FS1.ViewModels.Main
         private ICrewStore crewStore;
         private IFacilityBackend facilityBackend;
         private IItemStore itemStore;
+        // The first fleet's docked hold counts toward material availability when moored at home
+        // (the 선창 fallback the authority draws from) — used only by the IsMaterialShort red check.
+        private IFleetStore fleetStore;
         private IGameClock clock;
         // Subscription/disposal guards: the VM is re-created on every popup open AND every
         // locale change, with Dispose() called on the old one — so sub/unsub must be exactly
@@ -198,10 +206,16 @@ namespace FS1.ViewModels.Main
         // 생산 button passes its own recipe No directly, so this is informational state.
         public int SelectedProductionNo { get; private set; }
 
-        // The facility's currently-selected production (facility.ProductionNo), read LIVE from
-        // the store so a 생산/획득 that lands while the popup is open is reflected as soon as the
-        // View refreshes. A recipe row whose No matches this is shown as "생산 중".
+        // The facility's currently-SELECTED production recipe (facility.ProductionNo), read LIVE
+        // from the store. This is the selected recipe regardless of crew — the View pairs it with
+        // HasAssignedCrew to choose the produce-button label: selected + crew → "생산 중",
+        // selected + no crew → "생산 대기", otherwise → "생산".
         public int CurrentProductionNo => FindFacility(facilityId)?.ProductionNo.Value ?? 0;
+
+        // Whether a crew is currently assigned to this facility — the 2nd half of the producing
+        // 2-AND (production_no AND assigned_crew_no). The View pairs it with CurrentProductionNo to
+        // pick the produce-button label (생산 중 vs 생산 대기); GetProductionDisplay gates on it too.
+        public bool HasAssignedCrew => (FindFacility(facilityId)?.AssignedCrewNo.Value ?? 0) != 0;
 
         // Accrued, collectable cycles (facility.produced_count). The 획득하기 button is enabled
         // iff this is positive.
@@ -246,6 +260,39 @@ namespace FS1.ViewModels.Main
                 return "Loc_OutputUncollected";
             }
             return null;
+        }
+
+        // Client-side material pre-flight for the 생산 button: true when the player can cover the
+        // recipe's materials from the COMBINED homestead pool (warehouse stock + the first fleet's
+        // docked 선창 hold — the same cargo fallback the authority draws from, mirroring the red
+        // IsMaterialShort cue). A material-free recipe (e.g. cropland) is always true. The View
+        // toasts the shared "재료 부족" message and blocks the changeProduction when this is false —
+        // a recipe with no materials would only sit idle, so warn instead of silently setting it.
+        public bool HasEnoughMaterialsForProduction(int productionNo)
+        {
+            if (productionNo == 0)
+            {
+                return true;
+            }
+            CmsProductionRow production = cms?.GetProduction(new ProductionNo(productionNo));
+            if (production?.MaterialItemNosRows == null)
+            {
+                return true;
+            }
+            for (int i = 0; i < production.MaterialItemNosRows.Count; i++)
+            {
+                CmsItemRow materialRow = production.MaterialItemNosRows[i];
+                if (materialRow == null)
+                {
+                    continue;
+                }
+                int required = i < production.MaterialItemAmounts.Count ? production.MaterialItemAmounts[i] : 0;
+                if (IsMaterialShort(new ItemNo(materialRow.No), required))
+                {
+                    return false;
+                }
+            }
+            return true;
         }
 
         // Client-side pre-flight for 획득하기 (getProducedItems): returns the ConstraintMessage key
@@ -329,6 +376,7 @@ namespace FS1.ViewModels.Main
             ICrewStore crewStore,
             IFacilityBackend facilityBackend,
             IItemStore itemStore,
+            IFleetStore fleetStore,
             IGameClock clock)
         {
             this.facilityId = facilityId;
@@ -337,6 +385,7 @@ namespace FS1.ViewModels.Main
             this.crewStore = crewStore;
             this.facilityBackend = facilityBackend;
             this.itemStore = itemStore;
+            this.fleetStore = fleetStore;
             this.clock = clock;
 
             // Subscribe once here; Dispose unsubscribes. Balanced + idempotent so the
@@ -388,9 +437,19 @@ namespace FS1.ViewModels.Main
             foreach (ItemSlot p in view.Products)
             {
                 result.Add(new ItemSlot(
-                    p.IconAddress, p.Grade, p.Amount * count, p.Name, p.TypeText, p.Description));
+                    p.No, p.IconAddress, p.Grade, p.Amount * count, p.Name, p.TypeText, p.Description));
             }
             return result;
+        }
+
+        // Display-only: true when the player cannot cover `required` of `itemNo` from the combined
+        // homestead pool (warehouse stock + the first fleet's docked 선창 hold). Drives the red
+        // recipe-material count in the View; it is NOT a purchase guard — the backend stays
+        // authoritative (and performs the 선창 fallback draw itself). Off-home, the combined pool
+        // collapses to warehouse stock, matching what the authority could actually consume.
+        public bool IsMaterialShort(ItemNo itemNo, int required)
+        {
+            return HomesteadCargoAvailability.CombinedOwned(itemStore, fleetStore, cms, itemNo) < required;
         }
 
         // The crew currently assigned to THIS facility (facility.AssignedCrewNo), or null
@@ -508,12 +567,15 @@ namespace FS1.ViewModels.Main
 
         // Frame-time production snapshot for the View's timer bar + remaining-time label. Reads
         // the server-aligned clock so the bar advances smoothly and stays anchored to the
-        // server's settle authority. Returns an idle snapshot (IsProducing == false) when no
-        // recipe is running or the clock is unset.
+        // server's settle authority. Returns an idle snapshot (IsProducing == false) unless the
+        // producing 2-AND holds (a recipe is selected AND a crew is assigned) and the clock is
+        // set — a recipe with no worker is not producing, so the timer stays idle.
         public ProductionDisplay GetProductionDisplay()
         {
             Facility facility = FindFacility(facilityId);
-            if (facility == null || facility.ProductionNo.Value == 0)
+            if (facility == null
+                || facility.ProductionNo.Value == 0
+                || facility.AssignedCrewNo.Value == 0)
             {
                 return new ProductionDisplay(false, 0f, 0);
             }

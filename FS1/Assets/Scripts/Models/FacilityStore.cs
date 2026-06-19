@@ -363,6 +363,21 @@ namespace FS1.Models
             return itemStore != null && itemStore.HasEnoughMaterials(production);
         }
 
+        // Owned facilities (ANY state — placed + inventory) of `no`, mirroring the server's
+        // len(facility.MapByFacilityNo[no]) that feeds the buy count-limit. A pure cache read.
+        public int CountByNo(FacilityNo no)
+        {
+            int count = 0;
+            for (int i = 0; i < facilities.Count; i++)
+            {
+                if (facilities[i].No.Value == no.Value)
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
         public void Clear()
         {
             facilitiesById.Clear();

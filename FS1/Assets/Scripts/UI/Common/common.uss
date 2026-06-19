@@ -445,6 +445,12 @@
  * ItemIconView.SetSelected). Gold border reads as "selected" over the transparent default. */
 .item-icon--selected { border-width: 2px; border-color: var(--gold); }
 
+/* Insufficient-amount count (toggled by ItemIconView.SetCountInsufficient): the player can't
+ * cover this required amount from warehouse + docked 선창 stock. Display-only alert cue used by
+ * the production-popup recipe materials — recolor the count's stroke-fill FILL to the shared
+ * --red alert token (the stroke stays dark so the red number still reads over any icon). */
+.item-icon--count-insufficient .item-icon__qty .stroke-fill-label__fill { color: var(--red); }
+
 /* ── Shared item tooltip ──
  * Read-only card shown by ItemIconView (EnableTooltip) through FS1.Core.UI.ItemTooltip.
  * Built in C# into the clicked icon's panel root and absolutely positioned so its corner

@@ -55,6 +55,18 @@ namespace FS1.Editor.Diagnostics
         public IReadOnlyList<Facility> Facilities => facilities;
         public bool IsLoaded => true;
         public int? PlacedStorageLevel => null;
+        public int CountByNo(FacilityNo no)
+        {
+            int count = 0;
+            foreach (Facility f in facilities)
+            {
+                if (f.No.Value == no.Value)
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
 
         public event Action Loaded { add { } remove { } }
         public event Action FacilityUpdated;

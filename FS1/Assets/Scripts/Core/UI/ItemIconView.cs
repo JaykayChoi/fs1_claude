@@ -43,6 +43,9 @@ namespace FS1.Core.UI
         private const string EnhClass = "item-icon__enh";
         private const string GradeClassPrefix = "item-icon--grade-";
         private const string SelectedClass = "item-icon--selected";
+        // Opt-in modifier that recolors the count badge red (warehouse + docked 선창 stock can't
+        // cover the required amount). Defaults off; only the production-popup material slots set it.
+        private const string CountInsufficientClass = "item-icon--count-insufficient";
 
         // The count + enhancement font scale with the icon's own assigned size (UI Toolkit
         // has no %-based font-size, so this is done in C#). Ratios = font as a fraction of
@@ -220,6 +223,17 @@ namespace FS1.Core.UI
         internal void SetSelected(bool selected)
         {
             EnableInClassList(SelectedClass, selected);
+        }
+
+        /// <summary>
+        /// Display-only: recolor the count badge red to flag that the player cannot afford this
+        /// required amount (warehouse stock + docked 선창 hold combined). Opt-in — callers that
+        /// don't set it keep the default badge color. Used by the production-popup recipe
+        /// materials; the USS rule lives in common.uss (the count fill under this modifier).
+        /// </summary>
+        public void SetCountInsufficient(bool insufficient)
+        {
+            EnableInClassList(CountInsufficientClass, insufficient);
         }
 
         private void OnTooltipClick(ClickEvent evt)

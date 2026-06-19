@@ -544,7 +544,60 @@ namespace FS1.ViewModels.Main
 
         public IReadOnlyList<Facility> Facilities => facilityStore.Facilities;
 
+        // Warehouse-only material check — kept for the IsProducing animation predicate and any
+        // legacy caller. The BUILD purchase gate uses IsAnyBuildMaterialShort instead (cargo-aware).
         public bool HasEnoughMaterials(CmsFacilityRow facility) => itemStore.HasEnoughMaterials(facility);
+
+        // True when at least one of the facility's build materials cannot be covered by the COMBINED
+        // homestead pool (warehouse stock + the first fleet's docked 선창 hold) — the same fallback
+        // the server/offline authority itself draws from. Drives BOTH the bottom-tray build card's
+        // red cost cue AND the build purchase pre-check (so a cargo-covered build is not wrongly
+        // blocked, and the red cue matches what is actually buildable). The authority stays
+        // authoritative — this is a UX pre-flight, not a security gate.
+        public bool IsAnyBuildMaterialShort(CmsFacilityRow facility)
+        {
+            if (facility?.MaterialItemNosRows == null || facility.MaterialItemNosRows.Count == 0)
+            {
+                return false;
+            }
+            for (int i = 0; i < facility.MaterialItemNosRows.Count; i++)
+            {
+                CmsItemRow materialRow = facility.MaterialItemNosRows[i];
+                if (materialRow == null)
+                {
+                    continue;
+                }
+                // Parallel arrays; a missing amount defaults to 1 (the build-cost convention used
+                // by the catalog card's MakeCatalogItem fallback).
+                int required = i < facility.MaterialItemAmounts.Count ? facility.MaterialItemAmounts[i] : 1;
+                long owned = HomesteadCargoAvailability.CombinedOwned(
+                    itemStore, fleetStore, cmsProvider, new ItemNo(materialRow.No));
+                if (owned < required)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // True when the player already owns the CMS-max number of this facility (placed +
+        // inventory) — the client mirror of the server/offline buy count-limit (CanIncItemAmount).
+        // Checked BEFORE the material pre-check so a maxed facility shows the dedicated max-count
+        // toast instead of a resource-shortfall message. MaxAmount <= 0 means "no limit". The
+        // authority stays authoritative (it re-checks and is the source of truth on the wire).
+        public bool IsFacilityAtMaxCount(CmsFacilityRow facility)
+        {
+            if (facility?.ItemNoRow == null)
+            {
+                return false;
+            }
+            long max = facility.ItemNoRow.MaxAmount;
+            if (max <= 0)
+            {
+                return false;
+            }
+            return facilityStore.CountByNo(facility.No) >= max;
+        }
 
         public void ToggleMenu()
         {

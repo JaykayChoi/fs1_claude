@@ -295,6 +295,18 @@ MonoBehaviour:
     m_Key: Loc_Storage_Unload
     m_Metadata:
       m_Items: []
+  - m_Id: 19540365191008256
+    m_Key: Loc_Production_Waiting
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19547664102051840
+    m_Key: Loc_FacilityMaxCount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19554413232115712
+    m_Key: Loc_Production_StopConfirm
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

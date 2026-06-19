@@ -89,6 +89,13 @@ namespace FS1.Models
             eventBus.Subscribe<ItemLoadCargo>(HandleItemLoadCargo);
             eventBus.Subscribe<ItemUnloadCargo>(HandleItemUnloadCargo);
             eventBus.Subscribe<ItemUnloadAllCargo>(HandleItemUnloadAllCargo);
+            // The 4 facility consume responses carry an OPTIONAL Fleet, populated only when the
+            // online authority drew the shortfall from the docked 선창 cargo fallback. See
+            // RefreshFleetCacheIfPresent for the absent-fleet sentinel.
+            eventBus.Subscribe<FacilityBuy>(HandleFacilityBuy);
+            eventBus.Subscribe<FacilityStatus>(HandleFacilityStatus);
+            eventBus.Subscribe<FacilityAddProducedCount>(HandleFacilityAddProducedCount);
+            eventBus.Subscribe<FacilityLevelUpStorage>(HandleFacilityLevelUpStorage);
             lobby.OnSessionExpired += HandleSessionExpired;
         }
 
@@ -103,6 +110,10 @@ namespace FS1.Models
             eventBus.Unsubscribe<ItemLoadCargo>(HandleItemLoadCargo);
             eventBus.Unsubscribe<ItemUnloadCargo>(HandleItemUnloadCargo);
             eventBus.Unsubscribe<ItemUnloadAllCargo>(HandleItemUnloadAllCargo);
+            eventBus.Unsubscribe<FacilityBuy>(HandleFacilityBuy);
+            eventBus.Unsubscribe<FacilityStatus>(HandleFacilityStatus);
+            eventBus.Unsubscribe<FacilityAddProducedCount>(HandleFacilityAddProducedCount);
+            eventBus.Unsubscribe<FacilityLevelUpStorage>(HandleFacilityLevelUpStorage);
             lobby.OnSessionExpired -= HandleSessionExpired;
         }
 
@@ -207,6 +218,36 @@ namespace FS1.Models
         private void HandleItemUnloadCargo(ItemUnloadCargo data) => RefreshFleetCache(data?.Fleet);
 
         private void HandleItemUnloadAllCargo(ItemUnloadAllCargo data) => RefreshFleetCache(data?.Fleet);
+
+        // facility/{buy,changeProduction-status,addProducedCount,levelUpStorage} responses carry an
+        // OPTIONAL Fleet that is populated ONLY when the consume drew its material shortfall from the
+        // docked 선창 cargo fallback (otherwise the field is the absent sentinel — see
+        // RefreshFleetCacheIfPresent). When present, the cached fleet's cargo totals changed exactly
+        // like a load/unload, so this syncs the cache the same silent (movement-free) way. Offline
+        // does the same draw but resyncs the fleet through FacilityStatus/FleetStatus, not this field.
+        private void HandleFacilityBuy(FacilityBuy data) => RefreshFleetCacheIfPresent(data?.Fleet);
+
+        private void HandleFacilityStatus(FacilityStatus data) => RefreshFleetCacheIfPresent(data?.Fleet);
+
+        private void HandleFacilityAddProducedCount(FacilityAddProducedCount data) =>
+            RefreshFleetCacheIfPresent(data?.Fleet);
+
+        private void HandleFacilityLevelUpStorage(FacilityLevelUpStorage data) =>
+            RefreshFleetCacheIfPresent(data?.Fleet);
+
+        // Guarded variant of RefreshFleetCache for the OPTIONAL facility Fleet field. The field is a
+        // reference type that deserializes NON-null even when the server omitted it, carrying the
+        // fleet_idx==0 "absent" sentinel (the DefaultFleet No is 1, so a real fleet never has No 0).
+        // Skip both null and that sentinel — a cargo draw did NOT happen, so the cache must not be
+        // overwritten with an empty/zeroed fleet; only a genuinely populated fleet (No != 0) syncs.
+        private void RefreshFleetCacheIfPresent(Fleet fleet)
+        {
+            if (fleet == null || fleet.No.Value == 0)
+            {
+                return;
+            }
+            RefreshFleetCache(fleet);
+        }
 
         // Silently replace the cached fleet matching `fleet.No`, or seed a single-element list if
         // none is cached yet. nil fleet (a response without a Fleet) is a no-op. Raises NO event —
