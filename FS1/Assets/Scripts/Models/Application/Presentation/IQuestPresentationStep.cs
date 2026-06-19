@@ -5,8 +5,8 @@ namespace FS1.Models.Application.Presentation
 {
     // One tutorial / presentation unit. Steps are scene-scoped and self-register to the
     // Singleton IQuestPresentationPipeline on Initialize / unregister on Dispose, so the
-    // Singleton never holds a dead scene object across an unload (precedent: OceanRedDotTracker,
-    // DialogueService).
+    // Singleton never holds a dead scene object across an unload (precedent:
+    // HomesteadOceanButtonRedDotChecker, DialogueService).
     //
     // ADDING A TUTORIAL: copy the reference implementation that matches the shape and adjust —
     //   - cinematic (camera / scene actors, pre-reveal readiness gate):

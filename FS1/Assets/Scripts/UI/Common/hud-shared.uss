@@ -730,7 +730,7 @@
 
 /* RedDot badge — child of a medal button (currently only the ocean button).
  * Shown while the fleet is parked within enter distance of a non-homestead
- * port (OceanRedDotTracker via MainViewModel.IsOceanRedDotVisible);
+ * port (HomesteadOceanButtonRedDotChecker via MainViewModel.IsOceanRedDotVisible);
  * NavButtonsSection toggles the shared `.hidden` utility class. */
 .main-hud__red-dot {
     position: absolute;            /* pinned to the button's top-right corner */

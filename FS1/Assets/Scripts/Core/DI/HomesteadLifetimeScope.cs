@@ -80,6 +80,12 @@ namespace FS1.Core.DI
             // IDisposable: 씬 언로드 시 OnHomesteadSceneExited() 로 homesteadReady 래치 리셋.
             builder.RegisterEntryPoint<HomesteadQuestEntryPoint>(Lifetime.Scoped);
 
+            // 함대 도착 커밋터. 홈스테드 씬에서만 살아있어(씬-스코프) Ocean 의 HandleShipArrived 와
+            // 이중 arrive 가 구조적으로 불가능. 단일 함대의 현재 leg 가 도착(now >= eta)하면
+            // /fleet/arrive 를 선제 호출해 Pos==Target 을 커밋, 홈스테드에서도 stationary 판정(창고
+            // 선창 등)이 정확해진다. 자세한 동작은 HomesteadArrivalCommitter 클래스 헤더 주석 참조.
+            builder.RegisterEntryPoint<HomesteadArrivalCommitter>(Lifetime.Scoped);
+
             // MQ1 fleet-arrival cinematic (tutorial presentation). The runner is the scene-scoped
             // orchestrator (AsSelf — resolved by the entry points + the build-callback); the
             // readiness entry point runs PrepareBeforeRevealAsync pre-reveal; the step self-registers

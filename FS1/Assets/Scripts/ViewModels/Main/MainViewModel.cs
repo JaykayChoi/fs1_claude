@@ -26,7 +26,7 @@ namespace FS1.ViewModels.Main
         private readonly IFacilityStore facilityStore;
         private readonly IItemStore itemStore;
         private readonly IMailHudService mailHudService;
-        private readonly IOceanRedDotTracker oceanRedDotTracker;
+        private readonly IHomesteadOceanButtonRedDotChecker redDotChecker;
         // Read-only fleet access for HUD judgments (e.g. whether the first fleet is already
         // moored at the homestead, which gates the Ocean 귀항 button).
         private readonly IFleetStore fleetStore;
@@ -116,8 +116,8 @@ namespace FS1.ViewModels.Main
 
         // RedDot badge on the OceanButton: fleet parked within enter distance
         // of a non-homestead port. Pure delegation — the derivation lives in
-        // OceanRedDotTracker; NavButtonsSection just toggles a class on this.
-        public IReadOnlyReactiveProperty<bool> IsOceanRedDotVisible => oceanRedDotTracker.IsRedDotVisible;
+        // HomesteadOceanButtonRedDotChecker; NavButtonsSection just toggles a class on this.
+        public IReadOnlyReactiveProperty<bool> IsOceanRedDotVisible => redDotChecker.IsRedDotVisible;
 
         // True when the first fleet is currently moored at the homestead (정착지) port. Uses the
         // shared FleetDockStatus.IsDockedAtPort predicate — the SAME judgment the homestead
@@ -138,7 +138,7 @@ namespace FS1.ViewModels.Main
         // The non-homestead port the fleet can currently enter (null when none / red dot hidden).
         // Read by HomesteadNavSection at ocean-button click to route to PortScene vs OceanScene and
         // pass the target port. Delegates to the tracker, which writes it atomically with the badge.
-        public CmsPortRow EnterablePort => oceanRedDotTracker.EnterablePort;
+        public CmsPortRow EnterablePort => redDotChecker.EnterablePort;
 
         private readonly ReactiveProperty<int> storageVersion = new ReactiveProperty<int>(0);
         public IReadOnlyReactiveProperty<int> StorageVersion => storageVersion;
@@ -200,7 +200,7 @@ namespace FS1.ViewModels.Main
             IFacilityStore facilityStore,
             IItemStore itemStore,
             IMailHudService mailHudService,
-            IOceanRedDotTracker oceanRedDotTracker,
+            IHomesteadOceanButtonRedDotChecker redDotChecker,
             IFleetStore fleetStore,
             ICmsProvider cmsProvider,
             ITrackStore trackStore,
@@ -220,7 +220,7 @@ namespace FS1.ViewModels.Main
             this.facilityStore = facilityStore;
             this.itemStore = itemStore;
             this.mailHudService = mailHudService;
-            this.oceanRedDotTracker = oceanRedDotTracker;
+            this.redDotChecker = redDotChecker;
             this.fleetStore = fleetStore;
             this.questHudSectionState = questHudSectionState;
             this.inputBlockState = inputBlockState;

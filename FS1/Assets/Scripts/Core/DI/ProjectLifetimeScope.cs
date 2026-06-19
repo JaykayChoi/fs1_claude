@@ -473,14 +473,13 @@ namespace FS1.Core.DI
             builder.Register<TrackStore>(Lifetime.Singleton).As<ITrackStore>().AsSelf();
             builder.Register<TradeStore>(Lifetime.Singleton).As<ITradeStore>().AsSelf();
 
-            // OceanButton RedDot — derived display-state computer (fleet parked
-            // within enter distance of a non-homestead port; see the class
-            // comment for the layer-placement rationale). RegisterEntryPoint
-            // (DI_GUIDE Rule 4): IInitializable.Initialize subscribes the
-            // FleetStore events right after container build, so the tracker is
-            // live before the first FleetStatus arrives.
-            builder.RegisterEntryPoint<OceanRedDotTracker>(Lifetime.Singleton)
-                .As<IOceanRedDotTracker>()
+            // Homestead ocean-button RedDot — derived display-state computer (fleet parked
+            // stationary within dock range of a non-homestead port; see the class comment for the
+            // layer-placement rationale). RegisterEntryPoint (DI_GUIDE Rule 4):
+            // IInitializable.Initialize subscribes the FleetStore events right after container build,
+            // so the checker is live before the first FleetStatus arrives.
+            builder.RegisterEntryPoint<HomesteadOceanButtonRedDotChecker>(Lifetime.Singleton)
+                .As<IHomesteadOceanButtonRedDotChecker>()
                 .AsSelf();
 
             // 메인 퀘스트 ready 연출 게이트 — TrackStore.MainQuestChanged 를 구독해

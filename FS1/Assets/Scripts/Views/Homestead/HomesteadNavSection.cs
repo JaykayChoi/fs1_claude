@@ -114,7 +114,7 @@ namespace FS1.Views.Homestead
         }
 
         // RedDot badge on the ocean button (fleet parked at an enterable non-homestead port).
-        // Pure class toggle — derivation lives in OceanRedDotTracker behind the ViewModel property.
+        // Pure class toggle — derivation lives in HomesteadOceanButtonRedDotChecker behind the VM property.
         private void OnOceanRedDotChanged(bool visible)
         {
             oceanRedDot?.EnableInClassList("hidden", !visible);

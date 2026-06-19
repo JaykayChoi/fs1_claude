@@ -11,7 +11,7 @@ namespace FS1.Core.Ocean
     /// tie-break.
     ///
     /// Extracted from OceanSceneManager so non-scene consumers (e.g. the
-    /// Homestead OceanRedDotTracker enter-proximity check) share the exact same
+    /// Homestead ocean-button red-dot enter-proximity check) share the exact same
     /// dock resolution as the Ocean port-click Enter/Move decision — the two
     /// judgments must never disagree.
     /// </summary>

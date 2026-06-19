@@ -274,34 +274,20 @@ namespace FS1.ViewModels.Storage
         /// </summary>
         public bool IsFirstFleetAtHomestead()
         {
-            // TODO(debug): temporary diagnostic for the "선창 안 뜸" bug — remove after diagnosis.
             Fleet first = fleetStore.FirstFleet;
             if (first == null)
             {
-                UnityEngine.Debug.Log("[StorageDock] FirstFleet=null -> 선창 hidden");
                 return false;
             }
             CmsPortRow homePort = cms?.GetPort(PortNoHomestead.Value);
             if (homePort == null)
             {
-                UnityEngine.Debug.Log("[StorageDock] homePort=null -> 선창 hidden");
                 return false;
             }
-            bool stationary = first.PosX == first.TargetPosX && first.PosY == first.TargetPosY;
-            int dx = first.PosX - homePort.PosX;
-            int dy = first.PosY - homePort.PosY;
-            int distSq = dx * dx + dy * dy;
-            int radiusSq = FS1.Cms.DockRadius.Value * FS1.Cms.DockRadius.Value;
-            bool result = FleetDockStatus.IsDockedAtPort(first, homePort.PosX, homePort.PosY);
-            UnityEngine.Debug.Log(
-                "[StorageDock] fleetPos=(" + first.PosX + "," + first.PosY + ")"
-                + " target=(" + first.TargetPosX + "," + first.TargetPosY + ")"
-                + " homePort=(" + homePort.PosX + "," + homePort.PosY + ")"
-                + " stationary=" + stationary
-                + " distSqToPort=" + distSq + " radiusSq=" + radiusSq
-                + " moveStartUs=" + first.MoveStartUs.Value + " etaUs=" + first.EtaArrivalUs.Value
-                + " => IsDockedAtPort=" + result);
-            return result;
+            // Plain stationary judgment. HomesteadArrivalCommitter proactively commits Pos == Target
+            // on homecoming even outside the Ocean scene, so the shared IsDockedAtPort check is
+            // accurate here — no clock-arrival workaround is needed.
+            return FleetDockStatus.IsDockedAtPort(first, homePort.PosX, homePort.PosY);
         }
 
         /// <summary>
