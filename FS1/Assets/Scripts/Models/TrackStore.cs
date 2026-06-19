@@ -343,8 +343,7 @@ namespace FS1.Models
                 case ETrackingType.RecruitCrew:
                     return 0; // TODO: RecruitCrew 진행값 미구현.
                 case ETrackingType.EnterInn:
-                // return uiViewState.IsOpen(EUiView.Inn) ? 1 : 0;
-                    return 0; // TODO: EnterInn 진행값 미구현 (입장 트리거 미설계).
+                    return uiViewState.IsOpen(EUiView.Inn) ? 1 : 0;
                 default:
                     return 0;
             }
