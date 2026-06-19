@@ -86,3 +86,77 @@ func TestMergeCargo_OtherSlotsUntouched(t *testing.T) {
 		t.Fatalf("slot B = {amount %d, cost %d}, want {40, 10}", out[1].Amount, out[1].AverageCost)
 	}
 }
+
+func TestCargoAmountByNo(t *testing.T) {
+	cargo := []FFleetCargo{
+		{ItemNo: tCargoNoA, Amount: 30, AverageCost: 7},
+		{ItemNo: tCargoNoB, Amount: 5, AverageCost: 2},
+	}
+	if got := CargoAmountByNo(cargo, tCargoNoA); got != 30 {
+		t.Errorf("CargoAmountByNo(A) = %d, want 30", got)
+	}
+	if got := CargoAmountByNo(cargo, tCargoNoB); got != 5 {
+		t.Errorf("CargoAmountByNo(B) = %d, want 5", got)
+	}
+	// Absent item → 0 (the cargo-fallback availability treats it as "carries none").
+	if got := CargoAmountByNo(cargo, 99999); got != 0 {
+		t.Errorf("CargoAmountByNo(absent) = %d, want 0", got)
+	}
+	if got := CargoAmountByNo(nil, tCargoNoA); got != 0 {
+		t.Errorf("CargoAmountByNo(nil) = %d, want 0", got)
+	}
+}
+
+func TestDecrementCargo_PartialPreservesAverageCost(t *testing.T) {
+	in := []FFleetCargo{{ItemNo: tCargoNoA, Amount: 30, AverageCost: 7}}
+	out, changed := DecrementCargo(in, tCargoNoA, 10)
+	if !changed {
+		t.Fatal("changed = false, want true")
+	}
+	if len(out) != 1 || out[0].Amount != 20 || out[0].AverageCost != 7 {
+		t.Fatalf("out = %+v, want one slot {20, cost 7}", out)
+	}
+	// AverageCost is PRESERVED on decrement (never reblended).
+	if in[0].Amount != 30 {
+		t.Fatalf("input slice mutated: %+v", in[0])
+	}
+}
+
+func TestDecrementCargo_ExactToZeroDropsSlot(t *testing.T) {
+	in := []FFleetCargo{
+		{ItemNo: tCargoNoA, Amount: 10, AverageCost: 7},
+		{ItemNo: tCargoNoB, Amount: 5, AverageCost: 2},
+	}
+	out, changed := DecrementCargo(in, tCargoNoA, 10)
+	if !changed {
+		t.Fatal("changed = false, want true")
+	}
+	// Slot A drained to 0 is dropped entirely (emptied cargo → SQL NULL via MarshalCargo).
+	if len(out) != 1 || out[0].ItemNo != tCargoNoB || out[0].Amount != 5 {
+		t.Fatalf("out = %+v, want only slot B {5}", out)
+	}
+	// Draining the last slot yields an empty slice that marshals to NULL.
+	emptied, _ := DecrementCargo([]FFleetCargo{{ItemNo: tCargoNoA, Amount: 4}}, tCargoNoA, 4)
+	if len(emptied) != 0 {
+		t.Fatalf("emptied = %+v, want empty slice", emptied)
+	}
+	if v, _ := MarshalCargo(emptied); v != nil {
+		t.Fatalf("MarshalCargo(emptied) = %v, want nil (SQL NULL)", v)
+	}
+}
+
+func TestDecrementCargo_AbsentAndOverdrawAreNoOps(t *testing.T) {
+	in := []FFleetCargo{{ItemNo: tCargoNoA, Amount: 10, AverageCost: 7}}
+	// Absent item → unchanged.
+	if out, changed := DecrementCargo(in, tCargoNoB, 3); changed || len(out) != 1 {
+		t.Fatalf("absent decrement changed cargo: changed=%v out=%+v", changed, out)
+	}
+	// Over-draw (amount > slot) is a fail-safe no-op (never partial-consumes past the slot).
+	if out, changed := DecrementCargo(in, tCargoNoA, 11); changed || out[0].Amount != 10 {
+		t.Fatalf("over-draw mutated cargo: changed=%v out=%+v", changed, out)
+	}
+	// Non-positive amount → no-op.
+	if _, changed := DecrementCargo(in, tCargoNoA, 0); changed {
+		t.Fatal("zero-amount decrement reported changed")
+	}
+}
