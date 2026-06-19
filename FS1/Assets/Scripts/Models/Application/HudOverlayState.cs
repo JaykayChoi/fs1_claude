@@ -19,7 +19,7 @@ namespace FS1.Models.Application
     //     so that the TopBar X button routes back into the correct service.
     //
     // This decouples TopBar from individual feature states (no more
-    // IReadOnlyPortHudState / IReadOnlyInnHudState injections on a shared View)
+    // IReadOnlyPortHudState / IReadOnlyMailHudState injections on a shared View)
     // and lets a new overlay HUD be added without touching TopBar at all.
     public interface IReadOnlyHudOverlayState
     {

@@ -1,0 +1,488 @@
+/* ───────────────────────────────────────────────────────────────────────────
+   inn-popup-view.uss
+   Reproduces reference/claude_design/fs1-inn-2/Inn Popup.dc.html for the 여관
+   (Inn) hire popup — a centered gold-bordered panel with a 3-card row and a
+   bottom disclaimer, shown over the Port HUD.
+
+   Sizing: authored at the 1920×1080 reference with fixed px, per UI_TOOLKIT.md
+   §1 — PanelSettings (Scale-With-Screen-Size) does device scaling; nothing is
+   computed from the screen and there is NO runtime/visual transform scale. The
+   px here are the design's base values uniformly upscaled to the approved popup
+   size (~1.4× the dc.html mock, which zoom-fits a smaller canvas and otherwise
+   renders too small at the 1920 reference). 1px hairline borders/dividers are
+   kept at 1px (crisp) rather than upscaled. Cards are fixed-width (378px), so
+   the layout box is the true on-screen size — no `scale` transform (a visual
+   scale would desync the layout/hit-test box from the rendered size).
+
+   Art / gradient strategy (CLIENT_RULE §12, UI_TOOLKIT.md §2): USS supports no
+   linear-/radial-gradient, so the design's panel/card/portrait gradients and
+   radial overlays are approximated with solid mid-tones. SVG silhouettes are
+   replaced by the runtime crew portrait assigned to .inn-popup__portrait-figure.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+/* ─────────────────── Panel ───────────────────
+   Centered by the shared .popup__backdrop (align/justify center). padding frames
+   the card row; border-radius + a single gold border frame the panel (the design's
+   inner hairline frame was dropped — one line, not two). NO overflow:hidden — the
+   corner close button is offset outside the panel edge and must not be clipped. The
+   design's linear-gradient(176deg, …) panel fill is substituted with the warm solid
+   --panel-bg. position:relative anchors the absolutely-positioned close button. */
+.inn-popup__panel {
+    position: relative;
+    flex-direction: column;
+    padding-top: 25px;
+    padding-right: 25px;
+    padding-bottom: 25px;
+    padding-left: 25px;
+    background-color: var(--panel-bg);
+    /* 2px (not 1px) so the rounded gold line reads SOLID — a 1px border breaks up
+       at the corner arcs in UI Toolkit (same fix as storage-popup-view.uss). */
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-top-color: rgba(243, 196, 74, 0.34);
+    border-right-color: rgba(243, 196, 74, 0.34);
+    border-bottom-color: rgba(243, 196, 74, 0.34);
+    border-left-color: rgba(243, 196, 74, 0.34);
+    border-top-left-radius: 28px;
+    border-top-right-radius: 28px;
+    border-bottom-left-radius: 28px;
+    border-bottom-right-radius: 28px;
+}
+
+/* ─────────────────── Close button ───────────────────
+   54px circle pinned to the panel's top-right corner, offset OUTSIDE the edge
+   (top/right -22px) like the design. border-radius 27px = half of 54px
+   (UI_TOOLKIT.md: never 9999px — renders an ellipse). Reset the Unity button
+   chrome (no background-image / default border) so only our gold ring shows.
+   Gold by default, red on hover (matches the design's hover recolor). */
+.inn-popup__close {
+    position: absolute;
+    top: -22px;
+    right: -22px;
+    width: 54px;
+    height: 54px;
+    border-top-left-radius: 27px;
+    border-top-right-radius: 27px;
+    border-bottom-left-radius: 27px;
+    border-bottom-right-radius: 27px;
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+    background-image: none;
+    background-color: rgba(14, 11, 7, 0.96);
+    /* 2px so the gold ring reads solid around the circle (1px breaks at the arc). */
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-top-color: rgba(243, 196, 74, 0.42);
+    border-right-color: rgba(243, 196, 74, 0.42);
+    border-bottom-color: rgba(243, 196, 74, 0.42);
+    border-left-color: rgba(243, 196, 74, 0.42);
+    color: #d9c182;
+    font-size: 25px;
+    -unity-text-align: middle-center;
+}
+
+.inn-popup__close:hover {
+    background-color: rgba(255, 130, 119, 0.12);
+    border-top-color: #ff8277;
+    border-right-color: #ff8277;
+    border-bottom-color: #ff8277;
+    border-left-color: #ff8277;
+    color: #ff8277;
+}
+
+/* ─────────────────── Card row ───────────────────
+   Three fixed-width cards side by side. align-items:stretch so all three match
+   the tallest card's height. Card spacing via per-card margins (~20px gap =
+   the design's 14px × the popup upscale, split 10px each side); `gap` is avoided
+   for cross-version stability. */
+.inn-popup__cards {
+    flex-direction: row;
+    align-items: stretch;
+}
+
+/* ─────────────────── Card ───────────────────
+   378px width (design 270px × the popup upscale); flex-shrink:0 protects it at
+   narrower aspect ratios (21:9 window narrower than 1920) so the row never
+   squeezes a card. The design's diagonal card gradient is substituted with the
+   warm solid --panel-bg over a 1px gold-tinted border. overflow:hidden clips the
+   portrait image + its rounded top corners to the card. */
+.inn-popup__card {
+    width: 378px;
+    flex-shrink: 0;
+    margin-left: 10px;
+    margin-right: 10px;
+    flex-direction: column;
+    background-color: var(--panel-bg);
+    /* 2px so the rounded card outline reads solid (1px breaks at the corners). */
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-top-color: var(--card-border);
+    border-right-color: var(--card-border);
+    border-bottom-color: var(--card-border);
+    border-left-color: var(--card-border);
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+    border-bottom-left-radius: 20px;
+    border-bottom-right-radius: 20px;
+    overflow: hidden;
+}
+
+/* Rarity badge (top-right of the card). Three color variants keyed to the
+   character's grade. position:absolute lifts it over the portrait's top edge. */
+.inn-popup__rarity {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    padding-top: 4px;
+    padding-right: 13px;
+    padding-bottom: 4px;
+    padding-left: 13px;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    font-size: 22px;
+    -unity-font-style: bold;
+    letter-spacing: 3px;
+}
+
+.inn-popup__rarity--rare {
+    background-color: rgba(111, 191, 194, 0.18);
+    color: var(--teal);
+    border-top-color: rgba(111, 191, 194, 0.35);
+    border-right-color: rgba(111, 191, 194, 0.35);
+    border-bottom-color: rgba(111, 191, 194, 0.35);
+    border-left-color: rgba(111, 191, 194, 0.35);
+}
+
+.inn-popup__rarity--epic {
+    background-color: rgba(199, 160, 232, 0.18);
+    color: var(--purple);
+    border-top-color: rgba(199, 160, 232, 0.35);
+    border-right-color: rgba(199, 160, 232, 0.35);
+    border-bottom-color: rgba(199, 160, 232, 0.35);
+    border-left-color: rgba(199, 160, 232, 0.35);
+}
+
+.inn-popup__rarity--legend {
+    background-color: rgba(243, 196, 74, 0.18);
+    color: var(--gold);
+    border-top-color: rgba(243, 196, 74, 0.4);
+    border-right-color: rgba(243, 196, 74, 0.4);
+    border-bottom-color: rgba(243, 196, 74, 0.4);
+    border-left-color: rgba(243, 196, 74, 0.4);
+}
+
+/* ─────────────────── Portrait ───────────────────
+   350px height (the grown portrait — it absorbed the removed class-label row +
+   the ~10% extra popup height — × the popup upscale). Solid dark backing (the
+   design's teal/purple/gold portrait gradients are unified to one dark tone,
+   matching the old Inn HUD decision — keeps the randomly-assigned crew portraits
+   visually consistent). border-bottom hairline separates it from the card body. */
+.inn-popup__portrait {
+    height: 350px;
+    background-color: rgb(20, 16, 12);
+    border-bottom-width: 1px;
+    border-bottom-color: var(--divider);
+    overflow: hidden;
+}
+
+/* Portrait figure — crew portrait image assigned at runtime via
+   style.backgroundImage in InnPopupView.AssignRandomPortraitsAsync. Anchored to
+   the portrait's bottom-center and sized 1:1 (308×308) to fit the square source
+   textures without cropping; scale-to-fit shows the whole portrait. margin-left
+   -154px recenters it (left:50% places its left edge at center). */
+.inn-popup__portrait-figure {
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    width: 308px;
+    height: 308px;
+    margin-left: -154px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* ─────────────────── Card body ─────────────────── */
+.inn-popup__cbody {
+    flex-grow: 1;
+    flex-direction: column;
+    padding-top: 15px;
+    padding-right: 22px;
+    padding-bottom: 20px;
+    padding-left: 22px;
+}
+
+/* Character name — the card's largest text. Sits directly under the portrait
+   (the class-label caption row was removed; the portrait absorbed its space). */
+.inn-popup__cname {
+    font-size: 39px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--ink);
+    margin-bottom: 10px;
+}
+
+/* Skill chips row — wraps + centers if a chip set is wide. Fixed height so the
+   sections below (divider, 친밀도, actions) align across all 3 cards regardless
+   of how many lines the chips wrap to: 이사벨라's 3 short chips fit one line while
+   엘레나/레오나르도 wrap to two, which otherwise shifts their lower rows up/down.
+   81px reserves two chip rows; align-content:flex-start top-aligns a single-line
+   set so it lines up with the two-line cards' first row. overflow:hidden guards
+   a rare third-line overflow from disturbing the fixed box. */
+.inn-popup__skills {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-content: flex-start;
+    height: 81px;
+    overflow: hidden;
+    margin-bottom: 13px;
+}
+
+.inn-popup__skill {
+    font-size: 22px;
+    color: var(--ink-muted);
+    background-color: var(--mist);
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    border-top-color: var(--divider);
+    border-right-color: var(--divider);
+    border-bottom-color: var(--divider);
+    border-left-color: var(--divider);
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+    padding-top: 3px;
+    padding-right: 11px;
+    padding-bottom: 3px;
+    padding-left: 11px;
+    margin-right: 6px;
+    margin-bottom: 6px;
+}
+
+/* Horizontal hairline between body sections. */
+.inn-popup__divider {
+    height: 1px;
+    background-color: var(--divider);
+    margin-bottom: 13px;
+}
+
+/* ─────────────────── Intimacy ─────────────────── */
+.inn-popup__intim {
+    margin-bottom: 14px;
+}
+
+.inn-popup__intim-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+.inn-popup__intim-lbl {
+    font-size: 22px;
+    color: var(--ink-muted);
+    letter-spacing: 3px;
+}
+
+.inn-popup__intim-val {
+    font-size: 25px;
+    -unity-font-style: bold;
+}
+
+/* Value color tiers mirror the design's bar/value color thresholds:
+   >=60 teal, >=35 orange, <35 red. */
+.inn-popup__intim-val--teal   { color: var(--teal); }
+.inn-popup__intim-val--orange { color: var(--orange); }
+.inn-popup__intim-val--red    { color: var(--red); }
+
+/* Intimacy bar track — a thin rounded slot; the fill overlays it. */
+.inn-popup__bar-wrap {
+    height: 10px;
+    background-color: var(--mist-mid);
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+    overflow: hidden;
+}
+
+.inn-popup__bar {
+    height: 100%;
+    border-top-left-radius: 6px;
+    border-top-right-radius: 6px;
+    border-bottom-left-radius: 6px;
+    border-bottom-right-radius: 6px;
+}
+
+/* Per-character static intimacy snapshot — the design drives this via JS; here
+   the width is baked into a modifier class (placeholder data until real
+   intimacy wires in). */
+.inn-popup__bar--72 { width: 72%; }
+.inn-popup__bar--38 { width: 38%; }
+.inn-popup__bar--15 { width: 15%; }
+
+.inn-popup__bar--teal   { background-color: var(--teal); }
+.inn-popup__bar--orange { background-color: rgb(224, 152, 56); }
+.inn-popup__bar--red    { background-color: rgb(204, 62, 44); }
+
+/* ─────────────────── Action buttons ─────────────────── */
+.inn-popup__actions {
+    flex-direction: row;
+}
+
+.inn-popup__btn-act {
+    flex-grow: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-top: 14px;
+    padding-right: 8px;
+    padding-bottom: 14px;
+    padding-left: 8px;
+    margin-left: 6px;
+    margin-right: 6px;
+    border-top-left-radius: 13px;
+    border-top-right-radius: 13px;
+    border-bottom-left-radius: 13px;
+    border-bottom-right-radius: 13px;
+    /* 2px so each button's colored outline reads solid (1px breaks at the corners). */
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    background-image: none;
+}
+
+/* 선물하기 (gift) — teal-tinted. */
+.inn-popup__btn-gift {
+    background-color: rgba(111, 191, 194, 0.1);
+    border-top-color: rgba(111, 191, 194, 0.38);
+    border-right-color: rgba(111, 191, 194, 0.38);
+    border-bottom-color: rgba(111, 191, 194, 0.38);
+    border-left-color: rgba(111, 191, 194, 0.38);
+    color: var(--teal);
+}
+
+.inn-popup__btn-gift:hover {
+    background-color: rgba(111, 191, 194, 0.2);
+    border-top-color: rgba(111, 191, 194, 0.7);
+    border-right-color: rgba(111, 191, 194, 0.7);
+    border-bottom-color: rgba(111, 191, 194, 0.7);
+    border-left-color: rgba(111, 191, 194, 0.7);
+}
+
+/* 고용하기 (hire) — gold-tinted. Design used a gold gradient; flat fill here. */
+.inn-popup__btn-hire {
+    background-color: rgba(220, 159, 42, 0.13);
+    border-top-color: rgba(243, 196, 74, 0.44);
+    border-right-color: rgba(243, 196, 74, 0.44);
+    border-bottom-color: rgba(243, 196, 74, 0.44);
+    border-left-color: rgba(243, 196, 74, 0.44);
+    color: var(--gold);
+}
+
+.inn-popup__btn-hire:hover {
+    background-color: rgba(220, 159, 42, 0.23);
+    border-top-color: rgba(243, 196, 74, 0.75);
+    border-right-color: rgba(243, 196, 74, 0.75);
+    border-bottom-color: rgba(243, 196, 74, 0.75);
+    border-left-color: rgba(243, 196, 74, 0.75);
+}
+
+/* Low-intimacy hire button — the design renders a red border for v<35
+   (이사벨라, 15/100). Baked into a modifier until the dynamic threshold moves
+   into C#. */
+.inn-popup__btn-hire--warn {
+    background-color: rgba(255, 130, 119, 0.08);
+    border-top-color: rgba(255, 130, 119, 0.35);
+    border-right-color: rgba(255, 130, 119, 0.35);
+    border-bottom-color: rgba(255, 130, 119, 0.35);
+    border-left-color: rgba(255, 130, 119, 0.35);
+    color: var(--red);
+}
+
+.inn-popup__btn-hire--warn:hover {
+    background-color: rgba(255, 130, 119, 0.16);
+    border-top-color: rgba(255, 130, 119, 0.6);
+    border-right-color: rgba(255, 130, 119, 0.6);
+    border-bottom-color: rgba(255, 130, 119, 0.6);
+    border-left-color: rgba(255, 130, 119, 0.6);
+}
+
+/* Action-button label sizing only. Color comes from the per-variant child
+   selectors below: Labels inside a Button do NOT inherit the Button's `color`
+   in UI Toolkit, so each variant paints its child Labels explicitly via the >
+   combinator (same contract as the old inn-hud-view.uss). */
+.inn-popup__aname {
+    font-size: 25px;
+    -unity-font-style: bold;
+}
+
+/* Price row: gold icon + number, laid out horizontally. The former "◎" text
+   glyph was replaced by the real game gold icon (Item_Gold), assigned at runtime
+   to .inn-popup__price-ico in InnPopupView. The number's color is inherited from
+   the per-variant `color` set on this row (UI Toolkit inherits `color`), so the
+   variant selectors below keep painting it via this container. */
+.inn-popup__aprice {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-top: 6px;
+}
+
+/* Gold coin icon — 25px square to match the price number; backgroundImage set
+   in code (Item_Gold via IAssetLoader). scale-to-fit shows the full coin. */
+.inn-popup__price-ico {
+    width: 25px;
+    height: 25px;
+    margin-right: 6px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.inn-popup__price-num {
+    font-size: 25px;
+    -unity-font-style: bold;
+}
+
+.inn-popup__btn-gift > .inn-popup__aname,
+.inn-popup__btn-gift > .inn-popup__aprice { color: var(--teal); }
+.inn-popup__btn-hire > .inn-popup__aname,
+.inn-popup__btn-hire > .inn-popup__aprice { color: var(--gold); }
+.inn-popup__btn-hire--warn > .inn-popup__aname,
+.inn-popup__btn-hire--warn > .inn-popup__aprice { color: var(--red); }
+
+/* ─────────────────── Disclaimer (below the card row) ───────────────────
+   Single shared line under the cards with a top divider (the design's bordered
+   footer). white-space:normal lets it wrap inside the panel width. */
+.inn-popup__disclaimer {
+    font-size: 22px;
+    color: var(--ink-soft);
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin-top: 25px;
+    margin-right: 8px;
+    margin-left: 8px;
+    padding-top: 18px;
+    border-top-width: 1px;
+    border-top-color: var(--divider);
+}

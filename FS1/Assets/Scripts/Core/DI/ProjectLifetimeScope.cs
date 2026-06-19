@@ -85,7 +85,7 @@ namespace FS1.Core.DI
         [SerializeField] private PopupManager popupManagerPrefab;
         [SerializeField] private HudManager hudManagerPrefab;
         [SerializeField] private PortHudView portHudViewPrefab;
-        [SerializeField] private InnHudView innHudViewPrefab;
+        [SerializeField] private InnPopupView innPopupViewPrefab;
         [SerializeField] private MarketPopupView marketPopupViewPrefab;
         // Shared item-quantity popup, opened from the market 구매 button and the storage
         // load/unload flow. The serialized field has been renamed twice; the stacked
@@ -223,9 +223,9 @@ namespace FS1.Core.DI
             {
                 Debug.LogError("[ProjectLifetimeScope] PortHudView prefab is not assigned.");
             }
-            if (innHudViewPrefab == null)
+            if (innPopupViewPrefab == null)
             {
-                Debug.LogError("[ProjectLifetimeScope] InnHudView prefab is not assigned.");
+                Debug.LogError("[ProjectLifetimeScope] InnPopupView prefab is not assigned.");
             }
             if (marketPopupViewPrefab == null)
             {
@@ -658,19 +658,18 @@ namespace FS1.Core.DI
                 .As<IPortHudService>()
                 .AsSelf();
 
-            // Inn HUD state + service. Slim 1-file state (only IsActive); the
-            // service mirrors PortHudService's lazy-resolve idiom so the
-            // apparent Service←View cycle does not require a View→Service Bind
-            // callback. Eager Container.Resolve<InnHudView>() in OnSceneLoaded
-            // guarantees the prefab is instantiated and its Awake/Start have
-            // run by the time the 여관 button calls IInnHudService.Open().
-            builder.Register<InnHudState>(Lifetime.Singleton)
-                .As<IReadOnlyInnHudState>()
-                .As<IInnHudState>()
-                .AsSelf();
-            builder.Register<InnHudService>(Lifetime.Singleton)
-                .As<IInnHudService>()
-                .AsSelf();
+            // Inn (여관) popup — opened from PortHudView's 여관 tile via the generic
+            // parameterless PopupFactory<InnPopupView> (Market/Chat/Storage precedent).
+            // The factory lazily Instantiates the registered prefab instance + caches
+            // it DontDestroyOnLoad. No HUD state/service and no HudOverlayState push:
+            // the popup renders over the Port HUD (which keeps its currency pills), so
+            // it never touches the TopBar. The Scoped VM is registered with the other
+            // ViewModels below.
+            builder.Register<PopupFactory<InnPopupView>>(Lifetime.Singleton);
+            if (innPopupViewPrefab != null)
+            {
+                builder.RegisterInstance(innPopupViewPrefab);
+            }
 
             // Market (교역소) popup — opened from PortHudView's 교역소 tile via the generic
             // parameterless PopupFactory<MarketPopupView> (Chat/Storage precedent). The
@@ -1109,7 +1108,7 @@ namespace FS1.Core.DI
             builder.Register<MainViewModel>(Lifetime.Scoped);
             builder.Register<TopBarViewModel>(Lifetime.Scoped);
             builder.Register<PortHudViewModel>(Lifetime.Scoped);
-            builder.Register<InnHudViewModel>(Lifetime.Scoped);
+            builder.Register<InnPopupViewModel>(Lifetime.Scoped);
             builder.Register<MarketPopupViewModel>(Lifetime.Scoped);
             builder.Register<MailHudViewModel>(Lifetime.Scoped);
 
@@ -1206,13 +1205,9 @@ namespace FS1.Core.DI
                 builder.RegisterComponentInNewPrefab(portHudViewPrefab, Lifetime.Scoped)
                     .DontDestroyOnLoad();
             }
-            if (innHudViewPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(innHudViewPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad();
-            }
-            // (Market 교역소 is a popup, not a persistent HUD — its prefab is registered as an
-            // asset instance for PopupFactory<MarketPopupView> to lazily Instantiate, above.)
+            // (Inn 여관 and Market 교역소 are popups, not persistent HUDs — their prefabs are
+            // registered as asset instances for PopupFactory<InnPopupView> /
+            // PopupFactory<MarketPopupView> to lazily Instantiate, above.)
             if (mailHudViewPrefab != null)
             {
                 builder.RegisterComponentInNewPrefab(mailHudViewPrefab, Lifetime.Scoped)

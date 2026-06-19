@@ -243,15 +243,15 @@ namespace FS1.Core.DI
             HomesteadHud homestead = resolver.Resolve<HomesteadHud>();
             OceanHud ocean = resolver.Resolve<OceanHud>();
 
-            // Port and Inn HUD prefabs are mandatory — ValidateRequiredPrefabs LogErrors a
-            // missing inspector assignment at build time, and any attempt to Resolve without
-            // registration throws VContainerException here. Inn / Mail HUDs are resolved
-            // after PortHudView because their Services call resolver.Resolve<XxxHudView>() on
-            // Open(); the prefabs must already be instantiated and have Awake/Start run before the
-            // user clicks the building tiles. The Market 교역소 is a popup (PopupFactory<MarketPopupView>),
-            // lazily instantiated by the factory on first open — so it is NOT eager-resolved here.
+            // Port HUD prefab is mandatory — ValidateRequiredPrefabs LogErrors a missing
+            // inspector assignment at build time, and any attempt to Resolve without
+            // registration throws VContainerException here. Mail HUD is resolved after
+            // PortHudView because its Service calls resolver.Resolve<MailHudView>() on Open();
+            // the prefab must already be instantiated and have Awake/Start run before the user
+            // clicks the building tile. The Inn 여관 and Market 교역소 are popups
+            // (PopupFactory<InnPopupView> / PopupFactory<MarketPopupView>), lazily instantiated
+            // by their factories on first open — so they are NOT eager-resolved here.
             resolver.Resolve<PortHudView>();
-            resolver.Resolve<InnHudView>();
             resolver.Resolve<MailHudView>();
 
             // Select the first root HUD by the ACTIVE scene name (NOT the OnSceneLoaded scene arg

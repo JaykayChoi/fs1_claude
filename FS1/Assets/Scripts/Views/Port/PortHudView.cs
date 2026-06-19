@@ -38,7 +38,7 @@ namespace FS1.Views.Port
         private const string LocInvestRankKey = "Loc_Port_InvestRank";
 
         private PortHudViewModel viewModel;
-        private IInnHudService innHudService;
+        private PopupFactory<InnPopupView> innPopupFactory;
         private PopupFactory<MarketPopupView> marketPopupFactory;
         private IGameSceneService gameScene;
 
@@ -58,12 +58,12 @@ namespace FS1.Views.Port
         [Inject]
         public void Construct(
             PortHudViewModel viewModel,
-            IInnHudService innHudService,
+            PopupFactory<InnPopupView> innPopupFactory,
             PopupFactory<MarketPopupView> marketPopupFactory,
             IGameSceneService gameScene)
         {
             this.viewModel = viewModel;
-            this.innHudService = innHudService;
+            this.innPopupFactory = innPopupFactory;
             this.marketPopupFactory = marketPopupFactory;
             this.gameScene = gameScene;
         }
@@ -194,13 +194,14 @@ namespace FS1.Views.Port
         // Drop the null-conditional on the services: if VContainer failed to inject
         // these the app is in an unrecoverable state and we want the
         // NullReferenceException surfaced immediately (silent dead buttons are worse
-        // than loud crashes). 여관 opens its HUD overlay; 교역소 opens the Market popup;
-        // 출항소 leaves the port for the Ocean scene (the coordinator disposes the Port base
-        // entry on the scene swap — see PersistentHudCoordinator.OnActiveSceneChanged); only
-        // 총독부 remains a stub toast until its screen lands (localized name reads per locale).
+        // than loud crashes). 여관 opens the Inn popup (over the Port HUD, no TopBar
+        // overlay); 교역소 opens the Market popup; 출항소 leaves the port for the Ocean scene
+        // (the coordinator disposes the Port base entry on the scene swap — see
+        // PersistentHudCoordinator.OnActiveSceneChanged); only 총독부 remains a stub toast
+        // until its screen lands (localized name reads per locale).
         private void OnBuildingGovClicked()    => ShowStubToast(buildingNameGovLabel?.text);
         private void OnBuildingTradeClicked()  => marketPopupFactory.Open();
-        private void OnBuildingInnClicked()    => innHudService.Open();
+        private void OnBuildingInnClicked()    => innPopupFactory.Open();
         private void OnBuildingHarborClicked() => gameScene.LoadOcean();
 
         private static void ShowStubToast(string buildingName)

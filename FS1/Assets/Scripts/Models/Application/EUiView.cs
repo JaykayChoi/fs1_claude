@@ -11,5 +11,9 @@ namespace FS1.Models.Application
 
         // 항구 HUD (PortHudView, PortHudState.IsActive) — HUD 백엔드.
         PortHud,
+
+        // 여관 팝업 (InnPopupView) — 팝업 백엔드. 열려 있는 동안 IsOpen(EUiView.Inn)=true
+        // (퀘스트 "여관 입장" 가시성 시임). EnterInn 퀘스트 완료 활성화는 범위 밖.
+        Inn,
     }
 }

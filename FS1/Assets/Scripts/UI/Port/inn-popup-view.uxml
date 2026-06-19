@@ -1,0 +1,181 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="inn-popup-view.uss" />
+
+    <!-- PopupViewBase convention: root > backdrop (ElementAt(0)) > panel (ElementAt(0)).
+         Faithful rebuild of reference/claude_design/fs1-inn-2/Inn Popup.dc.html:
+         a centered gold-bordered panel holding a 3-card hire row + a bottom
+         disclaimer. The backdrop is the shared dimmed cover (class popup__backdrop)
+         and is click-to-close (PopupViewBase wires backdrop->RequestClose); the
+         panel stops propagation so a click inside it never closes the popup.
+         Currency stays visible because the Port HUD beneath still shows its pills
+         (no TopBar overlay is pushed for Inn). -->
+    <ui:VisualElement name="inn-popup__backdrop" class="popup__backdrop">
+        <ui:VisualElement name="inn-popup__panel" class="inn-popup__panel">
+
+            <!-- Corner close button. Sits OUTSIDE the panel's rounded edge (negative
+                 offset) like the design; the panel must NOT clip (no overflow:hidden)
+                 or this would be cropped. Closes via RequestClose wired in the View. -->
+            <ui:Button name="inn-popup__close" class="inn-popup__close" text="✕" />
+
+            <!-- Card row. Three fixed-width hire cards. -->
+            <ui:VisualElement name="inn-popup__cards" class="inn-popup__cards">
+
+                <!-- Card: 엘레나 (RARE / Navigator) -->
+                <ui:VisualElement name="inn-popup__card--elena" class="inn-popup__card">
+                    <ui:Label class="inn-popup__rarity inn-popup__rarity--rare" text="RARE" />
+
+                    <!-- Portrait area: solid dark backing (design used a teal gradient).
+                         The inner figure element is the runtime image slot assigned by
+                         InnPopupView.AssignRandomPortraitsAsync via style.backgroundImage. -->
+                    <ui:VisualElement class="inn-popup__portrait" picking-mode="Ignore">
+                        <ui:VisualElement name="inn-popup__portrait-figure--elena" class="inn-popup__portrait-figure" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="inn-popup__cbody">
+                        <ui:Label class="inn-popup__cname" text="엘레나" />
+                        <ui:VisualElement class="inn-popup__skills">
+                            <ui:Label class="inn-popup__skill" text="항해 +15%" />
+                            <ui:Label class="inn-popup__skill" text="지도 제작" />
+                            <ui:Label class="inn-popup__skill" text="천문 관측" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="inn-popup__divider" picking-mode="Ignore" />
+
+                        <ui:VisualElement class="inn-popup__intim">
+                            <ui:VisualElement class="inn-popup__intim-row">
+                                <ui:Label class="inn-popup__intim-lbl" text="친밀도" />
+                                <ui:Label class="inn-popup__intim-val inn-popup__intim-val--teal" text="72 / 100" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="inn-popup__bar-wrap">
+                                <ui:VisualElement class="inn-popup__bar inn-popup__bar--teal inn-popup__bar--72" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="inn-popup__divider" picking-mode="Ignore" />
+
+                        <ui:VisualElement class="inn-popup__actions">
+                            <ui:Button class="inn-popup__btn-act inn-popup__btn-gift">
+                                <ui:Label class="inn-popup__aname" text="선물하기" />
+                                <ui:VisualElement class="inn-popup__aprice">
+                                    <ui:VisualElement class="inn-popup__price-ico" picking-mode="Ignore" />
+                                    <ui:Label class="inn-popup__price-num" text="300" />
+                                </ui:VisualElement>
+                            </ui:Button>
+                            <ui:Button class="inn-popup__btn-act inn-popup__btn-hire">
+                                <ui:Label class="inn-popup__aname" text="고용하기" />
+                                <ui:VisualElement class="inn-popup__aprice">
+                                    <ui:VisualElement class="inn-popup__price-ico" picking-mode="Ignore" />
+                                    <ui:Label class="inn-popup__price-num" text="1,500" />
+                                </ui:VisualElement>
+                            </ui:Button>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- Card: 레오나르도 (EPIC / Merchant) -->
+                <ui:VisualElement name="inn-popup__card--leo" class="inn-popup__card">
+                    <ui:Label class="inn-popup__rarity inn-popup__rarity--epic" text="EPIC" />
+
+                    <ui:VisualElement class="inn-popup__portrait" picking-mode="Ignore">
+                        <ui:VisualElement name="inn-popup__portrait-figure--leo" class="inn-popup__portrait-figure" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="inn-popup__cbody">
+                        <ui:Label class="inn-popup__cname" text="레오나르도" />
+                        <ui:VisualElement class="inn-popup__skills">
+                            <ui:Label class="inn-popup__skill" text="교역 이익 +20%" />
+                            <ui:Label class="inn-popup__skill" text="협상" />
+                            <ui:Label class="inn-popup__skill" text="회계" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="inn-popup__divider" picking-mode="Ignore" />
+
+                        <ui:VisualElement class="inn-popup__intim">
+                            <ui:VisualElement class="inn-popup__intim-row">
+                                <ui:Label class="inn-popup__intim-lbl" text="친밀도" />
+                                <ui:Label class="inn-popup__intim-val inn-popup__intim-val--orange" text="38 / 100" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="inn-popup__bar-wrap">
+                                <ui:VisualElement class="inn-popup__bar inn-popup__bar--orange inn-popup__bar--38" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="inn-popup__divider" picking-mode="Ignore" />
+
+                        <ui:VisualElement class="inn-popup__actions">
+                            <ui:Button class="inn-popup__btn-act inn-popup__btn-gift">
+                                <ui:Label class="inn-popup__aname" text="선물하기" />
+                                <ui:VisualElement class="inn-popup__aprice">
+                                    <ui:VisualElement class="inn-popup__price-ico" picking-mode="Ignore" />
+                                    <ui:Label class="inn-popup__price-num" text="200" />
+                                </ui:VisualElement>
+                            </ui:Button>
+                            <ui:Button class="inn-popup__btn-act inn-popup__btn-hire">
+                                <ui:Label class="inn-popup__aname" text="고용하기" />
+                                <ui:VisualElement class="inn-popup__aprice">
+                                    <ui:VisualElement class="inn-popup__price-ico" picking-mode="Ignore" />
+                                    <ui:Label class="inn-popup__price-num" text="2,000" />
+                                </ui:VisualElement>
+                            </ui:Button>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- Card: 이사벨라 (LEGENDARY / Swordswoman) -->
+                <ui:VisualElement name="inn-popup__card--isa" class="inn-popup__card">
+                    <ui:Label class="inn-popup__rarity inn-popup__rarity--legend" text="LEGENDARY" />
+
+                    <ui:VisualElement class="inn-popup__portrait" picking-mode="Ignore">
+                        <ui:VisualElement name="inn-popup__portrait-figure--isa" class="inn-popup__portrait-figure" picking-mode="Ignore" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="inn-popup__cbody">
+                        <ui:Label class="inn-popup__cname" text="이사벨라" />
+                        <ui:VisualElement class="inn-popup__skills">
+                            <ui:Label class="inn-popup__skill" text="전투력 +25%" />
+                            <ui:Label class="inn-popup__skill" text="검술" />
+                            <ui:Label class="inn-popup__skill" text="호위" />
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="inn-popup__divider" picking-mode="Ignore" />
+
+                        <ui:VisualElement class="inn-popup__intim">
+                            <ui:VisualElement class="inn-popup__intim-row">
+                                <ui:Label class="inn-popup__intim-lbl" text="친밀도" />
+                                <ui:Label class="inn-popup__intim-val inn-popup__intim-val--red" text="15 / 100" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="inn-popup__bar-wrap">
+                                <ui:VisualElement class="inn-popup__bar inn-popup__bar--red inn-popup__bar--15" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <ui:VisualElement class="inn-popup__divider" picking-mode="Ignore" />
+
+                        <ui:VisualElement class="inn-popup__actions">
+                            <ui:Button class="inn-popup__btn-act inn-popup__btn-gift">
+                                <ui:Label class="inn-popup__aname" text="선물하기" />
+                                <ui:VisualElement class="inn-popup__aprice">
+                                    <ui:VisualElement class="inn-popup__price-ico" picking-mode="Ignore" />
+                                    <ui:Label class="inn-popup__price-num" text="400" />
+                                </ui:VisualElement>
+                            </ui:Button>
+                            <ui:Button class="inn-popup__btn-act inn-popup__btn-hire inn-popup__btn-hire--warn">
+                                <ui:Label class="inn-popup__aname" text="고용하기" />
+                                <ui:VisualElement class="inn-popup__aprice">
+                                    <ui:VisualElement class="inn-popup__price-ico" picking-mode="Ignore" />
+                                    <ui:Label class="inn-popup__price-num" text="3,000" />
+                                </ui:VisualElement>
+                            </ui:Button>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+            </ui:VisualElement>
+
+            <!-- Bottom disclaimer with a top divider. Text driven from
+                 CommonUI/Loc_Inn_HireDisclaimer (refreshed on locale change). -->
+            <ui:Label name="inn-popup__disclaimer" class="inn-popup__disclaimer" text="" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

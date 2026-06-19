@@ -6,7 +6,7 @@ using VContainer;
 namespace FS1.Models.Application
 {
     // Single point that mutates MailHudState AND drives HudManager navigation.
-    // Mirrors InnHudService -- MainViewModel's mail button calls Open(), the
+    // Mirrors PortHudService -- MainViewModel's mail button calls Open(), the
     // TopBar X button reaches us via IHudOverlayState.RequestCloseTop while
     // this service's entry is at the top of the stack.
     public interface IMailHudService
@@ -27,7 +27,7 @@ namespace FS1.Models.Application
         private readonly HudManager hudManager;
 
         // Lazy resolve MailHudView via IObjectResolver -- same reason as
-        // InnHudService: breaks the apparent View-Service cycle without
+        // PortHudService: breaks the apparent View-Service cycle without
         // requiring a View-Service Bind callback. Eager Container.Resolve
         // happens in ProjectLifetimeScope.OnSceneLoaded so by the time Open()
         // runs the View's Awake/Start have completed and root is cached.
