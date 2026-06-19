@@ -136,6 +136,25 @@ Port records live in the CMS pipeline. `CmsPortRow` fields used by Ocean:
 
 The A* goal-snap radius (`OceanPathfinder.FindPath`'s `snapRadius = 20`) handles every port in the current table because `OceanReachability` collapses the world into a single navigable component.
 
+## "Docked at homestead" judgment (3 shared helpers — cross-surface)
+
+The 정박(docking)-at-homestead-port-No.1 gate decides whether a facility material consume may
+draw its shortfall from the FirstFleet's 선창 (cargo). It lives in THREE per-surface helpers, each
+documented in its own header comment — read the header before editing one, and keep the other two
+in sync:
+
+- **Server (authority, ROUGH):** `wfleet.IsFirstFleetDockedAtHomestead` — `go/lobbyd/world/wfleet/first_fleet.go`.
+  `RoughPortDistance` over the fleet's leg-start `PosX/PosY` (`FLEET_PORT_ENTER_MAX_TILES = 4.0`) + a stationary check.
+- **Client (display, PRECISE):** `FleetDockStatus.IsDockedAtPort` — `FS1/Assets/Scripts/Models/FleetDockStatus.cs`
+  (stationary + `OceanPortProximity.IsWithinDockRadius`, dock radius `Cms.DockRadius`). Combined-availability
+  wrapper for the red-coloring + storage popup: `HomesteadCargoAvailability` (`FS1/Assets/Scripts/Models/`).
+- **Steam offline (PRECISE, mirrors client):** `LocalFacilityBackend.IsFirstFleetDockedAtHomestead` —
+  `FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs`, against the `Secure*` `FleetModelEntry` TargetPos.
+
+Server uses TargetPos's frozen leg-start `PosX/PosY` and is intentionally LOOSER than the client/offline
+TargetPos formula — just after a fleet arrives home the client may show 선창 while the server briefly
+rejects the consume. That divergence is by design (the server is the looser authority).
+
 ## Asset Paths
 
 Ocean runtime data loads via `IAssetLoader` (Addressables group `OceanMap`); short alias = filename without extension. The `worldTilemap` bytes are loaded by `WorldTilemapProvider` (`FS1.Core.Ocean`); the rest are loaded by `OceanSceneManager`.
