@@ -43,6 +43,10 @@ namespace FS1.Views.Main
 
         private const string LocTable = "CommonUI";
         private const string LocNoMaterial = "Loc_Production_NoMaterial";
+        // Produce-button label for the active recipe while no crew is assigned (생산 대기).
+        private const string LocProductionWaiting = "Loc_Production_Waiting";
+        // Shared "재료 부족" toast (reused) shown when 생산 is pressed without enough materials.
+        private const string LocNotEnoughItem = "Loc_NotEnoughItem";
 
         private ProductionPopupViewModelFactory vmFactory;
         private IItemIconService iconService;
@@ -58,6 +62,10 @@ namespace FS1.Views.Main
         // when the running recipe actually changes, so an unrelated inventory delta does not
         // reset the user's scroll position.
         private int lastRenderedProductionNo;
+        // The crew-assigned state the recipe list was last built for. Rebuild the rows when this
+        // flips too, so the active recipe's button switches 생산 대기 ↔ 생산 중 the instant a crew is
+        // assigned/removed (production_no alone does not change on a crew assign).
+        private bool lastRenderedHasCrew;
         // Coalesced next-frame refresh guards (see RequestRefresh). refreshScheduled prevents
         // stacking multiple scheduled runs within a frame; refreshCompanionsPending records
         // whether the pending run must also rebuild the companion list (only assign needs it).
@@ -68,6 +76,10 @@ namespace FS1.Views.Main
         private Button closeButton;
         private VisualElement prodOutputs;
         private VisualElement companionAvatar;
+        // The slot wraps both the avatar and the info text; click anywhere on it when empty
+        // to jump to the companions tab. Registered on the slot (not the label) so the entire
+        // left-icon + right-text row is the hit target, not just the text.
+        private VisualElement companionSlot;
         private Label companionName;
         private Label companionEmptyHint;
         private Button tabRecipes;
@@ -126,6 +138,7 @@ namespace FS1.Views.Main
             AttachViewModel();
             RefreshHeader();
             lastRenderedProductionNo = viewModel?.CurrentProductionNo ?? 0;
+            lastRenderedHasCrew = viewModel?.HasAssignedCrew ?? false;
             RebuildProductionList();
             BuildCompanionList();
             RefreshCompletedCard();
@@ -150,6 +163,7 @@ namespace FS1.Views.Main
 
             RefreshHeader();
             lastRenderedProductionNo = viewModel?.CurrentProductionNo ?? 0;
+            lastRenderedHasCrew = viewModel?.HasAssignedCrew ?? false;
             RebuildProductionList();
             BuildCompanionList();
             RefreshCompletedCard();
@@ -191,6 +205,7 @@ namespace FS1.Views.Main
             closeButton = root.Q<Button>("production-popup__close-button");
             prodOutputs = root.Q<VisualElement>("production-popup__prod-outputs");
             companionAvatar = root.Q<VisualElement>("production-popup__companion-avatar");
+            companionSlot = root.Q<VisualElement>("production-popup__companion-slot");
             companionName = root.Q<Label>("production-popup__companion-name");
             companionEmptyHint = root.Q<Label>("production-popup__companion-empty-hint");
             tabRecipes = root.Q<Button>("production-popup__tab-recipes");
@@ -237,11 +252,12 @@ namespace FS1.Views.Main
             if (tabRecipes != null) tabRecipes.clicked += OnTabRecipesClicked;
             if (tabCompanions != null) tabCompanions.clicked += OnTabCompanionsClicked;
             if (collectButton != null) collectButton.clicked += OnCollectClicked;
-            // The "동료를 배치하세요" empty hint doubles as a shortcut into the 동료 배치 tab.
-            // It is a Label (no clicked event), so wire a ClickEvent callback instead.
-            if (companionEmptyHint != null)
+            // The companion slot (avatar + hint text) doubles as a shortcut into the 동료 배치
+            // tab when no crew is assigned. Registered on the slot container so the entire row
+            // (icon area on the left + text on the right) is the hit target — not just the label.
+            if (companionSlot != null)
             {
-                companionEmptyHint.RegisterCallback<ClickEvent>(OnCompanionEmptyHintClicked);
+                companionSlot.RegisterCallback<ClickEvent>(OnCompanionSlotClicked);
             }
         }
 
@@ -251,9 +267,9 @@ namespace FS1.Views.Main
             if (tabRecipes != null) tabRecipes.clicked -= OnTabRecipesClicked;
             if (tabCompanions != null) tabCompanions.clicked -= OnTabCompanionsClicked;
             if (collectButton != null) collectButton.clicked -= OnCollectClicked;
-            if (companionEmptyHint != null)
+            if (companionSlot != null)
             {
-                companionEmptyHint.UnregisterCallback<ClickEvent>(OnCompanionEmptyHintClicked);
+                companionSlot.UnregisterCallback<ClickEvent>(OnCompanionSlotClicked);
             }
         }
 
@@ -261,13 +277,17 @@ namespace FS1.Views.Main
 
         private void OnTabCompanionsClicked() => SwitchTab("companions");
 
-        // "동료를 배치하세요" press: jump to the 동료 배치 tab so the player can assign a crew.
-        // The hint is only visible while no crew is assigned (RefreshAssignedSlot hides it via
-        // the `hidden` class once one is), so a click here always means "I want to place a crew".
-        // Switching to the companions tab while already on it re-applies the same state — a no-op,
-        // which is exactly the "동료 배치 탭에서 누르면 아무 일도 안 일어남" requirement.
-        private void OnCompanionEmptyHintClicked(ClickEvent evt)
+        // Companion slot click: jump to the 동료 배치 tab so the player can assign a crew.
+        // Fires only when the empty hint is visible (no crew assigned). RefreshAssignedSlot adds
+        // the `hidden` class to companionEmptyHint once a crew is placed, so that class doubles as
+        // the "is empty" guard here — no separate state needed. Switching while already on the
+        // companions tab is a no-op (SwitchTab re-applies identical state).
+        private void OnCompanionSlotClicked(ClickEvent evt)
         {
+            if (companionEmptyHint == null || companionEmptyHint.ClassListContains("hidden"))
+            {
+                return;
+            }
             SwitchTab("companions");
         }
 
@@ -357,7 +377,7 @@ namespace FS1.Views.Main
             {
                 foreach (ProductionPopupViewModel.ItemSlot material in recipe.Materials)
                 {
-                    heroIn.Add(CreateIoSlot(material));
+                    heroIn.Add(CreateIoSlot(material, isMaterial: true));
                 }
             }
             content.Add(heroIn);
@@ -376,26 +396,31 @@ namespace FS1.Views.Main
             heroOut.AddToClassList("production-popup__hero-out");
             foreach (ProductionPopupViewModel.ItemSlot product in recipe.Products)
             {
-                heroOut.Add(CreateIoSlot(product));
+                heroOut.Add(CreateIoSlot(product, isMaterial: false));
             }
             content.Add(heroOut);
 
             item.Add(content);
 
-            // Produce button (far right). "생산 중" for the facility's currently-selected
-            // recipe, "생산" otherwise. Pressing it sets this facility's active recipe via
-            // ChangeProductionAsync. The handler is wired even on the busy row: pressing 생산
-            // while output is still pending (or on the already-running recipe) is caught by the
-            // client-side pre-flight in OnProduceClicked (a ConstraintMessage toast), so the
-            // doomed request is blocked before it reaches the server.
-            bool isProducing = recipe.No != 0 && recipe.No == viewModel.CurrentProductionNo;
+            // Produce button (far right), 3-state by the producing 2-AND:
+            //   active recipe + crew assigned → "생산 중"
+            //   active recipe + NO crew       → "생산 대기" (recipe set, waiting for a worker)
+            //   not the active recipe         → "생산"
+            // The active recipe's button is styled busy in both producing/waiting states. Pressing
+            // it sets this facility's active recipe via ChangeProductionAsync; the handler is wired
+            // even on the busy row because pressing 생산 while output is pending (or on the
+            // already-running recipe, or without enough materials) is caught by the client-side
+            // pre-flight in OnProduceClicked (a toast), so the doomed request is blocked first.
+            bool isActiveRecipe = recipe.No != 0 && recipe.No == viewModel.CurrentProductionNo;
+            bool isProducing = isActiveRecipe && viewModel.HasAssignedCrew;
             var btnProduce = new Button();
             btnProduce.AddToClassList("production-popup__btn-produce");
-            if (isProducing)
+            if (isActiveRecipe)
             {
                 btnProduce.AddToClassList("production-popup__btn-produce--busy");
             }
-            btnProduce.text = isProducing ? "생산 중" : "생산";
+            btnProduce.text = isProducing ? "생산 중"
+                : isActiveRecipe ? L(LocProductionWaiting) : "생산";
             int recipeNo = recipe.No;
             btnProduce.clicked += () => OnProduceClicked(recipeNo);
             item.Add(btnProduce);
@@ -403,9 +428,12 @@ namespace FS1.Views.Main
             return item;
         }
 
-        // One item icon slot (material or product) backed by the shared ItemIconView. The
-        // rarity border + quantity show immediately; the texture is swapped in async.
-        private VisualElement CreateIoSlot(ProductionPopupViewModel.ItemSlot slot)
+        // One item icon slot backed by the shared ItemIconView. The rarity border + quantity show
+        // immediately; the texture is swapped in async. For MATERIAL slots (isMaterial), the count
+        // is recolored red when the player can't cover the required amount from the combined
+        // homestead pool (warehouse + docked 선창) — a display-only affordability cue, never a
+        // purchase guard. Product slots never get the check (recoloring an output count is meaningless).
+        private VisualElement CreateIoSlot(ProductionPopupViewModel.ItemSlot slot, bool isMaterial)
         {
             var wrap = new VisualElement();
             wrap.AddToClassList("production-popup__io-slot");
@@ -413,6 +441,10 @@ namespace FS1.Views.Main
             var icon = new ItemIconView();
             icon.AddToClassList("item-icon--tile");
             icon.Bind(null, slot.Grade, slot.Amount, 0, showQuantity: true);
+            if (isMaterial && viewModel != null)
+            {
+                icon.SetCountInsufficient(viewModel.IsMaterialShort(slot.No, slot.Amount));
+            }
             // Pressing the icon shows the shared click-anchored tooltip.
             icon.EnableTooltip(slot.Name, slot.TypeText, slot.Description);
             wrap.Add(icon);
@@ -658,6 +690,15 @@ namespace FS1.Views.Main
                 return;
             }
 
+            // Material pre-flight: pressing 생산 without enough materials for the recipe shows the
+            // shared "재료 부족" toast (CommonUI Loc_NotEnoughItem) and blocks the changeProduction —
+            // a recipe with no materials would only sit idle, so warn rather than silently set it.
+            if (!viewModel.HasEnoughMaterialsForProduction(productionNo))
+            {
+                ToastMsg.Show(L(LocNotEnoughItem));
+                return;
+            }
+
             viewModel.SelectRecipe(productionNo);
             try
             {
@@ -817,13 +858,16 @@ namespace FS1.Views.Main
             {
                 return;
             }
-            // Rebuild the recipe rows only when the running recipe changed (the only thing that
-            // alters a row's 생산/생산 중 state), so an unrelated inventory delta does not reset
-            // the user's scroll. The card / assigned slot / collect button are cheap to refresh.
+            // Rebuild the recipe rows when the running recipe OR the crew-assigned state changed
+            // (either alters a row's 생산 / 생산 대기 / 생산 중 label), so an unrelated inventory
+            // delta does not reset the user's scroll, but assigning a crew flips 생산 대기 → 생산 중
+            // immediately. The card / assigned slot / collect button are cheap to refresh.
             int currentNo = viewModel.CurrentProductionNo;
-            if (currentNo != lastRenderedProductionNo)
+            bool hasCrew = viewModel.HasAssignedCrew;
+            if (currentNo != lastRenderedProductionNo || hasCrew != lastRenderedHasCrew)
             {
                 lastRenderedProductionNo = currentNo;
+                lastRenderedHasCrew = hasCrew;
                 RebuildProductionList();
             }
             RefreshCompletedCard();
