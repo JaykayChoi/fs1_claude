@@ -167,8 +167,6 @@ func GetNonAccumulatingValue(s genv.ISession, trackingType cms.ETrackingType,
 		return 0 // TODO: ArrivePort 진행값 미구현
 	case cms.TrackingTypeHasCargo:
 		return 0 // TODO: HasCargo 진행값 미구현
-	case cms.TrackingTypeHireCrew:
-		return 0 // TODO: HireCrew 진행값 미구현
 	case cms.TrackingTypeEnterInn:
 		// 여관 입장은 "입장" 자체가 완료 조건인 이벤트성 — 영속 카운트가 없으므로 서버는 항상
 		// 충족(1)으로 본다. 보상이 없는 auto-finish 퀘스트라 악용 여지가 없고, complete 를

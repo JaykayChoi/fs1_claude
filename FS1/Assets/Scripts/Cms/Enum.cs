@@ -1329,10 +1329,9 @@ namespace FS1.Cms
         PlaceFacility = 3,
         ArrivePort = 4,
         HasCargo = 5,
-        HireCrew = 6,
-        EnterInn = 7,
-        UserLevel = 8,
-        Max = 9
+        EnterInn = 6,
+        UserLevel = 7,
+        Max = 8
     }
 
     public static class ETrackingTypeExtensions
@@ -1345,7 +1344,6 @@ namespace FS1.Cms
             { "PlaceFacility", ETrackingType.PlaceFacility },
             { "ArrivePort", ETrackingType.ArrivePort },
             { "HasCargo", ETrackingType.HasCargo },
-            { "HireCrew", ETrackingType.HireCrew },
             { "EnterInn", ETrackingType.EnterInn },
             { "UserLevel", ETrackingType.UserLevel },
         };
@@ -1358,12 +1356,11 @@ namespace FS1.Cms
             { ETrackingType.PlaceFacility, "PlaceFacility" },
             { ETrackingType.ArrivePort, "ArrivePort" },
             { ETrackingType.HasCargo, "HasCargo" },
-            { ETrackingType.HireCrew, "HireCrew" },
             { ETrackingType.EnterInn, "EnterInn" },
             { ETrackingType.UserLevel, "UserLevel" },
         };
         
-        public const int Max = 9;
+        public const int Max = 8;
         
         public static bool IsValid(this ETrackingType value)
         {

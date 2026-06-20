@@ -31,7 +31,7 @@ namespace FS1.Models
 
         // (type, cond1, cond2) 한 쌍의 비적립형 평가값 — 서버 wtrack.GetNonAccumulatingValue 와
         // 같은 이름·형태. HasItem → 보유 수량, PlaceFacility → 배치된 시설 수, 미구현 이벤트 타입
-        // (ArrivePort/HasCargo/HireCrew/EnterInn/Production) → 0 // TODO.
+        // (ArrivePort/HasCargo/EnterInn/Production) → 0 // TODO.
         // UsePlayTrack 은 여기서 다루지 않는다 (PlayTracks 값은 ActiveQuestProgress 계산에서 처리).
         int GetNonAccumulatingValue(ETrackingType type, int cond1, int cond2);
 

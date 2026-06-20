@@ -17,8 +17,7 @@ func IsAccumulatingTrackingType(trackingType ETrackingType) bool {
 	// IMPORTANT: 비적립형 타입이 추가될 때 반드시 여기에 등록해야 한다.
 	// 누락 시 잘못된 적립형 경로(Count 판정 → 영원히 미완료)로 흘러도 컴파일 오류가 없다.
 	case TrackingTypeProduction, TrackingTypeHasItem, TrackingTypePlaceFacility,
-		TrackingTypeEnterInn, TrackingTypeArrivePort, TrackingTypeHasCargo,
-		TrackingTypeHireCrew:
+		TrackingTypeEnterInn, TrackingTypeArrivePort, TrackingTypeHasCargo:
 		return false
 	}
 	return true

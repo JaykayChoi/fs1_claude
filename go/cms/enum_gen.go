@@ -1249,11 +1249,10 @@ const (
 	TrackingTypePlaceFacility ETrackingType = 3
 	TrackingTypeArrivePort    ETrackingType = 4
 	TrackingTypeHasCargo      ETrackingType = 5
-	TrackingTypeHireCrew      ETrackingType = 6
-	TrackingTypeEnterInn      ETrackingType = 7
-	TrackingTypeUserLevel     ETrackingType = 8
+	TrackingTypeEnterInn      ETrackingType = 6
+	TrackingTypeUserLevel     ETrackingType = 7
 )
-const TrackingTypeMax ETrackingType = 9
+const TrackingTypeMax ETrackingType = 8
 
 var gTrackingTypeValues = map[string]ETrackingType{
 	"Production":    TrackingTypeProduction,
@@ -1262,7 +1261,6 @@ var gTrackingTypeValues = map[string]ETrackingType{
 	"PlaceFacility": TrackingTypePlaceFacility,
 	"ArrivePort":    TrackingTypeArrivePort,
 	"HasCargo":      TrackingTypeHasCargo,
-	"HireCrew":      TrackingTypeHireCrew,
 	"EnterInn":      TrackingTypeEnterInn,
 	"UserLevel":     TrackingTypeUserLevel,
 }
@@ -1274,7 +1272,6 @@ var gTrackingTypeNames = map[ETrackingType]string{
 	TrackingTypePlaceFacility: "PlaceFacility",
 	TrackingTypeArrivePort:    "ArrivePort",
 	TrackingTypeHasCargo:      "HasCargo",
-	TrackingTypeHireCrew:      "HireCrew",
 	TrackingTypeEnterInn:      "EnterInn",
 	TrackingTypeUserLevel:     "UserLevel",
 }

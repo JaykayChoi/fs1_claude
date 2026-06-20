@@ -363,7 +363,6 @@ func TestGetNonAccumulatingValueTypes(t *testing.T) {
 		cms.TrackingTypeProduction,
 		cms.TrackingTypeArrivePort,
 		cms.TrackingTypeHasCargo,
-		cms.TrackingTypeHireCrew,
 	}
 	for _, tt := range todo {
 		if v := GetNonAccumulatingValue(s, tt, 0, 0); v != 0 {

@@ -51,7 +51,7 @@ MonoBehaviour:
     UsePlayTrack: 0
   - No: 4
     DescSource: "\uC5EC\uAD00 \uC785\uC7A5"
-    TrackingType: 7
+    TrackingType: 6
     ConditionValue1: 0
     ConditionValue2: 0
     QuestCount: 1
@@ -63,8 +63,8 @@ MonoBehaviour:
     UsePlayTrack: 0
   - No: 5
     DescSource: "\uB3D9\uB8CC \uACE0\uC6A9\uD558\uAE30"
-    TrackingType: 6
-    ConditionValue1: 31
+    TrackingType: 1
+    ConditionValue1: 5030
     ConditionValue2: 0
     QuestCount: 1
     PrevStartDialogueNo: 500
@@ -111,7 +111,7 @@ MonoBehaviour:
     UsePlayTrack: 0
   - No: 9
     DescSource: "100\uB808\uBCA8 \uB2EC\uC131"
-    TrackingType: 8
+    TrackingType: 7
     ConditionValue1: 0
     ConditionValue2: 0
     QuestCount: 100

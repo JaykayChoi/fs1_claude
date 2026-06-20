@@ -20,7 +20,6 @@ func TestIsAccumulatingTrackingType(t *testing.T) {
 		// 이벤트성 — 값 계산은 미구현(// TODO)이나 분류는 비적립형으로 고정.
 		{"ArrivePort", TrackingTypeArrivePort, false},
 		{"HasCargo", TrackingTypeHasCargo, false},
-		{"HireCrew", TrackingTypeHireCrew, false},
 		{"EnterInn", TrackingTypeEnterInn, false},
 		// 적립형은 GetItem 하나. unknown/future 는 기본 적립형(true) 유지.
 		{"GetItem", TrackingTypeGetItem, true},
