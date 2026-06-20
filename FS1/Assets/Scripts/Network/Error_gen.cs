@@ -90,6 +90,7 @@ namespace FS1.Network.Errors
         TradePriceChanged = 67,
         FleetCargoFull = 68,
         TradeNoCargo = 69,
+        FacilityCrewDecUnsupported = 70,
     }
 
     [Serializable]
@@ -189,6 +190,7 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.TradePriceChanged, CodeStr = "TradePriceChanged", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.FleetCargoFull, CodeStr = "FleetCargoFull", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.TradeNoCargo, CodeStr = "TradeNoCargo", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FacilityCrewDecUnsupported, CodeStr = "FacilityCrewDecUnsupported", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

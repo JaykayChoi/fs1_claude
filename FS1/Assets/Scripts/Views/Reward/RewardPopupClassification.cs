@@ -35,6 +35,10 @@ namespace FS1.Views.Reward
         // Responses that carry an ItemDiff but deliberately do NOT open the reward popup.
         public static readonly HashSet<Type> NotRewarding = new HashSet<Type>
         {
+            // crew/hire: the ItemDiff is the hire COST (negative). The hired crew is carried
+            // in the response's Crew field (→ CrewStore.UpsertCrews), not the ItemDiff, so the
+            // diff must NOT pop the reward popup.
+            typeof(CrewHire),
             typeof(FacilityBuy),
             typeof(FacilityAddProducedCount),
             typeof(FacilityLevelUpStorage),

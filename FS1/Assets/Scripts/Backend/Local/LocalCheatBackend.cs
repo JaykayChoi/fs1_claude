@@ -52,8 +52,19 @@ namespace FS1.Backend.Local
         // loader/mutations maintain). cheat/item READS its placed-storage capacity for the
         // offline storage-capacity gate (LocalStorageGuard) on a positive Goods grant — the
         // offline mirror of go's pre-tx CheckStorageCapacity (cheat/item routes through the same
-        // ValidateOptionalDiff gate online). Read-only here.
+        // ValidateOptionalDiff gate online). It is ALSO mutated (AddBought) when cheat/item grants
+        // a facility-type item — the post-commit mirror of the facilities-table row the L1 router
+        // inserted, so model == DB (the Facility backend is the loader, but a cheat grant is a
+        // cross-domain write into the facility table exactly like Facility.Buy, so the cheat
+        // backend mirrors it here under the SAME minted id the DB used).
         private readonly LocalFacilityModel facilityModel;
+
+        // The SHARED in-memory crew model (DI singleton — the SAME instance LocalCrewBackend
+        // loads). Mutated (a plain crew_no entry) when cheat/item grants a crew-type item — the
+        // post-commit mirror of the crews-table row the L1 router inserted, so model == DB. Crew
+        // is plain (no Secure*), so the mirror is a simple add. There is no ICrewBackend, so this
+        // cross-domain crew write lives in the granting backend (the LocalItemModel/Buy precedent).
+        private readonly LocalCrewModel crewModel;
 
         // The items DB layer — the cheat grant/consume tx is owned here (the backend itself owns
         // no SQL / no conn).
@@ -92,6 +103,7 @@ namespace FS1.Backend.Local
         public LocalCheatBackend(
             LocalBackend backend, NetworkEventBus eventBus, ICmsProvider cms,
             LocalItemModel itemModel, LocalFacilityModel facilityModel,
+            LocalCrewModel crewModel,
             ILocalItemDatabase itemDb, ILocalMailDatabase mailDb,
             LocalMailBackend mailBackend, LocalTrackBackend trackBackend,
             LocalFacilityBackend facilityBackend)
@@ -101,6 +113,7 @@ namespace FS1.Backend.Local
             this.cms = cms;
             this.itemModel = itemModel;
             this.facilityModel = facilityModel;
+            this.crewModel = crewModel;
             this.itemDb = itemDb;
             this.mailDb = mailDb;
             this.mailBackend = mailBackend;
@@ -149,6 +162,23 @@ namespace FS1.Backend.Local
                 if (ItemTypeEx.IsUniqueType(ir.ItemType))
                 {
                     return RejectItem(EErrorCode.InvalidParamIgnored, onError);
+                }
+
+                // Facility/crew-type cheat grant (the offline mirror of the go cheat pipeline
+                // routing facility/crew through saveInventoryBatch). These are NOT stack items —
+                // they land in the facilities / crews tables, not items — so they take a dedicated
+                // grant path (the L1 router) rather than the stack path below. A NEGATIVE amount is
+                // rejected with FacilityCrewDecUnsupported (DD3): facility/crew removal is not a
+                // grant-unification feature (facilities are removed via facility_id-keyed keep/
+                // demolish; crew has no removal). Validated HERE, before the first await, against
+                // the CMS type (the in-memory cheat-defense gate: a Dec never reaches the DB).
+                if (ItemTypeEx.IsFacilityType(ir.ItemType) || ItemTypeEx.IsCrewType(ir.ItemType))
+                {
+                    if (amount < 0)
+                    {
+                        return RejectItem(EErrorCode.FacilityCrewDecUnsupported, onError);
+                    }
+                    return await GrantFacilityCrewCheatAsync(itemNo, amount, onSuccess, onError);
                 }
 
                 long userId = backend.ActiveSaveId.Value.Value;
@@ -225,6 +255,61 @@ namespace FS1.Backend.Local
             {
                 mutationLock.Release();
             }
+        }
+
+        // Grants a facility/crew-type cheat item through the L1 ItemType router and publishes the
+        // facility/crew L2C events — the offline mirror of the go cheat pipeline persisting
+        // facility/crew via saveInventoryBatch then the response carrying FFacility/FCrew. Called
+        // from CheatItemAsync (the mutationLock is already held; the freshness + non-negative
+        // guards already ran). The flow mirrors the cheat stack path:
+        //   - Persist (first await): GrantItemsAsync routes the grant via GrantAttachments with a
+        //     GrantSideEffects sink — facility-type → `amount` facilities rows (minted ids), crew-
+        //     type → an idempotent crew_no upsert — in its own tx. The over-cap drop (facility
+        //     per-type MaxAmount) is handled inside the router, so a dropped grant simply yields an
+        //     empty sink (nothing published — the ACK is still success, matching the items-path
+        //     drop semantics).
+        //   - Post-commit: mirror each minted facility into the facility model (AddBought, the
+        //     SAME minted id → model == DB) and each newly-granted crew_no into the crew model
+        //     (AddGranted), refresh the backup, then publish ONE L2C.FacilityBuy per facility +
+        //     ONE L2C.CrewHire per crew (the DD1 fan-out — FacilityStore.HandleFacilityBuy /
+        //     CrewStore.HandleCrewHire upsert each). These are the offline bridge the online
+        //     NetworkClientBase synthesizes from the response's Facility/Crew fields; offline we
+        //     publish them directly so FacilityStore/CrewStore update in-session.
+        // GetItem track accumulation is intentionally NOT run for a facility/crew cheat grant
+        // (the existing cheat stack path accumulates Goods; a facility/crew item is not a Goods
+        // stack and the cheat-facility/crew GetItem hook is out of this task's scope — DD3 covers
+        // only the Dec reject). The CheatItem ACK carries an empty ItemStatus (no items-table row
+        // was created — the whole point of the router).
+        private async UniTask<NetworkResponse<CheatItem>> GrantFacilityCrewCheatAsync(
+            int itemNo, long amount,
+            Action<CheatItem> onSuccess, Action<Proto> onError)
+        {
+            long userId = backend.ActiveSaveId.Value.Value;
+
+            var grants = new Dictionary<int, long> { { itemNo, amount } };
+            var sink = new GrantSideEffects();
+            try
+            {
+                await itemDb.GrantItemsAsync(userId, grants, cms, sink);
+            }
+            catch
+            {
+                return RejectItem(EErrorCode.InvalidState, onError);
+            }
+
+            // After commit: mirror the routed facility/crew grants into their shared models under
+            // the SAME ids/nos the DB used (model == DB), then publish the per-entity events. The
+            // mirror+publish lives in the shared LocalGrantSideEffectPublisher (cheat and mail share
+            // it verbatim — see that class).
+            LocalGrantSideEffectPublisher.ApplyAndPublish(sink, facilityModel, crewModel, eventBus);
+            await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+            // The cheat ACK carries an empty ItemStatus — a facility/crew grant created NO items
+            // row, so there is no item post-state to surface (FacilityStore/CrewStore are driven
+            // by the FacilityBuy/CrewHire events published above instead).
+            var ack = new CheatItem { ItemStatus = new List<Item>() };
+            onSuccess?.Invoke(ack);
+            return new NetworkResponse<CheatItem> { IsSuccess = true, Data = ack };
         }
 
         // CheatNewUniqueItemAsync — the offline mirror of go cheat.go handleNewUniqueItem:

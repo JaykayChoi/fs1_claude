@@ -55,6 +55,16 @@ namespace FS1.Editor.Diagnostics
         // A real CMS mail-no for the seeded mails' cms_id (sender resolution succeeds).
         private static int cmsMailNo;
 
+        // A real facility-type CMS item_no (FacilityNoRows non-empty) for facility-attachment
+        // mails — the L-6 receive / L-7 receiveAll facility path. 0 when CMS has none (FC-1: the
+        // runner then FAILS loudly rather than silently skipping the facility/crew mail tests).
+        private static int facilityItemNo;
+
+        // A real crew-type CMS item_no (CrewNoRows non-empty) + the crew_no it grants — the L-6
+        // receive / L-7 receiveAll crew path.
+        private static int crewItemNo;
+        private static int crewGrantNo;
+
         [MenuItem("FS1/Test/Run LocalMailMutation Tests")]
         public static void RunAllTests()
         {
@@ -91,6 +101,28 @@ namespace FS1.Editor.Diagnostics
             }
             cmsMailNo = mailRows[0].No;
 
+            // FC-1 loud CMS-presence gate for the facility/crew attachment tests: resolve a real
+            // facility-type + crew-type CMS item up front and FAIL LOUDLY when one is absent (a
+            // removed CMS item must turn the suite red, not silently green).
+            facilityItemNo = ResolveFacilityItemNo();
+            if (facilityItemNo == 0)
+            {
+                Debug.LogError("✗ FC-1: no Facility-type CMS item with a FacilityNo mapping — " +
+                    "cannot run the facility-attachment mail tests");
+                PlayerPrefs.SetString(ResultKey, "0 passed, 1 failed");
+                PlayerPrefs.Save();
+                return;
+            }
+            (crewItemNo, crewGrantNo) = ResolveCrewItemNo();
+            if (crewItemNo == 0)
+            {
+                Debug.LogError("✗ FC-1: no Crew-type CMS item with a CrewNo mapping — " +
+                    "cannot run the crew-attachment mail tests");
+                PlayerPrefs.SetString(ResultKey, "0 passed, 1 failed");
+                PlayerPrefs.Save();
+                return;
+            }
+
             PlayerPrefs.DeleteKey(ResultKey);
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -126,6 +158,17 @@ namespace FS1.Editor.Diagnostics
 
             await Run("Delete: 첨부 없는 메일 삭제 성공(state=Deleted)",
                 TestDeleteReceivableSucceeds, v => passed += v, e => failed += e);
+
+            // --- Facility/crew attachment receive pipeline (L-6 receive, L-7 receiveAll) ---
+
+            await Run("L-6 Receive 시설첨부: facilities 행 + FacilityBuy 발행 + items 0행 + RewardReceived",
+                TestReceiveFacilityAttachment, v => passed += v, e => failed += e);
+
+            await Run("L-6 Receive 크루첨부: crews 행 + CrewHire 발행(NOT CrewStatus) + items 0행 + RewardReceived",
+                TestReceiveCrewAttachment, v => passed += v, e => failed += e);
+
+            await Run("L-7 ReceiveAll 혼합(goods+시설+크루): 각 올바른 테이블 + FacilityBuy/CrewHire 발행",
+                TestReceiveAllMixedFacilityCrew, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -303,7 +346,8 @@ namespace FS1.Editor.Diagnostics
 
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb),
-                new CmsProvider(), itemModel, facilityModel, itemDb, trackBackend);
+                new CmsProvider(), itemModel, facilityModel, new LocalCrewModel(),
+                itemDb, trackBackend);
 
             const long mailId = 130;
             const long grantAmount = 7;
@@ -587,6 +631,224 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        // --- Facility/crew attachment receive bodies (L-6, L-7) ---
+
+        // L-6: a mail carrying a FACILITY-type attachment. Receive routes it through the L1 router
+        // into the facilities table (a minted facility_id), publishes one L2C.FacilityBuy (the
+        // offline bridge), creates ZERO items rows for the facility item_no, and flips the mail to
+        // RewardReceived.
+        private static async UniTask TestReceiveFacilityAttachment()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
+                await NewBackendWithSave();
+
+            int facilityNo = CmsManager.GetItem(facilityItemNo).FacilityNoRows[0].No;
+
+            const long mailId = 140;
+            await SeedMail(userId, mailId, cmsMailNo, (int)EMailState.Unread, 0,
+                Attachment(facilityItemNo, 1));
+            await DrainAndReload(backend, bus, mail);
+
+            FacilityBuy capturedBuy = null;
+            Action<FacilityBuy> handler = b => capturedBuy = b;
+            bus.Subscribe(handler);
+            MailStatus after;
+            try
+            {
+                after = await CaptureStatus(bus, mail, () => mail.ReceiveAsync((MailId)(ulong)mailId));
+            }
+            finally
+            {
+                bus.Unsubscribe(handler);
+            }
+
+            Mail m = after.Mails.First(x => (ulong)x.MailId == (ulong)mailId);
+            if (m.State != EMailState.RewardReceived)
+            {
+                throw new Exception($"after facility receive, state={m.State}, want RewardReceived");
+            }
+            if (capturedBuy == null || capturedBuy.Facility == null)
+            {
+                throw new Exception("facility-attachment receive did not publish a FacilityBuy event");
+            }
+            if ((int)capturedBuy.Facility.No != facilityNo)
+            {
+                throw new Exception(
+                    $"FacilityBuy.Facility.No={(int)capturedBuy.Facility.No}, want {facilityNo}");
+            }
+
+            int facilityRows = await FacilityRowCountFromDb(userId, facilityNo);
+            if (facilityRows != 1)
+            {
+                throw new Exception($"facilities rows for facility_no {facilityNo}: {facilityRows}, want 1");
+            }
+            int itemRows = await ItemRowCountFromDb(userId, facilityItemNo);
+            if (itemRows != 0)
+            {
+                throw new Exception(
+                    $"facility-attachment receive created {itemRows} items rows, want 0");
+            }
+        }
+
+        // L-6: a mail carrying a CREW-type attachment. Receive routes it into the crews table,
+        // publishes one L2C.CrewHire (NOT CrewStatus), creates ZERO items rows, flips to
+        // RewardReceived.
+        private static async UniTask TestReceiveCrewAttachment()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
+                await NewBackendWithSave();
+
+            const long mailId = 141;
+            await SeedMail(userId, mailId, cmsMailNo, (int)EMailState.Unread, 0,
+                Attachment(crewItemNo, 1));
+            await DrainAndReload(backend, bus, mail);
+
+            CrewHire capturedHire = null;
+            CrewStatus capturedStatus = null;
+            Action<CrewHire> hireHandler = h => capturedHire = h;
+            Action<CrewStatus> statusHandler = s => capturedStatus = s;
+            bus.Subscribe(hireHandler);
+            bus.Subscribe(statusHandler);
+            MailStatus after;
+            try
+            {
+                after = await CaptureStatus(bus, mail, () => mail.ReceiveAsync((MailId)(ulong)mailId));
+            }
+            finally
+            {
+                bus.Unsubscribe(hireHandler);
+                bus.Unsubscribe(statusHandler);
+            }
+
+            Mail m = after.Mails.First(x => (ulong)x.MailId == (ulong)mailId);
+            if (m.State != EMailState.RewardReceived)
+            {
+                throw new Exception($"after crew receive, state={m.State}, want RewardReceived");
+            }
+            if (capturedHire == null || capturedHire.Crew == null)
+            {
+                throw new Exception("crew-attachment receive did not publish a CrewHire event");
+            }
+            // The CaptureStatus trailing RefreshStatusAsync republishes MailStatus, NOT CrewStatus;
+            // the receive itself must never publish a CrewStatus for a grant (full-replace wipe).
+            if (capturedStatus != null)
+            {
+                throw new Exception(
+                    "crew-attachment receive published CrewStatus — must be CrewHire only");
+            }
+            if ((int)capturedHire.Crew.No != crewGrantNo)
+            {
+                throw new Exception(
+                    $"CrewHire.Crew.No={(int)capturedHire.Crew.No}, want {crewGrantNo}");
+            }
+
+            int crewRows = await CrewRowCountFromDb(userId, crewGrantNo);
+            if (crewRows != 1)
+            {
+                throw new Exception($"crews rows for crew_no {crewGrantNo}: {crewRows}, want 1");
+            }
+            int itemRows = await ItemRowCountFromDb(userId, crewItemNo);
+            if (itemRows != 0)
+            {
+                throw new Exception($"crew-attachment receive created {itemRows} items rows, want 0");
+            }
+        }
+
+        // L-7: receiveAll over a mix of a goods mail, a facility mail, and a crew mail. Each lands
+        // in its correct table (items / facilities / crews), a FacilityBuy and a CrewHire are both
+        // published (the per-mail post-commit publish), and every mail ends RewardReceived. The
+        // New-Game save seeds default eligible mails, so this first drains them, then seeds the
+        // three test mails.
+        private static async UniTask TestReceiveAllMixedFacilityCrew()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
+                await NewBackendWithSave();
+
+            // Drain the default-seeded mails so they don't perturb the assertions.
+            await DrainAndReload(backend, bus, mail);
+            await mail.ReceiveAllAsync();
+
+            int facilityNo = CmsManager.GetItem(facilityItemNo).FacilityNoRows[0].No;
+            const long goodsMail = 150;
+            const long facilityMail = 151;
+            const long crewMail = 152;
+            const long goodsAmount = 5;
+            await SeedMail(userId, goodsMail, cmsMailNo, (int)EMailState.Unread, 0,
+                Attachment(stackItemNo, goodsAmount));
+            await SeedMail(userId, facilityMail, cmsMailNo, (int)EMailState.Unread, 0,
+                Attachment(facilityItemNo, 1));
+            await SeedMail(userId, crewMail, cmsMailNo, (int)EMailState.Unread, 0,
+                Attachment(crewItemNo, 1));
+            await DrainAndReload(backend, bus, mail);
+
+            long goodsBefore = await ItemAmountFromDb(backend, userId, stackItemNo);
+
+            var buys = new List<FacilityBuy>();
+            var hires = new List<CrewHire>();
+            Action<FacilityBuy> buyHandler = b => buys.Add(b);
+            Action<CrewHire> hireHandler = h => hires.Add(h);
+            bus.Subscribe(buyHandler);
+            bus.Subscribe(hireHandler);
+            MailStatus after;
+            try
+            {
+                after = await CaptureStatus(bus, mail, () => mail.ReceiveAllAsync());
+            }
+            finally
+            {
+                bus.Unsubscribe(buyHandler);
+                bus.Unsubscribe(hireHandler);
+            }
+
+            // All three mails ended RewardReceived.
+            foreach (long id in new[] { goodsMail, facilityMail, crewMail })
+            {
+                Mail m = after.Mails.First(x => (ulong)x.MailId == (ulong)id);
+                if (m.State != EMailState.RewardReceived)
+                {
+                    throw new Exception($"after receiveAll, mail {id} state={m.State}, want RewardReceived");
+                }
+            }
+
+            // The facility + crew grants each fired exactly one event.
+            if (buys.Count != 1)
+            {
+                throw new Exception($"receiveAll FacilityBuy events={buys.Count}, want 1");
+            }
+            if (hires.Count != 1)
+            {
+                throw new Exception($"receiveAll CrewHire events={hires.Count}, want 1");
+            }
+            if ((int)hires[0].Crew.No != crewGrantNo)
+            {
+                throw new Exception($"CrewHire.Crew.No={(int)hires[0].Crew.No}, want {crewGrantNo}");
+            }
+
+            // Each landed in its correct table.
+            long goodsAfter = await ItemAmountFromDb(backend, userId, stackItemNo);
+            if (goodsAfter != goodsBefore + goodsAmount)
+            {
+                throw new Exception(
+                    $"goods items amount={goodsAfter}, want before({goodsBefore})+{goodsAmount}");
+            }
+            int facilityRows = await FacilityRowCountFromDb(userId, facilityNo);
+            if (facilityRows != 1)
+            {
+                throw new Exception($"facilities rows for facility_no {facilityNo}: {facilityRows}, want 1");
+            }
+            int crewRows = await CrewRowCountFromDb(userId, crewGrantNo);
+            if (crewRows != 1)
+            {
+                throw new Exception($"crews rows for crew_no {crewGrantNo}: {crewRows}, want 1");
+            }
+            // The facility/crew item_nos never leaked into items.
+            if (await ItemRowCountFromDb(userId, facilityItemNo) != 0 ||
+                await ItemRowCountFromDb(userId, crewItemNo) != 0)
+            {
+                throw new Exception("receiveAll leaked a facility/crew item into the items table");
+            }
+        }
+
         // --- Harness helpers ---
 
         // Creates a fresh real LocalBackend with a New-Game save (active context set), plus a
@@ -618,7 +880,8 @@ namespace FS1.Editor.Diagnostics
 
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb),
-                new CmsProvider(), itemModel, new LocalFacilityModel(), itemDb,
+                new CmsProvider(), itemModel, new LocalFacilityModel(), new LocalCrewModel(),
+                itemDb,
                 new LocalTrackBackend(backend, bus,
                     new LocalTrackDatabase(backend, itemDb),
                     new CmsProvider(), new LocalTrackModel(), itemModel,
@@ -657,7 +920,8 @@ namespace FS1.Editor.Diagnostics
 
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb),
-                new CmsProvider(), itemModel, new LocalFacilityModel(), itemDb,
+                new CmsProvider(), itemModel, new LocalFacilityModel(), new LocalCrewModel(),
+                itemDb,
                 new LocalTrackBackend(backend, bus,
                     new LocalTrackDatabase(backend, itemDb),
                     new CmsProvider(), new LocalTrackModel(), itemModel,
@@ -781,6 +1045,97 @@ namespace FS1.Editor.Diagnostics
                 }
             }
             return (0, 0);
+        }
+
+        // Resolves a real facility-type CMS item_no whose row maps to ≥1 FacilityNo. Returns 0
+        // when none (FC-1 loud gate). Mirrors the go findFacilityTypeItem.
+        private static int ResolveFacilityItemNo()
+        {
+            foreach (CmsItemRow ir in CmsManager.GetAllItemRows())
+            {
+                if (ir == null || ir.IsInvalid())
+                {
+                    continue;
+                }
+                if (ItemTypeEx.IsFacilityType(ir.ItemType) &&
+                    ir.FacilityNoRows != null && ir.FacilityNoRows.Count > 0)
+                {
+                    return ir.No;
+                }
+            }
+            return 0;
+        }
+
+        // Resolves a real crew-type CMS item_no whose row maps to ≥1 CrewNo AND is NOT a New-Game
+        // default-seeded crew (a seeded crew is already owned → InsertCrewForGrant is a no-op, no
+        // CrewHire). Returns the (item_no, crew_no) pair, or (0, 0) when none.
+        private static (int, int) ResolveCrewItemNo()
+        {
+            var seeded = new HashSet<int>();
+            foreach (CmsDefaultItemRow d in CmsManager.GetAllDefaultItemRows())
+            {
+                seeded.Add(d.ItemNo);
+            }
+            foreach (CmsItemRow ir in CmsManager.GetAllItemRows())
+            {
+                if (ir == null || ir.IsInvalid())
+                {
+                    continue;
+                }
+                if (ItemTypeEx.IsCrewType(ir.ItemType) &&
+                    ir.CrewNoRows != null && ir.CrewNoRows.Count > 0 &&
+                    !seeded.Contains(ir.No))
+                {
+                    return (ir.No, ir.CrewNoRows[0].No);
+                }
+            }
+            return (0, 0);
+        }
+
+        // Counts facilities rows for a facility_no via a raw keyed connection (the L-6/L-7
+        // facility-attachment assertion). DrainAndResetPoolAsync before/after (the receive ran a
+        // tx + BackupVerifiedAsync — the editor-crash guard).
+        private static async UniTask<int> FacilityRowCountFromDb(long userId, int facilityNo)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            int count;
+            using (var raw = OpenRaw())
+            {
+                count = raw.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM facilities WHERE user_id = ? AND facility_no = ?",
+                    userId, facilityNo);
+            }
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            return count;
+        }
+
+        // Counts crews rows for a crew_no via a raw keyed connection.
+        private static async UniTask<int> CrewRowCountFromDb(long userId, int crewNo)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            int count;
+            using (var raw = OpenRaw())
+            {
+                count = raw.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM crews WHERE user_id = ? AND crew_no = ?", userId, crewNo);
+            }
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            return count;
+        }
+
+        // Counts items rows for an item_no via a raw keyed connection (the "0 items rows" guard
+        // for a facility/crew attachment grant — the router must never write it into items).
+        private static async UniTask<int> ItemRowCountFromDb(long userId, int itemNo)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            int count;
+            using (var raw = OpenRaw())
+            {
+                count = raw.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM items WHERE user_id = ? AND item_no = ?", userId, itemNo);
+            }
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            return count;
         }
 
         // Raw-seeds the items table so the given item_no holds exactly `amount` in ONE row:

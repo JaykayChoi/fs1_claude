@@ -110,6 +110,28 @@ namespace FS1.Backend.Local
             entry.AssignedId = assignedId;
             entry.ShipCabinIdx = shipCabinIdx;
         }
+
+        // Appends a freshly granted crew to the authoritative model — called ONLY after a crew
+        // grant's DB tx commits (the mutate-after-commit rule), the crew analogue of
+        // LocalFacilityModel.AddBought. The offline mirror of the go applyCrewInc
+        // Store().Crew.Add: a granted crew lands unassigned (assigned_id 0, ship_cabin_idx 0 —
+        // the column DEFAULTs the crews-table row took), all plain (Crew wraps nothing in
+        // Secure*). Used by the cheat / mail grant routing when the L1 ItemType router routed a
+        // crew-type item into the crews table; the caller has already confirmed (via the router's
+        // sink) that this crew_no is a NEW grant (an already-owned crew is excluded), so this is a
+        // pure append. Returns the new entry so the caller can ToDto it for the published
+        // L2C.CrewHire (a single source for the entry→DTO mapping).
+        internal CrewModelEntry AddGranted(int crewNo)
+        {
+            var entry = new CrewModelEntry
+            {
+                No = crewNo,
+                AssignedId = 0,
+                ShipCabinIdx = 0,
+            };
+            entries.Add(entry);
+            return entry;
+        }
     }
 
     // One crew in the authoritative model. Settable plain class (not a readonly record)

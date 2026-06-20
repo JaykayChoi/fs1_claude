@@ -1551,15 +1551,15 @@ namespace FS1.Editor.Diagnostics
                 new LocalTrackModel(), itemModel, facilityModel);
             var mailDb = new LocalMailDatabase(backend, itemDb);
             var mail = new LocalMailBackend(
-                backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
+                backend, bus, mailDb, cms, itemModel, facilityModel, crewModel2, itemDb, track);
             var facilityBackend = new LocalFacilityBackend(
                 backend, facilityDb, bus, cms, itemModel, facilityModel, track,
                 crewModel2, crewDb2, rebuilder2, fleetModel2, facilityFleetDb2);
             // Load the facility model so the placed storage's capacity is visible to the gate.
             await facilityBackend.LoadAndPublishAsync();
             return new LocalCheatBackend(
-                backend, bus, cms, itemModel, facilityModel, itemDb, mailDb, mail, track,
-                facilityBackend);
+                backend, bus, cms, itemModel, facilityModel, crewModel2, itemDb, mailDb, mail,
+                track, facilityBackend);
         }
 
         // Builds a real LocalMailBackend over a save that already has a PLACED level-1 storage
@@ -1603,7 +1603,7 @@ namespace FS1.Editor.Diagnostics
 
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb), cms,
-                itemModel, facilityModel, itemDb, track);
+                itemModel, facilityModel, crewModel3, itemDb, track);
             await mail.LoadAndPublishAsync();
             // Stash the backend's bus so ReloadMailStatus can capture the MailStatus the backend
             // re-publishes via RefreshStatusAsync (the mail backend exposes no bus accessor).

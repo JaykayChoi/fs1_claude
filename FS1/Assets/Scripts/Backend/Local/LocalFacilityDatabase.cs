@@ -343,6 +343,63 @@ namespace FS1.Backend.Local
             this.fleetDb = fleetDb;
         }
 
+        // The facility-GRANT conn-taking primitive — the offline mirror of the go server's
+        // saveFacilitiesBatch facility-INSERT branch (wdb/facility.go), routed FROM
+        // LocalItemDatabase.GrantAttachments when a granted item classifies facility-type
+        // (ItemTypeEx.IsFacilityType). STATIC + conn-taking (the LocalTrackDatabase.UpsertInTransaction
+        // and InsertCrewForGrant precedent): it runs INSIDE the items-grant tx on the CALLER's
+        // conn so the facility row commits atomically with the rest of the grant, and it carries
+        // NO DI dependency — deliberate, because LocalFacilityDatabase already injects
+        // ILocalItemDatabase, so injecting the facility DB back into LocalItemDatabase would form a
+        // DI cycle. A static conn-taking method sidesteps the cycle (the facilities SQL still lives
+        // here, in the facilities DB, regardless of which domain's tx invokes it).
+        //
+        // Mints a new facility_id = MAX(facility_id)+1 for the save (the offline instance-id
+        // convention, identical to SaveBuyAsync / SeedDefaults — NOT a server snowflake) and
+        // INSERTs the row at State=Inventory, pos (0,0), direction 0, no production/crew, with the
+        // given `opt` (the offline mirror of go wfacility.InitialOpt: {"level":1} for a Storage
+        // facility, "{}" otherwise — the caller computes it from the resolved facility_no's CMS
+        // row). A granted facility lands in the Inventory and is placed later via Move, exactly
+        // like a bought facility (the go applyFacilityInc Inventory-state mirror). Returns the
+        // minted facility_id so the caller publishes one L2C.FacilityBuy carrying the new
+        // facility + mirrors it into the facility model (AddBought) under the SAME minted id —
+        // the single id source so DB row, model, and event all agree. The caller resolves
+        // facility_no from the facility-type item's CmsItemRow.FacilityNoRows[0].No (the client
+        // mirror of the server's row.FacilityNo[0]; mail/cheat grants carry no chosen FacilityNo,
+        // so the [0] fallback is the deliberate DD4 path); an item with no FacilityNo mapping is
+        // warned+skipped by the caller before reaching here.
+        public static long InsertFacilityForGrant(
+            SQLiteConnection conn, long userId, int facilityNo, string opt)
+        {
+            long minted = conn.ExecuteScalar<long>(
+                "SELECT IFNULL(MAX(facility_id), 0) + 1 FROM facilities WHERE user_id = ?",
+                userId);
+
+            // Column-list + bound-value style identical to SaveBuyAsync's INSERT: State=Inventory,
+            // pos (0,0), direction 0, no production/produced output, NULL producing clock, the
+            // computed initial opt. (assigned_crew_no no longer exists — assignment lives on crews.)
+            conn.Execute(
+                "INSERT INTO facilities " +
+                "(user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
+                "production_no, produced_production_no, produced_count, " +
+                "producing_start_us, opt) " +
+                "VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, 0, NULL, ?)",
+                userId, minted, facilityNo, (int)EFacilityState.Inventory, opt);
+            return minted;
+        }
+
+        // Computes a freshly created facility's initial opt — the offline mirror of go
+        // wfacility.InitialOpt: a Storage-type facility starts at {"level":1} so its level is
+        // not lost across a relog; every other type carries no per-instance opt state ("{}").
+        // Shared by InsertFacilityForGrant (the grant router) and the buy path so both seed the
+        // same opt. A null CMS row (broken FK) falls back to "{}" like go's nil-row path.
+        public static string InitialOptFor(CmsFacilityRow row)
+        {
+            return row != null && row.FacilityType == EFacilityType.Storage
+                ? "{\"level\":1}"
+                : "{}";
+        }
+
         public async UniTask<List<FacilityRow>> GetActiveSaveFacilityRowsAsync()
         {
             if (!backend.ActiveSaveId.HasValue)
@@ -435,23 +492,17 @@ namespace FS1.Backend.Local
             long minted = 0;
             await backend.Db.RunInTransactionAsync(conn =>
             {
-                minted = conn.ExecuteScalar<long>(
-                    "SELECT IFNULL(MAX(facility_id), 0) + 1 FROM facilities WHERE user_id = ?",
-                    userId);
-
-                // direction = 0 (the default orientation) is written explicitly to match the
-                // column-list style of this INSERT — a bought facility lands un-flipped, and
-                // is oriented later via Move. opt is the InitialOpt the backend computed
-                // ({"level":1} for a Storage facility, "{}" otherwise) — bound, not a literal,
-                // so the storage level is persisted from creation. (assigned_crew_no no
-                // longer exists — assignment lives on crews.)
-                conn.Execute(
-                    "INSERT INTO facilities " +
-                    "(user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
-                    "production_no, produced_production_no, produced_count, " +
-                    "producing_start_us, opt) " +
-                    "VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, 0, NULL, ?)",
-                    userId, minted, facilityNo, (int)EFacilityState.Inventory, opt);
+                // Create the bought facility through the SAME conn-taking primitive the L1
+                // ItemType router uses for a facility GRANT (InsertFacilityForGrant) instead of a
+                // bespoke inline INSERT — so buy and grant mint the facility_id + write the row
+                // through ONE code path (the offline mirror of the go unification, where buy now
+                // routes facility creation through saveFacilitiesBatch rather than its old
+                // dedicated SaveFacilityBuy INSERT). The primitive mints MAX(facility_id)+1, writes
+                // State=Inventory at pos (0,0) / direction 0 / no production, with the given `opt`
+                // (the InitialOpt the backend computed: {"level":1} for Storage, "{}" otherwise),
+                // and returns the minted id — the single id source the model AddBought + the
+                // FacilityBuy event payload also consume.
+                minted = InsertFacilityForGrant(conn, userId, facilityNo, opt);
 
                 // One DeductStack per DISTINCT material, deducting its folded total — so a
                 // duplicated item_no is spent exactly once at its summed amount. DeductStack

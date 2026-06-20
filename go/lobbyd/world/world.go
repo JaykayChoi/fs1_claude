@@ -1,6 +1,7 @@
 package world
 
 import (
+	"fs1/cms"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wfacility"
@@ -41,8 +42,14 @@ func NewItemApplyListener(s genv.ISession, diff *genv.FItemDiff) witem.IApplyLis
 }
 
 func (this *FItemApplyListener) OnAction(action genv.IItemAction) error {
+	if action.Row().ItemType == cms.ItemTypeExp {
+		// TODO(exp): FS1 has no level system yet; exp stays a vault currency (consumed by
+		// level_up_storage). No grant-time side-effect. When a level system arrives, the
+		// exp→level recompute (japchae's cms.GetHeroLvByExp) goes here.
+		return nil
+	}
 	// FS1: CMS에 ContentStatPackNoRow, EquipNoRow, SkillItemNoRow, MateNoRow, MateSkillNoRow 미구현.
-	// FS1: cms.ItemNoExp, cms.GetHeroLvByExp, genv.GFriendLvUp 미구현.
+	// FS1: cms.GetHeroLvByExp, genv.GFriendLvUp 미구현.
 	return nil
 }
 

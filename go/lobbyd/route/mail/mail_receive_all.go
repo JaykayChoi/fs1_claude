@@ -9,6 +9,8 @@ import (
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
+	"fs1/lobbyd/world/wcrew"
+	"fs1/lobbyd/world/wfacility"
 	"fs1/lobbyd/world/witem"
 	"fs1/lobbyd/world/wmail"
 	"fs1/lobbyd/world/wtrack"
@@ -203,7 +205,42 @@ func handleReceiveAll(c *gin.Context) {
 		out.TrackDiff = genv.ToProtoTrackDiff(respTrack)
 	}
 
+	// D3: facility/crew attachments across the successful mails are aggregated into the
+	// response so the client stores update in-session (ItemStatus excludes facility/crew).
+	// Collected from successDiffs — the same already-applied per-mail diffs aggregateItemStatus
+	// reads — so only successfully-received mails contribute, mirroring the item_status path.
+	// Omit-when-empty: a goods-only receiveAll leaves both arrays nil.
+	out.Facility, out.Crew = aggregateFacilitiesCrews(successDiffs)
+
 	c.JSON(http.StatusOK, out)
+}
+
+// aggregateFacilitiesCrews flattens the per-mail success diffs into the receiveAll
+// response facility/crew arrays. Facilities are keyed by their freshly-minted
+// facility_id (unique per instance, so no dedup is actually needed, but the helper
+// reads each diff once like aggregateItemStatus). Crews are deduped by crew_no — a
+// crew is keyed by crew_no with no per-row id, so two mails granting the same crew
+// would otherwise emit it twice. Returns nil slices when nothing was granted so the
+// caller's omit-when-empty intent holds.
+func aggregateFacilitiesCrews(diffs []*genv.FItemDiff) ([]co.FFacility, []co.FCrew) {
+	var facilities []co.FFacility
+	var crews []co.FCrew
+	seenCrew := make(map[cms.FCrewNo]struct{})
+
+	for _, diff := range diffs {
+		for _, f := range witem.FacilitiesFromDiff(diff) {
+			facilities = append(facilities, wfacility.ToProtoFacility(f))
+		}
+		for _, cr := range witem.CrewsFromDiff(diff) {
+			if _, ok := seenCrew[cr.No]; ok {
+				continue
+			}
+			seenCrew[cr.No] = struct{}{}
+			crews = append(crews, wcrew.ToProtoCrew(cr))
+		}
+	}
+
+	return facilities, crews
 }
 
 // aggregateItemStatus flattens the per-mail success diffs into one item_status

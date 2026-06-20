@@ -130,18 +130,64 @@ namespace FS1.Network.Core
             eventBus.Publish(data);
         }
 
-        private void DispatchResponseEffects<T>(T data)
+        // HF-2 testability seam: the actual extraction+publish lives in this internal
+        // static method so it is unit-testable without constructing a transport (the
+        // private generic below is unreachable from an editor test asm — abstract type,
+        // protected ctor). The generic delegates here; behavior is identical. Static is
+        // safe because the reflection caches are static and the method only touches its
+        // two args. `data` is boxed object: extractors key the caches off data.GetType()
+        // (the real runtime type), not a generic T, so the cache discipline is preserved.
+        private void DispatchResponseEffects<T>(T data) => DispatchResponseEffectsCore(data, eventBus);
+
+        internal static void DispatchResponseEffectsCore(object data, NetworkEventBus bus)
         {
-            IReadOnlyList<Item> itemDiff = TryExtractList(data, "ItemDiff", itemDiffPropertyCache, typesWithoutItemDiff);
-            if (itemDiff != null && itemDiff.Count > 0)
+            if (data == null)
             {
-                eventBus.Publish(new ItemDiffEvent(itemDiff));
+                return;
             }
 
-            IReadOnlyList<Item> itemStatus = TryExtractList(data, "ItemStatus", itemStatusPropertyCache, typesWithoutItemStatus);
+            IReadOnlyList<Item> itemDiff = TryExtractList<Item>(data, "ItemDiff", itemDiffPropertyCache, typesWithoutItemDiff);
+            if (itemDiff != null && itemDiff.Count > 0)
+            {
+                bus.Publish(new ItemDiffEvent(itemDiff));
+            }
+
+            IReadOnlyList<Item> itemStatus = TryExtractList<Item>(data, "ItemStatus", itemStatusPropertyCache, typesWithoutItemStatus);
             if (itemStatus != null && itemStatus.Count > 0)
             {
-                eventBus.Publish(new ItemStatusEvent(itemStatus));
+                bus.Publish(new ItemStatusEvent(itemStatus));
+            }
+
+            // Facility GRANT (cheat item / mail attachments). The response's Facility field
+            // is a List<co.FFacility> of newly-granted facilities. Reuse the existing
+            // FacilityBuy event (→ FacilityStore.HandleFacilityBuy → UpsertFacility,
+            // additive upsert-by-id) rather than inventing a new facility event — but
+            // FacilityBuy carries a SINGLE Facility, so FAN OUT one event per element
+            // (a cheat amount>1 or a multi-attach mail can grant several). This is the
+            // online half of DD1; offline LocalBackend publishes the same FacilityBuy(s).
+            IReadOnlyList<Facility> facilities =
+                TryExtractList<Facility>(data, "Facility", facilityPropertyCache, typesWithoutFacility);
+            if (facilities != null && facilities.Count > 0)
+            {
+                for (int i = 0; i < facilities.Count; i++)
+                {
+                    bus.Publish(new L2C.FacilityBuy { Facility = facilities[i] });
+                }
+            }
+
+            // Crew GRANT (cheat item / mail attachments). The response's Crew field is a
+            // List<co.FCrew> of granted crew. Reuse the crew/hire response packet
+            // L2C.CrewHire (→ CrewStore.HandleCrewHire → UpsertCrews, additive
+            // upsert-by-No) rather than a dedicated event — but CrewHire carries a SINGLE
+            // Crew, so FAN OUT one event per element, exactly like the Facility→FacilityBuy
+            // fan-out above. Offline LocalBackend publishes the same CrewHire(s).
+            IReadOnlyList<Crew> crew = TryExtractList<Crew>(data, "Crew", crewPropertyCache, typesWithoutCrew);
+            if (crew != null && crew.Count > 0)
+            {
+                for (int i = 0; i < crew.Count; i++)
+                {
+                    bus.Publish(new L2C.CrewHire { Crew = crew[i] });
+                }
             }
 
             // TrackDiff is a single reference-type object (co.TrackDiff), not a List<Item>,
@@ -160,7 +206,7 @@ namespace FS1.Network.Core
             FS1.Network.TrackDiff trackDiff = TryExtractTrackDiff(data);
             if (!IsTrackDiffEmpty(trackDiff))
             {
-                eventBus.Publish(new TrackDiffEvent(trackDiff));
+                bus.Publish(new TrackDiffEvent(trackDiff));
             }
         }
 
@@ -191,19 +237,39 @@ namespace FS1.Network.Core
             new ConcurrentDictionary<Type, PropertyInfo>();
         private static readonly ConcurrentDictionary<Type, byte> typesWithoutTrackDiff =
             new ConcurrentDictionary<Type, byte>();
+        // Facility/Crew GRANT extractor caches (G14). Mirror the ItemDiff/ItemStatus pair
+        // exactly: a positive cache (response type → the matched list property) and a
+        // negative cache (response types proven to lack the field) so the reflection runs
+        // once per response type. The caches are PER (type, propertyName) pair, so the
+        // Facility-field cache is distinct from the Crew-field cache even though both list
+        // element types differ — keep them separate, never share an instance.
+        private static readonly ConcurrentDictionary<Type, PropertyInfo> facilityPropertyCache =
+            new ConcurrentDictionary<Type, PropertyInfo>();
+        private static readonly ConcurrentDictionary<Type, byte> typesWithoutFacility =
+            new ConcurrentDictionary<Type, byte>();
+        private static readonly ConcurrentDictionary<Type, PropertyInfo> crewPropertyCache =
+            new ConcurrentDictionary<Type, PropertyInfo>();
+        private static readonly ConcurrentDictionary<Type, byte> typesWithoutCrew =
+            new ConcurrentDictionary<Type, byte>();
 
-        private static IReadOnlyList<Item> TryExtractList<T>(
-            T data,
+        // Generalized over the list element type (TElem) so one helper extracts the
+        // Item lists (ItemDiff / ItemStatus) AND the grant lists (Facility / Crew). The
+        // type key is the RUNTIME type of `data` (data.GetType()), not a compile-time
+        // generic — DispatchResponseEffectsCore receives a boxed `object`, so reflecting
+        // off the concrete response type is correct and the cache stays keyed by the real
+        // packet type. The generated list fields are List<TElem>, which implements
+        // IReadOnlyList<TElem>, so the assignability check matches them.
+        private static IReadOnlyList<TElem> TryExtractList<TElem>(
+            object data,
             string propertyName,
             ConcurrentDictionary<Type, PropertyInfo> positiveCache,
             ConcurrentDictionary<Type, byte> negativeCache)
         {
-            Type type = typeof(T);
-            if (type == typeof(object))
+            if (data == null)
             {
-                Debug.LogWarning($"[NetworkClientBase] PublishL2CResponse called with T=object; {propertyName} dispatch skipped to avoid cache poisoning.");
                 return null;
             }
+            Type type = data.GetType();
 
             if (negativeCache.ContainsKey(type))
             {
@@ -214,7 +280,7 @@ namespace FS1.Network.Core
             {
                 prop = type.GetProperty(propertyName, BindingFlags.Public | BindingFlags.Instance);
                 if (prop == null
-                    || !typeof(IReadOnlyList<Item>).IsAssignableFrom(prop.PropertyType))
+                    || !typeof(IReadOnlyList<TElem>).IsAssignableFrom(prop.PropertyType))
                 {
                     negativeCache.TryAdd(type, 0);
                     return null;
@@ -222,7 +288,7 @@ namespace FS1.Network.Core
                 positiveCache.TryAdd(type, prop);
             }
 
-            return prop.GetValue(data) as IReadOnlyList<Item>;
+            return prop.GetValue(data) as IReadOnlyList<TElem>;
         }
 
         // TrackDiff variant of TryExtractList: extracts the single co.TrackDiff property
@@ -230,14 +296,13 @@ namespace FS1.Network.Core
         // discipline. Returns null when the response type has no TrackDiff property or the
         // value is null (no track change this acquisition). Kept separate from
         // TryExtractList because the payload type differs (TrackDiff vs IReadOnlyList<Item>).
-        private static FS1.Network.TrackDiff TryExtractTrackDiff<T>(T data)
+        private static FS1.Network.TrackDiff TryExtractTrackDiff(object data)
         {
-            Type type = typeof(T);
-            if (type == typeof(object))
+            if (data == null)
             {
-                Debug.LogWarning("[NetworkClientBase] PublishL2CResponse called with T=object; TrackDiff dispatch skipped to avoid cache poisoning.");
                 return null;
             }
+            Type type = data.GetType();
 
             if (typesWithoutTrackDiff.ContainsKey(type))
             {

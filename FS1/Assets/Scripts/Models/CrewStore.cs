@@ -29,6 +29,14 @@ namespace FS1.Models
             // reflects assignments without waiting for the next full CrewStatus.
             eventBus.Subscribe<FacilityAssignCrew>(HandleFacilityAssignCrew);
             eventBus.Subscribe<FleetAssignCrew>(HandleFleetAssignCrew);
+            // Crew GRANT sink (crew/hire response; cheat item / mail attachments synthesize
+            // the same packet). The transport is the crew/hire response packet L2C.CrewHire —
+            // emitted by the server's hire reply, and synthesized by NetworkClientBase from a
+            // response's Crew field for cheat/mail (mirrors how facility grants reuse
+            // FacilityBuy). It routes to UpsertCrews (additive upsert-by-No), NOT
+            // HandleCrewStatus — the latter full-replaces the cache, so a partial granted-only
+            // payload would wipe every other owned crew.
+            eventBus.Subscribe<CrewHire>(HandleCrewHire);
             lobby.OnSessionExpired += HandleSessionExpired;
         }
 
@@ -37,6 +45,7 @@ namespace FS1.Models
             eventBus.Unsubscribe<CrewStatus>(HandleCrewStatus);
             eventBus.Unsubscribe<FacilityAssignCrew>(HandleFacilityAssignCrew);
             eventBus.Unsubscribe<FleetAssignCrew>(HandleFleetAssignCrew);
+            eventBus.Unsubscribe<CrewHire>(HandleCrewHire);
             lobby.OnSessionExpired -= HandleSessionExpired;
         }
 
@@ -55,6 +64,20 @@ namespace FS1.Models
         private void HandleFleetAssignCrew(FleetAssignCrew data)
         {
             UpsertCrews(data?.Crews);
+        }
+
+        // Crew grant (crew/hire response; cheat/mail synthesize the same packet) — additive
+        // upsert into the cache, exactly like the assignCrew handlers. The hire response
+        // carries the single granted crew in Crew; wrap it in a one-element list for
+        // UpsertCrews. Never routes through HandleCrewStatus (full-replace) — see the ctor
+        // subscription comment.
+        private void HandleCrewHire(CrewHire data)
+        {
+            if (data == null || data.Crew == null)
+            {
+                return;
+            }
+            UpsertCrews(new List<Crew> { data.Crew });
         }
 
         // Upsert each carried crew by No (the crews PK — there is no per-crew instance

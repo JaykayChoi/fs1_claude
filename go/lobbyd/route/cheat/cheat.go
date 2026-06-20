@@ -10,10 +10,12 @@ import (
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
+	"fs1/lobbyd/world/wcrew"
 	"fs1/lobbyd/world/wfacility"
 	"fs1/lobbyd/world/witem"
 	"fs1/lobbyd/world/wtrack"
 	"fs1/proto/c2l"
+	"fs1/proto/co"
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
@@ -86,6 +88,23 @@ func handleItem(c *gin.Context) {
 	// 변경분이 있을 때만 동봉 — 변경 없으면 비워 두어 클라가 스킵한다.
 	if trackDiff.HasChange() {
 		out.TrackDiff = genv.ToProtoTrackDiff(trackDiff)
+	}
+
+	// D3: a facility/crew cheat grant also returns its facility/crew status so the
+	// client's FacilityStore/CrewStore update in-session (the item-proto path excludes
+	// facility/crew, so ItemStatus carries none of them). Omit-when-empty, mirroring the
+	// trackDiff convention above — a plain stack-item cheat leaves both arrays nil.
+	if facs := witem.FacilitiesFromDiff(itemDiff); len(facs) > 0 {
+		out.Facility = make([]co.FFacility, 0, len(facs))
+		for _, f := range facs {
+			out.Facility = append(out.Facility, wfacility.ToProtoFacility(f))
+		}
+	}
+	if crews := witem.CrewsFromDiff(itemDiff); len(crews) > 0 {
+		out.Crew = make([]co.FCrew, 0, len(crews))
+		for _, cr := range crews {
+			out.Crew = append(out.Crew, wcrew.ToProtoCrew(cr))
+		}
 	}
 
 	c.JSON(http.StatusOK, out)
@@ -451,6 +470,18 @@ func makeStackItemDiff(c *gin.Context, s *session.FSession,
 		}
 	} else {
 		amount := -amount
+
+		// DD3: this is a grant-only pipeline — facility/crew REMOVAL is out of scope
+		// (facilities are removed via facility_id-keyed keep/demolish ops; crew has no
+		// removal feature). Reject a negative-amount facility/crew cheat with a distinct,
+		// honest code BEFORE the inven MapByItemNo lookup below — facility/crew items
+		// never live in inven, so that lookup would always miss and return the misleading
+		// CodeInsufficientItem ("you don't have it") instead of "this op is unsupported".
+		if cms.IsFacilityType(itemRow.ItemType) || cms.IsCrewType(itemRow.ItemType) {
+			rtutil.JsonSerr(c, serr.CodeFacilityCrewDecUnsupported)
+			return nil
+		}
+
 		ig := myInven.MapByItemNo[itemRow.No]
 		if ig == nil {
 			rtutil.JsonSerr(c, serr.CodeInsufficientItem)

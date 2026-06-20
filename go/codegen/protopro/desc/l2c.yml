@@ -18,6 +18,10 @@ protocols:
         type: array.co.item
       - name: track_diff # 변경분 있을 때만 채움 (main_quest.no==0 이면 변경 없음)
         type: co.track_diff
+      - name: facility # 시설 타입 아이템 지급 시에만 채움 (FacilityBuy 이벤트로 fan-out)
+        type: array.co.facility
+      - name: crew # 크루 타입 아이템 지급 시에만 채움 (CrewGranted 이벤트로 전달)
+        type: array.co.crew
   - name: cheat_mail
     fields:
       - name: mail
@@ -38,6 +42,14 @@ protocols:
     fields:
       - name: facility
         type: co.facility
+  - name: crew_hire
+    fields:
+      - name: item_diff # 고용 비용 차감분 (음수 델타)
+        type: array.co.item
+      - name: track_diff # 변경분 있을 때만 채움 (main_quest.no==0 이면 변경 없음)
+        type: co.track_diff
+      - name: crew # 고용된 crew
+        type: co.crew
   - name: crew_status
     fields:
       - name: crews
@@ -232,12 +244,20 @@ protocols:
         type: array.co.item
       - name: track_diff # 변경분 있을 때만 채움 (main_quest.no==0 이면 변경 없음)
         type: co.track_diff
+      - name: facility # 시설 타입 첨부 수령 시에만 채움 (FacilityBuy 이벤트로 fan-out)
+        type: array.co.facility
+      - name: crew # 크루 타입 첨부 수령 시에만 채움 (CrewGranted 이벤트로 전달)
+        type: array.co.crew
   - name: mail_receive_all
     fields:
       - name: item_status
         type: array.co.item
       - name: track_diff # 변경분 있을 때만 채움 (main_quest.no==0 이면 변경 없음)
         type: co.track_diff
+      - name: facility # 시설 타입 첨부 수령 시에만 채움 (FacilityBuy 이벤트로 fan-out)
+        type: array.co.facility
+      - name: crew # 크루 타입 첨부 수령 시에만 채움 (CrewGranted 이벤트로 전달)
+        type: array.co.crew
   - name: mail_status
     fields:
       - name: mails

@@ -41,6 +41,11 @@ type FItem struct {
 	// facility buy); ONLY unloadCargo/unloadAllCargo set it to the cargo slot's
 	// AverageCost. No existing caller needs a code change.
 	IncomingCost int32
+	// FacilityNo is the CHOSEN facility no for an ItemType=Facility grant whose backing
+	// item maps to more than one facility (FItemRow.FacilityNo is a slice). facility/buy
+	// sets it to the player's picked no; finalizeItemActionInc carries it onto the action.
+	// 0 = unset → saveFacilitiesBatch/applyFacilityInc fall back to row.FacilityNo[0].
+	FacilityNo cms.FFacilityNo
 }
 
 type FStackItem struct {

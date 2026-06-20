@@ -73,13 +73,32 @@ func maxStorageLevel(t *testing.T) int32 {
 // path does not validate) reproduces a loaded over-capacity / pre-stocked state.
 func seedItemRow(t *testing.T, userId cms.FUserId, itemNo cms.FItemNo, amount int64) {
 	t.Helper()
-	itemId := witem.GenId()
-	if _, err := wdb.GetDbe().Modify(
-		`INSERT INTO items(user_id, item_id, item_no, amount, lv, opt)
-		 VALUES (?, ?, ?, ?, 0, '{}')`,
-		userId, itemId, itemNo, amount,
-	); err != nil {
-		t.Fatalf(color.Red("seedItemRow(no=%d amount=%d) failed: %v"), itemNo, amount, err)
+	// UPSERT by item_no, NOT a blind INSERT. A stackable item has exactly ONE row per
+	// item_no in production (the grant pipeline coalesces into a single item_id), so seeding
+	// an item the user ALREADY holds — e.g. a storage build material that ReqFacilityBuy just
+	// consumed to amount 0, or a default item — must ADD onto that row, not create a SECOND
+	// row with a fresh item_id. Two rows sharing an item_no make the inventory load
+	// (`SELECT ... ORDER BY item_no`, with MapByItemNo overwrite) tie-order dependent, since
+	// ORDER BY item_no does not disambiguate the duplicates — an intermittent
+	// "loaded the wrong (e.g. amount-0) row" flake (TestCapacity_Grandfathered: "got 0").
+	// CLIENT_FOUND_ROWS makes the UPDATE report MATCHED rows, so a 0-amount existing row still
+	// returns affected=1 and accumulates; only a genuinely-absent item_no falls through to INSERT.
+	affected, err := wdb.GetDbe().Modify(
+		`UPDATE items SET amount = amount + ? WHERE user_id = ? AND item_no = ?`,
+		amount, userId, itemNo,
+	)
+	if err != nil {
+		t.Fatalf(color.Red("seedItemRow(no=%d amount=%d) update failed: %v"), itemNo, amount, err)
+	}
+	if affected == 0 {
+		itemId := witem.GenId()
+		if _, err := wdb.GetDbe().Modify(
+			`INSERT INTO items(user_id, item_id, item_no, amount, lv, opt)
+			 VALUES (?, ?, ?, ?, 0, '{}')`,
+			userId, itemId, itemNo, amount,
+		); err != nil {
+			t.Fatalf(color.Red("seedItemRow(no=%d amount=%d) insert failed: %v"), itemNo, amount, err)
+		}
 	}
 }
 

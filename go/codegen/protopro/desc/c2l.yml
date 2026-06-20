@@ -52,6 +52,12 @@ protocols:
     fields:
       - name: level
         type: int32
+  - name: crew_hire
+    fields:
+      - name: port_no
+        type: cms.port_no
+      - name: crew_no
+        type: cms.crew_no
   - name: crew_status
     fields:
   - name: delete_account

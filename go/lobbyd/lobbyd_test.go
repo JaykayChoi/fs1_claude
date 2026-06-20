@@ -124,11 +124,34 @@ func TestDevLoginCreatesAccountDefaults(t *testing.T) {
 	if len(cms.DefaultItemArr) == 0 {
 		t.Fatal(color.Red("cms.DefaultItemArr is empty — CMS 데이터 누락"))
 	}
+	// Facility/crew-type default items route through the unified grant pipeline into the
+	// facilities/crews tables (NOT the inven) — see the unify-item-grant-pipeline change
+	// (witem.ApplyToInventory dispatches IsFacilityType/IsCrewType actions to the facility/
+	// crew apply funcs). So CountItem (an inven read) would see 0 for them; assert those in
+	// their own tables below and only check the plain (inven-backed) defaults here.
 	for _, df := range cms.DefaultItemArr {
+		if df.ItemNoRow != nil &&
+			(cms.IsFacilityType(df.ItemNoRow.ItemType) || cms.IsCrewType(df.ItemNoRow.ItemType)) {
+			continue
+		}
 		got := k.CountItem(df.ItemNo)
 		if got < int(df.Amount) {
 			t.Fatalf(color.Red("default item shortfall: itemNo=%d want>=%d got=%d"),
 				df.ItemNo, df.Amount, got)
+		}
+	}
+
+	// 2b) Crew-type default items must have landed in the crews table (the pipeline routes
+	// them there, not the inven). A fresh status sweep (ReqStatus above) loaded Store().Crew.
+	for _, df := range cms.DefaultItemArr {
+		if df.ItemNoRow == nil || !cms.IsCrewType(df.ItemNoRow.ItemType) {
+			continue
+		}
+		for _, crewNo := range df.ItemNoRow.CrewNo {
+			if crew := k.GetCrew(); crew == nil || crew.Map[crewNo] == nil {
+				t.Fatalf(color.Red("default crew item %d → crew_no %d missing from crews store"),
+					df.ItemNo, crewNo)
+			}
 		}
 	}
 

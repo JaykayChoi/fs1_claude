@@ -53,10 +53,15 @@ namespace FS1.Backend.Local
         // per-item_no folded reward totals. tx-owning.
         // `trackUpsert` (null 허용): GetItem 적립의 track 행 upsert 를 이 tx 의 마지막에
         // 함께 기록 (R2 오프라인 same-tx 규칙; 락 순서 items < mails < main_quests/play_tracks).
+        // `sink` (null 허용): a mail attachment may carry a facility/crew-type item, which the L1
+        // ItemType router inside GrantAttachments routes into the facilities/crews table (NOT
+        // items) within THIS same mail tx — the minted facility_ids + granted crew_nos land in the
+        // sink so the backend can publish L2C.FacilityBuy / L2C.CrewHire + mirror the facility/crew
+        // models post-commit. null when the caller does not consume facility/crew grants.
         UniTask<List<ItemRow>> SetMailReceivedAsync(
             long userId, long mailId, long expireUs,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
-            TrackUpsertData trackUpsert = null);
+            TrackUpsertData trackUpsert = null, GrantSideEffects sink = null);
 
         // Persists a batch of soft-deletes in ONE tx (the offline mirror of go wdb.DeleteMails):
         // for each mail_id, UPDATE state=Deleted. The backend has validated each mail
@@ -202,12 +207,12 @@ namespace FS1.Backend.Local
         public async UniTask<List<ItemRow>> SetMailReceivedAsync(
             long userId, long mailId, long expireUs,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
-            TrackUpsertData trackUpsert = null)
+            TrackUpsertData trackUpsert = null, GrantSideEffects sink = null)
         {
             List<ItemRow> granted = null;
             await backend.Db.RunInTransactionAsync(conn =>
             {
-                granted = itemDb.GrantAttachments(conn, userId, grants, cms);
+                granted = itemDb.GrantAttachments(conn, userId, grants, cms, sink);
                 conn.Execute(
                     "UPDATE mails SET state = ?, expire_us = ? " +
                     "WHERE user_id = ? AND mail_id = ?",

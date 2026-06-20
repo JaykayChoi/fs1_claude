@@ -29,51 +29,52 @@ const (
 	L2cCheatNewUniqueItem          EL2cType = 5
 	L2cCheatSet                    EL2cType = 6
 	L2cCheatStorageLevel           EL2cType = 7
-	L2cCrewStatus                  EL2cType = 8
-	L2cDeleteAccount               EL2cType = 9
-	L2cFacilityAddProducedCount    EL2cType = 10
-	L2cFacilityAssignCrew          EL2cType = 11
-	L2cFacilityBuy                 EL2cType = 12
-	L2cFacilityChangeProduction    EL2cType = 13
-	L2cFacilityGetAllProducedItems EL2cType = 14
-	L2cFacilityGetProducedItems    EL2cType = 15
-	L2cFacilityKeep                EL2cType = 16
-	L2cFacilityLevelUpStorage      EL2cType = 17
-	L2cFacilityMove                EL2cType = 18
-	L2cFacilityPlace               EL2cType = 19
-	L2cFacilityStatus              EL2cType = 20
-	L2cFleetArrive                 EL2cType = 21
-	L2cFleetAssignCrew             EL2cType = 22
-	L2cFleetPath                   EL2cType = 23
-	L2cFleetStatus                 EL2cType = 24
-	L2cFleetTarget                 EL2cType = 25
-	L2cItemLoadCargo               EL2cType = 26
-	L2cItemStatus                  EL2cType = 27
-	L2cItemUnloadAllCargo          EL2cType = 28
-	L2cItemUnloadCargo             EL2cType = 29
-	L2cLogin                       EL2cType = 30
-	L2cLogout                      EL2cType = 31
-	L2cMailDelete                  EL2cType = 32
-	L2cMailRead                    EL2cType = 33
-	L2cMailReceive                 EL2cType = 34
-	L2cMailReceiveAll              EL2cType = 35
-	L2cMailStatus                  EL2cType = 36
-	L2cPong                        EL2cType = 37
-	L2cPrologueCompleted           EL2cType = 38
-	L2cRegisterChat                EL2cType = 39
-	L2cRegisterNickname            EL2cType = 40
-	L2cServiceStatus               EL2cType = 41
-	L2cTrackMainQuestAccept        EL2cType = 42
-	L2cTrackMainQuestReward        EL2cType = 43
-	L2cTrackMainQuestComplete      EL2cType = 44
-	L2cTrackStatus                 EL2cType = 45
-	L2cTradeBuy                    EL2cType = 46
-	L2cTradePortStatus             EL2cType = 47
-	L2cTradeSell                   EL2cType = 48
-	L2cVerify                      EL2cType = 49
+	L2cCrewHire                    EL2cType = 8
+	L2cCrewStatus                  EL2cType = 9
+	L2cDeleteAccount               EL2cType = 10
+	L2cFacilityAddProducedCount    EL2cType = 11
+	L2cFacilityAssignCrew          EL2cType = 12
+	L2cFacilityBuy                 EL2cType = 13
+	L2cFacilityChangeProduction    EL2cType = 14
+	L2cFacilityGetAllProducedItems EL2cType = 15
+	L2cFacilityGetProducedItems    EL2cType = 16
+	L2cFacilityKeep                EL2cType = 17
+	L2cFacilityLevelUpStorage      EL2cType = 18
+	L2cFacilityMove                EL2cType = 19
+	L2cFacilityPlace               EL2cType = 20
+	L2cFacilityStatus              EL2cType = 21
+	L2cFleetArrive                 EL2cType = 22
+	L2cFleetAssignCrew             EL2cType = 23
+	L2cFleetPath                   EL2cType = 24
+	L2cFleetStatus                 EL2cType = 25
+	L2cFleetTarget                 EL2cType = 26
+	L2cItemLoadCargo               EL2cType = 27
+	L2cItemStatus                  EL2cType = 28
+	L2cItemUnloadAllCargo          EL2cType = 29
+	L2cItemUnloadCargo             EL2cType = 30
+	L2cLogin                       EL2cType = 31
+	L2cLogout                      EL2cType = 32
+	L2cMailDelete                  EL2cType = 33
+	L2cMailRead                    EL2cType = 34
+	L2cMailReceive                 EL2cType = 35
+	L2cMailReceiveAll              EL2cType = 36
+	L2cMailStatus                  EL2cType = 37
+	L2cPong                        EL2cType = 38
+	L2cPrologueCompleted           EL2cType = 39
+	L2cRegisterChat                EL2cType = 40
+	L2cRegisterNickname            EL2cType = 41
+	L2cServiceStatus               EL2cType = 42
+	L2cTrackMainQuestAccept        EL2cType = 43
+	L2cTrackMainQuestReward        EL2cType = 44
+	L2cTrackMainQuestComplete      EL2cType = 45
+	L2cTrackStatus                 EL2cType = 46
+	L2cTradeBuy                    EL2cType = 47
+	L2cTradePortStatus             EL2cType = 48
+	L2cTradeSell                   EL2cType = 49
+	L2cVerify                      EL2cType = 50
 )
 
-const L2cMax EL2cType = 50
+const L2cMax EL2cType = 51
 
 var gL2cNames = [...]string{
 	"CheatDelUniqueItem",
@@ -84,6 +85,7 @@ var gL2cNames = [...]string{
 	"CheatNewUniqueItem",
 	"CheatSet",
 	"CheatStorageLevel",
+	"CrewHire",
 	"CrewStatus",
 	"DeleteAccount",
 	"FacilityAddProducedCount",
@@ -154,6 +156,8 @@ func (this *FCheatFacilityProducingStart) PacketType() EL2cType {
 type FCheatItem struct {
 	ItemStatus []co.FItem
 	TrackDiff  co.FTrackDiff
+	Facility   []co.FFacility
+	Crew       []co.FCrew
 }
 
 func (this *FCheatItem) PacketType() EL2cType {
@@ -198,6 +202,16 @@ type FCheatStorageLevel struct {
 
 func (this *FCheatStorageLevel) PacketType() EL2cType {
 	return L2cCheatStorageLevel
+}
+
+type FCrewHire struct {
+	ItemDiff  []co.FItem
+	TrackDiff co.FTrackDiff
+	Crew      co.FCrew
+}
+
+func (this *FCrewHire) PacketType() EL2cType {
+	return L2cCrewHire
 }
 
 type FCrewStatus struct {
@@ -453,6 +467,8 @@ func (this *FMailRead) PacketType() EL2cType {
 type FMailReceive struct {
 	ItemStatus []co.FItem
 	TrackDiff  co.FTrackDiff
+	Facility   []co.FFacility
+	Crew       []co.FCrew
 }
 
 func (this *FMailReceive) PacketType() EL2cType {
@@ -462,6 +478,8 @@ func (this *FMailReceive) PacketType() EL2cType {
 type FMailReceiveAll struct {
 	ItemStatus []co.FItem
 	TrackDiff  co.FTrackDiff
+	Facility   []co.FFacility
+	Crew       []co.FCrew
 }
 
 func (this *FMailReceiveAll) PacketType() EL2cType {

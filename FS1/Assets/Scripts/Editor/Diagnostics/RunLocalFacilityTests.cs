@@ -238,6 +238,10 @@ namespace FS1.Editor.Diagnostics
             await Run("Buy: 자재 충분 → 성공 + facilities 행(Inventory) + Gold 차감 + FacilityBuy(ItemDiff)",
                 TestBuySuccess, v => passed += v, e => failed += e);
 
+            await Run("L-8/L-9 Buy 라우터: 공용 primitive 로 facility 생성 + id parity(이벤트==DB) + " +
+                "items 0행(라우터가 facility 를 items 에 쓰지 않음)",
+                TestBuyViaRouterNoItemsRow, v => passed += v, e => failed += e);
+
             await Run("Buy reject: CMS無 facility_no → !IsSuccess, InvalidParam",
                 TestBuyRejectCmsMissing, v => passed += v, e => failed += e);
 
@@ -1352,6 +1356,109 @@ namespace FS1.Editor.Diagnostics
                         $"raw Gold amount={rawGold}, want {goldAfter} (deducted {BuyableGoldCost})");
                 }
             }
+        }
+
+        // L-8 + L-9: facility/buy goes through the SHARED grant primitive (the offline mirror of
+        // the go buy→saveFacilitiesBatch unification — buy now mints + writes the facility row via
+        // the same InsertFacilityForGrant the L1 router uses), so a bought facility lands in the
+        // facilities table with a minted id that EQUALS the published FacilityBuy DTO id (L-8 id
+        // parity, single id source), and the router NEVER writes a facility into the items table
+        // (L-9: 0 items rows for the facility's backing ItemNo). This is the buy-path complement of
+        // the cheat/mail router coverage (RunLocalCheat/Mail), proving all three grant entry points
+        // share the one primitive. Materials (Gold) are still deducted — asserted minimally here
+        // (TestBuySuccess covers the full material/cargo delta); this case focuses on the
+        // facilities-vs-items routing + id parity.
+        private static async UniTask TestBuyViaRouterNoItemsRow()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long goldBefore = 5000L;
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
+                await SeedGoldAndLoadModels(backend, userId, goldBefore);
+
+            // The facility's backing ItemNo — the item_no a facility grant must NOT land in items
+            // under (the L-9 0-items-rows assertion). cms.GetFacility(BuyableNo).ItemNo is the
+            // facility's associated item (used by the per-type cap), mirroring the go server.
+            var cms = new CmsProvider();
+            CmsFacilityRow facRow = cms.GetFacility(BuyableNo);
+            if (facRow == null || facRow.ItemNo <= 0)
+            {
+                throw new Exception($"facility {BuyableNo} has no backing ItemNo in CMS");
+            }
+            int backingItemNo = facRow.ItemNo;
+
+            FacilityBuy publishedBuy = null;
+            Action<FacilityBuy> buyHandler = b => publishedBuy = b;
+            eventBus.Subscribe(buyHandler);
+            NetworkResponse<FacilityBuy> resp;
+            try
+            {
+                resp = await facilityBackend.BuyAsync((FacilityNo)BuyableNo);
+            }
+            finally
+            {
+                eventBus.Unsubscribe(buyHandler);
+            }
+
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"Buy IsSuccess=false, Code={CodeOfBuy(resp)}");
+            }
+            if (publishedBuy == null || publishedBuy.Facility == null)
+            {
+                throw new Exception("Buy did not publish a FacilityBuy event");
+            }
+            long eventFacilityId = (long)(ulong)publishedBuy.Facility.Id;
+            if (eventFacilityId == 0)
+            {
+                throw new Exception("FacilityBuy.Facility.Id is 0 (the minted id must be non-zero)");
+            }
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                // L-8 id parity: exactly one facilities row for BuyableNo, and its facility_id
+                // equals the published DTO id (the single minted id — DB == event == model).
+                List<long> facilityIds = raw.QueryScalars<long>(
+                    "SELECT facility_id FROM facilities WHERE user_id = ? AND facility_no = ?",
+                    userId, BuyableNo);
+                if (facilityIds.Count != 1)
+                {
+                    throw new Exception(
+                        $"facilities rows for facility_no {BuyableNo}: {facilityIds.Count}, want 1");
+                }
+                if (facilityIds[0] != eventFacilityId)
+                {
+                    throw new Exception(
+                        $"L-8 id parity: raw facilities.facility_id={facilityIds[0]}, " +
+                        $"FacilityBuy.Facility.Id={eventFacilityId} (must be equal)");
+                }
+
+                // L-9: the facility's backing ItemNo must have ZERO items rows — the shared grant
+                // primitive writes the facility into the facilities table, never into items. (Gold
+                // is item_no 1; the backing item_no differs from Gold, so a 0 count is meaningful.)
+                int backingItemRows = raw.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM items WHERE user_id = ? AND item_no = ?",
+                    userId, backingItemNo);
+                if (backingItemRows != 0)
+                {
+                    throw new Exception(
+                        $"L-9: buy created {backingItemRows} items rows for the facility's backing " +
+                        $"item_no {backingItemNo}, want 0 (the router must not write a facility into items)");
+                }
+
+                // Materials were spent (the buy still deducts Gold) — a minimal sanity check.
+                long rawGold = raw.ExecuteScalar<long>(
+                    "SELECT amount FROM items WHERE user_id = ? AND item_no = ?",
+                    userId, GoldItemNo);
+                if (rawGold != goldBefore - BuyableGoldCost)
+                {
+                    throw new Exception(
+                        $"raw Gold amount={rawGold}, want {goldBefore - BuyableGoldCost} (materials spent)");
+                }
+            }
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
         }
 
         // Buy reject (CMS missing): New Game, load the facility model (so the freshness guard

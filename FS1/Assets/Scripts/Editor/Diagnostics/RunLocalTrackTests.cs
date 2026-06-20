@@ -415,10 +415,10 @@ namespace FS1.Editor.Diagnostics
                     itemModel, facilityModel, track,
                     crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb);
                 var mail = new LocalMailBackend(
-                    backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
+                    backend, bus, mailDb, cms, itemModel, facilityModel, crewModel, itemDb, track);
                 var cheat = new LocalCheatBackend(
-                    backend, bus, cms, itemModel, facilityModel, itemDb, mailDb, mail, track,
-                    facilityBackend);
+                    backend, bus, cms, itemModel, facilityModel, crewModel, itemDb, mailDb, mail,
+                    track, facilityBackend);
 
                 var resp = await cheat.CheatItemAsync(new ItemNo(stackItemNo), 3);
                 if (!resp.IsSuccess)
@@ -536,10 +536,10 @@ namespace FS1.Editor.Diagnostics
                     itemModel, facilityModel, track,
                     crewModel2, crewDb2, rebuilder2, fleetModel2, facilityFleetDb2);
                 var mail = new LocalMailBackend(
-                    backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
+                    backend, bus, mailDb, cms, itemModel, facilityModel, crewModel2, itemDb, track);
                 var cheat = new LocalCheatBackend(
-                    backend, bus, cms, itemModel, facilityModel, itemDb, mailDb, mail, track,
-                    facilityBackend);
+                    backend, bus, cms, itemModel, facilityModel, crewModel2, itemDb, mailDb, mail,
+                    track, facilityBackend);
 
                 // (1) q1(HasItem need 2) 미충족 — 보상 거부 (quest_incomplete).
                 var reject = await track.RewardMainQuestAsync();
@@ -771,10 +771,10 @@ namespace FS1.Editor.Diagnostics
                     itemModel, facilityModel, track, crewModel2, crewDb2, rebuilder2,
                     fleetModel2, facilityFleetDb2b);
                 var mail = new LocalMailBackend(
-                    backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
+                    backend, bus, mailDb, cms, itemModel, facilityModel, crewModel2, itemDb, track);
                 var cheat = new LocalCheatBackend(
-                    backend, bus, cms, itemModel, facilityModel, itemDb, mailDb, mail, track,
-                    facilityBackend);
+                    backend, bus, cms, itemModel, facilityModel, crewModel2, itemDb, mailDb, mail,
+                    track, facilityBackend);
 
                 // (1) q1 은 auto-finish — reward 는 거부(QuestAutoFinishOnly).
                 var rewardReject = await track.RewardMainQuestAsync();
@@ -1057,10 +1057,10 @@ namespace FS1.Editor.Diagnostics
                     itemModel, facilityModel, track,
                     crewModel3, crewDb3, rebuilder3, fleetModel3, facilityFleetDb3);
                 var mail = new LocalMailBackend(
-                    backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
+                    backend, bus, mailDb, cms, itemModel, facilityModel, crewModel3, itemDb, track);
                 var cheat = new LocalCheatBackend(
-                    backend, bus, cms, itemModel, facilityModel, itemDb, mailDb, mail, track,
-                    facilityBackend);
+                    backend, bus, cms, itemModel, facilityModel, crewModel3, itemDb, mailDb, mail,
+                    track, facilityBackend);
 
                 // 적립은 이제 TrackDiffEvent 로 publish 된다 (온라인 패리티) — 전체 TrackStatus
                 // 스냅샷이 아니다. 이 스텝만 별도 핸들러로 diff 를 캡처해 검증한다 (load/accept/

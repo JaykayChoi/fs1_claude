@@ -2068,12 +2068,10 @@ namespace FS1.Backend.Local
                 }
 
                 // Initial opt (the offline mirror of go wfacility.InitialOpt): a Storage-type
-                // facility starts at level 1 ({"level":1}); every other type has no per-instance
-                // opt state and starts "{}". This is the ONLY new behaviour on the buy path —
-                // the per-ItemNo MaxAmount cap (AC2 uniqueness) is already enforced at step (3).
-                string initialOpt = row.FacilityType == EFacilityType.Storage
-                    ? "{\"level\":1}"
-                    : "{}";
+                // facility starts at level 1 ({"level":1}); every other type starts "{}". Computed
+                // via the SHARED LocalFacilityDatabase.InitialOptFor helper — the SAME rule the L1
+                // grant router (InsertFacilityForGrant) uses, so buy and grant seed identical opt.
+                string initialOpt = LocalFacilityDatabase.InitialOptFor(row);
 
                 int fleetIdx = fleet != null ? fleet.FleetIdx : 0;
 

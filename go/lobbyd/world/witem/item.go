@@ -12,6 +12,7 @@ import (
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/subsys/notifier"
+	"fs1/lobbyd/world/wfacility"
 	"fs1/proto/co"
 	"fs1/serr"
 	"slices"
@@ -61,6 +62,14 @@ func DiffToProtoStatus(s *session.FSession, diff *genv.FItemDiff, myInven *genv.
 
 	for _, action := range diff.Actions {
 		if action.Err() != nil {
+			continue
+		}
+		// Facility/crew actions are applied to Store().Facility / Store().Crew and carry
+		// NO inven AppliedGroup, so they must NOT be emitted as co.FItem (they go out as
+		// co.FFacility/co.FCrew via FacilitiesFromDiff/CrewsFromDiff). This `continue`
+		// MUST precede the AppliedGroup().ToStackItem() deref below — AppliedGroup is nil
+		// for a routed facility/crew action, so a late skip would nil-deref.
+		if cms.IsFacilityType(action.Row().ItemType) || cms.IsCrewType(action.Row().ItemType) {
 			continue
 		}
 		switch action.Type() {
@@ -151,6 +160,13 @@ func DiffToProtoDiffWithoutState(src *genv.FItemDiff) []co.FItem {
 
 	for _, action := range src.Actions {
 		if action.Err() != nil {
+			continue
+		}
+		// Facility/crew actions are not items — exclude from the item-proto path so a
+		// cheat/mail facility/crew grant is not double-emitted as both co.FItem and
+		// co.FFacility/co.FCrew. Placed before any type-switch deref (mirrors
+		// DiffToProtoStatus; DecStack here reads AppliedGroup which is nil for them).
+		if cms.IsFacilityType(action.Row().ItemType) || cms.IsCrewType(action.Row().ItemType) {
 			continue
 		}
 		switch action.Type() {
@@ -491,10 +507,21 @@ func ApplyToInventory(s genv.ISession, diff *genv.FItemDiff) {
 
 		switch action.Type() {
 		case genv.ItemActionTypeIncStack:
-			applyItemActionIncStack(s, action.(*genv.FItemActionIncStack))
-			if action.Row().Broadcasting {
-				amount := action.(*genv.FItemActionIncStack).Amount
-				broadcastItems[action.Row().No] += amount
+			// Facility/crew are stack-typed but live in Store().Facility / Store().Crew,
+			// NOT the inven. Route them to dedicated apply funcs; applyItemActionIncStack
+			// stays inven-only (no facility/crew branch inside it). broadcastItems stays
+			// under the default item path only.
+			ia := action.(*genv.FItemActionIncStack)
+			switch {
+			case cms.IsFacilityType(action.Row().ItemType):
+				applyFacilityInc(s, ia)
+			case cms.IsCrewType(action.Row().ItemType):
+				applyCrewInc(s, ia)
+			default:
+				applyItemActionIncStack(s, ia)
+				if action.Row().Broadcasting {
+					broadcastItems[action.Row().No] += ia.Amount
+				}
 			}
 		case genv.ItemActionTypeIncUnique:
 			applyItemActionIncUnique(s, action.(*genv.FItemActionIncUnique))
@@ -502,7 +529,18 @@ func ApplyToInventory(s genv.ISession, diff *genv.FItemDiff) {
 				broadcastItems[action.Row().No] += 1
 			}
 		case genv.ItemActionTypeDecStack:
-			applyItemActionDecStack(s, action.(*genv.FItemActionDecStack))
+			// Facility/crew DecStack: route to dedicated remove funcs (inven-only mutator
+			// stays unchanged). Stage 1 has NO live producer of a facility/crew DecStack
+			// (cheat rejects facility/crew Dec), so these are correct-by-construction.
+			ia := action.(*genv.FItemActionDecStack)
+			switch {
+			case cms.IsFacilityType(action.Row().ItemType):
+				applyFacilityDec(s, ia)
+			case cms.IsCrewType(action.Row().ItemType):
+				applyCrewDec(s, ia)
+			default:
+				applyItemActionDecStack(s, ia)
+			}
 		case genv.ItemActionTypeDecUnique:
 			applyItemActionDecUnique(s, action.(*genv.FItemActionDecUnique))
 		case genv.ItemActionTypeLvStack:
@@ -617,6 +655,11 @@ func prepareItemActionIncSingle(src *genv.FItem, diff *genv.FItemDiff) fItemActi
 		// unloadCargo is a single grant and unloadAllCargo grants one distinct itemNo
 		// per cargo slot.)
 		stackAction.IncomingCost = src.IncomingCost
+		// Carry the CHOSEN facility no for a facility grant (facility/buy sets it from
+		// the player's pick). 0 for mail/cheat (they fall back to row.FacilityNo[0]).
+		// Same-itemNo coalescing above keeps the FIRST action's FacilityNo — acceptable
+		// because the multi-facility chooser is only buy, which grants Amount=1.
+		stackAction.FacilityNo = src.FacilityNo
 		action = stackAction
 	}
 	diff.Actions = append(diff.Actions, action)
@@ -624,6 +667,17 @@ func prepareItemActionIncSingle(src *genv.FItem, diff *genv.FItemDiff) fItemActi
 }
 
 func finalizeItemActionInc(s genv.ISession, action genv.IItemAction, diff *genv.FItemDiff) bool {
+	row := action.Row()
+
+	// Facility/crew grants live in Store().Facility / Store().Crew, NOT the inven
+	// MapByItemNo. Handle them SEPARATELY from the default/vault stack path: their
+	// owned-count (the cap base) comes from the facility/crew store, they never bind
+	// an inven AppliedGroup, and facility mints per-instance facility_ids here (the
+	// SINGLE id source consumed identically by saveFacilitiesBatch + applyFacilityInc).
+	if cms.IsFacilityType(row.ItemType) || cms.IsCrewType(row.ItemType) {
+		return finalizeFacilityOrCrewActionInc(s, action.(*genv.FItemActionIncStack), diff)
+	}
+
 	inven := s.Store().Inven
 	totalOwned := 0
 
@@ -705,6 +759,90 @@ func finalizeItemActionInc(s genv.ISession, action genv.IItemAction, diff *genv.
 		finalizeUniqueItemOpt(ia, diff.Rng)
 	default:
 		panic("invalid action type")
+	}
+
+	return true
+}
+
+// finalizeFacilityOrCrewActionInc finalizes an ItemType=Facility / ItemType=Crew
+// IncStack action. Facility/crew are stack-typed items (outside the unique range)
+// that prepareItemActionIncSingle builds as IncStack, but they do NOT live in the
+// inven MapByItemNo — they live in Store().Facility / Store().Crew. So unlike the
+// default-stack path they bind NO inven AppliedGroup, read their owned-count (the
+// cap base) from the facility/crew store, and compute no average_cost blend (they
+// never hit the items table). Facility mints its per-instance facility_ids HERE —
+// the single id source consumed identically by saveFacilitiesBatch (DB) and
+// applyFacilityInc (memory) so DB row / memory store / response all agree.
+func finalizeFacilityOrCrewActionInc(s genv.ISession, ia *genv.FItemActionIncStack, diff *genv.FItemDiff) bool {
+	row := ia.Row()
+	store := s.Store()
+
+	// owned-count for the cap. nil-guard the store: finalizeItemActionInc is a SHARED
+	// primitive also reachable from paths where Facility/Crew is not loaded yet (e.g.
+	// account creation runs giveDefaultItems BEFORE giveDefaultFacilities — see the
+	// storage-loadedness guard at ValidateOptionalDiff). nil store ⇒ owned 0.
+	owned := 0
+	if cms.IsFacilityType(row.ItemType) {
+		if store.Facility != nil {
+			// facility owned-count is keyed by the CHOSEN facility no (the cap is
+			// per-facility-no, e.g. a MaxAmount=1 storage can be owned once).
+			facilityNo := ia.FacilityNo
+			if facilityNo == 0 {
+				// Empty FacilityNo slice ⇒ leave owned 0; the warn-and-skip on the
+				// missing mapping happens downstream (saveFacilitiesBatch). G-12.
+				if len(row.FacilityNo) > 0 {
+					facilityNo = row.FacilityNo[0]
+				}
+			}
+			owned = len(store.Facility.MapByFacilityNo[facilityNo])
+		}
+	} else { // crew
+		if store.Crew != nil {
+			if len(row.CrewNo) > 0 && store.Crew.Map[row.CrewNo[0]] != nil {
+				owned = 1
+			}
+		}
+	}
+
+	// Cap check, mirroring the IncStack overflow path. Skip for a degenerate 0-amount
+	// grant (G-9): mint 0 ids, no overflow, no panic — a no-op, NOT an error.
+	if ia.Amount != 0 {
+		if err := cms.CanIncItemAmount(owned, ia.Amount, cms.GetItemMaxAmount(row)); err != nil {
+			ia.Raise(err)
+			diff.OverflowItems = container.AddUniqueToSlice(diff.OverflowItems, ia.No())
+			return false
+		}
+	}
+
+	// Crew has no per-instance id (keyed by crew_no); nothing to mint. Facility mints
+	// one facility_id per unit.
+	if cms.IsCrewType(row.ItemType) {
+		return true
+	}
+
+	// Re-entrancy guard, DISTINCT from the default-stack item-Id guard (facility actions
+	// never mint ia.Id). A re-invoked finalize must not mint a second batch of ids.
+	if len(ia.FacilityIds) == ia.Amount {
+		return true
+	}
+
+	// Resolve the chosen facility no once and record it on the action so
+	// saveFacilitiesBatch/applyFacilityInc do not re-derive it.
+	if ia.FacilityNo == 0 && len(row.FacilityNo) > 0 {
+		ia.FacilityNo = row.FacilityNo[0]
+	}
+
+	// Mint one facility_id per unit — but ONLY when the facility no resolved. Two
+	// no-mint cases, both deliberately leaving FacilityIds empty:
+	//   - Amount==0 (G-9): a degenerate 0-amount grant — a no-op, not an error.
+	//   - FacilityNo==0 (G-12): the item has an empty row.FacilityNo mapping (CMS data
+	//     error). Gating the loop here avoids minting placeholder ids that nothing would
+	//     ever consume (applyFacilityInc / saveFacilitiesBatch both warn-and-skip an
+	//     unresolved no), so a misconfigured item wastes no facility_ids.
+	if ia.FacilityNo != 0 {
+		for i := 0; i < ia.Amount; i++ {
+			ia.FacilityIds = append(ia.FacilityIds, wfacility.GenId())
+		}
 	}
 
 	return true
@@ -853,6 +991,123 @@ func applyItemActionIncStack(s genv.ISession, action *genv.FItemActionIncStack) 
 	}
 }
 
+// applyFacilityInc adds the facility instances minted in finalizeItemActionInc into
+// Store().Facility (NEVER Store().Inven). The facility_ids are the SAME ids
+// saveFacilitiesBatch persisted (single id source — DB row, memory store, response
+// all agree). Each row starts State=Inventory with its CMS InitialOpt routed through
+// SetOpt so the storageLevel cache is populated (a storage facility starts level 1).
+// The created items are recorded on the action for FacilitiesFromDiff.
+func applyFacilityInc(s genv.ISession, action *genv.FItemActionIncStack) {
+	// Chosen facility no; fall back to row.FacilityNo[0] (mail/cheat leave it unset).
+	// G-12: an empty FacilityNo slice leaves facilityNo 0 and FacilityIds empty (the
+	// finalize warn-and-skip already produced no ids), so the loop below is a no-op.
+	facilityNo := action.FacilityNo
+	if facilityNo == 0 {
+		if len(action.Row().FacilityNo) == 0 {
+			return
+		}
+		facilityNo = action.Row().FacilityNo[0]
+	}
+
+	facilityRow := cms.Facility[facilityNo]
+
+	// Nil-guard (G2/G3): Store().Facility is nil during new-user giveDefaultItems
+	// (the status sweep that lazy-loads it has not run yet at signup). Lazy-init so a
+	// default/cheat/mail/buy facility grant lands in the store rather than nil-derefing
+	// — mirrors the lazy-init the apply path already relies on for Inven.
+	if s.Store().Facility == nil {
+		s.Store().Facility = genv.NewFacility()
+	}
+
+	for _, id := range action.FacilityIds {
+		f := &genv.FFacilityItem{
+			Id:    id,
+			No:    facilityNo,
+			State: cms.FacilityStateInventory,
+		}
+		// SetOpt (not direct field assignment) so the derived storageLevel cache is
+		// populated — a storage facility granted via cheat/mail/buy must start usable
+		// (capacity > 0), not at level 0.
+		f.SetOpt(wfacility.InitialOpt(facilityRow))
+		s.Store().Facility.Add(f)
+		action.AppliedFacilities = append(action.AppliedFacilities, f)
+
+		if s.CanLogItemDiff() {
+			zapper.Info(
+				"ItemDiff",
+				"Path", s.UrlPath(),
+				"AccountId", s.NumAccountId(),
+				"UserId", s.NumUserId(),
+				"Action", action.Type().String(),
+				"ItemNo", int(action.Row().No),
+				"FacilityId", int64(id),
+				"FacilityNo", int(facilityNo),
+			)
+		}
+	}
+}
+
+// applyCrewInc adds the granted crew into Store().Crew (NEVER Store().Inven), keyed
+// by crew_no (crew has no per-instance id). The created item is recorded on the action
+// for CrewsFromDiff. An empty CrewNo slice is a warn-and-skip (no panic, G-12 analogue).
+func applyCrewInc(s genv.ISession, action *genv.FItemActionIncStack) {
+	if len(action.Row().CrewNo) == 0 {
+		zapper.Warn("Crew item has no CrewNo mapping",
+			"AccountId", s.NumAccountId(), "UserId", s.NumUserId(), "ItemNo", action.Row().No)
+		return
+	}
+	crewNo := action.Row().CrewNo[0]
+
+	// Nil-guard (G2/G3): Store().Crew is nil during new-user giveDefaultItems (the crew
+	// status sweep has not run yet at signup). Lazy-init so a default/cheat/mail crew
+	// grant lands in the store rather than nil-derefing — mirrors applyFacilityInc.
+	if s.Store().Crew == nil {
+		s.Store().Crew = genv.NewCrew()
+	}
+
+	c := &genv.FCrewItem{No: crewNo}
+	s.Store().Crew.Add(c)
+	action.AppliedCrews = append(action.AppliedCrews, c)
+
+	if s.CanLogItemDiff() {
+		zapper.Info(
+			"ItemDiff",
+			"Path", s.UrlPath(),
+			"AccountId", s.NumAccountId(),
+			"UserId", s.NumUserId(),
+			"Action", action.Type().String(),
+			"ItemNo", int(action.Row().No),
+			"CrewNo", int(crewNo),
+		)
+	}
+}
+
+// applyFacilityDec / applyCrewDec are the facility/crew removal apply funcs.
+//
+// IMPORTANT: NO Stage-1 caller produces a facility/crew DecStack action — the cheat
+// handler rejects facility/crew Dec, and no other path builds one. They are implemented
+// correct-by-construction (remove the resolvable instance from the store) so the apply
+// switch is total, but they are NOT exercised by any live Stage-1 flow. They must never
+// panic. A facility_id-keyed / crew_no-keyed Dec pipeline is a deliberate follow-up.
+func applyFacilityDec(s genv.ISession, action *genv.FItemActionDecStack) {
+	if s.Store().Facility == nil {
+		return
+	}
+	// action.Id is the facility_id to remove (set by NewItemActionDecStack from the
+	// resolved stack item's id when such a producer exists).
+	s.Store().Facility.Remove(cms.FFacilityId(action.Id))
+}
+
+func applyCrewDec(s genv.ISession, action *genv.FItemActionDecStack) {
+	if s.Store().Crew == nil {
+		return
+	}
+	if len(action.Row().CrewNo) == 0 {
+		return
+	}
+	s.Store().Crew.Remove(action.Row().CrewNo[0])
+}
+
 func applyItemActionDecStack(s genv.ISession, action *genv.FItemActionDecStack) {
 	if action.AppliedGroup() == nil {
 		panic(fmt.Sprintf("account id %d: applied group is nil to decrease stack item", s.AccountId()))
@@ -963,4 +1218,54 @@ func containsProtoItem(items []co.FItem, id cms.FItemId) bool {
 		}
 	}
 	return false
+}
+
+// FacilitiesFromDiff collects the facility instances created by facility-type IncStack
+// actions in the diff (the AppliedFacilities recorded by applyFacilityInc). It is the
+// response-side extractor: cheat/mail/buy build their co.FFacility response from this,
+// so DB row, memory store, and response all reference the SAME minted facility_ids.
+// Returns nil when the diff granted no facility. Errored actions are skipped.
+func FacilitiesFromDiff(diff *genv.FItemDiff) []*genv.FFacilityItem {
+	if genv.IsEmptyItemDiff(diff) {
+		return nil
+	}
+	var result []*genv.FFacilityItem
+	for _, action := range diff.Actions {
+		if action.Err() != nil {
+			continue
+		}
+		if action.Type() != genv.ItemActionTypeIncStack {
+			continue
+		}
+		if !cms.IsFacilityType(action.Row().ItemType) {
+			continue
+		}
+		ia := action.(*genv.FItemActionIncStack)
+		result = append(result, ia.AppliedFacilities...)
+	}
+	return result
+}
+
+// CrewsFromDiff collects the crew instances created by crew-type IncStack actions in the
+// diff (the AppliedCrews recorded by applyCrewInc). Analogous to FacilitiesFromDiff.
+// Returns nil when the diff granted no crew. Errored actions are skipped.
+func CrewsFromDiff(diff *genv.FItemDiff) []*genv.FCrewItem {
+	if genv.IsEmptyItemDiff(diff) {
+		return nil
+	}
+	var result []*genv.FCrewItem
+	for _, action := range diff.Actions {
+		if action.Err() != nil {
+			continue
+		}
+		if action.Type() != genv.ItemActionTypeIncStack {
+			continue
+		}
+		if !cms.IsCrewType(action.Row().ItemType) {
+			continue
+		}
+		ia := action.(*genv.FItemActionIncStack)
+		result = append(result, ia.AppliedCrews...)
+	}
+	return result
 }

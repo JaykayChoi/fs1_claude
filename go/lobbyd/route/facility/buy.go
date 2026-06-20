@@ -66,14 +66,23 @@ func handleBuy(c *gin.Context) {
 		}
 	}
 
-	newFacility := &genv.FFacilityItem{
-		Id:    wfacility.GenId(),
-		No:    facilityRow.No,
-		State: cms.FacilityStateInventory,
-	}
-	// Initialize opt through the setter so the parsed storageLevel cache is
-	// populated. Storage facilities start at level 1; all others get "{}".
-	newFacility.SetOpt(wfacility.InitialOpt(facilityRow))
+	// Grant the facility through the COMMON item pipeline instead of a bespoke
+	// genv.FFacilityItem + Store().Facility.Add. The facility's backing item
+	// (facilityRow.ItemNoRow) is folded into the SAME itemDiff that already holds the
+	// consumed materials, so finalizeItemActionInc mints the facility_id ONCE (the
+	// single id source for DB row + memory store + response), saveFacilitiesBatch
+	// creates the facility row (via saveInventoryBatch → saveFacilitiesBatch), and
+	// ApplyToInventory routes it into Store().Facility (applyFacilityInc) — no
+	// per-route entity creation. The chosen packet.FacilityNo is carried on the action
+	// (NOT trusting facilityRow.ItemNoRow.FacilityNo[0]) so a multi-facility item buys
+	// the facility the player actually picked.
+	//
+	// Order matters: materials are already in itemDiff above; the facility Inc is added
+	// AFTER them so ValidateOptionalDiff (run above on the inventory part) and the cap
+	// precheck (run above on the facility owned-count) both saw the intended state. The
+	// early CanIncItemAmount precheck (above) is KEPT for a clear early error; finalize's
+	// type-aware cap agrees with it.
+	witem.IncItemGroupToDiff(s, &genv.FItem{Row: facilityRow.ItemNoRow, Amount: 1, FacilityNo: packet.FacilityNo}, itemDiff)
 
 	// GetItem 적립 (GO_RULE.md standing rule) — 시설 구매는 시설의 backing item
 	// number(facilityRow.ItemNoRow.No)로 적립한다. FacilityNo 가 아님 — GetItem 키는 ItemNo.
@@ -91,23 +100,39 @@ func handleBuy(c *gin.Context) {
 		fleetIdx = fleet.Idx
 	}
 
-	if err := wdb.SaveFacilityBuy(s.UserId(), newFacility, itemDiff, trackDiff,
+	if err := wdb.SaveFacilityBuy(s.UserId(), itemDiff, trackDiff,
 		fleetIdx, newCargo, cargoChanged); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 		return
 	}
 
+	// ApplyToInventory routes the facility-type IncStack into Store().Facility (via
+	// applyFacilityInc) — the explicit .Add is gone (it would double-add the facility).
 	witem.ApplyToInventory(s, itemDiff)
-	s.Store().Facility.Add(newFacility)
 	wtrack.ApplyTrackDiff(s, trackDiff)
 	// Mirror the cargo decrement to memory only when cargo was drawn (GO_RULE step 5).
 	if cargoChanged && fleet != nil {
 		fleet.Cargo = newCargo
 	}
 
+	// The created facility instance is read back from the diff (FacilitiesFromDiff
+	// reads the AppliedFacilities recorded by applyFacilityInc) — the SAME instance
+	// the pipeline persisted and cached, so its facility_id matches DB and memory.
+	// A valid buy always produces exactly one; guard defensively (a 0-length result
+	// would mean the pipeline silently dropped the grant — e.g. a misconfigured
+	// facility item with no FacilityNo mapping) rather than nil-deref on created[0].
+	// CodeFacilitySaveFailed reads as a DB-save failure, but the only reachable cause
+	// here is that CMS misconfiguration (the buy validated + the tx committed) — it is a
+	// deliberate surrogate code, unreachable with valid CMS data.
+	created := witem.FacilitiesFromDiff(itemDiff)
+	if len(created) == 0 {
+		rtutil.JsonSerr(c, serr.CodeFacilitySaveFailed)
+		return
+	}
+
 	out := &l2c.FFacilityBuy{
 		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
-		Facility: wfacility.ToProtoFacility(newFacility),
+		Facility: wfacility.ToProtoFacility(created[0]),
 	}
 	// 변경분이 있을 때만 동봉 — 변경 없으면 비워 두어 클라가 스킵한다.
 	if trackDiff.HasChange() {

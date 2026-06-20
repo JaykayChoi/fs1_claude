@@ -7,10 +7,13 @@ import (
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
+	"fs1/lobbyd/world/wcrew"
+	"fs1/lobbyd/world/wfacility"
 	"fs1/lobbyd/world/witem"
 	"fs1/lobbyd/world/wmail"
 	"fs1/lobbyd/world/wtrack"
 	"fs1/proto/c2l"
+	"fs1/proto/co"
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
@@ -128,6 +131,22 @@ func handleReceive(c *gin.Context) {
 	// 변경분이 있을 때만 동봉 — 변경 없으면 비워 두어 클라가 스킵한다.
 	if trackDiff.HasChange() {
 		out.TrackDiff = genv.ToProtoTrackDiff(trackDiff)
+	}
+
+	// D3: a facility/crew mail attachment also returns its facility/crew status so the
+	// client stores update in-session (item-proto/ItemStatus excludes facility/crew).
+	// Omit-when-empty — a goods-only mail leaves both arrays nil.
+	if facs := witem.FacilitiesFromDiff(itemDiff); len(facs) > 0 {
+		out.Facility = make([]co.FFacility, 0, len(facs))
+		for _, f := range facs {
+			out.Facility = append(out.Facility, wfacility.ToProtoFacility(f))
+		}
+	}
+	if crews := witem.CrewsFromDiff(itemDiff); len(crews) > 0 {
+		out.Crew = make([]co.FCrew, 0, len(crews))
+		for _, cr := range crews {
+			out.Crew = append(out.Crew, wcrew.ToProtoCrew(cr))
+		}
 	}
 
 	c.JSON(http.StatusOK, out)

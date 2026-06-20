@@ -7,8 +7,8 @@ import (
 )
 
 const (
-	ItemTypeUniqueBegin = ItemTypeMaseki     // EItemType = 7
-	ItemTypeUniqueEnd   = ItemTypeSeasonPass // EItemType = 12
+	ItemTypeUniqueBegin = ItemTypeMaseki     // EItemType = 9
+	ItemTypeUniqueEnd   = ItemTypeSeasonPass // EItemType = 14
 )
 
 // FS1: const_gen.go에 미생성된 상수. CMS 데이터 설정 후 const_gen.go로 이동 예정.

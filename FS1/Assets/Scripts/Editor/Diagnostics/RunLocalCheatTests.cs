@@ -7,7 +7,9 @@ using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Backend.Dto;
 using FS1.Backend.Local;
+using FS1.Models;
 using FS1.Network;
+using FS1.Network.Clients;
 using FS1.Network.Core;
 using FS1.Network.Errors;
 using FS1.Network.L2C;
@@ -59,6 +61,31 @@ namespace FS1.Editor.Diagnostics
         // A real CMS mail-no for the cheat mails' cms_id (sender resolution + CMS validation).
         private static int cmsMailNo;
 
+        // A real, facility-type CMS item_no (its CmsItemRow.FacilityNoRows non-empty so the L1
+        // router can resolve a facility_no) — the facility-grant cheat path. 0 when CMS has none
+        // (FC-1: the runner then FAILS loudly rather than skipping the facility/crew suite).
+        private static int facilityItemNo;
+
+        // A real, facility-type CMS item_no whose mapped facility is a STORAGE facility (so its
+        // InitialOpt is {"level":1}) — the G-13 storage-level assertion. 0 when CMS has none.
+        private static int storageFacilityItemNo;
+
+        // A real, facility-type CMS item_no with an UNCAPPED per-type MaxAmount (0 or ≥3) — the
+        // L-2 amount=3 fan-out (a capped facility would over-cap-drop the amount-3 grant whole).
+        private static int uncappedFacilityItemNo;
+
+        // A real, crew-type CMS item_no (CrewNoRows non-empty) — the crew-grant cheat path.
+        private static int crewItemNo;
+
+        // The resolved crew_no the crewItemNo grants (CrewNoRows[0].No) — the value G-6/G-14
+        // assert appears in the CrewStore / crews table.
+        private static int crewGrantNo;
+
+        // A real, Exp-type CMS item_no — the D2 "exp stays a vault currency" path. Offline there
+        // is no vaults table (ItemTypeEx folds vault items into `items`), so an exp grant must
+        // land in the items table, never facilities/crews. 0 when CMS has none.
+        private static int expItemNo;
+
         [MenuItem("FS1/Test/Run LocalCheat Tests")]
         public static void RunAllTests()
         {
@@ -95,6 +122,55 @@ namespace FS1.Editor.Diagnostics
             }
             cmsMailNo = mailRows[0].No;
 
+            // FC-1 loud CMS-presence gate: the facility/crew/exp grant suite is data-driven, so
+            // resolve a real facility-type, crew-type, and exp CMS item up front and FAIL LOUDLY
+            // (not a vacuous skip) when one is absent — a removed CMS item must turn the suite red,
+            // not silently green.
+            facilityItemNo = ResolveFacilityItemNo();
+            if (facilityItemNo == 0)
+            {
+                Debug.LogError("✗ FC-1: no Facility-type CMS item with a FacilityNo mapping — " +
+                    "cannot run facility-grant cheat tests");
+                PlayerPrefs.SetString(ResultKey, "0 passed, 1 failed");
+                PlayerPrefs.Save();
+                return;
+            }
+            storageFacilityItemNo = ResolveStorageFacilityItemNo();
+            if (storageFacilityItemNo == 0)
+            {
+                Debug.LogError("✗ FC-1: no Facility-type CMS item mapping to a Storage facility — " +
+                    "cannot run the G-13 storage-level assertion");
+                PlayerPrefs.SetString(ResultKey, "0 passed, 1 failed");
+                PlayerPrefs.Save();
+                return;
+            }
+            uncappedFacilityItemNo = ResolveUncappedFacilityItemNo();
+            if (uncappedFacilityItemNo == 0)
+            {
+                Debug.LogError("✗ FC-1: no Facility-type CMS item with MaxAmount 0 or ≥3 — " +
+                    "cannot run the L-2 amount=3 fan-out test");
+                PlayerPrefs.SetString(ResultKey, "0 passed, 1 failed");
+                PlayerPrefs.Save();
+                return;
+            }
+            (crewItemNo, crewGrantNo) = ResolveCrewItemNo();
+            if (crewItemNo == 0)
+            {
+                Debug.LogError("✗ FC-1: no Crew-type CMS item with a CrewNo mapping — " +
+                    "cannot run crew-grant cheat tests");
+                PlayerPrefs.SetString(ResultKey, "0 passed, 1 failed");
+                PlayerPrefs.Save();
+                return;
+            }
+            expItemNo = ResolveExpItemNo();
+            if (expItemNo == 0)
+            {
+                Debug.LogError("✗ FC-1: no Exp-type CMS item — cannot run the D2 exp-grant test");
+                PlayerPrefs.SetString(ResultKey, "0 passed, 1 failed");
+                PlayerPrefs.Save();
+                return;
+            }
+
             PlayerPrefs.DeleteKey(ResultKey);
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -118,6 +194,31 @@ namespace FS1.Editor.Diagnostics
 
             await Run("CheatPendingMail: 다음 로드에서 resolve + CMS/지정 첨부 비어있지 않음",
                 TestCheatPendingMailResolvesNonEmpty, v => passed += v, e => failed += e);
+
+            // --- Facility/crew/exp grant pipeline (L-1, L-2, L-3, L-4, L-5 + G-6/8/13/14) ---
+
+            await Run("L-1 CheatItem 시설지급: facilities 행(minted id+opt), items 0행, " +
+                "FacilityBuy 발행, 모델 갱신 (G-8 id parity, G-13 storage level==1)",
+                TestCheatFacilityGrant, v => passed += v, e => failed += e);
+
+            await Run("L-2 CheatItem 시설 amount=3: 3 facilities 행 + 3 FacilityBuy 발행 + 3 distinct id",
+                TestCheatFacilityGrantAmountThree, v => passed += v, e => failed += e);
+
+            await Run("L-3 CheatItem 크루지급: crews 행, CrewHire 발행(NOT CrewStatus), 모델 갱신, items 0행 " +
+                "(G-6 CrewStore end-to-end)",
+                TestCheatCrewGrant, v => passed += v, e => failed += e);
+
+            await Run("L-3b CheatItem 크루 초과지급(H1): amount>MaxAmount → 통째 드롭(crews 0행, CrewHire 미발행, items 0행)",
+                TestCheatCrewOverCapDropsWhole, v => passed += v, e => failed += e);
+
+            await Run("L-4 CheatItem exp지급: items 테이블 증가(오프라인 vault 미러), facilities/crews 0행",
+                TestCheatExpGrant, v => passed += v, e => failed += e);
+
+            await Run("L-5 CheatItem 음수 시설/크루(DD3): FacilityCrewDecUnsupported(이름확인), DB/모델 불변",
+                TestCheatFacilityCrewNegativeRejects, v => passed += v, e => failed += e);
+
+            await Run("G-14 크루 보존: 기존 크루 2 + cheat 3번째 → raw crews 3 + CrewStore 3 (INSERT-OR-REPLACE 미발생)",
+                TestCheatCrewRetention, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -427,6 +528,466 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        // --- Facility/crew/exp grant pipeline test bodies (L-1..L-5 + G-6/8/13/14) ---
+
+        // L-1: cheat a facility-type item (amount 1). The L1 router lands it in the facilities
+        // table (a minted facility_id + InitialOpt), creates ZERO items rows, publishes one
+        // L2C.FacilityBuy (the offline DispatchResponseEffects bridge), and mirrors it into the
+        // facility model. G-8: the raw facilities.facility_id equals the published DTO's id and is
+        // non-zero (the single-id source). G-13: a real FacilityStore subscribed to the bus has
+        // PlacedStorageLevel == 1 after ingesting the FacilityBuy for a storage-type facility —
+        // proving the in-memory storage-level field (not just the raw DB opt JSON) reflects the
+        // grant.
+        private static async UniTask TestCheatFacilityGrant()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
+                LocalItemModel itemModel, long userId) = await NewBackendWithSave();
+
+            // Use the STORAGE facility item so the SAME case exercises both the generic facility
+            // grant (L-1) AND the storage-level assertion (G-13) — InitialOpt for a storage
+            // facility is {"level":1}, so the model's storage-level parse resolves to 1.
+            int itemNo = storageFacilityItemNo;
+            int facilityNo = CmsManager.GetItem(itemNo).FacilityNoRows[0].No;
+
+            FacilityBuy capturedBuy = null;
+            Action<FacilityBuy> handler = b => capturedBuy = b;
+            bus.Subscribe(handler);
+            NetworkResponse<CheatItem> res;
+            try
+            {
+                res = await cheat.CheatItemAsync(new ItemNo(itemNo), 1);
+            }
+            finally
+            {
+                bus.Unsubscribe(handler);
+            }
+
+            if (!res.IsSuccess)
+            {
+                throw new Exception("cheat facility grant should succeed");
+            }
+            // The CheatItem ACK carries NO items post-state (a facility never lands in items).
+            if (res.Data.ItemStatus == null || res.Data.ItemStatus.Count != 0)
+            {
+                throw new Exception(
+                    $"facility grant ACK ItemStatus count={(res.Data.ItemStatus?.Count ?? -1)}, want 0");
+            }
+            if (capturedBuy == null || capturedBuy.Facility == null)
+            {
+                throw new Exception("facility grant did not publish a FacilityBuy event");
+            }
+            if ((int)capturedBuy.Facility.No != facilityNo)
+            {
+                throw new Exception(
+                    $"FacilityBuy.Facility.No={(int)capturedBuy.Facility.No}, want {facilityNo}");
+            }
+            long eventFacilityId = (long)(ulong)capturedBuy.Facility.Id;
+
+            // Raw DB: exactly one facilities row for this facility_no, 0 items rows for the item_no.
+            (long rawFacilityId, int facilityRowCount) =
+                await FacilityRowFromDb(userId, facilityNo);
+            if (facilityRowCount != 1)
+            {
+                throw new Exception(
+                    $"facilities rows for facility_no {facilityNo}: {facilityRowCount}, want 1");
+            }
+            int itemRows = await ItemRowCountFromDb(backend, userId, itemNo);
+            if (itemRows != 0)
+            {
+                throw new Exception(
+                    $"facility grant created {itemRows} items rows for item_no {itemNo}, want 0 " +
+                    "(the L1 router must never write a facility into items)");
+            }
+
+            // G-8: raw facility_id == published DTO id, and is non-zero (single-id source).
+            if (rawFacilityId == 0 || rawFacilityId != eventFacilityId)
+            {
+                throw new Exception(
+                    $"G-8 id parity: raw facilities.facility_id={rawFacilityId}, " +
+                    $"FacilityBuy.Facility.Id={eventFacilityId} (must be equal and non-zero)");
+            }
+
+            // G-13 storage level: a granted facility lands in state=Inventory (a grant does not
+            // place it), so its opt is the InitialOpt {"level":1}. Two checks together prove the
+            // storage level is carried at the MODEL level, not merely as a raw opt string:
+            //   (a) the persisted facilities.opt == InitialOptFor(storage) == {"level":1}; and
+            //   (b) the SAME parse FacilityStore.PlacedStorageLevel uses yields 1 — exercised by
+            //       feeding a Placed-state Facility carrying that opt into a real FacilityStore
+            //       (PlacedStorageLevel only counts State>=Placed, and a grant is Inventory, so a
+            //       Placed copy is the in-memory-model storage-level proof the plan's G-13 wants).
+            string rawOpt = await FacilityOptFromDb(userId, rawFacilityId);
+            string wantOpt = LocalFacilityDatabase.InitialOptFor(
+                new CmsProvider().GetFacility((FacilityNo)facilityNo));
+            if (rawOpt != wantOpt)
+            {
+                throw new Exception(
+                    $"G-13: raw facilities.opt='{rawOpt}', want InitialOpt '{wantOpt}'");
+            }
+            var levelBus = new NetworkEventBus();
+            var facilityStore = new FacilityStore(
+                levelBus, new StubLobbyClient(), new CmsProvider(),
+                new ItemStore(levelBus, new StubLobbyClient(), new CmsProvider()));
+            try
+            {
+                // A Placed copy of the granted facility (same no + opt) so PlacedStorageLevel can
+                // see it — the model's parsed storage-level, not the raw JSON.
+                levelBus.Publish(new FacilityBuy
+                {
+                    Facility = new Facility
+                    {
+                        Id = capturedBuy.Facility.Id,
+                        No = (FacilityNo)facilityNo,
+                        State = EFacilityState.Placed,
+                        Opt = rawOpt,
+                    },
+                });
+                int? storeLevel = facilityStore.PlacedStorageLevel;
+                if (storeLevel != 1)
+                {
+                    throw new Exception(
+                        $"G-13 storage level: FacilityStore.PlacedStorageLevel={storeLevel}, want 1 " +
+                        "(the model/store storage-level parse of the granted opt)");
+                }
+            }
+            finally
+            {
+                facilityStore.Dispose();
+            }
+        }
+
+        // L-2: cheat the same facility-type item with amount=3 → THREE facilities rows (three
+        // distinct minted ids) and THREE FacilityBuy events (the DD1 fan-out, one per minted
+        // facility). Uses a non-storage-or-storage facility item; the per-type MaxAmount cap must
+        // allow ≥3 (storage facilities are capped at 1, so this uses the GENERIC facility item,
+        // which is uncapped or amply capped).
+        private static async UniTask TestCheatFacilityGrantAmountThree()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
+                LocalItemModel itemModel, long userId) = await NewBackendWithSave();
+
+            // Use the UNCAPPED facility item (MaxAmount 0 or ≥3) — a capped facility (House /
+            // Storage, MaxAmount 1) would over-cap-drop the whole amount-3 grant.
+            int itemNo = uncappedFacilityItemNo;
+            int facilityNo = CmsManager.GetItem(itemNo).FacilityNoRows[0].No;
+
+            var buys = new List<FacilityBuy>();
+            Action<FacilityBuy> handler = b => buys.Add(b);
+            bus.Subscribe(handler);
+            NetworkResponse<CheatItem> res;
+            try
+            {
+                res = await cheat.CheatItemAsync(new ItemNo(itemNo), 3);
+            }
+            finally
+            {
+                bus.Unsubscribe(handler);
+            }
+
+            if (!res.IsSuccess)
+            {
+                throw new Exception("cheat facility grant amount=3 should succeed");
+            }
+            if (buys.Count != 3)
+            {
+                throw new Exception($"FacilityBuy events published={buys.Count}, want 3 (fan-out)");
+            }
+            // Three distinct minted facility ids on the events.
+            var eventIds = new HashSet<long>();
+            foreach (FacilityBuy b in buys)
+            {
+                eventIds.Add((long)(ulong)b.Facility.Id);
+            }
+            if (eventIds.Count != 3)
+            {
+                throw new Exception($"distinct FacilityBuy ids={eventIds.Count}, want 3");
+            }
+
+            // Raw DB: three facilities rows with three distinct ids.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                List<long> ids = raw.QueryScalars<long>(
+                    "SELECT facility_id FROM facilities WHERE user_id = ? AND facility_no = ?",
+                    userId, facilityNo);
+                if (ids.Count != 3)
+                {
+                    throw new Exception($"facilities rows for facility_no {facilityNo}: {ids.Count}, want 3");
+                }
+                var dbIds = new HashSet<long>(ids);
+                if (dbIds.Count != 3)
+                {
+                    throw new Exception($"distinct facilities ids in DB={dbIds.Count}, want 3");
+                }
+            }
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+        }
+
+        // L-3 + G-6: cheat a crew-type item → ONE crews row, ZERO items rows, and a published
+        // L2C.CrewHire (NOT CrewStatus — that handler full-replaces the cache). G-6: a REAL
+        // CrewStore subscribed to the bus contains the granted crew_no after ingesting the
+        // CrewHire (proving the CrewHire→HandleCrewHire→UpsertCrews wiring, not a wrong handler).
+        private static async UniTask TestCheatCrewGrant()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
+                LocalItemModel itemModel, long userId) = await NewBackendWithSave();
+
+            // A real CrewStore on the bus (G-6 end-to-end).
+            var crewStore = new CrewStore(bus, new StubLobbyClient());
+
+            CrewHire capturedHire = null;
+            CrewStatus capturedStatus = null;
+            Action<CrewHire> hireHandler = h => capturedHire = h;
+            Action<CrewStatus> statusHandler = s => capturedStatus = s;
+            bus.Subscribe(hireHandler);
+            bus.Subscribe(statusHandler);
+            NetworkResponse<CheatItem> res;
+            try
+            {
+                res = await cheat.CheatItemAsync(new ItemNo(crewItemNo), 1);
+            }
+            finally
+            {
+                bus.Unsubscribe(hireHandler);
+                bus.Unsubscribe(statusHandler);
+            }
+
+            if (!res.IsSuccess)
+            {
+                throw new Exception("cheat crew grant should succeed");
+            }
+            // CrewHire published, NOT CrewStatus (the full-replace load packet).
+            if (capturedHire == null || capturedHire.Crew == null)
+            {
+                throw new Exception("crew grant did not publish a CrewHire event");
+            }
+            if (capturedStatus != null)
+            {
+                throw new Exception(
+                    "crew grant published CrewStatus — it must publish CrewHire only " +
+                    "(CrewStatus full-replaces the crew cache)");
+            }
+            if ((int)capturedHire.Crew.No != crewGrantNo)
+            {
+                throw new Exception(
+                    $"CrewHire.Crew.No={(int)capturedHire.Crew.No}, want {crewGrantNo}");
+            }
+
+            // G-6: the CrewStore contains the granted crew_no (CrewHire → UpsertCrews).
+            if (!CrewStoreContains(crewStore, crewGrantNo))
+            {
+                throw new Exception(
+                    $"G-6: CrewStore.Crews does not contain crew_no {crewGrantNo} after CrewHire " +
+                    "(the CrewHire→HandleCrewHire→UpsertCrews wiring failed)");
+            }
+
+            // Raw DB: one crews row for the crew_no, 0 items rows for the item_no.
+            int crewRows = await CrewRowCountFromDb(userId, crewGrantNo);
+            if (crewRows != 1)
+            {
+                throw new Exception($"crews rows for crew_no {crewGrantNo}: {crewRows}, want 1");
+            }
+            int itemRows = await ItemRowCountFromDb(backend, userId, crewItemNo);
+            if (itemRows != 0)
+            {
+                throw new Exception(
+                    $"crew grant created {itemRows} items rows for item_no {crewItemNo}, want 0");
+            }
+        }
+
+        // L-3b (H1): a crew grant whose amount EXCEEDS the crew's MaxAmount must DROP THE WHOLE
+        // grant — no crews row, no CrewHire, no items row — mirroring the server, where
+        // finalizeFacilityOrCrewActionInc runs cms.CanIncItemAmount(owned, amount, MaxAmount) for
+        // crew and rejects an over-cap grant. Before the H1 fix the offline GrantCrew ignored
+        // `amount` and granted one crew for ANY amount (an offline-only cap bypass). A typical crew
+        // is MaxAmount 1, so amount = MaxAmount+1 over an unowned crew over-caps; an UNLIMITED crew
+        // (MaxAmount 0) has no cap so the over-cap premise does not apply — skip it loudly.
+        private static async UniTask TestCheatCrewOverCapDropsWhole()
+        {
+            long maxAmount = CmsManager.GetItem(crewItemNo).MaxAmount;
+            if (maxAmount == 0)
+            {
+                Debug.Log(
+                    $"  (L-3b N/A: crew item_no {crewItemNo} is uncapped (MaxAmount 0) — " +
+                    "over-cap drop does not apply to an unlimited crew)");
+                return;
+            }
+            long overAmount = maxAmount + 1;
+
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
+                LocalItemModel itemModel, long userId) = await NewBackendWithSave();
+
+            CrewHire capturedHire = null;
+            Action<CrewHire> hireHandler = h => capturedHire = h;
+            bus.Subscribe(hireHandler);
+            NetworkResponse<CheatItem> res;
+            try
+            {
+                res = await cheat.CheatItemAsync(new ItemNo(crewItemNo), overAmount);
+            }
+            finally
+            {
+                bus.Unsubscribe(hireHandler);
+            }
+
+            // No CrewHire published — the over-cap grant was dropped whole.
+            if (capturedHire != null)
+            {
+                throw new Exception(
+                    $"over-cap crew grant (amount {overAmount} > MaxAmount {maxAmount}) published a " +
+                    "CrewHire; it must drop the whole grant (no event)");
+            }
+            // No crews row, no items row — the offline path matches the server's reject by granting
+            // nothing (the success ACK with no entity mirrors the facility over-cap convention).
+            int crewRows = await CrewRowCountFromDb(userId, crewGrantNo);
+            if (crewRows != 0)
+            {
+                throw new Exception(
+                    $"over-cap crew grant created {crewRows} crews rows for crew_no {crewGrantNo}, want 0");
+            }
+            int itemRows = await ItemRowCountFromDb(backend, userId, crewItemNo);
+            if (itemRows != 0)
+            {
+                throw new Exception(
+                    $"over-cap crew grant created {itemRows} items rows for item_no {crewItemNo}, want 0");
+            }
+        }
+
+        // L-4 (D2): cheat an Exp-type item. Exp stays a "vault currency" — offline there is no
+        // separate vaults table (ItemTypeEx folds vault items into `items`), so an exp grant must
+        // increment the items table and create NO facility/crew rows. Asserts the items amount
+        // rose by the grant and the facilities/crews tables are untouched by this item_no.
+        private static async UniTask TestCheatExpGrant()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
+                LocalItemModel itemModel, long userId) = await NewBackendWithSave();
+
+            const long grant = 50;
+            long beforeDb = await ItemAmountFromDb(backend, userId, expItemNo);
+            int facilitiesBefore = await TableRowCount(userId, "facilities");
+            int crewsBefore = await TableRowCount(userId, "crews");
+
+            NetworkResponse<CheatItem> res = await cheat.CheatItemAsync(new ItemNo(expItemNo), grant);
+            if (!res.IsSuccess)
+            {
+                throw new Exception("cheat exp grant should succeed");
+            }
+
+            long afterDb = await ItemAmountFromDb(backend, userId, expItemNo);
+            if (afterDb != beforeDb + grant)
+            {
+                throw new Exception(
+                    $"exp items amount={afterDb}, want before({beforeDb})+grant({grant})");
+            }
+            int facilitiesAfter = await TableRowCount(userId, "facilities");
+            int crewsAfter = await TableRowCount(userId, "crews");
+            if (facilitiesAfter != facilitiesBefore || crewsAfter != crewsBefore)
+            {
+                throw new Exception(
+                    $"exp grant changed facilities ({facilitiesBefore}->{facilitiesAfter}) or " +
+                    $"crews ({crewsBefore}->{crewsAfter}); exp must route to items only");
+            }
+        }
+
+        // L-5 (G-11, DD3): a NEGATIVE-amount facility/crew cheat is rejected with the NAMED serr
+        // code FacilityCrewDecUnsupported (not InvalidParam / InvalidParamIgnored), and NOTHING is
+        // mutated — no facilities/crews/items rows change (the reject runs before the first await,
+        // against the CMS type). Asserts the named code for BOTH a facility and a crew item.
+        private static async UniTask TestCheatFacilityCrewNegativeRejects()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
+                LocalItemModel itemModel, long userId) = await NewBackendWithSave();
+
+            int facilitiesBefore = await TableRowCount(userId, "facilities");
+            int crewsBefore = await TableRowCount(userId, "crews");
+
+            // Facility negative → FacilityCrewDecUnsupported (by name).
+            EErrorCode? facCode = null;
+            NetworkResponse<CheatItem> facRes = await cheat.CheatItemAsync(
+                new ItemNo(facilityItemNo), -1, 0, null, p => facCode = p.Code);
+            AssertReject(facRes.IsSuccess, facCode, EErrorCode.FacilityCrewDecUnsupported);
+
+            // Crew negative → same named code.
+            EErrorCode? crewCode = null;
+            NetworkResponse<CheatItem> crewRes = await cheat.CheatItemAsync(
+                new ItemNo(crewItemNo), -1, 0, null, p => crewCode = p.Code);
+            AssertReject(crewRes.IsSuccess, crewCode, EErrorCode.FacilityCrewDecUnsupported);
+
+            // No DB mutation (the reject precedes any persist).
+            int facilitiesAfter = await TableRowCount(userId, "facilities");
+            int crewsAfter = await TableRowCount(userId, "crews");
+            if (facilitiesAfter != facilitiesBefore || crewsAfter != crewsBefore)
+            {
+                throw new Exception(
+                    $"negative facility/crew reject mutated DB: facilities {facilitiesBefore}->" +
+                    $"{facilitiesAfter}, crews {crewsBefore}->{crewsAfter} (must be unchanged)");
+            }
+        }
+
+        // G-14 crew-retention (the offline analogue of the online C-4 guard): seed 2 crew rows
+        // (raw), grant a 3rd via cheat, drain, and assert ALL THREE are present both in the raw
+        // crews table AND in a real CrewStore that ingested the load + the grant — proving the
+        // grant does NOT INSERT-OR-REPLACE-wipe the previously-owned crew (the additive
+        // UpsertCrews path). The two seeded crew_nos are chosen distinct from the granted one.
+        private static async UniTask TestCheatCrewRetention()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
+                LocalItemModel itemModel, long userId) = await NewBackendWithSave();
+
+            // Two pre-owned crew_nos distinct from the one the cheat grants. Pick small synthetic
+            // nos that the New-Game seed does not already own (probe + raw-insert below).
+            int seededA = PickUnownedCrewNo(userId, crewGrantNo, 0);
+            int seededB = PickUnownedCrewNo(userId, crewGrantNo, seededA);
+            await SeedCrewRow(userId, seededA);
+            await SeedCrewRow(userId, seededB);
+
+            // A real CrewStore seeded with the two pre-owned crews via a CrewStatus load (the
+            // full-snapshot path), then the cheat grant must ADD the 3rd, not replace.
+            var crewStore = new CrewStore(bus, new StubLobbyClient());
+            bus.Publish(new CrewStatus
+            {
+                Crews = new List<Crew>
+                {
+                    new Crew { No = (CrewNo)seededA },
+                    new Crew { No = (CrewNo)seededB },
+                },
+            });
+
+            NetworkResponse<CheatItem> res = await cheat.CheatItemAsync(new ItemNo(crewItemNo), 1);
+            if (!res.IsSuccess)
+            {
+                throw new Exception("cheat crew grant (retention) should succeed");
+            }
+
+            // Raw crews table holds all three.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                foreach (int no in new[] { seededA, seededB, crewGrantNo })
+                {
+                    int c = raw.ExecuteScalar<int>(
+                        "SELECT COUNT(*) FROM crews WHERE user_id = ? AND crew_no = ?", userId, no);
+                    if (c != 1)
+                    {
+                        throw new Exception(
+                            $"G-14: raw crews missing crew_no {no} (count={c}, want 1) — a grant " +
+                            "must not wipe previously-owned crew");
+                    }
+                }
+            }
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+
+            // CrewStore holds all three (the additive UpsertCrews path).
+            foreach (int no in new[] { seededA, seededB, crewGrantNo })
+            {
+                if (!CrewStoreContains(crewStore, no))
+                {
+                    throw new Exception(
+                        $"G-14: CrewStore missing crew_no {no} after grant — CrewHire must be " +
+                        "additive (UpsertCrews), never a full-replace");
+                }
+            }
+        }
+
         // --- Harness helpers ---
 
         // Creates a fresh real LocalBackend with a New-Game save (active context set), the shared
@@ -490,7 +1051,8 @@ namespace FS1.Editor.Diagnostics
                 backend, bus, new LocalTrackDatabase(backend, itemDb), cms,
                 new LocalTrackModel(), itemModel, facilityModel);
             var mail = new LocalMailBackend(
-                backend, bus, mailDb, cms, itemModel, facilityModel, itemDb, track);
+                backend, bus, mailDb, cms, itemModel, facilityModel, new LocalCrewModel(),
+                itemDb, track);
             // Load the mail model so a republish has the full mailbox (cheat insert + reload re-run
             // the loader anyway, but loading now matches the production login order).
             await mail.LoadAndPublishAsync();
@@ -502,8 +1064,8 @@ namespace FS1.Editor.Diagnostics
                 backend, facilityDb, bus, cms, itemModel, facilityModel, track,
                 crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb);
             var cheat = new LocalCheatBackend(
-                backend, bus, cms, itemModel, facilityModel, itemDb, mailDb, mail, track,
-                facilityBackend);
+                backend, bus, cms, itemModel, facilityModel, crewModel, itemDb, mailDb, mail,
+                track, facilityBackend);
             return (backend, bus, cheat, itemModel, userId, mail);
         }
 
@@ -537,7 +1099,7 @@ namespace FS1.Editor.Diagnostics
             var itemDb = new LocalItemDatabase(backend);
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb), new CmsProvider(),
-                new LocalItemModel(), new LocalFacilityModel(), itemDb,
+                new LocalItemModel(), new LocalFacilityModel(), new LocalCrewModel(), itemDb,
                 new LocalTrackBackend(backend, bus, new LocalTrackDatabase(backend, itemDb),
                     new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
                     new LocalFacilityModel()));
@@ -656,6 +1218,402 @@ namespace FS1.Editor.Diagnostics
                 }
             }
             return 0;
+        }
+
+        // Resolves a real facility-type CMS item_no whose row maps to at least one FacilityNo (so
+        // the L1 router can resolve a facility_no). Returns 0 when none. Mirrors the go
+        // findFacilityTypeItem find-or-fail helper.
+        private static int ResolveFacilityItemNo()
+        {
+            foreach (CmsItemRow ir in CmsManager.GetAllItemRows())
+            {
+                if (ir == null || ir.IsInvalid())
+                {
+                    continue;
+                }
+                if (ItemTypeEx.IsFacilityType(ir.ItemType) &&
+                    ir.FacilityNoRows != null && ir.FacilityNoRows.Count > 0)
+                {
+                    return ir.No;
+                }
+            }
+            return 0;
+        }
+
+        // Resolves a facility-type CMS item_no whose mapped facility is a STORAGE facility (so its
+        // InitialOpt is {"level":1}) — the G-13 storage-level assertion. Returns 0 when none.
+        private static int ResolveStorageFacilityItemNo()
+        {
+            var cms = new CmsProvider();
+            foreach (CmsItemRow ir in CmsManager.GetAllItemRows())
+            {
+                if (ir == null || ir.IsInvalid() || !ItemTypeEx.IsFacilityType(ir.ItemType))
+                {
+                    continue;
+                }
+                if (ir.FacilityNoRows == null || ir.FacilityNoRows.Count == 0)
+                {
+                    continue;
+                }
+                CmsFacilityRow frow = cms.GetFacility((FacilityNo)ir.FacilityNoRows[0].No);
+                if (frow != null && frow.FacilityType == EFacilityType.Storage)
+                {
+                    return ir.No;
+                }
+            }
+            return 0;
+        }
+
+        // Resolves a real crew-type CMS item_no whose row maps to ≥1 CrewNo AND is NOT a
+        // New-Game default-seeded crew (a seeded crew is already owned, so a cheat grant of it is
+        // an idempotent no-op — InsertCrewForGrant returns false, no CrewHire, the L-3/G-6/G-14
+        // assertions would see nothing). Returns the (item_no, crew_no) pair, or (0, 0) when none.
+        // Mirrors the go findCrewTypeItem helper, plus the default-exclusion the offline seed forces.
+        private static (int, int) ResolveCrewItemNo()
+        {
+            var seeded = new HashSet<int>();
+            foreach (CmsDefaultItemRow d in CmsManager.GetAllDefaultItemRows())
+            {
+                seeded.Add(d.ItemNo);
+            }
+            foreach (CmsItemRow ir in CmsManager.GetAllItemRows())
+            {
+                if (ir == null || ir.IsInvalid())
+                {
+                    continue;
+                }
+                if (ItemTypeEx.IsCrewType(ir.ItemType) &&
+                    ir.CrewNoRows != null && ir.CrewNoRows.Count > 0 &&
+                    !seeded.Contains(ir.No))
+                {
+                    return (ir.No, ir.CrewNoRows[0].No);
+                }
+            }
+            return (0, 0);
+        }
+
+        // Resolves a real facility-type CMS item_no with an UNCAPPED (or amply-capped) per-type
+        // MaxAmount (0 or ≥3) so the amount-3 fan-out (L-2) is not over-cap-dropped, AND mapping to
+        // ≥1 FacilityNo. Returns 0 when none. (Storage / House facilities are capped at 1, so the
+        // generic production/decoration facilities — MaxAmount 100000 — are the fan-out subjects.)
+        private static int ResolveUncappedFacilityItemNo()
+        {
+            foreach (CmsItemRow ir in CmsManager.GetAllItemRows())
+            {
+                if (ir == null || ir.IsInvalid() || !ItemTypeEx.IsFacilityType(ir.ItemType))
+                {
+                    continue;
+                }
+                if (ir.FacilityNoRows == null || ir.FacilityNoRows.Count == 0)
+                {
+                    continue;
+                }
+                if (ir.MaxAmount == 0 || ir.MaxAmount >= 3)
+                {
+                    return ir.No;
+                }
+            }
+            return 0;
+        }
+
+        // Resolves a real Exp-type CMS item_no (the D2 vault-currency path). Returns 0 when none.
+        private static int ResolveExpItemNo()
+        {
+            foreach (CmsItemRow ir in CmsManager.GetAllItemRows())
+            {
+                if (ir == null || ir.IsInvalid())
+                {
+                    continue;
+                }
+                if (ir.ItemType == EItemType.Exp)
+                {
+                    return ir.No;
+                }
+            }
+            return 0;
+        }
+
+        // Reads the (first facility_id, row count) for a facility_no via a raw keyed connection.
+        // DrainAndResetPoolAsync before/after (the cheat ran a tx write + BackupVerifiedAsync, the
+        // editor-crash guard).
+        private static async UniTask<(long, int)> FacilityRowFromDb(long userId, int facilityNo)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            long firstId = 0;
+            int count;
+            using (var raw = OpenRaw())
+            {
+                List<long> ids = raw.QueryScalars<long>(
+                    "SELECT facility_id FROM facilities WHERE user_id = ? AND facility_no = ?",
+                    userId, facilityNo);
+                count = ids.Count;
+                if (count > 0)
+                {
+                    firstId = ids[0];
+                }
+            }
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            return (firstId, count);
+        }
+
+        // Reads the opt JSON string for one facility_id via a raw keyed connection (the G-13
+        // InitialOpt assertion). DrainAndResetPoolAsync before/after (the editor-crash guard).
+        private static async UniTask<string> FacilityOptFromDb(long userId, long facilityId)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            string opt;
+            using (var raw = OpenRaw())
+            {
+                opt = raw.ExecuteScalar<string>(
+                    "SELECT opt FROM facilities WHERE user_id = ? AND facility_id = ?",
+                    userId, facilityId);
+            }
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            return opt;
+        }
+
+        // Counts the crews rows for a crew_no via a raw keyed connection.
+        private static async UniTask<int> CrewRowCountFromDb(long userId, int crewNo)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            int count;
+            using (var raw = OpenRaw())
+            {
+                count = raw.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM crews WHERE user_id = ? AND crew_no = ?", userId, crewNo);
+            }
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            return count;
+        }
+
+        // Counts all rows in a user-keyed table (facilities / crews) via a raw keyed connection —
+        // the before/after invariant checks for the exp + negative-reject cases.
+        private static async UniTask<int> TableRowCount(long userId, string table)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            int count;
+            using (var raw = OpenRaw())
+            {
+                count = raw.ExecuteScalar<int>(
+                    $"SELECT COUNT(*) FROM {table} WHERE user_id = ?", userId);
+            }
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            return count;
+        }
+
+        // Picks a crew_no NOT already owned by the user and distinct from `avoid1`/`avoid2`,
+        // probing the crews table (the New-Game seed owns a couple of crews). Returns the first
+        // free no in [1..200]. Throws if none is free (CMS has very few crews, so this never trips
+        // in practice).
+        private static int PickUnownedCrewNo(long userId, int avoid1, int avoid2)
+        {
+            using (var raw = OpenRaw())
+            {
+                for (int no = 1; no <= 200; no++)
+                {
+                    if (no == avoid1 || no == avoid2)
+                    {
+                        continue;
+                    }
+                    int owned = raw.ExecuteScalar<int>(
+                        "SELECT COUNT(*) FROM crews WHERE user_id = ? AND crew_no = ?", userId, no);
+                    if (owned == 0)
+                    {
+                        return no;
+                    }
+                }
+            }
+            throw new Exception("PickUnownedCrewNo: no free crew_no in [1..200]");
+        }
+
+        // Raw-seeds one crews row (an unassigned crew) — the pre-owned crew for the retention test.
+        // DrainAndResetPoolAsync before/after (the editor-crash guard).
+        private static async UniTask SeedCrewRow(long userId, int crewNo)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                raw.Execute(
+                    "INSERT INTO crews (user_id, crew_no, assigned_id, ship_cabin_idx) " +
+                    "VALUES (?, ?, 0, 0)",
+                    userId, crewNo);
+            }
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+        }
+
+        // True when the CrewStore's cache holds the given crew_no (the G-6/G-14 end-to-end check).
+        private static bool CrewStoreContains(CrewStore store, int crewNo)
+        {
+            foreach (Crew c in store.Crews)
+            {
+                if ((int)c.No == crewNo)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Minimal ILobbyClient stub for constructing the real Stores (CrewStore / FacilityStore /
+        // ItemStore) the G-6/G-13/G-14 end-to-end checks subscribe to the bus. Every Store wires
+        // OnSessionExpired in its ctor and unsubscribes in Dispose, so a real-but-do-nothing impl
+        // is required; the tests drive the Stores exclusively through NetworkEventBus events, so no
+        // Req* method is ever called (all throw). Mirrors the StubLobbyClient in RunLocalFacilityTests.
+        private sealed class StubLobbyClient : ILobbyClient
+        {
+            public NetworkSession Session => null;
+            public event Action OnSessionExpired;
+            public event Action<string> OnNetworkError;
+            public event Action<Proto> OnServerError;
+
+            private void UnusedTouch()
+            {
+                OnSessionExpired?.Invoke();
+                OnNetworkError?.Invoke(string.Empty);
+                OnServerError?.Invoke(null);
+            }
+
+            public void On<T>(Action<T> handler) { }
+            public void Off<T>(Action<T> handler) { }
+
+            public UniTask<NetworkResponse<Login>> ReqDevLogin(
+                string a, string p, Action<Login> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<Pong>> ReqPing()
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<ItemStatus>> ReqItemStatus(
+                Action<ItemStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityStatus>> ReqFacilityStatus(
+                Action<FacilityStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityKeep>> ReqFacilityKeep(
+                FacilityId id, Action<FacilityKeep> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityMove>> ReqFacilityMove(
+                FacilityId id, int x, int y, int dir,
+                Action<FacilityMove> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityBuy>> ReqFacilityBuy(
+                FacilityNo no, Action<FacilityBuy> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<TradePortStatus>> ReqTradePortStatus(
+                PortNo portNo, Action<TradePortStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<TradeBuy>> ReqTradeBuy(
+                PortNo portNo, GoodsNo goodsNo, int price, int count,
+                Action<TradeBuy> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<TradeSell>> ReqTradeSell(
+                PortNo portNo, GoodsNo goodsNo, int price, int count,
+                Action<TradeSell> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<ItemLoadCargo>> ReqItemLoadCargo(
+                DefaultFleetNo f, ItemNo n, int c, Action<ItemLoadCargo> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<ItemUnloadCargo>> ReqItemUnloadCargo(
+                DefaultFleetNo f, ItemNo n, int c, Action<ItemUnloadCargo> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<ItemUnloadAllCargo>> ReqItemUnloadAllCargo(
+                DefaultFleetNo f, Action<ItemUnloadAllCargo> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityLevelUpStorage>> ReqFacilityLevelUpStorage(
+                FacilityId id, Action<FacilityLevelUpStorage> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CheatStorageLevel>> ReqCheatStorageLevel(
+                int level, Action<CheatStorageLevel> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CheatFacilityProducingStart>> ReqCheatFacilityProducingStart(
+                FacilityId id, int elapsedSec,
+                Action<CheatFacilityProducingStart> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CrewStatus>> ReqCrewStatus(
+                Action<CrewStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FleetStatus>> ReqFleetStatus(
+                Action<FleetStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FleetTarget>> ReqFleetTarget(
+                int tx, int ty, Action<FleetTarget> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FleetPath>> ReqFleetPath(
+                DefaultFleetNo idx, Action<FleetPath> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FleetArrive>> ReqFleetArrive(
+                Action<FleetArrive> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityAssignCrew>> ReqFacilityAssignCrew(
+                FacilityId id, CrewNo crewNo,
+                Action<FacilityAssignCrew> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityChangeProduction>> ReqFacilityChangeProduction(
+                FacilityId id, ProductionNo productionNo,
+                Action<FacilityChangeProduction> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityAddProducedCount>> ReqFacilityAddProducedCount(
+                FacilityId id, Action<FacilityAddProducedCount> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityGetProducedItems>> ReqFacilityGetProducedItems(
+                FacilityId id, Action<FacilityGetProducedItems> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FacilityGetAllProducedItems>> ReqFacilityGetAllProducedItems(
+                Action<FacilityGetAllProducedItems> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FleetAssignCrew>> ReqFleetAssignCrew(
+                ShipId shipId, List<CrewNo> crewNos,
+                Action<FleetAssignCrew> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CheatItem>> ReqCheatItem(
+                ItemNo no, long amt, int lv = 0,
+                Action<CheatItem> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CheatNewUniqueItem>> ReqCheatNewUniqueItem(
+                ItemNo no, Action<CheatNewUniqueItem> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<RegisterChat>> ReqRegisterChat(
+                Action<RegisterChat> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<MailStatus>> ReqMailStatus(
+                Action<MailStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<TrackStatus>> ReqTrackStatus(
+                Action<TrackStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<TrackMainQuestAccept>> ReqTrackMainQuestAccept(
+                MainQuestNo mainQuestNo, Action<TrackMainQuestAccept> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<TrackMainQuestReward>> ReqTrackMainQuestReward(
+                Action<TrackMainQuestReward> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<TrackMainQuestComplete>> ReqTrackMainQuestComplete(
+                MainQuestNo mainQuestNo, Action<TrackMainQuestComplete> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CheatMainQuestGoTo>> ReqCheatMainQuestGoTo(
+                MainQuestNo no, Action<CheatMainQuestGoTo> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<MailRead>> ReqMailRead(
+                List<MailId> ids, Action<MailRead> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<MailReceive>> ReqMailReceive(
+                MailId id, Action<MailReceive> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<MailReceiveAll>> ReqMailReceiveAll(
+                Action<MailReceiveAll> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<MailDelete>> ReqMailDelete(
+                List<MailId> ids, Action<MailDelete> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<PrologueCompleted>> ReqPrologueCompleted(
+                Action<PrologueCompleted> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CheatMail>> ReqCheatMail(
+                MailNo cmsId, string title, string body, string attachment, int expirationSec,
+                Action<CheatMail> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CheatMail>> ReqCheatPendingMail(
+                MailNo cmsId, string title, string body, string attachment, int expirationSec,
+                Action<CheatMail> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
         }
 
         // Builds an attachment JSON array string for one item reward.

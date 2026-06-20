@@ -59,16 +59,39 @@ namespace FS1.Backend.Local
         // being granted in this call). cms classifies each item_no's EItemType. A nonexistent
         // CMS item_no is skipped (no row to type — same as the seed's null-row skip).
         //
+        // ITEMTYPE ROUTER (the offline mirror of the go server's saveInventoryBatch routing —
+        // witem.IncItemGroupToDiff → diff → saveFacilitiesBatch / saveCrewsBatch / items): each
+        // granted item_no is classified by its CMS EItemType and routed to the right table, so a
+        // facility/crew grant NEVER creates a phantom items-table row (the bug this fixes):
+        //   - facility-type (ItemTypeEx.IsFacilityType): `amount` rows INTO the facilities table
+        //     via LocalFacilityDatabase.InsertFacilityForGrant (mint facility_id + state=Inventory
+        //     + InitialOpt) on THIS conn. NOT added to the returned items list.
+        //   - crew-type (ItemTypeEx.IsCrewType): an idempotent crew_no upsert INTO the crews table
+        //     via LocalCrewDatabase.InsertCrewForGrant on THIS conn (binary ownership — one row per
+        //     crew_no, regardless of amount). NOT added to the returned items list.
+        //   - everything else (including vault Money/Exp): the existing items-table path below
+        //     (stack-merge / unique-row), added to the returned list.
+        // The optional `sink` collects the facility/crew grants (minted facility_ids + granted
+        // crew_nos) so the CALLER can publish L2C.FacilityBuy / L2C.CrewHire and mirror the
+        // facility/crew models post-commit (the offline event bridge — DispatchResponseEffects
+        // does NOT run offline). A null sink means the caller does not consume facility/crew
+        // grants (the production / track-reward / cargo paths, whose grants are never facility/
+        // crew typed) — the facility/crew rows are STILL routed correctly to their tables, only the
+        // post-commit publish is skipped (it would have nothing to publish anyway).
+        //
         // PER-ITEM MaxAmount CAP (the single offline chokepoint, mirroring the go server's
         // per-grant cms.CanIncItemAmount in witem.finalizeItemActionInc): before granting each
         // item_no, an over-cap grant (current held + requested > MaxAmount; MaxAmount == 0 =
-        // unlimited) is DROPPED WHOLE — not inserted, not in the returned list — so the caller's
-        // model mirror and response (both built from the returned `granted`) auto-exclude it. The
-        // source consumption is NOT reverted (the over-cap output is lost), exactly like go. Full
-        // semantics + the accepted multi-source edge: see the impl.
+        // unlimited) is DROPPED WHOLE — not inserted, not in the returned/sink list — so the
+        // caller's model mirror and response auto-exclude it. The owned-count is read from the
+        // item_no's OWN table (items for default/vault, facilities-by-facility_no for facility,
+        // crews-by-crew_no for crew), matching where its grant lands. The source consumption is
+        // NOT reverted (the over-cap output is lost), exactly like go. Full semantics + the
+        // accepted multi-source edge: see the impl.
         List<ItemRow> GrantAttachments(
             SQLiteConnection conn, long userId,
-            IReadOnlyDictionary<int, long> grants, ICmsProvider cms);
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
+            GrantSideEffects sink = null);
 
         // The New-Game starter-item seed primitive, mirroring the OUTCOME of lobbyd
         // giveDefaultItems (auth/defaults.go) WITHOUT porting the FItemDiff/IItemAction
@@ -85,9 +108,13 @@ namespace FS1.Backend.Local
         // TX-owning grant of folded item rewards (the cheat/newUniqueItem create path). Wraps
         // GrantAttachments in its OWN RunInTransactionAsync so the cheat backend — which owns no
         // conn — can grant items without threading a caller tx (unlike the mail-receive grant,
-        // which must share the mail tx). Returns each affected row's POST-STATE. tx-owning.
+        // which must share the mail tx). Returns each affected row's POST-STATE. The optional
+        // `sink` collects facility/crew grants the router routed out of the items table (so a
+        // cheat facility/crew grant surfaces the minted facility_ids + granted crew_nos for the
+        // caller to publish + mirror) — null for an items-only grant. tx-owning.
         UniTask<List<ItemRow>> GrantItemsAsync(
-            long userId, IReadOnlyDictionary<int, long> grants, ICmsProvider cms);
+            long userId, IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
+            GrantSideEffects sink = null);
 
         // TX-owning grant (amount > 0) or consume (amount < 0) of a SINGLE stack item row (the
         // cheat/item path), returning the row's POST-STATE so the caller mirrors it into the
@@ -161,7 +188,8 @@ namespace FS1.Backend.Local
         // per inserted row so unique grants get distinct ids.
         public List<ItemRow> GrantAttachments(
             SQLiteConnection conn, long userId,
-            IReadOnlyDictionary<int, long> grants, ICmsProvider cms)
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
+            GrantSideEffects sink = null)
         {
             var result = new List<ItemRow>();
             if (grants.Count == 0)
@@ -187,6 +215,21 @@ namespace FS1.Backend.Local
                     // No CMS row to classify — skip (mirrors the seed's null-row skip). A
                     // reward referencing an unknown item_no grants nothing rather than
                     // inserting an untyped row.
+                    continue;
+                }
+
+                // ITEMTYPE ROUTER (the offline saveInventoryBatch mirror): a facility/crew-type
+                // grant is routed OUT of the items table into its own domain table BEFORE the
+                // items-path cap/insert below, so it never lands as a phantom items row (the bug
+                // L1 fixes). Default/vault items fall through to the existing items path.
+                if (ItemTypeEx.IsFacilityType(ir.ItemType))
+                {
+                    GrantFacility(conn, userId, ir, amount, cms, sink);
+                    continue;
+                }
+                if (ItemTypeEx.IsCrewType(ir.ItemType))
+                {
+                    GrantCrew(conn, userId, ir, amount, sink);
                     continue;
                 }
 
@@ -314,18 +357,128 @@ namespace FS1.Backend.Local
             return result;
         }
 
+        // Routes a facility-type grant into the facilities table (the saveFacilitiesBatch mirror).
+        // Mints `amount` separate facility rows (a facility item with amount N grants N distinct
+        // facility instances, each its own facility_id — go's per-unit IncStack FacilityIds loop),
+        // each via the static LocalFacilityDatabase.InsertFacilityForGrant on THIS conn (so the
+        // rows commit inside the grant tx). The facility_no is resolved from the item's CMS row
+        // (FacilityNoRows[0].No — the client mirror of the server's row.FacilityNo[0]; mail/cheat
+        // grants carry no chosen FacilityNo so the [0] fallback is the deliberate DD4 path). An
+        // item with no FacilityNo mapping is warned + skipped (mirrors the seed / the go server's
+        // warn-and-skip), granting nothing rather than minting a row with an unresolved type.
+        //
+        // PER-TYPE CAP (the facility branch of finalizeFacilityOrCrewActionInc): the owned-count
+        // is the number of facilities of THIS facility_no already in the facilities table — NOT an
+        // items-table read (a facility never lands in items). An over-cap grant (owned + amount >
+        // MaxAmount; the cap is the facility's associated item's MaxAmount, 0 = unlimited) is
+        // DROPPED WHOLE — no rows inserted, nothing added to the sink — exactly like the items cap.
+        //
+        // Minted ids + the facility_no are recorded in the sink so the caller publishes one
+        // L2C.FacilityBuy per minted facility + mirrors each into the facility model (AddBought).
+        // A null sink only skips that recording — the rows still persist (a non-publishing caller,
+        // e.g. a production grant, never passes a facility item anyway).
+        private void GrantFacility(
+            SQLiteConnection conn, long userId, CmsItemRow ir, long amount,
+            ICmsProvider cms, GrantSideEffects sink)
+        {
+            // Resolve the facility_no (DD4 [0] fallback — mail/cheat carry no chosen no).
+            if (ir.FacilityNoRows == null || ir.FacilityNoRows.Count == 0)
+            {
+                Debug.LogWarning(
+                    $"[ItemGrant] facility-type item_no {ir.No} has no FacilityNo mapping " +
+                    "(CmsItemRow.FacilityNoRows empty); skipping facility grant.");
+                return;
+            }
+            int facilityNo = ir.FacilityNoRows[0].No;
+
+            // Per-type cap: owned facilities of this facility_no + amount must not exceed the
+            // associated item's MaxAmount (0 = unlimited). Over-cap drops the WHOLE grant.
+            long max = ir.MaxAmount == 0 ? long.MaxValue : ir.MaxAmount;
+            long owned = conn.ExecuteScalar<long>(
+                "SELECT COUNT(*) FROM facilities WHERE user_id = ? AND facility_no = ?",
+                userId, facilityNo);
+            long candi = owned + amount;
+            if (candi <= owned || candi > max)
+            {
+                return;
+            }
+
+            string opt = LocalFacilityDatabase.InitialOptFor(cms.GetFacility((FacilityNo)facilityNo));
+            for (long i = 0; i < amount; i++)
+            {
+                long mintedId =
+                    LocalFacilityDatabase.InsertFacilityForGrant(conn, userId, facilityNo, opt);
+                sink?.Facilities.Add(new GrantedFacility
+                {
+                    FacilityId = mintedId,
+                    FacilityNo = facilityNo,
+                    Opt = opt,
+                });
+            }
+        }
+
+        // Routes a crew-type grant into the crews table (the saveCrewsBatch mirror). Crew
+        // ownership is binary and keyed by crew_no (no per-instance id), so a real grant is an
+        // idempotent crew_no upsert via the static LocalCrewDatabase.InsertCrewForGrant on THIS
+        // conn — a crew the user already owns is a no-op (no duplicate row, the go ON DUPLICATE
+        // KEY no-op). crew_no is resolved from the item's CMS row (CrewNoRows[0].No — the client
+        // mirror of the server's row.CrewNo[0]); a crew item with no CrewNo mapping is warned +
+        // skipped (mirrors the seed / the go server). Only a NEWLY inserted crew is recorded in the
+        // sink (so the caller publishes exactly one L2C.CrewHire for a real grant + mirrors it into
+        // the crew model — a redundant grant of an already-owned crew adds nothing).
+        //
+        // PER-TYPE CAP (the crew branch of finalizeFacilityOrCrewActionInc): the server runs
+        // cms.CanIncItemAmount(owned, amount, MaxAmount) for crew TOO, where `owned` is the binary
+        // 0/1 ownership of this crew_no. A crew typically has MaxAmount == 1, so a grant of
+        // amount ≥ 2 (e.g. `cheat item <crewItemNo> 2`) overflows (0 + 2 > 1) and the SERVER
+        // rejects it, and an already-owned crew + amount 1 also overflows (1 + 1 > 1). We mirror
+        // that here: over-cap (owned + amount > MaxAmount, 0 = unlimited) DROPS THE WHOLE grant —
+        // no INSERT, nothing recorded in the sink — exactly like the facility and items branches.
+        // Without this the offline path would grant one crew for ANY amount, silently diverging
+        // from the server's reject (the server↔offline parity gap H1).
+        private void GrantCrew(
+            SQLiteConnection conn, long userId, CmsItemRow ir, long amount, GrantSideEffects sink)
+        {
+            if (ir.CrewNoRows == null || ir.CrewNoRows.Count == 0)
+            {
+                Debug.LogWarning(
+                    $"[ItemGrant] crew-type item_no {ir.No} has no CrewNo mapping " +
+                    "(CmsItemRow.CrewNoRows empty); skipping crew grant.");
+                return;
+            }
+            int crewNo = ir.CrewNoRows[0].No;
+
+            // Binary ownership (0/1) of this crew_no is the cap base; over-cap drops the whole grant.
+            long max = ir.MaxAmount == 0 ? long.MaxValue : ir.MaxAmount;
+            long owned = conn.ExecuteScalar<long>(
+                "SELECT COUNT(*) FROM crews WHERE user_id = ? AND crew_no = ?",
+                userId, crewNo);
+            long candi = owned + amount;
+            if (candi <= owned || candi > max)
+            {
+                return;
+            }
+
+            bool inserted = LocalCrewDatabase.InsertCrewForGrant(conn, userId, crewNo);
+            if (inserted)
+            {
+                sink?.CrewNos.Add(crewNo);
+            }
+        }
+
         // Grants folded item rewards in this DB's OWN tx (the cheat/newUniqueItem create path),
         // returning each affected row's post-state. Reuses GrantAttachments (the shared grant
         // routing: stack-merge vs unique-one-row-each) inside a RunInTransactionAsync so the
         // cheat backend needs no conn. The post-state is captured in a closure var (the
         // LocalMailDatabase.SetMailReceivedAsync pattern).
         public async UniTask<List<ItemRow>> GrantItemsAsync(
-            long userId, IReadOnlyDictionary<int, long> grants, ICmsProvider cms)
+            long userId, IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
+            GrantSideEffects sink = null)
         {
             List<ItemRow> granted = null;
             await backend.Db.RunInTransactionAsync(conn =>
             {
-                granted = GrantAttachments(conn, userId, grants, cms);
+                granted = GrantAttachments(conn, userId, grants, cms, sink);
             });
             return granted;
         }
@@ -483,6 +636,37 @@ namespace FS1.Backend.Local
                     "exercised (Risk #5)");
             }
         }
+    }
+
+    // The facility/crew side-effects a GrantAttachments call routed OUT of the items table, for
+    // the CALLER to consume post-commit (the offline event bridge — DispatchResponseEffects does
+    // NOT run offline). Filled inside the grant tx (collected, not published — publishing happens
+    // after the tx commits, the mutate-after-commit rule). A grant with no facility/crew item
+    // leaves both lists empty. The caller publishes one L2C.FacilityBuy per Facilities entry and
+    // one L2C.CrewHire per CrewNos entry, and mirrors each into the facility/crew model.
+    public sealed class GrantSideEffects
+    {
+        // Each facility minted by the grant (one entry per minted facility_id). The caller calls
+        // LocalFacilityModel.AddBought(FacilityId, FacilityNo, Opt) per entry (the single id
+        // source so model == DB) and publishes one L2C.FacilityBuy carrying its DTO.
+        public List<GrantedFacility> Facilities { get; } = new List<GrantedFacility>();
+
+        // Each crew_no NEWLY granted by the grant (an already-owned crew is excluded — it added
+        // nothing). The caller mirrors each into the crew model (a plain crew_no entry, unassigned)
+        // and publishes one L2C.CrewHire carrying its DTO.
+        public List<int> CrewNos { get; } = new List<int>();
+    }
+
+    // One facility minted by a facility-type grant — the minted facility_id, the resolved
+    // facility_no, and the initial opt (so the caller's model mirror + published DTO match the
+    // DB row exactly, under the single minted id).
+    public sealed class GrantedFacility
+    {
+        public long FacilityId { get; set; }
+
+        public int FacilityNo { get; set; }
+
+        public string Opt { get; set; }
     }
 }
 #endif

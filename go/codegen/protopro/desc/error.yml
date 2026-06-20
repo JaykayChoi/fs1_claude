@@ -159,3 +159,8 @@ errors:
     handle: toast
   - name: trade_no_cargo                 # sell rejected: first fleet lacks the goods/count to sell
     handle: toast
+  # Cheat/mail facility·crew CONSUME (Dec) is out of scope (grant-only pipeline). The dev cheat
+  # rejects a negative-amount facility/crew item with this specific code instead of the misleading
+  # inven-miss CodeInsufficientItem; handle:toast keeps the app running.
+  - name: facility_crew_dec_unsupported  # negative-amount facility/crew item grant is not supported
+    handle: toast

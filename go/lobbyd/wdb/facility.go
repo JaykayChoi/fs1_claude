@@ -204,7 +204,15 @@ func appendCargoUpdate(batch dbe.IBatch, userId cms.FUserId, fleetIdx cms.FDefau
 	return nil
 }
 
-// SaveFacilityBuy atomically deducts materialitems and inserts one new facility row.
+// SaveFacilityBuy atomically applies a facility purchase in ONE transaction: the
+// material deductions AND the new facility row both ride itemDiff. The facility is
+// NO LONGER inserted by a dedicated builder here — itemDiff carries a facility-type
+// IncStack action (added by handleBuy via witem.IncItemGroupToDiff) whose minted
+// FacilityIds + chosen FacilityNo + InitialOpt are consumed by saveFacilitiesBatch
+// (inside saveInventoryBatch). This unifies facility creation with the common item
+// pipeline so the DB row, memory store, and response all reference the same
+// facility_id (minted once in finalizeItemActionInc).
+//
 // trackDiff is the GetItem accumulation that rides this same transaction (nil-safe —
 // non-acquisition callers pass nil); saveTrackDiffBatch is appended LAST so the
 // main_quests write follows the domain writes, honouring the lock order
@@ -214,8 +222,12 @@ func appendCargoUpdate(batch dbe.IBatch, userId cms.FUserId, fleetIdx cms.FDefau
 // consume drew a shortfall from the FirstFleet's cargo, the fleets UPDATE rides this
 // same transaction in the canonical slot (after facilities, before main_quests).
 // cargoChanged=false ⇒ byte-identical to the pre-cargo behavior.
-// DB lock order: items (via saveInventoryBatch) then facilities then fleets then main_quests.
-func SaveFacilityBuy(userId cms.FUserId, newFacility *genv.FFacilityItem,
+//
+// DB lock order: items+facilities+crews (via saveInventoryBatch) → fleets → main_quests.
+// saveInventoryBatch writes items(8) then facilities(11) then crews(12); the cargo
+// UPDATE touches fleets(14); saveTrackDiffBatch touches main_quests(15) — strictly
+// ascending, no opposite-order acquisition.
+func SaveFacilityBuy(userId cms.FUserId,
 	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff,
 	fleetIdx cms.FDefaultFleetNo, newCargo []genv.FFleetCargo, cargoChanged bool) error {
 	batch, err := gDbe.NewBatch()
@@ -223,24 +235,9 @@ func SaveFacilityBuy(userId cms.FUserId, newFacility *genv.FFacilityItem,
 		return err
 	}
 
+	// items + facilities (+ crews) — saveFacilitiesBatch inside here creates the new
+	// facility row from the facility-type IncStack action in itemDiff.
 	saveInventoryBatch(userId, itemDiff, batch)
-
-	builder := dbe.NewInsUpdBuilder("facilities", []string{
-		"user_id", "facility_id", "facility_no", "state",
-		"production_no", "produced_production_no", "produced_count", "producing_start_dt",
-		"pos_x", "pos_y", "direction", "opt", "updated_dt",
-	})
-	// Persist the facility's own opt (e.g. `{"level":1}` for a storage facility)
-	// rather than a hardcoded "{}", otherwise the level is lost across a relog.
-	// A freshly-bought facility has no recipe yet → production_no AND
-	// produced_production_no both 0.
-	builder.AddValues(userId, newFacility.Id, newFacility.No, newFacility.State,
-		cms.FProductionNo(0), cms.FProductionNo(0), int32(0), nil,
-		int32(0), int32(0), int32(0), newFacility.Opt, timeop.UnixSecNow())
-	builder.AddUpdate("updated_dt = VALUES(updated_dt)")
-
-	query, vals := builder.Build()
-	batch.ModifyN(1, query, vals...)
 
 	// fleets next (lock order) — cargo-fallback tail, no-op unless cargo changed.
 	if err := appendCargoUpdate(batch, userId, fleetIdx, newCargo, cargoChanged); err != nil {
@@ -636,32 +633,52 @@ func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe
 			continue
 		}
 
-		// A Facility-type FItemRow maps to one or more CMS facility definitions
-		// via FacilityNo[]. Use the first entry; warn and skip if missing.
-		if len(row.FacilityNo) == 0 {
+		// A Facility-type FItemRow maps to one or more CMS facility definitions via
+		// FacilityNo[]. Prefer the CHOSEN no carried on the action (facility/buy sets it
+		// from the player's pick); fall back to FacilityNo[0] for mail/cheat. warn+skip
+		// if neither is available (empty slice and unset action no).
+		facilityNo := cms.FFacilityNo(0)
+		if ia, ok := action.(*genv.FItemActionIncStack); ok && ia.FacilityNo != 0 {
+			facilityNo = ia.FacilityNo
+		} else if len(row.FacilityNo) > 0 {
+			facilityNo = row.FacilityNo[0]
+		}
+		if facilityNo == 0 {
 			zapper.Warn("Facility item has no FacilityNo mapping",
 				"UserId", int(userId), "ItemNo", row.No)
 			continue
 		}
-		facilityNo := row.FacilityNo[0]
+
+		// A freshly created facility starts with its CMS InitialOpt (storage → level 1)
+		// so the level is not lost across a relog; non-storage facilities get "{}".
+		initialOpt := wfacility.InitialOpt(cms.Facility[facilityNo])
 
 		switch action.Type() {
 		case genv.ItemActionTypeIncStack:
 			ia := action.(*genv.FItemActionIncStack)
-			// Each unit becomes one facility row with its own id.
-			for i := 0; i < ia.Amount; i++ {
-				facilityId := wfacility.GenId()
+			// Consume the facility_ids minted ONCE in finalizeItemActionInc — the single
+			// id source so DB row, memory store, and response all reference the same ids
+			// (no self-mint here). One row per id.
+			for _, facilityId := range ia.FacilityIds {
 				builder.AddValues(userId, facilityId, facilityNo,
 					cms.FacilityStateInventory, cms.FProductionNo(0), cms.FProductionNo(0), int32(0),
-					nil, int32(0), int32(0), int32(0), "{}", curTime)
+					nil, int32(0), int32(0), int32(0), initialOpt, curTime)
 			}
 		case genv.ItemActionTypeIncUnique:
 			ia := action.(*genv.FItemActionIncUnique)
+			// Defensive: facility items are stack-typed, so a facility IncUnique should
+			// never occur and carries no minted FacilityIds. Self-mint here to keep the
+			// branch correct if it ever does.
+			// TODO(facility-incunique): these self-minted ids never reach memory or the
+			// response — applyFacilityInc and FacilitiesFromDiff both run for IncStack only.
+			// If facility items ever become unique-typed, mint the ids in
+			// finalizeFacilityOrCrewActionInc (like the IncStack FacilityIds) and consume
+			// them here, so DB row, in-memory store, and response share one id source.
 			for range ia.Entries {
 				facilityId := wfacility.GenId()
 				builder.AddValues(userId, facilityId, facilityNo,
 					cms.FacilityStateInventory, cms.FProductionNo(0), cms.FProductionNo(0), int32(0),
-					nil, int32(0), int32(0), int32(0), "{}", curTime)
+					nil, int32(0), int32(0), int32(0), initialOpt, curTime)
 			}
 		case genv.ItemActionTypeDecStack:
 			ia := action.(*genv.FItemActionDecStack)

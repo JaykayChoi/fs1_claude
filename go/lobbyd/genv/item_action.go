@@ -49,6 +49,23 @@ type FItemActionIncStack struct {
 	// first pass of finalizeItemActionInc. saveItemsBatch and applyItemActionIncStack
 	// only COPY this value — they never recompute it.
 	BlendedAverageCost int32
+	// FacilityIds holds the per-instance facility_ids minted ONCE in finalizeItemActionInc
+	// for an ItemType=Facility grant (len == Amount). nil for non-facility actions. This is
+	// the SINGLE id source: saveFacilitiesBatch and applyFacilityInc both consume these ids
+	// (DB row, memory store, and response all agree). Re-entrancy guard: finalize mints only
+	// when len(FacilityIds) != Amount.
+	FacilityIds []cms.FFacilityId
+	// FacilityNo is the CHOSEN facility no for a facility grant (set by facility/buy from the
+	// player's pick). 0 means "unset" → saveFacilitiesBatch/applyFacilityInc fall back to
+	// row.FacilityNo[0]. Carried explicitly because FItemRow.FacilityNo is a slice (an item
+	// can map to >1 facility); never trust FacilityNo[0] when a specific no was requested.
+	FacilityNo cms.FFacilityNo
+	// AppliedFacilities / AppliedCrews record the entities applyFacilityInc/applyCrewInc
+	// actually created in the memory store, so witem.FacilitiesFromDiff/CrewsFromDiff can
+	// return them to the response builder WITHOUT re-deriving from the store. nil for
+	// non-facility/crew actions. Populated at apply time (after DB save), never persisted.
+	AppliedFacilities []*FFacilityItem
+	AppliedCrews      []*FCrewItem
 }
 
 type FItemActionDecStack struct {

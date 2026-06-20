@@ -55,8 +55,17 @@ namespace FS1.Backend.Local
         // loader/mutations maintain). Receive/ReceiveAll READ its placed-storage capacity for
         // the offline storage-capacity gate (LocalStorageGuard), validating a Goods grant
         // against the placed storage BEFORE persisting — the offline mirror of go's pre-tx
-        // CheckStorageCapacity. Read-only here (the Facility backend owns mutation).
+        // CheckStorageCapacity. It is ALSO mutated (AddBought) when a mail attachment grants a
+        // facility-type item — the post-commit mirror of the facilities-table row the L1 router
+        // inserted in the receive tx (model == DB), exactly like the cheat facility grant.
         private readonly LocalFacilityModel facilityModel;
+
+        // The SHARED in-memory crew model (DI singleton — the SAME instance LocalCrewBackend
+        // loads). Mutated (a plain crew_no entry) when a mail attachment grants a crew-type item
+        // — the post-commit mirror of the crews-table row the L1 router inserted in the receive
+        // tx (model == DB). There is no ICrewBackend, so this cross-domain crew write lives in
+        // the granting backend (the LocalItemModel/Buy precedent).
+        private readonly LocalCrewModel crewModel;
 
         // The items DB layer — threaded into the mail receive tx so the attachment grant runs
         // in the SAME tx as the mail-state flip (LocalMailDatabase.SetMailReceivedAsync calls
@@ -88,6 +97,7 @@ namespace FS1.Backend.Local
         public LocalMailBackend(
             LocalBackend backend, NetworkEventBus eventBus, ILocalMailDatabase db,
             ICmsProvider cms, LocalItemModel itemModel, LocalFacilityModel facilityModel,
+            LocalCrewModel crewModel,
             ILocalItemDatabase itemDb, LocalTrackBackend trackBackend)
         {
             this.backend = backend;
@@ -96,6 +106,7 @@ namespace FS1.Backend.Local
             this.cms = cms;
             this.itemModel = itemModel;
             this.facilityModel = facilityModel;
+            this.crewModel = crewModel;
             this.itemDb = itemDb;
             this.trackBackend = trackBackend;
         }
@@ -301,13 +312,19 @@ namespace FS1.Backend.Local
                 TrackUpsertData trackUpsert =
                     trackBackend.PrepareGetItemAccumulation(grants, out TrackAccumulationResult trackResult);
 
+                // A mail attachment may carry a facility/crew-type item — the L1 ItemType router
+                // inside GrantAttachments routes those into the facilities/crews table (NOT items)
+                // within the receive tx, recording the minted facility_ids + granted crew_nos here
+                // for the post-commit publish (the offline FacilityBuy/CrewHire bridge).
+                var sink = new GrantSideEffects();
+
                 // Persist (the first await): the DB grants the items + flips the mail state in
                 // ONE atomic tx and returns the granted items' post-state.
                 List<ItemRow> granted;
                 try
                 {
                     granted = await db.SetMailReceivedAsync(
-                        userId, key, expireUs, grants, cms, trackUpsert);
+                        userId, key, expireUs, grants, cms, trackUpsert, sink);
                 }
                 catch
                 {
@@ -329,6 +346,11 @@ namespace FS1.Backend.Local
                 {
                     eventBus.Publish(new ItemStatusEvent(itemStatus));
                 }
+                // (b2) FacilityBuy/CrewHire bridge: a facility/crew attachment landed in the
+                // facilities/crews table — mirror it into the facility/crew models + publish one
+                // event per entity so FacilityStore/CrewStore update in-session (DD1 fan-out;
+                // the offline analogue of NetworkClientBase synthesizing them from the response).
+                LocalGrantSideEffectPublisher.ApplyAndPublish(sink, facilityModel, crewModel, eventBus);
                 // (c) GetItem 적립 반영: track 모델 미러 + TrackStatus publish (커밋 후).
                 trackBackend.ApplyAndPublish(trackResult);
                 onSuccess?.Invoke(receive);
@@ -442,6 +464,11 @@ namespace FS1.Backend.Local
                         trackBackend.PrepareGetItemAccumulation(
                             grants, out TrackAccumulationResult trackResult);
 
+                    // A facility/crew attachment routes into facilities/crews within THIS mail's
+                    // tx; its minted ids / granted crew_nos collect in a FRESH per-mail sink (like
+                    // the per-mail grant) for the post-commit publish.
+                    var sink = new GrantSideEffects();
+
                     // Per-mail atomic tx (the single-receive shape): grant items + flip THIS mail
                     // to RewardReceived. A DB throw leaves the mail UNRECEIVED — skip and continue
                     // (the model is untouched for this mail; apply happens only after success).
@@ -449,7 +476,7 @@ namespace FS1.Backend.Local
                     try
                     {
                         granted = await db.SetMailReceivedAsync(
-                            userId, entry.MailId, expireUs, grants, cms, trackUpsert);
+                            userId, entry.MailId, expireUs, grants, cms, trackUpsert, sink);
                     }
                     catch
                     {
@@ -462,6 +489,9 @@ namespace FS1.Backend.Local
                     // item status (dedup by item_id, keep-last for the final amount).
                     List<Item> grantedStatus = ApplyGrantToModel(granted);
                     model.MarkRewardReceived(entry, expireUs);
+                    // FacilityBuy/CrewHire bridge for THIS mail's facility/crew attachments —
+                    // published per-mail (post its own commit), mirroring the per-mail tx model.
+                    LocalGrantSideEffectPublisher.ApplyAndPublish(sink, facilityModel, crewModel, eventBus);
                     trackBackend.ApplyAndPublish(trackResult);
                     anyGranted = true;
 
@@ -691,6 +721,7 @@ namespace FS1.Backend.Local
             return itemStatus;
         }
 
+        // Mirrors a GrantSideEffects (the facility/crew grants the L1 router routed out of the
         // Computes the set_expiry_on_attachment expiry (the offline mirror of go's
         // expireTime calc): if the mail has the flag AND its CMS row has RetensionSec > 0, the
         // expiry starts NOW (nowSec) + RetensionSec; otherwise 0 (no expiry change). RetensionSec
