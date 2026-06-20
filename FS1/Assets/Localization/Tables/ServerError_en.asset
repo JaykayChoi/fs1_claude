@@ -294,6 +294,10 @@ MonoBehaviour:
     m_Localized: "You don't have that cargo to sell."
     m_Metadata:
       m_Items: []
+  - m_Id: 147037000698810369
+    m_Localized: 
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

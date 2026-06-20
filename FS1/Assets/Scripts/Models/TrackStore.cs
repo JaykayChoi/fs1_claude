@@ -340,8 +340,8 @@ namespace FS1.Models
                     return 0; // TODO: ArrivePort 진행값 미구현.
                 case ETrackingType.HasCargo:
                     return 0; // TODO: HasCargo 진행값 미구현.
-                case ETrackingType.RecruitCrew:
-                    return 0; // TODO: RecruitCrew 진행값 미구현.
+                case ETrackingType.HireCrew:
+                    return 0; // TODO: HireCrew 진행값 미구현.
                 case ETrackingType.EnterInn:
                     return uiViewState.IsOpen(EUiView.Inn) ? 1 : 0;
                 default:
@@ -353,7 +353,7 @@ namespace FS1.Models
         // Mirrors the server classification (go/cms/support_track.go IsAccumulatingTrackingType):
         // GetItem is the ONLY accumulating type and reads MainQuest.Count; UsePlayTrack reads its
         // PlayTracks counter; every OTHER type is non-accumulating and reads GetNonAccumulatingValue
-        // (HasItem/PlaceFacility implemented, the event types ArrivePort/HasCargo/RecruitCrew/
+        // (HasItem/PlaceFacility implemented, the event types ArrivePort/HasCargo/HireCrew/
         // EnterInn/Production return 0 // TODO there until their value source is built). Returns 0
         // when there is no active quest or its CMS row is missing.
         private int ComputeActiveProgress()

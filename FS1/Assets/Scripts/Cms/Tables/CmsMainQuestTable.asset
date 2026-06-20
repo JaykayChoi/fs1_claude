@@ -28,7 +28,7 @@ MonoBehaviour:
   - No: 2
     DescSource: "\uBC00 \uC7AC\uBC30\uD558\uAE30"
     TrackingType: 0
-    ConditionValue1: 3000
+    ConditionValue1: 1
     ConditionValue2: 0
     QuestCount: 1
     PrevStartDialogueNo: 200

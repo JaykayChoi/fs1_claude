@@ -6,19 +6,19 @@ package cms
 // 직접 계산한다(저장 count 미사용). whitelist-false 패턴: 비적립형 타입을 명시적으로 false 로
 // 두고, 적립형(GetItem)만 기본 true 다.
 // 적립형은 사실상 GetItem 하나뿐 — 그 외 모든 타입은 비적립형이며 완료 값을
-// GetNonAccumulatingValue(wtrack) 에서 가져온다. EnterInn/ArrivePort/HasCargo/RecruitCrew 는
+// GetNonAccumulatingValue(wtrack) 에서 가져온다. EnterInn/ArrivePort/HasCargo/HireCrew 는
 // 아직 값 계산이 미구현이지만(GetNonAccumulatingValue 의 // TODO), 분류상 비적립형이다 —
 // 진짜 적립 소스(GetItem 훅)가 없으므로 Count 로 완료를 판정하면 영원히 미완료가 되기 때문이다.
 func IsAccumulatingTrackingType(trackingType ETrackingType) bool {
 	switch trackingType {
 	// 비적립형(non-accumulating): 완료 시점에 GetNonAccumulatingValue 가 현재 값을 계산.
-	// Production/HasItem/PlaceFacility 는 구현됨, EnterInn/ArrivePort/HasCargo/RecruitCrew 는
+	// Production/HasItem/PlaceFacility 는 구현됨, EnterInn/ArrivePort/HasCargo/HireCrew 는
 	// GetNonAccumulatingValue 에서 아직 0(// TODO) — 분류는 비적립형으로 고정한다.
 	// IMPORTANT: 비적립형 타입이 추가될 때 반드시 여기에 등록해야 한다.
 	// 누락 시 잘못된 적립형 경로(Count 판정 → 영원히 미완료)로 흘러도 컴파일 오류가 없다.
 	case TrackingTypeProduction, TrackingTypeHasItem, TrackingTypePlaceFacility,
 		TrackingTypeEnterInn, TrackingTypeArrivePort, TrackingTypeHasCargo,
-		TrackingTypeRecruitCrew:
+		TrackingTypeHireCrew:
 		return false
 	}
 	return true

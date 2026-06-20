@@ -291,6 +291,10 @@ MonoBehaviour:
     m_Key: TradeNoCargo
     m_Metadata:
       m_Items: []
+  - m_Id: 147037000698810369
+    m_Key: FacilityCrewDecUnsupported
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

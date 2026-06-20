@@ -1,4 +1,4 @@
-﻿OID,No,ItemNo,Sprite,CrewAssignType,RegionNo,RecruitItemNo,RecruitItemAmount
+﻿OID,No,ItemNo,Sprite,CrewAssignType,RegionNo,HireItemNo,HireItemAmount
 1,1,5000,Crew_Raphael,Ship,0,0,0
 2,2,5001,Crew_Isabella,Facility,0,0,0
 11,11,5010,anne_bonny,Ship,2,1,1000
@@ -21,7 +21,7 @@
 28,28,5027,tesselschade_visscher,Facility,1,1,1000
 29,29,5028,isabella_cortese,Facility,1,1,1000
 30,30,5029,marie_meurdrac,Facility,3,1,1000
-31,31,5030,hannah_woolley,Facility,3,1,1000
+31,31,5030,hannah_woolley,Facility,1,1,1000
 32,32,5031,katharina_von_bora,Facility,3,1,1000
 33,33,5032,camilla_erculiani,Facility,3,1,1000
 34,34,5033,caterina_vitale,Facility,3,1,1000

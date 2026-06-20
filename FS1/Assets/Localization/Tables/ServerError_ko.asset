@@ -298,6 +298,10 @@ MonoBehaviour:
     m_Localized: "판매할 화물이 없습니다."
     m_Metadata:
       m_Items: []
+  - m_Id: 147037000698810369
+    m_Localized: 
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

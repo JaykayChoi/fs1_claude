@@ -121,6 +121,10 @@ namespace FS1.Cms
     {
         public const int Value = 3;
     }
+    public static class CrewPortResetCycleHours
+    {
+        public const int Value = 2;
+    }
     
     
     

@@ -45,7 +45,7 @@
 - name: system_msg_type
   elems: [gm, item, lostBattleField, assume_guild_master]
 - name: tracking_type
-  elems: [production, has_item, get_item, place_facility, arrive_port, has_cargo, recruit_crew, 
+  elems: [production, has_item, get_item, place_facility, arrive_port, has_cargo, hire_crew, 
     enter_inn, user_level]
 - name: unlock_type
   elems: [main_quest, user_level]

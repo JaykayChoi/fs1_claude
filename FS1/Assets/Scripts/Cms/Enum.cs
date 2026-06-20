@@ -1329,7 +1329,7 @@ namespace FS1.Cms
         PlaceFacility = 3,
         ArrivePort = 4,
         HasCargo = 5,
-        RecruitCrew = 6,
+        HireCrew = 6,
         EnterInn = 7,
         UserLevel = 8,
         Max = 9
@@ -1345,7 +1345,7 @@ namespace FS1.Cms
             { "PlaceFacility", ETrackingType.PlaceFacility },
             { "ArrivePort", ETrackingType.ArrivePort },
             { "HasCargo", ETrackingType.HasCargo },
-            { "RecruitCrew", ETrackingType.RecruitCrew },
+            { "HireCrew", ETrackingType.HireCrew },
             { "EnterInn", ETrackingType.EnterInn },
             { "UserLevel", ETrackingType.UserLevel },
         };
@@ -1358,7 +1358,7 @@ namespace FS1.Cms
             { ETrackingType.PlaceFacility, "PlaceFacility" },
             { ETrackingType.ArrivePort, "ArrivePort" },
             { ETrackingType.HasCargo, "HasCargo" },
-            { ETrackingType.RecruitCrew, "RecruitCrew" },
+            { ETrackingType.HireCrew, "HireCrew" },
             { ETrackingType.EnterInn, "EnterInn" },
             { ETrackingType.UserLevel, "UserLevel" },
         };

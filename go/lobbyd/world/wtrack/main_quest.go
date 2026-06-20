@@ -128,7 +128,7 @@ func IsMainQuestCompleted(s genv.ISession) *serr.FError {
 // 코드 공유는 불가, 형태만 일치). 서버는 ValidateStoreComplete 이후 호출되므로 Store 는 로드돼
 // 있다(방어적으로 nil→0).
 //
-// 미구현 타입(EnterInn/ArrivePort/HasCargo/RecruitCrew/Production)은 0 // TODO 다 — 분류상
+// 미구현 타입(EnterInn/ArrivePort/HasCargo/HireCrew/Production)은 0 // TODO 다 — 분류상
 // 비적립형이지만 값 계산이 아직 없어 항상 미완료(0 < QuestCount)가 된다. 값을 구현하면 여기에만
 // 추가하면 IsMainQuestCompleted 와 클라 진행도 표시가 함께 동작한다. cond2 는 향후 타입(범위/등급
 // 판정 등)용 시그니처 파라미터로 유지한다.
@@ -167,8 +167,8 @@ func GetNonAccumulatingValue(s genv.ISession, trackingType cms.ETrackingType,
 		return 0 // TODO: ArrivePort 진행값 미구현
 	case cms.TrackingTypeHasCargo:
 		return 0 // TODO: HasCargo 진행값 미구현
-	case cms.TrackingTypeRecruitCrew:
-		return 0 // TODO: RecruitCrew 진행값 미구현
+	case cms.TrackingTypeHireCrew:
+		return 0 // TODO: HireCrew 진행값 미구현
 	case cms.TrackingTypeEnterInn:
 		// 여관 입장은 "입장" 자체가 완료 조건인 이벤트성 — 영속 카운트가 없으므로 서버는 항상
 		// 충족(1)으로 본다. 보상이 없는 auto-finish 퀘스트라 악용 여지가 없고, complete 를

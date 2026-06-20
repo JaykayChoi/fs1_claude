@@ -62,7 +62,7 @@ func testMainQuest(t *testing.T) {
 		}
 
 		// auto-finish 퀘스트는 "완료 값이 구현된" tracking type 만 허용한다. 미구현(서버
-		// GetNonAccumulatingValue 가 0 // TODO 인) Production/ArrivePort/HasCargo/RecruitCrew 를
+		// GetNonAccumulatingValue 가 0 // TODO 인) Production/ArrivePort/HasCargo/HireCrew 를
 		// auto-finish 로 표시하면 값 0 < QuestCount 라 영구 미완료(stuck)가 되어 플레이어가 막힌다.
 		// 완료 가능 집합: GetItem(적립 카운트), HasItem/PlaceFacility(현재상태 구현),
 		// EnterInn(입장=완료, 서버 값 1). IMPORTANT: GetNonAccumulatingValue/적립 경로에 완료 값을

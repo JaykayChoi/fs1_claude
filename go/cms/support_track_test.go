@@ -4,7 +4,7 @@ import "testing"
 
 // IsAccumulatingTrackingType 분류기 테스트 — 비적립형(non-accumulating) vs 적립형(accumulating)
 // 구분이 트래킹 타입별로 정확한지 검증한다. whitelist-false 패턴: 비적립형 타입을 명시적으로
-// false 로 두고, 적립형(GetItem)만 기본 true. EnterInn/ArrivePort/HasCargo/RecruitCrew 는
+// false 로 두고, 적립형(GetItem)만 기본 true. EnterInn/ArrivePort/HasCargo/HireCrew 는
 // 값 계산이 미구현(GetNonAccumulatingValue // TODO)이지만 분류상 비적립형이다 — 적립 소스가
 // 없어 Count 판정 시 영원히 미완료가 되므로 비적립형으로 고정한다.
 func TestIsAccumulatingTrackingType(t *testing.T) {
@@ -20,7 +20,7 @@ func TestIsAccumulatingTrackingType(t *testing.T) {
 		// 이벤트성 — 값 계산은 미구현(// TODO)이나 분류는 비적립형으로 고정.
 		{"ArrivePort", TrackingTypeArrivePort, false},
 		{"HasCargo", TrackingTypeHasCargo, false},
-		{"RecruitCrew", TrackingTypeRecruitCrew, false},
+		{"HireCrew", TrackingTypeHireCrew, false},
 		{"EnterInn", TrackingTypeEnterInn, false},
 		// 적립형은 GetItem 하나. unknown/future 는 기본 적립형(true) 유지.
 		{"GetItem", TrackingTypeGetItem, true},
