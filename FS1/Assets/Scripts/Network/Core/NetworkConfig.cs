@@ -109,6 +109,12 @@ namespace FS1.Network.Core
             // round trip (Goods-headroom partial fill across the aggregate). Field-less request.
             public const string FacilityGetAllProducedItems = "/secure/facility/getAllProducedItems";
             public const string CrewStatus = "/secure/crew/status";
+            // Port inn (여관) domain — port/status warms the server port store (boot
+            // sweep, registered before track/status); crew/port_status fetches a port's
+            // hireable-crew snapshot; crew/hire purchases one crew from the inn.
+            public const string PortStatus = "/secure/port/status";
+            public const string CrewPortStatus = "/secure/crew/port_status";
+            public const string CrewHire = "/secure/crew/hire";
             public const string FleetStatus = "/secure/fleet/status";
             public const string FleetTarget = "/secure/fleet/target";
             public const string FleetPath = "/secure/fleet/path";

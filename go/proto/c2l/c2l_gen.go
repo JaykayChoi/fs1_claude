@@ -30,51 +30,53 @@ const (
 	C2lCheatSetBoolVar             EC2lType = 6
 	C2lCheatStorageLevel           EC2lType = 7
 	C2lCrewHire                    EC2lType = 8
-	C2lCrewStatus                  EC2lType = 9
-	C2lDeleteAccount               EC2lType = 10
-	C2lDevLogin                    EC2lType = 11
-	C2lFacilityAddProducedCount    EC2lType = 12
-	C2lFacilityAssignCrew          EC2lType = 13
-	C2lFacilityBuy                 EC2lType = 14
-	C2lFacilityChangeProduction    EC2lType = 15
-	C2lFacilityGetAllProducedItems EC2lType = 16
-	C2lFacilityGetProducedItems    EC2lType = 17
-	C2lFacilityKeep                EC2lType = 18
-	C2lFacilityLevelUpStorage      EC2lType = 19
-	C2lFacilityMove                EC2lType = 20
-	C2lFacilityPlace               EC2lType = 21
-	C2lFacilityStatus              EC2lType = 22
-	C2lFleetArrive                 EC2lType = 23
-	C2lFleetAssignCrew             EC2lType = 24
-	C2lFleetPath                   EC2lType = 25
-	C2lFleetStatus                 EC2lType = 26
-	C2lFleetTarget                 EC2lType = 27
-	C2lItemLoadCargo               EC2lType = 28
-	C2lItemStatus                  EC2lType = 29
-	C2lItemUnloadAllCargo          EC2lType = 30
-	C2lItemUnloadCargo             EC2lType = 31
-	C2lLogout                      EC2lType = 32
-	C2lMailDelete                  EC2lType = 33
-	C2lMailRead                    EC2lType = 34
-	C2lMailReceive                 EC2lType = 35
-	C2lMailReceiveAll              EC2lType = 36
-	C2lMailStatus                  EC2lType = 37
-	C2lPing                        EC2lType = 38
-	C2lPrologueCompleted           EC2lType = 39
-	C2lRegisterChat                EC2lType = 40
-	C2lRegisterNickname            EC2lType = 41
-	C2lServiceStatus               EC2lType = 42
-	C2lTrackMainQuestAccept        EC2lType = 43
-	C2lTrackMainQuestReward        EC2lType = 44
-	C2lTrackMainQuestComplete      EC2lType = 45
-	C2lTrackStatus                 EC2lType = 46
-	C2lTradeBuy                    EC2lType = 47
-	C2lTradePortStatus             EC2lType = 48
-	C2lTradeSell                   EC2lType = 49
-	C2lVerify                      EC2lType = 50
+	C2lCrewPortStatus              EC2lType = 9
+	C2lCrewStatus                  EC2lType = 10
+	C2lDeleteAccount               EC2lType = 11
+	C2lDevLogin                    EC2lType = 12
+	C2lFacilityAddProducedCount    EC2lType = 13
+	C2lFacilityAssignCrew          EC2lType = 14
+	C2lFacilityBuy                 EC2lType = 15
+	C2lFacilityChangeProduction    EC2lType = 16
+	C2lFacilityGetAllProducedItems EC2lType = 17
+	C2lFacilityGetProducedItems    EC2lType = 18
+	C2lFacilityKeep                EC2lType = 19
+	C2lFacilityLevelUpStorage      EC2lType = 20
+	C2lFacilityMove                EC2lType = 21
+	C2lFacilityPlace               EC2lType = 22
+	C2lFacilityStatus              EC2lType = 23
+	C2lFleetArrive                 EC2lType = 24
+	C2lFleetAssignCrew             EC2lType = 25
+	C2lFleetPath                   EC2lType = 26
+	C2lFleetStatus                 EC2lType = 27
+	C2lFleetTarget                 EC2lType = 28
+	C2lItemLoadCargo               EC2lType = 29
+	C2lItemStatus                  EC2lType = 30
+	C2lItemUnloadAllCargo          EC2lType = 31
+	C2lItemUnloadCargo             EC2lType = 32
+	C2lLogout                      EC2lType = 33
+	C2lMailDelete                  EC2lType = 34
+	C2lMailRead                    EC2lType = 35
+	C2lMailReceive                 EC2lType = 36
+	C2lMailReceiveAll              EC2lType = 37
+	C2lMailStatus                  EC2lType = 38
+	C2lPing                        EC2lType = 39
+	C2lPortStatus                  EC2lType = 40
+	C2lPrologueCompleted           EC2lType = 41
+	C2lRegisterChat                EC2lType = 42
+	C2lRegisterNickname            EC2lType = 43
+	C2lServiceStatus               EC2lType = 44
+	C2lTrackMainQuestAccept        EC2lType = 45
+	C2lTrackMainQuestReward        EC2lType = 46
+	C2lTrackMainQuestComplete      EC2lType = 47
+	C2lTrackStatus                 EC2lType = 48
+	C2lTradeBuy                    EC2lType = 49
+	C2lTradePortStatus             EC2lType = 50
+	C2lTradeSell                   EC2lType = 51
+	C2lVerify                      EC2lType = 52
 )
 
-const C2lMax EC2lType = 51
+const C2lMax EC2lType = 53
 
 var gC2lNames = [...]string{
 	"CheatDelUniqueItem",
@@ -86,6 +88,7 @@ var gC2lNames = [...]string{
 	"CheatSetBoolVar",
 	"CheatStorageLevel",
 	"CrewHire",
+	"CrewPortStatus",
 	"CrewStatus",
 	"DeleteAccount",
 	"DevLogin",
@@ -116,6 +119,7 @@ var gC2lNames = [...]string{
 	"MailReceiveAll",
 	"MailStatus",
 	"Ping",
+	"PortStatus",
 	"PrologueCompleted",
 	"RegisterChat",
 	"RegisterNickname",
@@ -216,6 +220,14 @@ type FCrewHire struct {
 
 func (this *FCrewHire) PacketType() EC2lType {
 	return C2lCrewHire
+}
+
+type FCrewPortStatus struct {
+	PortNo cms.FPortNo
+}
+
+func (this *FCrewPortStatus) PacketType() EC2lType {
+	return C2lCrewPortStatus
 }
 
 type FCrewStatus struct {
@@ -464,6 +476,13 @@ type FPing struct {
 
 func (this *FPing) PacketType() EC2lType {
 	return C2lPing
+}
+
+type FPortStatus struct {
+}
+
+func (this *FPortStatus) PacketType() EC2lType {
+	return C2lPortStatus
 }
 
 type FPrologueCompleted struct {

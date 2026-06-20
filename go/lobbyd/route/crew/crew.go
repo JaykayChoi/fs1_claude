@@ -14,6 +14,8 @@ import (
 
 func Route(secure *gin.RouterGroup) {
 	secure.POST("/crew/status", handleStatus)
+	secure.POST("/crew/port_status", handleCrewPortStatus)
+	secure.POST("/crew/hire", handleCrewHire)
 }
 
 // handleStatus is a READ endpoint: load-from-DB → cache-in-memory → respond.

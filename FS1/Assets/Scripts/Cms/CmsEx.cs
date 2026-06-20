@@ -38,6 +38,12 @@ namespace FS1.Cms
         private static int expItemNo;
         private static bool expItemNoResolved;
 
+        // The number of DISTINCT crew_nos a fresh account is seeded with (crew_nos across all
+        // crew-type default items) — the client mirror of go cms.DefaultCrewNos length. Resolved
+        // once; 0 only when no crew-type default item exists.
+        private static int defaultCrewCount;
+        private static bool defaultCrewCountResolved;
+
         /// <summary>
         /// Maps enum string name (e.g. "EConstructCategory") to its CmsEnumTextRow.
         /// Use row.GetLocalizedTexts(index) to access locale-aware display strings.
@@ -153,6 +159,21 @@ namespace FS1.Cms
             return userLevelThresholds[lo - 1].Level;
         }
 
+        // The starting owned-crew count of a fresh account (distinct default crew_nos) — the inn
+        // TUTORIAL gate (owned crew count == this). Client mirror of go cms.DefaultCrewNos length.
+        // Cached on first access. CmsManager.Initialize() must be called before use.
+        public static int DefaultCrewCount
+        {
+            get
+            {
+                if (!defaultCrewCountResolved)
+                {
+                    LoadDefaultCrewCount();
+                }
+                return defaultCrewCount;
+            }
+        }
+
         public static void Clear()
         {
             enumTextRowByEnum = null;
@@ -161,6 +182,8 @@ namespace FS1.Cms
             userLevelThresholds = null;
             expItemNo = 0;
             expItemNoResolved = false;
+            defaultCrewCount = 0;
+            defaultCrewCountResolved = false;
         }
 
         private static void LoadEnumTextRow()
@@ -225,6 +248,31 @@ namespace FS1.Cms
                 }
             }
             expItemNoResolved = true;
+        }
+
+        // Counts the DISTINCT crew_nos across all crew-type default items — the giveDefaults
+        // routing (a crew-type default item seeds a crews row) mirror, and the go
+        // loadDefaultCrewNos mirror. The sanctioned one-time loadXxx() scan.
+        private static void LoadDefaultCrewCount()
+        {
+            var seen = new HashSet<int>();
+            foreach (CmsDefaultItemRow row in CmsManager.GetAllDefaultItemRows())
+            {
+                CmsItemRow item = row.ItemNoRow;
+                if (item == null || !ItemTypeEx.IsCrewType(item.ItemType))
+                {
+                    continue;
+                }
+                foreach (CmsCrewRow crew in item.CrewNoRows)
+                {
+                    if (crew != null)
+                    {
+                        seen.Add(crew.No);
+                    }
+                }
+            }
+            defaultCrewCount = seen.Count;
+            defaultCrewCountResolved = true;
         }
     }
 }

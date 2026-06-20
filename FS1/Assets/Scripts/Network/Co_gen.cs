@@ -53,6 +53,13 @@ namespace FS1.Network
     }
 
     [Serializable]
+    public class CrewUnhired
+    {
+        public CrewNo CrewNo { get; set; }
+        public int Intimacy { get; set; }
+    }
+
+    [Serializable]
     public class DgScore
     {
         public double HighestScore { get; set; }

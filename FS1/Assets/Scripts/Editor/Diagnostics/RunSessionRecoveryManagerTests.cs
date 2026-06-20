@@ -792,6 +792,15 @@ namespace FS1.Editor.Diagnostics
                 Action<CrewStatus> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqCrewStatus should not be called");
 
+            public UniTask<NetworkResponse<PortStatus>> ReqPortStatus(
+                Action<PortStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CrewPortStatus>> ReqCrewPortStatus(
+                PortNo portNo, Action<CrewPortStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CrewHire>> ReqCrewHire(
+                PortNo portNo, CrewNo crewNo, Action<CrewHire> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
             public UniTask<NetworkResponse<FleetStatus>> ReqFleetStatus(
                 Action<FleetStatus> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqFleetStatus should not be called");

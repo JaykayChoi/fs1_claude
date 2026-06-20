@@ -27,53 +27,55 @@ namespace FS1.Network.L2C
         CheatSet = 6,
         CheatStorageLevel = 7,
         CrewHire = 8,
-        CrewStatus = 9,
-        DeleteAccount = 10,
-        FacilityAddProducedCount = 11,
-        FacilityAssignCrew = 12,
-        FacilityBuy = 13,
-        FacilityChangeProduction = 14,
-        FacilityGetAllProducedItems = 15,
-        FacilityGetProducedItems = 16,
-        FacilityKeep = 17,
-        FacilityLevelUpStorage = 18,
-        FacilityMove = 19,
-        FacilityPlace = 20,
-        FacilityStatus = 21,
-        FleetArrive = 22,
-        FleetAssignCrew = 23,
-        FleetPath = 24,
-        FleetStatus = 25,
-        FleetTarget = 26,
-        ItemLoadCargo = 27,
-        ItemStatus = 28,
-        ItemUnloadAllCargo = 29,
-        ItemUnloadCargo = 30,
-        Login = 31,
-        Logout = 32,
-        MailDelete = 33,
-        MailRead = 34,
-        MailReceive = 35,
-        MailReceiveAll = 36,
-        MailStatus = 37,
-        Pong = 38,
-        PrologueCompleted = 39,
-        RegisterChat = 40,
-        RegisterNickname = 41,
-        ServiceStatus = 42,
-        TrackMainQuestAccept = 43,
-        TrackMainQuestReward = 44,
-        TrackMainQuestComplete = 45,
-        TrackStatus = 46,
-        TradeBuy = 47,
-        TradePortStatus = 48,
-        TradeSell = 49,
-        Verify = 50,
+        CrewPortStatus = 9,
+        CrewStatus = 10,
+        DeleteAccount = 11,
+        FacilityAddProducedCount = 12,
+        FacilityAssignCrew = 13,
+        FacilityBuy = 14,
+        FacilityChangeProduction = 15,
+        FacilityGetAllProducedItems = 16,
+        FacilityGetProducedItems = 17,
+        FacilityKeep = 18,
+        FacilityLevelUpStorage = 19,
+        FacilityMove = 20,
+        FacilityPlace = 21,
+        FacilityStatus = 22,
+        FleetArrive = 23,
+        FleetAssignCrew = 24,
+        FleetPath = 25,
+        FleetStatus = 26,
+        FleetTarget = 27,
+        ItemLoadCargo = 28,
+        ItemStatus = 29,
+        ItemUnloadAllCargo = 30,
+        ItemUnloadCargo = 31,
+        Login = 32,
+        Logout = 33,
+        MailDelete = 34,
+        MailRead = 35,
+        MailReceive = 36,
+        MailReceiveAll = 37,
+        MailStatus = 38,
+        Pong = 39,
+        PortStatus = 40,
+        PrologueCompleted = 41,
+        RegisterChat = 42,
+        RegisterNickname = 43,
+        ServiceStatus = 44,
+        TrackMainQuestAccept = 45,
+        TrackMainQuestReward = 46,
+        TrackMainQuestComplete = 47,
+        TrackStatus = 48,
+        TradeBuy = 49,
+        TradePortStatus = 50,
+        TradeSell = 51,
+        Verify = 52,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 51;
+        public const int Max = 53;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -175,9 +177,24 @@ namespace FS1.Network.L2C
         public List<Item> ItemDiff { get; set; }
         public TrackDiff TrackDiff { get; set; }
         public Crew Crew { get; set; }
+        public PortNo PortNo { get; set; }
+        public List<CrewUnhired> InnCrews { get; set; }
+        public I64Id InnUpdatedSec { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.CrewHire;
+        }
+    }
+
+    [Serializable]
+    public class CrewPortStatus : IL2cPacket
+    {
+        public PortNo PortNo { get; set; }
+        public List<CrewUnhired> CrewUnhired { get; set; }
+        public I64Id InnUpdatedSec { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.CrewPortStatus;
         }
     }
 
@@ -526,6 +543,15 @@ namespace FS1.Network.L2C
         public EL2cType PacketType()
         {
             return EL2cType.Pong;
+        }
+    }
+
+    [Serializable]
+    public class PortStatus : IL2cPacket
+    {
+        public EL2cType PacketType()
+        {
+            return EL2cType.PortStatus;
         }
     }
 

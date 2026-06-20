@@ -58,6 +58,10 @@ protocols:
         type: cms.port_no
       - name: crew_no
         type: cms.crew_no
+  - name: crew_port_status # 특정 항구 여관의 고용 가능 동료 조회
+    fields:
+      - name: port_no
+        type: cms.port_no
   - name: crew_status
     fields:
   - name: delete_account
@@ -194,6 +198,8 @@ protocols:
     fields:
       - name: current_us
         type: cms.i64_id
+  - name: port_status # 부트 상태 로드: 유저의 모든 ports rdb 행을 서버 메모리에 적재(클라 반환 없음). track_status 바로 앞 순서.
+    fields:
   - name: prologue_completed
     fields:
   - name: register_chat

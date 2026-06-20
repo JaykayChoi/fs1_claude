@@ -1530,6 +1530,15 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<CrewStatus>> ReqCrewStatus(
                 Action<CrewStatus> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
+            public UniTask<NetworkResponse<PortStatus>> ReqPortStatus(
+                Action<PortStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CrewPortStatus>> ReqCrewPortStatus(
+                PortNo portNo, Action<CrewPortStatus> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CrewHire>> ReqCrewHire(
+                PortNo portNo, CrewNo crewNo, Action<CrewHire> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
             public UniTask<NetworkResponse<FleetStatus>> ReqFleetStatus(
                 Action<FleetStatus> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();

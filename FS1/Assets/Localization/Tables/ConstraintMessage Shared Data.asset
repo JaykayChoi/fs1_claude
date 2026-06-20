@@ -31,6 +31,10 @@ MonoBehaviour:
     m_Key: Loc_StorageFull
     m_Metadata:
       m_Items: []
+  - m_Id: 1805096849362944
+    m_Key: Loc_InnExpired
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

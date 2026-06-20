@@ -295,6 +295,22 @@ MonoBehaviour:
     m_Key: FacilityCrewDecUnsupported
     m_Metadata:
       m_Items: []
+  - m_Id: 148523376506163200
+    m_Key: InnExpired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 148523376615215104
+    m_Key: CrewNotInInn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 148523376623603712
+    m_Key: PortLoadFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 148523376623603713
+    m_Key: PortSaveFailed
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -32,6 +32,8 @@ namespace FS1.Backend.Local
             new Migration_0007_RenameFacilityProductionNo(),
             new Migration_0008_FacilityProducedProductionNo(),
             new Migration_0009_ItemAverageCost(),
+            new Migration_0010_PortsAndCrewUnhired(),
+            new Migration_0011_PortInnHiredFlags(),
         };
 
         static SaveMigrations()

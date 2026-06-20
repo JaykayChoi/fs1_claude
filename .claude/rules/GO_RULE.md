@@ -147,6 +147,14 @@ Current order:
 14. **fleets**
 15. **main_quests**
 16. **play_tracks**
+17. **crew_unhired_records**
+18. **ports**
+
+`crew_unhired_records`(17) is DELETEd in the crew/hire transaction, which acquires
+`items(8) → crews(12) → main_quests(15) → crew_unhired_records(17)` — a valid ascending
+subsequence (`play_tracks`(16) is deferred via `FlushDirty`, never acquired in that tx).
+`ports`(18) is touched ALONE by the inn generator (single-table write, no multi-table
+ordering concern), but is listed so any future same-tx write keeps order.
 
 `fleets` sits after `ships` and before `main_quests`. This keeps `facilities`(11) strictly
 before `fleets`(14), so a transaction that touches both (the facility-consume-from-cargo saves)

@@ -405,6 +405,12 @@ func (this *FKaiju) ReqStatus() {
 	if this.GetLastErr() != nil {
 		return
 	}
+	// port/status loads the user's ports before track/status latches IsComplete —
+	// mirrors the server registering port.Route immediately before track.Route.
+	this.ReqPortStatus()
+	if this.GetLastErr() != nil {
+		return
+	}
 	this.ReqTrackStatus()
 	if this.GetLastErr() != nil {
 		return

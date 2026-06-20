@@ -41,6 +41,12 @@ protocols:
         type: cms.crew_no
       - name: assigned_id
         type: cms.ui64_id # facility_id or ship_id per cms crew_assign_type; 0 = unassigned
+  - name: crew_unhired # 여관(inn)에서 고용 가능한 동료. crew/port_status 응답 항목.
+    fields:
+      - name: crew_no
+        type: cms.crew_no
+      - name: intimacy # 친밀도. 현재는 0 고정(crew_unhired_records 미기록); 친밀도 시스템 구현 시 채움.
+        type: int32
   - name: dg_score
     fields:
       - name: highest_score

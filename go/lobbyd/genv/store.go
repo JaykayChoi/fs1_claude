@@ -26,6 +26,7 @@ type FStore struct {
 	Fleet    *FFleet    // loaded by fleet.handleStatus; updated by write APIs. OWNS the ships (Fleet.Ships) — ships ride the fleet surface, no peer Ship field
 	Mailbox  *FMailbox  // lazy-loaded by mail/status; updated by write APIs
 	Track    *FTrack    // lazy-loaded by track.handleStatus; play track 은 FlushDirty 지연 저장
+	Port     *FPort     // loaded by port/status (all rows); inn snapshots refreshed by crew/port_status, consumed by crew/hire
 	// FS1: MateReg, Job, JobAwak, Summon, Shop, Dungeon, CheckIn, Adv 미구현
 }
 

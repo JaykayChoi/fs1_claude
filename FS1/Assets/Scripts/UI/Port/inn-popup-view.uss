@@ -124,10 +124,55 @@
    Three fixed-width cards side by side. align-items:stretch so all three match
    the tallest card's height. Card spacing via per-card margins (~20px gap =
    the design's 14px × the popup upscale, split 10px each side); `gap` is avoided
-   for cross-version stability. */
+   for cross-version stability. A solid gold border frames the 3 cards as one
+   group (see the border block below). */
 .inn-popup__cards {
     flex-direction: row;
     align-items: stretch;
+    /* Left-aligned: the 3 fixed-width slots always occupy the row (unfilled slots are merely
+       visibility:hidden, not collapsed), so the filled crews sit in the leftmost slots and the
+       row width never changes with the crew count. justify-content stays flex-start. */
+    justify-content: flex-start;
+    /* Anchor for the absolutely-positioned empty-state overlay below. */
+    position: relative;
+    /* Solid border framing all 3 crew cards as a group. padding insets the cards from
+       the line: each card already carries a 10px side margin (→ ~16px horizontal gap
+       with the 6px side pad), so only the top/bottom pad is sized here. 2px so the
+       rounded corners read solid (1px breaks up at the arcs, like the panel/cards). */
+    padding-top: 16px;
+    padding-right: 6px;
+    padding-bottom: 16px;
+    padding-left: 6px;
+    border-top-width: 2px;
+    border-right-width: 2px;
+    border-bottom-width: 2px;
+    border-left-width: 2px;
+    border-top-color: var(--card-border);
+    border-right-color: var(--card-border);
+    border-bottom-color: var(--card-border);
+    border-left-color: var(--card-border);
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+    border-bottom-left-radius: 18px;
+    border-bottom-right-radius: 18px;
+}
+
+/* ─────────────────── Empty state ───────────────────
+   Shown when the inn has no hireable crews. Absolutely positioned so it OVERLAYS the (all
+   visibility:hidden but space-occupying) card slots — the popup keeps the SAME size as the
+   3-card layout instead of collapsing to the message width. Hidden by default; InnPopupView
+   toggles its display to flex only at 0 crews. */
+.inn-popup__empty {
+    display: none;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    color: var(--ink-muted);
+    font-size: 26px;
 }
 
 /* ─────────────────── Card ───────────────────
@@ -329,11 +374,14 @@
     -unity-font-style: bold;
 }
 
-/* Value color tiers mirror the design's bar/value color thresholds:
-   >=60 teal, >=35 orange, <35 red. */
-.inn-popup__intim-val--teal   { color: var(--teal); }
-.inn-popup__intim-val--orange { color: var(--orange); }
-.inn-popup__intim-val--red    { color: var(--red); }
+/* Hire success-rate (intimacy) color tiers — InnPopupView picks the tier from the
+   intimacy value: t1 0–19 (red, low success) … t5 80–100 (green, high). The value
+   text and its bar share the tier color; the bar WIDTH (= intimacy%) is set in C#. */
+.inn-popup__intim-val--t1 { color: var(--intimacy-1); }
+.inn-popup__intim-val--t2 { color: var(--intimacy-2); }
+.inn-popup__intim-val--t3 { color: var(--intimacy-3); }
+.inn-popup__intim-val--t4 { color: var(--intimacy-4); }
+.inn-popup__intim-val--t5 { color: var(--intimacy-5); }
 
 /* Intimacy bar track — a thin rounded slot; the fill overlays it. */
 .inn-popup__bar-wrap {
@@ -354,16 +402,13 @@
     border-bottom-right-radius: 6px;
 }
 
-/* Per-character static intimacy snapshot — the design drives this via JS; here
-   the width is baked into a modifier class (placeholder data until real
-   intimacy wires in). */
-.inn-popup__bar--72 { width: 72%; }
-.inn-popup__bar--38 { width: 38%; }
-.inn-popup__bar--15 { width: 15%; }
-
-.inn-popup__bar--teal   { background-color: var(--teal); }
-.inn-popup__bar--orange { background-color: rgb(224, 152, 56); }
-.inn-popup__bar--red    { background-color: rgb(204, 62, 44); }
+/* The bar WIDTH (= intimacy%) and its tier color are set by InnPopupView from the
+   crew's intimacy value (no baked-in width/color modifiers — data-driven). */
+.inn-popup__bar--t1 { background-color: var(--intimacy-1); }
+.inn-popup__bar--t2 { background-color: var(--intimacy-2); }
+.inn-popup__bar--t3 { background-color: var(--intimacy-3); }
+.inn-popup__bar--t4 { background-color: var(--intimacy-4); }
+.inn-popup__bar--t5 { background-color: var(--intimacy-5); }
 
 /* ─────────────────── Action buttons ─────────────────── */
 .inn-popup__actions {

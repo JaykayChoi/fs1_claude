@@ -281,6 +281,23 @@ MonoBehaviour:
     m_Localized: Updated 00:00:00
     m_Metadata:
       m_Items: []
+  - m_Id: 19907891641044992
+    m_Localized: No crew available to hire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19907891880120320
+    m_Localized: Refreshes in {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19907891880120321
+    m_Localized: '{0} / 100'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19914873827610624
+    m_Localized: If the hire fails, this crew leaves this port's inn. Attempt the
+      hire anyway?
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

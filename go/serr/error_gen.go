@@ -103,8 +103,12 @@ const (
 	CodeFleetCargoFull             ECodeType = 68
 	CodeTradeNoCargo               ECodeType = 69
 	CodeFacilityCrewDecUnsupported ECodeType = 70
+	CodeCrewNotInInn               ECodeType = 71
+	CodeInnExpired                 ECodeType = 72
+	CodePortLoadFailed             ECodeType = 73
+	CodePortSaveFailed             ECodeType = 74
 )
-const CodeMax ECodeType = 71
+const CodeMax ECodeType = 75
 
 var gStrsCode = [...]string{
 	"NoError",
@@ -178,6 +182,10 @@ var gStrsCode = [...]string{
 	"FleetCargoFull",
 	"TradeNoCargo",
 	"FacilityCrewDecUnsupported",
+	"CrewNotInInn",
+	"InnExpired",
+	"PortLoadFailed",
+	"PortSaveFailed",
 }
 
 func (this ECodeType) String() string {
@@ -541,6 +549,26 @@ var gErrorList = []*FError{
 	},
 	{
 		CodeFacilityCrewDecUnsupported,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeCrewNotInInn,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeInnExpired,
+		HandleToast,
+		nil,
+	},
+	{
+		CodePortLoadFailed,
+		HandleToast,
+		nil,
+	},
+	{
+		CodePortSaveFailed,
 		HandleToast,
 		nil,
 	},

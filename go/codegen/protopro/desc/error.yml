@@ -164,3 +164,13 @@ errors:
   # inven-miss CodeInsufficientItem; handle:toast keeps the app running.
   - name: facility_crew_dec_unsupported  # negative-amount facility/crew item grant is not supported
     handle: toast
+  # Crew hire (여관 고용) rejections — handle:toast so the player sees WHY and keeps playing.
+  - name: crew_not_in_inn                # requested crew_no is not in this port's current inn list
+    handle: toast
+  - name: inn_expired                    # the inn snapshot has passed its reset cycle; client must refresh
+    handle: toast
+  # Port store DB read/write failures (port/status load, inn snapshot save) — toast, transient.
+  - name: port_load_failed
+    handle: toast
+  - name: port_save_failed
+    handle: toast

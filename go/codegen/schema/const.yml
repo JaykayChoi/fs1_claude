@@ -17,3 +17,6 @@
 - name: port
   type: cms.port_no
   file: const
+- name: crew
+  type: cms.crew_no
+  file: const

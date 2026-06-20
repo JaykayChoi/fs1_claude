@@ -87,3 +87,8 @@ const (
 const (
 	PortNoHomestead FPortNo = 1
 )
+
+// Crew
+const (
+	CrewNoTutorial FCrewNo = 31
+)

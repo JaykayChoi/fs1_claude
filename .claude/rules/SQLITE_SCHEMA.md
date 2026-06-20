@@ -352,6 +352,57 @@ CREATE TABLE play_tracks (
 );
 ```
 
+## ports
+
+Offline 여관(inn) per-port snapshot, mirror of the server `ports` table (`(user_id, port_no)`
+PK). One row per port the user has inn data for. `inn_updated_us` is the unix-SECONDS timestamp
+the inn crew list was last (re)generated (offline wall-clock; the server's `inn_updated_dt`
+DATETIME stores the same seconds). `inn_crew_no_1/2/3` hold up to 3 hireable crew_nos packed in
+order — `0` is the reserved "no crew" sentinel, so an all-zero row is the intended empty-inn
+state. `inn_hired_flags` is a bitmask over those 3 slots (bit i = inn_crew_no slot i): a set bit
+means that slot's crew was hire-attempted here and left the inn (hidden via the crew/port_status
+owned+flag filter) but still holds this port for cross-port dedup until the inn resets. Set on
+BOTH outcomes — a FAILED hire (crew leaves un-owned; the flag is the only thing hiding it) and a
+SUCCESSFUL hire (redundant — owned-filter already hides it — but recorded so the row reflects the
+removal); cleared to 0 when the inn (re)generates. All columns are plain (no `Secure*`): the inn data is not a
+cheat-relevant amount/cap/level — which crews are offered is low-value, and the hire COST is
+validated against the Secure* `items` model. Created lazily by crew/port_status (no New-Game
+seed). While the owned crew count is 2 (tutorial), crew/port_status FORCES this row to
+`{inn_crew_no_1 = CrewNoTutorial, inn_updated_us = 0}` (the client reads inn_updated_us == 0 as
+the tutorial signal).
+
+```sql
+CREATE TABLE ports (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    port_no INTEGER NOT NULL,
+    inn_updated_us INTEGER NOT NULL DEFAULT 0,
+    inn_crew_no_1 INTEGER NOT NULL DEFAULT 0,
+    inn_crew_no_2 INTEGER NOT NULL DEFAULT 0,
+    inn_crew_no_3 INTEGER NOT NULL DEFAULT 0,
+    inn_hired_flags INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, port_no)
+);
+
+CREATE INDEX idx_ports_user_id ON ports(user_id);
+```
+
+## crew_unhired_records
+
+Offline per-user unhired-crew intimacy, mirror of the server `crew_unhired_records` table
+(`(user_id, crew_no)` PK, `intimacy` DEFAULT 0). Nothing writes it yet — the crew/hire tx
+DELETEs the matching row (a no-op today), pending the friendship/intimacy system.
+
+```sql
+CREATE TABLE crew_unhired_records (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    crew_no INTEGER NOT NULL,
+    intimacy INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, crew_no)
+);
+
+CREATE INDEX idx_crew_unhired_user_id ON crew_unhired_records(user_id);
+```
+
 ## migrations
 
 The schema-version tracking table — the single source of truth for which migrations have
@@ -371,7 +422,13 @@ CREATE TABLE IF NOT EXISTS migrations (
 );
 ```
 
-The chain is currently **nine entries**: `Migration_0001_InitialSchema`
+The chain is currently **eleven entries** (the eleventh is `Migration_0011_PortInnHiredFlags`,
+`20260620130000-port_inn_hired_flags`, an additive `ALTER TABLE ports ADD COLUMN inn_hired_flags
+INTEGER NOT NULL DEFAULT 0` mirroring the server RDB column; no backfill — every shipped row holds
+the DEFAULT 0, valid because 0 = "no inn slot hire-attempted yet"; the tenth is
+`Migration_0010_PortsAndCrewUnhired`, `20260620120000-ports_and_crew_unhired`, two additive
+`CREATE TABLE`s — `ports` + `crew_unhired_records` — plus their `user_id` indexes; no backfill,
+fresh saves start with no rows): `Migration_0001_InitialSchema`
 (`20260605120000-initial_schema`, the rewritten baseline the pre-release users refactor
 collapsed the original chain into), `Migration_0002_TrackTables`
 (`20260606220000-track_tables`, the `main_quests` + `play_tracks` tables),

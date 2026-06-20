@@ -91,6 +91,10 @@ namespace FS1.Network.Errors
         FleetCargoFull = 68,
         TradeNoCargo = 69,
         FacilityCrewDecUnsupported = 70,
+        CrewNotInInn = 71,
+        InnExpired = 72,
+        PortLoadFailed = 73,
+        PortSaveFailed = 74,
     }
 
     [Serializable]
@@ -191,6 +195,10 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.FleetCargoFull, CodeStr = "FleetCargoFull", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.TradeNoCargo, CodeStr = "TradeNoCargo", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.FacilityCrewDecUnsupported, CodeStr = "FacilityCrewDecUnsupported", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.CrewNotInInn, CodeStr = "CrewNotInInn", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.InnExpired, CodeStr = "InnExpired", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.PortLoadFailed, CodeStr = "PortLoadFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.PortSaveFailed, CodeStr = "PortSaveFailed", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

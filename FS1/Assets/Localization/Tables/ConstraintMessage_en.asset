@@ -34,6 +34,10 @@ MonoBehaviour:
     m_Localized: Storage is full.
     m_Metadata:
       m_Items: []
+  - m_Id: 1805096849362944
+    m_Localized: The inn info has expired
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

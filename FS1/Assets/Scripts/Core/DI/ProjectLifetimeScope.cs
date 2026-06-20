@@ -833,6 +833,13 @@ namespace FS1.Core.DI
             builder.Register<LocalCrewModel>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalCrewDatabase>(Lifetime.Singleton).As<ILocalCrewDatabase>();
             builder.Register<LocalCrewBackend>(Lifetime.Singleton).As<ILocalStatusLoader>();
+            // LocalPortModel is a SHARED singleton (like LocalItemModel / LocalCrewModel): the
+            // Port loader fills it AND the crew/hire authority validates the inn snapshot +
+            // grants against the SHARED Secure* LocalItemModel / LocalCrewModel. The single
+            // LocalPortBackend (loader + IPortBackend mutation authority) is registered ONCE in
+            // the IPortBackend triad below, NOT here.
+            builder.Register<LocalPortModel>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalPortDatabase>(Lifetime.Singleton).As<ILocalPortDatabase>();
             // LocalFleetModel is a SHARED singleton (like LocalItemModel / LocalFacilityModel):
             // the Fleet loader/mutations populate it AND it now OWNS the ship entries (ships
             // ride the fleet domain — no standalone ship model/loader; ships ride the fleet
@@ -1102,6 +1109,29 @@ namespace FS1.Core.DI
             // pass; the 교역소 entry point is hidden in FS1_STEAM_RELEASE (PortHudView,
             // US-016) so Steam never reaches the unreachable-lobbyd call site.
             builder.Register<RemoteTradeBackend>(Lifetime.Singleton).As<ITradeBackend>().AsSelf();
+
+            // IPortBackend (여관 inn/hire) — build-gated triad like Facility/Mail/Fleet:
+            //   - Steam release  : fixed to LocalPortBackend (BOTH the ILocalStatusLoader and the
+            //                       IPortBackend authority — one instance, registered once).
+            //   - Dev build      : Remote + Local both compiled; PortBackendResolverForDev
+            //                       dispatches by BuildMode at call time. LocalPortBackend is
+            //                       registered As<ILocalStatusLoader>().AsSelf() ONCE here (NOT in
+            //                       the loader block) and injected AsSelf into the resolver, so the
+            //                       loader instance IS the mutation authority (single-instance
+            //                       cheat-defense invariant).
+            //   - Network/mobile : LocalBackend excluded; fixed to RemotePortBackend.
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalPortBackend>(Lifetime.Singleton)
+                .As<IPortBackend>().As<ILocalStatusLoader>().AsSelf();
+#elif FS1_INCLUDE_LOCALBACKEND
+            builder.Register<RemotePortBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalPortBackend>(Lifetime.Singleton)
+                .As<ILocalStatusLoader>().AsSelf();          // SINGLE instance: loader + (injected into) resolver
+            builder.Register<PortBackendResolverForDev>(Lifetime.Singleton)
+                .As<IPortBackend>().AsSelf();
+#else
+            builder.Register<RemotePortBackend>(Lifetime.Singleton).As<IPortBackend>().AsSelf();
+#endif
 
             // ViewModels — Scoped so VContainer can inject Store dependencies into
             // them when MonoBehaviour Views are wired up via [Inject].

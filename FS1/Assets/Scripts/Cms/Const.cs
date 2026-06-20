@@ -257,4 +257,11 @@ namespace FS1.Cms
         public static readonly PortNo Value = new PortNo(1);
     }
     
+    
+    
+    public static class CrewNoTutorial
+    {
+        public static readonly CrewNo Value = new CrewNo(31);
+    }
+    
 }

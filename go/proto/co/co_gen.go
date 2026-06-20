@@ -39,6 +39,11 @@ type FCrew struct {
 	AssignedId cms.FUi64Id
 }
 
+type FCrewUnhired struct {
+	CrewNo   cms.FCrewNo
+	Intimacy int32
+}
+
 type FDgScore struct {
 	HighestScore      float64
 	HighestLv         int32

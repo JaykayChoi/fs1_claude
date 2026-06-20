@@ -16,8 +16,8 @@ func TestInitialOpt(t *testing.T) {
 		want string
 	}{
 		{"storage row", &cms.FFacilityRow{FacilityType: cms.FacilityTypeStorage}, `{"level":1}`},
-		{"cropland row", &cms.FFacilityRow{FacilityType: cms.FacilityTypeCropland}, "{}"},
-		{"barn row", &cms.FFacilityRow{FacilityType: cms.FacilityTypeBarn}, "{}"},
+		{"production row", &cms.FFacilityRow{FacilityType: cms.FacilityTypeProduction}, "{}"},
+		{"house row", &cms.FFacilityRow{FacilityType: cms.FacilityTypeHouse}, "{}"},
 		{"decoration row", &cms.FFacilityRow{FacilityType: cms.FacilityTypeDecoration}, "{}"},
 		{"nil row", nil, "{}"},
 	}

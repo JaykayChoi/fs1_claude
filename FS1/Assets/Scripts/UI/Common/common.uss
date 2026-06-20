@@ -108,6 +108,15 @@
     --purple: #c7a0e8;                               /* rare item / epic rarity */
     --orange: rgb(240, 160, 80);                     /* excess / warm-warning accent */
 
+    /* ── Hire success-rate (intimacy) tiers ──
+       Low intimacy = low hire-success chance = red (danger); higher = green (safe).
+       Applied to the inn intimacy value text + its bar by InnPopupView (tier from value). */
+    --intimacy-1: #ff5d54;                           /* 0–19   매우 낮음 */
+    --intimacy-2: #f0a050;                           /* 20–39  낮음 */
+    --intimacy-3: #f3c44a;                           /* 40–59  보통 */
+    --intimacy-4: #a3d65c;                           /* 60–79  높음 */
+    --intimacy-5: #5fc27e;                           /* 80–100 매우 높음 */
+
     /* ── Item grade (rarity) palette ──
      * One color per EItemGrade (Cms/Enum.cs: Common..Mythic, 6 tiers). Drives the shared
      * ItemIconView's bottom grade bar and its optional rarity glow. Single source of truth

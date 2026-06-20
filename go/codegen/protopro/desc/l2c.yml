@@ -50,6 +50,20 @@ protocols:
         type: co.track_diff
       - name: crew # 고용된 crew
         type: co.crew
+      - name: port_no # 고용한 항구 — 클라가 이 port 의 inn 캐시를 덮어씀
+        type: cms.port_no
+      - name: inn_crews # 고용 후 이 항구 여관에 남은 고용 가능 동료 (고용한 crew 제외)
+        type: array.co.crew_unhired
+      - name: inn_updated_sec # 여관 갱신 시각 (unix seconds); 0 = 튜토리얼/강제 inn
+        type: cms.i64_id
+  - name: crew_port_status # 특정 항구 여관의 고용 가능 동료 목록
+    fields:
+      - name: port_no
+        type: cms.port_no
+      - name: crew_unhired
+        type: array.co.crew_unhired
+      - name: inn_updated_sec # 여관 갱신 시각 (unix seconds). 클라가 만료 검사에 사용.
+        type: cms.i64_id
   - name: crew_status
     fields:
       - name: crews
@@ -266,6 +280,8 @@ protocols:
     fields:
       - name: server_us
         type: cms.i64_id
+  - name: port_status # 부트 상태 로드 응답 (서버 메모리만 데움, 반환 데이터 없음).
+    fields:
   - name: prologue_completed
     fields:
   - name: register_chat

@@ -48,6 +48,7 @@ namespace FS1.Backend.Remote
             await lobby.ReqFacilityStatus(); // settles production: needs item + crew loaded, else CodeInvalidState
             await lobby.ReqFleetStatus();
             await lobby.ReqMailStatus();
+            await lobby.ReqPortStatus();     // MUST precede track — warms the server port store so crew/port_status works
             await lobby.ReqTrackStatus();    // MUST be LAST — latches store.IsComplete
         }
     }

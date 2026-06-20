@@ -18,6 +18,14 @@ func TestItemStatus(t *testing.T) {
 		t.Fatalf("login failed: %v", k.GetLastErr())
 	}
 
+	// Reap the freshly created dev account from the dev RDB at test end.
+	// Without this defer the account/user/nickname/default rows leak: the
+	// random dev_account matches no prefix, so neither the integration
+	// `it-%` sweep (harness/cleanup.go) nor any later run ever reclaims it.
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
 	// First ItemStatus call — for new account, should succeed
 	k.ItemStatus()
 	if k.GetLastErr() != nil {

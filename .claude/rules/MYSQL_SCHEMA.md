@@ -300,10 +300,19 @@ CREATE TABLE `ports` (
     `inn_crew_no_1` INT NOT NULL DEFAULT '0',
     `inn_crew_no_2` INT NOT NULL DEFAULT '0',
     `inn_crew_no_3` INT NOT NULL DEFAULT '0',
+    `inn_hired_flags` TINYINT NOT NULL DEFAULT '0',
     `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     PRIMARY KEY (`user_id`, `port_no`)
 );
 ```
+
+`inn_hired_flags` is a bitmask over the 3 inn slots (bit 0 = inn_crew_no_1, …): a set bit means
+that slot's crew was hire-attempted here and left the inn (hidden from the client via the
+crew/port_status owned+flag filter) but still occupies this port for cross-port dedup until the
+inn resets. Set on BOTH outcomes — a FAILED hire (crew leaves un-owned; the flag is the only thing
+hiding it) and a SUCCESSFUL hire (redundant, since the now-owned crew is already hidden by the
+owned-filter, but recorded so the row reflects the removal). Cleared to 0 when the inn
+(re)generates.
 
 ## crew_unhired_records
 

@@ -52,10 +52,10 @@
                         <ui:VisualElement class="inn-popup__intim">
                             <ui:VisualElement class="inn-popup__intim-row">
                                 <ui:Label class="inn-popup__intim-lbl" text="친밀도" />
-                                <ui:Label class="inn-popup__intim-val inn-popup__intim-val--teal" text="72 / 100" />
+                                <ui:Label class="inn-popup__intim-val" text="" />
                             </ui:VisualElement>
                             <ui:VisualElement class="inn-popup__bar-wrap">
-                                <ui:VisualElement class="inn-popup__bar inn-popup__bar--teal inn-popup__bar--72" picking-mode="Ignore" />
+                                <ui:VisualElement class="inn-popup__bar" picking-mode="Ignore" />
                             </ui:VisualElement>
                         </ui:VisualElement>
 
@@ -101,10 +101,10 @@
                         <ui:VisualElement class="inn-popup__intim">
                             <ui:VisualElement class="inn-popup__intim-row">
                                 <ui:Label class="inn-popup__intim-lbl" text="친밀도" />
-                                <ui:Label class="inn-popup__intim-val inn-popup__intim-val--orange" text="38 / 100" />
+                                <ui:Label class="inn-popup__intim-val" text="" />
                             </ui:VisualElement>
                             <ui:VisualElement class="inn-popup__bar-wrap">
-                                <ui:VisualElement class="inn-popup__bar inn-popup__bar--orange inn-popup__bar--38" picking-mode="Ignore" />
+                                <ui:VisualElement class="inn-popup__bar" picking-mode="Ignore" />
                             </ui:VisualElement>
                         </ui:VisualElement>
 
@@ -150,10 +150,10 @@
                         <ui:VisualElement class="inn-popup__intim">
                             <ui:VisualElement class="inn-popup__intim-row">
                                 <ui:Label class="inn-popup__intim-lbl" text="친밀도" />
-                                <ui:Label class="inn-popup__intim-val inn-popup__intim-val--red" text="15 / 100" />
+                                <ui:Label class="inn-popup__intim-val" text="" />
                             </ui:VisualElement>
                             <ui:VisualElement class="inn-popup__bar-wrap">
-                                <ui:VisualElement class="inn-popup__bar inn-popup__bar--red inn-popup__bar--15" picking-mode="Ignore" />
+                                <ui:VisualElement class="inn-popup__bar" picking-mode="Ignore" />
                             </ui:VisualElement>
                         </ui:VisualElement>
 
@@ -177,6 +177,11 @@
                         </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
+
+                <!-- Empty state: shown (with the 3 cards hidden) when the inn has no
+                     hireable crews. Centered over the card row; text set in C#
+                     (InnPopupView) as a feature-specific placeholder string. -->
+                <ui:Label name="inn-popup__empty" class="inn-popup__empty" text="" />
 
             </ui:VisualElement>
 

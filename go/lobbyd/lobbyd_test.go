@@ -46,6 +46,15 @@ func TestDevLogin(t *testing.T) {
 		return
 	}
 
+	// Reap the freshly created dev account (k) from the dev RDB at test end.
+	// k2 logs into k's existing account and k3 fails auth, so only k creates a
+	// new account — cleaning it covers the whole test. Without this defer the
+	// account leaks: its random dev_account matches no cleanup prefix, so
+	// neither the integration `it-%` sweep nor any later run ever reclaims it.
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
 	if k.CfgSessionTimeout() != gconf.SessionTimeout {
 		t.Fatal(color.Red("session timeout mismatch"))
 	}

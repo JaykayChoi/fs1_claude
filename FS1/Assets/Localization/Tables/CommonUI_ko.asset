@@ -319,6 +319,24 @@ MonoBehaviour:
     m_Localized: "\uAC31\uC2E0 \uC2DC\uAC04 00:00:00"
     m_Metadata:
       m_Items: []
+  - m_Id: 19907891641044992
+    m_Localized: "\uACE0\uC6A9\uD560 \uC218 \uC788\uB294 \uB3D9\uB8CC\uAC00 \uC5C6\uC2B5\uB2C8\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19907891880120320
+    m_Localized: "\uAC31\uC2E0\uAE4C\uC9C0 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19907891880120321
+    m_Localized: '{0} / 100'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19914873827610624
+    m_Localized: "\uACE0\uC6A9 \uC2E4\uD328 \uC2DC \uD574\uB2F9 \uB3D9\uB8CC\uB294
+      \uC774 \uD56D\uAD6C\uC758 \uC5EC\uAD00\uC5D0\uC11C \uB5A0\uB0A9\uB2C8\uB2E4.
+      \uADF8\uB798\uB3C4 \uACE0\uC6A9\uC744 \uC2DC\uB3C4\uD558\uC2DC\uACA0\uC2B5\uB2C8\uAE4C?"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

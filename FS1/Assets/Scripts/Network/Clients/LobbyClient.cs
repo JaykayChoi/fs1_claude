@@ -308,6 +308,41 @@ namespace FS1.Network.Clients
                 onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.PortStatus>> ReqPortStatus(
+            Action<L2C.PortStatus> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.PortStatus;
+            // [Idempotent] — READ-only; warms the server port store, empty response.
+            return SendWithRetry<C2L.PortStatus, L2C.PortStatus>(
+                url, new C2L.PortStatus(), withSessionHeaders: true,
+                onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.CrewPortStatus>> ReqCrewPortStatus(
+            PortNo portNo,
+            Action<L2C.CrewPortStatus> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.CrewPortStatus;
+            // [Idempotent] — READ-only inn snapshot for one port.
+            return SendWithRetry<C2L.CrewPortStatus, L2C.CrewPortStatus>(
+                url, new C2L.CrewPortStatus { PortNo = portNo }, withSessionHeaders: true,
+                onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.CrewHire>> ReqCrewHire(
+            PortNo portNo, CrewNo crewNo,
+            Action<L2C.CrewHire> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.CrewHire;
+            // State-mutating (hire cost spent, crew granted) — NOT retried.
+            return SendAsync<C2L.CrewHire, L2C.CrewHire>(
+                url, new C2L.CrewHire { PortNo = portNo, CrewNo = crewNo },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.FleetStatus>> ReqFleetStatus(
             Action<L2C.FleetStatus> onSuccess = null,
             Action<Proto> onError = null)

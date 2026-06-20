@@ -50,5 +50,25 @@ namespace FS1.Core.Utility
             }
             return sb.ToString();
         }
+
+        /// <summary>
+        /// Formats <paramref name="totalSeconds"/> as a fixed-width 시:분:초 clock
+        /// (<c>"HH:MM:SS"</c> — e.g. <c>"01:23:45"</c>, <c>"00:05:03"</c>), for live countdown
+        /// labels such as the 여관 inn refresh timer. Distinct from <see cref="Format"/>'s
+        /// <c>{h}h{m}m{s}s</c> glyph style — this one keeps the colon-separated, zero-padded,
+        /// never-omitted form a ticking timer reads cleanly. A non-positive input renders
+        /// <c>"00:00:00"</c> so a finished countdown reads zero.
+        /// </summary>
+        public static string FormatColon(int totalSeconds)
+        {
+            if (totalSeconds < 0)
+            {
+                totalSeconds = 0;
+            }
+            int hours = totalSeconds / SecondsPerHour;
+            int minutes = (totalSeconds % SecondsPerHour) / SecondsPerMinute;
+            int seconds = totalSeconds % SecondsPerMinute;
+            return $"{hours:D2}:{minutes:D2}:{seconds:D2}";
+        }
     }
 }

@@ -68,6 +68,34 @@ func postLoad() error {
 	if err := loadExpItemNo(); err != nil {
 		return err
 	}
+	if err := loadDefaultCrewNos(); err != nil {
+		return err
+	}
+	return nil
+}
+
+// DefaultCrewNos lists the DISTINCT crew_nos a fresh account is seeded with — the crew_nos
+// across all crew-type default items (giveDefaults routes a crew-type default item into the
+// crews table). len(DefaultCrewNos) is therefore the starting owned-crew count, used as the inn
+// TUTORIAL gate (owned count == len) instead of a hardcoded literal, so the gate auto-tracks the
+// default crew set. Built once at CMS load.
+var DefaultCrewNos []FCrewNo
+
+func loadDefaultCrewNos() error {
+	seen := map[FCrewNo]bool{}
+	DefaultCrewNos = DefaultCrewNos[:0]
+	for _, d := range DefaultItemArr {
+		if d.ItemNoRow == nil || !IsCrewType(d.ItemNoRow.ItemType) {
+			continue
+		}
+		for _, cn := range d.ItemNoRow.CrewNo {
+			if cn == 0 || seen[cn] {
+				continue
+			}
+			seen[cn] = true
+			DefaultCrewNos = append(DefaultCrewNos, cn)
+		}
+	}
 	return nil
 }
 

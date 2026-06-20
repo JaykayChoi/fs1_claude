@@ -173,6 +173,30 @@ namespace FS1.Network.Clients
             Action<L2C.CrewStatus> onSuccess = null,
             Action<Proto> onError = null);
 
+        // port/status — boot loader that warms the server's port store (all of the
+        // user's ports rows). Empty response; called in the status sweep before track.
+        [Idempotent]
+        UniTask<NetworkResponse<L2C.PortStatus>> ReqPortStatus(
+            Action<L2C.PortStatus> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // crew/port_status — read-only inn snapshot for one port: the hireable crews
+        // (co.CrewUnhired) + inn_updated_sec (unix seconds the client checks for expiry).
+        [Idempotent]
+        UniTask<NetworkResponse<L2C.CrewPortStatus>> ReqCrewPortStatus(
+            PortNo portNo,
+            Action<L2C.CrewPortStatus> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // crew/hire — purchase one crew from the port's inn. State-mutating: the server
+        // validates inn membership + non-expiry, consumes the hire cost, and grants the
+        // crew. The L2C.CrewHire response carries item_diff (cost) + the granted crew;
+        // the crew auto-publishes as a CrewHire event (NetworkClientBase) → CrewStore.
+        UniTask<NetworkResponse<L2C.CrewHire>> ReqCrewHire(
+            PortNo portNo, CrewNo crewNo,
+            Action<L2C.CrewHire> onSuccess = null,
+            Action<Proto> onError = null);
+
         [Idempotent]
         UniTask<NetworkResponse<L2C.FleetStatus>> ReqFleetStatus(
             Action<L2C.FleetStatus> onSuccess = null,

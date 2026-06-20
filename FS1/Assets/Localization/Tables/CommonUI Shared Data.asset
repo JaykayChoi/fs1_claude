@@ -311,6 +311,22 @@ MonoBehaviour:
     m_Key: Loc_Inn_RefreshTime
     m_Metadata:
       m_Items: []
+  - m_Id: 19907891641044992
+    m_Key: Loc_Inn_NoCrew
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19907891880120320
+    m_Key: Loc_Inn_RefreshCountdown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19907891880120321
+    m_Key: Loc_Inn_Intimacy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 19914873827610624
+    m_Key: Loc_Inn_HireConfirm
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

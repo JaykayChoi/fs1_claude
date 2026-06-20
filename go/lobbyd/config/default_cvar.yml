@@ -1,5 +1,5 @@
 allocServersPerCluster: 5
-allocPlayersPerServer: 2000
+allocPlayersPerServer: 50000000
 allocServerCcuMinParam: 100
 allocServerCcuMultParam: 2
 maxDgTrainingCostItemsPerMob: 1500

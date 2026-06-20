@@ -71,11 +71,12 @@ namespace FS1.Backend.Local
             this.facilityModel = facilityModel;
         }
 
-        // Item 0 -> Crew 1 -> Facility 2 -> Fleet 3 -> Mail 4 -> Track 5
+        // Item 0 -> Crew 1 -> Facility 2 -> Fleet 3 -> Mail 4 -> Port 5 -> Track 6
         // (RemotePostLoginGameStateLoader 미러 — crew 는 facility+fleet 앞에 로드되어
-        // 각 도메인이 derived assigned_crew_no 를 채우고, track 은 마지막에 실행되어
+        // 각 도메인이 derived assigned_crew_no 를 채우고, port 는 track 바로 앞(서버가
+        // port.Route 를 track.Route 앞에 등록한 것과 동일), track 은 마지막에 실행되어
         // store 완료 래치를 담당한다).
-        public int Order => 5;
+        public int Order => 6;
 
         // 테스트 seam (Editor 러너 전용 — 런타임 코드는 절대 설정하지 말 것): 현재 CMS 에
         // GetItem/UsePlayTrack 행이 없어 실데이터만으로는 적립 경로를 검증할 수 없다 —
