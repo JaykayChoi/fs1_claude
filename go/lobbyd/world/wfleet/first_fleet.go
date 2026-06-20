@@ -89,6 +89,27 @@ func IsFirstFleetDockedAtHomestead(store *genv.FStore) bool {
 	return RoughPortDistance(fleet, port) <= FLEET_PORT_ENTER_MAX_TILES
 }
 
+// IsFleetDockedAtPort reports whether `fleet` is docked at `port` — the shared
+// server-side dock gate. Docked = stationary (not mid-voyage) AND within
+// FLEET_PORT_ENTER_MAX_TILES of the port marker. This is the exact judgment
+// trade/buy applies to gate a purchase, factored out so the ArrivePort tracking
+// type (wtrack.GetNonAccumulatingValue) reuses the SAME rule (parity with the buy
+// gate). The "moving" test mirrors ToProtoFleet / IsFirstFleetDockedAtHomestead:
+// MoveStartTime non-zero AND pos != target (a /fleet/arrive snap leaves pos ==
+// target, so a just-arrived fleet reads stationary). A nil fleet or nil port row
+// returns false (the ArrivePort case maps FirstFleet==nil → 0 itself).
+func IsFleetDockedAtPort(fleet *genv.FFleetItem, port *cms.FPortRow) bool {
+	if fleet == nil || port == nil {
+		return false
+	}
+	isMoving := !fleet.MoveStartTime.IsZero() &&
+		(fleet.PosX != fleet.TargetPosX || fleet.PosY != fleet.TargetPosY)
+	if isMoving {
+		return false
+	}
+	return RoughPortDistance(fleet, port) <= FLEET_PORT_ENTER_MAX_TILES
+}
+
 // RoughPortDistance returns the rough wrap-aware Euclidean tile distance from a
 // fleet's leg-start position (item.PosX/PosY — the stored leg origin, which at a
 // parked/arrived port equals the live dock position because SetFleetArrive snaps

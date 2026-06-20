@@ -80,6 +80,16 @@ namespace FS1.Editor.Diagnostics
                 TestNoDialogueNormalizeOnLoad, v => passed += v, e => failed += e);
             await Run("accept: 스테일 quest-no → no-op 성공 (DB write 없음)",
                 TestAcceptStaleQuestNo, v => passed += v, e => failed += e);
+            await Run("완료판정: Production — crewed 시설 수 (미충족 거부 → 충족 성공)",
+                TestProductionCompletionFlow, v => passed += v, e => failed += e);
+            await Run("완료판정: ArrivePort — FirstFleet 도착 판정 (미도착 거부 → 도착 성공)",
+                TestArrivePortCompletionFlow, v => passed += v, e => failed += e);
+            await Run("완료판정: HasCargo — fleet idx 선창 수량 판정 (미충족 거부 → 충족 성공)",
+                TestHasCargoCompletionFlow, v => passed += v, e => failed += e);
+            await Run("완료판정: HasItem(facility-type) — 시설 소유 수 판정 (미충족 거부 → 충족 성공)",
+                TestHasItemFacilityCompletionFlow, v => passed += v, e => failed += e);
+            await Run("완료판정: HasItem(crew-type) — 선원 소유 판정 (미소유 거부 → 소유 성공)",
+                TestHasItemCrewCompletionFlow, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -1286,13 +1296,32 @@ namespace FS1.Editor.Diagnostics
             LocalItemModel itemModel = null,
             LocalFacilityModel facilityModel = null)
         {
+            return NewTrackBackendFull(
+                backend, bus, questRowsOverride,
+                itemModel, facilityModel,
+                fleetModel: null, crewModel: null);
+        }
+
+        // Extended factory that also accepts optional fleet/crew models for the
+        // current-state completion tests (ArrivePort, HasCargo, HasItem-crew).
+        // The existing NewTrackBackend delegates here so no duplication exists.
+        private static LocalTrackBackend NewTrackBackendFull(
+            LocalBackendImpl backend, NetworkEventBus bus,
+            IReadOnlyList<CmsMainQuestRow> questRowsOverride,
+            LocalItemModel itemModel = null,
+            LocalFacilityModel facilityModel = null,
+            LocalFleetModel fleetModel = null,
+            LocalCrewModel crewModel = null)
+        {
             var track = new LocalTrackBackend(
                 backend, bus,
                 new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
                 new CmsProvider(),
                 new LocalTrackModel(),
                 itemModel ?? new LocalItemModel(),
-                facilityModel ?? new LocalFacilityModel());
+                facilityModel ?? new LocalFacilityModel(),
+                fleetModel ?? new LocalFleetModel(),
+                crewModel ?? new LocalCrewModel());
             track.QuestRowsOverride = questRowsOverride;
             return track;
         }
@@ -1353,6 +1382,769 @@ namespace FS1.Editor.Diagnostics
         {
             return System.IO.Path.Combine(
                 Application.persistentDataPath, $"LocalBackend_{TestSteamId}.editor.db");
+        }
+
+        // ── CMS-scanning helpers for current-state completion tests ──────────────────────
+        // These scan the REAL loaded CMS (CmsManager.Initialize() was called at the top of
+        // RunAllTestsAsync). They throw if the required CMS row is absent so a missing
+        // CMS entry surfaces as an explicit skip rather than a silent pass.
+
+        // Returns the first CmsPortRow (lowest No). Used by TestArrivePortCompletionFlow
+        // so the test docks the fleet at the port's REAL PosX/PosY instead of inventing
+        // coordinates that the offline dock judgment may not accept.
+        private static CmsPortRow FirstPortRow()
+        {
+            CmsPortRow first = null;
+            foreach (CmsPortRow row in new CmsProvider().GetAllPortRows())
+            {
+                if (first == null || row.No < first.No)
+                {
+                    first = row;
+                }
+            }
+            if (first == null)
+            {
+                throw new Exception("CMS Port table is empty — cannot run ArrivePort test");
+            }
+            return first;
+        }
+
+        // Returns the first CmsItemRow whose ItemType is Facility AND whose FacilityNoRows
+        // backref is non-empty (so facilityModel.CountByFacilityNo(FacilityNoRows[0].No)
+        // returns a meaningful count). Used by TestHasItemFacilityCompletionFlow.
+        private static (int itemNo, int facilityNo) FirstFacilityTypeItem()
+        {
+            foreach (CmsItemRow row in new CmsProvider().GetAllItemRows())
+            {
+                if (ItemTypeEx.IsFacilityType(row.ItemType)
+                    && row.FacilityNoRows != null && row.FacilityNoRows.Count > 0)
+                {
+                    return (row.No, row.FacilityNoRows[0].No);
+                }
+            }
+            throw new Exception(
+                "CMS Item table has no Facility-type row with a non-empty FacilityNoRows backref — " +
+                "cannot run HasItem-facility test");
+        }
+
+        // Returns the first CmsItemRow whose ItemType is Crew AND whose CrewNoRows backref
+        // is non-empty. Used by TestHasItemCrewCompletionFlow.
+        private static (int itemNo, int crewNo) FirstCrewTypeItem()
+        {
+            foreach (CmsItemRow row in new CmsProvider().GetAllItemRows())
+            {
+                if (ItemTypeEx.IsCrewType(row.ItemType)
+                    && row.CrewNoRows != null && row.CrewNoRows.Count > 0)
+                {
+                    return (row.No, row.CrewNoRows[0].No);
+                }
+            }
+            throw new Exception(
+                "CMS Item table has no Crew-type row with a non-empty CrewNoRows backref — " +
+                "cannot run HasItem-crew test");
+        }
+
+        // Returns the No of the first CmsProductionRow. Used by TestProductionCompletionFlow
+        // as the cond1 (recipe) value — the Production branch checks production_no, not
+        // item_no, so we need a real production no that facilities can hold.
+        private static int FirstProductionNo()
+        {
+            CmsProductionRow first = null;
+            foreach (CmsProductionRow row in CmsManager.GetAllProductionRows())
+            {
+                if (first == null || row.No < first.No)
+                {
+                    first = row;
+                }
+            }
+            if (first == null)
+            {
+                throw new Exception("CMS Production table is empty — cannot run Production test");
+            }
+            return first.No;
+        }
+
+        // Returns the facility_no of the first CmsFacilityRow. Used by
+        // TestProductionCompletionFlow to seed facilities (the CMS row only needs to exist
+        // so that LocalFacilityDatabase's load path does not drop the row; FacilityNo itself
+        // is not validated by the Production branch — only ProductionNo and AssignedCrewNo
+        // matter there).
+        private static int FirstFacilityNo()
+        {
+            var rows = new List<CmsFacilityRow>(CmsManager.GetAllFacilityRows());
+            if (rows.Count == 0)
+            {
+                throw new Exception("CMS Facility table is empty — cannot run Production test");
+            }
+            return rows[0].No;
+        }
+
+        // ── current-state completion tests ────────────────────────────────────────────────
+        //
+        // Pattern (mirrors TestPlaceFacilityRewardCompletion / TestRewardAndGoToFlow):
+        //   1. NewBackendWithSave → fresh DB + save.
+        //   2. For domain-model-based tests (ArrivePort, HasCargo, HasItem-crew) populate
+        //      the model directly in memory — no DB involvement needed because CheckCompletion
+        //      reads the model, not the DB.
+        //   3. For DB-backed tests (Production, HasItem-facility) seed via raw INSERT then
+        //      call LoadAndPublishAsync on the facility backend to fill the model.
+        //   4. Build the quest row(s) with the correct TrackingType + cond + QuestCount.
+        //   5. Assert: RewardMainQuestAsync → QuestIncomplete when under target,
+        //              RewardMainQuestAsync → success when at/above target.
+        //
+        // All tests are non-auto-finish (IsAutoFinishOnComplete default false) and carry
+        // empty reward lists so RewardMainQuestAsync is the correct entry point (not
+        // CompleteMainQuestAsync), mirroring TestRewardAndGoToFlow's q1 shape.
+
+        // Production: two facilities with recipe R crewed, one with crew=0 (excluded), one
+        // with a different recipe (excluded). QuestCount=2.
+        //   under target (only 1 crewed-with-recipe-R) → QuestIncomplete.
+        //   at target (2 crewed-with-recipe-R) → reward success.
+        //
+        // GAP C — AssignedCrewNo derivation (intentional isolation, not an oversight):
+        //
+        // AssignedCrewNo is DERIVED in memory by LocalAssignmentRebuilder from
+        // crews.assigned_id + CmsCrewRow.CrewAssignType. The rebuilder's fill pass calls
+        // cms.GetCrew(crew.No) for each crew row — if no CMS CmsCrewRow exists for that
+        // crew_no the assignment is silently skipped (a log warning only), so any crew_no
+        // we invent here without a matching CMS row produces 0 AssignedCrewNo after load.
+        // This makes it impossible to drive the rebuilder reliably in this harness without
+        // a real CMS crew_no whose CrewAssignType==Facility — something we cannot guarantee
+        // across CMS data snapshots.
+        //
+        // Resolution (documented-isolation path): this test ISOLATES CheckCompletion's
+        // READ of FacilityModelEntry.AssignedCrewNo by stamping it directly after
+        // facilityBackend.LoadAndPublishAsync(). The Production branch in CheckCompletion
+        // only reads that plain int field; the test verifies that read + count logic
+        // correctly gates on recipe AND non-zero crew. The crew-assignment DERIVATION
+        // pipeline (crews.assigned_id → LocalAssignmentRebuilder → AssignedCrewNo) is
+        // covered by the crew-assignment suite (RunLocalCrewAssignTests / facility
+        // assignCrew tests), which seeds real CMS crew rows with CrewAssignType.Facility.
+        // This separation is intentional: CheckCompletion is tested in isolation here;
+        // the derivation pipeline is tested where it owns the CMS dependency.
+        //
+        // The facility model is the SAME instance passed to the track backend and the
+        // stamping loop, so no instance mismatch occurs.
+        private static async UniTask TestProductionCompletionFlow()
+        {
+            (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
+            try
+            {
+                int productionNo = FirstProductionNo();
+                int facilityNo = FirstFacilityNo();
+
+                // Delete the New-Game seed facilities and insert exactly 3 known rows:
+                //   990001: recipe=R  (should count when crewed)
+                //   990002: recipe=R  (excluded when uncrewed; crewed in the success branch)
+                //   990003: recipe=R+1, will be crewed but must NOT count (wrong recipe)
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    raw.Execute("DELETE FROM facilities WHERE user_id = ?", userId);
+                    raw.Execute(
+                        "INSERT INTO facilities " +
+                        "(user_id, facility_id, facility_no, state, pos_x, pos_y, " +
+                        "production_no, produced_count, producing_start_us, opt) " +
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        userId, 990001L, facilityNo,
+                        (int)EFacilityState.Placed, 0, 0, productionNo, 0, null, "{}");
+                    raw.Execute(
+                        "INSERT INTO facilities " +
+                        "(user_id, facility_id, facility_no, state, pos_x, pos_y, " +
+                        "production_no, produced_count, producing_start_us, opt) " +
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        userId, 990002L, facilityNo,
+                        (int)EFacilityState.Placed, 0, 0, productionNo, 0, null, "{}");
+                    raw.Execute(
+                        "INSERT INTO facilities " +
+                        "(user_id, facility_id, facility_no, state, pos_x, pos_y, " +
+                        "production_no, produced_count, producing_start_us, opt) " +
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        userId, 990003L, facilityNo,
+                        (int)EFacilityState.Placed, 0, 0, productionNo + 1, 0, null, "{}");
+                }
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+
+                var bus = new NetworkEventBus();
+                var cms = new CmsProvider();
+                var itemDb = new LocalItemDatabase(backend);
+
+                // itemModel must be loaded for the active save — IsModelFresh() checks this
+                // before every RewardMainQuestAsync call.
+                var itemModel = new LocalItemModel();
+                itemModel.LoadFrom(
+                    await itemDb.GetActiveSaveItemRowsAsync(),
+                    backend.ActiveSaveId.GetValueOrDefault());
+
+                // Load the facility model from DB (no crew rows point at our high facility_ids,
+                // so AssignedCrewNo is 0 on all entries after the rebuilder runs).
+                var facilityModel = new LocalFacilityModel();
+                var crewDb = new LocalCrewDatabase(backend);
+                var crewModel = new LocalCrewModel();
+                var fleetModel = new LocalFleetModel();
+                var rebuilder = new LocalAssignmentRebuilder(
+                    backend, crewDb, crewModel, facilityModel, fleetModel, cms);
+                var facilityFleetDb = new LocalFleetDatabase(backend);
+                var facilityBackend = new LocalFacilityBackend(
+                    backend,
+                    new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDb),
+                    bus, cms, itemModel, facilityModel,
+                    null /* track — not needed for load */,
+                    crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb);
+                await facilityBackend.LoadAndPublishAsync();
+
+                // Stamp AssignedCrewNo directly on the loaded entries so CheckCompletion
+                // sees the intended crew state without needing real CMS crew rows.
+                // facilityModel.Entries iterates in insertion order; we seeded 990001/990002/990003.
+                // Find entries by their FacilityId and set the desired crew state.
+                foreach (FacilityModelEntry entry in facilityModel.Entries)
+                {
+                    if (entry.FacilityId == 990001L)
+                    {
+                        // recipe=R, crew present → counts in both branches.
+                        entry.AssignedCrewNo = 1;
+                    }
+                    else if (entry.FacilityId == 990003L)
+                    {
+                        // recipe=R+1, crew present → excluded by recipe mismatch.
+                        entry.AssignedCrewNo = 2;
+                    }
+                    // facility_id 990002: AssignedCrewNo stays 0 (no crew) in branch (a).
+                }
+
+                // (a) Under target: only 990001 has recipe=R AND crew≠0. QuestCount=2 → reject.
+                var questRow = new CmsMainQuestRow
+                {
+                    No = 1,
+                    TrackingType = ETrackingType.Production,
+                    ConditionValue1 = productionNo,
+                    QuestCount = 2,
+                    RewardItemNos = new List<int>(),
+                    RewardItemAmounts = new List<int>(),
+                };
+                var trackA = NewTrackBackendFull(
+                    backend, bus,
+                    new List<CmsMainQuestRow> { questRow },
+                    itemModel, facilityModel);
+                await trackA.LoadAndPublishAsync();
+                var rejectA = await trackA.RewardMainQuestAsync();
+                if (rejectA.IsSuccess ||
+                    rejectA.ErrorData.Info.Code != EErrorCode.QuestIncomplete)
+                {
+                    throw new Exception(
+                        "Production(1 crewed) with QuestCount=2 should reject QuestIncomplete, " +
+                        $"got IsSuccess={rejectA.IsSuccess} code={rejectA.ErrorData?.Info.Code}");
+                }
+
+                // Stamp crew on 990002 so now 2 facilities qualify (990001 + 990002).
+                foreach (FacilityModelEntry entry in facilityModel.Entries)
+                {
+                    if (entry.FacilityId == 990002L)
+                    {
+                        entry.AssignedCrewNo = 3;
+                    }
+                }
+
+                // (b) At target: 990001 + 990002 both have recipe=R AND crew≠0. QuestCount=2 → success.
+                // Reuse the SAME facilityModel instance (already has 2 qualifying entries now).
+                var trackB = NewTrackBackendFull(
+                    backend, bus,
+                    new List<CmsMainQuestRow> { questRow },
+                    itemModel, facilityModel);
+                await trackB.LoadAndPublishAsync();
+                var passB = await trackB.RewardMainQuestAsync();
+                if (!passB.IsSuccess)
+                {
+                    throw new Exception(
+                        "Production(2 crewed) with QuestCount=2 should succeed, " +
+                        $"got code={passB.ErrorData?.Info.Code}");
+                }
+            }
+            finally
+            {
+                await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            }
+        }
+
+        // ArrivePort: three branches that together prove the dock judgment formula:
+        //   (a) far: stationary fleet at portPos+(10000,10000) → QuestIncomplete (proximity fails)
+        //   (b) near-moving: fleet Pos==portPos BUT TargetPos≠Pos, MoveStartUs≠null → QuestIncomplete
+        //       (stationarity check PosX==TargetPosX && PosY==TargetPosY fails even though near)
+        //   (c) docked: fleet Pos==Target==portPos, MoveStartUs==null → reward success
+        //
+        // Branch (b) is the GAP A addition: it isolates the stationarity predicate so the test
+        // proves "proximity alone is not sufficient — the fleet must also be stationary."
+        //
+        // IsModelFresh() requires itemModel.LoadedForSaveId == backend.ActiveSaveId,
+        // so itemModel must be loaded (even though ArrivePort doesn't read items) before
+        // passing it to NewTrackBackendFull and calling track.LoadAndPublishAsync().
+        private static async UniTask TestArrivePortCompletionFlow()
+        {
+            (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
+            try
+            {
+                CmsPortRow port = FirstPortRow();
+                int portNo = port.No;
+                int portX = port.PosX;
+                int portY = port.PosY;
+
+                var bus = new NetworkEventBus();
+                var itemDb = new LocalItemDatabase(backend);
+
+                // itemModel must be loaded for the active save — IsModelFresh() gates
+                // RewardMainQuestAsync before CheckCompletion is reached.
+                var itemModel = new LocalItemModel();
+                itemModel.LoadFrom(
+                    await itemDb.GetActiveSaveItemRowsAsync(),
+                    backend.ActiveSaveId.GetValueOrDefault());
+
+                // Quest row shared by both branches.
+                var questRow = new CmsMainQuestRow
+                {
+                    No = 1,
+                    TrackingType = ETrackingType.ArrivePort,
+                    ConditionValue1 = portNo,
+                    QuestCount = 1,
+                    RewardItemNos = new List<int>(),
+                    RewardItemAmounts = new List<int>(),
+                };
+
+                // (a) Under target: fleet at portPos + large offset — unambiguously far from port.
+                // Using a large fixed offset (10000) guarantees the position is outside every
+                // dock radius regardless of portPos value, including (0,0).
+                int farX = portX + 10000;
+                int farY = portY + 10000;
+                var fleetModelA = new LocalFleetModel();
+                fleetModelA.LoadFrom(
+                    new List<FleetRow>
+                    {
+                        new FleetRow
+                        {
+                            UserId = userId, FleetIdx = 0,
+                            PosX = farX, PosY = farY,
+                            TargetPosX = farX, TargetPosY = farY,
+                            MoveStartUs = null, Cargo = null,
+                        },
+                    },
+                    backend.ActiveSaveId);
+
+                var trackA = NewTrackBackendFull(
+                    backend, bus,
+                    new List<CmsMainQuestRow> { questRow },
+                    itemModel,
+                    fleetModel: fleetModelA);
+                await trackA.LoadAndPublishAsync();
+                var rejectA = await trackA.RewardMainQuestAsync();
+                if (rejectA.IsSuccess ||
+                    rejectA.ErrorData.Info.Code != EErrorCode.QuestIncomplete)
+                {
+                    throw new Exception(
+                        $"ArrivePort: fleet at ({farX},{farY}) far from port ({portX},{portY}) " +
+                        "should reject QuestIncomplete, " +
+                        $"got IsSuccess={rejectA.IsSuccess} code={rejectA.ErrorData?.Info.Code}");
+                }
+
+                // (b) GAP A — near-but-moving: Pos==portPos (within dock radius) but
+                // TargetPos is offset AND MoveStartUs is non-null, so the stationarity
+                // check (PosX==TargetPosX && PosY==TargetPosY) returns false.
+                // FleetDockStatus.IsDockedAtPort requires BOTH proximity AND stationarity,
+                // so this must also reject QuestIncomplete.
+                var fleetModelMoving = new LocalFleetModel();
+                fleetModelMoving.LoadFrom(
+                    new List<FleetRow>
+                    {
+                        new FleetRow
+                        {
+                            UserId = userId, FleetIdx = 0,
+                            PosX = portX, PosY = portY,           // at port position
+                            TargetPosX = portX + 100, TargetPosY = portY + 100, // moving away
+                            MoveStartUs = 1L,                     // non-null → in motion
+                            Cargo = null,
+                        },
+                    },
+                    backend.ActiveSaveId);
+
+                var trackMoving = NewTrackBackendFull(
+                    backend, bus,
+                    new List<CmsMainQuestRow> { questRow },
+                    itemModel,
+                    fleetModel: fleetModelMoving);
+                await trackMoving.LoadAndPublishAsync();
+                var rejectMoving = await trackMoving.RewardMainQuestAsync();
+                if (rejectMoving.IsSuccess ||
+                    rejectMoving.ErrorData.Info.Code != EErrorCode.QuestIncomplete)
+                {
+                    throw new Exception(
+                        $"ArrivePort: fleet at portPos ({portX},{portY}) but moving " +
+                        "(Pos==portPos, Target!=Pos, MoveStartUs≠null) should reject " +
+                        "QuestIncomplete (stationarity required), " +
+                        $"got IsSuccess={rejectMoving.IsSuccess} " +
+                        $"code={rejectMoving.ErrorData?.Info.Code}");
+                }
+
+                // (c) At target: fleet pos==target==portPos → stationary at port → docked.
+                var fleetModelB = new LocalFleetModel();
+                fleetModelB.LoadFrom(
+                    new List<FleetRow>
+                    {
+                        new FleetRow
+                        {
+                            UserId = userId, FleetIdx = 0,
+                            PosX = portX, PosY = portY,
+                            TargetPosX = portX, TargetPosY = portY,
+                            MoveStartUs = null, Cargo = null,
+                        },
+                    },
+                    backend.ActiveSaveId);
+
+                var trackB = NewTrackBackendFull(
+                    backend, bus,
+                    new List<CmsMainQuestRow> { questRow },
+                    itemModel,
+                    fleetModel: fleetModelB);
+                await trackB.LoadAndPublishAsync();
+                var passB = await trackB.RewardMainQuestAsync();
+                if (!passB.IsSuccess)
+                {
+                    throw new Exception(
+                        $"ArrivePort: fleet docked at port ({portX},{portY}) should succeed, " +
+                        $"got code={passB.ErrorData?.Info.Code}");
+                }
+            }
+            finally
+            {
+                await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            }
+        }
+
+        // HasCargo: fleet at idx=0 carries cargoItemNo amount=5, QuestCount=1 → success.
+        // Fleet at idx=0 with no cargo → QuestIncomplete.
+        // A second fleet at idx=1 with cargo proves cond2 selects by fleet index, not sum.
+        //
+        // IsModelFresh() requires itemModel.LoadedForSaveId == backend.ActiveSaveId,
+        // so itemModel must be loaded (even though HasCargo reads the fleet model, not items)
+        // before passing it to NewTrackBackendFull and calling track.LoadAndPublishAsync().
+        private static async UniTask TestHasCargoCompletionFlow()
+        {
+            (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
+            try
+            {
+                // Use a real stackable item_no as the cargo key so the JSON parses correctly.
+                int cargoItemNo = FirstStackItemNo();
+
+                var bus = new NetworkEventBus();
+                var itemDb = new LocalItemDatabase(backend);
+
+                // itemModel must be loaded for the active save — IsModelFresh() gates
+                // RewardMainQuestAsync before CheckCompletion is reached.
+                var itemModel = new LocalItemModel();
+                itemModel.LoadFrom(
+                    await itemDb.GetActiveSaveItemRowsAsync(),
+                    backend.ActiveSaveId.GetValueOrDefault());
+
+                // Build cargo JSON strings (mirrors server manifest shape; item_no is a quoted string).
+                string cargoJson = $"[{{\"item_no\":\"{cargoItemNo}\",\"amount\":5,\"average_cost\":0}}]";
+                string cargo1Json = $"[{{\"item_no\":\"{cargoItemNo}\",\"amount\":9,\"average_cost\":0}}]";
+
+                // Quest row shared by both branches.
+                var questRow = new CmsMainQuestRow
+                {
+                    No = 1,
+                    TrackingType = ETrackingType.HasCargo,
+                    ConditionValue1 = cargoItemNo,
+                    ConditionValue2 = 0, // fleet idx=0
+                    QuestCount = 1,
+                    RewardItemNos = new List<int>(),
+                    RewardItemAmounts = new List<int>(),
+                };
+
+                // (a) Under target: fleet idx=0 has NO cargo for cargoItemNo.
+                //     Fleet idx=1 has amount=9 (proves cond2 selects by fleet idx, not total).
+                var fleetModelA = new LocalFleetModel();
+                fleetModelA.LoadFrom(
+                    new List<FleetRow>
+                    {
+                        new FleetRow
+                        {
+                            UserId = userId, FleetIdx = 0,
+                            PosX = 0, PosY = 0,
+                            TargetPosX = 0, TargetPosY = 0,
+                            MoveStartUs = null, Cargo = null,
+                        },
+                        new FleetRow
+                        {
+                            UserId = userId, FleetIdx = 1,
+                            PosX = 0, PosY = 0,
+                            TargetPosX = 0, TargetPosY = 0,
+                            MoveStartUs = null, Cargo = cargo1Json,
+                        },
+                    },
+                    backend.ActiveSaveId);
+
+                var trackA = NewTrackBackendFull(
+                    backend, bus,
+                    new List<CmsMainQuestRow> { questRow },
+                    itemModel,
+                    fleetModel: fleetModelA);
+                await trackA.LoadAndPublishAsync();
+                var rejectA = await trackA.RewardMainQuestAsync();
+                if (rejectA.IsSuccess ||
+                    rejectA.ErrorData.Info.Code != EErrorCode.QuestIncomplete)
+                {
+                    throw new Exception(
+                        "HasCargo: fleet idx=0 with no cargo should reject QuestIncomplete, " +
+                        $"got IsSuccess={rejectA.IsSuccess} code={rejectA.ErrorData?.Info.Code}");
+                }
+
+                // (b) At target: fleet idx=0 has cargoItemNo amount=5 >= QuestCount=1.
+                var fleetModelB = new LocalFleetModel();
+                fleetModelB.LoadFrom(
+                    new List<FleetRow>
+                    {
+                        new FleetRow
+                        {
+                            UserId = userId, FleetIdx = 0,
+                            PosX = 0, PosY = 0,
+                            TargetPosX = 0, TargetPosY = 0,
+                            MoveStartUs = null, Cargo = cargoJson,
+                        },
+                        new FleetRow
+                        {
+                            UserId = userId, FleetIdx = 1,
+                            PosX = 0, PosY = 0,
+                            TargetPosX = 0, TargetPosY = 0,
+                            MoveStartUs = null, Cargo = cargo1Json,
+                        },
+                    },
+                    backend.ActiveSaveId);
+
+                var trackB = NewTrackBackendFull(
+                    backend, bus,
+                    new List<CmsMainQuestRow> { questRow },
+                    itemModel,
+                    fleetModel: fleetModelB);
+                await trackB.LoadAndPublishAsync();
+                var passB = await trackB.RewardMainQuestAsync();
+                if (!passB.IsSuccess)
+                {
+                    throw new Exception(
+                        "HasCargo: fleet idx=0 with amount=5 >= QuestCount=1 should succeed, " +
+                        $"got code={passB.ErrorData?.Info.Code}");
+                }
+            }
+            finally
+            {
+                await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            }
+        }
+
+        // HasItem(facility-type): facilityModel.CountByFacilityNo(FacilityNoRows[0].No) >= QuestCount.
+        // Uses the first CMS item row whose ItemType==Facility and FacilityNoRows is non-empty.
+        // Populates facilityModel via raw INSERT → facilityBackend.LoadAndPublishAsync.
+        // QuestCount=2:
+        //   under-target: 1 facility (Placed) → reject QuestIncomplete.
+        //   at-target: 1 Placed + 1 Inventory (GAP B) → success.
+        // The mixed Placed/Inventory seed proves CountByFacilityNo counts ALL owned
+        // facilities regardless of state, distinguishing HasItem-facility from
+        // PlaceFacility which is Placed-only.
+        private static async UniTask TestHasItemFacilityCompletionFlow()
+        {
+            (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
+            try
+            {
+                (int itemNo, int facilityNo) = FirstFacilityTypeItem();
+
+                // Seed: 1 facility of facilityNo (for the "under target" branch).
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    raw.Execute("DELETE FROM facilities WHERE user_id = ?", userId);
+                    SeedFacilityRow(raw, userId, 910001, facilityNo, (int)EFacilityState.Placed);
+                }
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+
+                var bus = new NetworkEventBus();
+                var cms = new CmsProvider();
+                var itemDb = new LocalItemDatabase(backend);
+                var itemModel = new LocalItemModel();
+                itemModel.LoadFrom(
+                    await itemDb.GetActiveSaveItemRowsAsync(),
+                    backend.ActiveSaveId.GetValueOrDefault());
+
+                var facilityModel = new LocalFacilityModel();
+                var crewDb = new LocalCrewDatabase(backend);
+                var crewModel = new LocalCrewModel();
+                var fleetModel = new LocalFleetModel();
+                var rebuilder = new LocalAssignmentRebuilder(
+                    backend, crewDb, crewModel, facilityModel, fleetModel, cms);
+                var facilityFleetDb = new LocalFleetDatabase(backend);
+                var facilityBackend = new LocalFacilityBackend(
+                    backend,
+                    new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDb),
+                    bus, cms, itemModel, facilityModel,
+                    null,
+                    crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb);
+                await facilityBackend.LoadAndPublishAsync();
+
+                // (a) Under target: 1 facility of facilityNo, QuestCount=2 → reject.
+                var trackA = NewTrackBackendFull(
+                    backend, bus,
+                    new List<CmsMainQuestRow>
+                    {
+                        new CmsMainQuestRow
+                        {
+                            No = 1,
+                            TrackingType = ETrackingType.HasItem,
+                            ConditionValue1 = itemNo,
+                            QuestCount = 2,
+                            RewardItemNos = new List<int>(),
+                            RewardItemAmounts = new List<int>(),
+                        },
+                    },
+                    itemModel, facilityModel);
+                await trackA.LoadAndPublishAsync();
+                var rejectA = await trackA.RewardMainQuestAsync();
+                if (rejectA.IsSuccess ||
+                    rejectA.ErrorData.Info.Code != EErrorCode.QuestIncomplete)
+                {
+                    throw new Exception(
+                        $"HasItem(facility): 1 facility of no={facilityNo}, QuestCount=2 " +
+                        "should reject QuestIncomplete, " +
+                        $"got IsSuccess={rejectA.IsSuccess} code={rejectA.ErrorData?.Info.Code}");
+                }
+
+                // GAP B: seed the second facility as EFacilityState.Inventory (not Placed).
+                // CountByFacilityNo counts ALL owned facilities regardless of state —
+                // distinguishing HasItem-facility from PlaceFacility which is Placed-only.
+                // 1 Placed (910001) + 1 Inventory (910002) == 2 → QuestCount 2 → success.
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    SeedFacilityRow(raw, userId, 910002, facilityNo, (int)EFacilityState.Inventory);
+                }
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+
+                // Reload to pick up the second facility.
+                var facilityModel2 = new LocalFacilityModel();
+                var crewDb2 = new LocalCrewDatabase(backend);
+                var crewModel2 = new LocalCrewModel();
+                var fleetModel2 = new LocalFleetModel();
+                var rebuilder2 = new LocalAssignmentRebuilder(
+                    backend, crewDb2, crewModel2, facilityModel2, fleetModel2, cms);
+                var facilityFleetDb2 = new LocalFleetDatabase(backend);
+                var facilityBackend2 = new LocalFacilityBackend(
+                    backend,
+                    new LocalFacilityDatabase(backend, itemDb, crewDb2, facilityFleetDb2),
+                    bus, cms, itemModel, facilityModel2,
+                    null,
+                    crewModel2, crewDb2, rebuilder2, fleetModel2, facilityFleetDb2);
+                await facilityBackend2.LoadAndPublishAsync();
+
+                // (b) At target: 2 facilities of facilityNo → success.
+                var trackB = NewTrackBackendFull(
+                    backend, bus,
+                    new List<CmsMainQuestRow>
+                    {
+                        new CmsMainQuestRow
+                        {
+                            No = 1,
+                            TrackingType = ETrackingType.HasItem,
+                            ConditionValue1 = itemNo,
+                            QuestCount = 2,
+                            RewardItemNos = new List<int>(),
+                            RewardItemAmounts = new List<int>(),
+                        },
+                    },
+                    itemModel, facilityModel2);
+                await trackB.LoadAndPublishAsync();
+                var passB = await trackB.RewardMainQuestAsync();
+                if (!passB.IsSuccess)
+                {
+                    throw new Exception(
+                        $"HasItem(facility): 1 Placed + 1 Inventory of no={facilityNo}, " +
+                        "QuestCount=2 should succeed (CountByFacilityNo counts all states), " +
+                        $"got code={passB.ErrorData?.Info.Code}");
+                }
+            }
+            finally
+            {
+                await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            }
+        }
+
+        // HasItem(crew-type): crewModel.TryGetEntry(CrewNoRows[0].No, out _) → owned=1.
+        // Uses the first CMS item row whose ItemType==Crew and CrewNoRows is non-empty.
+        // Populates crewModel directly via AddGranted (no DB involvement — CheckCompletion
+        // reads the model only).
+        // QuestCount=1: without crew → reject; with crew added → success.
+        private static async UniTask TestHasItemCrewCompletionFlow()
+        {
+            (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
+            try
+            {
+                (int itemNo, int crewNo) = FirstCrewTypeItem();
+
+                var bus = new NetworkEventBus();
+                var itemDb = new LocalItemDatabase(backend);
+
+                // itemModel must be loaded for the active save — IsModelFresh() gates
+                // RewardMainQuestAsync before CheckCompletion is reached, even though
+                // the HasItem crew branch reads crewModel rather than itemModel.
+                var itemModel = new LocalItemModel();
+                itemModel.LoadFrom(
+                    await itemDb.GetActiveSaveItemRowsAsync(),
+                    backend.ActiveSaveId.GetValueOrDefault());
+
+                // Quest row shared by both branches.
+                var questRow = new CmsMainQuestRow
+                {
+                    No = 1,
+                    TrackingType = ETrackingType.HasItem,
+                    ConditionValue1 = itemNo,
+                    QuestCount = 1,
+                    RewardItemNos = new List<int>(),
+                    RewardItemAmounts = new List<int>(),
+                };
+
+                // (a) Under target: crewModel is empty → TryGetEntry returns false → reject.
+                var crewModelA = new LocalCrewModel();
+                var trackA = NewTrackBackendFull(
+                    backend, bus,
+                    new List<CmsMainQuestRow> { questRow },
+                    itemModel,
+                    crewModel: crewModelA);
+                await trackA.LoadAndPublishAsync();
+                var rejectA = await trackA.RewardMainQuestAsync();
+                if (rejectA.IsSuccess ||
+                    rejectA.ErrorData.Info.Code != EErrorCode.QuestIncomplete)
+                {
+                    throw new Exception(
+                        $"HasItem(crew): crewModel empty, QuestCount=1 should reject QuestIncomplete, " +
+                        $"got IsSuccess={rejectA.IsSuccess} code={rejectA.ErrorData?.Info.Code}");
+                }
+
+                // (b) At target: crewNo added via AddGranted → TryGetEntry succeeds → success.
+                var crewModelB = new LocalCrewModel();
+                crewModelB.AddGranted(crewNo);
+
+                var trackB = NewTrackBackendFull(
+                    backend, bus,
+                    new List<CmsMainQuestRow> { questRow },
+                    itemModel,
+                    crewModel: crewModelB);
+                await trackB.LoadAndPublishAsync();
+                var passB = await trackB.RewardMainQuestAsync();
+                if (!passB.IsSuccess)
+                {
+                    throw new Exception(
+                        $"HasItem(crew): crew no={crewNo} granted, QuestCount=1 should succeed, " +
+                        $"got code={passB.ErrorData?.Info.Code}");
+                }
+            }
+            finally
+            {
+                await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            }
         }
     }
 }

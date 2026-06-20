@@ -7,6 +7,7 @@ import (
 	"fs1/cms"
 	"fs1/lobbyd/genv"
 	"testing"
+	"time"
 )
 
 // fakeSession — 순수 로직 경로는 genv.ISession 중 Store() 만 사용한다.
@@ -222,12 +223,23 @@ func TestIsMainQuestCompleted(t *testing.T) {
 		}
 	})
 
-	// current-state(Production): 카운트 소스 미설계 — 항상 미완료.
-	t.Run("Production always incomplete", func(t *testing.T) {
+	// current-state(Production): producing_no==cond1 && assigned_crew_no!=0 인 시설 수로 판정.
+	t.Run("Production counts crewed facilities of the recipe", func(t *testing.T) {
 		s := withRow(cms.TrackingTypeProduction)
-		s.store.Track.MainQuest.Count = 999
+		s.store.Track.MainQuest.Count = 999 // current-state 는 count 무시
+		s.store.Facility = genv.NewFacility()
+		// 대상 레시피 + 크루 배정(count) ×1.
+		s.store.Facility.Add(&genv.FFacilityItem{Id: 1, ProductionNo: cms.FProductionNo(cond1), AssignedCrewNo: 7})
+		// 대상 레시피지만 크루 미배정(제외).
+		s.store.Facility.Add(&genv.FFacilityItem{Id: 2, ProductionNo: cms.FProductionNo(cond1), AssignedCrewNo: 0})
+		// 다른 레시피 + 크루 배정(제외).
+		s.store.Facility.Add(&genv.FFacilityItem{Id: 3, ProductionNo: cms.FProductionNo(cond1 + 1), AssignedCrewNo: 8})
 		if IsMainQuestCompleted(s) == nil {
-			t.Fatal("Production should be incomplete (count source undesigned)")
+			t.Fatal("1 crewed of recipe < 2 should be incomplete (uncrewed + other-recipe excluded)")
+		}
+		s.store.Facility.Add(&genv.FFacilityItem{Id: 4, ProductionNo: cms.FProductionNo(cond1), AssignedCrewNo: 9})
+		if IsMainQuestCompleted(s) != nil {
+			t.Fatal("2 crewed of recipe >= 2 should be complete")
 		}
 	})
 
@@ -352,21 +364,23 @@ func TestAccumulateToDiffArgOrder(t *testing.T) {
 	})
 }
 
-// TestGetNonAccumulatingValueTypes — 비적립형 타입별 값. EnterInn 은 입장=완료 조건이라 항상 1,
-// 그 외 미구현 이벤트성/Production 은 0 // TODO (Store 의존 없음).
-func TestGetNonAccumulatingValueTypes(t *testing.T) {
+// TestGetNonAccumulatingValueDefensiveEmpty — 빈 스토어(시설/함대/크루/인벤 nil)에서 각
+// current-state 타입은 방어적으로 0 을 반환해야 한다(패닉 금지). EnterInn 은 입장=완료라 항상 1.
+// 실데이터 기반 양성 판정은 TestGetNonAccumulatingValue{Production,ArrivePort,HasCargo,HasItem*}.
+func TestGetNonAccumulatingValueDefensiveEmpty(t *testing.T) {
 	s := newFakeSession()
 	if v := GetNonAccumulatingValue(s, cms.TrackingTypeEnterInn, 0, 0); v != 1 {
 		t.Errorf("GetNonAccumulatingValue(EnterInn) = %d, want 1 (입장=완료)", v)
 	}
-	todo := []cms.ETrackingType{
+	emptyZero := []cms.ETrackingType{
 		cms.TrackingTypeProduction,
 		cms.TrackingTypeArrivePort,
 		cms.TrackingTypeHasCargo,
+		cms.TrackingTypeHasItem,
 	}
-	for _, tt := range todo {
+	for _, tt := range emptyZero {
 		if v := GetNonAccumulatingValue(s, tt, 0, 0); v != 0 {
-			t.Errorf("GetNonAccumulatingValue(%v) = %d, want 0 (TODO)", tt, v)
+			t.Errorf("GetNonAccumulatingValue(%v) on empty store = %d, want 0 (nil-guard)", tt, v)
 		}
 	}
 }
@@ -392,9 +406,10 @@ func TestAutoFinishEnterInnCompletes(t *testing.T) {
 	})
 }
 
-// TestAutoFinishTodoTypeStaysIncomplete — 값 소스 미구현 타입(ArrivePort 등)의 auto-finish
-// 퀘스트는 값 0 이라 미완료를 유지한다 (값 구현 전까지 완료 불가 — 의도된 동작).
-func TestAutoFinishTodoTypeStaysIncomplete(t *testing.T) {
+// TestAutoFinishArrivePortNoFleetStaysIncomplete — auto-finish ArrivePort 퀘스트는 정박한
+// FirstFleet 이 없으면(값 0) 미완료를 유지한다. 정박 시 완료되는 양성 경로는
+// TestGetNonAccumulatingValueArrivePort 가 가드한다.
+func TestAutoFinishArrivePortNoFleetStaysIncomplete(t *testing.T) {
 	rows := []*cms.FMainQuestRow{
 		{No: 1, TrackingType: cms.TrackingTypeArrivePort, ConditionValue1: 1, QuestCount: 1, IsAutoFinishOnComplete: true},
 	}
@@ -404,7 +419,228 @@ func TestAutoFinishTodoTypeStaysIncomplete(t *testing.T) {
 		s.Store().Track.MainQuest.State = cms.QuestStateInProgress
 
 		if err := IsMainQuestCompleted(s); err == nil {
-			t.Fatal("ArrivePort auto-finish quest (value 0 < QuestCount 1) must be incomplete")
+			t.Fatal("ArrivePort auto-finish quest with no docked fleet (value 0 < QuestCount 1) must be incomplete")
+		}
+	})
+}
+
+// withCmsTables — cms.Item/Port/DefaultFleetArr 전역을 테스트 값으로 교체하고 복원한다.
+// nil 인자는 해당 전역을 건드리지 않는다. CMS 전역을 만지므로 t.Parallel 금지(파일 상단 주석).
+func withCmsTables(t *testing.T, items cms.FItemTable, ports cms.FPortTable,
+	fleets cms.FDefaultFleetArr, fn func()) {
+	t.Helper()
+	oldItem, oldPort, oldFleet := cms.Item, cms.Port, cms.DefaultFleetArr
+	if items != nil {
+		cms.Item = items
+	}
+	if ports != nil {
+		cms.Port = ports
+	}
+	if fleets != nil {
+		cms.DefaultFleetArr = fleets
+	}
+	defer func() {
+		cms.Item = oldItem
+		cms.Port = oldPort
+		cms.DefaultFleetArr = oldFleet
+	}()
+	fn()
+}
+
+// TestGetNonAccumulatingValueProduction — producing_no==cond1 AND assigned_crew_no!=0 인
+// 시설 수. 크루 미배정/다른 레시피는 제외. nil 시설 스토어는 0.
+func TestGetNonAccumulatingValueProduction(t *testing.T) {
+	const recipe = int32(500)
+
+	// nil 시설 스토어 → 0 (방어).
+	s0 := newFakeSession()
+	if v := GetNonAccumulatingValue(s0, cms.TrackingTypeProduction, recipe, 0); v != 0 {
+		t.Fatalf("nil facility store: got %d, want 0", v)
+	}
+
+	s := newFakeSession()
+	s.store.Facility = genv.NewFacility()
+	s.store.Facility.Add(&genv.FFacilityItem{Id: 1, ProductionNo: cms.FProductionNo(recipe), AssignedCrewNo: 7}) // count
+	s.store.Facility.Add(&genv.FFacilityItem{Id: 2, ProductionNo: cms.FProductionNo(recipe), AssignedCrewNo: 8}) // count
+	s.store.Facility.Add(&genv.FFacilityItem{Id: 3, ProductionNo: cms.FProductionNo(recipe), AssignedCrewNo: 0}) // 크루 미배정 제외
+	s.store.Facility.Add(&genv.FFacilityItem{Id: 4, ProductionNo: cms.FProductionNo(recipe + 1), AssignedCrewNo: 9}) // 다른 레시피 제외
+
+	if v := GetNonAccumulatingValue(s, cms.TrackingTypeProduction, recipe, 0); v != 2 {
+		t.Fatalf("Production count: got %d, want 2 (2 crewed of recipe; uncrewed+other excluded)", v)
+	}
+	// 일치 시설 없음 → 0.
+	if v := GetNonAccumulatingValue(s, cms.TrackingTypeProduction, recipe+99, 0); v != 0 {
+		t.Fatalf("Production no-match: got %d, want 0", v)
+	}
+}
+
+// TestGetNonAccumulatingValueArrivePort — FirstFleet 이 cms port cond1 에 정박이면 1, 아니면 0.
+// trade/buy 와 동일 게이트(정지+정박거리). 이동/원거리/없는포트/함대없음은 0.
+func TestGetNonAccumulatingValueArrivePort(t *testing.T) {
+	const portNo = int32(11)
+	const fleetIdx = cms.FDefaultFleetNo(1)
+	ports := cms.FPortTable{cms.FPortNo(portNo): &cms.FPortRow{No: cms.FPortNo(portNo), PosX: 100, PosY: 100}}
+	fleets := cms.FDefaultFleetArr{&cms.FDefaultFleetRow{No: fleetIdx}}
+
+	withCmsTables(t, nil, ports, fleets, func() {
+		// 정박(정지 + 마커 위치) → 1.
+		s := newFakeSession()
+		s.store.Fleet = genv.NewFleet()
+		s.store.Fleet.Add(&genv.FFleetItem{Idx: fleetIdx, PosX: 100, PosY: 100, TargetPosX: 100, TargetPosY: 100})
+		if v := GetNonAccumulatingValue(s, cms.TrackingTypeArrivePort, portNo, 0); v != 1 {
+			t.Fatalf("docked FirstFleet: got %d, want 1", v)
+		}
+
+		// 이동 중(MoveStartTime set, pos!=target) → 0.
+		s.store.Fleet.MapByIdx[fleetIdx] = &genv.FFleetItem{Idx: fleetIdx, PosX: 100, PosY: 100,
+			TargetPosX: 200, TargetPosY: 200, MoveStartTime: time.Now()}
+		if v := GetNonAccumulatingValue(s, cms.TrackingTypeArrivePort, portNo, 0); v != 0 {
+			t.Fatalf("moving FirstFleet: got %d, want 0", v)
+		}
+
+		// 정지지만 원거리 → 0.
+		s.store.Fleet.MapByIdx[fleetIdx] = &genv.FFleetItem{Idx: fleetIdx, PosX: 200, PosY: 200,
+			TargetPosX: 200, TargetPosY: 200}
+		if v := GetNonAccumulatingValue(s, cms.TrackingTypeArrivePort, portNo, 0); v != 0 {
+			t.Fatalf("far FirstFleet: got %d, want 0", v)
+		}
+
+		// 없는 포트 번호 → 0.
+		if v := GetNonAccumulatingValue(s, cms.TrackingTypeArrivePort, portNo+999, 0); v != 0 {
+			t.Fatalf("unknown port: got %d, want 0", v)
+		}
+
+		// 함대 미존재(FirstFleet nil) → 0.
+		s.store.Fleet = genv.NewFleet()
+		if v := GetNonAccumulatingValue(s, cms.TrackingTypeArrivePort, portNo, 0); v != 0 {
+			t.Fatalf("no fleet: got %d, want 0", v)
+		}
+	})
+}
+
+// TestGetNonAccumulatingValueHasCargo — cond2 fleet_idx 의 cargo 에서 cms item cond1 수량.
+// cond2 가 함대를 정확히 선택하는지, 없는 함대/없는 아이템은 0 인지 가드.
+func TestGetNonAccumulatingValueHasCargo(t *testing.T) {
+	const itemNo = int32(300)
+	const otherItem = int32(301)
+
+	s := newFakeSession()
+	s.store.Fleet = genv.NewFleet()
+	// fleet idx 1: item 300 ×5, item 301 ×2.
+	s.store.Fleet.Add(&genv.FFleetItem{Idx: 1, Cargo: []genv.FFleetCargo{
+		{ItemNo: cms.FItemNo(itemNo), Amount: 5},
+		{ItemNo: cms.FItemNo(otherItem), Amount: 2},
+	}})
+	// fleet idx 2: item 300 ×9 — cond2 가 1 이면 이 함대는 무시돼야 한다.
+	s.store.Fleet.Add(&genv.FFleetItem{Idx: 2, Cargo: []genv.FFleetCargo{
+		{ItemNo: cms.FItemNo(itemNo), Amount: 9},
+	}})
+
+	if v := GetNonAccumulatingValue(s, cms.TrackingTypeHasCargo, itemNo, 1); v != 5 {
+		t.Fatalf("cargo of fleet 1: got %d, want 5", v)
+	}
+	// cond2 가 다른 함대(2)를 선택.
+	if v := GetNonAccumulatingValue(s, cms.TrackingTypeHasCargo, itemNo, 2); v != 9 {
+		t.Fatalf("cargo of fleet 2: got %d, want 9 (cond2 selects fleet)", v)
+	}
+	// 해당 함대에 없는 아이템 → 0.
+	if v := GetNonAccumulatingValue(s, cms.TrackingTypeHasCargo, itemNo+50, 1); v != 0 {
+		t.Fatalf("missing item in cargo: got %d, want 0", v)
+	}
+	// 없는 함대 인덱스 → 0.
+	if v := GetNonAccumulatingValue(s, cms.TrackingTypeHasCargo, itemNo, 99); v != 0 {
+		t.Fatalf("missing fleet idx: got %d, want 0", v)
+	}
+	// nil 함대 스토어 → 0.
+	s2 := newFakeSession()
+	if v := GetNonAccumulatingValue(s2, cms.TrackingTypeHasCargo, itemNo, 1); v != 0 {
+		t.Fatalf("nil fleet store: got %d, want 0", v)
+	}
+}
+
+// TestGetNonAccumulatingValueHasItemFacility — facility-type 아이템의 HasItem 은 cms 백레퍼런스
+// FacilityNo[0] 의 보유 시설 수(모든 상태). 빈 백레퍼런스 슬라이스는 0.
+func TestGetNonAccumulatingValueHasItemFacility(t *testing.T) {
+	const facItemNo = int32(700)
+	const emptyFacItemNo = int32(701)
+	const facNo = cms.FFacilityNo(7000)
+	items := cms.FItemTable{
+		cms.FItemNo(facItemNo): {No: cms.FItemNo(facItemNo), ItemType: cms.ItemTypeFacility,
+			FacilityNo: []cms.FFacilityNo{facNo}},
+		cms.FItemNo(emptyFacItemNo): {No: cms.FItemNo(emptyFacItemNo), ItemType: cms.ItemTypeFacility,
+			FacilityNo: []cms.FFacilityNo{}}, // 빈 백레퍼런스 (G-12)
+	}
+	withCmsTables(t, items, nil, nil, func() {
+		s := newFakeSession()
+		s.store.Facility = genv.NewFacility()
+		// 모든 상태 카운트: 배치 1 + 인벤토리 1 = 2 (PlaceFacility 와 달리 state 무관).
+		s.store.Facility.Add(&genv.FFacilityItem{Id: 1, No: facNo, State: cms.FacilityStatePlaced})
+		s.store.Facility.Add(&genv.FFacilityItem{Id: 2, No: facNo, State: cms.FacilityStateInventory})
+		s.store.Facility.Add(&genv.FFacilityItem{Id: 3, No: facNo + 1, State: cms.FacilityStatePlaced}) // 다른 시설 제외
+
+		if v := GetNonAccumulatingValue(s, cms.TrackingTypeHasItem, facItemNo, 0); v != 2 {
+			t.Fatalf("facility HasItem: got %d, want 2 (all states of facility_no; other excluded)", v)
+		}
+		// 빈 백레퍼런스 슬라이스 → 0.
+		if v := GetNonAccumulatingValue(s, cms.TrackingTypeHasItem, emptyFacItemNo, 0); v != 0 {
+			t.Fatalf("empty FacilityNo backref: got %d, want 0", v)
+		}
+	})
+}
+
+// TestGetNonAccumulatingValueHasItemCrew — crew-type 아이템의 HasItem 은 cms 백레퍼런스
+// CrewNo[0] 소유 시 1, 아니면 0. 빈 백레퍼런스는 0.
+func TestGetNonAccumulatingValueHasItemCrew(t *testing.T) {
+	const crewItemNo = int32(800)
+	const emptyCrewItemNo = int32(801)
+	const crewNo = cms.FCrewNo(8000)
+	items := cms.FItemTable{
+		cms.FItemNo(crewItemNo): {No: cms.FItemNo(crewItemNo), ItemType: cms.ItemTypeCrew,
+			CrewNo: []cms.FCrewNo{crewNo}},
+		cms.FItemNo(emptyCrewItemNo): {No: cms.FItemNo(emptyCrewItemNo), ItemType: cms.ItemTypeCrew,
+			CrewNo: []cms.FCrewNo{}},
+	}
+	withCmsTables(t, items, nil, nil, func() {
+		s := newFakeSession()
+		s.store.Crew = genv.NewCrew()
+
+		// 미소유 → 0.
+		if v := GetNonAccumulatingValue(s, cms.TrackingTypeHasItem, crewItemNo, 0); v != 0 {
+			t.Fatalf("crew not owned: got %d, want 0", v)
+		}
+		// 소유 → 1.
+		s.store.Crew.Add(&genv.FCrewItem{No: crewNo})
+		if v := GetNonAccumulatingValue(s, cms.TrackingTypeHasItem, crewItemNo, 0); v != 1 {
+			t.Fatalf("crew owned: got %d, want 1", v)
+		}
+		// 빈 백레퍼런스 → 0.
+		if v := GetNonAccumulatingValue(s, cms.TrackingTypeHasItem, emptyCrewItemNo, 0); v != 0 {
+			t.Fatalf("empty CrewNo backref: got %d, want 0", v)
+		}
+	})
+}
+
+// TestGetNonAccumulatingValueHasItemDefaultInventory — default/goods 타입(또는 CMS 행 없음)
+// HasItem 은 기존 인벤토리 경로를 유지한다. crew/facility 분기가 인벤토리 경로를 깨지 않는지 가드.
+func TestGetNonAccumulatingValueHasItemDefaultInventory(t *testing.T) {
+	const goodsItemNo = int32(900)
+	const noRowItemNo = int32(901) // cms.Item 에 없음 → 기본 인벤토리 경로로 폴백
+
+	items := cms.FItemTable{
+		cms.FItemNo(goodsItemNo): {No: cms.FItemNo(goodsItemNo), ItemType: cms.ItemTypeGoods},
+	}
+	withCmsTables(t, items, nil, nil, func() {
+		s := newFakeSession()
+		s.store.Inven = genv.NewInventory()
+		s.store.Inven.MapByItemNo[cms.FItemNo(goodsItemNo)] = &genv.FStackItem{Amount: 4}
+		s.store.Inven.MapByItemNo[cms.FItemNo(noRowItemNo)] = &genv.FStackItem{Amount: 6}
+
+		if v := GetNonAccumulatingValue(s, cms.TrackingTypeHasItem, goodsItemNo, 0); v != 4 {
+			t.Fatalf("goods HasItem: got %d, want 4 (inventory path)", v)
+		}
+		// CMS 행이 없어도 인벤토리 경로로 폴백(early-return 0 회귀 가드).
+		if v := GetNonAccumulatingValue(s, cms.TrackingTypeHasItem, noRowItemNo, 0); v != 6 {
+			t.Fatalf("no-CMS-row HasItem: got %d, want 6 (must fall through to inventory, not early 0)", v)
 		}
 	})
 }

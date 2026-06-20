@@ -241,7 +241,7 @@ namespace FS1.Editor.Diagnostics
                     new LocalTrackBackend(backend, eventBus,
                         new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
                         new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
-                        new LocalFacilityModel()));
+                        new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel()));
                 await mailBackend.LoadAndPublishAsync();
             }
             finally
@@ -437,7 +437,7 @@ namespace FS1.Editor.Diagnostics
                     new LocalTrackBackend(backend, eventBus,
                         new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
                         new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
-                        new LocalFacilityModel()));
+                        new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel()));
                 await mailBackend.LoadAndPublishAsync();
             }
             finally
@@ -565,7 +565,7 @@ namespace FS1.Editor.Diagnostics
                     new LocalTrackBackend(backend, eventBus,
                         new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
                         new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
-                        new LocalFacilityModel()));
+                        new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel()));
                 await mailBackend.LoadAndPublishAsync();
             }
             finally

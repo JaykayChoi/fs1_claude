@@ -79,6 +79,16 @@ namespace FS1.Editor.Diagnostics
                 TestDualDiffOrderIndependent, ref passed, ref failed);
             Run("Aggregator: 누적형 dual ItemDiff+TrackDiff → 한 프레임 stale 후 최종 수렴(순서 무관)",
                 TestDualDiffAccumulatingOrderIndependent, ref passed, ref failed);
+            Run("Aggregator: Production current-state → FacilityUpdated 시 recipe+crew 조건 카운트",
+                TestProductionCurrentStateOnFacilityUpdated, ref passed, ref failed);
+            Run("Aggregator: ArrivePort current-state → FirstFleet 도착/출발 on FacilityUpdated tick",
+                TestArrivePortCurrentState, ref passed, ref failed);
+            Run("Aggregator: HasCargo current-state → fleet idx 선택 + FleetCargoChanged",
+                TestHasCargoCurrentStateOnFleetCargoChanged, ref passed, ref failed);
+            Run("Aggregator: HasItem(facility-type) current-state → FacilityUpdated 시 시설 수 반영",
+                TestHasItemFacilityTypeCurrentState, ref passed, ref failed);
+            Run("Aggregator: HasItem(crew-type) current-state → 크루 보유 시 1, 미보유 시 0",
+                TestHasItemCrewTypeCurrentState, ref passed, ref failed);
 
             Debug.Log($"=== TrackStore 테스트 완료: {passed} passed, {failed} failed ===");
         }
@@ -101,16 +111,34 @@ namespace FS1.Editor.Diagnostics
         // --- helpers ---
 
         // Full aggregator bundle: the real TrackStore wired to controllable fakes so
-        // current-state tests can drive item amounts / placed facilities / CMS rows.
+        // current-state tests can drive item amounts / placed facilities / fleet / crew / CMS rows.
+        // Returns all six fakes so Production/ArrivePort/HasCargo/HasItem-crew tests can populate
+        // FakeFleetStore / FakeCrewStore without a second factory.
         private static (NetworkEventBus bus, TrackStore store, StubLobbyClient lobby,
-            FakeItemStore items, FakeFacilityStore facilities, FakeCmsProvider cms) NewAggregator()
+            FakeItemStore items, FakeFacilityStore facilities, FakeCmsProvider cms,
+            FakeFleetStore fleets, FakeCrewStore crews) NewAggregatorFull()
         {
             var bus = new NetworkEventBus();
             var lobby = new StubLobbyClient();
             var items = new FakeItemStore();
             var facilities = new FakeFacilityStore();
+            var fleets = new FakeFleetStore();
+            var crews = new FakeCrewStore();
             var cms = new FakeCmsProvider();
-            var store = new TrackStore(bus, lobby, items, facilities, cms, new FakeUiViewState());
+            var store = new TrackStore(bus, lobby, items, facilities, fleets, crews, cms,
+                new FakeUiViewState());
+            return (bus, store, lobby, items, facilities, cms, fleets, crews);
+        }
+
+        // 6-tuple shim used by the existing current-state tests (HasItem / PlaceFacility /
+        // accumulating / identity / idempotency / clear / dual-diff). The fleet and crew fakes
+        // are discarded via discard patterns — callers that don't need them are unchanged.
+        private static (NetworkEventBus bus, TrackStore store, StubLobbyClient lobby,
+            FakeItemStore items, FakeFacilityStore facilities, FakeCmsProvider cms) NewAggregator()
+        {
+            (NetworkEventBus bus, TrackStore store, StubLobbyClient lobby,
+                FakeItemStore items, FakeFacilityStore facilities, FakeCmsProvider cms, _, _)
+                = NewAggregatorFull();
             return (bus, store, lobby, items, facilities, cms);
         }
 
@@ -886,6 +914,259 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"accumulating dual-diff order dependence: A={finalA} B={finalB}");
             }
+        }
+
+        // Production: count facilities running recipe cond1 that also have a crew assigned. Only
+        // facilities with BOTH ProductionNo==recipeNo AND AssignedCrewNo!=0 count. Mirrors server
+        // Production check in wtrack/main_quest.go GetNonAccumulatingValue (Production case).
+        private static void TestProductionCurrentStateOnFacilityUpdated()
+        {
+            (NetworkEventBus bus, TrackStore store, _, _, FakeFacilityStore facilities,
+                FakeCmsProvider cms, _, _) = NewAggregatorFull();
+            cms.SetMainQuest(MkRow(1, ETrackingType.Production, 500, 0, 2, false));
+            bus.Publish(MkStatus(1, 0, false, 0));
+
+            int progressFires = 0;
+            store.ProgressChanged += () => progressFires++;
+
+            // 2 qualifying: recipe 500 + crew assigned (crews 7 and 8).
+            // Excluded: recipe 500 but no crew (AssignedCrewNo==0).
+            // Excluded: recipe 501 with crew 9 (wrong recipe).
+            facilities.SetFacilities(new[]
+            {
+                new Facility { No = new FacilityNo(1001), ProductionNo = new ProductionNo(500), AssignedCrewNo = new CrewNo(7) },
+                new Facility { No = new FacilityNo(1002), ProductionNo = new ProductionNo(500), AssignedCrewNo = new CrewNo(8) },
+                new Facility { No = new FacilityNo(1003), ProductionNo = new ProductionNo(500), AssignedCrewNo = new CrewNo(0) },
+                new Facility { No = new FacilityNo(1004), ProductionNo = new ProductionNo(501), AssignedCrewNo = new CrewNo(9) },
+            });
+            facilities.RaiseFacilityUpdated();
+
+            if (store.ActiveQuestProgress != 2)
+            {
+                throw new Exception(
+                    $"Production: expected 2 (recipe+crew), got {store.ActiveQuestProgress}");
+            }
+            if (progressFires != 1)
+            {
+                throw new Exception($"ProgressChanged should fire once, got {progressFires}");
+            }
+            store.Dispose();
+        }
+
+        // ArrivePort: 1 when FirstFleet is stationary at the port's tile coords (within DockRadius),
+        // 0 when it is elsewhere. FleetDockStatus.IsDockedAtPort requires Pos==Target (stationary)
+        // AND OceanPortProximity.IsWithinDockRadius (DockRadius.Value==3, so distance<=3 tiles).
+        // This test places the fleet exactly on the port tile (distance 0) to satisfy both, then
+        // moves it far away to verify the drop to 0. The "recompute" reuses FacilityUpdated as the
+        // cheapest available tick (the store recomputes on any current-state event).
+        private static void TestArrivePortCurrentState()
+        {
+            (NetworkEventBus bus, TrackStore store, _, _, FakeFacilityStore facilities,
+                FakeCmsProvider cms, FakeFleetStore fleets, _) = NewAggregatorFull();
+
+            const int portNo = 11;
+            const int portX = 100;
+            const int portY = 100;
+            cms.SetMainQuest(MkRow(2, ETrackingType.ArrivePort, portNo, 0, 1, false));
+            cms.SetPort(new CmsPortRow { No = portNo, PosX = portX, PosY = portY });
+            bus.Publish(MkStatus(2, 0, false, 0));
+
+            // Fleet docked exactly at port tile: Pos==Target (stationary) and distance==0 (<=3).
+            var dockedFleet = new Fleet
+            {
+                No = new DefaultFleetNo(1),
+                PosX = portX, PosY = portY,
+                TargetPosX = portX, TargetPosY = portY,
+            };
+            fleets.FirstFleet = dockedFleet;
+            // Trigger recompute via a FacilityUpdated tick (no fleet-target-update event on the
+            // fake; any current-state tick is sufficient — the store recomputes wholesale).
+            facilities.RaiseFacilityUpdated();
+
+            if (store.ActiveQuestProgress != 1)
+            {
+                throw new Exception(
+                    $"ArrivePort: docked fleet should give progress 1, got {store.ActiveQuestProgress}");
+            }
+
+            // Move the fleet far away (stationary at 200,200 — distance 141 tiles from port).
+            var farFleet = new Fleet
+            {
+                No = new DefaultFleetNo(1),
+                PosX = 200, PosY = 200,
+                TargetPosX = 200, TargetPosY = 200,
+            };
+            fleets.FirstFleet = farFleet;
+            facilities.RaiseFacilityUpdated();
+
+            if (store.ActiveQuestProgress != 0)
+            {
+                throw new Exception(
+                    $"ArrivePort: fleet at (200,200) should give progress 0, got {store.ActiveQuestProgress}");
+            }
+
+            // EXCLUSION: fleet is MOVING — Pos is at/near the port tile but Target differs.
+            // FleetDockStatus.IsDockedAtPort requires stationary (PosX==TargetPosX && PosY==TargetPosY).
+            // A mid-voyage fleet whose current position happens to be near the port must NOT count
+            // as docked — this guards the mirror of the server rule.
+            var movingNearPortFleet = new Fleet
+            {
+                No = new DefaultFleetNo(1),
+                PosX = portX, PosY = portY,       // currently near/at the port tile
+                TargetPosX = portX + 50, TargetPosY = portY + 50, // but heading elsewhere
+            };
+            fleets.FirstFleet = movingNearPortFleet;
+            facilities.RaiseFacilityUpdated();
+
+            if (store.ActiveQuestProgress != 0)
+            {
+                throw new Exception(
+                    $"ArrivePort: moving fleet near port (Pos==port but Target!=Pos) must give 0, " +
+                    $"got {store.ActiveQuestProgress}");
+            }
+            store.Dispose();
+        }
+
+        // HasCargo: amount of item cond1 in the fleet identified by cond2 (fleet idx == Fleet.No).
+        // Only the fleet whose No.Value==cond2 is read — a second fleet carrying the same item
+        // must NOT contribute (exclusion check). Triggers via FleetCargoChanged.
+        private static void TestHasCargoCurrentStateOnFleetCargoChanged()
+        {
+            (NetworkEventBus bus, TrackStore store, _, _, _,
+                FakeCmsProvider cms, FakeFleetStore fleets, _) = NewAggregatorFull();
+
+            // Quest: item 300, fleet idx 1, need 1.
+            cms.SetMainQuest(MkRow(3, ETrackingType.HasCargo, 300, 1, 1, false));
+            bus.Publish(MkStatus(3, 0, false, 0));
+
+            // Fleet No==1 (idx 1): carries 5 of item 300 — this is the queried fleet.
+            // Fleet No==2 (idx 2): carries 9 of item 300 — must be excluded (wrong idx).
+            fleets.SetFleets(new[]
+            {
+                new Fleet
+                {
+                    No = new DefaultFleetNo(1),
+                    Cargos = new List<FleetCargo>
+                    {
+                        new FleetCargo { ItemNo = new ItemNo(300), Amount = 5 },
+                    },
+                },
+                new Fleet
+                {
+                    No = new DefaultFleetNo(2),
+                    Cargos = new List<FleetCargo>
+                    {
+                        new FleetCargo { ItemNo = new ItemNo(300), Amount = 9 },
+                    },
+                },
+            });
+
+            int progressFires = 0;
+            store.ProgressChanged += () => progressFires++;
+            fleets.RaiseFleetCargoChanged();
+
+            if (store.ActiveQuestProgress != 5)
+            {
+                throw new Exception(
+                    $"HasCargo: fleet idx 1 carries 5, expected 5, got {store.ActiveQuestProgress}");
+            }
+            if (progressFires != 1)
+            {
+                throw new Exception($"ProgressChanged should fire once, got {progressFires}");
+            }
+            store.Dispose();
+        }
+
+        // HasItem (facility-type): item row maps to a facility via FacilityNoRows[0].No. The
+        // evaluator routes to facilityStore.CountByNo instead of the inventory. QuestCount==2 so
+        // having 2 placed facilities of that facility_no satisfies the quest.
+        private static void TestHasItemFacilityTypeCurrentState()
+        {
+            (NetworkEventBus bus, TrackStore store, _, _, FakeFacilityStore facilities,
+                FakeCmsProvider cms, _, _) = NewAggregatorFull();
+
+            // item No 700 → EItemType.Facility, points to facility_no 7000.
+            var facilityItemRow = new CmsItemRow
+            {
+                No = 700,
+                ItemType = EItemType.Facility,
+                FacilityNoRows = new List<CmsFacilityRow>
+                {
+                    new CmsFacilityRow { No = 7000 },
+                },
+            };
+            cms.SetItem(facilityItemRow);
+            cms.SetMainQuest(MkRow(4, ETrackingType.HasItem, 700, 0, 2, false));
+            bus.Publish(MkStatus(4, 0, false, 0));
+
+            int progressFires = 0;
+            store.ProgressChanged += () => progressFires++;
+
+            // 2 facilities of No 7000 (any state — CountByNo counts all).
+            // 1 facility of No 9999 (excluded — wrong facility_no).
+            facilities.SetFacilities(new[]
+            {
+                new Facility { No = new FacilityNo(7000) },
+                new Facility { No = new FacilityNo(7000) },
+                new Facility { No = new FacilityNo(9999) },
+            });
+            facilities.RaiseFacilityUpdated();
+
+            if (store.ActiveQuestProgress != 2)
+            {
+                throw new Exception(
+                    $"HasItem(facility-type): expected 2 facilities of No 7000, got {store.ActiveQuestProgress}");
+            }
+            if (progressFires != 1)
+            {
+                throw new Exception($"ProgressChanged should fire once, got {progressFires}");
+            }
+            store.Dispose();
+        }
+
+        // HasItem (crew-type): item row maps to a crew via CrewNoRows[0].No. The evaluator scans
+        // crewStore.Crews for a matching crew No — returns 1 if found, 0 if not. There is no
+        // dedicated crew change event, so the recompute rides a FacilityUpdated tick (accepted
+        // staleness: documented in TrackStore.OnFleetCargoChanged comment).
+        private static void TestHasItemCrewTypeCurrentState()
+        {
+            (NetworkEventBus bus, TrackStore store, _, _, FakeFacilityStore facilities,
+                FakeCmsProvider cms, _, FakeCrewStore crews) = NewAggregatorFull();
+
+            // item No 800 → EItemType.Crew, points to crew_no 8000.
+            var crewItemRow = new CmsItemRow
+            {
+                No = 800,
+                ItemType = EItemType.Crew,
+                CrewNoRows = new List<CmsCrewRow>
+                {
+                    new CmsCrewRow { No = 8000 },
+                },
+            };
+            cms.SetItem(crewItemRow);
+            cms.SetMainQuest(MkRow(5, ETrackingType.HasItem, 800, 0, 1, false));
+            bus.Publish(MkStatus(5, 0, false, 0));
+
+            // Crew No 8000 present → progress 1.
+            crews.SetCrews(new[] { new Crew { No = new CrewNo(8000) } });
+            facilities.RaiseFacilityUpdated();
+
+            if (store.ActiveQuestProgress != 1)
+            {
+                throw new Exception(
+                    $"HasItem(crew-type): crew 8000 present, expected 1, got {store.ActiveQuestProgress}");
+            }
+
+            // Empty crew store → progress 0 (exclusion: crew not hired).
+            crews.SetCrews(System.Array.Empty<Crew>());
+            facilities.RaiseFacilityUpdated();
+
+            if (store.ActiveQuestProgress != 0)
+            {
+                throw new Exception(
+                    $"HasItem(crew-type): crew absent, expected 0, got {store.ActiveQuestProgress}");
+            }
+            store.Dispose();
         }
 
         // --- stub ---

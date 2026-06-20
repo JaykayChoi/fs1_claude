@@ -5,6 +5,7 @@ using FS1.Backend.Dto;
 using FS1.Cms;
 using FS1.Core.Base;
 using FS1.Core.Ocean;
+using FS1.Models;
 using FS1.Network;
 using Newtonsoft.Json;
 using UnityEngine;
@@ -459,6 +460,30 @@ namespace FS1.Backend.Local
                 }
             }
             return false;
+        }
+
+        // Offline dock judgment for the FirstFleet against an arbitrary port marker (portX/portY in
+        // ocean-tile coords). Delegates to the SAME client FleetDockStatus.IsDockedAtPort the online
+        // TrackStore mirror calls, so offline and online ArrivePort verdicts are identical. The
+        // transient Fleet DTO is built from this model's Secure* positions (SecureInt -> int implicit);
+        // FleetDockStatus reads ONLY PosX/PosY/TargetPosX/TargetPosY, so those four fields fully exercise
+        // its stationarity + dock-radius logic. Returns false when FirstFleet is unseeded. NOTE the
+        // deliberate server/client formula asymmetry (plan R5): this client-side gate is the STRICTER,
+        // non-wrap-aware dock radius — fail-safe (the client can only under-complete a quest).
+        public bool IsFirstEntryDockedAtPort(int portX, int portY)
+        {
+            if (!TryGetFirstEntry(out FleetModelEntry first))
+            {
+                return false;
+            }
+            Fleet dto = new Fleet
+            {
+                PosX = first.PosX,
+                PosY = first.PosY,
+                TargetPosX = first.TargetPosX,
+                TargetPosY = first.TargetPosY,
+            };
+            return FleetDockStatus.IsDockedAtPort(dto, portX, portY);
         }
 
         // Builds the WIRE L2C FleetStatus fleet list — one ToWireDto per entry (the

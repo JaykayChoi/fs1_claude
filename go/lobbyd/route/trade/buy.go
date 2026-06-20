@@ -92,26 +92,17 @@ func handleBuy(c *gin.Context) {
 		return
 	}
 
-	// A fleet that is mid-voyage is not docked at any port. The distance check
-	// below reads the fleet's stored leg-START position, which equals the live
-	// dock position ONLY when stationary — so a moving fleet whose leg merely
-	// STARTED near a port would otherwise pass the distance gate from anywhere
-	// along that leg. Reject a moving fleet outright (you can only trade while
-	// docked). "Stationary" mirrors wfleet.ToProtoFleet: pos == target OR
-	// MoveStartTime is zero (DB NULL move_start_dt). /fleet/arrive snaps pos =
-	// target on arrival but does NOT clear MoveStartTime, so the pos == target
-	// arm is what marks a just-arrived (docked) fleet as stationary. Reuses
-	// CodePortTooFar (handle:toast) — semantically "you are not at the port".
-	isMoving := !fleet.MoveStartTime.IsZero() &&
-		(fleet.PosX != fleet.TargetPosX || fleet.PosY != fleet.TargetPosY)
-	if isMoving {
-		rtutil.JsonSerr(c, serr.CodePortTooFar)
-		return
-	}
-
-	// 3.1 entry distance — rough wrap-aware Euclidean (tile units) from the fleet's
-	// parked position to the port marker. Beyond the flat gate → reject.
-	if wfleet.RoughPortDistance(fleet, port) > wfleet.FLEET_PORT_ENTER_MAX_TILES {
+	// Single dock gate (stationary + within enter distance), shared with the
+	// ArrivePort tracking type via wfleet.IsFleetDockedAtPort. A mid-voyage fleet is
+	// not docked: the distance check reads the fleet's stored leg-START position,
+	// which equals the live dock position ONLY when stationary — so a moving fleet
+	// whose leg merely STARTED near a port would otherwise pass the distance gate
+	// from anywhere along that leg. "Stationary" mirrors wfleet.ToProtoFleet:
+	// pos == target OR MoveStartTime is zero; /fleet/arrive snaps pos = target on
+	// arrival but does NOT clear MoveStartTime, so the pos == target arm marks a
+	// just-arrived (docked) fleet as stationary. CodePortTooFar (handle:toast) —
+	// semantically "you are not at the port".
+	if !wfleet.IsFleetDockedAtPort(fleet, port) {
 		rtutil.JsonSerr(c, serr.CodePortTooFar)
 		return
 	}

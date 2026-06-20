@@ -1517,7 +1517,7 @@ namespace FS1.Editor.Diagnostics
             var rebuilder = new LocalAssignmentRebuilder(backend, crewDb, crewModel, facilityModel, fleetModel, cms);
             var track = new LocalTrackBackend(backend, bus,
                 new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel);
+                new LocalTrackModel(), itemModel, facilityModel, fleetModel, crewModel);
             var facFleetDb = new LocalFleetDatabase(backend);
             var fac = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, facFleetDb), bus, cms,
@@ -1548,7 +1548,7 @@ namespace FS1.Editor.Diagnostics
             var facilityDb = new LocalFacilityDatabase(backend, itemDb, crewDb2, facilityFleetDb2);
             var track = new LocalTrackBackend(backend, bus,
                 new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel);
+                new LocalTrackModel(), itemModel, facilityModel, fleetModel2, crewModel2);
             var mailDb = new LocalMailDatabase(backend, itemDb);
             var mail = new LocalMailBackend(
                 backend, bus, mailDb, cms, itemModel, facilityModel, crewModel2, itemDb, track);
@@ -1592,7 +1592,7 @@ namespace FS1.Editor.Diagnostics
             var rebuilder3 = new LocalAssignmentRebuilder(backend, crewDb3, crewModel3, facilityModel, fleetModel3, cms);
             var track = new LocalTrackBackend(backend, bus,
                 new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel);
+                new LocalTrackModel(), itemModel, facilityModel, fleetModel3, crewModel3);
             // Load the facility model so the placed storage's capacity is live for the gate.
             var facilityFleetDb3 = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(

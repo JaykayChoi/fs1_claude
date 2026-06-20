@@ -332,7 +332,7 @@ namespace FS1.Editor.Diagnostics
             var facilityModel = new LocalFacilityModel();
             var trackBackend = new LocalTrackBackend(backend, bus,
                 new LocalTrackDatabase(backend, itemDb), new CmsProvider(),
-                new LocalTrackModel(), itemModel, facilityModel);
+                new LocalTrackModel(), itemModel, facilityModel, new LocalFleetModel(), new LocalCrewModel());
             trackBackend.QuestRowsOverride = new List<CmsMainQuestRow>
             {
                 new CmsMainQuestRow
@@ -885,7 +885,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalTrackBackend(backend, bus,
                     new LocalTrackDatabase(backend, itemDb),
                     new CmsProvider(), new LocalTrackModel(), itemModel,
-                    new LocalFacilityModel()));
+                    new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel()));
             return (backend, bus, mail, userId);
         }
 
@@ -925,7 +925,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalTrackBackend(backend, bus,
                     new LocalTrackDatabase(backend, itemDb),
                     new CmsProvider(), new LocalTrackModel(), itemModel,
-                    new LocalFacilityModel()));
+                    new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel()));
             return (backend, bus, mail, userId);
         }
 

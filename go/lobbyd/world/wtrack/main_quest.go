@@ -9,9 +9,12 @@ package wtrack
 
 import (
 	"fmt"
+	"math"
+
 	"fs1/cms"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/wdb"
+	"fs1/lobbyd/world/wfleet"
 	"fs1/serr"
 )
 
@@ -128,24 +131,59 @@ func IsMainQuestCompleted(s genv.ISession) *serr.FError {
 // 코드 공유는 불가, 형태만 일치). 서버는 ValidateStoreComplete 이후 호출되므로 Store 는 로드돼
 // 있다(방어적으로 nil→0).
 //
-// 미구현 타입(EnterInn/ArrivePort/HasCargo/HireCrew/Production)은 0 // TODO 다 — 분류상
-// 비적립형이지만 값 계산이 아직 없어 항상 미완료(0 < QuestCount)가 된다. 값을 구현하면 여기에만
-// 추가하면 IsMainQuestCompleted 와 클라 진행도 표시가 함께 동작한다. cond2 는 향후 타입(범위/등급
-// 판정 등)용 시그니처 파라미터로 유지한다.
+// HasItem/PlaceFacility/Production/ArrivePort/HasCargo 는 현재 상태에서 값을 계산한다. EnterInn 은
+// 입장 이벤트성이라 서버는 항상 1(아래 주석 참고). 값을 새로 구현하면 여기에만 추가하면
+// IsMainQuestCompleted 와 클라 진행도 표시가 함께 동작한다. cond2 는 타입별 보조 파라미터다
+// (HasCargo=fleet_idx; 그 외 미사용, 향후 범위/등급 판정용으로 유지).
 func GetNonAccumulatingValue(s genv.ISession, trackingType cms.ETrackingType,
 	cond1, cond2 int32) int {
 
 	switch trackingType {
 	case cms.TrackingTypeHasItem:
-		// current-state: ConditionValue1 = ItemNo 의 실 인벤토리 수량.
-		myInven := s.Store().Inven
-		if myInven == nil {
+		// current-state: owned amount of item cond1. Default/Goods/Material items live in
+		// the inventory (MapByItemNo). Crew-type and Facility-type items do NOT — the grant
+		// pipeline (witem.finalizeFacilityOrCrewActionInc) routes them to Store().Crew /
+		// Store().Facility, so resolve those via the cms item backref (always slot [0]; a
+		// backref is a slice but a crew/facility item maps to exactly one crew/facility no).
+		// Mirrors the ownership count the cap base uses at witem/item.go.
+		//
+		// Mirror-alignment note: the SERVER reads the RAW backref slices row.FacilityNo /
+		// row.CrewNo; BOTH clients read the RESOLVED row lists CmsItemRow.FacilityNoRows[0].No
+		// / .CrewNoRows[0].No (the client has no raw int backref). Keep the three mirrors
+		// aligned by SEMANTICS (facility = all-owned count; crew = 0/1 ownership), not field shape.
+		row, rowOk := cms.Item[cms.FItemNo(cond1)]
+		switch {
+		case rowOk && cms.IsFacilityType(row.ItemType):
+			// owned facilities of FacilityNo[0] (ANY state — ownership, not placement; that
+			// is PlaceFacility's job). Empty backref slice ⇒ 0 (unmapped CMS data, G-12).
+			myFacility := s.Store().Facility
+			if myFacility == nil || len(row.FacilityNo) == 0 {
+				return 0
+			}
+			return len(myFacility.MapByFacilityNo[row.FacilityNo[0]])
+		case rowOk && cms.IsCrewType(row.ItemType):
+			// 1 if crew CrewNo[0] is owned (existence in the crew map), else 0.
+			myCrew := s.Store().Crew
+			if myCrew == nil || len(row.CrewNo) == 0 {
+				return 0
+			}
+			if _, owned := myCrew.Map[row.CrewNo[0]]; owned {
+				return 1
+			}
+			return 0
+		default:
+			// Default/Goods/Material/etc. — and any item with no CMS row — use the existing
+			// inventory path (unchanged behavior; mirrors the client's `row != null &&
+			// IsXxxType` fall-through to the inventory amount).
+			myInven := s.Store().Inven
+			if myInven == nil {
+				return 0
+			}
+			if ig, ok := myInven.MapByItemNo[cms.FItemNo(cond1)]; ok {
+				return ig.GetAmount()
+			}
 			return 0
 		}
-		if ig, ok := myInven.MapByItemNo[cms.FItemNo(cond1)]; ok {
-			return ig.GetAmount()
-		}
-		return 0
 
 	case cms.TrackingTypePlaceFacility:
 		// current-state: 배치된(state>=Placed) 시설 중 facility_no==ConditionValue1 개수.
@@ -162,11 +200,57 @@ func GetNonAccumulatingValue(s genv.ISession, trackingType cms.ETrackingType,
 		return placed
 
 	case cms.TrackingTypeProduction:
-		return 0 // TODO: Production 진행값(생산 횟수?) 미설계
+		// current-state: count facilities running recipe cond1 with a crew assigned.
+		// ProductionNo == cond1 already implies a valid running recipe; AssignedCrewNo != 0
+		// is the "has a crew" half of the producing definition. No extra State/ProducingStartTime
+		// check. AssignedCrewNo is DERIVED in memory by wfacility.DeriveAssignedCrew (never
+		// persisted) — callers are behind ValidateStoreComplete so it is populated. Iterate the
+		// FLAT MapByFacilityId (all facilities), not the per-no bucket map.
+		myFacility := s.Store().Facility
+		if myFacility == nil {
+			return 0
+		}
+		producing := 0
+		for _, f := range myFacility.MapByFacilityId {
+			if f.ProductionNo == cms.FProductionNo(cond1) && f.AssignedCrewNo != 0 {
+				producing++
+			}
+		}
+		return producing
+
 	case cms.TrackingTypeArrivePort:
-		return 0 // TODO: ArrivePort 진행값 미구현
+		// current-state: 1 if FirstFleet is docked at cms port cond1 (stationary + within
+		// enter distance), else 0. Reuses the SAME dock gate trade/buy applies
+		// (wfleet.IsFleetDockedAtPort). Port lookup is the cms.Port map (CmsEx rule: no raw
+		// XxxArr scan). FirstFleet nil or unknown port → 0 (incomplete).
+		port, ok := cms.Port[cms.FPortNo(cond1)]
+		if !ok {
+			return 0
+		}
+		if wfleet.IsFleetDockedAtPort(wfleet.FirstFleet(s.Store()), port) {
+			return 1
+		}
+		return 0
+
 	case cms.TrackingTypeHasCargo:
-		return 0 // TODO: HasCargo 진행값 미구현
+		// current-state: amount of item cond1 in the cargo of the fleet at INDEX cond2 (NOT
+		// FirstFleet). Missing fleet index → 0. int64 cargo amount is clamped to int (QuestCount
+		// is int; a >MaxInt holding would wrap negative and misread as incomplete) — mirrors the
+		// HasItem clamp.
+		myFleet := s.Store().Fleet
+		if myFleet == nil {
+			return 0
+		}
+		fleet, ok := myFleet.MapByIdx[cms.FDefaultFleetNo(cond2)]
+		if !ok {
+			return 0
+		}
+		amount := genv.CargoAmountByNo(fleet.Cargo, cms.FItemNo(cond1))
+		if amount > int64(math.MaxInt) {
+			return math.MaxInt
+		}
+		return int(amount)
+
 	case cms.TrackingTypeEnterInn:
 		// 여관 입장은 "입장" 자체가 완료 조건인 이벤트성 — 영속 카운트가 없으므로 서버는 항상
 		// 충족(1)으로 본다. 보상이 없는 auto-finish 퀘스트라 악용 여지가 없고, complete 를

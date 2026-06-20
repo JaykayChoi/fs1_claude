@@ -881,7 +881,7 @@ namespace FS1.Editor.Diagnostics
             // sees any placed storage's PlacedStorageCapacity (the same wiring LoadModels uses).
             var track = new LocalTrackBackend(backend, bus,
                 new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel);
+                new LocalTrackModel(), itemModel, facilityModel, fleetModel, crewModel);
             var facilityFleetDb = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDb), bus, cms,

@@ -19,15 +19,18 @@ namespace FS1.Models
     // 서버가 TrackDiff/TrackStatus 로 누적값을 보내고, (b) current-state(HasItem/PlaceFacility)
     // 는 클라이언트의 ItemStore/FacilityStore 실 상태에서 파생된다. TrackStore 가 두 종류를
     // 통합해 매 dispatch 마다 ActiveQuestProgress 를 통째로(wholesale) 재계산·캐시하고, 단일
-    // ProgressChanged 신호로 broadcast 한다. 이를 위해 IItemStore/IFacilityStore/ICmsProvider 를
-    // READ-ONLY 로 주입받는다 (선례: FacilityStore 가 이미 IItemStore 를 주입 — DI 그래프는
-    // ItemStore→FacilityStore→TrackStore 로 비순환). store→store CALL 은 하지 않고 read 만 한다.
+    // ProgressChanged 신호로 broadcast 한다. 이를 위해 IItemStore/IFacilityStore/IFleetStore/
+    // ICrewStore/ICmsProvider 를 READ-ONLY 로 주입받는다 (선례: FacilityStore 가 이미 IItemStore 를
+    // 주입 — DI 그래프는 ItemStore→FacilityStore→TrackStore 로 비순환; FleetStore/CrewStore 추가도
+    // 비순환). store→store CALL 은 하지 않고 read 만 한다.
     public sealed class TrackStore : ITrackStore, IDisposable
     {
         private readonly NetworkEventBus eventBus;
         private readonly ILobbyClient lobby;
         private readonly IItemStore itemStore;
         private readonly IFacilityStore facilityStore;
+        private readonly IFleetStore fleetStore;
+        private readonly ICrewStore crewStore;
         private readonly ICmsProvider cms;
         private readonly IReadOnlyUiViewState uiViewState;
 
@@ -67,13 +70,16 @@ namespace FS1.Models
 
         public TrackStore(
             NetworkEventBus eventBus, ILobbyClient lobby,
-            IItemStore itemStore, IFacilityStore facilityStore, ICmsProvider cms,
-            IReadOnlyUiViewState uiViewState)
+            IItemStore itemStore, IFacilityStore facilityStore,
+            IFleetStore fleetStore, ICrewStore crewStore,
+            ICmsProvider cms, IReadOnlyUiViewState uiViewState)
         {
             this.eventBus = eventBus;
             this.lobby = lobby;
             this.itemStore = itemStore;
             this.facilityStore = facilityStore;
+            this.fleetStore = fleetStore;
+            this.crewStore = crewStore;
             this.cms = cms;
             this.uiViewState = uiViewState;
             eventBus.Subscribe<TrackStatus>(HandleTrackStatus);
@@ -81,10 +87,12 @@ namespace FS1.Models
             eventBus.Subscribe<TrackMainQuestReward>(HandleMainQuestReward);
             eventBus.Subscribe<TrackMainQuestComplete>(HandleMainQuestComplete);
             eventBus.Subscribe<TrackDiffEvent>(HandleTrackDiff);
-            // current-state 진행도 source — item/facility 변경 시 progress 만 재계산·broadcast.
-            // (store→store CALL 아님; 핸들러 안에서 read-only 로 두 store 를 조회할 뿐.)
+            // current-state 진행도 source — item/facility/fleet cargo 변경 시 progress 만 재계산·broadcast.
+            // (store→store CALL 아님; 핸들러 안에서 read-only 로 store 들을 조회할 뿐.)
             itemStore.ItemsChanged += OnItemsChanged;
             facilityStore.FacilityUpdated += OnFacilityUpdated;
+            // HasCargo current-state source: cargo move(load/unload) 시 fleet 화물이 바뀐다.
+            fleetStore.FleetCargoChanged += OnFleetCargoChanged;
             // UI 뷰 열림/닫힘도 current-state source — EnterInn 류(뷰가 열리면 완료)의 진행도가
             // 여기서 재계산된다. ItemsChanged/FacilityUpdated 와 동급(수동 lookup 아님).
             uiViewState.Changed += OnUiViewChanged;
@@ -100,6 +108,7 @@ namespace FS1.Models
             eventBus.Unsubscribe<TrackDiffEvent>(HandleTrackDiff);
             itemStore.ItemsChanged -= OnItemsChanged;
             facilityStore.FacilityUpdated -= OnFacilityUpdated;
+            fleetStore.FleetCargoChanged -= OnFleetCargoChanged;
             uiViewState.Changed -= OnUiViewChanged;
             lobby.OnSessionExpired -= HandleSessionExpired;
         }
@@ -289,6 +298,17 @@ namespace FS1.Models
             ProgressChanged?.Invoke();
         }
 
+        // Fleet cargo moved (load/unload) — HasCargo current-state source. Same shape as
+        // OnFacilityUpdated. ArrivePort (fleet arrival) and HasItem on a crew-type item (crew
+        // acquired) have no dedicated change event on IFleetStore/ICrewStore, so their progress
+        // refreshes on the next unrelated tick (UI view change / item / facility / status) —
+        // accepted staleness.
+        private void OnFleetCargoChanged()
+        {
+            ActiveQuestProgress = ComputeActiveProgress();
+            ProgressChanged?.Invoke();
+        }
+
         // UI 뷰(HUD/팝업) 열림/닫힘 시 진행도 재계산 — EnterInn 류는 GetNonAccumulatingValue 가
         // uiViewState.IsOpen 을 pull 한다. OnItemsChanged 와 동일 형태(현재상태 tick).
         private void OnUiViewChanged()
@@ -301,16 +321,45 @@ namespace FS1.Models
         // source stores — no UI, no mutation. Mirrors the server `wtrack.GetNonAccumulatingValue`
         // by name + switch shape (logic is duplicated across Go/C# by necessity; both are modeled
         // on old_japchae `UTrackStore::GetNonAccumulatingValue`). UsePlayTrack is NOT handled here
-        // (its value comes from PlayTracks inside ComputeActiveProgress). The unimplemented event
-        // types return 0 // TODO — same as the server: they are non-accumulating but their value
-        // source is not yet built, so their progress reads 0 until implemented.
+        // (its value comes from PlayTracks inside ComputeActiveProgress). All non-accumulating types
+        // are implemented (HasItem covers crew/facility items via the cms item backref).
         public int GetNonAccumulatingValue(ETrackingType type, int cond1, int cond2)
         {
             switch (type)
             {
                 case ETrackingType.HasItem:
                 {
-                    // Current-state: server keeps Count == 0; read live inventory instead.
+                    // Default/Goods items live in the inventory; crew/facility-type items do NOT — they are
+                    // routed to crew/facility stores. Resolve those via the cms item backref (slot [0] — a
+                    // backref list, but a crew/facility item maps to exactly one no). Mirrors server.
+                    CmsItemRow row = cms.GetItem(cond1);
+                    if (row != null && ItemTypeEx.IsFacilityType(row.ItemType))
+                    {
+                        if (row.FacilityNoRows == null || row.FacilityNoRows.Count == 0)
+                        {
+                            return 0;
+                        }
+                        // Owned facilities of FacilityNo[0], ANY state — canonical IFacilityStore.CountByNo
+                        // (the server len(MapByFacilityNo[no]) mirror; same count the facility Buy cap uses).
+                        return facilityStore.CountByNo(new FacilityNo(row.FacilityNoRows[0].No));
+                    }
+                    if (row != null && ItemTypeEx.IsCrewType(row.ItemType))
+                    {
+                        if (row.CrewNoRows == null || row.CrewNoRows.Count == 0)
+                        {
+                            return 0;
+                        }
+                        int crewNo = row.CrewNoRows[0].No;
+                        foreach (Crew crew in crewStore.Crews)
+                        {
+                            if (crew.No.Value == crewNo)
+                            {
+                                return 1;
+                            }
+                        }
+                        return 0;
+                    }
+                    // Default/Goods/Material — existing inventory path.
                     // GetItemAmount is long; clamp to int range before narrowing. A HasItem quest on
                     // a high-cap item (e.g. Money) with a >int.MaxValue holding would otherwise wrap
                     // to a negative int and read as incomplete (current >= target fails). Quest
@@ -335,11 +384,51 @@ namespace FS1.Models
                 }
 
                 case ETrackingType.Production:
-                    return 0; // TODO: Production 진행값 미설계 (server stub mirror).
+                {
+                    // count facilities running recipe cond1 with a crew assigned (mirrors server Production).
+                    int producing = 0;
+                    foreach (Facility f in facilityStore.Facilities)
+                    {
+                        if (f.ProductionNo.Value == cond1 && f.AssignedCrewNo.Value != 0)
+                        {
+                            producing++;
+                        }
+                    }
+                    return producing;
+                }
+
                 case ETrackingType.ArrivePort:
-                    return 0; // TODO: ArrivePort 진행값 미구현.
+                {
+                    // 1 if FirstFleet is docked at cms port cond1, else 0. Reuses the existing client dock helper.
+                    Fleet first = fleetStore.FirstFleet;
+                    CmsPortRow port = cms.GetPort(cond1);
+                    if (first == null || port == null)
+                    {
+                        return 0;
+                    }
+                    return FleetDockStatus.IsDockedAtPort(first, port.PosX, port.PosY) ? 1 : 0;
+                }
+
                 case ETrackingType.HasCargo:
-                    return 0; // TODO: HasCargo 진행값 미구현.
+                {
+                    // amount of item cond1 in the cargo of the fleet at INDEX cond2 (NOT FirstFleet).
+                    Fleet fleet = FindFleetByIdx(cond2);
+                    if (fleet == null || fleet.Cargos == null)
+                    {
+                        return 0;
+                    }
+                    long amount = 0;
+                    foreach (FleetCargo c in fleet.Cargos)
+                    {
+                        if (c.ItemNo.Value == cond1)
+                        {
+                            amount = c.Amount;
+                            break;
+                        }
+                    }
+                    return amount > int.MaxValue ? int.MaxValue : (int)amount;
+                }
+
                 case ETrackingType.EnterInn:
                     return uiViewState.IsOpen(EUiView.Inn) ? 1 : 0;
                 default:
@@ -351,8 +440,7 @@ namespace FS1.Models
         // Mirrors the server classification (go/cms/support_track.go IsAccumulatingTrackingType):
         // GetItem is the ONLY accumulating type and reads MainQuest.Count; UsePlayTrack reads its
         // PlayTracks counter; every OTHER type is non-accumulating and reads GetNonAccumulatingValue
-        // (HasItem/PlaceFacility implemented, the event types ArrivePort/HasCargo/
-        // EnterInn/Production return 0 // TODO there until their value source is built). Returns 0
+        // (HasItem/PlaceFacility/Production/ArrivePort/HasCargo/EnterInn implemented). Returns 0
         // when there is no active quest or its CMS row is missing.
         private int ComputeActiveProgress()
         {
@@ -388,6 +476,21 @@ namespace FS1.Models
             }
             return GetNonAccumulatingValue(
                 row.TrackingType, row.ConditionValue1, row.ConditionValue2);
+        }
+
+        // The HasCargo cond2 is a fleet_idx, which the Fleet DTO carries as its No
+        // (server keys fleets by fleet_idx == DefaultFleet No). IFleetStore has no
+        // by-index accessor, so resolve it by scanning the small fleet list.
+        private Fleet FindFleetByIdx(int fleetIdx)
+        {
+            foreach (Fleet f in fleetStore.Fleets)
+            {
+                if (f.No.Value == fleetIdx)
+                {
+                    return f;
+                }
+            }
+            return null;
         }
 
         // Replace the value of an existing PlayTrack key, or append it if unseen. PlayTracks

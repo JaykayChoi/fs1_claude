@@ -51,6 +51,11 @@ namespace FS1.Backend.Local
         // ValidateOptionalDiff 게이트를 통과한다). 여기선 읽기 전용.
         private readonly LocalFacilityModel facilityModel;
 
+        // 공유 fleet/crew 모델 (DI 싱글턴 — 각 로더/뮤테이션이 유지하는 그 인스턴스). ArrivePort/
+        // HasCargo 는 fleet 모델을, HasItem(crew-type) 은 crew 모델을 READ 전용으로 본다 (CheckCompletion).
+        private readonly LocalFleetModel fleetModel;
+        private readonly LocalCrewModel crewModel;
+
         // 보상/goto mutation 직렬화 — validate -> tx -> mutate -> publish 전체를 잠가
         // 동시 호출이 같은 모델을 pre-mutation 상태로 중복 검증하지 못하게 한다
         // (LocalFacilityBackend.mutationLock 패턴).
@@ -60,7 +65,7 @@ namespace FS1.Backend.Local
         public LocalTrackBackend(
             LocalBackend backend, NetworkEventBus eventBus, ILocalTrackDatabase db,
             ICmsProvider cms, LocalTrackModel model, LocalItemModel itemModel,
-            LocalFacilityModel facilityModel)
+            LocalFacilityModel facilityModel, LocalFleetModel fleetModel, LocalCrewModel crewModel)
         {
             this.backend = backend;
             this.eventBus = eventBus;
@@ -69,6 +74,8 @@ namespace FS1.Backend.Local
             this.model = model;
             this.itemModel = itemModel;
             this.facilityModel = facilityModel;
+            this.fleetModel = fleetModel;
+            this.crewModel = crewModel;
         }
 
         // Item 0 -> Crew 1 -> Facility 2 -> Fleet 3 -> Mail 4 -> Port 5 -> Track 6
@@ -172,11 +179,29 @@ namespace FS1.Backend.Local
                         : EErrorCode.QuestIncomplete;
 
                 case ETrackingType.HasItem:
-                    // current-state: 보상 시점의 실 보유 수량(공유 items 모델 — 절대
-                    // display-cache Store 가 아님)으로 판정.
-                    return itemModel.OwnedAmount(row.ConditionValue1) >= row.QuestCount
-                        ? (EErrorCode?)null
-                        : EErrorCode.QuestIncomplete;
+                {
+                    // current-state: 보상 시점의 실 보유 수량(공유 모델 — 절대 Store 불가).
+                    // Default/Goods 아이템은 LocalItemModel; crew/facility-type 아이템은
+                    // cms 백참조(slot[0])로 각 도메인 모델로 라우팅.
+                    CmsItemRow itemRow = cms.GetItem(row.ConditionValue1);
+                    int owned;
+                    if (itemRow != null && ItemTypeEx.IsFacilityType(itemRow.ItemType))
+                    {
+                        owned = (itemRow.FacilityNoRows != null && itemRow.FacilityNoRows.Count > 0)
+                            ? facilityModel.CountByFacilityNo(itemRow.FacilityNoRows[0].No)
+                            : 0;
+                    }
+                    else if (itemRow != null && ItemTypeEx.IsCrewType(itemRow.ItemType))
+                    {
+                        owned = (itemRow.CrewNoRows != null && itemRow.CrewNoRows.Count > 0
+                            && crewModel.TryGetEntry(itemRow.CrewNoRows[0].No, out _)) ? 1 : 0;
+                    }
+                    else
+                    {
+                        owned = (int)itemModel.OwnedAmount(row.ConditionValue1); // 기존 인벤토리 경로
+                    }
+                    return owned >= row.QuestCount ? (EErrorCode?)null : EErrorCode.QuestIncomplete;
+                }
 
                 case ETrackingType.PlaceFacility:
                     // current-state: 보상 시점에 배치된(state>=Placed) 시설 중
@@ -185,8 +210,47 @@ namespace FS1.Backend.Local
                         ? (EErrorCode?)null
                         : EErrorCode.QuestIncomplete;
 
+                case ETrackingType.Production:
+                {
+                    // count facilities running recipe cond1 with a crew assigned (서버 Production 미러).
+                    int producing = 0;
+                    foreach (FacilityModelEntry f in facilityModel.Entries)
+                    {
+                        if (f.ProductionNo == row.ConditionValue1 && f.AssignedCrewNo != 0)
+                        {
+                            producing++;
+                        }
+                    }
+                    return producing >= row.QuestCount ? (EErrorCode?)null : EErrorCode.QuestIncomplete;
+                }
+
+                case ETrackingType.ArrivePort:
+                {
+                    // complete iff FirstFleet is docked at cms port cond1. Delegated to LocalFleetModel
+                    // (same client FleetDockStatus the online mirror uses — identical verdict).
+                    CmsPortRow port = cms.GetPort(row.ConditionValue1);
+                    if (port == null)
+                    {
+                        return EErrorCode.QuestIncomplete;
+                    }
+                    return fleetModel.IsFirstEntryDockedAtPort(port.PosX, port.PosY)
+                        ? (EErrorCode?)null
+                        : EErrorCode.QuestIncomplete;
+                }
+
+                case ETrackingType.HasCargo:
+                {
+                    // amount of item cond1 in the cargo of the fleet at INDEX cond2 (NOT FirstFleet).
+                    if (!fleetModel.TryGetEntry(row.ConditionValue2, out FleetModelEntry fleet))
+                    {
+                        return EErrorCode.QuestIncomplete;
+                    }
+                    long amount = fleetModel.CargoAmountByNo(fleet, row.ConditionValue1);
+                    return amount >= row.QuestCount ? (EErrorCode?)null : EErrorCode.QuestIncomplete;
+                }
+
                 default:
-                    // Production: 카운트 소스 미설계 — 항상 미완료 (서버 TODO 미러).
+                    // 향후 추가될 미구현 비적립형 타입 — 값 소스가 없으므로 항상 미완료 (서버 미러).
                     return EErrorCode.QuestIncomplete;
             }
         }

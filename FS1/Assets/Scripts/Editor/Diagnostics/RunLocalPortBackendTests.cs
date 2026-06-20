@@ -313,7 +313,7 @@ namespace FS1.Editor.Diagnostics
             // fresh save has no GetItem quest matching the tutorial crew, so accumulation is a no-op.
             var trackBackend = new LocalTrackBackend(
                 backend, bus, new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, new LocalFacilityModel());
+                new LocalTrackModel(), itemModel, new LocalFacilityModel(), new LocalFleetModel(), crewModel);
             if (questOverride != null)
             {
                 trackBackend.QuestRowsOverride = questOverride;

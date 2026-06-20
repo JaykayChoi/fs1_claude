@@ -86,6 +86,62 @@ namespace FS1.Editor.Diagnostics
         public void Clear() => facilities.Clear();
     }
 
+    // Settable fleet list. Tests can populate Fleets and set FirstFleet directly before firing
+    // FleetCargoChanged to exercise Production/ArrivePort/HasCargo current-state branches.
+    internal sealed class FakeFleetStore : IFleetStore
+    {
+        private readonly List<Fleet> fleets = new List<Fleet>();
+
+        public IReadOnlyList<Fleet> Fleets => fleets;
+
+        // Settable primary fleet for ArrivePort tests (TrackStore reads fleetStore.FirstFleet).
+        public Fleet FirstFleet { get; set; }
+
+        public IReadOnlyList<Ship> Ships { get; } = new List<Ship>();
+
+        public event Action Loaded { add { } remove { } }
+        public event Action FleetTargetUpdated { add { } remove { } }
+        public event Action<FleetWaypoints> FleetPathReceived { add { } remove { } }
+        public event Action ShipUpdated { add { } remove { } }
+        public event Action FleetCargoChanged;
+
+        public void SetFleets(IEnumerable<Fleet> items)
+        {
+            fleets.Clear();
+            fleets.AddRange(items);
+        }
+
+        public void RaiseFleetCargoChanged()
+        {
+            FleetCargoChanged?.Invoke();
+        }
+
+        public void Clear()
+        {
+            fleets.Clear();
+            FirstFleet = null;
+        }
+    }
+
+    // Settable crew list. Tests can populate Crews to exercise the HasItem/crew-type branch in
+    // GetNonAccumulatingValue (TrackStore reads crewStore.Crews on demand — no subscription).
+    internal sealed class FakeCrewStore : ICrewStore
+    {
+        private readonly List<Crew> crews = new List<Crew>();
+
+        public IReadOnlyList<Crew> Crews => crews;
+
+        public event Action Loaded { add { } remove { } }
+
+        public void SetCrews(IEnumerable<Crew> items)
+        {
+            crews.Clear();
+            crews.AddRange(items);
+        }
+
+        public void Clear() => crews.Clear();
+    }
+
     // Minimal ICmsProvider that only serves MainQuest rows the test registers. It subclasses the
     // generated CmsProviderStub, whose every accessor throws by default, and overrides ONLY
     // GetMainQuest (the sole member the TrackStore aggregator calls). SetMainQuest lets a test
@@ -96,6 +152,10 @@ namespace FS1.Editor.Diagnostics
     {
         private readonly Dictionary<int, CmsMainQuestRow> mainQuests =
             new Dictionary<int, CmsMainQuestRow>();
+        private readonly Dictionary<int, CmsItemRow> items =
+            new Dictionary<int, CmsItemRow>();
+        private readonly Dictionary<int, CmsPortRow> ports =
+            new Dictionary<int, CmsPortRow>();
 
         public void SetMainQuest(CmsMainQuestRow row)
         {
@@ -110,6 +170,45 @@ namespace FS1.Editor.Diagnostics
         public override CmsMainQuestRow GetMainQuest(int id)
         {
             return mainQuests.TryGetValue(id, out CmsMainQuestRow row) ? row : null;
+        }
+
+        // The enhanced HasItem case calls cms.GetItem(cond1) to classify the item's ItemType
+        // (Facility/Crew route out of inventory; everything else falls through to the inventory
+        // amount). The base CmsProviderStub throws for every accessor, so without these overrides a
+        // HasItem-quest aggregator dispatch would NotImplementedException. Default = null (no row),
+        // which makes HasItem take the inventory path — matching the original test behavior. A test
+        // can SetItem a row to exercise the facility/crew branches deterministically.
+        public void SetItem(CmsItemRow row)
+        {
+            items[row.No] = row;
+        }
+
+        public override CmsItemRow GetItem(ItemNo id)
+        {
+            return items.TryGetValue(id.Value, out CmsItemRow row) ? row : null;
+        }
+
+        public override CmsItemRow GetItem(int id)
+        {
+            return items.TryGetValue(id, out CmsItemRow row) ? row : null;
+        }
+
+        // ArrivePort current-state calls cms.GetPort(cond1) to resolve the port's tile coords.
+        // Default = null (no row) makes ArrivePort return 0. A test can SetPort to provide a
+        // real (No, PosX, PosY) triple so FleetDockStatus.IsDockedAtPort gets the right coords.
+        public void SetPort(CmsPortRow row)
+        {
+            ports[row.No] = row;
+        }
+
+        public override CmsPortRow GetPort(PortNo id)
+        {
+            return ports.TryGetValue(id.Value, out CmsPortRow row) ? row : null;
+        }
+
+        public override CmsPortRow GetPort(int id)
+        {
+            return ports.TryGetValue(id, out CmsPortRow row) ? row : null;
         }
     }
 }

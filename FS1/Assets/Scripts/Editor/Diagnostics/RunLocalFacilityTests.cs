@@ -1927,7 +1927,7 @@ namespace FS1.Editor.Diagnostics
             var facilityModel = new LocalFacilityModel();
             var trackBackend = new LocalTrackBackend(backend, eventBus,
                 new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel);
+                new LocalTrackModel(), itemModel, facilityModel, new LocalFleetModel(), new LocalCrewModel());
             trackBackend.QuestRowsOverride = new List<CmsMainQuestRow>
             {
                 new CmsMainQuestRow
@@ -2083,7 +2083,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalTrackBackend(backend, eventBus,
                     new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
                     sharedCms, new LocalTrackModel(), sharedItemModel,
-                    sharedFacilityModel),
+                    sharedFacilityModel, sharedFleetModel, sharedCrewModel),
                 sharedCrewModel, sharedCrewDb, sharedRebuilder,
                 sharedFleetModel, sharedFleetDb);
         }
@@ -4927,7 +4927,7 @@ namespace FS1.Editor.Diagnostics
                 backend, crewDb, crewModel, facilityModel, fleetModel, cms);
             var trackBackend = new LocalTrackBackend(
                 backend, eventBus, new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel);
+                new LocalTrackModel(), itemModel, facilityModel, fleetModel, crewModel);
             var fleetDb = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
@@ -4964,7 +4964,7 @@ namespace FS1.Editor.Diagnostics
                 backend, crewDb, crewModel, facilityModel, fleetModel, cms);
             var trackBackend = new LocalTrackBackend(
                 backend, eventBus, new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel);
+                new LocalTrackModel(), itemModel, facilityModel, fleetModel, crewModel);
             var fleetDb = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
@@ -5025,7 +5025,7 @@ namespace FS1.Editor.Diagnostics
 
             var trackBackend = new LocalTrackBackend(
                 backend, eventBus, new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel);
+                new LocalTrackModel(), itemModel, facilityModel, fleetModel, crewModel);
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
                 eventBus, cms, itemModel, facilityModel, trackBackend,
@@ -5409,7 +5409,7 @@ namespace FS1.Editor.Diagnostics
 
             var trackBackend = new LocalTrackBackend(
                 backend, eventBus, new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel);
+                new LocalTrackModel(), itemModel, facilityModel, fleetModel, crewModel);
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
                 eventBus, cms, itemModel, facilityModel, trackBackend,

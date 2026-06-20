@@ -1049,7 +1049,7 @@ namespace FS1.Editor.Diagnostics
             var facilityDb = new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDb);
             var track = new LocalTrackBackend(
                 backend, bus, new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel);
+                new LocalTrackModel(), itemModel, facilityModel, new LocalFleetModel(), new LocalCrewModel());
             var mail = new LocalMailBackend(
                 backend, bus, mailDb, cms, itemModel, facilityModel, new LocalCrewModel(),
                 itemDb, track);
@@ -1102,7 +1102,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemModel(), new LocalFacilityModel(), new LocalCrewModel(), itemDb,
                 new LocalTrackBackend(backend, bus, new LocalTrackDatabase(backend, itemDb),
                     new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
-                    new LocalFacilityModel()));
+                    new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel()));
 
             MailStatus captured = null;
             Action<MailStatus> handler = s => captured = s;
