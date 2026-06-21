@@ -31,35 +31,35 @@ MonoBehaviour:
   - No: 4
     UnlockType: 0
     ConditionValue1: 8
-    ConditionValue2: 2
+    ConditionValue2: 1
     IsVisibleWhenLocked: 0
   - No: 5
     UnlockType: 0
-    ConditionValue1: 9
+    ConditionValue1: 8
     ConditionValue2: 1
     IsVisibleWhenLocked: 0
   - No: 6
     UnlockType: 0
-    ConditionValue1: 9
+    ConditionValue1: 8
     ConditionValue2: 1
     IsVisibleWhenLocked: 0
   - No: 7
     UnlockType: 0
-    ConditionValue1: 9
+    ConditionValue1: 8
     ConditionValue2: 1
     IsVisibleWhenLocked: 0
   - No: 8
     UnlockType: 0
-    ConditionValue1: 9
+    ConditionValue1: 8
     ConditionValue2: 1
     IsVisibleWhenLocked: 0
   - No: 9
     UnlockType: 0
-    ConditionValue1: 9
+    ConditionValue1: 8
     ConditionValue2: 1
     IsVisibleWhenLocked: 0
   - No: 10
     UnlockType: 0
-    ConditionValue1: 9
+    ConditionValue1: 8
     ConditionValue2: 1
     IsVisibleWhenLocked: 0
