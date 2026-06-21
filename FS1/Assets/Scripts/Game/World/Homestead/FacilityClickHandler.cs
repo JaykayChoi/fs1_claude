@@ -162,10 +162,13 @@ namespace FS1.Game.World.Homestead
                 return;
             }
 
-            // This component uses Mouse.current as the unified pointer for both mouse
-            // and touch (InputSystem synthesizes mouse events from touch). No separate
-            // touch path is needed here; CameraFollow handles the touch-specific logic.
-            if (Mouse.current == null)
+            // Pointer.current is the unified primary pointer: it resolves to Mouse in the editor
+            // Game view and to Touchscreen on device / in the Device Simulator. Touch is NOT
+            // synthesized onto Mouse.current, so reading Mouse here would miss every touch tap — the
+            // same trap OceanCamera documents. press / position below come from whichever device is
+            // active; the multi-touch pinch cancellation further down still reads Touchscreen directly.
+            Pointer pointer = Pointer.current;
+            if (pointer == null)
             {
                 return;
             }
@@ -177,11 +180,11 @@ namespace FS1.Game.World.Homestead
                 return;
             }
 
-            bool pressedThisFrame = Mouse.current.leftButton.wasPressedThisFrame;
-            bool releasedThisFrame = Mouse.current.leftButton.wasReleasedThisFrame;
-            bool isHeld = Mouse.current.leftButton.isPressed;
-            Vector2 mouseScreenPos = Mouse.current.position.ReadValue();
-            bool overUI = UIToolkitHitTest.IsPointerOverUIToolkit(mouseScreenPos)
+            bool pressedThisFrame = pointer.press.wasPressedThisFrame;
+            bool releasedThisFrame = pointer.press.wasReleasedThisFrame;
+            bool isHeld = pointer.press.isPressed;
+            Vector2 pointerScreenPos = pointer.position.ReadValue();
+            bool overUI = UIToolkitHitTest.IsPointerOverUIToolkit(pointerScreenPos)
                 || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject());
 
             bool isEditing = facilityEditState != null && facilityEditState.IsEditing.Value;
@@ -202,7 +205,7 @@ namespace FS1.Game.World.Homestead
             if (isThisFacilityEditing && grid != null)
             {
                 HandleEditModeDrag(
-                    pressedThisFrame, releasedThisFrame, isHeld, mouseScreenPos, overUI,
+                    pressedThisFrame, releasedThisFrame, isHeld, pointerScreenPos, overUI,
                     editJustEnteredWhileHeld);
                 return;
             }
@@ -219,7 +222,7 @@ namespace FS1.Game.World.Homestead
                 {
                     return;
                 }
-                Vector2 worldPos = cam.ScreenToWorldPoint(mouseScreenPos);
+                Vector2 worldPos = cam.ScreenToWorldPoint(pointerScreenPos);
 
                 // Two-phase hit test. bounds.Contains is the cheap AABB broad-phase;
                 // SpriteHitTest.Contains is the precise alpha-outline narrow-phase that
@@ -328,7 +331,7 @@ namespace FS1.Game.World.Homestead
 
         private void HandleEditModeDrag(
             bool pressedThisFrame, bool releasedThisFrame, bool isHeld,
-            Vector2 mouseScreenPos, bool overUI, bool editJustEnteredWhileHeld)
+            Vector2 pointerScreenPos, bool overUI, bool editJustEnteredWhileHeld)
         {
             // overUI is true when the pointer is over the screen-space FacilityEditActionBar
             // (or any registered UI Toolkit panel) — it suppresses starting a world facility
@@ -375,7 +378,7 @@ namespace FS1.Game.World.Homestead
                 UnityEngine.Camera cam = MainCamera;
                 if (cam != null)
                 {
-                    Vector2 worldPos2D = cam.ScreenToWorldPoint(mouseScreenPos);
+                    Vector2 worldPos2D = cam.ScreenToWorldPoint(pointerScreenPos);
 
                     // Two-phase hit test, identical to the non-edit tap path: cheap AABB
                     // broad-phase (bounds.Contains) then the precise alpha-outline narrow-phase
@@ -409,7 +412,7 @@ namespace FS1.Game.World.Homestead
                 UnityEngine.Camera cam = MainCamera;
                 if (cam != null)
                 {
-                    Vector2 worldPos2D = cam.ScreenToWorldPoint(mouseScreenPos);
+                    Vector2 worldPos2D = cam.ScreenToWorldPoint(pointerScreenPos);
                     Vector3Int cellPos = grid.WorldToCell(new Vector3(worldPos2D.x, worldPos2D.y, 0f));
 
                     // Only raise the event when the cell actually changes — avoids redundant

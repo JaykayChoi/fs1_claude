@@ -241,11 +241,15 @@ namespace FS1.Game.Player
                 }
             }
 
-            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            // Unified pointer (Mouse in the editor, Touchscreen on device / in the Device
+            // Simulator) — Mouse.current is null on a real phone, and touch is not synthesized onto
+            // it, so a mouse-only read would never poke Mari there (CLIENT_RULE §10).
+            UnityEngine.InputSystem.Pointer pointer = UnityEngine.InputSystem.Pointer.current;
+            if (pointer != null && pointer.press.wasPressedThisFrame)
             {
-                var mouseWorld = UnityEngine.Camera.main.ScreenToWorldPoint(
-                    Mouse.current.position.ReadValue());
-                var dist = Vector2.Distance(mouseWorld, transform.position);
+                var pointerWorld = UnityEngine.Camera.main.ScreenToWorldPoint(
+                    pointer.position.ReadValue());
+                var dist = Vector2.Distance(pointerWorld, transform.position);
                 if (dist < 1.5f)
                 {
                     isTouching = true;
