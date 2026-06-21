@@ -1,9 +1,14 @@
 package gconf
 
 import (
+	"fmt"
 	"fs1/common/config"
 	"os"
 	"path"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
 )
 
 type FGitConfig struct {
@@ -28,6 +33,40 @@ var CleanOnStart bool
 
 var Paths map[string]string
 var Strs map[string]string
+
+// BuildDateTag is computed once per bat/cmd run: "YYMMDD-NN" where NN is the next
+// available sequence for today across all platform subdirs of downloadsbasepath.
+var BuildDateTag string
+
+// ComputeBuildDateTag scans each immediate subdirectory of basePath for folders
+// named "YYMMDD-NN" matching today's date, finds the highest NN, and sets
+// BuildDateTag to "YYMMDD-(max+1)". Safe to call multiple times; overwrites each time.
+func ComputeBuildDateTag(basePath string) {
+	today := time.Now().Format("060102")
+	pattern := today + "-"
+	maxN := 0
+
+	platformDirs, _ := os.ReadDir(basePath)
+	for _, pd := range platformDirs {
+		if !pd.IsDir() {
+			continue
+		}
+		dateDirs, _ := os.ReadDir(filepath.Join(basePath, pd.Name()))
+		for _, dd := range dateDirs {
+			if !dd.IsDir() {
+				continue
+			}
+			name := dd.Name()
+			if strings.HasPrefix(name, pattern) {
+				n, err := strconv.Atoi(name[len(pattern):])
+				if err == nil && n > maxN {
+					maxN = n
+				}
+			}
+		}
+	}
+	BuildDateTag = fmt.Sprintf("%s-%02d", today, maxN+1)
+}
 
 func InitAfterApp() error {
 

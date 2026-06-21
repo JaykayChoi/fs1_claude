@@ -45,7 +45,7 @@ Cmds:
         Arg: -buildOutputPath
       -
         Type: Path
-        Arg: "{buildoutputpath}\\windows"
+        Arg: "{downloadsbasepath}\\windows\\{downloaddatetag}"
   -
     Name: 유니티 안드로이드 빌드
     Dir: "{unityenginepath}"
@@ -92,7 +92,7 @@ Cmds:
         Arg: -buildOutputPath
       -
         Type: Path
-        Arg: "{buildoutputpath}\\android"
+        Arg: "{downloadsbasepath}\\android\\{downloaddatetag}"
   -
     Name: 유니티 윈도우 데브 빌드
     Dir: "{unityenginepath}"
@@ -139,7 +139,7 @@ Cmds:
         Arg: -buildOutputPath
       -
         Type: Path
-        Arg: "{buildoutputpath}\\windows-dev"
+        Arg: "{downloadsbasepath}\\windows-dev\\{downloaddatetag}"
   -
     Name: 유니티 안드로이드 데브 빌드
     Dir: "{unityenginepath}"
@@ -186,7 +186,7 @@ Cmds:
         Arg: -buildOutputPath
       -
         Type: Path
-        Arg: "{buildoutputpath}\\android-dev"
+        Arg: "{downloadsbasepath}\\android-dev\\{downloaddatetag}"
   -
     Name: 빌드 폴더 열기
     Dir: "{gopath}\\.."
@@ -203,7 +203,7 @@ Cmds:
         Arg: ""
       -
         Type: Path
-        Arg: "{buildoutputpath}"
+        Arg: "{downloadsbasepath}"
 
 Bats:
   -

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"fs1/runner/gconf"
 	"fs1/runner/yml"
 	"strings"
 	"sync"
@@ -58,6 +59,8 @@ func ShowBatStatusDialog(ymlFile string, bat string, cmds []string) {
 	runBatDialog.Show()
 
 	go func() {
+		// Compute once per bat run so all commands in the same batch share the same tag.
+		gconf.ComputeBuildDateTag(gconf.Paths["downloadsbasepath"])
 		wg := sync.WaitGroup{}
 		stopped := false
 		for i, cmd := range cmds {

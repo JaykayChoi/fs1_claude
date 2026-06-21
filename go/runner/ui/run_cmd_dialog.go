@@ -26,6 +26,8 @@ func RunCmdDialog(ymlFile, cmd string) {
 		return
 	}
 
+	gconf.ComputeBuildDateTag(gconf.Paths["downloadsbasepath"])
+
 	formItems := []*widget.FormItem{}
 	argsStr := []string{}
 	dirStr := ConvertActualArg(&yml.FArg{Type: yml.ArgTypePath, Arg: ymlCmd.Dir})
@@ -74,6 +76,7 @@ func ConvertActualArg(arg *yml.FArg) string {
 			kStr := fmt.Sprintf("{%s}", k)
 			resultArg = strings.ReplaceAll(resultArg, kStr, v)
 		}
+		resultArg = strings.ReplaceAll(resultArg, "{downloaddatetag}", gconf.BuildDateTag)
 	}
 
 	return resultArg
