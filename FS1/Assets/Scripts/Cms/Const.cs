@@ -206,6 +206,10 @@ namespace FS1.Cms
     {
         public static readonly ItemNo Value = new ItemNo(1);
     }
+    public static class ItemNoDiamond
+    {
+        public static readonly ItemNo Value = new ItemNo(2);
+    }
     
     
     

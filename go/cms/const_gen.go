@@ -66,7 +66,8 @@ const (
 
 // Item
 const (
-	ItemNoGold FItemNo = 1
+	ItemNoGold    FItemNo = 1
+	ItemNoDiamond FItemNo = 2
 )
 
 // Unlock

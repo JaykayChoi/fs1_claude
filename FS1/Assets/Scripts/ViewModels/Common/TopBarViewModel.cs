@@ -38,12 +38,14 @@ namespace FS1.ViewModels.Common
             facilityStore.FacilityUpdated += OnFacilityUpdated;
             facilityStore.Loaded += OnFacilityUpdated;
             RefreshGold();
+            RefreshGem();
             RefreshStorageCapacity();
         }
 
         private void OnItemsChanged()
         {
             RefreshGold();
+            RefreshGem();
             // Used capacity (Goods sum) changes whenever items change.
             RefreshStorageCapacity();
         }
@@ -59,6 +61,15 @@ namespace FS1.ViewModels.Common
             long amount = itemStore.GetItemAmount(ItemNoGold.Value);
             // ToString("N0") gives a thousand-separator format ("1,234").
             Gold.Value = amount.ToString("N0");
+        }
+
+        private void RefreshGem()
+        {
+            // Diamond (CMS Item No 2: 다이아몬드, ItemType Money, Image
+            // Item_Diamond) is the gem pill's currency.
+            long amount = itemStore.GetItemAmount(ItemNoDiamond.Value);
+            // Same thousand-separator format as Gold.
+            GemCount.Value = amount.ToString("N0");
         }
 
         private void RefreshStorageCapacity()
