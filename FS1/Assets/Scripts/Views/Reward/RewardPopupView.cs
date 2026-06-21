@@ -87,12 +87,13 @@ namespace FS1.Views.Reward
         private ScrollView scroll;
         private VisualElement list;
         private Button closeButton;
-        // Pointer ids whose press (PointerDown) started INSIDE the scroll viewport. Keyed
-        // per-pointer (NOT a shared bool) mirroring ScrollViewDragScroll's per-pointer
-        // discipline: a second finger releasing on the panel chrome must not close the popup
-        // while the first finger is mid-scroll inside the list. The release handler consults
-        // this to suppress the backdrop-close for a gesture that began inside the list.
-        private readonly System.Collections.Generic.HashSet<int> pressStartedInsideScroll
+        // Pointer ids whose press (PointerDown) started on an item card or the scrollbar — the
+        // only sub-regions a release must NOT close on. Keyed per-pointer (NOT a shared bool)
+        // mirroring ScrollViewDragScroll's per-pointer discipline: a second finger releasing on
+        // empty chrome must not close the popup while the first finger is mid-scroll on a card.
+        // The release handler consults this to suppress the backdrop-close for a gesture that
+        // began on the item content.
+        private readonly System.Collections.Generic.HashSet<int> pressStartedOnContent
             = new System.Collections.Generic.HashSet<int>();
         // Rotating sunburst overlay + its scheduled spin driver. The driver runs only while
         // the popup is open (resumed on open, paused on close) to avoid idle ticks.
@@ -139,41 +140,47 @@ namespace FS1.Views.Reward
                 }
 
                 // Release-based backdrop close (replaces the old tap-anywhere ClickEvent close).
-                // The panel fills the whole screen and now contains a PICKABLE ScrollView, so a
-                // tap inside the list would otherwise bubble to the panel and close the popup.
-                // We close ONLY on a genuine tap that neither started NOR ended inside the scroll
-                // viewport — and only on RELEASE (PointerUp), not press.
+                // The panel fills the whole screen, so a tap that lands anywhere EXCEPT on an
+                // item card (or the scrollbar) closes the popup. We deliberately do NOT exclude
+                // the whole ScrollView: its transparent viewport spans the full screen width and
+                // 60% of the height, so excluding it would leave a large invisible dead band in
+                // the centre where taps did nothing — the player taps the empty backdrop beside
+                // the items and expects it to close. The exclusion is the visible item content
+                // only: the cards and the scrollbar (dragging the scrollbar must not close). We
+                // close ONLY on a genuine tap (RELEASE, not press) that neither started NOR ended
+                // on that content.
                 //
-                // The four gesture cases this partitions (with the helpers above):
+                // The gesture cases this partitions (with the helpers above):
                 //  (a) drag over the list      → ScrollViewDragScroll StopPropagation()s its
                 //                                 PointerUp, so it never reaches here (AC-12).
-                //  (b) icon tap                → ItemIconView.OnTooltipClick StopPropagation()s,
-                //                                 so it never reaches here (AC-16 coexists).
-                //  (c) sub-threshold tap that starts AND ends inside the list → suppressed by the
-                //                                 inside-scroll checks below (AC-14).
-                //  (d) tap on the panel outside the list → passes both checks, closes (AC-15).
+                //  (b) icon tap                → the tap lands on a card → suppressed below; the
+                //                                 icon also StopPropagation()s its ClickEvent so
+                //                                 the tooltip still opens (AC-16 coexists).
+                //  (c) tap on a card / scrollbar → suppressed by the on-content checks below.
+                //  (d) tap on empty panel OR the empty scroll band → passes both checks, closes.
                 panel.RegisterCallback<PointerDownEvent>(evt =>
                 {
-                    if (IsInsideScroll(evt.target))
+                    if (IsOnRewardContent(evt.target))
                     {
-                        pressStartedInsideScroll.Add(evt.pointerId);
+                        pressStartedOnContent.Add(evt.pointerId);
                     }
                     else
                     {
-                        pressStartedInsideScroll.Remove(evt.pointerId);
+                        pressStartedOnContent.Remove(evt.pointerId);
                     }
                 });
                 panel.RegisterCallback<PointerUpEvent>(evt =>
                 {
-                    bool startedInside = pressStartedInsideScroll.Contains(evt.pointerId);
-                    pressStartedInsideScroll.Remove(evt.pointerId);
-                    // Press began inside the list (a tap or an interrupted drag) — never close.
-                    if (startedInside)
+                    bool startedOnContent = pressStartedOnContent.Contains(evt.pointerId);
+                    pressStartedOnContent.Remove(evt.pointerId);
+                    // Press began on an item card / scrollbar (a tap or an interrupted drag) —
+                    // never close.
+                    if (startedOnContent)
                     {
                         return;
                     }
-                    // Release landed inside the list viewport — never close.
-                    if (IsInsideScroll(evt.target))
+                    // Release landed on an item card / scrollbar — never close.
+                    if (IsOnRewardContent(evt.target))
                     {
                         return;
                     }
@@ -219,8 +226,8 @@ namespace FS1.Views.Reward
             // Dismiss any open item tooltip (programmatic close doesn't fire the outside-press
             // dismiss) — parity with StoragePopupView / ProductionPopupView.
             ItemTooltip.Hide();
-            // Drop any stale per-pointer press-inside flags so a re-open starts clean.
-            pressStartedInsideScroll.Clear();
+            // Drop any stale per-pointer press-on-content flags so a re-open starts clean.
+            pressStartedOnContent.Clear();
             // Stop spinning while hidden — the scheduler would otherwise keep ticking on the
             // still-attached (DontDestroyOnLoad) element.
             raysRotation?.Pause();
@@ -349,20 +356,27 @@ namespace FS1.Views.Reward
             iconCts = null;
         }
 
-        // True when the event target is the scroll viewport or any descendant of it. Uses the
+        // True when the event target is an item card (the visible "아이템 아이콘" region) or the
+        // ScrollView's scrollbar — the two sub-regions a backdrop-close must spare. Uses a
         // TARGET-ANCESTOR walk (not a geometric worldBound.Contains test): the geometric test
         // misfires on the ScrollView's elastic-overscroll padding and on children that overflow
-        // the viewport bounds, so the backdrop-close suppression must be hit-test based.
-        private bool IsInsideScroll(IEventHandler target)
+        // the viewport bounds, so the suppression must be hit-test based. We intentionally do NOT
+        // treat the whole ScrollView as content — its transparent viewport is full-width, so taps
+        // in its empty band must still close (see the close-callback comment above).
+        private bool IsOnRewardContent(IEventHandler target)
         {
-            if (scroll == null)
-            {
-                return false;
-            }
             var element = target as VisualElement;
             while (element != null)
             {
-                if (element == scroll)
+                // An item card (icon + name) — the region the player must be able to tap (e.g.
+                // for the tooltip) without closing.
+                if (element.ClassListContains("reward-popup__card"))
+                {
+                    return true;
+                }
+                // The scrollbar — present only when the grant overflows; dragging it to scroll
+                // must not close the popup.
+                if (element is Scroller)
                 {
                     return true;
                 }
