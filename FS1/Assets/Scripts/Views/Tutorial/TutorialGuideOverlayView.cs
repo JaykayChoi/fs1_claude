@@ -71,6 +71,15 @@ namespace FS1.Views.Tutorial
         private const string TravelMessageTable = "CommonUI";
         private const string TravelMessageKey = "Loc_TutorialFastTravel";
 
+        // Grace before the ProduceButton→world-facility fallback (UpdateLayout) is allowed to fire.
+        // ResolveStage flips to ProduceButton the instant the production popup is detected open, but
+        // the target recipe's produce-btn-{No} element is built + laid out a tick or two later. Without
+        // this grace the overlay flashes the world-facility highlight on every popup open. Only a
+        // genuinely WRONG facility's popup — whose rows never contain the target recipe, so the button
+        // never resolves — stays unresolved past the grace and earns the self-healing facility
+        // highlight. Slightly longer than the popup open animation (UI_RULE: 0.2–0.3s).
+        private const float ProduceButtonFacilityFallbackGraceSeconds = 0.35f;
+
         // Stage-④ chrome regions to block (verified against main-view.uxml / top-bar.uxml /
         // facility-edit-actionbar). The patches are INVISIBLE (see the --clear USS class):
         // they only swallow clicks, no grey boxes over each region.
@@ -131,6 +140,10 @@ namespace FS1.Views.Tutorial
         // One ScrollTo per FacilityCard entry — keeps the 밭 card inside the tray's
         // horizontal ScrollView viewport without fighting the user every poll tick.
         private bool scrolledToCard;
+        // Set in OnStageChanged on entry to ProduceButton; the world-facility fallback in
+        // UpdateLayout is suppressed until ProduceButtonFacilityFallbackGraceSeconds elapses, so the
+        // correct facility's popup-open transient never flashes the highlight onto the world facility.
+        private float produceButtonEnteredTime;
 
         [Inject]
         public void Construct(IReadOnlyTutorialGuideState guideState)
@@ -247,6 +260,11 @@ namespace FS1.Views.Tutorial
             // Leaving FleetTraveling for a highlight stage: hide the travel overlay first.
             SetTravelOverlayVisible(false);
             currentTargetName = TargetNameFor(stage);
+            if (stage == TutorialGuideStage.ProduceButton)
+            {
+                // Start the fallback grace clock (read in UpdateLayout's ProduceButton branch).
+                produceButtonEnteredTime = Time.unscaledTime;
+            }
             root.RemoveFromClassList("hidden");
             // Immediate layout — no blind 50 ms window between stage publish and first poll.
             UpdateLayout();
@@ -434,14 +452,21 @@ namespace FS1.Views.Tutorial
                 }
                 else if (stage == TutorialGuideStage.ProduceButton)
                 {
-                    // Self-heal (AC7): the produce-btn-{No} element is unresolved — either the
-                    // popup is mid-open animation, or a DIFFERENT facility's popup is open (its
-                    // recipe rows lack the target production No). Rather than fail closed (full
-                    // dim, no highlight), revert to the world-facility highlight so the guide
-                    // keeps pointing the player at the right facility until ITS popup is open.
-                    // The step's ResolveStage flips to ProduceButton on any popup open; this is
-                    // the overlay-side correction that makes a wrong-facility popup harmless.
-                    holeLocal = ResolveWorldFacilityLocalRect();
+                    // Self-heal (AC7): produce-btn-{No} is unresolved. Two causes, disambiguated by
+                    // the grace clock set in OnStageChanged on ProduceButton entry:
+                    //   • TARGET facility's popup just opened — its recipe rows (and the button) are
+                    //     still building/laying out. Transient: resolves within a tick or two. During
+                    //     the grace, leave holeLocal null (fail-closed dim) so the highlight does NOT
+                    //     flash back onto the world facility every time the popup opens.
+                    //   • a DIFFERENT facility's popup is open — its rows never contain the target
+                    //     recipe, so the button NEVER resolves here. Past the grace, revert to the
+                    //     world-facility highlight so the guide keeps pointing the player at the right
+                    //     facility until ITS popup is open (makes a wrong-facility popup harmless).
+                    if (Time.unscaledTime - produceButtonEnteredTime
+                        >= ProduceButtonFacilityFallbackGraceSeconds)
+                    {
+                        holeLocal = ResolveWorldFacilityLocalRect();
+                    }
                 }
             }
 
@@ -516,23 +541,14 @@ namespace FS1.Views.Tutorial
                 return null;
             }
 
-            // Project all 4 XY corners of the sprite's world AABB to screen, then to panel space,
-            // and take their min/max — an orthographic iso camera keeps the AABB axis-aligned on
-            // screen, but projecting corners (not just center±extents) stays correct under any
-            // projection and is cheap.
-            //
-            // Y-flip convention (mirrors UIToolkitHitTest.cs:67-69 and SafeArea.cs:67-72):
-            //   1. Pass the RAW screen point (device pixels, Y-up) into RuntimePanelUtils.ScreenToPanel.
-            //      ScreenToPanel converts pixel coords to panel-space coords — it does NOT flip Y.
-            //   2. Flip Y on the RETURNED panel-space point: panelH - raw.y.
-            // Doing the subtraction BEFORE ScreenToPanel (the previous version) was wrong: it mixed
-            // pixel-scale screen.y with panel-unit panelSize.y, producing an incorrect result on any
-            // device whose pixel height != panel height (essentially every real device != 1080px tall).
-            float panelH = root.panel.visualTree.layout.height;
-            if (float.IsNaN(panelH) || panelH <= 0f)
-            {
-                return null;
-            }
+            // World→panel via RuntimePanelUtils.CameraTransformWorldToPanel — the purpose-built API
+            // that projects a world point onto the panel (camera projection + panel scaling + the
+            // screen-Y-up → panel-Y-down flip, all handled internally) and returns panel-root space.
+            // Project the 4 XY corners of the sprite's world AABB and take their min/max: an
+            // orthographic iso camera keeps the AABB axis-aligned on screen, but projecting corners
+            // (not center±extents) stays correct under any projection and is cheap. ToLocal then maps
+            // the panel-root rect into the overlay root's local space — the same final transform every
+            // named-element rect goes through, so the hole/ring math is identical downstream.
             Vector3 min = b.min;
             Vector3 max = b.max;
             float xMin = float.MaxValue;
@@ -541,18 +557,13 @@ namespace FS1.Views.Tutorial
             float yMax = float.MinValue;
             for (int i = 0; i < 4; i++)
             {
-                // The 4 footprint+sprite XY corners (z held at the bounds center — the sprite is
-                // a flat billboard, so z does not affect the orthographic screen projection).
+                // The 4 footprint+sprite XY corners; z held at the bounds center — the sprite is a
+                // flat billboard on the iso plane.
                 var corner = new Vector3(
                     (i & 1) == 0 ? min.x : max.x,
                     (i & 2) == 0 ? min.y : max.y,
                     b.center.z);
-                Vector3 screen = cam.WorldToScreenPoint(corner);
-                // Step 1: convert raw screen pixels → panel space (no Y-flip inside ScreenToPanel).
-                Vector2 raw = RuntimePanelUtils.ScreenToPanel(
-                    root.panel, new Vector2(screen.x, screen.y));
-                // Step 2: flip Y from panel's Y-up to Y-down using panel-space height.
-                Vector2 panelPt = new Vector2(raw.x, panelH - raw.y);
+                Vector2 panelPt = RuntimePanelUtils.CameraTransformWorldToPanel(root.panel, corner, cam);
                 if (panelPt.x < xMin) { xMin = panelPt.x; }
                 if (panelPt.x > xMax) { xMax = panelPt.x; }
                 if (panelPt.y < yMin) { yMin = panelPt.y; }
@@ -562,9 +573,6 @@ namespace FS1.Views.Tutorial
             {
                 return null;
             }
-            // ScreenToPanel returns coordinates in the shared panel's space; ToLocal maps that
-            // panel rect into the overlay root's local space (the same final transform every MQ1
-            // element rect goes through), so the hole/ring math is identical downstream.
             return ToLocal(Rect.MinMaxRect(xMin, yMin, xMax, yMax));
         }
 
