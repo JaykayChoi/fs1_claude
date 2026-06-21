@@ -77,7 +77,7 @@ func TestMailReceiveFacility(t *testing.T) {
 	if resp.Facility[0].Id == 0 {
 		t.Fatal(color.Red("response facility id is zero"))
 	}
-	for _, it := range resp.ItemStatus {
+	for _, it := range resp.ItemDiff {
 		if it.No == itemRow.No {
 			t.Fatalf(color.Red("facility attachment must NOT appear as co.FItem, got item_no=%d"), it.No)
 		}
@@ -140,7 +140,7 @@ func TestMailReceiveCrew(t *testing.T) {
 	if resp.Crew[0].No != crewNo {
 		t.Fatalf(color.Red("response crew_no: want %d, got %d"), crewNo, resp.Crew[0].No)
 	}
-	for _, it := range resp.ItemStatus {
+	for _, it := range resp.ItemDiff {
 		if it.No == itemRow.No {
 			t.Fatalf(color.Red("crew attachment must NOT appear as co.FItem, got item_no=%d"), it.No)
 		}

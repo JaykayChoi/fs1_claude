@@ -33,11 +33,13 @@ namespace FS1.Backend.Local
     //
     // Cross-domain item GRANT (Receive/ReceiveAll grant attachment rewards): there is no
     // IItemBackend, so item-quantity changes go through the SHARED LocalItemModel singleton +
-    // the items rows (LOCALBACKEND.md §6). Unlike Facility.Buy (which SPENDS and publishes an
-    // ItemDiffEvent delta), mail receive returns an ItemStatus POST-STATE snapshot, so it
-    // publishes an ItemStatusEvent (upsert by id) — the GOTCHA: the online
+    // the items rows (LOCALBACKEND.md §6). Mail receive returns the granted items as a SIGNED
+    // DELTA (ItemDiff) — the same shape as every other grant (Facility.Buy / harvest / quest
+    // reward), so it publishes an ItemDiffEvent (additive by id). The GOTCHA: the online
     // NetworkClientBase.DispatchResponseEffects bridge does not run offline, so this backend
-    // must publish the matching item event ITSELF for ItemStore to update.
+    // must publish the matching item event ITSELF for ItemStore to update. The reward (보상 획득)
+    // popup opens from that same ItemDiff (RewardPopupClassification) — a delta, not post-state,
+    // so it shows the acquired amount rather than the player's total holding.
     public sealed class LocalMailBackend : IMailBackend, ILocalStatusLoader
     {
         private readonly LocalBackend backend;
@@ -333,18 +335,23 @@ namespace FS1.Backend.Local
 
                 // After commit (main thread via resumed SyncContext): mirror the grant + the
                 // mail flip into the models, refresh the backup once, then publish both events.
-                List<Item> itemStatus = ApplyGrantToModel(granted);
+                ApplyGrantToModel(granted);
                 model.MarkRewardReceived(entry, expireUs);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
-                var receive = new MailReceive { ItemStatus = itemStatus };
+                // Granted items as a SIGNED DELTA (positive grants) — the shape the online
+                // mail_receive.go now sends (ItemDiff). ItemStore applies it additively and the
+                // reward popup opens from it; NOT post-state (that would show the total holding).
+                List<Item> itemDiff = BuildGrantedItemDiff(granted, grants);
+
+                var receive = new MailReceive { ItemDiff = itemDiff };
                 // (a) MailStore ingests the ACK and re-fetches the mail status.
                 eventBus.Publish<MailReceive>(receive);
-                // (b) ItemStore applies the granted post-state (upsert by id) — the manual
-                // bridge the offline path needs (DispatchResponseEffects does not run offline).
-                if (itemStatus.Count > 0)
+                // (b) ItemStore applies the granted delta — the manual bridge the offline path
+                // needs (the online NetworkClientBase ItemDiff→ItemDiffEvent does not run offline).
+                if (itemDiff.Count > 0)
                 {
-                    eventBus.Publish(new ItemStatusEvent(itemStatus));
+                    eventBus.Publish(new ItemDiffEvent(itemDiff));
                 }
                 // (b2) FacilityBuy/CrewHire bridge: a facility/crew attachment landed in the
                 // facilities/crews table — mirror it into the facility/crew models + publish one
@@ -421,19 +428,19 @@ namespace FS1.Backend.Local
                 // Still publish the ACK so MailStore re-fetches (idempotent no-op).
                 if (eligible.Count == 0)
                 {
-                    var emptyAck = new MailReceiveAll { ItemStatus = new List<Item>() };
+                    var emptyAck = new MailReceiveAll { ItemDiff = new List<Item>() };
                     eventBus.Publish<MailReceiveAll>(emptyAck);
                     onSuccess?.Invoke(emptyAck);
                     return new NetworkResponse<MailReceiveAll> { IsSuccess = true, Data = emptyAck };
                 }
 
                 // Per-mail receive loop. Each iteration is fully independent: a failed mail is
-                // skipped (left UNRECEIVED) and does not abort the batch. The aggregated item
-                // status of the SUCCESSFUL mails is deduped by item_id (a stack item granted by
-                // two mails shares one row, so the LAST occurrence carries the final amount — go
-                // aggregateItemStatus's keep-last-by-Id).
-                var itemStatusById = new Dictionary<long, Item>();
-                var itemStatusOrder = new List<long>();
+                // skipped (left UNRECEIVED) and does not abort the batch. The SUCCESSFUL mails'
+                // granted DELTAS are aggregated by item_id by SUMMING (a stack item granted by
+                // two mails shares one id, so its per-mail +N deltas add up — go aggregateItemDiff's
+                // sum-by-Id; keep-last would under-report the reward).
+                var itemDiffById = new Dictionary<long, Item>();
+                var itemDiffOrder = new List<long>();
                 bool anyGranted = false;
 
                 foreach (MailModelEntry entry in eligible)
@@ -485,9 +492,9 @@ namespace FS1.Backend.Local
 
                     // After this mail's commit: mirror the grant + the mail flip into the models
                     // (so the NEXT mail's capacity check sees the goods just granted), and reflect
-                    // the track accumulation. Aggregate this mail's post-state into the combined
-                    // item status (dedup by item_id, keep-last for the final amount).
-                    List<Item> grantedStatus = ApplyGrantToModel(granted);
+                    // the track accumulation. Aggregate this mail's granted DELTA into the combined
+                    // item diff (sum by item_id).
+                    ApplyGrantToModel(granted);
                     model.MarkRewardReceived(entry, expireUs);
                     // FacilityBuy/CrewHire bridge for THIS mail's facility/crew attachments —
                     // published per-mail (post its own commit), mirroring the per-mail tx model.
@@ -495,14 +502,19 @@ namespace FS1.Backend.Local
                     trackBackend.ApplyAndPublish(trackResult);
                     anyGranted = true;
 
-                    foreach (Item it in grantedStatus)
+                    foreach (Item it in BuildGrantedItemDiff(granted, grants))
                     {
                         long id = (long)(ulong)it.Id;
-                        if (!itemStatusById.ContainsKey(id))
+                        if (itemDiffById.TryGetValue(id, out Item existing))
                         {
-                            itemStatusOrder.Add(id);
+                            // SUM the deltas for a stack id granted across multiple mails.
+                            existing.Amount = (I64Id)((long)existing.Amount + (long)it.Amount);
                         }
-                        itemStatusById[id] = it;
+                        else
+                        {
+                            itemDiffOrder.Add(id);
+                            itemDiffById[id] = it;
+                        }
                     }
                 }
 
@@ -513,17 +525,17 @@ namespace FS1.Backend.Local
                     await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
                 }
 
-                var itemStatus = new List<Item>(itemStatusOrder.Count);
-                foreach (long id in itemStatusOrder)
+                var itemDiff = new List<Item>(itemDiffOrder.Count);
+                foreach (long id in itemDiffOrder)
                 {
-                    itemStatus.Add(itemStatusById[id]);
+                    itemDiff.Add(itemDiffById[id]);
                 }
 
-                var ack = new MailReceiveAll { ItemStatus = itemStatus };
+                var ack = new MailReceiveAll { ItemDiff = itemDiff };
                 eventBus.Publish<MailReceiveAll>(ack);
-                if (itemStatus.Count > 0)
+                if (itemDiff.Count > 0)
                 {
-                    eventBus.Publish(new ItemStatusEvent(itemStatus));
+                    eventBus.Publish(new ItemDiffEvent(itemDiff));
                 }
                 onSuccess?.Invoke(ack);
                 return new NetworkResponse<MailReceiveAll> { IsSuccess = true, Data = ack };
@@ -702,9 +714,11 @@ namespace FS1.Backend.Local
         }
 
         // Mirrors the DB-returned granted post-state into the shared items model (upsert by
-        // item_id) and builds the matching PLAIN Item DTO list for the ItemStatusEvent /
-        // MailReceive.ItemStatus. The DB is the id authority; the model copies its post-state,
-        // so model == DB. Each granted row -> one ApplyGrant -> one post-state Item.
+        // item_id). The DB is the id authority; the model copies its post-state, so model == DB.
+        // Returns the post-state Item DTOs (one per granted row) — retained as a general helper,
+        // though mail receive drives the wire/ItemStore from the SIGNED DELTA
+        // (BuildGrantedItemDiff), not this post-state list. Callers that only need the model
+        // mirror discard the return.
         private List<Item> ApplyGrantToModel(List<ItemRow> granted)
         {
             var itemStatus = new List<Item>(granted != null ? granted.Count : 0);
@@ -719,6 +733,49 @@ namespace FS1.Backend.Local
                 itemStatus.Add(itemModel.ToDto(entry));
             }
             return itemStatus;
+        }
+
+        // Builds the granted items as a SIGNED DELTA (positive amounts) — the offline mirror of
+        // go witem.ItemDiffToProtoItems, and the payload both the wire ItemDiff and the
+        // ItemDiffEvent carry (the 보상 획득 reward popup renders it). The DELTA differs from the
+        // granted ROW amount, which is why this is NOT just ApplyGrantToModel's post-state list:
+        //   - Stack: GrantAttachments folds a whole item_no grant into ONE row whose Amount is the
+        //     POST-STATE (owned + granted), so the delta is grants[item_no] (the acquired amount).
+        //   - Unique: one row per unit (row.Amount == 1), each a +1 delta.
+        // Facility/crew-type attachments are routed OUT of `granted` (into the facilities/crews
+        // tables), so iterating `granted` naturally excludes them — matching the online ItemDiff,
+        // which also excludes facility/crew. The Id is the real items-table id, so ItemStore's
+        // additive ItemDiff lands on the right stack.
+        private List<Item> BuildGrantedItemDiff(List<ItemRow> granted, Dictionary<int, long> grants)
+        {
+            var diff = new List<Item>(granted != null ? granted.Count : 0);
+            if (granted == null)
+            {
+                return diff;
+            }
+            foreach (ItemRow row in granted)
+            {
+                CmsItemRow ir = cms.GetItem(row.ItemNo);
+                long delta;
+                if (ir != null && ItemTypeEx.IsUniqueType(ir.ItemType))
+                {
+                    delta = 1L;
+                }
+                else
+                {
+                    grants.TryGetValue(row.ItemNo, out delta);
+                }
+                if (delta <= 0)
+                {
+                    continue;
+                }
+                // Reuse the row→Item mapper (wrapper-struct conversions), then override its
+                // post-state amount with the acquired delta.
+                Item item = ItemRowMapper.Map(row);
+                item.Amount = (I64Id)delta;
+                diff.Add(item);
+            }
+            return diff;
         }
 
         // Mirrors a GrantSideEffects (the facility/crew grants the L1 router routed out of the

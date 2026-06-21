@@ -30,6 +30,10 @@ namespace FS1.Views.Reward
             typeof(TrackMainQuestReward),
             typeof(TradeSell),
             typeof(FacilityGetProducedItems),
+            // Mail attachment claim grants items as a positive ItemDiff (mail_receive.go /
+            // mail_receive_all.go), so claiming a mail's reward opens the 보상 획득 popup.
+            typeof(MailReceive),
+            typeof(MailReceiveAll),
         };
 
         // Responses that carry an ItemDiff but deliberately do NOT open the reward popup.

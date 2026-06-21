@@ -125,8 +125,13 @@ func handleReceive(c *gin.Context) {
 	wmail.ApplyReceive(mailbox, packet.MailId, expireTime)
 	wtrack.ApplyTrackDiff(s, trackDiff)
 
+	// item_diff: the granted attachment items as a SIGNED DELTA (positive grants), the
+	// same shape every other grant handler uses (harvest / quest reward / produced items).
+	// The client applies it additively to ItemStore AND opens the 보상 획득 reward popup
+	// from it (RewardPopupClassification). Post-state (DiffToProtoStatus) was the legacy
+	// japchae shape, replaced so the popup shows the acquired amount, not the total holding.
 	out := &l2c.FMailReceive{
-		ItemStatus: witem.DiffToProtoStatus(s, itemDiff, s.Store().Inven),
+		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
 	}
 	// 변경분이 있을 때만 동봉 — 변경 없으면 비워 두어 클라가 스킵한다.
 	if trackDiff.HasChange() {
@@ -134,7 +139,7 @@ func handleReceive(c *gin.Context) {
 	}
 
 	// D3: a facility/crew mail attachment also returns its facility/crew status so the
-	// client stores update in-session (item-proto/ItemStatus excludes facility/crew).
+	// client stores update in-session (item-proto/ItemDiff excludes facility/crew).
 	// Omit-when-empty — a goods-only mail leaves both arrays nil.
 	if facs := witem.FacilitiesFromDiff(itemDiff); len(facs) > 0 {
 		out.Facility = make([]co.FFacility, 0, len(facs))

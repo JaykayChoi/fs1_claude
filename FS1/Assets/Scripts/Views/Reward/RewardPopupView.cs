@@ -307,7 +307,10 @@ namespace FS1.Views.Reward
                 // the bottom edge.
                 var icon = new ItemIconView();
                 icon.AddToClassList("item-icon--bg");
-                icon.Bind(null, entry.Grade, entry.Amount, enhanceLevel: 0, showQuantity: true);
+                // compact: abbreviate the granted amount ("1.2K") — a reward grant can be large
+                // and the full "1,234" overflows the icon's count badge.
+                icon.Bind(null, entry.Grade, entry.Amount, enhanceLevel: 0, showQuantity: true,
+                    compact: true);
                 // Pressing the icon shows the shared click-anchored tooltip (mirrors
                 // StoragePopupView). The icon StopPropagation()s its ClickEvent, so the tap
                 // never reaches the panel backdrop-close.
@@ -346,7 +349,10 @@ namespace FS1.Views.Reward
             {
                 return;
             }
-            icon.Bind(tex, entry.Grade, entry.Amount, enhanceLevel: 0, showQuantity: true);
+            // compact: keep the abbreviated count format after the icon texture resolves
+            // (must match the initial Bind above, else the number would switch to full form).
+            icon.Bind(tex, entry.Grade, entry.Amount, enhanceLevel: 0, showQuantity: true,
+                compact: true);
         }
 
         private void CancelIconLoads()

@@ -28,10 +28,10 @@ namespace FS1.Editor.Diagnostics
     // LocalMailBackend through its public IMailBackend surface and asserting BOTH
     //   - MailStore-side state via the republished MailStatus (the backend re-loads + publishes
     //     after each mutation, the exact online re-fetch flow), and
-    //   - ItemStore-side state via the published ItemStatusEvent (the GOTCHA bridge: the offline
-    //     receive grants items and must publish ItemStatusEvent itself for ItemStore to update;
-    //     this runner subscribes the event directly — the same payload ItemStore.HandleItem
-    //     StatusEvent upserts — so it proves ItemStore would update with NO Store code change).
+    //   - ItemStore-side state via the published ItemDiffEvent (the GOTCHA bridge: the offline
+    //     receive grants items and must publish ItemDiffEvent itself for ItemStore to update;
+    //     this runner subscribes the event directly — the same delta payload ItemStore.HandleItem
+    //     Diff applies additively — so it proves ItemStore would update with NO Store code change).
     //
     // Subject under test: LocalMailBackend (+ LocalMailDatabase write methods + the shared
     // LocalItemModel/LocalItemDatabase grant). The single LocalMailBackend instance is BOTH the
@@ -81,7 +81,7 @@ namespace FS1.Editor.Diagnostics
 
             // Resolve a real stack item_no (non-unique, belongs in the items table) for the
             // seeded attachment so the grant routes through the stack-merge path and the
-            // ItemStatusEvent assertion uses a real type.
+            // ItemDiffEvent assertion uses a real type.
             stackItemNo = ResolveStackItemNo();
             if (stackItemNo == 0)
             {
@@ -129,7 +129,7 @@ namespace FS1.Editor.Diagnostics
             await Run("Read: Unread→Read 플립 + 이미 Read 는 멱등 스킵",
                 TestReadFlipsAndIdempotent, v => passed += v, e => failed += e);
 
-            await Run("Receive: 아이템 지급 + RewardReceived + ItemStatusEvent 발행",
+            await Run("Receive: 아이템 지급 + RewardReceived + ItemDiffEvent 발행",
                 TestReceiveGrantsAndPublishes, v => passed += v, e => failed += e);
 
             await Run("Receive reject: 이미 수령(RewardReceived) → MailAlreadyReceived",
@@ -144,7 +144,7 @@ namespace FS1.Editor.Diagnostics
             await Run("Receive reject: 보상이 보유 상한 초과 → ItemLimitExceeded(미지급)",
                 TestReceiveOverCapRejects, v => passed += v, e => failed += e);
 
-            await Run("ReceiveAll: 여러 메일 한 트랜잭션 수령 + 통합 ItemStatusEvent",
+            await Run("ReceiveAll: 여러 메일 한 트랜잭션 수령 + 통합 ItemDiffEvent",
                 TestReceiveAllMulti, v => passed += v, e => failed += e);
 
             await Run("ReceiveAll: 수령 가능 메일 없음 → 빈 성공",
@@ -235,7 +235,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // Receive grants the attachment into the items model/table, flips the mail to
-        // RewardReceived, and publishes an ItemStatusEvent carrying the granted post-state.
+        // RewardReceived, and publishes an ItemDiffEvent carrying the granted DELTA.
         private static async UniTask TestReceiveGrantsAndPublishes()
         {
             (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
@@ -252,8 +252,8 @@ namespace FS1.Editor.Diagnostics
             // it — the grant must ADD to it, the stack-merge).
             long before = await ItemAmountFromDb(backend, userId, stackItemNo);
 
-            ItemStatusEvent capturedItemEvent = null;
-            Action<ItemStatusEvent> itemHandler = e => capturedItemEvent = e;
+            ItemDiffEvent capturedItemEvent = null;
+            Action<ItemDiffEvent> itemHandler = e => capturedItemEvent = e;
             bus.Subscribe(itemHandler);
             MailStatus afterReceive;
             try
@@ -273,25 +273,24 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"after Receive, state={m.State}, want RewardReceived");
             }
 
-            // ItemStatusEvent fired carrying the granted item's post-state (proves ItemStore
-            // would update — the same payload ItemStore.HandleItemStatusEvent upserts).
+            // ItemDiffEvent fired carrying the granted item's DELTA (proves ItemStore would
+            // update — the same payload ItemStore.HandleItemDiff applies additively).
             if (capturedItemEvent == null)
             {
-                throw new Exception("Receive did not publish an ItemStatusEvent (the offline bridge)");
+                throw new Exception("Receive did not publish an ItemDiffEvent (the offline bridge)");
             }
             Item granted = capturedItemEvent.Items.FirstOrDefault(i => (int)i.No == stackItemNo);
             if (granted == null)
             {
                 throw new Exception(
-                    $"ItemStatusEvent has no entry for granted item_no {stackItemNo}");
+                    $"ItemDiffEvent has no entry for granted item_no {stackItemNo}");
             }
-            // Post-state amount = whatever the row held before + the granted amount. We do not
-            // know `before` exactly via the event alone, so assert the granted post-state amount
-            // is at least the grant (a fresh row) — and exactly before+grant when before is known.
-            if ((long)granted.Amount < grantAmount)
+            // It is a DELTA, so the amount is EXACTLY the granted amount (not the post-state
+            // total) — independent of whatever the stack held before.
+            if ((long)granted.Amount != grantAmount)
             {
                 throw new Exception(
-                    $"granted post-state amount={(long)granted.Amount}, want >= {grantAmount}");
+                    $"granted delta amount={(long)granted.Amount}, want exactly {grantAmount}");
             }
 
             // The items table reflects the grant: re-query via a fresh item load.
@@ -503,8 +502,8 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
-        // ReceiveAll claims every eligible mail in one tx and publishes a single combined
-        // ItemStatusEvent; both mails end RewardReceived. The New-Game save seeds default
+        // ReceiveAll claims every eligible mail and publishes a single combined ItemDiffEvent
+        // (summed deltas); both mails end RewardReceived. The New-Game save seeds default
         // mails (Unread, with attachments), so this first DRAINS the defaults with one
         // receive-all, then seeds the two test mails and asserts the SECOND receive-all grants
         // exactly amtA+amtB (the default grants are excluded by measuring `before` after the
@@ -532,8 +531,8 @@ namespace FS1.Editor.Diagnostics
 
             long before = await ItemAmountFromDb(backend, userId, stackItemNo);
 
-            ItemStatusEvent capturedItemEvent = null;
-            Action<ItemStatusEvent> itemHandler = e => capturedItemEvent = e;
+            ItemDiffEvent capturedItemEvent = null;
+            Action<ItemDiffEvent> itemHandler = e => capturedItemEvent = e;
             bus.Subscribe(itemHandler);
             MailStatus after;
             try
@@ -555,7 +554,16 @@ namespace FS1.Editor.Diagnostics
 
             if (capturedItemEvent == null)
             {
-                throw new Exception("ReceiveAll did not publish an ItemStatusEvent");
+                throw new Exception("ReceiveAll did not publish an ItemDiffEvent");
+            }
+            // Both mails grant the same stack id, so the combined delta is SUMMED to amtA+amtB
+            // (go aggregateItemDiff's sum-by-Id — keep-last would wrongly report only amtB).
+            Item combined = capturedItemEvent.Items.FirstOrDefault(i => (int)i.No == stackItemNo);
+            if (combined == null || (long)combined.Amount != amtA + amtB)
+            {
+                throw new Exception(
+                    $"combined delta amount={((combined == null) ? -1 : (long)combined.Amount)}, " +
+                    $"want exactly {amtA + amtB}");
             }
 
             // The combined grant added amtA+amtB to the one stack row (defaults already drained).
@@ -568,9 +576,9 @@ namespace FS1.Editor.Diagnostics
         }
 
         // ReceiveAll with nothing eligible returns empty success: a MailReceiveAll ACK with
-        // empty ItemStatus, no throw. The New-Game save seeds default eligible mails, so this
+        // empty ItemDiff, no throw. The New-Game save seeds default eligible mails, so this
         // first DRAINS them with one receive-all, then asserts a SECOND receive-all (now
-        // nothing eligible) carries an empty ItemStatus.
+        // nothing eligible) carries an empty ItemDiff.
         private static async UniTask TestReceiveAllEmpty()
         {
             (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
@@ -586,9 +594,9 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception("empty-eligible ReceiveAll should succeed");
             }
-            if (res.Data == null || res.Data.ItemStatus == null || res.Data.ItemStatus.Count != 0)
+            if (res.Data == null || res.Data.ItemDiff == null || res.Data.ItemDiff.Count != 0)
             {
-                throw new Exception("empty-eligible ReceiveAll should carry an empty ItemStatus");
+                throw new Exception("empty-eligible ReceiveAll should carry an empty ItemDiff");
             }
         }
 
@@ -946,7 +954,7 @@ namespace FS1.Editor.Diagnostics
         // Runs a mutation, then captures the post-mutation MailStatus by calling the backend's
         // RefreshStatusAsync — the EXACT online flow (the mutation publishes its ACK, MailStore
         // re-fetches via RefreshStatusAsync). The mutation publishes only the ACK + (for
-        // receive) the ItemStatusEvent, never a MailStatus; the trailing RefreshStatusAsync is
+        // receive) the ItemDiffEvent, never a MailStatus; the trailing RefreshStatusAsync is
         // what republishes the authoritative mail snapshot, captured here.
         private static async UniTask<MailStatus> CaptureStatus<T>(
             NetworkEventBus bus, LocalMailBackend mail, Func<UniTask<NetworkResponse<T>>> mutation)

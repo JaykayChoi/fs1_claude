@@ -482,10 +482,10 @@ func (this *FMailRead) PacketType() EL2cType {
 }
 
 type FMailReceive struct {
-	ItemStatus []co.FItem
-	TrackDiff  co.FTrackDiff
-	Facility   []co.FFacility
-	Crew       []co.FCrew
+	ItemDiff  []co.FItem
+	TrackDiff co.FTrackDiff
+	Facility  []co.FFacility
+	Crew      []co.FCrew
 }
 
 func (this *FMailReceive) PacketType() EL2cType {
@@ -493,10 +493,10 @@ func (this *FMailReceive) PacketType() EL2cType {
 }
 
 type FMailReceiveAll struct {
-	ItemStatus []co.FItem
-	TrackDiff  co.FTrackDiff
-	Facility   []co.FFacility
-	Crew       []co.FCrew
+	ItemDiff  []co.FItem
+	TrackDiff co.FTrackDiff
+	Facility  []co.FFacility
+	Crew      []co.FCrew
 }
 
 func (this *FMailReceiveAll) PacketType() EL2cType {

@@ -254,7 +254,10 @@ protocols:
     fields:
   - name: mail_receive
     fields:
-      - name: item_status
+      # 첨부로 지급된 아이템의 양수 델타(획득량). 다른 grant 핸들러(수확/퀘스트보상/생산물)와
+      # 동일하게 ItemDiff 로 통일 — ItemStore 가산 적용 + 보상(보상 획득) 팝업이 이 델타로 열린다.
+      # post-state(ItemStatus)가 아니라 델타여야 팝업이 "+N"(획득량)을 표시한다.
+      - name: item_diff
         type: array.co.item
       - name: track_diff # 변경분 있을 때만 채움 (main_quest.no==0 이면 변경 없음)
         type: co.track_diff
@@ -264,7 +267,8 @@ protocols:
         type: array.co.crew
   - name: mail_receive_all
     fields:
-      - name: item_status
+      # 성공한 메일들의 지급 아이템을 item_id 기준으로 합산한 양수 델타. mail_receive 와 동일 의도.
+      - name: item_diff
         type: array.co.item
       - name: track_diff # 변경분 있을 때만 채움 (main_quest.no==0 이면 변경 없음)
         type: co.track_diff

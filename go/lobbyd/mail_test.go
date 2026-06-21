@@ -150,7 +150,7 @@ func TestMailReceive(t *testing.T) {
 	}
 
 	recvPacket := k.LastL2cPacket().(*l2c.FMailReceive)
-	t.Logf("received items: %d", len(recvPacket.ItemStatus))
+	t.Logf("received items: %d", len(recvPacket.ItemDiff))
 }
 
 // TestMailDelete — create mail without attachment → delete → verify removed.
@@ -271,7 +271,7 @@ func TestMailReceiveAll(t *testing.T) {
 	}
 
 	recvPacket := k.LastL2cPacket().(*l2c.FMailReceiveAll)
-	t.Logf("receiveAll items: %d", len(recvPacket.ItemStatus))
+	t.Logf("receiveAll items: %d", len(recvPacket.ItemDiff))
 }
 
 // TestMailPendingResolution — insert pending mail via cheat/pendingMail,

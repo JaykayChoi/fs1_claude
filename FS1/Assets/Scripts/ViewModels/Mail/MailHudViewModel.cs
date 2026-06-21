@@ -9,6 +9,7 @@ using FS1.Models.Application;
 using FS1.Network;
 using FS1.Network.Clients;
 using FS1.Network.Core;
+using FS1.Network.L2C;
 using FS1.Backend;
 using MailData = FS1.Network.Mail;
 
@@ -30,6 +31,7 @@ namespace FS1.ViewModels.Mail
         private readonly IMailHudService mailHudService;
         private readonly ICmsProvider cms;
         private readonly IGameClock gameClock;
+        private readonly IRewardPresentationService rewardPresentationService;
 
         // Track selected mail by MailId, not by Mail reference. The store
         // replaces its internal list on every mutation response, so any
@@ -75,13 +77,15 @@ namespace FS1.ViewModels.Mail
             IMailBackend mailBackend,
             IMailHudService mailHudService,
             ICmsProvider cms,
-            IGameClock gameClock)
+            IGameClock gameClock,
+            IRewardPresentationService rewardPresentationService)
         {
             this.store = store;
             this.mailBackend = mailBackend;
             this.mailHudService = mailHudService;
             this.cms = cms;
             this.gameClock = gameClock;
+            this.rewardPresentationService = rewardPresentationService;
 
             store.MailsChanged += OnMailsChanged;
         }
@@ -118,7 +122,14 @@ namespace FS1.ViewModels.Mail
             isLoading.Value = true;
             try
             {
-                await mailBackend.ReceiveAsync(id);
+                NetworkResponse<MailReceive> resp = await mailBackend.ReceiveAsync(id);
+                // On success, open the 보상 획득 popup from the server-granted ItemDiff (the same
+                // positive delta ItemStore applied). ShowFromDiff opens nothing for a null/empty
+                // or all-non-positive grant, so a no-attachment / facility-crew-only mail is a no-op.
+                if (resp.IsSuccess && resp.Data != null)
+                {
+                    rewardPresentationService.ShowFromDiff(resp.Data.ItemDiff);
+                }
             }
             finally
             {
@@ -137,7 +148,12 @@ namespace FS1.ViewModels.Mail
             isLoading.Value = true;
             try
             {
-                await mailBackend.ReceiveAllAsync();
+                NetworkResponse<MailReceiveAll> resp = await mailBackend.ReceiveAllAsync();
+                // Same as single receive: open the popup from the aggregated granted ItemDiff.
+                if (resp.IsSuccess && resp.Data != null)
+                {
+                    rewardPresentationService.ShowFromDiff(resp.Data.ItemDiff);
+                }
             }
             finally
             {

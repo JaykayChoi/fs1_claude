@@ -105,7 +105,7 @@ func handleReceiveAll(c *gin.Context) {
 	// Nothing to receive — return empty success
 	if len(eligible) == 0 {
 		out := &l2c.FMailReceiveAll{
-			ItemStatus: witem.DiffToProtoStatus(s, genv.NewItemDiff(), s.Store().Inven),
+			ItemDiff: aggregateItemDiff(s, nil),
 		}
 		c.JSON(http.StatusOK, out)
 		return
@@ -197,7 +197,7 @@ func handleReceiveAll(c *gin.Context) {
 	}
 
 	out := &l2c.FMailReceiveAll{
-		ItemStatus: aggregateItemStatus(s, successDiffs),
+		ItemDiff: aggregateItemDiff(s, successDiffs),
 	}
 	// 변경분이 있을 때만 동봉 — 각 메일이 자기 tx 로 이미 영속화했으므로 respTrack 은
 	// 성공한 메일들의 누적 결과다. 변경 없으면 비워 두어 클라가 스킵한다.
@@ -206,9 +206,9 @@ func handleReceiveAll(c *gin.Context) {
 	}
 
 	// D3: facility/crew attachments across the successful mails are aggregated into the
-	// response so the client stores update in-session (ItemStatus excludes facility/crew).
-	// Collected from successDiffs — the same already-applied per-mail diffs aggregateItemStatus
-	// reads — so only successfully-received mails contribute, mirroring the item_status path.
+	// response so the client stores update in-session (ItemDiff excludes facility/crew).
+	// Collected from successDiffs — the same already-applied per-mail diffs aggregateItemDiff
+	// reads — so only successfully-received mails contribute, mirroring the item_diff path.
 	// Omit-when-empty: a goods-only receiveAll leaves both arrays nil.
 	out.Facility, out.Crew = aggregateFacilitiesCrews(successDiffs)
 
@@ -218,7 +218,7 @@ func handleReceiveAll(c *gin.Context) {
 // aggregateFacilitiesCrews flattens the per-mail success diffs into the receiveAll
 // response facility/crew arrays. Facilities are keyed by their freshly-minted
 // facility_id (unique per instance, so no dedup is actually needed, but the helper
-// reads each diff once like aggregateItemStatus). Crews are deduped by crew_no — a
+// reads each diff once like aggregateItemDiff). Crews are deduped by crew_no — a
 // crew is keyed by crew_no with no per-row id, so two mails granting the same crew
 // would otherwise emit it twice. Returns nil slices when nothing was granted so the
 // caller's omit-when-empty intent holds.
@@ -243,26 +243,22 @@ func aggregateFacilitiesCrews(diffs []*genv.FItemDiff) ([]co.FFacility, []co.FCr
 	return facilities, crews
 }
 
-// aggregateItemStatus flattens the per-mail success diffs into one item_status
-// list, deduped by item Id. The same stackable item granted by two mails shares
-// one live inventory group, so any of its proto entries already carries the
-// final amount; keeping the last occurrence is correct and matches the previous
-// single-combined-diff behavior (one entry per item, final amount). Called only
-// AFTER all mails are applied so AppliedGroup amounts are final.
-func aggregateItemStatus(s *session.FSession, diffs []*genv.FItemDiff) []co.FItem {
-	if len(diffs) == 0 {
-		return witem.DiffToProtoStatus(s, genv.NewItemDiff(), s.Store().Inven)
-	}
-
-	// idxById tracks where each item Id already sits in out, so a later diff's
-	// entry for the same item replaces the earlier (final-amount) one.
+// aggregateItemDiff flattens the per-mail success diffs into one item_diff list,
+// SUMMING the signed deltas by item Id. Unlike a post-state snapshot (keep-last by
+// Id), a delta is ADDITIVE: the same stackable item granted by two mails shares one
+// inventory Id, so its two per-mail "+N" deltas MUST be summed to the total granted —
+// keeping only the last would under-report the reward. Each per-mail diff is in the
+// Applied state; ItemDiffToProtoItems emits its signed per-action deltas (and flips it
+// to Packetized — called exactly once per diff here). Called AFTER all mails are
+// applied. A nil/empty slice yields an empty list (the empty-eligible path).
+func aggregateItemDiff(s *session.FSession, diffs []*genv.FItemDiff) []co.FItem {
 	out := make([]co.FItem, 0)
 	idxById := make(map[cms.FItemId]int)
 
 	for _, diff := range diffs {
-		for _, item := range witem.DiffToProtoStatus(s, diff, s.Store().Inven) {
+		for _, item := range witem.ItemDiffToProtoItems(s, diff) {
 			if i, ok := idxById[item.Id]; ok {
-				out[i] = item
+				out[i].Amount += item.Amount
 				continue
 			}
 			idxById[item.Id] = len(out)

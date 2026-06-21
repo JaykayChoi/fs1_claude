@@ -503,7 +503,7 @@ namespace FS1.Network.L2C
     [Serializable]
     public class MailReceive : IL2cPacket
     {
-        public List<Item> ItemStatus { get; set; }
+        public List<Item> ItemDiff { get; set; }
         public TrackDiff TrackDiff { get; set; }
         public List<Facility> Facility { get; set; }
         public List<Crew> Crew { get; set; }
@@ -516,7 +516,7 @@ namespace FS1.Network.L2C
     [Serializable]
     public class MailReceiveAll : IL2cPacket
     {
-        public List<Item> ItemStatus { get; set; }
+        public List<Item> ItemDiff { get; set; }
         public TrackDiff TrackDiff { get; set; }
         public List<Facility> Facility { get; set; }
         public List<Crew> Crew { get; set; }
