@@ -298,6 +298,10 @@ MonoBehaviour:
       hire anyway?
     m_Metadata:
       m_Items: []
+  - m_Id: 20227779484045312
+    m_Localized: The fleet travels quickly during the tutorial.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

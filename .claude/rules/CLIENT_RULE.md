@@ -364,6 +364,8 @@ Scripted presentations at quest checkpoints. Spine: Singleton `QuestPresentation
 |---|---|---|
 | Cinematic (camera / scene actors, pre-reveal readiness) | `Mq1FleetArrivalPresentationStep` + `HomesteadMq1ArrivalCinematicRunner` | runner header (atomic commit/rollback, readiness gate); `HomesteadShipArrivalBinder` cinematic API + `cinematicPlayTcs` invariant comments |
 | Guided click-chain (input lock + per-stage highlight) | `Mq1GuidedBuildPresentationStep` | step header (self-healing stage resolver, awaitable exit signals, termination); `TutorialGuideState` (layering); `TutorialGuideOverlayView` header (hole/chrome masking, fail-closed, element-name mapping) |
+| Guided produce highlight (facility-in-world + popup button) | `Mq2GuidedProducePresentationStep` | step header (cross-quest target read, popup-open stage derivation, world-tap blocker DIVERGENCE from MQ1); `TutorialGuideOverlayView` world→panel projection path |
+| Cross-scene guided chain (Homestead→Ocean: sail → port-list → port card → 이동) | `Mq3SailPresentationStep` (Homestead half) + `Mq3PortSelectPresentationStep` (Ocean half) | both step headers (two-scene split, Homestead single-stage sail with ct-exit terminal, Ocean self-healing port-select + fleet-departed terminal, MoveButton port-identity via `PortPopupState`); `MainQuestFlowService` header (Ocean resume path); `OceanQuestEntryPoint` (gate-await mirror of `HomesteadQuestEntryPoint`) |
 
 - Step contract + adding-a-tutorial checklist: `IQuestPresentationStep.cs` header.
 - Trigger wiring (`BeforeStartDialogue` / `AfterStartDialogue` + the InProgress resume re-fire): `MainQuestFlowService` comments. `BeforeAccept`/`AfterAccept` remain unwired.

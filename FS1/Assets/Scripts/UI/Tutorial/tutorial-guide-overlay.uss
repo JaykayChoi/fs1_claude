@@ -69,3 +69,33 @@
 .tutorial-guide__finger--bob {
     translate: 0 -12px;
 }
+
+/* ── MQ3 FleetTraveling phase ──────────────────────────────────────────────────────────
+   Full-screen dim that BLOCKS ALL input during the guided fast-travel (no highlight hole —
+   the player only watches the fleet sail). PICKABLE (default picking-mode in UXML) so it
+   swallows every click/tap on the HUD and world beneath, exactly like the hole strips do,
+   while the step's 6 input blockers cover gameplay input. 0.55 black matches the strip dim
+   (.tutorial-guide__blocker) so the travel phase reads as the same tutorial mask, just
+   without a hole. Toggled visible only in the FleetTraveling stage (View removes .hidden). */
+.tutorial-guide__travel-block {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0.55);
+}
+
+/* Centered fast-travel message (StrokeFillLabel: white fill + dark 8-direction stroke from
+   common.uss .stroke-fill-label__*). 40px authored at the 1920×1080 reference (PanelSettings
+   scales it per device). The View sets left/top each show so the label sits at ~2/3 of the
+   ACTUAL panel height, horizontally centered (translate -50%,-50% via the View, mirroring the
+   PrologueOverlay centering idiom — percentage translate is unreliable across text changes,
+   but here the text is fixed so a one-shot pixel center on show is enough). text is bound from
+   the CommonUI Loc_TutorialFastTravel entry. Toggled visible only in FleetTraveling. */
+.tutorial-guide__travel-label {
+    position: absolute;
+    font-size: 40px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}

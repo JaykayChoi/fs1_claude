@@ -375,9 +375,28 @@ namespace FS1.Game.World.Homestead
             input.SetCameraZoomBlocker(BlockerKey, false);
             input.SetCameraPanBlocker(BlockerKey, false);
             input.SetWorldInteractionBlocker(BlockerKey, false);
-            guideState.SetStage(TutorialGuideStage.None);
-            guideState.SetTargetFacilityNo(0);
-            guideState.SetTargetBuildCategory(EConstructCategory.None);
+            // Clear the SHARED guide state ONLY while we still own the displayed stage — a
+            // scene-teardown Dispose must never stomp another step's active guide (the MQ3
+            // Homestead→Ocean handoff: the Ocean step may already own its stage when this Homestead
+            // step disposes). Blockers above are per-key and always safe to release.
+            if (OwnsCurrentStage())
+            {
+                guideState.SetStage(TutorialGuideStage.None);
+                guideState.SetTargetFacilityNo(0);
+                guideState.SetTargetBuildCategory(EConstructCategory.None);
+            }
+        }
+
+        // True when the shared guide state currently displays one of THIS step's stages.
+        private bool OwnsCurrentStage()
+        {
+            TutorialGuideStage s = guideState.Stage.Value;
+            return s == TutorialGuideStage.ConstructButton
+                || s == TutorialGuideStage.BuildCategoryTab
+                || s == TutorialGuideStage.FacilityCard
+                || s == TutorialGuideStage.EditConfirm
+                || s == TutorialGuideStage.CloseTray
+                || s == TutorialGuideStage.ClaimReward;
         }
     }
 }

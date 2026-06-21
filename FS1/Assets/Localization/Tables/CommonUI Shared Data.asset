@@ -327,6 +327,10 @@ MonoBehaviour:
     m_Key: Loc_Inn_HireConfirm
     m_Metadata:
       m_Items: []
+  - m_Id: 20227779484045312
+    m_Key: Loc_TutorialFastTravel
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

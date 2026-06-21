@@ -38,11 +38,16 @@ namespace FS1.Core.DI
             {
                 await gate.WaitUntilReadyAsync(ct);
             }
+            catch (OperationCanceledException)
+            {
+                // Normal lifecycle: the scene was torn down before readiness completed. Not a
+                // failure — return silently, without the warning below.
+                return;
+            }
             catch (Exception e)
             {
-                // WaitUntilReadyAsync 는 OperationCanceledException 외에 TimeoutException 과
-                // 씬 로드 실패 예외도 던질 수 있다. 대화 게이트 실패는 치명적이지 않다 —
-                // HandleMainQuestChanged 구독이 살아 있으면 이후 상태 변화에서 처리 가능.
+                // TimeoutException / 씬 로드 실패 — 치명적이지 않다: HandleMainQuestChanged 구독이
+                // 살아 있으면 이후 상태 변화에서 처리 가능.
                 Debug.LogWarning($"[HomesteadQuestEntryPoint] Scene readiness gate failed, skipping scene-ready dialogue check: {e}");
                 return;
             }

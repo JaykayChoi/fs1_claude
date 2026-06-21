@@ -23,5 +23,17 @@
         <ui:VisualElement name="tutorial-guide__strip-right" class="tutorial-guide__blocker" />
         <ui:VisualElement name="tutorial-guide__ring" class="tutorial-guide__ring" picking-mode="Ignore" />
         <ui:VisualElement name="tutorial-guide__finger" class="tutorial-guide__finger" picking-mode="Ignore" />
+        <!--
+          MQ3 FleetTraveling phase: a FULL-SCREEN pickable dim that blocks ALL input (no
+          highlight hole — the player just watches the guided fast travel) plus a centered
+          message. Both are display:none by default (the .hidden modifier) and shown ONLY in
+          the FleetTraveling stage by TutorialGuideOverlayView. The block sits BELOW the label
+          in the visual tree so the text draws on top. Picking is on the block (it swallows
+          clicks); the StrokeFillLabel ignores picking (decoration). The label's left/top are
+          positioned by the View relative to the actual panel (2/3 height, centered) so it
+          adapts to any aspect; the message text is the CommonUI-localized fast-travel string.
+        -->
+        <ui:VisualElement name="tutorial-guide__travel-block" class="tutorial-guide__travel-block hidden" />
+        <FS1.Core.UI.StrokeFillLabel name="tutorial-guide__travel-label" class="tutorial-guide__travel-label hidden" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

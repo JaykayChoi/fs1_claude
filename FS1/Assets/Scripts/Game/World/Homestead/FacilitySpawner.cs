@@ -31,6 +31,14 @@ namespace FS1.Game.World.Homestead
     /// </summary>
     public sealed class FacilitySpawner : MonoBehaviour
     {
+        // The live Homestead spawner, for the persistent (Project-scoped) guided-produce
+        // overlay to reach scene-scoped facility GameObjects WITHOUT a DI edge it cannot have
+        // (the overlay outlives the scene; the spawner is scene-scoped). Set in Construct,
+        // cleared in OnDestroy, so it is null between scenes — callers must null-check, which is
+        // also the overlay's fail-closed path (no facility resolvable → hide the highlight).
+        // Single Homestead scene at a time, so a single static is unambiguous.
+        public static FacilitySpawner Current { get; private set; }
+
         [SerializeField] private Transform facilityRoot;
         [SerializeField] private GameObject facilityPrefab;
 
@@ -132,11 +140,55 @@ namespace FS1.Game.World.Homestead
             this.facilityBackend = facilityBackend;
             this.gameClock = gameClock;
             settleCts = new CancellationTokenSource();
+            // Publish this scene's spawner so the persistent guided-produce overlay can resolve
+            // facility world bounds. Construct runs once per scene load on the single instance.
+            Current = this;
         }
 
         public bool TryGetFacilityObject(FacilityId id, out GameObject go)
         {
             return facilityObjects.TryGetValue(id, out go);
+        }
+
+        /// <summary>
+        /// World-space sprite bounds of the FIRST spawned, placed facility whose CMS No matches
+        /// <paramref name="facilityNo"/>. Used by the guided-produce tutorial overlay to project
+        /// the facility's on-screen rect (the spec's "highlight first match only"). Returns false
+        /// when no such facility is spawned yet, its GameObject was destroyed, or it has no
+        /// SpriteRenderer — every miss is the overlay's fail-closed signal (hide the highlight),
+        /// never a throw. Bounds come from the live SpriteRenderer, so the rect already reflects
+        /// the facility's footprint + roof and tracks the camera when the overlay re-projects.
+        /// </summary>
+        public bool TryGetFacilityWorldBounds(FacilityNo facilityNo, out Bounds bounds)
+        {
+            bounds = default;
+            if (facilityStore == null)
+            {
+                return false;
+            }
+            // Match by CMS No on the store's owned list, then resolve that instance's GameObject
+            // (facilityObjects is keyed by FacilityId). First match wins — the spec highlights
+            // only the first placed facility of the target No.
+            for (int i = 0; i < facilityStore.Facilities.Count; i++)
+            {
+                Facility f = facilityStore.Facilities[i];
+                if (f.No.Value != facilityNo.Value || f.State < EFacilityState.Placed)
+                {
+                    continue;
+                }
+                if (!facilityObjects.TryGetValue(f.Id, out GameObject go) || go == null)
+                {
+                    continue;
+                }
+                SpriteRenderer sr = go.GetComponentInChildren<SpriteRenderer>();
+                if (sr == null)
+                {
+                    continue;
+                }
+                bounds = sr.bounds;
+                return true;
+            }
+            return false;
         }
 
         /// <summary>
@@ -808,6 +860,13 @@ namespace FS1.Game.World.Homestead
 
         private void OnDestroy()
         {
+            // Drop the static so the guided-produce overlay fails closed between scenes (a stale
+            // pointer to a torn-down spawner would otherwise resolve destroyed GameObjects). Guard
+            // against clobbering a newer instance during an additive Home→Home reload.
+            if (Current == this)
+            {
+                Current = null;
+            }
             if (facilityStore != null)
             {
                 facilityStore.Loaded -= OnFacilityStoreLoaded;

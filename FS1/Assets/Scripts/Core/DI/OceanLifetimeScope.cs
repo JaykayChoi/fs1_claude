@@ -28,6 +28,21 @@ namespace FS1.Core.DI
             // Awake/Build/[Inject] Construct → gate would still be null in Awake →
             // RegisterPending no-ops → the empty gate completes immediately → silent
             // pop-in on EVERY Ocean entry. The build-callback site avoids that.
+            // Ocean readiness gate 완료 후 MQ3 가이드의 Ocean 절반을 재개하는 진입점
+            // (HomesteadQuestEntryPoint 의 미러). IAsyncStartable: gate 완료 후
+            // MainQuestFlowService.OnOceanSceneReady() 호출 → AfterStartDialogue(SceneKey.Ocean)
+            // 재발화. IDisposable: 씬 언로드 시 OnOceanSceneExited() 로 in-flight Ocean 가이드 취소 +
+            // cts 재생성. Build-callback 의 BeginReadiness 가 같은 동기 윈도에서 "Ocean" 토큰을 먼저
+            // 등록하므로, 이 진입점의 gate await 는 토큰이 존재한 뒤 시작된다.
+            builder.RegisterEntryPoint<OceanQuestEntryPoint>(Lifetime.Scoped);
+
+            // MQ3 guided-sail tutorial — OCEAN HALF. Same AfterStartDialogue + self-healing
+            // contract as the homestead steps; CanRun gates on MainQuestNos.SailToPort +
+            // SceneKey.Ocean, so the pipeline only runs it on Ocean for MQ3. Funnels port-list
+            // button → target-port card → 이동 button; terminal = fleet departed toward the target.
+            // Its Dispose is the scene-unload blocker-release backstop.
+            builder.RegisterEntryPoint<FS1.Game.Ocean.Mq3PortSelectPresentationStep>(Lifetime.Scoped);
+
             builder.RegisterBuildCallback(resolver =>
             {
                 resolver.Resolve<OceanSceneManager>().BeginReadiness();

@@ -718,6 +718,15 @@ namespace FS1.Core.DI
                 .As<IReadOnlyUiViewState>()
                 .AsSelf();
 
+            // 항구 팝업의 열린-항구 식별자 (PortPopupView 가 단일 writer). PopupVisibilityState 의
+            // EUiView.PortPopup 가 "팝업 열림"만 알려주는 반면, 이건 어느 항구인지(No)를 보유한다 —
+            // MQ3 가이드가 타깃 항구 일치 판정에 사용. Singleton 이라 영속 PortPopupView(캐시) 와
+            // 씬-스코프 MQ3 Ocean 스텝이 같은 인스턴스를 공유한다.
+            builder.Register<PortPopupState>(Lifetime.Singleton)
+                .As<IReadOnlyPortPopupState>()
+                .As<IPortPopupState>()
+                .AsSelf();
+
             // Dialogue overlay brain — pure-C# Application Service owning the advance/close
             // state machine + the "Dialogue" GameplayInputBlockState modal toggle. Ctor-injects
             // ICmsProvider (:486), IGameplayInputBlockState (:543), and the built-in

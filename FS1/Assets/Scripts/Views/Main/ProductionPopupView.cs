@@ -421,6 +421,14 @@ namespace FS1.Views.Main
             bool isProducing = isActiveRecipe && viewModel.HasAssignedCrew;
             var btnProduce = new Button();
             btnProduce.AddToClassList("production-popup__btn-produce");
+            // Unique per-recipe element name so the guided-produce tutorial overlay
+            // (TutorialGuideOverlayView, ProduceButton stage) can resolve THIS recipe's button
+            // by production No via panel.visualTree.Q("produce-btn-{No}") — the same Q(name)
+            // path MQ1's card/button targets use. recipe.No == the CMS ProductionNo; the busy
+            // (active-recipe) row keeps its name too, but the guide only ever targets the
+            // not-yet-started recipe, so that case is moot. Purely an addressing handle — click
+            // behavior below is unchanged.
+            btnProduce.name = $"produce-btn-{recipe.No}";
             if (isActiveRecipe)
             {
                 btnProduce.AddToClassList("production-popup__btn-produce--busy");

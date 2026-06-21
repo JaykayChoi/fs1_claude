@@ -7,8 +7,60 @@ namespace FS1.Models.Application
     // "what is quest 1?" drift as more tutorials are added.
     public static class MainQuestNos
     {
+        // Fast-travel fleet speed (tiles/second) used while an MQ3/7 tutorial leg is the
+        // active main quest. The normal ocean fleet speed is OceanConstants.OceanFleetSpeed
+        // (== 1). During the MQ3 (sail-to-port) and MQ7 tutorials the fleet sails at this
+        // higher speed so the player is not made to wait through a full-speed-1 voyage on a
+        // guided tutorial leg — the tutorial reads better when the ship reaches the target
+        // quickly.
+        //
+        // This "3" is the SINGLE client-side home of the fast-travel speed. It is consumed
+        // by OceanSceneManager.ApplyFleetMovement (the ship-movement consumer) — it is NOT
+        // pushed into FleetMovementCalculator, which stays pure deterministic math taking
+        // speed as a parameter (shared with the offline LocalFleetBackend). Because the
+        // server still emits fleet.Speed == 1 and computes EtaArrivalUs at speed 1, the
+        // consumer also SKIPS the eta-divergence /fleet/path fallback while this speed is
+        // active (an intentional speed mismatch is not an A* corridor disagreement), and the
+        // arrive-too-early validation is SKIPPED for these quests on BOTH the server
+        // (go fleet.go handleArrive) and the offline mirror (LocalFleetBackend.ArriveAsync)
+        // so the faster arrival is not rejected. See IsFastTravelQuest below.
+        public const float FastTravelFleetSpeed = 3f;
+
         // The fleet-arrival cinematic quest. Its Ready state triggers the MQ1 arrival
         // cinematic before the start dialogue. See Mq1FleetArrivalPresentationStep.
         public const int FleetArrival = 1;
+
+        // The first-production guided quest (MQ2). Its start dialogue closing fires the
+        // guided-produce tutorial: highlight the facility built during MQ1, then its
+        // produce button. See Mq2GuidedProducePresentationStep. Named for the player-facing
+        // goal (produce something for the first time); ConditionValue1 of this CMS row is the
+        // target ProductionNo, while the target FACILITY is read cross-quest from MQ1's
+        // ConditionValue1 (the facility the player just built).
+        public const int FirstProduction = 2;
+
+        // The sail-to-port guided quest (MQ3). Its start dialogue closing fires a CROSS-SCENE
+        // guided chain that spans Homestead→Ocean: highlight the sail/ocean button (Homestead),
+        // then after the player sails — port-list button → target-port card → 이동 button (Ocean).
+        // See Mq3SailPresentationStep (Homestead half) + Mq3PortSelectPresentationStep (Ocean half).
+        // ConditionValue1 of this CMS row is the target port No (where the fleet must sail);
+        // never hardcoded — both steps read it from CMS.
+        public const int SailToPort = 3;
+
+        // The second fast-travel tutorial quest (MQ7) — a future guided sail leg that also
+        // travels at FastTravelFleetSpeed. Named here so the client matches the go server's
+        // wtrack.MainQuestNoFastTravel7 instead of a bare literal that would silently miss a
+        // future MQ7 renumber.
+        public const int FastTravelMq7 = 7;
+
+        // True when questNo is a fast-travel tutorial quest — the fleet sails at
+        // FastTravelFleetSpeed (instead of OceanConstants.OceanFleetSpeed) and the
+        // arrive-too-early validation is skipped for it (server + offline). These are MQ3
+        // (SailToPort, the first guided sail) and MQ7 (a future tutorial that also fast-
+        // travels). The go server mirrors this set in wtrack.IsFastTravelQuest
+        // (go/lobbyd/world/wtrack/main_quest_nos.go); keep the two in sync.
+        public static bool IsFastTravelQuest(int questNo)
+        {
+            return questNo == SailToPort || questNo == FastTravelMq7;
+        }
     }
 }

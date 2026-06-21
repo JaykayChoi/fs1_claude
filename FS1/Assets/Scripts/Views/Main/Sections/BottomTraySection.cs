@@ -416,6 +416,10 @@ namespace FS1.Views.Main.Sections
 
             var card = new VisualElement();
             card.AddToClassList("bottom-tray-port-card");
+            // Stable per-port element name so the MQ3 guide overlay's panel-wide Q can target the
+            // target port's card (mirrors FacilityCardName for the build cards). The overlay maps
+            // PortCard → "bottom-tray-port-card-" + TargetPortNo.
+            card.name = PortCardName(port.No);
             if (locked) card.AddToClassList("bottom-tray-port-card--locked");
 
             var meta = new VisualElement();
@@ -674,6 +678,10 @@ namespace FS1.Views.Main.Sections
         // Single source for the tutorial-overlay card name so the build-catalog and storage
         // cards (different tabs, same facility) always produce the identical lookup string.
         private static string FacilityCardName(object facilityNo) => "bottom-tray-card-" + facilityNo;
+
+        // PortList-mode analogue of FacilityCardName: the MQ3 guide overlay targets the target
+        // port's card by this name (overlay maps PortCard → "bottom-tray-port-card-" + TargetPortNo).
+        private static string PortCardName(object portNo) => "bottom-tray-port-card-" + portNo;
 
         private static VisualElement CreateItemCard(CatalogItem item, bool isStorage)
         {

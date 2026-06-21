@@ -117,6 +117,17 @@ namespace FS1.Core.DI
             // fleet-arrival step; its Dispose is the scene-unload blocker-release backstop.
             builder.RegisterEntryPoint<Mq1GuidedBuildPresentationStep>(Lifetime.Scoped);
 
+            // MQ2 guided-produce tutorial (same AfterStartDialogue trigger + self-healing
+            // contract). CanRun gates on MainQuestNos.FirstProduction, so the pipeline
+            // auto-selects it over the MQ1 step — no manual ordering needed.
+            builder.RegisterEntryPoint<Mq2GuidedProducePresentationStep>(Lifetime.Scoped);
+
+            // MQ3 guided-sail tutorial — HOMESTEAD HALF (same AfterStartDialogue + self-healing
+            // contract). CanRun gates on MainQuestNos.SailToPort + SceneKey.Homestead. Highlights
+            // the sail/ocean button; ends when the player sails (scene exit cancels the cts). The
+            // Ocean half (Mq3PortSelectPresentationStep) is registered in OceanLifetimeScope.
+            builder.RegisterEntryPoint<Mq3SailPresentationStep>(Lifetime.Scoped);
+
             builder.Register<BuildPlacementState>(Lifetime.Scoped)
                 .As<IReadOnlyBuildPlacementState>()
                 .As<IBuildPlacementState>()

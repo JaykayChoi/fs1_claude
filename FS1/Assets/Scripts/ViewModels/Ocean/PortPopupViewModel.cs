@@ -29,9 +29,9 @@ namespace FS1.ViewModels.Ocean
 
         // Navigable target the server can accept. Port.PosX/Y itself may sit on
         // a land tile (Seville, e.g.) — the server rejects raw land coords with
-        // InvalidParam, so OceanSceneManager pre-snaps the port location to the
-        // nearest sea tile via FindNearestSeaPosition before opening this popup.
-        // MoveCommand sends this pre-snapped value instead of Port.PosX/Y.
+        // InvalidParam, so OceanSceneManager pre-snaps the port location to a
+        // navigable dock tile via FindPortDockTile (PortDockTileResolver) before
+        // opening this popup. MoveCommand sends this pre-snapped value instead of Port.PosX/Y.
         public int NavigableTargetX { get; private set; }
         public int NavigableTargetY { get; private set; }
 

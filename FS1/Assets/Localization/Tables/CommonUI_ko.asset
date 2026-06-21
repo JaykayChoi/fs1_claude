@@ -337,6 +337,11 @@ MonoBehaviour:
       \uADF8\uB798\uB3C4 \uACE0\uC6A9\uC744 \uC2DC\uB3C4\uD558\uC2DC\uACA0\uC2B5\uB2C8\uAE4C?"
     m_Metadata:
       m_Items: []
+  - m_Id: 20227779484045312
+    m_Localized: "\uD29C\uD1A0\uB9AC\uC5BC \uC911\uC5D0\uB294 \uD568\uB300\uAC00
+      \uBE60\uB974\uAC8C \uC774\uB3D9\uD569\uB2C8\uB2E4."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

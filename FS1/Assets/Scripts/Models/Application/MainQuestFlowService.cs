@@ -34,6 +34,23 @@ namespace FS1.Models.Application
     //   (timeout, 401, bodyless 5xx 등) 에서도 반드시 실행된다.
     //
     // RegisterEntryPoint (DI_GUIDE Rule 3/4): 구독은 ctor 가 아니라 Initialize 에서.
+    //
+    // ── Ocean resume 경로 (MQ3 크로스-씬 가이드) ──
+    // AfterStartDialogue 연출은 본래 Homestead 에서만 발화했다(OnHomesteadSceneReady →
+    // RunPostDialogueGuideAsync(SceneKey.Homestead)). MQ3 는 Homestead→Ocean 으로 이어지는
+    // 크로스-씬 가이드라, Ocean 진입에서도 AfterStartDialogue 재개가 필요하다:
+    //   - OnOceanSceneReady(): OceanQuestEntryPoint 가 Ocean readiness gate 완료 후 호출.
+    //     InProgress 메인 퀘스트가 있으면 RunPostDialogueGuideAsync(q.No, SceneKey.Ocean) 를
+    //     발화한다 — Ocean 스텝(Mq3PortSelectPresentationStep)의 CanRun 이 SceneKey.Ocean 으로
+    //     게이팅하므로 자기 퀘스트일 때만 동작한다. 시작 대화 게이트(TryRunReadyGate)는 호출하지
+    //     않는다 — 시작 대화는 Homestead 전용이고, homesteadReady=false 래치가 Ocean 에서 그것을
+    //     이미 막는다. Ocean 은 오직 AfterStartDialogue 재개만 한다.
+    //   - OnOceanSceneExited(): Ocean 전용 cts(oceanCts)를 재생성해 in-flight Ocean 가이드를
+    //     취소하고 다음 씬에 신선한 토큰을 넘긴다.
+    // cts 는 씬별로 분리해야 한다(homesteadCts / oceanCts). Homestead→Ocean 전환이 ADDITIVE+async 라
+    // OceanScene 이 먼저 로드·ready 되어(OnOceanSceneReady 가 Ocean 가이드를 시작) 그 뒤에야
+    // HomesteadScene 이 언로드되므로, 토큰을 공유하면 그 언로드의 OnHomesteadSceneExited 가 진행 중인
+    // Ocean 가이드를 취소해 버린다. 각 씬 퇴장은 자기 토큰만 취소한다.
     public sealed class MainQuestFlowService : IInitializable, IDisposable
     {
         private readonly ITrackStore trackStore;
@@ -64,10 +81,14 @@ namespace FS1.Models.Application
         // 있다 — 그 뒤의 cts 재취소를 막는다.
         private bool isDisposed;
 
-        // Service-owned token cancelled on scene exit / dispose, so a Homestead unload aborts an
-        // in-flight presentation. Recreated per scene entry (OnHomesteadSceneExited) so a re-entry
-        // gets a fresh, un-cancelled token.
-        private CancellationTokenSource cts = new CancellationTokenSource();
+        // Per-scene presentation cancellation — SEPARATE tokens, NOT one shared cts. The
+        // Homestead→Ocean transition is additive+async: Ocean loads and reports ready (the Ocean
+        // guide starts via OnOceanSceneReady) BEFORE HomesteadScene unloads, so a single shared cts
+        // would be cancelled by OnHomesteadSceneExited the instant the Ocean guide starts. Each
+        // scene-exit cancels ONLY its own token (selected by scene); recreated per scene exit so the
+        // next entry of that scene gets a fresh, un-cancelled token.
+        private CancellationTokenSource homesteadCts = new CancellationTokenSource();
+        private CancellationTokenSource oceanCts = new CancellationTokenSource();
 
         public MainQuestFlowService(
             ITrackStore trackStore,
@@ -100,8 +121,10 @@ namespace FS1.Models.Application
             trackStore.MainQuestChanged -= HandleMainQuestChanged;
             rewardPresentationState.IsPresenting.ValueChanged -= HandleRewardPresentationChanged;
             isDisposed = true;
-            cts.Cancel();
-            cts.Dispose();
+            homesteadCts.Cancel();
+            homesteadCts.Dispose();
+            oceanCts.Cancel();
+            oceanCts.Dispose();
         }
 
         // HomesteadQuestEntryPoint 가 SceneReadinessGate 완료 후 호출한다.
@@ -121,8 +144,41 @@ namespace FS1.Models.Application
             // 래치가 중복 실행을 흡수한다 — 발화 지점을 추가할 때도 이 래치가 안전망이다.
             if (trackStore.MainQuest is { Rewarded: false } q && q.State == EQuestState.InProgress)
             {
-                RunPostDialogueGuideAsync(q.No).Forget();
+                RunPostDialogueGuideAsync(q.No, SceneKey.Homestead).Forget();
             }
+        }
+
+        // OceanQuestEntryPoint 가 Ocean readiness gate 완료 후 호출한다. Ocean 은 AfterStartDialogue
+        // 재개만 한다 — 시작 대화 게이트(TryRunReadyGate)는 호출하지 않는다(시작 대화는 Homestead
+        // 전용; homesteadReady=false 래치가 Ocean 발화를 이미 막으므로 그 property 를 유지한다).
+        // InProgress 인 메인 퀘스트가 있으면 RunPostDialogueGuideAsync(q.No, SceneKey.Ocean) 를 발화한다.
+        // 진행도 판정은 스텝의 CanRun 이 담당하므로(자기 퀘스트/씬이 아니면 매칭 거부 → no-op) 여기서는
+        // 상태 게이트만 본다. 중복 발화는 스텝의 isRunning 래치가 흡수한다.
+        public void OnOceanSceneReady()
+        {
+            if (trackStore.MainQuest is { Rewarded: false } q && q.State == EQuestState.InProgress)
+            {
+                RunPostDialogueGuideAsync(q.No, SceneKey.Ocean).Forget();
+            }
+        }
+
+        // OceanQuestEntryPoint.Dispose() 에서 Ocean 씬 언로드 시 호출한다. OnHomesteadSceneExited 의
+        // cts 처리를 그대로 미러링한다 — in-flight Ocean 가이드를 취소하고 다음 씬 진입에 신선한
+        // 토큰을 넘긴다. questHudSectionState.SetHidden(false) 는 MQ1/Homestead 전용이라 Ocean 퇴장
+        // 에서는 생략한다(Ocean 가이드는 그 플래그를 세팅하지 않으므로 해제할 것도 없다).
+        // homesteadReady 는 Ocean 에선 이미 false 이므로 건드리지 않는다.
+        public void OnOceanSceneExited()
+        {
+            // 플레이/앱 종료 경로: 이 Singleton 의 Dispose 가 이미 돌았다면 cts 는 Cancel+Dispose
+            // 완료 상태다(ObjectDisposedException 방지). 전체 종료 중이므로 새 토큰도 불필요.
+            if (isDisposed)
+            {
+                return;
+            }
+            // in-flight Ocean 가이드(파이프라인 run)를 취소하고 다음 씬 진입에 신선한 토큰을 넘긴다.
+            oceanCts.Cancel();
+            oceanCts.Dispose();
+            oceanCts = new CancellationTokenSource();
         }
 
         // HomesteadQuestEntryPoint.Dispose() 에서 씬 언로드 시 호출한다.
@@ -140,12 +196,13 @@ namespace FS1.Models.Application
             {
                 return;
             }
-            // Abort an in-flight presentation (the pipeline run / cinematic) and hand the next
-            // scene entry a fresh token. The cancel propagates an OperationCanceledException up to
-            // RunReadyGateAsync's OCE branch, which resets isDialoguePending and opens NO dialogue.
-            cts.Cancel();
-            cts.Dispose();
-            cts = new CancellationTokenSource();
+            // Abort an in-flight Homestead presentation (the pipeline run / cinematic) and hand the
+            // next Homestead entry a fresh token. The cancel propagates an OperationCanceledException
+            // up to RunReadyGateAsync's OCE branch, which resets isDialoguePending and opens NO
+            // dialogue. Only the Homestead token — never the in-flight Ocean guide's token.
+            homesteadCts.Cancel();
+            homesteadCts.Dispose();
+            homesteadCts = new CancellationTokenSource();
         }
 
         private void HandleMainQuestChanged()
@@ -239,7 +296,7 @@ namespace FS1.Models.Application
                 await pipeline.RunAsync(
                     new QuestPresentationRequest(
                         no, QuestPresentationTrigger.BeforeStartDialogue, SceneKey.Homestead),
-                    cts.Token);
+                    homesteadCts.Token);
             }
             catch (OperationCanceledException)
             {
@@ -276,8 +333,8 @@ namespace FS1.Models.Application
                     // 매칭 스텝은 첫 await 전에 입력 블로커를 동기 적용하므로, 위 Dialogue
                     // 블로커 해제와 가이드 블로커 적용 사이에 입력이 새는 프레임이 없다.
                     // accept 라운드트립과는 의도적으로 병행: 스텝 CanRun 이 Ready(수락 진행 중)
-                    // 와 InProgress 둘 다 허용한다.
-                    RunPostDialogueGuideAsync(no).Forget();
+                    // 와 InProgress 둘 다 허용한다. 시작 대화는 Homestead 전용이므로 SceneKey.Homestead.
+                    RunPostDialogueGuideAsync(no, SceneKey.Homestead).Forget();
                 });
         }
 
@@ -286,14 +343,32 @@ namespace FS1.Models.Application
         // 대화가 없으므로 OCE(씬 퇴장 취소)는 조용히 삼키고, 그 외 예외는 로깅만 한다 —
         // 가이드 실패가 퀘스트 진행을 막아서는 안 된다. 비매칭 퀘스트는 스텝 0개로 즉시
         // 반환(기존 플로우 무영향). 중복 발화는 스텝의 isRunning 래치가 흡수한다.
-        private async UniTaskVoid RunPostDialogueGuideAsync(MainQuestNo no)
+        private async UniTaskVoid RunPostDialogueGuideAsync(MainQuestNo no, string sceneKey)
         {
+            // Select the scene's own cancellation token explicitly. A key that is neither
+            // Homestead nor Ocean has no presentation CTS — fail fast rather than silently fall
+            // back to homesteadCts (a future Port-scene guide would otherwise be cancelled by the
+            // wrong scene's exit).
+            CancellationToken token;
+            if (sceneKey == SceneKey.Ocean)
+            {
+                token = oceanCts.Token;
+            }
+            else if (sceneKey == SceneKey.Homestead)
+            {
+                token = homesteadCts.Token;
+            }
+            else
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(sceneKey), sceneKey, "no presentation cancellation token for scene key");
+            }
             try
             {
                 await pipeline.RunAsync(
                     new QuestPresentationRequest(
-                        no, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Homestead),
-                    cts.Token);
+                        no, QuestPresentationTrigger.AfterStartDialogue, sceneKey),
+                    token);
             }
             catch (OperationCanceledException)
             {

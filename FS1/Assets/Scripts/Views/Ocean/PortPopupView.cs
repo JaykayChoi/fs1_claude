@@ -6,6 +6,7 @@ using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Popup;
 using FS1.Core.UI;
+using FS1.Models.Application;
 using FS1.ViewModels.Ocean;
 using FS1.Views.Ocean.Format;
 using UnityEngine;
@@ -16,8 +17,16 @@ namespace FS1.Views.Ocean
 {
     public sealed class PortPopupView : PopupViewBase
     {
+        // 퀘스트 추적용 식별자 — 이 팝업이 열리고 닫힐 때 PopupViewBase 가 PopupVisibilityState 에
+        // 기록한다(MQ3 가이드가 IsOpen(EUiView.PortPopup) 로 "항구 팝업 열림"을 판정). 어느 항구인지는
+        // portPopupState.PortNo 로 따로 본다(아래 SetOpenPort/Clear).
+        protected override EUiView? ViewKey => EUiView.PortPopup;
+
         private PortPopupViewModelFactory vmFactory;
         private IItemIconService iconService;
+        // 열린 항구의 No 를 기록하는 App State (MQ3 가이드가 타깃 항구 일치 판정에 사용). 이 뷰가
+        // 단일 writer — OpenPopup 에서 항구 No 세팅, OnPopupClosed 에서 0 으로 클리어.
+        private IPortPopupState portPopupState;
         private PortPopupViewModel viewModel;
 
         // Fires after the popup is closed (via close button, backdrop, back
@@ -45,10 +54,12 @@ namespace FS1.Views.Ocean
         private CancellationTokenSource iconCts;
 
         [Inject]
-        public void Construct(PortPopupViewModelFactory vmFactory, IItemIconService iconService)
+        public void Construct(PortPopupViewModelFactory vmFactory, IItemIconService iconService,
+            IPortPopupState portPopupState)
         {
             this.vmFactory = vmFactory;
             this.iconService = iconService;
+            this.portPopupState = portPopupState;
         }
 
         public void OpenPopup(CmsPortRow port, int? etaSeconds, PortPopupButtonMode mode,
@@ -56,6 +67,11 @@ namespace FS1.Views.Ocean
         {
             viewModel?.Dispose();
             viewModel = vmFactory.Create(port, etaSeconds, mode, navigableTargetX, navigableTargetY);
+
+            // Record the open port's No BEFORE base.OpenPopup so the open transition lands with a
+            // consistent (open=true, portNo=N) state. base.OpenPopup → ReportVisibility(true) sets
+            // IsOpen(EUiView.PortPopup); this sets the matching identity the MQ3 guide reads.
+            portPopupState?.SetOpenPort(port.No);
 
             base.OpenPopup();
 
@@ -98,6 +114,10 @@ namespace FS1.Views.Ocean
             RemoveHandlers();
             viewModel?.Dispose();
             viewModel = null;
+            // Clear the open-port identity on every close path (RequestClose / backdrop / back /
+            // factory Close all route through here), symmetric with the SetOpenPort on open. The
+            // ViewKey visibility (open=false) is dropped by PopupViewBase in the same close call.
+            portPopupState?.Clear();
             Closed?.Invoke();
         }
 
