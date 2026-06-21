@@ -12,7 +12,9 @@ namespace FS1.Game
     // RegisterComponentInHierarchy (gated FS1_INCLUDE_LOCALBACKEND). On Start, if
     // BuildMode.Steam and no active save context is set (LocalSaveBackend sets it
     // after a successful Create/Load), it returns to LoginScene. No-op in
-    // Dev/Release, where the server session governs access.
+    // Dev/Release, where the server session governs access. This BuildMode.Steam
+    // branch is a SANCTIONED client mode-branch (session/save lifecycle guard) — see
+    // .claude/rules/STEAM_BUILD_MODE.md § Client mode-agnosticism.
     public sealed class HomesteadSceneEntryGuard : MonoBehaviour
     {
         private IReadOnlyBuildModeState buildModeState;

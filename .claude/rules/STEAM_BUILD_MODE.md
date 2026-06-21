@@ -26,6 +26,35 @@ When adding any feature (server `go/` **or** client `FS1/`), if the user has NOT
 specified, **ALWAYS ask whether it must also work in Steam (local/offline) mode
 before implementing** — e.g. "이 기능은 스팀모드에서도 동작해야 되나요?".
 
+## Client mode-agnosticism (and its sanctioned exceptions)
+
+Gameplay / UI / ViewModel / Service / Store code MUST NOT know or branch on
+whether the client is the Steam (offline) build or server-backed (Dev/Release).
+The only place build-mode variance is allowed to live is the **composition root**
+(`ProjectLifetimeScope`), which binds the `Remote*` vs `Local*` backend per domain;
+every call site then injects the interface and behaves identically across modes
+(CLIENT_RULE §3, ports-always). Never add a `BuildMode.Steam` test or a
+`#if FS1_STEAM_RELEASE` gate to a View/ViewModel/Service/Store to hide or alter a
+feature the backend port already abstracts.
+
+**Sanctioned exceptions** — the only client-side mode branches allowed outside the
+composition root. Annotate each such site with a comment linking back to this
+section:
+
+1. **Excluded-feature gating.** A feature on the Excluded-features list above
+   (e.g. chat) genuinely does not exist offline, so the HUD composition compiles it
+   out with `#if !FS1_STEAM_RELEASE` (the `HudChromeSet.Chat` flag in each HUD's
+   `OnEnterHud` / `PortHudService`). Allowed because the feature is wholly absent
+   offline, not because gameplay is reacting to mode.
+2. **Session / save lifecycle guards.** Offline genuinely has no server session, so
+   the recovery / scene-entry guards branch on `BuildMode.Steam`
+   (`SessionRecoveryManager`, `HomesteadSceneEntryGuard`). These guard a real
+   absence (no session to recover / no save loaded), not a feature.
+
+Anything NOT on this list — e.g. hiding 교역소/trade because its offline backend was
+not yet written — is a VIOLATION: implement the offline `Local*` backend so the port
+works in both modes instead of gating the UI.
+
 ## Cheat-Defense Policy
 
 Applies to the **Steam (local/offline) build only**. Dev/Release are

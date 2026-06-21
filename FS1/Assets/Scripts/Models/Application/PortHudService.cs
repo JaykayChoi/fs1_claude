@@ -76,7 +76,9 @@ namespace FS1.Models.Application
             // shows — profile / quest / top-right buttons / 정착지 (settlement) button, plus chat
             // except in the Steam RELEASE build (FS1_STEAM_RELEASE = LocalBackend && !editor &&
             // !dev) — chat stays visible in the editor and Dev/Release builds, matching
-            // Homestead/Ocean; only the shipping Steam build hides it. This is the same set OceanHud
+            // Homestead/Ocean; only the shipping Steam build hides it. (This #if is an ALLOWED
+            // client mode-branch — excluded-feature gating — see .claude/rules/STEAM_BUILD_MODE.md
+            // § Client mode-agnosticism.) This is the same set OceanHud
             // advertises. No overlay title or close-X. The bottom-of-stack base is restored
             // automatically when a feature overlay (Inn / Market) pushed on top is popped — the same
             // RefreshTop machinery OceanHud / HomesteadHud rely on. Stored so a PortScene-exit

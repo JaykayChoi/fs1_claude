@@ -139,6 +139,10 @@ namespace FS1.Network
                 // before spawning this task; an early return placed BEFORE the
                 // try/finally would leave the flag stuck true after a single spurious
                 // Steam-mode firing, permanently disabling all future recovery.
+                //
+                // This BuildMode.Steam branch is a SANCTIONED client mode-branch (session
+                // lifecycle guard — offline has no server session to recover): see
+                // .claude/rules/STEAM_BUILD_MODE.md § Client mode-agnosticism.
                 if (buildModeState.Current == BuildMode.Steam)
                 {
                     return;

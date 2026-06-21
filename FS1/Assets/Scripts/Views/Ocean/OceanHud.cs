@@ -105,7 +105,9 @@ namespace FS1.Views.Ocean
             // settlement (go-home) medal. Chat is gated out of the Steam RELEASE build only
             // (FS1_STEAM_RELEASE = LocalBackend && !editor && !dev) — it stays visible in the
             // editor and Dev/Release builds; only the shipping Steam build hides it. Composed
-            // here, not special-cased in any shared class (STEAM_BUILD_MODE hard rule).
+            // here, not special-cased in any shared class (STEAM_BUILD_MODE hard rule). This
+            // compile-out is an ALLOWED client mode-branch (excluded-feature gating) — see
+            // .claude/rules/STEAM_BUILD_MODE.md § Client mode-agnosticism.
             HudChromeSet chrome = HudChromeSet.Profile | HudChromeSet.Quest
                 | HudChromeSet.TopRightButtons | HudChromeSet.HomesteadButton;
 #if !FS1_STEAM_RELEASE
