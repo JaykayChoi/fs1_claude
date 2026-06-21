@@ -60,11 +60,11 @@ namespace FS1.Views.Tutorial
         // resting just inside the target rather than dead-centre on the edge.
         private const float FingerTipNudgeY = 40f;
 
-        // MQ3 FleetTraveling message: vertical anchor as a fraction of the ACTUAL panel height
-        // (2/3 down, per the design — sits below center, well clear of the HUD chrome). Fraction
+        // MQ3/MQ7 FleetTraveling message: vertical anchor as a fraction of the ACTUAL panel height
+        // (3/4 down — sits in the lower quarter, well clear of the HUD chrome). Fraction
         // not absolute px so it tracks any aspect ratio (UI_TOOLKIT.md: anchor to the real panel,
         // never absolute 1080 coords). Horizontal anchor is the panel's mid-width (centered).
-        private const float TravelLabelHeightFraction = 2f / 3f;
+        private const float TravelLabelHeightFraction = 3f / 4f;
         // CommonUI string-table key for the fast-travel message (LOCALIZATION.md §B). The entry
         // (KO/EN) is added to the CommonUI table; this one-shot lookup resolves it on show. Locale
         // cannot change during the brief guided fast-travel, so a one-shot read is sufficient.
