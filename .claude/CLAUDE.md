@@ -113,6 +113,12 @@ Before adding content to any `.md`, decide **where it belongs** based on how eac
 
 **Default for new per-symbol/per-feature mechanics:** write it as a co-located code comment; the MD carries only the map and the precise pointer, not the mechanics themselves.
 
+### Code-Comment History — judge necessity, don't reflexively add OR strip
+The MD "No history" rule above is strict for `.md` snapshots. Code comments are more nuanced: do **not** reflexively add history, and do **not** reflexively strip it either. Before writing any history-flavored line in a code comment — "previously…", "used to…", "this was a bug", "we changed X→Y", "this approach was wrong", "(fixed)", a date — stop and ask whether a future reader genuinely needs it. Most of the time they don't, and it's wasted noise.
+- **Default:** write the comment as a fresh statement of how the code *is* and *why it must be that way* — not a narrative of how it got there. Good: *"these tokens are per-scene because the additive transition starts the Ocean guide before the Homestead scene unloads."* Waste: *"we used to share one cts and it was wrong (this bug)."*
+- **Keep history ONLY when** it materially stops a future reader from re-introducing a real problem AND that reason is non-obvious from the current code. Even then, phrase it as a **forward-looking invariant/guard** ("must stay separate because <constraint>"), never as a story about the past mistake or a "(was a bug)" / "(fixed)" tag.
+- **The test:** keep the *constraint* that justifies the current shape; drop the *fact that a past version got it wrong*. The first prevents regressions; the second is just storytelling. When unsure, omit the history and state only the present rationale.
+
 ### MD File Duplicate Prevention
 - When creating `.md` files, **always search for existing files with similar names** (case-insensitive, across `.claude/`, `FS1/`, project root) before creating new ones — update existing files instead of creating duplicates
 
