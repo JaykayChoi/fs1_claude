@@ -62,7 +62,7 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 0
     MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemAmounts: 05000000
     Width: 5
     Height: 5
     Sprite: Facility_Storage1
@@ -117,8 +117,8 @@ MonoBehaviour:
     ConstructCategory: 2
     Image: 
     UnlockLevel: 4
-    MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 64000000
     Width: 4
     Height: 4
     Sprite: Facility_CoconutTree
@@ -131,8 +131,8 @@ MonoBehaviour:
     ConstructCategory: 2
     Image: 
     UnlockLevel: 6
-    MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 64000000
     Width: 4
     Height: 4
     Sprite: Facility_CacaoTree
@@ -145,8 +145,8 @@ MonoBehaviour:
     ConstructCategory: 2
     Image: 
     UnlockLevel: 13
-    MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 64000000
     Width: 4
     Height: 4
     Sprite: Facility_DatePalm
@@ -159,8 +159,8 @@ MonoBehaviour:
     ConstructCategory: 2
     Image: 
     UnlockLevel: 19
-    MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 64000000
     Width: 4
     Height: 4
     Sprite: Facility_OliveTree
@@ -173,8 +173,8 @@ MonoBehaviour:
     ConstructCategory: 2
     Image: 
     UnlockLevel: 23
-    MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 64000000
     Width: 4
     Height: 4
     Sprite: Facility_GrapeVine
@@ -187,8 +187,8 @@ MonoBehaviour:
     ConstructCategory: 2
     Image: 
     UnlockLevel: 29
-    MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 64000000
     Width: 4
     Height: 4
     Sprite: Facility_AlmondTree
@@ -201,8 +201,8 @@ MonoBehaviour:
     ConstructCategory: 2
     Image: 
     UnlockLevel: 33
-    MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 64000000
     Width: 4
     Height: 4
     Sprite: Facility_OrangeTree
@@ -215,8 +215,8 @@ MonoBehaviour:
     ConstructCategory: 2
     Image: 
     UnlockLevel: 37
-    MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 64000000
     Width: 4
     Height: 4
     Sprite: Facility_LemonTree
@@ -229,8 +229,8 @@ MonoBehaviour:
     ConstructCategory: 2
     Image: 
     UnlockLevel: 52
-    MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 64000000
     Width: 4
     Height: 4
     Sprite: Facility_RubberTree
@@ -243,8 +243,8 @@ MonoBehaviour:
     ConstructCategory: 2
     Image: 
     UnlockLevel: 55
-    MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemNos: 01000000
+    MaterialItemAmounts: 64000000
     Width: 4
     Height: 4
     Sprite: Facility_MulberryTree
@@ -258,7 +258,7 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 3
     MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemAmounts: 05000000
     Width: 4
     Height: 4
     Sprite: Facility_ChickenCoop
@@ -272,7 +272,7 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 6
     MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemAmounts: 05000000
     Width: 4
     Height: 4
     Sprite: Facility_PigPen
@@ -286,7 +286,7 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 21
     MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemAmounts: 05000000
     Width: 4
     Height: 4
     Sprite: Facility_SheepBarn
@@ -300,7 +300,7 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 27
     MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemAmounts: 05000000
     Width: 4
     Height: 4
     Sprite: Facility_CattleBarn
@@ -314,7 +314,7 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 37
     MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemAmounts: 05000000
     Width: 4
     Height: 4
     Sprite: Facility_Apiary
@@ -328,7 +328,7 @@ MonoBehaviour:
     Image: 
     UnlockLevel: 55
     MaterialItemNos: 320c0000
-    MaterialItemAmounts: 03000000
+    MaterialItemAmounts: 05000000
     Width: 4
     Height: 4
     Sprite: Facility_SilkwormHouse
@@ -369,8 +369,8 @@ MonoBehaviour:
     ConstructCategory: 3
     Image: 
     UnlockLevel: 1
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_Mill
@@ -383,8 +383,8 @@ MonoBehaviour:
     ConstructCategory: 3
     Image: 
     UnlockLevel: 3
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_DryingYard
@@ -397,8 +397,8 @@ MonoBehaviour:
     ConstructCategory: 3
     Image: 
     UnlockLevel: 4
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_FiberWorkshop
@@ -411,8 +411,8 @@ MonoBehaviour:
     ConstructCategory: 3
     Image: 
     UnlockLevel: 15
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_Smelter
@@ -425,8 +425,8 @@ MonoBehaviour:
     ConstructCategory: 3
     Image: 
     UnlockLevel: 19
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_RefiningWorkshop
@@ -439,8 +439,8 @@ MonoBehaviour:
     ConstructCategory: 3
     Image: 
     UnlockLevel: 100
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_CharcoalKiln
@@ -453,8 +453,8 @@ MonoBehaviour:
     ConstructCategory: 4
     Image: 
     UnlockLevel: 4
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_WeavingWorkshop
@@ -467,8 +467,8 @@ MonoBehaviour:
     ConstructCategory: 4
     Image: 
     UnlockLevel: 5
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_Brewery
@@ -481,8 +481,8 @@ MonoBehaviour:
     ConstructCategory: 4
     Image: 
     UnlockLevel: 16
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_LeatherWorkshop
@@ -495,8 +495,8 @@ MonoBehaviour:
     ConstructCategory: 4
     Image: 
     UnlockLevel: 18
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_Blacksmith
@@ -509,8 +509,8 @@ MonoBehaviour:
     ConstructCategory: 4
     Image: 
     UnlockLevel: 27
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_DairyWorkshop
@@ -523,8 +523,8 @@ MonoBehaviour:
     ConstructCategory: 4
     Image: 
     UnlockLevel: 37
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_CandleWorkshop
@@ -537,8 +537,8 @@ MonoBehaviour:
     ConstructCategory: 4
     Image: 
     UnlockLevel: 42
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_FineCraftWorkshop
@@ -551,8 +551,8 @@ MonoBehaviour:
     ConstructCategory: 4
     Image: 
     UnlockLevel: 43
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_ArtWorkshop
@@ -565,8 +565,8 @@ MonoBehaviour:
     ConstructCategory: 4
     Image: 
     UnlockLevel: 61
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_SoapWorkshop
@@ -579,8 +579,8 @@ MonoBehaviour:
     ConstructCategory: 4
     Image: 
     UnlockLevel: 63
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_Bakery
@@ -593,8 +593,8 @@ MonoBehaviour:
     ConstructCategory: 4
     Image: 
     UnlockLevel: 66
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_GlassWorkshop
@@ -607,8 +607,8 @@ MonoBehaviour:
     ConstructCategory: 4
     Image: 
     UnlockLevel: 68
-    MaterialItemNos: 01000000
-    MaterialItemAmounts: 10270000
+    MaterialItemNos: 320c0000
+    MaterialItemAmounts: 05000000
     Width: 3
     Height: 3
     Sprite: Facility_PaperMill

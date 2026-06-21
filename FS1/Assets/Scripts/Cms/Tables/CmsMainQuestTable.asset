@@ -78,7 +78,7 @@ MonoBehaviour:
     TrackingType: 5
     ConditionValue1: 3122
     ConditionValue2: 1
-    QuestCount: 5
+    QuestCount: 10
     PrevStartDialogueNo: 600
     PrevEndDialogueNo: 600
     IsAutoFinishOnComplete: 0
