@@ -210,12 +210,13 @@ Bats:
     Name: Release Builds
     OnError: Stop
     Cmds:
-      - 유니티 윈도우 빌드
       - 유니티 안드로이드 빌드
+      - 유니티 윈도우 빌드
 
   -
     Name: Dev Builds
     OnError: Stop
     Cmds:
-      - 유니티 윈도우 데브 빌드
       - 유니티 안드로이드 데브 빌드
+      - 유니티 윈도우 데브 빌드
+      
