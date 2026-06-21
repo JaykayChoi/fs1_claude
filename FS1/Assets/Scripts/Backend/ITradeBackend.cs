@@ -9,10 +9,10 @@ namespace FS1.Backend
 {
     // Domain port for trade (교역소) reads + mutations. Gameplay (the Market /
     // Port popups) injects this instead of ILobbyClient so the transport stays a
-    // call-site detail — RemoteTradeBackend wraps ILobbyClient today. Unlike the
-    // Facility/Mail/Fleet/Track ports, Trade has NO offline LocalTradeBackend this
-    // pass (deferred — C5); 교역소 is hidden in FS1_STEAM_RELEASE (US-016) so the
-    // offline build never reaches a trade call. Signatures mirror ILobbyClient 1:1.
+    // call-site detail. Like the other domain ports it ships the full triad —
+    // RemoteTradeBackend (online, wraps ILobbyClient) + LocalTradeBackend (offline
+    // authority) selected at the composition root — so trade works identically in
+    // every build with no client-side mode branch. Signatures mirror ILobbyClient 1:1.
     public interface ITradeBackend
     {
         // port_status — read-only 시세 fetch. SendAsync publishes L2C.TradePortStatus

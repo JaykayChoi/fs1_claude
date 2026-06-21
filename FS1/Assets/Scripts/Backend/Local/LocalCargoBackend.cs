@@ -43,15 +43,14 @@ namespace FS1.Backend.Local
     // offline-only guards with no go analogue — the freshness guard (stale/never-loaded model;
     // the go server's genv is always live) and the tx-throw path — never a routine rejection.
     //
-    // KNOWN GAP — no offline GetItem quest tracking on unload. The server's unload IS an
-    // itemstore acquisition, so it accumulates a GetItem TrackDiff in the same tx (unload_cargo.go
-    // wtrack.AccumulateToDiff). Offline this is intentionally NOT ported: LocalTrackBackend's
-    // GetItem accumulation is a non-trivial same-tx upsert wired only into the item DB's grant
-    // primitives, and the cargo move uses its own dedicated composite tx (LocalCargoDatabase)
-    // that does not route through that primitive. The published L2C events therefore carry no
-    // TrackDiff, so a "unload N goods" quest would not progress offline. Documented as a gap, not
-    // a defect — load already accumulates nothing (server parity), and unload-driven quests are
-    // not part of the offline quest set today.
+    // GetItem quest tracking on unload (NOT on load — server parity): the server's unload IS an
+    // itemstore acquisition, so it accumulates a GetItem TrackDiff in the SAME tx (unload_cargo.go
+    // wtrack.AccumulateToDiff keyed on the granted goods item_no, sized to the amount actually
+    // moved). The offline path mirrors that via the standard 3-step LocalTrackBackend hook (the
+    // Mail/Facility precedent): PrepareGetItemAccumulation BEFORE the tx (snapshot → TrackUpsertData),
+    // the upsert written as the LAST step INSIDE LocalCargoDatabase.SaveUnloadCargoAsync's tx, then
+    // ApplyAndPublish AFTER commit (model mirror + TrackDiffEvent). A load accumulates nothing
+    // (cargo is not an inventory acquire), exactly as the server.
     public sealed class LocalCargoBackend : ICargoBackend
     {
         private readonly LocalBackend backend;
@@ -77,6 +76,15 @@ namespace FS1.Backend.Local
         // LocalFacilityBackend maintains; this backend only READS its capacity, never mutates it.
         private readonly LocalFacilityModel facilityModel;
 
+        // The shared Track authority (DI singleton — the SAME instance the status loader fills and
+        // Mail/Facility/Cheat accumulate through). An unload grants goods into the itemstore, which
+        // the server tracks as a GetItem acquisition; this backend hooks the SAME 3-step mechanism
+        // (PrepareGetItemAccumulation → UpsertInTransaction inside the cargo tx → ApplyAndPublish).
+        // Injecting the concrete is registration-free (it is registered .As<ILocalStatusLoader>()
+        // .AsSelf()), and there is NO circular dependency — LocalTrackBackend does not inject the
+        // cargo backend.
+        private readonly LocalTrackBackend trackBackend;
+
         // Serializes the WHOLE of each mutation (validate → tx → mutate → publish) on this
         // instance, exactly like LocalFacility/FleetBackend.mutationLock. Both the itemstore and
         // the cargo are validated BEFORE the first await and mutated AFTER commit, so without
@@ -96,7 +104,7 @@ namespace FS1.Backend.Local
         public LocalCargoBackend(
             LocalBackend backend, ILocalCargoDatabase db, NetworkEventBus eventBus,
             ICmsProvider cms, LocalItemModel itemModel, LocalFleetModel fleetModel,
-            LocalFacilityModel facilityModel)
+            LocalFacilityModel facilityModel, LocalTrackBackend trackBackend)
         {
             this.backend = backend;
             this.db = db;
@@ -105,6 +113,7 @@ namespace FS1.Backend.Local
             this.itemModel = itemModel;
             this.fleetModel = fleetModel;
             this.facilityModel = facilityModel;
+            this.trackBackend = trackBackend;
         }
 
         // item/loadCargo — move `count` of goods `itemNo` from the itemstore into the FirstFleet's
@@ -254,8 +263,9 @@ namespace FS1.Backend.Local
         // amount < count → InsufficientItem; storage-capacity overflow → StorageCapacityExceeded.
         // The itemstore stack's average_cost is BLENDED (CargoCostBlend) from its current
         // amount/cost + the count units at the cargo slot's AverageCost (the incoming cost),
-        // written ABSOLUTELY. The cargo slot is decremented (dropped at 0). NO quest tracking
-        // offline (the documented gap — the server accumulates a GetItem TrackDiff here).
+        // written ABSOLUTELY. The cargo slot is decremented (dropped at 0). The unload IS an
+        // itemstore acquisition, so it accumulates a GetItem TrackDiff in the same tx (the server's
+        // wtrack.AccumulateToDiff keyed on the granted goods item_no, sized to count).
         public async UniTask<NetworkResponse<ItemUnloadCargo>> UnloadCargoAsync(
             DefaultFleetNo fleetIdx, ItemNo itemNo, int count,
             Action<ItemUnloadCargo> onSuccess = null,
@@ -336,13 +346,21 @@ namespace FS1.Backend.Local
                     new CargoGrant { ItemNo = itemNoValue, Count = count, AverageCost = blendedCost },
                 };
 
+                // GetItem 적립 (the server's unload_cargo.go wtrack.AccumulateToDiff mirror): the
+                // unload grants `count` of the goods item_no into the itemstore, so accumulate it
+                // PRE-mutation and thread the upsert into the SAME cargo tx (R2 offline same-tx).
+                TrackUpsertData trackUpsert = trackBackend.PrepareGetItemAccumulation(
+                    new Dictionary<int, long> { { itemNoValue, count } },
+                    out TrackAccumulationResult trackResult);
+
                 // (8) Persist (the FIRST await) — itemstore grant (+ absolute average_cost) + fleet
-                // cargo UPDATE in ONE atomic tx. On a DB throw, reject InvalidState (models
-                // untouched). The DB returns each granted stack's post-state row.
+                // cargo UPDATE + the GetItem track upsert in ONE atomic tx. On a DB throw, reject
+                // InvalidState (models untouched). The DB returns each granted stack's post-state row.
                 List<ItemRow> granted;
                 try
                 {
-                    granted = await db.SaveUnloadCargoAsync(userId, fleet.FleetIdx, grants, newCargoJson);
+                    granted = await db.SaveUnloadCargoAsync(
+                        userId, fleet.FleetIdx, grants, newCargoJson, trackUpsert);
                 }
                 catch
                 {
@@ -351,9 +369,8 @@ namespace FS1.Backend.Local
 
                 // (9) After commit: mirror the DB grant post-state into the itemstore model (amount
                 // + blended cost), apply the new cargo manifest to the fleet, refresh the backup,
-                // then publish the L2C ItemUnloadCargo (updated Fleet + grant ItemDiff) AND the
-                // matching ItemDiffEvent (post-state grants — the offline bridge). No TrackDiff
-                // (the documented offline gap).
+                // then publish the L2C ItemUnloadCargo (updated Fleet + grant ItemDiff), the matching
+                // ItemDiffEvent (post-state grants — the offline bridge), AND the GetItem TrackDiff.
                 List<Item> itemDiff = ApplyGrantsAndBuildDiff(granted);
                 fleetModel.ApplyCargo(fleet, slots);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
@@ -368,6 +385,9 @@ namespace FS1.Backend.Local
                 {
                     eventBus.Publish(new ItemDiffEvent(itemDiff));
                 }
+                // GetItem 적립 반영: track 모델 미러 + TrackDiffEvent publish (커밋 후). null/no-change
+                // 면 no-op (PrepareGetItemAccumulation 이 null 결과를 돌려준 호출과 짝).
+                trackBackend.ApplyAndPublish(trackResult);
                 onSuccess?.Invoke(result);
 
                 return new NetworkResponse<ItemUnloadCargo> { IsSuccess = true, Data = result };
@@ -390,7 +410,9 @@ namespace FS1.Backend.Local
         // (current Fleet snapshot, no tx); a full warehouse that can admit nothing rejects
         // StorageCapacityExceeded with no write. Gates: moving → PortTooFar; zero headroom →
         // StorageCapacityExceeded. No per-item param/goods gate (the whole hold moves); non-goods
-        // cargo is defensively kept in the hold. NO quest tracking offline (the gap).
+        // cargo is defensively kept in the hold. Each moved chunk accumulates a GetItem TrackDiff
+        // in the same tx, keyed on its slot's item_no, sized to the amount ACTUALLY moved (the
+        // server's per-slot wtrack.AccumulateToDiff over `move`, not the full slot).
         public async UniTask<NetworkResponse<ItemUnloadAllCargo>> UnloadAllCargoAsync(
             DefaultFleetNo fleetIdx,
             Action<ItemUnloadAllCargo> onSuccess = null,
@@ -507,11 +529,27 @@ namespace FS1.Backend.Local
                 // The cargo keeps only the leftovers (an empty list marshals to SQL NULL).
                 string newCargoJson = LocalFleetModel.MarshalCargoSlots(keptSlots);
 
-                // (6) Persist (the FIRST await) — every grant + the cargo-clear UPDATE in ONE tx.
+                // GetItem 적립 (the server's per-slot wtrack.AccumulateToDiff over `move`): each moved
+                // chunk grants its slot's item_no into the itemstore, sized to the amount ACTUALLY
+                // moved (grant.Count), so fold the grants into {item_no: moved} and accumulate
+                // PRE-mutation. Each slot is a distinct item_no in a well-formed cargo, but fold
+                // defensively in case two slots share a no.
+                var accGrants = new Dictionary<int, long>(grants.Count);
+                foreach (CargoGrant g in grants)
+                {
+                    accGrants.TryGetValue(g.ItemNo, out long running);
+                    accGrants[g.ItemNo] = running + g.Count;
+                }
+                TrackUpsertData trackUpsert = trackBackend.PrepareGetItemAccumulation(
+                    accGrants, out TrackAccumulationResult trackResult);
+
+                // (6) Persist (the FIRST await) — every grant + the cargo-clear UPDATE + the GetItem
+                // track upsert in ONE tx.
                 List<ItemRow> granted;
                 try
                 {
-                    granted = await db.SaveUnloadCargoAsync(userId, fleet.FleetIdx, grants, newCargoJson);
+                    granted = await db.SaveUnloadCargoAsync(
+                        userId, fleet.FleetIdx, grants, newCargoJson, trackUpsert);
                 }
                 catch
                 {
@@ -520,7 +558,7 @@ namespace FS1.Backend.Local
 
                 // (7) After commit: mirror every grant into the itemstore model, empty the fleet's
                 // cargo, refresh the backup, publish the L2C ItemUnloadAllCargo + the merged
-                // ItemDiffEvent. No TrackDiff (the documented offline gap).
+                // ItemDiffEvent + the GetItem TrackDiff.
                 List<Item> itemDiff = ApplyGrantsAndBuildDiff(granted);
                 fleetModel.ApplyCargo(fleet, keptSlots);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
@@ -535,6 +573,8 @@ namespace FS1.Backend.Local
                 {
                     eventBus.Publish(new ItemDiffEvent(itemDiff));
                 }
+                // GetItem 적립 반영: track 모델 미러 + TrackDiffEvent publish (커밋 후). null/no-change 면 no-op.
+                trackBackend.ApplyAndPublish(trackResult);
                 onSuccess?.Invoke(result);
 
                 return new NetworkResponse<ItemUnloadAllCargo> { IsSuccess = true, Data = result };

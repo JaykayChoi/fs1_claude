@@ -434,6 +434,17 @@ namespace FS1.Network.Clients
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.CheatDelUniqueItem>> ReqCheatDelUniqueItem(
+            ItemId id,
+            Action<L2C.CheatDelUniqueItem> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.CheatDelUniqueItem;
+            return SendAsync<C2L.CheatDelUniqueItem, L2C.CheatDelUniqueItem>(
+                url, new C2L.CheatDelUniqueItem { Id = id },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.CheatStorageLevel>> ReqCheatStorageLevel(
             int level,
             Action<L2C.CheatStorageLevel> onSuccess = null,
@@ -607,6 +618,18 @@ namespace FS1.Network.Clients
             string url = config.ServerAddress + NetworkConfig.Routes.PrologueCompleted;
             return SendAsync<C2L.PrologueCompleted, L2C.PrologueCompleted>(
                 url, new C2L.PrologueCompleted(), withSessionHeaders: true,
+                onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.RegisterNickname>> ReqRegisterNickname(
+            string nickname,
+            Action<L2C.RegisterNickname> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.RegisterNickname { Nickname = nickname };
+            string url = config.ServerAddress + NetworkConfig.Routes.RegisterNickname;
+            return SendAsync<C2L.RegisterNickname, L2C.RegisterNickname>(
+                url, packet, withSessionHeaders: true,
                 onSuccess: onSuccess, onError: onError);
         }
 

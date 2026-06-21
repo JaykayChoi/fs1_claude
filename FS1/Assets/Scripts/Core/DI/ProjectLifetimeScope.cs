@@ -873,6 +873,14 @@ namespace FS1.Core.DI
             // authority) is NOT a status loader — its sole registration lives in the
             // ICargoBackend triad below.
             builder.Register<LocalCargoDatabase>(Lifetime.Singleton).As<ILocalCargoDatabase>();
+            // Trade (trade/buy·sell) owns its own composite tx (gold stack +/- amount + fleets.cargo
+            // UPDATE), so it has a dedicated DB class here in the Local infra block (mirroring
+            // ILocalCargoDatabase). The economy seam (price/percent/buyableCount, the byte-identical
+            // mirror of go genv.TradeStore) is the future swap point for a Secure* 시세 system.
+            // LocalTradeBackend (the offline authority) is NOT a status loader — its sole
+            // registration lives in the ITradeBackend triad below.
+            builder.Register<LocalTradeDatabase>(Lifetime.Singleton).As<ILocalTradeDatabase>();
+            builder.Register<OfflineTradeEconomy>(Lifetime.Singleton).As<IOfflineTradeEconomy>();
             // NOTE: LocalFleetBackend is NOT registered here in the loader block. Like
             // LocalFacilityBackend, it is ALSO the IFleetBackend mutation authority
             // (Target/Arrive validate the in-memory model the loader populates), so it MUST
@@ -1088,6 +1096,29 @@ namespace FS1.Core.DI
             builder.Register<RemotePrologueBackend>(Lifetime.Singleton).As<IPrologueBackend>().AsSelf();
 #endif
 
+            // IUserBackend — the user-account onboarding port (first-time nickname
+            // registration). Build-gated triad like the ports above, and like
+            // IPrologueBackend it is NOT a status loader and holds no in-memory model:
+            // the nickname is a plain text field on the users row (character_name),
+            // written once and read back at the next auth, so the Local impl registers
+            // AsSelf only — no As<ILocalStatusLoader>().
+            //   - Steam release  : fixed to LocalUserBackend (offline users-row UPDATE,
+            //                       same empty/already-have logic as the server handler).
+            //   - Dev build      : Remote + Local both compiled; UserBackendResolverForDev
+            //                       dispatches by BuildMode at call time.
+            //   - Network/mobile : LocalBackend excluded; fixed to RemoteUserBackend.
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalUserBackend>(Lifetime.Singleton)
+                .As<IUserBackend>().AsSelf();
+#elif FS1_INCLUDE_LOCALBACKEND
+            builder.Register<RemoteUserBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalUserBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<UserBackendResolverForDev>(Lifetime.Singleton)
+                .As<IUserBackend>().AsSelf();
+#else
+            builder.Register<RemoteUserBackend>(Lifetime.Singleton).As<IUserBackend>().AsSelf();
+#endif
+
             // ICargoBackend (함대 화물 적재·하역) — build-gated triad like Facility/Mail/Fleet,
             // but LocalCargoBackend is a PURE mutation backend (NOT a status loader: cargo rides
             // FleetStatus via the fleets.cargo column, so there is no second ILocalStatusLoader
@@ -1109,15 +1140,25 @@ namespace FS1.Core.DI
             builder.Register<RemoteCargoBackend>(Lifetime.Singleton).As<ICargoBackend>().AsSelf();
 #endif
 
-            // ITradeBackend (교역소) — bound UNCONDITIONALLY as RemoteTradeBackend in
-            // every mode (no #if). Compile-safe because ILobbyClient is itself registered
-            // unconditionally (see LobbyClient registration above), so ILobbyClient resolves
-            // even under FS1_STEAM_RELEASE.
-            // TODO trade: offline LocalTradeBackend (deferred — C5). Deviates from the
-            // Facility/Mail/Fleet/Track #if triad: Trade binds Remote unconditionally this
-            // pass; the 교역소 entry point is hidden in FS1_STEAM_RELEASE (PortHudView,
-            // US-016) so Steam never reaches the unreachable-lobbyd call site.
+            // ITradeBackend (교역소) — build-gated triad like Cargo: LocalTradeBackend is a PURE
+            // mutation backend (NOT a status loader — trade owns no persisted state; the bought
+            // goods ride FleetStatus via fleets.cargo, the gold rides ItemStatus). It validates/
+            // mutates the SHARED LocalItemModel (gold) + LocalFleetModel (cargo), so it is .AsSelf()
+            // only. The client never branches on Steam-vs-server — only the binding here varies.
+            //   - Steam release  : fixed to LocalTradeBackend.
+            //   - Dev build      : Remote + Local both compiled; TradeBackendResolverForDev
+            //                       dispatches by BuildMode at call time.
+            //   - Network/mobile : LocalBackend excluded; fixed to RemoteTradeBackend.
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalTradeBackend>(Lifetime.Singleton).As<ITradeBackend>();
+#elif FS1_INCLUDE_LOCALBACKEND
+            builder.Register<RemoteTradeBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalTradeBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<TradeBackendResolverForDev>(Lifetime.Singleton)
+                .As<ITradeBackend>().AsSelf();
+#else
             builder.Register<RemoteTradeBackend>(Lifetime.Singleton).As<ITradeBackend>().AsSelf();
+#endif
 
             // IPortBackend (여관 inn/hire) — build-gated triad like Facility/Mail/Fleet:
             //   - Steam release  : fixed to LocalPortBackend (BOTH the ILocalStatusLoader and the

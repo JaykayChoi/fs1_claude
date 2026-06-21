@@ -236,6 +236,13 @@ namespace FS1.Network.Clients
             Action<L2C.CheatNewUniqueItem> onSuccess = null,
             Action<Proto> onError = null);
 
+        // Cheat — delete a single unique item instance by its item_id (dev only;
+        // server route is gconf.CheatEnabled-gated). State-mutating.
+        UniTask<NetworkResponse<L2C.CheatDelUniqueItem>> ReqCheatDelUniqueItem(
+            ItemId id,
+            Action<L2C.CheatDelUniqueItem> onSuccess = null,
+            Action<Proto> onError = null);
+
         // Cheat — force-set the user's storage facility to the given level (dev only;
         // server route is gconf.CheatEnabled-gated). State-mutating.
         UniTask<NetworkResponse<L2C.CheatStorageLevel>> ReqCheatStorageLevel(
@@ -334,6 +341,11 @@ namespace FS1.Network.Clients
 
         UniTask<NetworkResponse<L2C.PrologueCompleted>> ReqPrologueCompleted(
             Action<L2C.PrologueCompleted> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.RegisterNickname>> ReqRegisterNickname(
+            string nickname,
+            Action<L2C.RegisterNickname> onSuccess = null,
             Action<Proto> onError = null);
 
         UniTask<NetworkResponse<L2C.CheatMail>> ReqCheatMail(

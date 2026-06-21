@@ -273,6 +273,47 @@ namespace FS1.Backend.Local
             return entry;
         }
 
+        // Finds the item entry with the given item_id, or null when absent — the cross-domain
+        // DELETE guard (the dev cheat/delUniqueItem validates the target exists against THIS model
+        // AND reads its item_no to confirm the unique type, the offline mirror of go
+        // handleDelUniqueItem's `myInven.MapByItemId[packet.Id]` lookup + `item.ToUniqueItem()`
+        // type check). A by-item_id lookup is the correct identity for a unique instance (one row
+        // per instance), matching the server, which keys the delete on the instance id. internal —
+        // ItemModelEntry is an internal model-only type, so the cheat backend (same assembly) reads
+        // the entry's plain No/Lv/Opt to build the removal DTO; the Secure* amount is not read here.
+        internal ItemModelEntry FindById(long itemId)
+        {
+            foreach (ItemModelEntry entry in entries)
+            {
+                if (entry.Id == itemId)
+                {
+                    return entry;
+                }
+            }
+            return null;
+        }
+
+        // Removes the item row with the given item_id from the model — the post-commit half of the
+        // dev cheat/delUniqueItem (the inverse of ApplyGrant: a delete drops the whole instance row
+        // rather than upserting it). Mutate-after-commit, like SpendStack: the DB DELETE commits
+        // first, then this drops the in-memory entry so model == DB. Returns the dropped entry so
+        // the caller can build the removal Item DTO (amount 0, the go DiffToProtoStatus post-state
+        // of a consumed unique) using the entry's item_id/No/Lv/Opt; returns null when no entry
+        // matched (a caller-contract violation — HasItemId would have rejected ItemNotFound first).
+        internal ItemModelEntry RemoveById(long itemId)
+        {
+            for (int i = 0; i < entries.Count; i++)
+            {
+                if (entries[i].Id == itemId)
+                {
+                    ItemModelEntry removed = entries[i];
+                    entries.RemoveAt(i);
+                    return removed;
+                }
+            }
+            return null;
+        }
+
         // Builds the PLAIN L2C Item DTO for ONE entry — the single Secure*->plain unwrap used by
         // ToStatusDtos (the full status load). Amount is deobfuscated via the explicit double
         // cast (I64Id)(long): SecureLong -> long is the only implicit hop C# allows and the DTO

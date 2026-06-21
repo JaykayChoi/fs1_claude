@@ -388,6 +388,93 @@ namespace FS1.Backend.Local
             }
         }
 
+        // CheatDelUniqueItemAsync — the offline mirror of go cheat.go handleDelUniqueItem: delete
+        // ONE unique item instance by its item_id (the inverse of CheatNewUniqueItemAsync). Validation
+        // mirrors go:
+        //   - the item_id is absent from the inventory -> ItemNotFound (go's
+        //     `myInven.MapByItemId[packet.Id] == nil`);
+        //   - the row exists but is a STACK (non-unique) item -> InvalidParamIgnored ("not unique
+        //     item", go's `item.ToUniqueItem() == nil`).
+        // (go additionally re-validates the consume diff; offline the delete is unconditional once
+        // the row is confirmed to exist and be unique, the casual-cheat scope.) Validated against
+        // the in-memory Secure* model (never the display-cache ItemStore), so a delete of an id the
+        // model doesn't hold rejects before any DB write. On success the DB DELETEs the one items
+        // row in a tx, the model drops the entry, the backup is refreshed, and BOTH the
+        // CheatDelUniqueItem ACK and an ItemStatusEvent (the offline bridge) carry the removed item's
+        // POST-STATE — amount 0, the go DiffToProtoStatus of a consumed unique — so ItemStore drops
+        // it (UpsertItems removes an entry whose post-state amount is <= 0).
+        public async UniTask<NetworkResponse<CheatDelUniqueItem>> CheatDelUniqueItemAsync(
+            ItemId id,
+            Action<CheatDelUniqueItem> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                if (!IsContextFresh())
+                {
+                    return RejectDelUnique(EErrorCode.InvalidState, onError);
+                }
+
+                long itemId = (long)(ulong)id;
+
+                // The instance must exist in the inventory model (go: MapByItemId miss -> ItemNotFound).
+                ItemModelEntry entry = itemModel.FindById(itemId);
+                if (entry == null)
+                {
+                    return RejectDelUnique(EErrorCode.ItemNotFound, onError);
+                }
+
+                // It must be a UNIQUE-type item — cheat/delUniqueItem is the unique path (go:
+                // ToUniqueItem == nil -> InvalidParamIgnored "not unique item"). A stack row is
+                // deleted via the stack consume cheat, not here.
+                CmsItemRow ir = cms.GetItem(entry.No);
+                if (ir == null || !ItemTypeEx.IsUniqueType(ir.ItemType))
+                {
+                    return RejectDelUnique(EErrorCode.InvalidParamIgnored, onError);
+                }
+
+                long userId = backend.ActiveSaveId.Value.Value;
+
+                // Persist (the first await): DELETE the one items row in a DB tx.
+                try
+                {
+                    await itemDb.CheatDelUniqueAsync(userId, itemId);
+                }
+                catch
+                {
+                    return RejectDelUnique(EErrorCode.InvalidState, onError);
+                }
+
+                // After commit: drop the entry from the shared items model (model == DB), refresh
+                // the write-driven backup, then publish the ACK + the ItemStatusEvent. Both carry the
+                // removed item's post-state with amount 0 (the go DiffToProtoStatus of a consumed
+                // unique) so ItemStore removes the cache entry by id. The post-state id/no/lv/opt are
+                // read from the entry resolved above (it is the same instance being removed).
+                itemModel.RemoveById(itemId);
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                var post = new Item
+                {
+                    Id = id,
+                    No = (ItemNo)entry.No,
+                    Amount = (I64Id)0,
+                    Lv = entry.Lv,
+                    Opt = entry.Opt,
+                };
+                var itemStatus = new List<Item>(1) { post };
+
+                var ack = new CheatDelUniqueItem { ItemStatus = itemStatus };
+                eventBus.Publish(new ItemStatusEvent(itemStatus));
+                onSuccess?.Invoke(ack);
+                return new NetworkResponse<CheatDelUniqueItem> { IsSuccess = true, Data = ack };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
         // CheatMailAsync — the offline mirror of go cheat/mail handleMail: insert a REAL mail row
         // (state Unread) into the mails table with the cheat's title/body/attachment + the
         // ExpirationSec expiry rule, then surface it to MailStore via the mail loader's
@@ -616,6 +703,12 @@ namespace FS1.Backend.Local
             EErrorCode code, Action<Proto> onError)
         {
             return LocalReject.Create<CheatNewUniqueItem>(eventBus, code, onError);
+        }
+
+        private NetworkResponse<CheatDelUniqueItem> RejectDelUnique(
+            EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<CheatDelUniqueItem>(eventBus, code, onError);
         }
 
         private NetworkResponse<CheatMail> RejectMail(EErrorCode code, Action<Proto> onError)

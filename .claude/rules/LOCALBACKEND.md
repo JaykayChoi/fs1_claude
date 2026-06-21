@@ -64,7 +64,9 @@ before touching a domain.** One line each:
 | Crew | `LocalCrewBackend` (load-only, no port) | fills the **shared** `LocalCrewModel`; assignment is cross-domain (below) |
 | Mail | `LocalMailBackend` (`IMailBackend`) | load + `mail/read`/`receive`/`receiveAll`/`delete`; attachment grants via the shared `LocalItemModel` |
 | Track | `LocalTrackBackend` (`ITrackBackend`) | ONE instance, three roles: status loader (Order 5, server `RefreshMainQuest` mirror), GetItem accumulation entry point (same-tx, injected by Mail/Cheat/Facility), and accept/reward/goto mutation authority |
-| Cheat | `LocalCheatBackend` (`ICheatBackend`, dev-only gate) | item/mail cheats; delegates quest-goto → Track and storage level → Facility (the domain authorities); `cheat/delUniqueItem` is not in the interface → no offline impl |
+| Cheat | `LocalCheatBackend` (`ICheatBackend`, dev-only gate) | item / mail / delUniqueItem cheats; delegates quest-goto → Track and storage level → Facility (the domain authorities) |
+| Trade | `LocalTradeBackend` (`ITradeBackend`) | `trade/port_status`·`buy`·`sell`; PURE composition (no own table/model/loader) — validates/mutates the shared `LocalItemModel` (gold) + `LocalFleetModel` (cargo); economy via the injected `IOfflineTradeEconomy` placeholder (byte-mirror of `genv.TradeStore`); emits no `TrackDiff` (server parity) |
+| User | `LocalUserBackend` (`IUserBackend`) | `user/registerNickname` → `users.character_name`; NOT a status loader, holds no `Secure*` model |
 | Prologue | `LocalPrologueBackend` (`IPrologueBackend`) | idempotent `users.is_prologue_seen` ACK; NOT a status loader, holds no `Secure*` model |
 
 **Crew assignment (cross-domain, no `ICrewBackend`)**: `crews.assigned_id` +
@@ -78,6 +80,16 @@ change-set; assignCrew touches ONLY crews). Cabin ordering (1-based, cabin 1 =
 captain), the plain-not-`Secure*` decision, and the Keep same-tx crew clear: header
 comments in `LocalCrewModel.cs` / `LocalAssignmentRebuilder.cs` / `LocalCrewDatabase.cs`
 (+ `SQLITE_SCHEMA.md` § crews).
+
+**Allowed offline non-implementations**: a few routes are intentionally NOT mirrored
+offline (no `Local*` impl), each for a structural reason — not an oversight:
+- `cheat/setBoolVar` — a transient `genv` dev flag with no persisted offline analog.
+- `cheat/pendingMail` — a SERVER delivery-queue mechanism (`mailPendingPops`); offline has
+  no delivery queue (offline mail is granted directly).
+- chat / `user/registerChat` — chat is an excluded Steam feature (`STEAM_BUILD_MODE.md`
+  § Excluded features).
+Everything else with an offline twin IS mirrored. When adding a route, either mirror it or
+add it here with its reason — never leave a silent gap.
 
 **Runtime mode state**: the active mode is an Application State — `BuildMode`
 exposed via `IReadOnlyBuildModeState` / `IBuildModeState` + `IBuildModeService`

@@ -21,9 +21,11 @@ namespace FS1.Backend.Local
     // write is a single-row cargo-column UPDATE keyed on (user_id, fleet_idx); pos/target/
     // move_start are untouched (a cargo move does not move the fleet — server parity).
     //
-    // DB lock order: items → fleets (the server's items → fleets → main_quests, minus the
-    // main_quests step — the offline cargo path does no GetItem quest tracking; see the
-    // LocalCargoBackend known-gap note).
+    // DB lock order: items → fleets → main_quests/play_tracks (the server's
+    // items → fleets → main_quests). An unload IS an itemstore acquisition, so it accumulates
+    // a GetItem TrackDiff in the SAME tx (LocalTrackDatabase.UpsertInTransaction as the LAST
+    // write, after the fleets cargo UPDATE — the canonical lock order). A load does NOT (cargo
+    // is not an inventory acquire — server parity), so SaveLoadCargoAsync takes no track upsert.
     //
     // The interface lets the cargo backend be tested against a fake database (no SQLite) —
     // the shared static async-pool crash hazard in tests (LOCALBACKEND.md Testing). The
@@ -44,13 +46,16 @@ namespace FS1.Backend.Local
         // `slots` (each an itemNo + amount + the already-BLENDED absolute average_cost the
         // caller computed) into the itemstore — stack-MERGE the amount onto the existing row (or
         // INSERT a fresh one) AND write the blended average_cost as an ABSOLUTE value over the
-        // row — and UPDATE the fleet's cargo column to `newCargoJson` (NULL when empty). ONE
-        // atomic tx (items → fleets). Returns each granted stack's POST-STATE row so the caller
+        // row — and UPDATE the fleet's cargo column to `newCargoJson` (NULL when empty), then
+        // (the unload IS an itemstore acquisition — server parity) write the GetItem `trackUpsert`
+        // as the LAST step. ONE atomic tx (items → fleets → main_quests/play_tracks). `trackUpsert`
+        // null = no accumulation (no-op). Returns each granted stack's POST-STATE row so the caller
         // mirrors it into the in-memory items model + publishes the matching ItemDiffEvent. A
         // single-slot list is the unloadCargo case; a multi-slot list is the unloadAllCargo
         // batch (every slot grants in the SAME tx). tx-owning.
         UniTask<List<ItemRow>> SaveUnloadCargoAsync(
-            long userId, int fleetIdx, List<CargoGrant> slots, string newCargoJson);
+            long userId, int fleetIdx, List<CargoGrant> slots, string newCargoJson,
+            TrackUpsertData trackUpsert = null);
     }
 
     // One itemstore grant the unload persist applies: `count` of `itemNo` at the already-blended
@@ -96,7 +101,8 @@ namespace FS1.Backend.Local
         }
 
         public async UniTask<List<ItemRow>> SaveUnloadCargoAsync(
-            long userId, int fleetIdx, List<CargoGrant> slots, string newCargoJson)
+            long userId, int fleetIdx, List<CargoGrant> slots, string newCargoJson,
+            TrackUpsertData trackUpsert = null)
         {
             var granted = new List<ItemRow>(slots != null ? slots.Count : 0);
 
@@ -165,6 +171,11 @@ namespace FS1.Backend.Local
                 conn.Execute(
                     "UPDATE fleets SET cargo = ? WHERE user_id = ? AND fleet_idx = ?",
                     newCargoJson, userId, fleetIdx);
+
+                // GetItem 적립의 track upsert — 같은 tx 의 마지막 (락 순서:
+                // items < fleets < main_quests/play_tracks). null 이면 no-op (a load never
+                // accumulates — server parity — so only the unload path passes a non-null value).
+                LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
             });
 
             return granted;

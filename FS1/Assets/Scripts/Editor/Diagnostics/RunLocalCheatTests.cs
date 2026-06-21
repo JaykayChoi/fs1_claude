@@ -189,6 +189,15 @@ namespace FS1.Editor.Diagnostics
             await Run("CheatNewUniqueItem: 유니크 인스턴스 생성 + ItemStatusEvent",
                 TestCheatNewUniqueItem, v => passed += v, e => failed += e);
 
+            await Run("CheatDelUniqueItem: 유니크 인스턴스 삭제 → 행 제거 + amount0 ItemStatusEvent",
+                TestCheatDelUniqueItem, v => passed += v, e => failed += e);
+
+            await Run("CheatDelUniqueItem reject: 존재하지 않는 item_id → ItemNotFound",
+                TestCheatDelUniqueItemMissingRejects, v => passed += v, e => failed += e);
+
+            await Run("CheatDelUniqueItem reject: 스택(비유니크) item_id → InvalidParamIgnored + 스택 불변",
+                TestCheatDelUniqueItemStackRejects, v => passed += v, e => failed += e);
+
             await Run("CheatMail: 메일 삽입 → 재로드 후 surfaced + 첨부 비어있지 않음",
                 TestCheatMailSurfacesAndPersists, v => passed += v, e => failed += e);
 
@@ -412,6 +421,169 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception(
                     $"unique item rows={afterRows}, want before({beforeRows})+1");
+            }
+        }
+
+        // cheat/delUniqueItem deletes one unique instance by item_id (the inverse of
+        // newUniqueItem): the items row is gone, the shared model dropped the entry, and an
+        // ItemStatusEvent carries the removed item's post-state with amount 0 (so ItemStore drops
+        // the cache entry by id). Skips (passes) when CMS has no unique item.
+        private static async UniTask TestCheatDelUniqueItem()
+        {
+            if (uniqueItemNo == 0)
+            {
+                Debug.Log("  (skipped: CMS has no unique-type item)");
+                return;
+            }
+
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
+                LocalItemModel itemModel, long userId) = await NewBackendWithSave();
+
+            // Mint one unique instance so there is a concrete item_id to delete.
+            NetworkResponse<CheatNewUniqueItem> mint =
+                await cheat.CheatNewUniqueItemAsync(new ItemNo(uniqueItemNo));
+            if (!mint.IsSuccess || mint.Data.ItemStatus == null || mint.Data.ItemStatus.Count == 0)
+            {
+                throw new Exception("setup: newUniqueItem mint should succeed with a post-state row");
+            }
+            ItemId mintedId = mint.Data.ItemStatus[0].Id;
+            long mintedItemId = (long)(ulong)mintedId;
+
+            int beforeRows = await ItemRowCountFromDb(backend, userId, uniqueItemNo);
+            if (beforeRows < 1)
+            {
+                throw new Exception($"setup: expected ≥1 unique row, got {beforeRows}");
+            }
+
+            ItemStatusEvent captured = null;
+            Action<ItemStatusEvent> handler = e => captured = e;
+            bus.Subscribe(handler);
+            NetworkResponse<CheatDelUniqueItem> res;
+            try
+            {
+                res = await cheat.CheatDelUniqueItemAsync(mintedId);
+            }
+            finally
+            {
+                bus.Unsubscribe(handler);
+            }
+
+            if (!res.IsSuccess)
+            {
+                throw new Exception("cheat delUniqueItem should succeed");
+            }
+            if (captured == null)
+            {
+                throw new Exception("delUniqueItem did not publish an ItemStatusEvent (the offline bridge)");
+            }
+            Item ev = captured.Items.FirstOrDefault(i => i.Id.Equals(mintedId));
+            if (ev == null)
+            {
+                throw new Exception("ItemStatusEvent has no entry for the deleted item_id");
+            }
+            if ((long)ev.Amount != 0)
+            {
+                throw new Exception(
+                    $"ItemStatusEvent post-state amount={(long)ev.Amount}, want 0 (removal)");
+            }
+
+            // The items row is gone (one fewer row for the unique item_no).
+            int afterRows = await ItemRowCountFromDb(backend, userId, uniqueItemNo);
+            if (afterRows != beforeRows - 1)
+            {
+                throw new Exception(
+                    $"unique item rows={afterRows}, want before({beforeRows})-1 after delete");
+            }
+            // The deleted item_id specifically no longer exists.
+            if (await ItemIdExistsInDb(userId, mintedItemId))
+            {
+                throw new Exception($"deleted item_id {mintedItemId} still present in items table");
+            }
+            // The shared model dropped the entry too (model == DB).
+            if (itemModel.ToStatusDtos().Any(i => i.Id.Equals(mintedId)))
+            {
+                throw new Exception("deleted item_id still present in the shared item model");
+            }
+        }
+
+        // cheat/delUniqueItem on a NONEXISTENT item_id rejects ItemNotFound (go's MapByItemId miss),
+        // and nothing is mutated. Uses a clearly-absent id so the model lookup misses.
+        private static async UniTask TestCheatDelUniqueItemMissingRejects()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
+                LocalItemModel itemModel, long userId) = await NewBackendWithSave();
+
+            EErrorCode? code = null;
+            NetworkResponse<CheatDelUniqueItem> res = await cheat.CheatDelUniqueItemAsync(
+                (ItemId)(ulong)999999999L, null, p => code = p.Code);
+            AssertReject(res.IsSuccess, code, EErrorCode.ItemNotFound);
+        }
+
+        // cheat/delUniqueItem on a NON-UNIQUE (stackable) item_id rejects InvalidParamIgnored
+        // (go: item.ToUniqueItem() == nil → "not unique item"), and the stack is unchanged. The
+        // model lookup FINDS the item_id (it exists — a missing id is the TestCheatDelUniqueItemMissingRejects
+        // case), but the CMS type is not unique, so the reject fires before any DB write.
+        //
+        // To seed a known stack item_id in the model, we grant the stackItemNo (+1) and read back
+        // the resulting item_id from the shared items model. That item_id is then passed to
+        // CheatDelUniqueItemAsync; the call must fail with InvalidParamIgnored, and the stack
+        // amount must be unchanged after the rejection.
+        //
+        // Go parity: handleDelUniqueItem line `uitem := item.ToUniqueItem(); if uitem == nil →
+        // CodeInvalidParamIgnored "not unique item"` — the offline guard is the symmetric check
+        // `!ItemTypeEx.IsUniqueType(ir.ItemType)` in LocalCheatBackend.CheatDelUniqueItemAsync.
+        private static async UniTask TestCheatDelUniqueItemStackRejects()
+        {
+            (LocalBackendImpl backend, NetworkEventBus bus, LocalCheatBackend cheat,
+                LocalItemModel itemModel, long userId) = await NewBackendWithSave();
+
+            // Grant the stack item so the model holds a concrete entry with a real item_id that
+            // CheatDelUniqueItemAsync can find via FindById. Without a prior grant the new-game
+            // seed may or may not hold a row for this item_no; a grant guarantees one is present.
+            const long grant = 1;
+            NetworkResponse<CheatItem> grantRes =
+                await cheat.CheatItemAsync(new ItemNo(stackItemNo), grant);
+            if (!grantRes.IsSuccess)
+            {
+                throw new Exception("setup: stack grant should succeed before the non-unique reject test");
+            }
+
+            // Find the granted stack item's item_id in the shared model (the item_no we granted).
+            // Stack items fold by item_no (one row per type), so there is exactly one entry; we
+            // just need its instance item_id so we can pass it as an ItemId to CheatDelUniqueItemAsync.
+            ItemId stackItemId = default;
+            bool found = false;
+            foreach (Item it in itemModel.ToStatusDtos())
+            {
+                if ((int)it.No == stackItemNo)
+                {
+                    stackItemId = it.Id;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found)
+            {
+                throw new Exception(
+                    $"setup: stack item_no {stackItemNo} not found in the shared model after grant");
+            }
+
+            long amountBefore = await ItemAmountFromDb(backend, userId, stackItemNo);
+
+            // Call delUniqueItem with the stack item's item_id — the model finds the entry (not a
+            // missing-id miss), but the CMS type check fires → InvalidParamIgnored.
+            EErrorCode? code = null;
+            NetworkResponse<CheatDelUniqueItem> res = await cheat.CheatDelUniqueItemAsync(
+                stackItemId, null, p => code = p.Code);
+            AssertReject(res.IsSuccess, code, EErrorCode.InvalidParamIgnored);
+
+            // The stack must be unchanged: no row was deleted, the amount is the same as before.
+            long amountAfter = await ItemAmountFromDb(backend, userId, stackItemNo);
+            if (amountAfter != amountBefore)
+            {
+                throw new Exception(
+                    $"stack amount changed after InvalidParamIgnored reject: before={amountBefore} after={amountAfter} " +
+                    "(reject must not mutate the DB)");
             }
         }
 
@@ -1158,6 +1330,22 @@ namespace FS1.Editor.Diagnostics
             return count;
         }
 
+        // Reports whether a specific item_id row exists in the items table (the delUniqueItem
+        // post-delete assertion — the deleted instance must be gone). Raw keyed connection,
+        // DrainAndResetPoolAsync before/after (the editor-crash guard).
+        private static async UniTask<bool> ItemIdExistsInDb(long userId, long itemId)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            int count;
+            using (var raw = OpenRaw())
+            {
+                count = raw.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM items WHERE user_id = ? AND item_id = ?", userId, itemId);
+            }
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            return count > 0;
+        }
+
         // The shared items model's current deobfuscated amount for an item_no (the cheat grant /
         // consume must mutate the SAME model the rest of the offline backend validates against).
         private static long ModelAmount(LocalItemModel model, int itemNo)
@@ -1579,6 +1767,9 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<CheatNewUniqueItem>> ReqCheatNewUniqueItem(
                 ItemNo no, Action<CheatNewUniqueItem> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
+            public UniTask<NetworkResponse<CheatDelUniqueItem>> ReqCheatDelUniqueItem(
+                ItemId id, Action<CheatDelUniqueItem> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
             public UniTask<NetworkResponse<RegisterChat>> ReqRegisterChat(
                 Action<RegisterChat> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
@@ -1614,6 +1805,9 @@ namespace FS1.Editor.Diagnostics
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<PrologueCompleted>> ReqPrologueCompleted(
                 Action<PrologueCompleted> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<RegisterNickname>> ReqRegisterNickname(
+                string nickname, Action<RegisterNickname> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<CheatMail>> ReqCheatMail(
                 MailNo cmsId, string title, string body, string attachment, int expirationSec,

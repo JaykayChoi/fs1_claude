@@ -51,6 +51,12 @@ namespace FS1.Backend.Dev
             Action<Proto> onError = null)
             => Active.CheatNewUniqueItemAsync(no, onSuccess, onError);
 
+        public UniTask<NetworkResponse<CheatDelUniqueItem>> CheatDelUniqueItemAsync(
+            ItemId id,
+            Action<CheatDelUniqueItem> onSuccess = null,
+            Action<Proto> onError = null)
+            => Active.CheatDelUniqueItemAsync(id, onSuccess, onError);
+
         public UniTask<NetworkResponse<CheatMail>> CheatMailAsync(
             MailNo cmsId, string title, string body, string attachment, int expirationSec,
             Action<CheatMail> onSuccess = null,

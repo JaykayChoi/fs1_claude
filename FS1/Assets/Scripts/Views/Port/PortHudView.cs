@@ -108,16 +108,9 @@ namespace FS1.Views.Port
             if (buildingInn != null) buildingInn.clicked += OnBuildingInnClicked;
             if (buildingHarbor != null) buildingHarbor.clicked += OnBuildingHarborClicked;
 
-            // 교역소 (trade) is a server-dependent feature; the offline Steam build has
-            // no LocalTradeBackend (deferred — C5) and binds RemoteTradeBackend whose
-            // lobbyd is unreachable. Per STEAM_BUILD_MODE, hide the entry point in the
-            // Steam release build so the player never reaches a hanging trade call.
-            // Non-Steam builds wire the button normally.
-#if FS1_STEAM_RELEASE
-            if (buildingTrade != null) buildingTrade.style.display = DisplayStyle.None;
-#else
+            // 교역소 (trade) works in every build — ITradeBackend selects Remote/Local at the
+            // composition root, so the button is wired unconditionally (no Steam-vs-server branch).
             if (buildingTrade != null) buildingTrade.clicked += OnBuildingTradeClicked;
-#endif
 
             if (viewModel != null)
             {
@@ -131,9 +124,7 @@ namespace FS1.Views.Port
             if (buildingGov != null) buildingGov.clicked -= OnBuildingGovClicked;
             if (buildingInn != null) buildingInn.clicked -= OnBuildingInnClicked;
             if (buildingHarbor != null) buildingHarbor.clicked -= OnBuildingHarborClicked;
-#if !FS1_STEAM_RELEASE
             if (buildingTrade != null) buildingTrade.clicked -= OnBuildingTradeClicked;
-#endif
 
             if (viewModel != null)
             {

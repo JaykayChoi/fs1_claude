@@ -117,6 +117,14 @@ namespace FS1.Editor.Diagnostics
                 TestRejectGates, v => passed += v, e => failed += e);
             await Run("(7) UnloadAll partial fill: 84/100 + cargo 58 → 16 moved/42 left; full→reject",
                 TestUnloadAllPartialFill, v => passed += v, e => failed += e);
+            await Run("(8) Unload GetItem accumulation: synthetic get_item quest advances + TrackDiffEvent",
+                TestUnloadAccumulatesGetItem, v => passed += v, e => failed += e);
+            await Run("(9) UnloadAll GetItem accumulation: TWO goods → per-item play_track counters advance",
+                TestUnloadAllAccumulatesGetItemPerItem, v => passed += v, e => failed += e);
+            await Run("(10) UnloadAll partial-fill GetItem: play_track advances by amount MOVED (not full slot)",
+                TestUnloadAllPartialFillAccumulatesMovedAmount, v => passed += v, e => failed += e);
+            await Run("(11) Load accumulates NOTHING: no TrackDiffEvent (a load is not an acquisition)",
+                TestLoadAccumulatesNothing, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -640,6 +648,444 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        // (8) Unload GetItem accumulation (the B2 offline-parity proof): the server's unload IS an
+        // itemstore acquisition, so it accumulates a GetItem TrackDiff in the SAME tx keyed on the
+        // unloaded goods item_no (unload_cargo.go wtrack.AccumulateToDiff). This test fabricates a
+        // get_item quest targeting the goods item_no via QuestRowsOverride (CMS has no get_item
+        // quest on a goods item, and MainQuest.csv is user-managed — so the fixture is injected at
+        // the backend, exactly like RunLocalMailMutationTests does), runs UnloadCargo over a docked
+        // fleet's cargo, then asserts: (a) the goods landed in the itemstore (amount A+B), (b) the
+        // synthetic quest's accumulated count advanced by the unloaded amount (B) — read both from
+        // the published TrackDiffEvent AND the persisted main_quests row (same-tx persistence), and
+        // (c) a TrackDiffEvent was published (online/offline parity — ApplyAndPublish fired).
+        private static async UniTask TestUnloadAccumulatesGetItem()
+        {
+            int storageNo = ResolveStorageFacilityNo();
+            if (storageNo == 0)
+            {
+                throw new Exception(
+                    "no FacilityType==Storage CMS row — cannot run unload GetItem accumulation test");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long A = 5L;   // itemstore goods stack (cost 0).
+            const int B = 8;     // cargo slot amount = the amount unloaded = the accumulation delta.
+
+            int fleetIdx;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                fleetIdx = FirstFleetIdx(raw, userId);
+                // Placed level-1 storage (capacity 100); used(A=5)+net(B=8)=13 ≤ 100 → passes.
+                SeedFacilityOpt(raw, userId, 996L, storageNo, state: 1,
+                    posX: 8, posY: 8, opt: "{\"level\":1}");
+                SetItemAmountCost(raw, userId, goodsItemNo, A, averageCost: 0);
+                SetFleetCargo(raw, userId, fleetIdx, CargoJson(goodsItemNo, B, 0));
+            }
+
+            // Build the cargo backend over the shared graph, then inject the synthetic get_item
+            // quest targeting the goods item_no and (re)load the track model so it sees the override.
+            // A fresh save is rowless → the model's effective quest is this first override quest,
+            // count 0 (the server's lazy default), so the unload of B goods advances it to B.
+            CargoCtx ctx = await BuildCargoBackend(backend);
+            ctx.Track.QuestRowsOverride = new List<CmsMainQuestRow>
+            {
+                new CmsMainQuestRow
+                {
+                    No = 1,
+                    TrackingType = ETrackingType.GetItem,
+                    ConditionValue1 = goodsItemNo,
+                    // A high target so the quest never auto-completes — we only assert progress.
+                    QuestCount = 999,
+                },
+            };
+            await ctx.Track.LoadAndPublishAsync();
+
+            // Capture the TrackDiffEvent the unload's ApplyAndPublish emits (online/offline parity).
+            FS1.Network.TrackDiffEvent capturedTrack = null;
+            Action<FS1.Network.TrackDiffEvent> trackHandler = e => capturedTrack = e;
+            ctx.Bus.Subscribe(trackHandler);
+            NetworkResponse<ItemUnloadCargo> resp;
+            try
+            {
+                resp = await ctx.Cargo.UnloadCargoAsync(
+                    (DefaultFleetNo)fleetIdx, (ItemNo)goodsItemNo, B);
+            }
+            finally
+            {
+                ctx.Bus.Unsubscribe(trackHandler);
+            }
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"UnloadCargo failed, Code={CodeOfUnload(resp)}");
+            }
+
+            // (a) The goods landed in the itemstore (amount A + B).
+            long amount = await ItemAmountFromDb(userId, goodsItemNo);
+            if (amount != A + B)
+            {
+                throw new Exception($"after unload itemstore amount={amount}, want {A + B}");
+            }
+
+            // (c) A TrackDiffEvent was published, (b) carrying the +B accumulation on the quest.
+            if (capturedTrack == null || capturedTrack.TrackDiff?.MainQuest == null)
+            {
+                throw new Exception(
+                    "unload should publish a TrackDiffEvent with a MainQuest accumulation (got none)");
+            }
+            if (capturedTrack.TrackDiff.MainQuest.Count != B)
+            {
+                throw new Exception(
+                    $"unload should accumulate +{B} on the get_item quest, " +
+                    $"TrackDiff count={capturedTrack.TrackDiff.MainQuest.Count}");
+            }
+
+            // (b) Same-tx persistence: the main_quests row's count advanced by B in the cargo tx.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                long dbCount = raw.ExecuteScalar<long>(
+                    "SELECT count FROM main_quests WHERE user_id = ?", userId);
+                if (dbCount != B)
+                {
+                    throw new Exception(
+                        $"main_quests.count after unload={dbCount}, want {B} (same-tx accumulation)");
+                }
+            }
+        }
+
+        // (9) UnloadAll GetItem accumulation — PER-ITEM (the gap case 8 leaves open): case 8 only
+        // proves a SINGLE unloadCargo advances the ONE active main_quest. UnloadAll moves the whole
+        // hold (multiple goods at once), and the server accumulates a GetItem TrackDiff per moved
+        // slot, keyed on each slot's item_no, sized to the amount actually moved
+        // (unload_all_cargo.go: per-slot wtrack.AccumulateToDiff over `move`). The offline mirror
+        // folds the grants into {item_no: moved} and calls PrepareGetItemAccumulation ONCE
+        // (LocalCargoBackend.UnloadAllCargoAsync).
+        //
+        // ACCUMULATION SURFACE — why play_tracks, not main_quests: main_quests holds exactly ONE
+        // active quest row, so it can only count ONE item_no (TrackAccumulator only advances the
+        // quest whose ConditionValue1 == that single item_no). To prove BOTH goods accumulate their
+        // moved amount, the assertion must target the play_tracks PRE-ACCUMULATION map, which keys a
+        // counter per "trackingType:cond1:cond2" for EVERY UsePlayTrack GetItem CMS row (future
+        // quests included — TrackAccumulator step 2 / SQLITE_SCHEMA play_tracks). So two synthetic
+        // UsePlayTrack GetItem quest rows are injected (one per goods item_no); each goods' moved
+        // amount lands in its own play_track key "2:itemNo:0" (GetItem == 2). Asserted from BOTH the
+        // published TrackDiffEvent.TrackDiff.PlayTracks AND the persisted play_tracks.data JSON
+        // (same-tx accumulation), proving unloadAll accumulates the moved amount for EACH goods.
+        private static async UniTask TestUnloadAllAccumulatesGetItemPerItem()
+        {
+            int storageNo = ResolveStorageFacilityNo();
+            if (storageNo == 0)
+            {
+                throw new Exception(
+                    "no FacilityType==Storage CMS row — cannot run unloadAll per-item accumulation test");
+            }
+
+            int secondGoodsNo = ResolveSecondGoodsItemNo(goodsItemNo);
+            if (secondGoodsNo == 0)
+            {
+                Debug.Log(
+                    "[RunLocalCargoTests] unloadAll per-item accumulation skipped " +
+                    "(CMS has only one Goods item — cannot seed two distinct goods slots)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const int amtA = 6;   // goods A slot amount = its expected accumulation delta.
+            const int amtB = 11;  // goods B slot amount = its expected accumulation delta.
+
+            int fleetIdx;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                fleetIdx = FirstFleetIdx(raw, userId);
+                // Placed level-1 storage (capacity 100); used(0)+net(amtA+amtB=17) ≤ 100 → both fit.
+                SeedFacilityOpt(raw, userId, 997L, storageNo, state: 1,
+                    posX: 9, posY: 9, opt: "{\"level\":1}");
+                SetItemAmountCost(raw, userId, goodsItemNo, 0, averageCost: 0);
+                SetItemAmountCost(raw, userId, secondGoodsNo, 0, averageCost: 0);
+                SetFleetCargo(raw, userId, fleetIdx,
+                    CargoJsonMulti((goodsItemNo, amtA, 0), (secondGoodsNo, amtB, 0)));
+            }
+
+            // Inject TWO synthetic UsePlayTrack GetItem quest rows — one per goods item_no — so each
+            // goods accumulates into its OWN play_track key (the only surface that tracks multiple
+            // item_nos at once). No=1 is the active main quest; its UsePlayTrack=true keeps the
+            // accumulation off main_quests entirely (UsePlayTrack rows never advance the quest count
+            // in TrackAccumulator step 1), so the proof is purely per-item play_tracks.
+            CargoCtx ctx = await BuildCargoBackend(backend);
+            ctx.Track.QuestRowsOverride = new List<CmsMainQuestRow>
+            {
+                new CmsMainQuestRow
+                {
+                    No = 1,
+                    TrackingType = ETrackingType.GetItem,
+                    ConditionValue1 = goodsItemNo,
+                    QuestCount = 999,
+                    UsePlayTrack = true,
+                },
+                new CmsMainQuestRow
+                {
+                    No = 2,
+                    TrackingType = ETrackingType.GetItem,
+                    ConditionValue1 = secondGoodsNo,
+                    QuestCount = 999,
+                    UsePlayTrack = true,
+                },
+            };
+            await ctx.Track.LoadAndPublishAsync();
+
+            string keyA = $"2:{goodsItemNo}:0";       // PlayTrackKey(GetItem=2, cond1, cond2=0).
+            string keyB = $"2:{secondGoodsNo}:0";
+
+            FS1.Network.TrackDiffEvent capturedTrack = null;
+            Action<FS1.Network.TrackDiffEvent> trackHandler = e => capturedTrack = e;
+            ctx.Bus.Subscribe(trackHandler);
+            NetworkResponse<ItemUnloadAllCargo> resp;
+            try
+            {
+                resp = await ctx.Cargo.UnloadAllCargoAsync((DefaultFleetNo)fleetIdx);
+            }
+            finally
+            {
+                ctx.Bus.Unsubscribe(trackHandler);
+            }
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"UnloadAllCargo failed, Code={CodeOfUnloadAll(resp)}");
+            }
+
+            // Both goods landed in the itemstore (the move succeeded for each).
+            long gotA = await ItemAmountFromDb(userId, goodsItemNo);
+            long gotB = await ItemAmountFromDb(userId, secondGoodsNo);
+            if (gotA != amtA || gotB != amtB)
+            {
+                throw new Exception(
+                    $"unloadAll itemstore amounts A={gotA}/want {amtA}, B={gotB}/want {amtB}");
+            }
+
+            // (a) The published TrackDiffEvent carries BOTH play_track counters at their moved value.
+            if (capturedTrack == null || capturedTrack.TrackDiff?.PlayTracks == null)
+            {
+                throw new Exception(
+                    "unloadAll should publish a TrackDiffEvent with PlayTracks accumulation (got none)");
+            }
+            long evA = PlayTrackValue(capturedTrack.TrackDiff.PlayTracks, keyA);
+            long evB = PlayTrackValue(capturedTrack.TrackDiff.PlayTracks, keyB);
+            if (evA != amtA || evB != amtB)
+            {
+                throw new Exception(
+                    $"TrackDiffEvent play_track A[{keyA}]={evA}/want {amtA}, " +
+                    $"B[{keyB}]={evB}/want {amtB} (each goods accumulates its OWN moved amount)");
+            }
+
+            // (b) Same-tx persistence: the play_tracks.data JSON holds both counters at their moved
+            // amount (the accumulation committed in the cargo tx, not just the in-memory event).
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                string json = raw.ExecuteScalar<string>(
+                    "SELECT data FROM play_tracks WHERE user_id = ?", userId);
+                long dbA = PlayTrackFromJson(json, keyA);
+                long dbB = PlayTrackFromJson(json, keyB);
+                if (dbA != amtA || dbB != amtB)
+                {
+                    throw new Exception(
+                        $"persisted play_tracks A[{keyA}]={dbA}/want {amtA}, " +
+                        $"B[{keyB}]={dbB}/want {amtB} (same-tx accumulation)");
+                }
+            }
+        }
+
+        // (10) UnloadAll partial-fill GetItem — the accumulation is sized to the amount ACTUALLY
+        // MOVED, not the full cargo slot (the server keys AccumulateToDiff on `move`, not slot.Amount
+        // — unload_all_cargo.go). Reuses the 84/100 + cargo 58 → 16 moved partial-fill setup from
+        // TestUnloadAllPartialFill: with headroom 16 only 16 of the 58 in the slot move, so the
+        // GetItem accumulation must advance by 16 (the moved amount), NOT 58 (the slot). One
+        // UsePlayTrack GetItem row on the goods → assert the play_track key "2:goodsNo:0" == 16 from
+        // both the TrackDiffEvent and the persisted play_tracks row.
+        private static async UniTask TestUnloadAllPartialFillAccumulatesMovedAmount()
+        {
+            int storageNo = ResolveStorageFacilityNo();
+            if (storageNo == 0)
+            {
+                throw new Exception(
+                    "no FacilityType==Storage CMS row — cannot run unloadAll partial-fill accumulation test");
+            }
+            long capacity = new CmsProvider().GetStorageLevel(1).Capacity; // 100
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const int cargoAmt = 58;
+            const int moved = 16;       // headroom = capacity − used = 100 − 84 = 16.
+            long used = capacity - moved; // 84.
+
+            int fleetIdx;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                fleetIdx = FirstFleetIdx(raw, userId);
+                SeedFacilityOpt(raw, userId, 998L, storageNo, state: 1,
+                    posX: 10, posY: 10, opt: "{\"level\":1}");
+                SetItemAmountCost(raw, userId, goodsItemNo, used, averageCost: 0);
+                SetFleetCargo(raw, userId, fleetIdx, CargoJson(goodsItemNo, cargoAmt, 0));
+            }
+
+            CargoCtx ctx = await BuildCargoBackend(backend);
+            ctx.Track.QuestRowsOverride = new List<CmsMainQuestRow>
+            {
+                new CmsMainQuestRow
+                {
+                    No = 1,
+                    TrackingType = ETrackingType.GetItem,
+                    ConditionValue1 = goodsItemNo,
+                    QuestCount = 999,
+                    UsePlayTrack = true,
+                },
+            };
+            await ctx.Track.LoadAndPublishAsync();
+
+            string key = $"2:{goodsItemNo}:0";
+
+            FS1.Network.TrackDiffEvent capturedTrack = null;
+            Action<FS1.Network.TrackDiffEvent> trackHandler = e => capturedTrack = e;
+            ctx.Bus.Subscribe(trackHandler);
+            NetworkResponse<ItemUnloadAllCargo> resp;
+            try
+            {
+                resp = await ctx.Cargo.UnloadAllCargoAsync((DefaultFleetNo)fleetIdx);
+            }
+            finally
+            {
+                ctx.Bus.Unsubscribe(trackHandler);
+            }
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"UnloadAllCargo failed, Code={CodeOfUnloadAll(resp)}");
+            }
+
+            // The itemstore filled to capacity (84 + 16 moved) — confirms only 16 of the 58 moved.
+            long itemstore = await ItemAmountFromDb(userId, goodsItemNo);
+            if (itemstore != capacity)
+            {
+                throw new Exception(
+                    $"partial unloadAll itemstore={itemstore}, want {capacity} (84+16 moved)");
+            }
+
+            // (a) The TrackDiffEvent accumulated the MOVED amount (16), not the full slot (58).
+            if (capturedTrack == null || capturedTrack.TrackDiff?.PlayTracks == null)
+            {
+                throw new Exception(
+                    "partial unloadAll should publish a TrackDiffEvent with PlayTracks (got none)");
+            }
+            long ev = PlayTrackValue(capturedTrack.TrackDiff.PlayTracks, key);
+            if (ev != moved)
+            {
+                throw new Exception(
+                    $"TrackDiffEvent play_track[{key}]={ev}, want {moved} (the amount MOVED, not {cargoAmt})");
+            }
+
+            // (b) Same-tx persistence: play_tracks.data holds 16, not 58.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                string json = raw.ExecuteScalar<string>(
+                    "SELECT data FROM play_tracks WHERE user_id = ?", userId);
+                long db = PlayTrackFromJson(json, key);
+                if (db != moved)
+                {
+                    throw new Exception(
+                        $"persisted play_tracks[{key}]={db}, want {moved} (moved, not {cargoAmt})");
+                }
+            }
+        }
+
+        // (11) Load accumulates NOTHING (negative assertion / server parity): a load moves goods
+        // FROM the itemstore INTO the hold — it is NOT an inventory acquisition, so the server does
+        // NOT emit any GetItem TrackDiff for it (only unload/unloadAll do — load_cargo.go has no
+        // wtrack.AccumulateToDiff call, unlike unload_cargo.go). The offline LocalCargoBackend
+        // matches: LoadCargoAsync never calls PrepareGetItemAccumulation. Even with a synthetic
+        // GetItem quest targeting the loaded goods present, a load must publish NO TrackDiffEvent.
+        private static async UniTask TestLoadAccumulatesNothing()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long startAmount = 30L;
+            const int loadCount = 12;
+
+            int fleetIdx;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                fleetIdx = FirstFleetIdx(raw, userId);
+                SetItemAmountCost(raw, userId, goodsItemNo, startAmount, averageCost: 0);
+                SetFleetCargo(raw, userId, fleetIdx, null); // empty hold.
+            }
+
+            // A GetItem quest targeting the goods IS injected — so the only thing keeping the load
+            // from accumulating is the load path itself (not an absent quest). If a load wrongly
+            // accumulated, this quest would catch it.
+            CargoCtx ctx = await BuildCargoBackend(backend);
+            ctx.Track.QuestRowsOverride = new List<CmsMainQuestRow>
+            {
+                new CmsMainQuestRow
+                {
+                    No = 1,
+                    TrackingType = ETrackingType.GetItem,
+                    ConditionValue1 = goodsItemNo,
+                    QuestCount = 999,
+                    UsePlayTrack = true,
+                },
+            };
+            await ctx.Track.LoadAndPublishAsync();
+
+            FS1.Network.TrackDiffEvent capturedTrack = null;
+            Action<FS1.Network.TrackDiffEvent> trackHandler = e => capturedTrack = e;
+            ctx.Bus.Subscribe(trackHandler);
+            NetworkResponse<ItemLoadCargo> resp;
+            try
+            {
+                resp = await ctx.Cargo.LoadCargoAsync(
+                    (DefaultFleetNo)fleetIdx, (ItemNo)goodsItemNo, loadCount);
+            }
+            finally
+            {
+                ctx.Bus.Unsubscribe(trackHandler);
+            }
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"LoadCargo failed, Code={CodeOfLoad(resp)}");
+            }
+
+            // No TrackDiffEvent fired — a load is not an acquisition (server parity).
+            if (capturedTrack != null)
+            {
+                throw new Exception(
+                    "a load must NOT publish a TrackDiffEvent (a load is not an inventory acquisition)");
+            }
+
+            // And nothing was persisted to play_tracks (no row, or the key absent) — the negative
+            // assertion at the persistence layer too.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                string json = raw.ExecuteScalar<string>(
+                    "SELECT data FROM play_tracks WHERE user_id = ?", userId);
+                long db = PlayTrackFromJson(json, $"2:{goodsItemNo}:0");
+                if (db != 0)
+                {
+                    throw new Exception(
+                        $"a load wrote play_tracks[2:{goodsItemNo}:0]={db}, want 0 (no accumulation)");
+                }
+            }
+        }
+
         // (5) Reject gates — each asserts the published NetworkResponse error code (mirroring how
         // RunLocalFacilityTests asserts rejects via NetworkResponse.ErrorData.Info.Code):
         //   - count <= 0 → InvalidParam (load);
@@ -817,6 +1263,11 @@ namespace FS1.Editor.Diagnostics
             public LocalItemModel ItemModel;
             public LocalFleetModel FleetModel;
             public LocalFacilityModel FacilityModel;
+
+            // The shared Track authority the cargo backend hooks for GetItem accumulation on unload.
+            // Exposed so the synthetic-fixture test can inject a QuestRowsOverride targeting the
+            // unloaded goods item_no and assert the unload advances it (the offline parity proof).
+            public LocalTrackBackend Track;
         }
 
         // A null-safe IWorldTilemapProvider used inside the test harness. LocalFleetBackend
@@ -891,7 +1342,7 @@ namespace FS1.Editor.Diagnostics
 
             var cargo = new LocalCargoBackend(
                 backend, new LocalCargoDatabase(backend), bus, cms,
-                itemModel, fleetModel, facilityModel);
+                itemModel, fleetModel, facilityModel, track);
 
             return new CargoCtx
             {
@@ -900,6 +1351,7 @@ namespace FS1.Editor.Diagnostics
                 ItemModel = itemModel,
                 FleetModel = fleetModel,
                 FacilityModel = facilityModel,
+                Track = track,
             };
         }
 
@@ -1205,6 +1657,42 @@ namespace FS1.Editor.Diagnostics
                 }
             }
             return null;
+        }
+
+        // The value of a play_track key in a published TrackDiff.PlayTracks list, or 0 when absent.
+        // The key is "trackingType:cond1:cond2" (TrackAccumulator.PlayTrackKey; GetItem == 2).
+        private static long PlayTrackValue(List<PlayTrack> playTracks, string key)
+        {
+            if (playTracks == null)
+            {
+                return 0;
+            }
+            foreach (PlayTrack pt in playTracks)
+            {
+                if (pt.Key == key)
+                {
+                    return pt.Value;
+                }
+            }
+            return 0;
+        }
+
+        // The value of a play_track key in the persisted play_tracks.data JSON object
+        // ("{\"2:itemNo:0\": count, ...}"), or 0 when the row/key is absent. Parses the same single
+        // JSON column LocalTrackBackend serializes (the full post-accumulation map).
+        private static long PlayTrackFromJson(string json, string key)
+        {
+            if (string.IsNullOrEmpty(json))
+            {
+                return 0;
+            }
+            Dictionary<string, long> map =
+                Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, long>>(json);
+            if (map == null)
+            {
+                return 0;
+            }
+            return map.TryGetValue(key, out long v) ? v : 0;
         }
 
         // --- CMS resolution ---

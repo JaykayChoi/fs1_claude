@@ -78,7 +78,6 @@ namespace FS1.Network.Core
             // 오프라인 예외 (전체 오프라인 백엔드 맵은 LOCALBACKEND.md 참조):
             // - 로그인 라우트는 실제 서버 호출 없이 LocalAuthBackend가 합성 처리.
             // - chat(RegisterChat) / pushd / gateway 라우트는 STEAM_BUILD_MODE 제외 기능 — 오프라인 구현 없음.
-            // - CheatDelUniqueItem 은 ICheatBackend 인터페이스에 없으므로 유일하게 오프라인 구현이 없는 gameplay 라우트.
             public const string LoginDev = "/login/dev";
             public const string LoginGuest = "/login/guest";
             public const string LoginApple = "/login/apple";
@@ -133,6 +132,11 @@ namespace FS1.Network.Core
             // Prologue cutscene watched ACK — idempotent on the server, fired
             // fire-and-forget at the cutscene's end (lobbyd /secure/user/*).
             public const string PrologueCompleted = "/secure/user/prologueCompleted";
+
+            // First-time nickname registration (login/onboarding). Server handler
+            // (lobbyd /secure/user/registerNickname) is EXEMPT from the store-complete
+            // gate because the client calls it before the status sweep.
+            public const string RegisterNickname = "/secure/user/registerNickname";
 
             // pushd 직접 라우트 (NetworkConfig.PushdAddress 와 조합). gin Group prefix 없이 그대로 사용.
             public const string PushdStatus = "/status";

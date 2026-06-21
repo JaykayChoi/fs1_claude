@@ -127,6 +127,12 @@ namespace FS1.Backend.Local
         UniTask<ItemRow> CheatStackAsync(
             long userId, int itemNo, long amount, ICmsProvider cms,
             TrackUpsertData trackUpsert = null);
+
+        // TX-owning DELETE of a SINGLE unique item row by item_id (the cheat/delUniqueItem path —
+        // the inverse of CheatStackAsync's grant). Removes the one items row keyed (user_id,
+        // item_id) in its OWN tx (the cheat backend owns no conn). The caller has validated the row
+        // exists against the in-memory model, so this is a pure DELETE. tx-owning.
+        UniTask CheatDelUniqueAsync(long userId, long itemId);
     }
 
     public sealed class LocalItemDatabase : ILocalItemDatabase
@@ -525,6 +531,19 @@ namespace FS1.Backend.Local
                 LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
             });
             return post;
+        }
+
+        // Deletes the single unique item row keyed (user_id, item_id) in this DB's OWN tx (the
+        // cheat/delUniqueItem path — the inverse of CheatStackAsync's grant). The caller validated
+        // the row exists against the in-memory model, so this is a pure DELETE with no re-read.
+        public async UniTask CheatDelUniqueAsync(long userId, long itemId)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                conn.Execute(
+                    "DELETE FROM items WHERE user_id = ? AND item_id = ?",
+                    userId, itemId);
+            });
         }
 
         // Seeds the New-Game starter inventory into the items table inside the CALLER's

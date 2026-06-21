@@ -86,6 +86,13 @@ namespace FS1.Backend.Local
         // caller (LocalPrologueBackend) refreshes the write-driven .bak after this commits.
         UniTask SetPrologueSeenAsync(SaveId saveId);
 
+        // Sets users.character_name for the row — the offline mirror of the server's
+        // wdb.RegisterNickname (which writes the nicknames table). The offline nickname
+        // lives on users.character_name because that is the column LocalAuthBackend reads
+        // to synthesize the next Login's Nickname. A single UPDATE needs no explicit
+        // transaction; the caller (LocalUserBackend) refreshes the .bak after it commits.
+        UniTask SetCharacterNameAsync(SaveId saveId, string nickname);
+
         // The New-Game COMPOSITE — the single RunInTransactionAsync that makes the ENTIRE
         // starter state atomic: count-check (count >= maxSaves → SaveLimitReached) + slot-name
         // COUNT/gen + INSERT users + last_insert_rowid() + INSERT save_state + the domain
@@ -329,6 +336,17 @@ namespace FS1.Backend.Local
             // setting 1 twice is harmless, the backend short-circuits anyway).
             await backend.Db.ExecuteAsync(
                 "UPDATE users SET is_prologue_seen = 1 WHERE user_id = ?",
+                saveId.Value);
+        }
+
+        public async UniTask SetCharacterNameAsync(SaveId saveId, string nickname)
+        {
+            // Single-statement nickname write (see the interface doc). The backend
+            // validated emptiness + already-registered before calling, so this just
+            // persists the value the next login will read back as Login.Nickname.
+            await backend.Db.ExecuteAsync(
+                "UPDATE users SET character_name = ? WHERE user_id = ?",
+                nickname,
                 saveId.Value);
         }
 

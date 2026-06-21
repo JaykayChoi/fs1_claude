@@ -23,6 +23,13 @@ namespace FS1.Backend
             Action<CheatNewUniqueItem> onSuccess = null,
             Action<Proto> onError = null);
 
+        // 유일 아이템 인스턴스를 item_id 로 삭제 (서버 /cheat/delUniqueItem 미러 —
+        // newUniqueItem 의 역연산). 응답은 삭제된 아이템의 post-state(amount 0) ItemStatus.
+        UniTask<NetworkResponse<CheatDelUniqueItem>> CheatDelUniqueItemAsync(
+            ItemId id,
+            Action<CheatDelUniqueItem> onSuccess = null,
+            Action<Proto> onError = null);
+
         UniTask<NetworkResponse<CheatMail>> CheatMailAsync(
             MailNo cmsId, string title, string body, string attachment, int expirationSec,
             Action<CheatMail> onSuccess = null,

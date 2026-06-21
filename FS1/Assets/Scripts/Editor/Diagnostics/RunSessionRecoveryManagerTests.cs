@@ -858,6 +858,11 @@ namespace FS1.Editor.Diagnostics
                 Action<CheatNewUniqueItem> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqCheatNewUniqueItem should not be called");
 
+            public UniTask<NetworkResponse<CheatDelUniqueItem>> ReqCheatDelUniqueItem(
+                ItemId id,
+                Action<CheatDelUniqueItem> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqCheatDelUniqueItem should not be called");
+
             public UniTask<NetworkResponse<RegisterChat>> ReqRegisterChat(
                 Action<RegisterChat> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqRegisterChat should not be called");
@@ -916,6 +921,10 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<PrologueCompleted>> ReqPrologueCompleted(
                 Action<PrologueCompleted> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqPrologueCompleted should not be called");
+
+            public UniTask<NetworkResponse<RegisterNickname>> ReqRegisterNickname(
+                string nickname, Action<RegisterNickname> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqRegisterNickname should not be called");
         }
 
         // ── Prologue fakes for the LoginViewModel ctor (never exercised here —
