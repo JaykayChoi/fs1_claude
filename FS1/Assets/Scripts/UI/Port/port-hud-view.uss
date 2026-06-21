@@ -74,13 +74,13 @@
 /* ─────────────────── Investment-rank panel (left) ─────────────────── */
 
 /* Translucent panel under the (chrome) quest card. left:30px ≈ html left:20px;
-   top:430px places it below the profile+quest cluster that HudChromeView draws in
+   top:580px places it below the profile+quest cluster that HudChromeView draws in
    the top-left. width:333px ≈ html 222px ×1.5. UI Toolkit has no backdrop blur,
    so the html blur is approximated with a flat dark translucent fill. */
 .port-hud__rank-panel {
     position: absolute;
     left: 30px;
-    top: 500px;
+    top: 560px;
     width: 333px;
     padding-top: 14px;
     padding-right: 18px;
