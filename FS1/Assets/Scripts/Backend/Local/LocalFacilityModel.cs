@@ -102,8 +102,10 @@ namespace FS1.Backend.Local
         //   - ProducingStartUs: null coalesces to 0L (a not-producing facility emits 0),
         //     then one (I64Id) cast (the DTO field is I64Id, like Fleet's MoveStartUs).
         //   - AssignedCrewNo: plain int -> CrewNo wrapper, one cast.
-        //   - Opt is NOT emitted — the Facility DTO has no Opt field; the model holds it for
-        //     persistence faithfulness only.
+        //   - Opt: plain string, emitted verbatim — the Facility DTO HAS an Opt field
+        //     (Co_gen.cs), and FacilityStore.PlacedStorageLevel parses {"level":N} from it
+        //     for the storage-capacity display; the server's ToProtoFacility emits it the
+        //     same way, so offline must too (else placed-storage capacity reads as 0 offline).
         public List<Facility> ToStatusDtos()
         {
             var facilities = new List<Facility>(entries.Count);
@@ -142,6 +144,13 @@ namespace FS1.Backend.Local
                 ProducedCount = (int)entry.ProducedCount,
                 ProducingStartUs = (I64Id)(entry.ProducingStartUs ?? 0L),
                 AssignedCrewNo = (CrewNo)entry.AssignedCrewNo,
+                // Opt IS emitted — the Facility DTO HAS an Opt field (Co_gen.cs), and
+                // FacilityStore.PlacedStorageLevel parses {"level":N} from it to drive the
+                // storage-capacity display (top bar + 창고 popup). The server's ToProtoFacility
+                // emits it identically (wfacility/facility.go), so the offline DTO must carry it
+                // too — otherwise a placed storage's capacity reads as 0 offline even though the
+                // model/DB hold the correct level.
+                Opt = entry.Opt,
             };
         }
 

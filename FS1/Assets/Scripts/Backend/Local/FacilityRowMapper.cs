@@ -22,9 +22,10 @@ namespace FS1.Backend.Local
     // maps a nullable INTEGER column onto a `long?` field, so NULL round-trips as null
     // rather than collapsing to 0 (same approach as FleetRow.MoveStartUs).
     //
-    // opt is the server's JSON options blob. The Facility DTO has NO Opt field, so it is
-    // never emitted to the client — but the model carries it (and this row exposes it) for
-    // persistence faithfulness, so a future mutation (Phase 3b) round-trips it unchanged.
+    // opt is the server's JSON options blob. The Facility DTO HAS an Opt field (Co_gen.cs),
+    // so the model carries it (and this row exposes it) both for persistence faithfulness and
+    // so LocalFacilityModel.ToDto can emit it — FacilityStore.PlacedStorageLevel parses
+    // {"level":N} from it for the storage-capacity display.
     //
     // public (not internal) because it crosses public boundaries:
     // ILocalFacilityDatabase.GetActiveSaveFacilityRowsAsync returns List<FacilityRow> and
@@ -83,8 +84,10 @@ namespace FS1.Backend.Local
         // is a DERIVED memory view (FacilityModelEntry.AssignedCrewNo) rebuilt from the
         // crews table by LocalAssignmentRebuilder, never loaded or persisted here.
 
-        // The server's JSON options blob. DB-only — never emitted to the client (the
-        // Facility DTO has no Opt field); the model carries it for persistence faithfulness.
+        // The server's JSON options blob. The Facility DTO HAS an Opt field (Co_gen.cs), so
+        // the model carries it both for persistence faithfulness AND for emission —
+        // FacilityStore.PlacedStorageLevel parses {"level":N} from it for the storage-capacity
+        // display (top bar + 창고 popup).
         [Column("opt")]
         public string Opt { get; set; }
     }
