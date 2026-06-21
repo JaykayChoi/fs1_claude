@@ -4,7 +4,7 @@
 
    The reference is a 1280×720 fixed stage; sizes here are authored against the
    1920×1080 UI Toolkit reference resolution (≈ ×1.5 of the html px), so
-   PanelSettings (Scale-With-Screen-Size, Match 0.5) handles device scaling and
+   PanelSettings (Scale-With-Screen-Size, Match 1.0) handles device scaling and
    the proportions stay matched to the html across aspect ratios.
 
    The four building buttons are painted frame art (Resources/Art/UI/port/*.png,

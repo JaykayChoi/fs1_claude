@@ -13,7 +13,7 @@ paths:
 - **Reference resolution**: 1920×1080 (16:9, landscape). Landscape auto-rotation only; portrait disabled.
 - **Safe area**: use `FS1.Core.UI.SafeArea`. `GetInsetsInPanelUnits(panel, …)` returns the `Screen.safeArea` insets converted to panel units (via `RuntimePanelUtils.ScreenToPanel` + manual Y-flip); `ApplyAsPadding(root, panel)` writes them as padding for flex-root HUDs. It is a pure calculator (no scheduler) — call it from the host's `GeometryChangedEvent`, and if you re-apply padding there, guard with a last-applied-insets cache to avoid a relayout loop (see `MainView`). Caveats:
   - `Screen.safeArea` reports display **cutouts** (notch / camera punch-hole), NOT curved/"waterfall" edges — on a curved-edge phone the bottom/side curve typically reports a **zero** inset, so safe-area cannot move content off a curve.
-  - With Scale-With-Screen-Size + Match 0.5 the panel coordinate space is **not** 1920×1080 on non-16:9 screens (e.g. ≈2085×987 on a 2280×1080 device). Do **not** position with absolute coords against 1920×1080 — `Y=990` lands below the real bottom edge. Anchor relative to the actual panel (`panel.visualTree.layout`): proportional X, fixed gap above the real bottom (see `PrologueOverlay.ApplyResponsiveReferencePoint`).
+  - With Scale-With-Screen-Size + **Match 1.0 (height-match)** the panel coordinate space height is **always 1080**; the **width grows** with the aspect ratio (≈2280×1080 on a 19:9 screen, 2560×1080 on 21:9). Vertical layouts authored at 1080 (absolute `top`/`bottom`, fixed heights) are therefore pixel-stable on every device. For **horizontal** placement do **not** assume a 1920-wide panel — center, anchor with `right`/`left` to an edge, or read the actual panel width (`panel.visualTree.layout`); an element at absolute `left: 1700` sits far from the right edge on a wide screen (see `PrologueOverlay.ApplyResponsiveReferencePoint`).
 
 ### PanelSettings
 
@@ -22,7 +22,9 @@ paths:
 | Scale Mode | Scale With Screen Size |
 | Reference Resolution | 1920 × 1080 |
 | Screen Match Mode | Match Width Or Height |
-| Match | 0.5 |
+| Match | 1.0 (match height) |
+
+**Why height-match (1.0):** the game is landscape-only with a 16:9 minimum aspect, and the whole UI is authored against the fixed 1080 design height. Locking the scale to height keeps every device on the exact 1080 vertical layout — absolute `top`/`bottom` positions and fixed heights stay pixel-identical across all aspect ratios (no drift, no overlap). Wider screens only gain horizontal side-room, which centered / edge-anchored layouts absorb. Because the minimum aspect is 16:9, the panel width never shrinks below 1920.
 
 Use a single shared `PanelSettings` asset across all UIDocuments unless an override is genuinely needed.
 
@@ -39,7 +41,7 @@ Use `flex-grow`, `flex-shrink`, and `%`-based sizing. Critical gameplay UI must 
 
 ### Sizing rules — author at 1920, never compute pixels at runtime
 
-Element sizes are **authored against the 1920×1080 reference** (fixed `px` in USS, or `%`/flex). `PanelSettings` (Scale-With-Screen-Size, Match 0.5) does the device scaling — that is the **only** thing that adapts size to the screen. Do not re-implement responsive sizing in C#.
+Element sizes are **authored against the 1920×1080 reference** (fixed `px` in USS, or `%`/flex). `PanelSettings` (Scale-With-Screen-Size, **Match 1.0** — height-locked to 1080) does the device scaling — that is the **only** thing that adapts size to the screen. Do not re-implement responsive sizing in C#.
 
 **DON'T — compute an element's size from the screen/container at runtime:**
 

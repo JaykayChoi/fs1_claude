@@ -3,7 +3,7 @@
  *
  * Static layout + visual styling for the two-character dialogue overlay
  * (DialogueOverlayView). Designed against the 1920x1080 panel reference
- * (DefaultPanelSettings: ScaleWithScreenSize, match 0.5). Pixel values are the
+ * (DefaultPanelSettings: ScaleWithScreenSize, match 1.0). Pixel values are the
  * HTML reference (dialogue.html, 1120x630) scaled by ~1.714 to 1920 width.
  *
  * Per-row dynamic styling (portrait textures, the non-speaker dark tint, name,

@@ -31,14 +31,16 @@ namespace FS1.Game.Ocean
         // is fixed-size UI text — without compensation it would render at a constant pixel
         // size on every resolution and read as oversized on sub-1920 screens. We rescale the
         // label to track screen size against this reference, mirroring a Scale-With-Screen-Size
-        // canvas at match 0.5. These three values MUST be kept in lockstep with
+        // canvas at match 1.0 (height-match). These three values MUST be kept in lockstep with
         // Assets/Settings/DefaultPanelSettings.asset (referenceResolution + match): that panel
         // drives the rest of the game's UI Toolkit scaling, so if it is retuned without updating
         // these constants, port labels silently drift out of sync with all other UI at non-1920
-        // resolutions. At 1920x1080 the factor is exactly 1, so the reference look is unchanged.
+        // resolutions. match 1.0 ties the factor purely to screen height (the game is landscape
+        // with a 16:9 minimum, so locking to the design height keeps every device on the 1080
+        // vertical layout); at any 1080-tall resolution the factor is exactly 1.
         private const float LabelReferenceWidth = 1920f;
         private const float LabelReferenceHeight = 1080f;
-        private const float LabelMatchWidthOrHeight = 0.5f;
+        private const float LabelMatchWidthOrHeight = 1.0f;
 
         private OceanCamera oceanCamera;
         private IReadOnlyList<CmsPortRow> ports;

@@ -490,16 +490,17 @@ namespace FS1.Views.Prologue
         }
 
         // Positions the title/subtitle reference point relative to the ACTUAL panel, not the
-        // 1920x1080 reference the config coords assume. With ScaleWithScreenSize + Match 0.5 the
-        // real panel on a wide/edge device is e.g. 2085x987 (verified on-device), NOT 1920x1080,
-        // so the authored absolute coords (X=960, Y=990) put X left-of-center and Y BELOW the real
-        // bottom (≈1083px on a 1080px screen) — jamming the text onto the bottom (curved) edge.
+        // 1920x1080 reference the config coords assume. With ScaleWithScreenSize + Match 1.0 the
+        // panel HEIGHT is always 1080, but the WIDTH grows on wide/edge devices — e.g. 2280 wide on
+        // a 19:9 screen, NOT 1920 — so the authored absolute X=960 sits left-of-center. We still
+        // anchor Y off the ACTUAL bottom so the text never jams onto the physical bottom (curved)
+        // edge (the gap stays constant even if a device ever renders shorter than 1080).
         // Screen.safeArea does NOT report curved/waterfall edges (only the left camera cutout here),
         // so it cannot fix this; positioning relative to the panel does:
         //   X — proportional, so "center" stays center on any width.
         //   Y — a FIXED gap above the ACTUAL bottom (the authored gap referenceH - SubtitleReferenceY),
         //       so the text sits a consistent distance above the physical bottom edge / curve.
-        // On a flat 1920x1080 panel both reduce to the authored 960/990 exactly (no change).
+        // On a 1920-wide, 1080-tall panel both reduce to the authored 960/990 exactly (no change).
         // The StrokeFillLabel + CenterOnReferencePoint centering is untouched — only the anchor moves.
         private void ApplyResponsiveReferencePoint()
         {
