@@ -207,11 +207,15 @@ Cmds:
 
 Bats:
   -
-    Name: Client Player Builds
+    Name: Release Builds
     OnError: Stop
     Cmds:
-      # Windows first: the project Library is normally Windows-target, so this order
-      # pays the Android target-switch reimport only once at the end.
       - 유니티 윈도우 빌드
       - 유니티 안드로이드 빌드
-      - 빌드 폴더 열기
+
+  -
+    Name: Dev Builds
+    OnError: Stop
+    Cmds:
+      - 유니티 윈도우 데브 빌드
+      - 유니티 안드로이드 데브 빌드
