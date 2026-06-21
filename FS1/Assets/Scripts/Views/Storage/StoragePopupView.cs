@@ -76,9 +76,12 @@ namespace FS1.Views.Storage
         // Sizes are fixed at the 1920×1080 reference (per UI_TOOLKIT.md); PanelSettings
         // scales for other devices. Square cells use a fixed width=height (UI Toolkit has no
         // aspect-ratio). CellSize/CellMargin MUST match the .storage-popup__cell USS
-        // width/height/margin, and the panel widths in storage-popup-view.uss derive from
-        // these: panelWidth = columns * (CellSize + 2*CellMargin) + 18*2 padding + 2*2 border
-        // (창고 6 → 868px, 선창 5 → 730px). CellMargin is used only for the empty-slot pad math.
+        // width/height/margin. The panel widths in storage-popup-view.uss are
+        // columns * (CellSize + 2*CellMargin) + 18*2 padding + 2*2 border PLUS ~12px anti-wrap
+        // slack (창고 6 → 880px, 선창 5 → 742px): UI Toolkit pixel-snaps each cell's outer width up
+        // by a sub-pixel fraction, and a zero-slack panel would wrap the last cell to a new row
+        // (an empty column) — see the panel-width comment in the USS. CellMargin is used only for
+        // the empty-slot pad math.
         private const float CellSize = 122f;
         private const float CellMargin = 8f;
         private const int WarehouseColumns = 6;
@@ -466,6 +469,10 @@ namespace FS1.Views.Storage
             CancellationToken ct)
         {
             int realCount = 0;
+            // While the first fleet is docked at home the 선창 panel is shown, so goods cells also
+            // get a 선적(warehouse) / 하역(ship-hold) button in their tooltip — a tap alternative to
+            // the cross-panel drag. Only goods with a valid ItemNo are movable.
+            bool docked = viewModel.IsFirstFleetAtHomestead();
             foreach (StorageEntryVm entry in entries)
             {
                 if (applyCategoryFilter)
@@ -501,9 +508,23 @@ namespace FS1.Views.Storage
                 var icon = new ItemIconView();
                 icon.Bind(null, entry.Grade, entry.Quantity, entry.EnhanceLevel,
                     showQuantity: true);
-                // Pressing the icon shows the shared click-anchored tooltip (ClickEvent
-                // doesn't capture the pointer, so drag-to-scroll still works).
-                icon.EnableTooltip(entry.Name, entry.TypeText, entry.Description);
+                // Pressing the icon shows the shared click-anchored tooltip (ClickEvent doesn't
+                // capture the pointer, so drag-to-scroll still works). Goods cells, while docked,
+                // also get a 선적/하역 action button in that tooltip — the tap equivalent of the
+                // cross-panel drag, routed through the SAME BeginMove (the quantity popup).
+                if (captured.IsGoods && captured.ItemNo.IsValid && docked)
+                {
+                    bool fromWarehouse = panel.HasItems;
+                    string moveLabel = fromWarehouse
+                        ? L("Loc_Storage_Load", "선적")
+                        : L("Loc_Storage_Unload", "하역");
+                    icon.EnableTooltip(captured.Name, captured.TypeText, captured.Description,
+                        moveLabel, () => BeginMove(captured, fromWarehouse));
+                }
+                else
+                {
+                    icon.EnableTooltip(captured.Name, captured.TypeText, captured.Description);
+                }
                 cell.Add(icon);
                 panel.GridInner.Add(cell);
 
@@ -711,10 +732,30 @@ namespace FS1.Views.Storage
                     lastTouchPos = e.position;
                     if (!armed)
                     {
-                        // Pre-arm touch move. If it has swiped past the threshold, this is a grid
-                        // scroll, not a move: cancel the long-press and let the event fall through
-                        // to the native Elastic scroll (do NOT StopPropagation).
-                        if ((e.position - (Vector3)pointerStart).magnitude > MoveDragThreshold)
+                        // Disambiguate by direction — the grids scroll VERTICALLY, the cross-panel
+                        // move is HORIZONTAL:
+                        //  - a predominantly-horizontal swipe past the threshold is unambiguously a
+                        //    move → arm NOW (don't wait for the long-press), capture the pointer
+                        //    (which steals it from the native Elastic scroll) and StopPropagation so
+                        //    the grid can't also scroll under the drag. This is the touch parity of
+                        //    the mouse path's 2D threshold, and the fix for "a sideways drag-to-move
+                        //    only scrolled the grid";
+                        //  - a predominantly-vertical swipe is a grid scroll → cancel the long-press
+                        //    and let it fall through to the native Elastic scroll (no StopPropagation).
+                        Vector2 d = (Vector2)e.position - pointerStart;
+                        float adx = Mathf.Abs(d.x);
+                        float ady = Mathf.Abs(d.y);
+                        if (adx > MoveDragThreshold && adx >= ady)
+                        {
+                            CancelLocalLongPress(ref longPressItem);
+                            armed = true;
+                            cell.CapturePointer(activePointerId);
+                            SpawnGhost(entry, e.position);
+                            MoveGhost(e.position);
+                            e.StopPropagation();
+                            return;
+                        }
+                        if (ady > MoveDragThreshold)
                         {
                             CancelLocalLongPress(ref longPressItem);
                         }

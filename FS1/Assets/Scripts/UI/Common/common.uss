@@ -466,13 +466,13 @@
  * sits at the press point. Generalized from the storage popup's old selection tooltip. */
 .item-tooltip {
     position: absolute;
-    width: 320px;                                    /* must match ItemTooltip.CardWidth */
-    border-radius: 18px;
+    width: 640px;                                    /* must match ItemTooltip.CardWidth (2x design) */
+    border-radius: 36px;
     background-color: rgb(25, 28, 35);               /* slightly cooler than panels, design-matched */
-    border-width: 1px;
+    border-width: 2px;
     border-color: var(--card-border);
     overflow: visible;                               /* let the corner arrow poke out */
-    padding-bottom: 14px;
+    padding-bottom: 28px;
 }
 
 /* Diamond pointer (꼭지점) — a rotated square sharing the card fill + border, placed by C#
@@ -480,25 +480,25 @@
 .item-tooltip__arrow {
     display: none;
     position: absolute;
-    width: 16px;                                     /* must match ItemTooltip.ArrowSize */
-    height: 16px;
+    width: 32px;                                     /* must match ItemTooltip.ArrowSize (2x design) */
+    height: 32px;
     rotate: 45deg;
     background-color: rgb(25, 28, 35);
-    border-width: 1px;
+    border-width: 2px;
     border-color: var(--card-border);
 }
 
 .item-tooltip__header {
     flex-direction: row;
     align-items: center;
-    padding: 14px 16px 10px 16px;
+    padding: 28px 32px 20px 32px;
 }
 
-/* Fixed 60px slot holding the tooltip's own ItemIconView (rarity border + texture). */
+/* Fixed 120px slot holding the tooltip's own ItemIconView (rarity border + texture). */
 .item-tooltip__icon {
-    width: 60px;
-    height: 60px;
-    margin-right: 14px;
+    width: 120px;
+    height: 120px;
+    margin-right: 28px;
     flex-shrink: 0;
 }
 
@@ -508,7 +508,7 @@
 
 /* Item name — neutral cream (rarity is conveyed by the accent + icon border). */
 .item-tooltip__name {
-    font-size: 19px;
+    font-size: 38px;
     -unity-font-style: bold;
     color: var(--ink);
     white-space: normal;
@@ -516,16 +516,36 @@
 
 /* Type subtitle (localized category). Hidden by C# when empty. */
 .item-tooltip__type {
-    font-size: 14px;
+    font-size: 28px;
     color: var(--ink-soft);
-    margin-top: 3px;
+    margin-top: 6px;
 }
 
 /* Italic flavor / description. Hidden by C# when the CMS row carries no text. */
 .item-tooltip__desc {
-    margin: 4px 16px 0 16px;
-    font-size: 14px;
+    margin: 8px 32px 0 32px;
+    font-size: 28px;
     -unity-font-style: italic;
     color: var(--ink-muted);
     white-space: normal;
+}
+
+/* Optional action button in the tooltip (e.g. storage 선적/하역). Hidden by C# unless a caller
+   supplies an action; a gold-accent pill that reads over the dark card. background-image:none
+   clears the default Unity button texture so the flat fill shows (USS button-reset convention). */
+.item-tooltip__action {
+    margin: 20px 32px 28px 32px;
+    height: 76px;
+    border-width: 2px;
+    border-color: var(--card-border-hi);
+    border-radius: 20px;
+    background-image: none;
+    background-color: var(--gold-dark);
+    color: var(--ink);
+    font-size: 30px;
+    -unity-font-style: bold;
+}
+
+.item-tooltip__action:hover {
+    background-color: var(--gold-deep);
 }

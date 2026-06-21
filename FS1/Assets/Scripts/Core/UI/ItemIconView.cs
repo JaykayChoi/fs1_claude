@@ -1,3 +1,4 @@
+using System;
 using FS1.Cms;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -87,6 +88,10 @@ namespace FS1.Core.UI
         private string tooltipName;
         private string tooltipType;
         private string tooltipDescription;
+        // Optional action button (label + callback) rendered in the tooltip — e.g. the storage
+        // popup's 선적/하역. Null for the common no-action tooltip.
+        private string tooltipActionLabel;
+        private Action tooltipOnAction;
         private bool tooltipCallbacksRegistered;
 
         public ItemIconView()
@@ -203,9 +208,23 @@ namespace FS1.Core.UI
         /// </summary>
         public void EnableTooltip(string name, string typeText, string description)
         {
+            EnableTooltip(name, typeText, description, null, null);
+        }
+
+        /// <summary>
+        /// Tooltip overload that ALSO renders an action button (label + callback) in the card —
+        /// e.g. the storage popup's 선적/하역. A null/empty <paramref name="actionLabel"/> shows no
+        /// button (identical to the no-action overload). Safe to call repeatedly (re-bind) — it
+        /// just refreshes the text + action.
+        /// </summary>
+        public void EnableTooltip(
+            string name, string typeText, string description, string actionLabel, Action onAction)
+        {
             tooltipName = name;
             tooltipType = typeText;
             tooltipDescription = description;
+            tooltipActionLabel = actionLabel;
+            tooltipOnAction = onAction;
             tooltipEnabled = true;
             pickingMode = PickingMode.Position;
             if (!tooltipCallbacksRegistered)
@@ -244,7 +263,8 @@ namespace FS1.Core.UI
             }
             ItemTooltip.Show(
                 this, lastIcon, lastGrade, lastQuantity, lastEnhance,
-                tooltipName, tooltipType, tooltipDescription, evt.position);
+                tooltipName, tooltipType, tooltipDescription, evt.position,
+                tooltipActionLabel, tooltipOnAction);
             evt.StopPropagation();
         }
 

@@ -16,18 +16,23 @@ using VContainer;
 //     On PC, Unity Input System registers a Touchscreen device (for simulated
 //     touch from mouse). Always combine with a press.isPressed count check.
 //
-// [2] NEVER add `&& activeTouchCount == 0` to the mouse drag guard.
-//     When the user clicks a mouse, InputSystem also synthesizes a touch, making
-//     activeTouchCount == 1. That guard would break all mouse drag on desktop.
+// [2] Touch takes priority: the mouse drag branch is gated on activeTouchCount == 0, so a
+//     finger is driven only by the touch branch and the mouse path never competes with it
+//     mid-gesture (mirrors OceanCamera's unified pointer — touch first, mouse only when no
+//     finger is down). Safe on desktop: with no pointer→touch simulation a mouse press creates
+//     no pressed touch (verified), so activeTouchCount stays 0 there and mouse drag runs.
 //
 // [3] Use press.isPressed to count active touches, NOT slot indices.
 //     touches[0] / touches[1] can hold stale Ended-phase entries for one frame
 //     after a finger lifts. Iterating by press.isPressed skips those.
 //
-// [4] NEVER add an `else if (Touchscreen.current != null && activeTouchCount == 0)`
-//     block that resets isDragPanning. On desktop, Touchscreen.current is non-null
-//     but activeTouchCount stays 0, so that block would fire every frame and
-//     instantly cancel mouse drag. This was the root cause of the mouse-drag bug.
+// [4] Drag-pan release is detected by pointer STATE, not the touch Ended phase. A single-finger
+//     lift makes activeTouchCount 0 on the release frame, which SKIPS the touch branch (gated
+//     activeTouchCount == 1), so a phase-based reset inside it never runs and isDragPanning would
+//     stick true — panning the world on every later touch, including over UI. The reset at the
+//     end of HandleDragPan clears it whenever no finger is down AND the mouse button is not held;
+//     the mouse-held exclusion is what keeps it from cancelling a desktop mouse drag (where
+//     activeTouchCount is always 0).
 //
 // [5] IsCameraMovedSincePress is shared with FacilityClickHandler (N instances).
 //     Only the camera sets it to true. FacilityClickHandler resets it to false
@@ -338,11 +343,10 @@ namespace FS1.Game.Camera
             float dragThreshold = inputConfig != null ? inputConfig.CameraDragThreshold : 9f;
 
             // ── Mouse drag pan ───────────────────────────────────────────────────────────
-            // NOTE: Do NOT guard this block with `activeTouchCount == 0`.
-            // Unity Input System synthesizes a touch event from every mouse click, so
-            // activeTouchCount becomes 1 on desktop whenever the mouse button is pressed.
-            // That guard would silently break all mouse drag on PC/editor.
-            if (Mouse.current != null)
+            // Gated on activeTouchCount == 0 so a real finger is NEVER also processed as a
+            // mouse drag (touch priority — see pitfall [2]). On desktop a mouse press creates
+            // no pressed touch, so this stays 0 and mouse drag works normally.
+            if (Mouse.current != null && activeTouchCount == 0)
             {
                 Vector2 mousePos = Mouse.current.position.ReadValue();
                 if (Mouse.current.leftButton.wasPressedThisFrame
@@ -428,13 +432,25 @@ namespace FS1.Game.Camera
                 }
             }
 
-            // ── DO NOT add an else-if here like: ────────────────────────────────────────
-            // else if (Touchscreen.current != null && activeTouchCount == 0 && isDragPanning)
-            //     isDragPanning = false;
+            // ── Reliable drag-pan release (state-based, mirrors OceanCamera) ─────────────
+            // A single-finger lift drops activeTouchCount to 0 on the release frame, which both
+            // fails the touch branch's `activeTouchCount == 1` guard AND leaves no pressed-touch
+            // slot to read the Ended phase from — so that branch's own `isDragPanning = false`
+            // never executes and the flag STICKS true. A stuck flag makes the touch branch's
+            // `isDragPanning && Moved` pan on EVERY later touch, including over UI (the over-UI
+            // check only SETS the flag at Began, it never clears an already-true one). That is
+            // the "every Homestead UI touch pans the world" bug. OceanCamera never hit it because
+            // it detects release by pointer STATE, not by the Ended phase event; do the same here.
             //
-            // On desktop, Touchscreen.current is non-null (Input System always registers a
-            // Touchscreen device) but activeTouchCount is 0 during mouse drag. That block
-            // would fire every frame and instantly cancel isDragPanning, breaking mouse drag.
+            // The mouse-not-pressed condition is load-bearing: on desktop activeTouchCount is
+            // ALWAYS 0, so a bare `activeTouchCount == 0` reset would cancel an in-progress mouse
+            // drag every frame. Excluding the held mouse button leaves mouse drag to its own
+            // wasReleasedThisFrame reset above while still clearing a stuck touch gesture.
+            if (isDragPanning && activeTouchCount == 0
+                && (Mouse.current == null || !Mouse.current.leftButton.isPressed))
+            {
+                isDragPanning = false;
+            }
         }
     }
 }

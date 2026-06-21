@@ -1,3 +1,4 @@
+using System;
 using FS1.Cms;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -23,12 +24,12 @@ namespace FS1.Core.UI
         // Card width must match .item-tooltip in common.uss; the arrow is the rotated
         // square (.item-tooltip__arrow). Gap nudges the card off the exact press point so
         // the arrow has room.
-        private const float CardWidth = 320f;
-        private const float Gap = 6f;
-        private const float ArrowSize = 16f;
+        private const float CardWidth = 640f;
+        private const float Gap = 12f;
+        private const float ArrowSize = 32f;
         // Height assumed for the first Position() pass before the card's real (content-driven)
         // height resolves; OnGeometryChanged re-anchors with the true height immediately after.
-        private const float EstimatedCardHeight = 200f;
+        private const float EstimatedCardHeight = 400f;
 
         private static VisualElement card;
         private static ItemIconView iconView;
@@ -36,6 +37,11 @@ namespace FS1.Core.UI
         private static Label typeLabel;
         private static Label descLabel;
         private static VisualElement arrow;
+        // Optional action button (e.g. the storage popup's 선적 / 하역). Shown only when a caller
+        // passes an actionLabel + callback to Show; hidden for plain tooltips. pendingAction holds
+        // the current callback, swapped on every Show and cleared on Hide so no stale action fires.
+        private static Button actionButton;
+        private static Action pendingAction;
 
         // The panel root the card is currently parented to (and where the outside-press
         // dismiss handler is registered). The card migrates between roots as icons in
@@ -51,7 +57,8 @@ namespace FS1.Core.UI
 
         public static void Show(
             ItemIconView owner, Texture2D icon, EItemGrade grade, long quantity, int enhance,
-            string name, string typeText, string description, Vector2 clickWorldPos)
+            string name, string typeText, string description, Vector2 clickWorldPos,
+            string actionLabel = null, Action onAction = null)
         {
             // Attach to the owning icon's UIDocument root (the element whose parent is the
             // panel's visualTree), NOT panel.visualTree itself: the UXML <Style> sheets
@@ -70,6 +77,14 @@ namespace FS1.Core.UI
 
             iconView.Bind(icon, grade, quantity, enhance, showQuantity: false);
             nameLabel.text = name ?? string.Empty;
+
+            bool hasAction = !string.IsNullOrEmpty(actionLabel) && onAction != null;
+            pendingAction = hasAction ? onAction : null;
+            actionButton.style.display = hasAction ? DisplayStyle.Flex : DisplayStyle.None;
+            if (hasAction)
+            {
+                actionButton.text = actionLabel;
+            }
 
             bool hasType = !string.IsNullOrEmpty(typeText);
             typeLabel.style.display = hasType ? DisplayStyle.Flex : DisplayStyle.None;
@@ -97,7 +112,18 @@ namespace FS1.Core.UI
             {
                 card.AddToClassList("hidden");
             }
+            pendingAction = null;
             SetOwner(null);
+        }
+
+        // The optional action button (storage 선적/하역) was pressed: dismiss the tooltip first,
+        // then run the action (which typically opens another popup). Snapshot the callback before
+        // Hide clears pendingAction so the dismiss order can't drop it.
+        private static void OnActionClicked()
+        {
+            Action action = pendingAction;
+            Hide();
+            action?.Invoke();
         }
 
         // Called by an icon when it detaches from its panel; if it owned the open tooltip,
@@ -160,6 +186,12 @@ namespace FS1.Core.UI
             descLabel = new Label();
             descLabel.AddToClassList("item-tooltip__desc");
             card.Add(descLabel);
+
+            // Optional action button (storage 선적/하역). Hidden unless a Show passes a label.
+            actionButton = new Button(OnActionClicked);
+            actionButton.AddToClassList("item-tooltip__action");
+            actionButton.style.display = DisplayStyle.None;
+            card.Add(actionButton);
 
             arrow = new VisualElement();
             arrow.AddToClassList("item-tooltip__arrow");
