@@ -309,6 +309,94 @@ namespace FS1.Game.Ocean
         {
             ApplyFleetMovement(fleet, lockCameraToShip: true);
             fleetSeeded = true;
+            TryRestoreTutorialArrivalIntent();
+        }
+
+        // Relogin-mid-voyage recovery for the fast-travel ArrivePort tutorials (MQ3 → 마데이라/Port,
+        // MQ7 → 정착지/Homestead). The on-arrival scene transition (Ocean → Port / Homestead) is
+        // normally driven by `pendingPort`, which a 이동 / port-popup click sets. Across a relogin
+        // that click never happened, so `pendingPort` is null and HandleShipArrived silently no-ops
+        // on arrival — leaving the FleetTraveling guide (input fully blocked) stuck forever. (A LATER
+        // or repeated relogin works because by then the fleet is parked AT the port, and the
+        // Homestead ocean button routes straight to PortScene via the EnterablePort path — never
+        // through Ocean.) If the fleet is heading to / parked at THIS quest's target port, restore
+        // `pendingPort` so the existing arrival machinery transitions exactly as the click-flow would.
+        //
+        // A fast-travel seed can also place the ship STRAIGHT at the dock with no remaining waypoints
+        // (FleetMovementCalculator returns the goal + empty path when elapsed×speed overshoots the
+        // short leg → ShipController.SetPath(empty) fires NO PathCompleted). So when the ship is
+        // already at the dock on seed, drive the arrival explicitly — deferred one frame so the
+        // transition does not run inside the Ocean scene's own build/reveal.
+        private void TryRestoreTutorialArrivalIntent()
+        {
+            if (pendingPort != null)
+            {
+                return;
+            }
+            if (!TryResolveActiveFastTravelArrivePort(out CmsPortRow targetPort))
+            {
+                return;
+            }
+            Fleet fleet = fleetStore.FirstFleet;
+            if (fleet == null
+                || !OceanPortProximity.IsWithinDockRadius(
+                    fleet.TargetPosX, fleet.TargetPosY, targetPort.PosX, targetPort.PosY))
+            {
+                return;
+            }
+            // Restore the lost 이동 intent. The en-route case now transitions when ShipController
+            // fires PathCompleted → HandleShipArrived (pendingPort != null).
+            pendingPort = targetPort;
+
+            // Already AT the dock on seed (overshoot / relogin past the leg eta): no PathCompleted
+            // will fire, so drive the arrival ourselves next frame.
+            Vector2 shipPos = shipController != null ? shipController.Position : Vector2.zero;
+            if (OceanPortProximity.IsWithinDockRadius(
+                Mathf.RoundToInt(shipPos.x), Mathf.RoundToInt(shipPos.y),
+                targetPort.PosX, targetPort.PosY))
+            {
+                DriveSeedArrivalNextFrameAsync().Forget();
+            }
+        }
+
+        private async UniTaskVoid DriveSeedArrivalNextFrameAsync()
+        {
+            // One frame out of Start()/SeedFleet so the transition does not run inside the Ocean
+            // scene's own readiness/reveal. pendingPort is already restored; HandleShipArrived
+            // consumes it, sends the /fleet/arrive ACK (so the server commits the ArrivePort), and
+            // transitions. Cancelled if the scene is torn down first (then we are no longer stuck).
+            try
+            {
+                await UniTask.NextFrame(this.GetCancellationTokenOnDestroy());
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+            HandleShipArrived();
+        }
+
+        // The active main quest is a fast-travel ArrivePort tutorial (MQ3 SailToPort / MQ7
+        // FastTravelMq7) in its guidable window, and its CMS ConditionValue1 resolves to a port.
+        // IsFastTravelQuest is exactly {MQ3, MQ7}, both ArrivePort — a sufficient, CMS-light predicate.
+        private bool TryResolveActiveFastTravelArrivePort(out CmsPortRow port)
+        {
+            port = null;
+            MainQuest mq = trackStore.MainQuest;
+            if (mq == null
+                || mq.Rewarded
+                || (mq.State != EQuestState.Ready && mq.State != EQuestState.InProgress)
+                || !MainQuestNos.IsFastTravelQuest(mq.No.Value))
+            {
+                return false;
+            }
+            CmsMainQuestRow row = cmsProvider.GetMainQuest(mq.No);
+            if (row == null)
+            {
+                return false;
+            }
+            port = cmsProvider.GetPort(row.ConditionValue1);
+            return port != null;
         }
 
         private void HandleFleetStoreLoaded()
