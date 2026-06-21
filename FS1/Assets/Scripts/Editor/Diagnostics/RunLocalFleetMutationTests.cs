@@ -374,7 +374,7 @@ namespace FS1.Editor.Diagnostics
             var fleetBackend = new LocalFleetBackend(
                 backend, new LocalFleetDatabase(backend), new NetworkEventBus(),
                 FleetTestTilemapSupport.FeatureProvider(), clock,
-                fleetModel, crewModel, crewDb, rebuilder, cms);
+                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms);
             await fleetBackend.LoadAndPublishAsync();
 
             NetworkResponse<FleetArrive> resp = await fleetBackend.ArriveAsync();
@@ -537,7 +537,7 @@ namespace FS1.Editor.Diagnostics
                 var loader = new LocalFleetBackend(
                     backend.Backend, new LocalFleetDatabase(backend.Backend), eventBus,
                     FleetTestTilemapSupport.FeatureProvider(), new FakeGameClock(now),
-                    fleetModel2, crewModel2, crewDb2, rebuilder2, cms2);
+                    fleetModel2, new LocalTrackModel(), crewModel2, crewDb2, rebuilder2, cms2);
                 await loader.LoadAndPublishAsync();
             }
             finally
@@ -614,7 +614,7 @@ namespace FS1.Editor.Diagnostics
             var fleetBackend = new LocalFleetBackend(
                 backend, new LocalFleetDatabase(backend), new NetworkEventBus(),
                 FleetTestTilemapSupport.FeatureProvider(), clock,
-                fleetModel3, crewModel3, crewDb3, rebuilder3, cms3);
+                fleetModel3, new LocalTrackModel(), crewModel3, crewDb3, rebuilder3, cms3);
             await fleetBackend.LoadAndPublishAsync();
 
             return (new FleetTestContext(backend, fleetBackend), clock);

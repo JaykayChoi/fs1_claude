@@ -50,7 +50,7 @@ namespace FS1.Core.Ocean
             Vector2 startPos,
             Vector2 goalPos,
             WorldTilemapData tilemap,
-            int snapRadius = 20)
+            int snapRadius = OceanConstants.NavigableTileSnapToOceanSearchRadius)
         {
             for (int i = 0; i < ExpansionBudgets.Length; i++)
             {
@@ -224,7 +224,7 @@ namespace FS1.Core.Ocean
         /// </summary>
         public static bool TrySnapToNavigable(
             Vector2 pos, WorldTilemapData tilemap,
-            out Vector2 snapped, int snapRadius = 20)
+            out Vector2 snapped, int snapRadius = OceanConstants.NavigableTileSnapToOceanSearchRadius)
         {
             int cx = WrapX(Mathf.RoundToInt(pos.x));
             int cy = Mathf.Clamp(Mathf.RoundToInt(pos.y), 0, Rows - 1);

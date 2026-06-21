@@ -744,7 +744,7 @@ namespace FS1.Editor.Diagnostics
                 var fleetBackend2 = new LocalFleetBackend(
                     backend, new LocalFleetDatabase(backend), bus2,
                     FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
-                    fleetModel2,
+                    fleetModel2, new LocalTrackModel(),
                     crewModel2, crewDb2, rebuilder2, cms);
                 await fleetBackend2.LoadAndPublishAsync();
             }
@@ -828,7 +828,7 @@ namespace FS1.Editor.Diagnostics
             var fleetBackend = new LocalFleetBackend(
                 backend, new LocalFleetDatabase(backend), bus,
                 FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
-                fleetModel,
+                fleetModel, new LocalTrackModel(),
                 crewModel, crewDb, rebuilder, cms);
 
             return new Graph(facilityBackend, fleetBackend);

@@ -18,13 +18,6 @@ namespace FS1.Core.Ocean
     public static class PortDockTileResolver
     {
         /// <summary>
-        /// Default search radius. A 31x31 window is overkill for any current
-        /// port; the cost is one IsLand call per candidate (~961 max) which is
-        /// invisible at the event-driven cadence of every caller.
-        /// </summary>
-        public const int DefaultSearchRadius = 15;
-
-        /// <summary>
         /// Finds the navigable tile nearest the port (squared-distance
         /// lexicographic: minimize distance-to-port first so straight-2 beats
         /// diagonal-2 at the same Chebyshev ring, then break ties by
@@ -35,7 +28,7 @@ namespace FS1.Core.Ocean
         /// </summary>
         public static Vector2 Find(
             int portX, int portY, Vector2 fleetPos, WorldTilemapData tilemap,
-            int searchRadius = DefaultSearchRadius)
+            int searchRadius = OceanConstants.PortDockTileSearchRadius)
         {
             int bestDist2Port = int.MaxValue;
             float bestDist2Fleet = float.MaxValue;
@@ -88,7 +81,7 @@ namespace FS1.Core.Ocean
         /// </summary>
         public static bool TryFind(
             int portX, int portY, Vector2 fleetPos, WorldTilemapData tilemap,
-            out Vector2 dockTile, int searchRadius = DefaultSearchRadius)
+            out Vector2 dockTile, int searchRadius = OceanConstants.PortDockTileSearchRadius)
         {
             dockTile = Find(portX, portY, fleetPos, tilemap, searchRadius);
             return dockTile.x != portX || dockTile.y != portY;

@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using FS1.Backend;
 using FS1.Cms;
 using FS1.Core.Ocean;
+using FS1.Models.Application;
 using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Errors;
@@ -78,6 +79,13 @@ namespace FS1.Backend.Local
         // mutation freshness guard (one stamp shared by the fleet and ship surfaces).
         private readonly LocalFleetModel model;
 
+        // The SHARED in-memory track model (the LocalTrackBackend authority's model, a DI
+        // singleton). Read-only here: ArriveAsync reads MainQuestNo to detect an MQ3/7
+        // fast-travel leg and skip the too-early gate, mirroring the go server's
+        // route/fleet.handleArrive (which reads s.Store().Track.MainQuest.Row.No). This
+        // backend never mutates the track model — only the LocalTrackBackend does.
+        private readonly LocalTrackModel trackModel;
+
         // Serializes the WHOLE of Target + Arrive (validate -> tx -> mutate -> publish) on
         // this instance, exactly like LocalFacilityBackend.mutationLock. Both mutations
         // validate against the in-memory model BEFORE their first await (the tx) and mutate
@@ -92,7 +100,7 @@ namespace FS1.Backend.Local
         public LocalFleetBackend(
             LocalBackend backend, ILocalFleetDatabase db, NetworkEventBus eventBus,
             IWorldTilemapProvider tilemapProvider, IGameClock clock,
-            LocalFleetModel model,
+            LocalFleetModel model, LocalTrackModel trackModel,
             LocalCrewModel crewModel, ILocalCrewDatabase crewDb,
             LocalAssignmentRebuilder rebuilder, ICmsProvider cms)
         {
@@ -102,6 +110,7 @@ namespace FS1.Backend.Local
             this.tilemapProvider = tilemapProvider;
             this.clock = clock;
             this.model = model;
+            this.trackModel = trackModel;
             this.crewModel = crewModel;
             this.crewDb = crewDb;
             this.rebuilder = rebuilder;
@@ -374,7 +383,7 @@ namespace FS1.Backend.Local
         //     ArriveTooEarly (Handle.None — recoverable, NOT close-the-game). pathLen is the
         //     FleetMovementResult.PathLength (there is no standalone OceanPathfinder length).
         //   - self-repair: if FindPath cannot route to the target, snap to the nearest
-        //     navigable tile within radius 50 (TrySnapToNavigable) and arrive there; if the
+        //     navigable tile within the repair radius (TrySnapToNavigable) and arrive there; if the
         //     snap budget exhausts, reject PathUnreachable (Handle.None).
         //
         // Reject codes mirror go: fleet-not-found -> InvalidParam; too-early ->
@@ -420,13 +429,13 @@ namespace FS1.Backend.Local
 
                 // (3) Self-repair branch (go handleArrive's `path == nil`): if the client A*
                 // cannot route from pos to target, snap the fleet's CURRENT position to the
-                // nearest navigable sea tile within radius 50 and arrive STATIONARY there. If
+                // nearest navigable sea tile within the repair radius and arrive STATIONARY there. If
                 // the snap also fails, reject PathUnreachable (Handle.None).
                 //
                 // Snap from (posX, posY) — the fleet's CURRENT pos — mirroring go
-                // (fleet.go:279 TrySnapToNavigable(item.PosX, item.PosY, 50, tilemap)). The
+                // (route/fleet/fleet.go TrySnapToNavigable with NavigableTileSnapSearchRadiusForRepair). The
                 // arrival then persists pos == target == the snapped CURRENT pos (go
-                // SetFleetStationary at fleet.go:290, which writes BOTH pos and target to the
+                // SetFleetStationary, which writes BOTH pos and target to the
                 // snapped tile). Snapping the TARGET instead would teleport the fleet to its
                 // unreachable destination; arriving at the snapped current pos with target left
                 // at the old unreachable value would break the stationary invariant (pos==target)
@@ -438,7 +447,8 @@ namespace FS1.Backend.Local
                 if (path == null)
                 {
                     if (!OceanPathfinder.TrySnapToNavigable(
-                            new Vector2(posX, posY), tilemap, out Vector2 snapped, 50))
+                            new Vector2(posX, posY), tilemap, out Vector2 snapped,
+                            OceanConstants.NavigableTileSnapSearchRadiusForRepair))
                     {
                         return RejectArrive(EErrorCode.PathUnreachable, onError);
                     }
@@ -462,7 +472,25 @@ namespace FS1.Backend.Local
                 long moveStart = entry.MoveStartUs.HasValue ? (long)entry.MoveStartUs.Value : 0L;
                 long elapsedSec = Math.Max(0L, nowSec - moveStart);
                 float tol = Mathf.Max(2f, 0.5f * speed);
-                if (elapsedSec * speed < pathLen - tol)
+
+                // MQ3/7 fast-travel: while one of those tutorial quests is the active main
+                // quest, the client sails the fleet at MainQuestNos.FastTravelFleetSpeed (3)
+                // while this backend keeps the eta math at OceanFleetSpeed (1) — so the fleet
+                // arrives sooner than the too-early gate would allow. SKIP the gate for these
+                // quests, EXACTLY mirroring the go server's route/fleet.handleArrive (which
+                // reads s.Store().Track.MainQuest.Row.No and skips on wtrack.IsFastTravelQuest).
+                // Only this time check is skipped; the self-repair / path-resolution checks
+                // above still bound the arrival to a reachable tile.
+                //
+                // AUTHORITY READ (deliberate — do NOT swap for the display Store): the active
+                // MQ is read from the SHARED LocalTrackModel — the secure genv-mirror AUTHORITY
+                // (the Steam offline analog of the server's s.Store().Track.MainQuest.Row.No),
+                // NOT the client ITrackStore display cache that OceanSceneManager uses for the
+                // cosmetic fleet SPEED. This gate is an anti-cheat decision, so it must read the
+                // authority, never a display cache (CLIENT_RULE / STEAM_BUILD_MODE). MainQuestNo
+                // is 0 for a lazy/rowless user, which IsFastTravelQuest treats as non-fast-travel.
+                bool fastTravel = MainQuestNos.IsFastTravelQuest(trackModel.MainQuestNo);
+                if (!fastTravel && elapsedSec * speed < pathLen - tol)
                 {
                     return RejectArrive(EErrorCode.ArriveTooEarly, onError);
                 }

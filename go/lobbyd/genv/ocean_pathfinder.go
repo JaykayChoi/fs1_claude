@@ -64,6 +64,22 @@ var (
 // call (each retry restarts A* with cleared buffers).
 var pathExpansionBudgets = [3]int{2_000_000, 4_000_000, 8_000_000}
 
+// Snap-to-navigable search radii (tiles). When a coordinate lands on a
+// non-navigable (land) tile, the snap searches this many tiles outward for the
+// nearest navigable ocean tile. Mirrored in the client OceanConstants.cs.
+const (
+	// NavigableTileSnapToOceanSearchRadius is the standard radius for goal /
+	// endpoint snapping during normal pathfinding (FindPath default + the routine
+	// pre-snaps). One value suffices for every port now that OceanReachability
+	// collapses the world into a single navigable component.
+	NavigableTileSnapToOceanSearchRadius = 20
+
+	// NavigableTileSnapSearchRadiusForRepair is the WIDER radius used only when the
+	// normal snap fails and a fleet's position must be recovered (the arrive
+	// self-repair path) — a known-bad pocket needs a larger escape budget.
+	NavigableTileSnapSearchRadiusForRepair = 50
+)
+
 // OceanPathfinder is the package-level facade matching the C# static
 // class shape — methods are package-level functions that look like
 // OceanPathfinder.FindPath etc. when called as genv.OceanPathfinder.X.
@@ -73,8 +89,9 @@ type oceanPathfinder struct{}
 
 // FindPath runs progressive-budget A* on the cleaned ocean tilemap.
 // startX/Y and goalX/Y are world-tile coordinates (X wraps). snapRadius
-// caps the snap-to-navigable search when the goal lands on land (per-port
-// SnapRadius from CMS; client default is 20). Returns nil when no budget
+// caps the snap-to-navigable search when the goal lands on land (normally
+// NavigableTileSnapToOceanSearchRadius; the wider repair radius for the arrive
+// self-repair). Returns nil when no budget
 // finds a route — callers MUST treat nil as "do not arrive" rather than
 // "completed empty path". An empty (zero-length, non-nil) slice means
 // start == goal.

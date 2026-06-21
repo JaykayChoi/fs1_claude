@@ -5020,7 +5020,7 @@ namespace FS1.Editor.Diagnostics
             var fleetBackend = new LocalFleetBackend(
                 backend, fleetDb, eventBus,
                 FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
-                fleetModel, crewModel, crewDb, rebuilder, cms);
+                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms);
             await fleetBackend.LoadAndPublishAsync();
 
             var trackBackend = new LocalTrackBackend(
@@ -5404,7 +5404,7 @@ namespace FS1.Editor.Diagnostics
             var fleetBackend = new LocalFleetBackend(
                 backend, fleetDb, eventBus,
                 FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
-                fleetModel, crewModel, crewDb, rebuilder, cms);
+                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms);
             await fleetBackend.LoadAndPublishAsync();
 
             var trackBackend = new LocalTrackBackend(

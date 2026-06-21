@@ -207,13 +207,13 @@ func (this *FFleetItem) InvalidatePathCache() {
 // Cache invalidation is the caller's responsibility on every write.
 func (this *FFleetItem) GetOrComputePath(tilemap *FOceanTilemap) (snappedStartX, snappedStartY int32, path []FVec2) {
 	snappedStartX, snappedStartY = this.PosX, this.PosY
-	if sx, sy, ok := OceanPathfinder.TrySnapToNavigable(snappedStartX, snappedStartY, 20, tilemap); ok {
+	if sx, sy, ok := OceanPathfinder.TrySnapToNavigable(snappedStartX, snappedStartY, NavigableTileSnapToOceanSearchRadius, tilemap); ok {
 		snappedStartX, snappedStartY = sx, sy
 	}
 	if this.cachedPath != nil {
 		return snappedStartX, snappedStartY, this.cachedPath
 	}
-	path = OceanPathfinder.FindPath(snappedStartX, snappedStartY, this.TargetPosX, this.TargetPosY, tilemap, 20)
+	path = OceanPathfinder.FindPath(snappedStartX, snappedStartY, this.TargetPosX, this.TargetPosY, tilemap, NavigableTileSnapToOceanSearchRadius)
 	if path != nil {
 		this.cachedPath = path
 	}

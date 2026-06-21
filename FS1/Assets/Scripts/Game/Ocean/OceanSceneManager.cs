@@ -48,11 +48,6 @@ namespace FS1.Game.Ocean
         private const string WorldTilesetAddress = "worldTileset";
         private const string WorldShipsAddress = "worldShips";
 
-        // FindPortDockTile search radius. A 31x31 window is overkill for any
-        // current port; the cost is one IsBlocked call per candidate (~961 max)
-        // which is invisible at port-click cadence.
-        private const int PortDockSearchRadius = 15;
-
         // Debug-only. Do not consume from production code.
         public WorldTilemapData TilemapData => tilemapData;
         public IReadOnlyList<CmsPortRow> Ports => cmsPorts;
@@ -63,6 +58,9 @@ namespace FS1.Game.Ocean
         private ICameraFollowService cameraFollowService;
         private IFleetStore fleetStore;
         private IFleetBackend fleetBackend;
+        // Read-only access to the active main quest, used to detect MQ3/7 fast-travel legs
+        // in ApplyFleetMovement (the fleet then sails at MainQuestNos.FastTravelFleetSpeed).
+        private ITrackStore trackStore;
         // Server-time-aligned clock; replaces direct DateTimeOffset.UtcNow
         // when comparing against server-issued _us timestamps.
         private IGameClock gameClock;
@@ -120,6 +118,7 @@ namespace FS1.Game.Ocean
             IPortNavigationService portNavigationService,
             ICameraFollowService cameraFollowService,
             IFleetStore fleetStore, IFleetBackend fleetBackend,
+            ITrackStore trackStore,
             IGameClock gameClock,
             PortPopupFactory portPopupFactory,
             ConfirmPopupFactory confirmPopupFactory,
@@ -133,6 +132,7 @@ namespace FS1.Game.Ocean
             this.cameraFollowService = cameraFollowService;
             this.fleetStore = fleetStore;
             this.fleetBackend = fleetBackend;
+            this.trackStore = trackStore;
             this.gameClock = gameClock;
             this.portPopupFactory = portPopupFactory;
             this.confirmPopupFactory = confirmPopupFactory;
@@ -370,6 +370,36 @@ namespace FS1.Game.Ocean
             // still produces sub-pixel corrections while resume / cold-boot /
             // mid-voyage re-entry no longer rubber-band or double-count.
             float speed = (float)fleet.Speed;
+
+            // MQ3/7 fast-travel: while one of those tutorial quests is the active main
+            // quest, the fleet sails at MainQuestNos.FastTravelFleetSpeed (3) instead of the
+            // server-asserted fleet.Speed (1). The override is applied HERE, at the consumer,
+            // so FleetMovementCalculator stays pure (it takes speed as a parameter and is
+            // shared verbatim with the offline LocalFleetBackend). The same overridden speed
+            // drives both the visible ShipController and the position/path math below, so the
+            // ship and its expected position stay consistent.
+            //
+            // trackStore.MainQuest is null before the first TrackStatus arrives — a null
+            // active quest is simply not a fast-travel quest.
+            //
+            // AUTHORITY ASYMMETRY (deliberate — do NOT unify onto the Store): this read is the
+            // ITrackStore DISPLAY cache, and that is correct HERE because the only thing it
+            // drives is the COSMETIC fleet render speed. The anti-cheat counterpart — the
+            // arrive-too-early SKIP — must NOT read this Store: LocalFleetBackend.ArriveAsync
+            // reads the secure LocalTrackModel genv-mirror AUTHORITY instead (which in turn
+            // mirrors the server's s.Store().Track.MainQuest.Row.No). Hard rule (CLIENT_RULE /
+            // STEAM_BUILD_MODE): never trust a display cache for an authority decision. The two
+            // reads are intentionally separate surfaces — keep them that way.
+            bool fastTravel = false;
+            if (trackStore.MainQuest != null)
+            {
+                fastTravel = MainQuestNos.IsFastTravelQuest(trackStore.MainQuest.No.Value);
+            }
+            if (fastTravel)
+            {
+                speed = MainQuestNos.FastTravelFleetSpeed;
+            }
+
             shipController.SetSpeed(speed);
 
             // Server-anchored "now" so the elapsed-since-MoveStartUs math in
@@ -392,7 +422,17 @@ namespace FS1.Game.Ocean
                 oceanCamera.ResetToShipFollow();
             }
 
-            CheckEtaDiffAndMaybeFallback(fleet, r, speed);
+            // The eta-divergence /fleet/path fallback compares the client localEta
+            // (computed at `speed`) against the server's fleet.EtaArrivalUs (always computed
+            // at the server's speed 1). When fast-travel overrode the local speed to 3, that
+            // comparison diverges by design — it is an intentional speed mismatch, NOT an A*
+            // corridor disagreement — so running the check would false-fire /fleet/path every
+            // frame (spamming LogError + useless round-trips). Skip it; the corridor itself is
+            // still the same deterministic A* path, just walked faster.
+            if (!fastTravel)
+            {
+                CheckEtaDiffAndMaybeFallback(fleet, r, speed);
+            }
         }
 
         // Apples-to-apples eta-diff check: both sides compute the absolute
@@ -571,7 +611,18 @@ namespace FS1.Game.Ocean
             int gy = Mathf.RoundToInt(goal.y);
             if (gy < 0 || gy >= WorldTilemapData.Rows || tilemapData.IsLand(gx, gy))
             {
-                goal = FindNearestSeaPosition(goal);
+                // Snap the clicked goal to the nearest navigable sea tile — the same
+                // navigable-snap the pathfinder uses (server re-validates anyway).
+                if (OceanPathfinder.TrySnapToNavigable(goal, tilemapData, out Vector2 snappedGoal))
+                {
+                    goal = snappedGoal;
+                }
+                else
+                {
+                    Debug.LogWarning(
+                        "[OceanSceneManager] No navigable tile within " +
+                        $"{OceanConstants.NavigableTileSnapToOceanSearchRadius} tiles of clicked goal {goal}");
+                }
             }
 
             pendingPort = null;
@@ -736,6 +787,25 @@ namespace FS1.Game.Ocean
                 return;
             }
 
+            // Arrived at a foreign (enterable, No != 1) port after a Move — load PortScene,
+            // mirroring the homestead arm above. Without this arm a foreign-port arrival fell
+            // through to the `pendingPort = null;` dead-end below and no scene transition
+            // occurred (the bug: only the homestead auto-loaded on arrive). pendingPort was
+            // stashed on the Move branch of HandlePortClicked, so it holds the clicked port
+            // here. Capture it before clearing, then LoadPortAsync that port — the same call
+            // the immediate-Enter branch (HandlePortClicked) and the popup-Enter button use.
+            // LoadPortAsync internally uses StayAndToast (its hardcoded failure mode); unlike
+            // the homestead arm it does NOT use ProceedAfterTimeout, by design — on a load
+            // failure the player is left on a usable OceanScene with a retry toast rather than
+            // having the source scene torn down.
+            if (pendingPort != null && pendingPort.No != 1)
+            {
+                CmsPortRow capturedPort = pendingPort;
+                pendingPort = null;
+                gameScene.LoadPortAsync(capturedPort).Forget();
+                return;
+            }
+
             pendingPort = null;
         }
 
@@ -790,57 +860,6 @@ namespace FS1.Game.Ocean
             }
         }
 
-        private Vector2 FindNearestSeaPosition(Vector2 pos, int searchRadius = 15)
-        {
-            int x = Mathf.RoundToInt(pos.x);
-            int y = Mathf.RoundToInt(pos.y);
-
-            if (!collision.IsBlocked(new Vector2(x, y))) return pos;
-
-            for (int r = 1; r <= searchRadius; r++)
-            {
-                for (int dy = -r; dy <= r; dy++)
-                {
-                    for (int dx = -r; dx <= r; dx++)
-                    {
-                        if (Mathf.Abs(dx) != r && Mathf.Abs(dy) != r) continue;
-                        int nx = ((x + dx) % WorldTilemapData.Columns + WorldTilemapData.Columns)
-                               % WorldTilemapData.Columns;
-                        int ny = y + dy;
-                        if (ny < 0 || ny >= WorldTilemapData.Rows) continue;
-                        if (!collision.IsBlocked(new Vector2(nx, ny)))
-                            return new Vector2(nx, ny);
-                    }
-                }
-            }
-
-            Debug.LogWarning($"[OceanSceneManager] No navigable tile found within {searchRadius} tiles of {pos}");
-            return pos;
-        }
-
-        private Vector2 FindNearestPortPosition(Vector2 worldPos)
-        {
-            float bestDist = float.MaxValue;
-            Vector2 best = worldPos;
-            int halfCols = WorldTilemapData.Columns / 2;
-
-            foreach (var port in cmsPorts)
-            {
-                float dx = worldPos.x - port.PosX;
-                if (dx > halfCols) dx -= WorldTilemapData.Columns;
-                else if (dx < -halfCols) dx += WorldTilemapData.Columns;
-                float dy = worldPos.y - port.PosY;
-                float dist = Mathf.Sqrt(dx * dx + dy * dy);
-                if (dist < bestDist)
-                {
-                    bestDist = dist;
-                    best = new Vector2(port.PosX, port.PosY);
-                }
-            }
-
-            return best;
-        }
-
         // Port-click navTarget snap. Picks a sea tile near the port using a
         // lexicographic sort: first by squared Euclidean distance from the
         // PORT (so straight-out tiles beat diagonal-out tiles at the same
@@ -853,23 +872,16 @@ namespace FS1.Game.Ocean
         // sea by byte threshold but is the marker tile itself; sending it
         // leaves TargetPos==PosX/Y and the server creates no waypoints.
         //
-        // Note this REPLACES the previous FindNearestSeaPosition snap, which
-        // (a) short-circuited when port.PosX/Y was sea (Santiago bug) and
-        // (b) iterated dy=-1..1, dx=-1..1 so NW diagonal beat N/E/S/W
-        // orthogonals.
-        //
-        // The scan itself lives in Core/Ocean (PortDockTileResolver.Find) so
-        // the Homestead red-dot proximity check shares the exact same dock
-        // resolution as this Enter/Move decision — the two judgments must
-        // never disagree. This wrapper only adds the scene-side diagnostic
-        // when no navigable tile exists within the radius.
+        // The scan itself lives in Core/Ocean (PortDockTileResolver.Find), scene-free
+        // and unit-testable; this wrapper only adds the scene-side diagnostic when no
+        // navigable tile exists within the radius.
         private Vector2 FindPortDockTile(CmsPortRow port, Vector2 fleetPos)
         {
             if (!PortDockTileResolver.TryFind(
                     port.PosX, port.PosY, fleetPos, tilemapData,
-                    out Vector2 dockTile, PortDockSearchRadius))
+                    out Vector2 dockTile))
             {
-                Debug.LogWarning($"[OceanSceneManager] No dock tile within {PortDockSearchRadius} of port {port.No} at ({port.PosX},{port.PosY})");
+                Debug.LogWarning($"[OceanSceneManager] No dock tile within {OceanConstants.PortDockTileSearchRadius} of port {port.No} at ({port.PosX},{port.PosY})");
             }
             return dockTile;
         }

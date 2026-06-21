@@ -44,7 +44,7 @@ func ExpectedPosition(
 	if serverAtRest || item.MoveStartTime.IsZero() {
 		// Defensive snap — a stale row may have left Pos on land. Snap
 		// onto sea so toProtoFleet doesn't echo a land position.
-		if sx, sy, ok := OceanPathfinder.TrySnapToNavigable(item.PosX, item.PosY, 20, tilemap); ok {
+		if sx, sy, ok := OceanPathfinder.TrySnapToNavigable(item.PosX, item.PosY, NavigableTileSnapToOceanSearchRadius, tilemap); ok {
 			return float64(sx), float64(sy), false
 		}
 		return float64(item.PosX), float64(item.PosY), false
@@ -164,7 +164,7 @@ func MaybeRepairStuckPosition(item *FFleetItem, tilemap *FOceanTilemap) (snapped
 	if !tilemap.IsLand(item.PosX, item.PosY) {
 		return item.PosX, item.PosY, false
 	}
-	sx, sy, ok := OceanPathfinder.TrySnapToNavigable(item.PosX, item.PosY, 20, tilemap)
+	sx, sy, ok := OceanPathfinder.TrySnapToNavigable(item.PosX, item.PosY, NavigableTileSnapToOceanSearchRadius, tilemap)
 	if !ok {
 		return item.PosX, item.PosY, false
 	}

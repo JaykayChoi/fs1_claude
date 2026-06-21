@@ -301,7 +301,8 @@ namespace FS1.Backend.Local
         {
             snappedStart = new Vector2((int)entry.PosX, (int)entry.PosY);
             if (OceanPathfinder.TrySnapToNavigable(
-                    snappedStart, tilemap, out Vector2 snapped, 20))
+                    snappedStart, tilemap, out Vector2 snapped,
+                    OceanConstants.NavigableTileSnapToOceanSearchRadius))
             {
                 snappedStart = snapped;
             }

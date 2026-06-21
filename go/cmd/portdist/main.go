@@ -103,10 +103,10 @@ type snappedPort struct {
 func snapPorts(ports []*cms.FPortRow, tilemap *genv.FOceanTilemap) []snappedPort {
 	result := make([]snappedPort, len(ports))
 	for i, p := range ports {
-		snapRadius := int(p.SnapRadius)
-		if snapRadius <= 0 {
-			snapRadius = 20
-		}
+		// SnapRadius was a per-port CMS column, removed during the DockRadius
+		// const migration; every port now uses the standard navigable-snap radius
+		// (the cleaned world is a single navigable component, so one value fits all).
+		snapRadius := genv.NavigableTileSnapToOceanSearchRadius
 		sx, sy, ok := genv.OceanPathfinder.TrySnapToNavigable(
 			p.PosX, p.PosY, snapRadius, tilemap,
 		)

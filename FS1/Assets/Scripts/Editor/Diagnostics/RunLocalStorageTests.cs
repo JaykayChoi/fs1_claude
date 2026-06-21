@@ -1673,7 +1673,7 @@ namespace FS1.Editor.Diagnostics
             var fleet = new LocalFleetBackend(
                 backend, new LocalFleetDatabase(backend), bus,
                 new WorldTilemapProvider(null), new GameClock(),
-                fleetModel4, crewModel4, crewDb4, rebuilder4, cms4);
+                fleetModel4, new LocalTrackModel(), crewModel4, crewDb4, rebuilder4, cms4);
             FleetStatus captured = null;
             Action<FleetStatus> handler = s => captured = s;
             bus.Subscribe(handler);

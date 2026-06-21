@@ -91,10 +91,9 @@ Server is authoritative for both the leg's start (derived from the previous leg'
 ### World click — `HandleWorldClick`
 
 1. Gated by `IsManualMoveUnlocked` (the `unlockmove` dev console toggle). In production this returns immediately.
-2. If `config.OceanOnlyCanMoveToPort`, snap `goal` to the nearest port via `FindNearestPortPosition`.
-3. If `goal` tile is land or out of range, snap to nearest navigable via `FindNearestSeaPosition`.
-4. Clear `pendingPort` (world clicks cancel any pending port-entry context).
-5. `lobby.ReqFleetTarget(goalX, goalY)`. Server-side reachability/land validation closes the gap.
+2. If `goal` tile is land or out of range, snap to the nearest navigable sea tile via `OceanPathfinder.TrySnapToNavigable`.
+3. Clear `pendingPort` (world clicks cancel any pending port-entry context).
+4. `lobby.ReqFleetTarget(goalX, goalY)`. Server-side reachability/land validation closes the gap.
 
 ### Port click — `HandlePortClicked(CmsPortRow, bool fromTray)`
 

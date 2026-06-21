@@ -9,6 +9,7 @@ import (
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wcrew"
 	"fs1/lobbyd/world/wfleet"
+	"fs1/lobbyd/world/wtrack"
 	"fs1/proto/c2l"
 	"fs1/proto/co"
 	"fs1/proto/l2c"
@@ -285,13 +286,13 @@ func handleArrive(c *gin.Context) {
 
 	tilemap := genv.GOceanTilemap
 
-	path := genv.OceanPathfinder.FindPath(item.PosX, item.PosY, item.TargetPosX, item.TargetPosY, tilemap, 20)
+	path := genv.OceanPathfinder.FindPath(item.PosX, item.PosY, item.TargetPosX, item.TargetPosY, tilemap, genv.NavigableTileSnapToOceanSearchRadius)
 	if path == nil {
-		// Self-repair branch: path could not resolve. Snap to the
-		// nearest navigable sea tile within radius 50 (the client's
-		// port-click default is 20; the server caller uses 50 because
-		// the seed position is in a known-bad pocket — per AC #15.6).
-		snappedX, snappedY, snapOK := genv.OceanPathfinder.TrySnapToNavigable(item.PosX, item.PosY, 50, tilemap)
+		// Self-repair branch: path could not resolve. Snap to the nearest
+		// navigable sea tile using the WIDER repair radius (normal pathfinding
+		// uses NavigableTileSnapToOceanSearchRadius; the repair caller uses the
+		// wider one because the seed position is in a known-bad pocket — per AC #15.6).
+		snappedX, snappedY, snapOK := genv.OceanPathfinder.TrySnapToNavigable(item.PosX, item.PosY, genv.NavigableTileSnapSearchRadiusForRepair, tilemap)
 		if snapOK {
 			now := nowFn()
 			// Capture orig pos BEFORE the memory mirror overwrites it —
@@ -352,15 +353,32 @@ func handleArrive(c *gin.Context) {
 	speed := item.Speed()
 	tol := math.Max(2.0, 0.5*speed)
 
-	if elapsedSec*speed < pathLen-tol {
-		zapper.Warn("FleetArrive arrived_too_early",
-			"UserId", int64(s.UserId()),
-			"FleetIdx", int(packet.FleetIdx),
-			"Expected", elapsedSec*speed,
-			"PathLen", pathLen,
-			"Tolerance", tol)
-		rtutil.JsonSerr(c, serr.CodeArriveTooEarly)
-		return
+	// MQ3/7 fast-travel: those tutorial legs sail at the client's faster
+	// MainQuestNos.FastTravelFleetSpeed (3) while the server keeps Speed at the normal
+	// OceanFleetSpeed (1) for eta purposes. The fleet therefore arrives sooner than
+	// `elapsed*speed >= pathLen - tol` would allow, so the too-early gate must be SKIPPED for
+	// these quests — otherwise the legitimate faster arrival is rejected as CodeArriveTooEarly.
+	// Only THIS time check is skipped: the position/distance + path-resolution + self-repair
+	// checks above (the actual anti-teleport guards) still apply, so a fast-travel arrival is
+	// still bounded to a reachable position. The offline LocalFleetBackend mirrors this skip.
+	//
+	// MainQuest / Row can be nil for a lazy (rowless) user — read the active quest No
+	// defensively; a nil row yields 0, which IsFastTravelQuest treats as non-fast-travel.
+	var mainQuestNo cms.FMainQuestNo
+	if track := s.Store().Track; track != nil && track.MainQuest != nil && track.MainQuest.Row != nil {
+		mainQuestNo = track.MainQuest.Row.No
+	}
+	if !wtrack.IsFastTravelQuest(mainQuestNo) {
+		if elapsedSec*speed < pathLen-tol {
+			zapper.Warn("FleetArrive arrived_too_early",
+				"UserId", int64(s.UserId()),
+				"FleetIdx", int(packet.FleetIdx),
+				"Expected", elapsedSec*speed,
+				"PathLen", pathLen,
+				"Tolerance", tol)
+			rtutil.JsonSerr(c, serr.CodeArriveTooEarly)
+			return
+		}
 	}
 
 	now := nowFn()
