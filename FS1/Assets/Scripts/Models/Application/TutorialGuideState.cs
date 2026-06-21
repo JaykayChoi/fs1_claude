@@ -62,6 +62,36 @@ namespace FS1.Models.Application
         PortCard,
         MoveButton,
         FleetTraveling,
+
+        // MQ4 guided-enter-inn stage (Mq4EnterInnPresentationStep, Port). Plain HUD/UI element
+        // highlight like the others:
+        //   InnButton: Port — the 여관(inn) building button (port-hud__building--inn) on the Port
+        //              HUD. Clicking it opens the Inn view, satisfying the EnterInn tracking so
+        //              MQ4 auto-finishes. Single-stage = HOLE mode, so the sibling Port HUD buttons
+        //              (출항소→Ocean, 교역소, 총독부) fall outside the hole and are swallowed by the
+        //              dim strips — the player cannot leak back to Ocean during the inn highlight.
+        InnButton,
+
+        // MQ3-final PORT reward-claim stage (Mq3PortClaimPresentationStep). Highlights the SAME
+        // quest section element as ClaimReward (main-hud__quest), but is a DISTINCT stage value on
+        // purpose: ClaimReward is owned by the MQ1/MQ2 Homestead steps, whose Dispose-on-scene-unload
+        // backstop clears the stage when it equals one of THEIR stages. During the Homestead→Port
+        // transition the Port step sets its claim stage WHILE Homestead is unloading, so reusing
+        // ClaimReward would let the MQ1/MQ2 Dispose stomp it to None (blockers stay held, highlight
+        // vanishes). A disjoint value keeps the per-step stage-ownership clean across the scene
+        // boundary — the same reason SailButton (Homestead) and PortListButton (Ocean) are distinct.
+        PortClaimReward,
+
+        // MQ5 (동료 고용하기) inn-hire stages (Mq5HireCrewPresentationStep, Port):
+        //   HireButton:    Port — the tutorial crew's 고용하기 button inside the inn popup. It has no
+        //                  unique element name (class inn-popup__btn-hire per card), so the overlay
+        //                  resolves the FIRST VISIBLE one via a special path (ResolveHireButtonLocalRect),
+        //                  mirroring the MQ2 CompanionAssign 배치-button resolution. The tutorial inn
+        //                  holds exactly one crew (left card), so the first visible hire button is it.
+        //   InnPopupClose: Port — the inn popup's 닫기 button (inn-popup__close), highlighted after the
+        //                  crew is hired so the player closes the popup before claiming.
+        HireButton,
+        InnPopupClose,
     }
 
     // App State for the MQ1 guided-build tutorial (CLIENT_RULE §13). This is a

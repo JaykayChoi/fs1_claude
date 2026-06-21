@@ -46,6 +46,25 @@ namespace FS1.Models.Application
         // never hardcoded — both steps read it from CMS.
         public const int SailToPort = 3;
 
+        // The enter-inn guided quest (MQ4). After MQ3's arrival reward is claimed at the foreign
+        // port, MQ4 becomes Ready in PortScene; its start dialogue (CMS PrevStartDialogueNo=400)
+        // opens there, and on close the guide highlights the 여관(inn) button
+        // (port-hud__building--inn). MQ4 is IsAutoFinishOnComplete with no reward — opening the Inn
+        // view satisfies the EnterInn tracking, so MainQuestAutoFinishService completes it the moment
+        // the player enters the inn. See Mq4EnterInnPresentationStep (Port) +
+        // the shared InnQuestReturnToPortPresentationStep (Homestead login recovery, shared with MQ5).
+        // NOT a fast-travel quest, so it is intentionally absent from IsFastTravelQuest below.
+        public const int EnterInn = 4;
+
+        // The hire-crew guided quest (MQ5). After MQ4 (여관 입장) auto-finishes, MQ5 becomes Ready in
+        // PortScene; its start dialogue (CMS PrevStartDialogueNo=500) opens over the inn popup, and on
+        // close the guide funnels: 고용하기(hire) button → inn 닫기(close) button → quest section
+        // (claim the reward). MQ5 is NOT auto-finish and HAS a reward (HasItem ConditionValue1 = the
+        // tutorial crew item), so the player claims it at the quest section. See
+        // Mq5HireCrewPresentationStep (Port) + the shared InnQuestReturnToPortPresentationStep
+        // (Homestead login recovery, shared with MQ4). NOT a fast-travel quest.
+        public const int HireCrew = 5;
+
         // The second fast-travel tutorial quest (MQ7) — a future guided sail leg that also
         // travels at FastTravelFleetSpeed. Named here so the client matches the go server's
         // wtrack.MainQuestNoFastTravel7 instead of a bare literal that would silently miss a

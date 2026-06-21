@@ -14,7 +14,7 @@ namespace FS1.Core.DI
     //   TrackStore.MainQuestChanged 는 로그인 중(HomesteadScene 이전) 에도 발화한다.
     //   MainQuestFlowService 는 Singleton 이라 그 시점에 DialogueOverlayView 를 열면
     //   LoginScene 위에 표시된다(ProjectLifetimeScope 가 부트 시 eager-resolve 함).
-    //   이 클래스가 씬 준비 완료 신호를 받은 뒤에만 homesteadReady 래치를 세팅하므로
+    //   이 클래스가 씬 준비 완료 신호를 받은 뒤에만 activeSceneKey 래치를 Homestead 로 세팅하므로
     //   로그인 전 발화가 차단된다.
     //
     // Dispose() 는 씬 언로드 시 호출되어 OnHomesteadSceneExited() 로 래치를 리셋한다.

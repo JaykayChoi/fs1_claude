@@ -77,7 +77,7 @@ namespace FS1.Core.DI
 
             // 씬 준비 완료 후 메인 퀘스트 ready 체크를 발화하는 진입점.
             // IAsyncStartable: SceneReadinessGate 완료 후 MainQuestFlowService.OnHomesteadSceneReady() 호출.
-            // IDisposable: 씬 언로드 시 OnHomesteadSceneExited() 로 homesteadReady 래치 리셋.
+            // IDisposable: 씬 언로드 시 OnHomesteadSceneExited() 로 activeSceneKey 래치(Homestead) 리셋.
             builder.RegisterEntryPoint<HomesteadQuestEntryPoint>(Lifetime.Scoped);
 
             // 함대 도착 커밋터. 홈스테드 씬에서만 살아있어(씬-스코프) Ocean 의 HandleShipArrived 와
@@ -127,6 +127,14 @@ namespace FS1.Core.DI
             // the sail/ocean button; ends when the player sails (scene exit cancels the cts). The
             // Ocean half (Mq3PortSelectPresentationStep) is registered in OceanLifetimeScope.
             builder.RegisterEntryPoint<Mq3SailPresentationStep>(Lifetime.Scoped);
+
+            // Homestead login-recovery step for the PORT inn quests (MQ4 여관 입장 + MQ5 동료 고용하기,
+            // same AfterStartDialogue + single-stage contract). CanRun gates on Homestead + (MQ4 or
+            // MQ5). If an inn quest is active while in Homestead (relogin lands here, or the player
+            // walked back), highlights the ocean button — which routes straight to PortScene because
+            // the fleet is parked at the foreign port — and ends on scene exit. The Port halves
+            // (Mq4EnterInnPresentationStep / Mq5HireCrewPresentationStep) are in PortLifetimeScope.
+            builder.RegisterEntryPoint<InnQuestReturnToPortPresentationStep>(Lifetime.Scoped);
 
             builder.Register<BuildPlacementState>(Lifetime.Scoped)
                 .As<IReadOnlyBuildPlacementState>()

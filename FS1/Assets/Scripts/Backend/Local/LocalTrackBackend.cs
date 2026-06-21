@@ -249,6 +249,9 @@ namespace FS1.Backend.Local
                     return amount >= row.QuestCount ? (EErrorCode?)null : EErrorCode.QuestIncomplete;
                 }
 
+                case ETrackingType.EnterInn:
+                    return (EErrorCode?)null;
+
                 default:
                     // 향후 추가될 미구현 비적립형 타입 — 값 소스가 없으므로 항상 미완료 (서버 미러).
                     return EErrorCode.QuestIncomplete;

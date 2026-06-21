@@ -93,6 +93,14 @@ namespace FS1.Models
             facilityStore.FacilityUpdated += OnFacilityUpdated;
             // HasCargo current-state source: cargo move(load/unload) 시 fleet 화물이 바뀐다.
             fleetStore.FleetCargoChanged += OnFleetCargoChanged;
+            // ArrivePort current-state source: 함대 도착/이동 시 FleetStore 가 FleetTargetUpdated 를
+            // 발화한다(HandleFleetArrive → ApplySingleFleetReply 가 정박 위치 커밋 후 발화). 정박
+            // 순간 ArrivePort 진행도(IsDockedAtPort)가 재계산되도록 구독한다 — 이게 없으면 도착해도
+            // ActiveQuestProgress 가 stale 0 이라 퀘스트가 Completable 로 안 잡힌다.
+            fleetStore.FleetTargetUpdated += OnFleetTargetUpdated;
+            // crew-type HasItem current-state source: 동료 고용 시 CrewStore 가 Loaded 를 발화한다
+            // (HandleCrewHire). 고용 순간 HasItem(crew) 진행도가 재계산되도록 구독한다.
+            crewStore.Loaded += OnCrewChanged;
             // UI 뷰 열림/닫힘도 current-state source — EnterInn 류(뷰가 열리면 완료)의 진행도가
             // 여기서 재계산된다. ItemsChanged/FacilityUpdated 와 동급(수동 lookup 아님).
             uiViewState.Changed += OnUiViewChanged;
@@ -109,6 +117,8 @@ namespace FS1.Models
             itemStore.ItemsChanged -= OnItemsChanged;
             facilityStore.FacilityUpdated -= OnFacilityUpdated;
             fleetStore.FleetCargoChanged -= OnFleetCargoChanged;
+            fleetStore.FleetTargetUpdated -= OnFleetTargetUpdated;
+            crewStore.Loaded -= OnCrewChanged;
             uiViewState.Changed -= OnUiViewChanged;
             lobby.OnSessionExpired -= HandleSessionExpired;
         }
@@ -299,11 +309,29 @@ namespace FS1.Models
         }
 
         // Fleet cargo moved (load/unload) — HasCargo current-state source. Same shape as
-        // OnFacilityUpdated. ArrivePort (fleet arrival) and HasItem on a crew-type item (crew
-        // acquired) have no dedicated change event on IFleetStore/ICrewStore, so their progress
-        // refreshes on the next unrelated tick (UI view change / item / facility / status) —
-        // accepted staleness.
+        // OnFacilityUpdated. (ArrivePort fleet-arrival and crew-type HasItem each have their own
+        // dedicated recompute trigger now — OnFleetTargetUpdated / OnCrewChanged below.)
         private void OnFleetCargoChanged()
+        {
+            ActiveQuestProgress = ComputeActiveProgress();
+            ProgressChanged?.Invoke();
+        }
+
+        // Fleet arrived / moved (FleetStore.FleetTargetUpdated) — ArrivePort current-state source.
+        // On dock, GetNonAccumulatingValue(ArrivePort) flips 0→1, so recompute + broadcast. Fires on
+        // every fleet target change (move command too), not just arrival; the wholesale recompute is
+        // cheap + idempotent, so over-firing is harmless. ONLY ProgressChanged (a tick never changes
+        // quest identity — the predialogue gate on MainQuestChanged must not see it).
+        private void OnFleetTargetUpdated()
+        {
+            ActiveQuestProgress = ComputeActiveProgress();
+            ProgressChanged?.Invoke();
+        }
+
+        // Crew acquired / changed (CrewStore.Loaded — raised by HandleCrewHire on hire and by the
+        // initial CrewStatus load) — crew-type HasItem current-state source. Same shape; recompute so
+        // a just-hired crew advances a HasItem(crew) quest (e.g. MQ5) the instant it lands.
+        private void OnCrewChanged()
         {
             ActiveQuestProgress = ComputeActiveProgress();
             ProgressChanged?.Invoke();

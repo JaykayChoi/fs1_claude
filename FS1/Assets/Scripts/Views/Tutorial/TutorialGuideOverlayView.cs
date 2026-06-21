@@ -265,6 +265,21 @@ namespace FS1.Views.Tutorial
                 // Start the fallback grace clock (read in UpdateLayout's ProduceButton branch).
                 produceButtonEnteredTime = Time.unscaledTime;
             }
+            // Hide the highlight indicators until UpdateLayout actually places them. On a fresh show
+            // (e.g. the Homestead recovery stage firing right after login) the HUD/overlay may not be
+            // laid out for a frame or two, so the immediate UpdateLayout below — and the first poll
+            // ticks — can early-return (root.worldBound not ready) without positioning. Without this,
+            // the ring/finger would flash at their default (top-left, 0,0) position until the 50 ms
+            // poll repositions them. PlaceHighlight re-shows them (display:Flex) once a target rect
+            // resolves, so they only ever appear correctly placed.
+            if (ring != null)
+            {
+                ring.style.display = DisplayStyle.None;
+            }
+            if (finger != null)
+            {
+                finger.style.display = DisplayStyle.None;
+            }
             root.RemoveFromClassList("hidden");
             // Immediate layout — no blind 50 ms window between stage publish and first poll.
             UpdateLayout();
@@ -295,7 +310,11 @@ namespace FS1.Views.Tutorial
                     // The tray's back/collapse button (« at the tray's left edge).
                     return "main-hud__bottom-tray-back";
                 case TutorialGuideStage.ClaimReward:
-                    // The whole quest section — clicking it claims when Completable.
+                case TutorialGuideStage.PortClaimReward:
+                    // The whole quest section — clicking it claims when Completable. PortClaimReward
+                    // is a distinct stage value (MQ3-final, in PortScene) that targets the SAME
+                    // element; it exists only so the MQ1/MQ2 Homestead Dispose backstop cannot stomp
+                    // the Port claim stage on the Homestead→Port handoff (see TutorialGuideStage).
                     return "main-hud__quest";
                 case TutorialGuideStage.ProduceButton:
                     // The target recipe's 생산 button, named produce-btn-{ProductionNo} in
@@ -345,6 +364,21 @@ namespace FS1.Views.Tutorial
                     // The step only enters this stage when the TARGET port's popup is open, so a
                     // plain Q(name) is correct — no per-port disambiguation needed at the overlay.
                     return "port-popup__action-button";
+                case TutorialGuideStage.InnButton:
+                    // Port 여관 building button (PortHudView). Clicking it opens the Inn view, which
+                    // satisfies the EnterInn tracking and auto-finishes MQ4. Lives on PortHudView's
+                    // UIDocument (sortingOrder -1) but resolves panel-wide like every other target;
+                    // the hole lets the click reach that lower document.
+                    return "port-hud__building--inn";
+                case TutorialGuideStage.InnPopupClose:
+                    // The inn popup's 닫기 button — highlighted after the crew is hired so the player
+                    // closes the popup before claiming the MQ5 reward at the quest section.
+                    return "inn-popup__close";
+                case TutorialGuideStage.HireButton:
+                    // The 고용하기 button has no unique name (class inn-popup__btn-hire per card), so
+                    // UpdateLayout resolves the first VISIBLE one via ResolveHireButtonLocalRect.
+                    // Returning null keeps the Q(name) lookup inert (same as CompanionAssign).
+                    return null;
                 case TutorialGuideStage.FleetTraveling:
                     // No highlight target: FleetTraveling renders a full-screen block + centered
                     // message (handled directly in OnStageChanged, not via Q(name)). null keeps the
@@ -437,6 +471,10 @@ namespace FS1.Views.Tutorial
             else if (stage == TutorialGuideStage.CompanionAssign)
             {
                 holeLocal = ResolveCompanionAssignLocalRect();
+            }
+            else if (stage == TutorialGuideStage.HireButton)
+            {
+                holeLocal = ResolveHireButtonLocalRect();
             }
             else
             {
@@ -632,6 +670,38 @@ namespace FS1.Views.Tutorial
             // Companions panel not yet open — highlight the tab so the player opens it.
             VisualElement tab = ResolveVisible("production-popup__tab-companions");
             return tab != null ? ToLocal(tab.worldBound) : (Rect?)null;
+        }
+
+        // MQ5 HireButton resolution (called every 50 ms poll from UpdateLayout). The inn popup's
+        // 고용하기 buttons share the class inn-popup__btn-hire (one per card) with no unique name, so
+        // resolve the FIRST genuinely-visible one — mirroring ResolveCompanionAssignLocalRect. Empty
+        // card slots stay display:flex but visibility:Hidden (real worldBound), so the size check
+        // alone is not enough; the visibility check excludes them. The tutorial inn holds one crew in
+        // the left card, so the first visible hire button is the tutorial crew's. Returns null (→ fail
+        // closed) when the popup is not built yet / no visible hire button (e.g. inn still loading).
+        private Rect? ResolveHireButtonLocalRect()
+        {
+            if (root.panel == null)
+            {
+                return null;
+            }
+            VisualElement firstVisible = null;
+            root.panel.visualTree.Query<VisualElement>(className: "inn-popup__btn-hire")
+                .ForEach(el =>
+                {
+                    if (firstVisible != null)
+                    {
+                        return;
+                    }
+                    if (el.resolvedStyle.display != DisplayStyle.None
+                        && el.resolvedStyle.visibility == Visibility.Visible
+                        && el.worldBound.width >= 0.5f
+                        && !float.IsNaN(el.worldBound.width))
+                    {
+                        firstVisible = el;
+                    }
+                });
+            return firstVisible != null ? ToLocal(firstVisible.worldBound) : (Rect?)null;
         }
 
         // Panel-wide lookup (works across ALL UIDocuments sharing DefaultPanelSettings),

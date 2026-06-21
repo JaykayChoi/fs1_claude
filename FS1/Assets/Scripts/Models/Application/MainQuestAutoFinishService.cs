@@ -21,7 +21,7 @@ namespace FS1.Models.Application
     // 캐시)는 진행도 신호(ProgressChanged)와 순수 판정만 제공하고 백엔드를 호출하지
     // 않는다. 포트(ITrackBackend)는 mode-agnostic 이라 오프라인(LocalTrackBackend)도 동일 경로.
     //
-    // MainQuestFlowService 와 달리 연출/대화/씬(homesteadReady)에 게이팅되지 않는다 — auto-finish
+    // MainQuestFlowService 와 달리 연출/대화/씬(activeSceneKey)에 게이팅되지 않는다 — auto-finish
     // 완료는 무음·씬 무관이며, questcount 가 어느 씬에서 채워지든 즉시 전진해야 하기 때문이다.
     public sealed class MainQuestAutoFinishService : IInitializable, IDisposable
     {
