@@ -819,11 +819,16 @@ namespace FS1.Game.Ocean
             // Stash port-entry context for HandleShipArrived (Move path only).
             pendingPort = port;
 
-            // Camera-center is tied to opening the port popup: a port that shows the
-            // popup centers the camera on it. The homestead opens no popup (handled
-            // above), so it never centers — that is why selecting home base does not
-            // move the camera to the home base.
-            oceanCamera.CenterPortAt(new Vector2(port.PosX, port.PosY), 0.92f);
+            // Camera-center is reserved for selecting a port from the port LIST (the
+            // bottom-tray port list → NavigateRequested → RaisePortClicked(fromTray:true)).
+            // A direct click on a port marker placed in the Ocean scene (fromTray==false)
+            // opens the same popup but must NOT pan the camera — the user is already
+            // looking at that spot, so yanking the camera to it is disorienting.
+            // (The homestead never reaches here: it opens no popup, handled above.)
+            if (fromTray)
+            {
+                oceanCamera.CenterPortAt(new Vector2(port.PosX, port.PosY), 0.92f);
+            }
 
             // Popup is the production path. IsManualMoveUnlocked no longer gates port
             // clicks — only HandleWorldClick still respects that dev toggle.
