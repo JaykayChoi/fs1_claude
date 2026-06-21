@@ -92,6 +92,42 @@ namespace FS1.Models.Application
         //                  crew is hired so the player closes the popup before claiming.
         HireButton,
         InnPopupClose,
+
+        // MQ6 (목재 구매) 교역소 stages (Mq6BuyCargoPresentationStep, Port). Semantic, like every stage
+        // above — the Stage → element-name mapping lives in the overlay (TargetNameFor), not here:
+        //   MarketButton:    Port — the 교역소(market) building button (port-hud__building--trade). Opens
+        //                    the Market popup.
+        //   MarketBuyItem:   the Market popup is open — highlight the TARGET item's 구매 button. It has no
+        //                    static name (each row's button is built in code), so MarketPopupView names it
+        //                    market-buy-btn-{itemNo}; the overlay maps this stage to that dynamic name via
+        //                    TargetItemNo (the step publishes TargetItemNo = MQ6 ConditionValue1 first).
+        //   MarketQtyConfirm: the shared quantity popup is open — overlay-driven two-state (like
+        //                    CompanionAssign): the ×10 preset chip until it is active (qty==10), then the
+        //                    구매(confirm) button. Resolved by the overlay (ResolveMarketQtyConfirmLocalRect),
+        //                    so TargetNameFor returns null.
+        //   MarketPopupClose: the buy is done (cargo satisfied) but the Market popup is still open —
+        //                    highlight its 닫기(✕) button (market-popup__close) before the claim.
+        // The claim itself reuses PortClaimReward (main-hud__quest) — MQ6 claims at the quest section in
+        // Port, the same disjoint-from-ClaimReward value MQ3-final uses.
+        MarketButton,
+        MarketBuyItem,
+        MarketQtyConfirm,
+        MarketPopupClose,
+
+        // MQ7 (정착지로 이동) 귀항 stages. Semantic; overlay maps the names:
+        //   HarborButton:     Port — the 출항소(harbor) button (port-hud__building--harbor). Clicking it
+        //                     sails the player to the Ocean scene (Mq7HarborPresentationStep, Port).
+        //   ReturnHomeButton: Ocean — the 귀항(return-home) button (main-hud__return-home-button). Opens
+        //                     the return-home confirm popup (Mq7ReturnHomePresentationStep, Ocean).
+        //   ReturnHomeConfirm: Ocean — the confirm popup's 확인 button (confirm-popup__confirm). On click
+        //                     the fleet sails home at fast-travel speed; the guide then reuses
+        //                     FleetTraveling (the SAME block + Loc_TutorialFastTravel overlay as MQ3) until
+        //                     the fleet arrives at port 1 and the Ocean scene unloads → Homestead, where
+        //                     the claim reuses ClaimReward (main-hud__quest). The Homestead recovery /
+        //                     not-yet-arrived case reuses SailButton (the ocean button).
+        HarborButton,
+        ReturnHomeButton,
+        ReturnHomeConfirm,
     }
 
     // App State for the MQ1 guided-build tutorial (CLIENT_RULE §13). This is a
@@ -131,6 +167,12 @@ namespace FS1.Models.Application
         // dynamic bottom-tray-port-card-{No} element name, keeping this App State UI-agnostic.
         // 0 when idle / not in a guided-sail flow.
         IReadOnlyReactiveProperty<int> TargetPortNo { get; }
+
+        // The CMS item No the MarketBuyItem stage highlights (MQ6's ConditionValue1 — the item the
+        // player must buy into cargo). A CMS No, NOT a UI element name: the overlay maps it to the
+        // dynamic market-buy-btn-{No} element name, keeping this App State UI-agnostic. 0 when idle /
+        // not in a guided-buy flow.
+        IReadOnlyReactiveProperty<int> TargetItemNo { get; }
     }
 
     public interface ITutorialGuideState : IReadOnlyTutorialGuideState
@@ -140,6 +182,7 @@ namespace FS1.Models.Application
         void SetTargetBuildCategory(EConstructCategory category);
         void SetTargetProductionNo(int productionNo);
         void SetTargetPortNo(int portNo);
+        void SetTargetItemNo(int itemNo);
     }
 
     public sealed class TutorialGuideState : ITutorialGuideState
@@ -151,12 +194,14 @@ namespace FS1.Models.Application
             new ReactiveProperty<EConstructCategory>(EConstructCategory.None);
         private readonly ReactiveProperty<int> targetProductionNo = new ReactiveProperty<int>(0);
         private readonly ReactiveProperty<int> targetPortNo = new ReactiveProperty<int>(0);
+        private readonly ReactiveProperty<int> targetItemNo = new ReactiveProperty<int>(0);
 
         public IReadOnlyReactiveProperty<TutorialGuideStage> Stage => stage;
         public IReadOnlyReactiveProperty<int> TargetFacilityNo => targetFacilityNo;
         public IReadOnlyReactiveProperty<EConstructCategory> TargetBuildCategory => targetBuildCategory;
         public IReadOnlyReactiveProperty<int> TargetProductionNo => targetProductionNo;
         public IReadOnlyReactiveProperty<int> TargetPortNo => targetPortNo;
+        public IReadOnlyReactiveProperty<int> TargetItemNo => targetItemNo;
 
         public void SetStage(TutorialGuideStage value)
         {
@@ -181,6 +226,11 @@ namespace FS1.Models.Application
         public void SetTargetPortNo(int portNo)
         {
             targetPortNo.Value = portNo;
+        }
+
+        public void SetTargetItemNo(int itemNo)
+        {
+            targetItemNo.Value = itemNo;
         }
     }
 }

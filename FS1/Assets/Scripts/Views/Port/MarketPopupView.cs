@@ -6,6 +6,7 @@ using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Popup;
 using FS1.Core.UI;
+using FS1.Models.Application;
 using FS1.ViewModels.Port;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -55,6 +56,11 @@ namespace FS1.Views.Port
         // True only while the popup is open — guards the GoodsChanged callback (the
         // TradeStore subscription outlives a single open) from rebuilding a closed popup.
         private bool isMarketOpen;
+
+        // Quest-tracking visibility seam (CLIENT_RULE §13 / EUiView): publish this popup's
+        // open/close to PopupVisibilityState so the MQ6 guide can resolve its 교역소-open stage from
+        // App State without reading the View. ProductionPopup / Inn / PortPopup do the same.
+        protected override EUiView? ViewKey => EUiView.Market;
 
         [Inject]
         public void Construct(MarketPopupViewModel viewModel, IItemIconService iconService,
@@ -302,6 +308,11 @@ namespace FS1.Views.Port
             // it is safe. The captured MarketGoodsRow is a small immutable struct.
             MarketGoodsRow rowData = data;
             var buyBtn = new Button { text = CmsLocalization.Get("CommonUI", "Loc_Trade_Buy", "구매") };
+            // Name the buy button by its backing ITEM No so the MQ6 guide overlay can resolve the
+            // target item's 구매 button panel-wide (market-buy-btn-{itemNo}, mirroring produce-btn-{No}).
+            // item_no → goods is 1:N, so two goods rows can share an item No and thus this name; the
+            // overlay's Q(name) takes the first, which is the tutorial item's single row in practice.
+            buyBtn.name = "market-buy-btn-" + rowData.Item.No;
             buyBtn.AddToClassList("market-popup__act-btn");
             buyBtn.clicked += () =>
             {

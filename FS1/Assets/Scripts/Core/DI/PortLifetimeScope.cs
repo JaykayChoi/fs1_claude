@@ -39,6 +39,18 @@ namespace FS1.Core.DI
             // inn popup; funnels 고용하기 → inn 닫기 → quest section (claim) by live (hired, innOpen)
             // state. Its Dispose is the blocker-release backstop.
             builder.RegisterEntryPoint<Mq5HireCrewPresentationStep>(Lifetime.Scoped);
+
+            // MQ6 guided-buy-cargo step (multi-stage, self-healing). CanRun gates on
+            // MainQuestNos.BuyCargo + SceneKey.Port. Fires after MQ6's start dialogue closes; funnels
+            // 교역소 → 아이템 구매 → ×10/구매(확정) → 교역소 닫기 → quest section (claim) by live
+            // (bought, marketOpen, qtyOpen) state. Its Dispose is the blocker-release backstop.
+            builder.RegisterEntryPoint<Mq6BuyCargoPresentationStep>(Lifetime.Scoped);
+
+            // MQ7 guided-harbor step (출항소 → Ocean). CanRun gates on MainQuestNos.FastTravelMq7 +
+            // SceneKey.Port. Single-stage: highlights the 출항소 button so the player sails to Ocean,
+            // where the 귀항 chain (Mq7ReturnHomePresentationStep) continues. Its Dispose is the
+            // blocker-release backstop.
+            builder.RegisterEntryPoint<Mq7HarborPresentationStep>(Lifetime.Scoped);
         }
     }
 }

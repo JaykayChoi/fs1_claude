@@ -177,12 +177,40 @@ namespace FS1.Models.Application
             TryRunReadyGate();
 
             // 가이드 재개 경로: 시작 대화는 이미 봤지만(InProgress) 목표가 미완인 채 재진입한 경우,
-            // AfterStartDialogue 연출을 다시 발화한다. 진행도 판정은 스텝의 CanRun 이 담당하므로
-            // (자기 퀘스트/씬이 아니면 매칭 거부 → no-op) 여기서는 상태 게이트만 본다. Ready 케이스는
-            // 정상 경로(대화 닫힘 onClosed)가 발화하므로 제외. 중복 발화는 스텝의 isRunning 래치가 흡수.
+            // AfterStartDialogue 연출을 다시 발화한다 (씬 재진입 트리거).
+            TryResumeInProgressGuide();
+        }
+
+        // InProgress 메인 퀘스트의 AfterStartDialogue 가이드를 (재)발화한다. 진행도 판정은 스텝의
+        // CanRun 이 담당하므로(자기 퀘스트/씬이 아니면 매칭 거부 → no-op) 여기서는 상태 게이트만 본다.
+        // 중복 발화는 스텝의 isRunning/CanRun 래치가 흡수한다.
+        //
+        // 두 곳에서 호출된다:
+        //   1. OnSceneReady — 씬 재진입 시 InProgress 퀘스트의 가이드 재개(예: MQ3 Ocean 절반).
+        //   2. HandleMainQuestChanged — 퀘스트가 같은 씬 안에서 Ready→InProgress 로 전이할 때. 시작
+        //      대화가 없는(PrevStartDialogueNo==0) 퀘스트(MQ7)는 accept 직후 씬 전환/대화 닫힘 없이
+        //      InProgress 가 되는데, ready 게이트가 still-Ready 시점에 발화한 가이드는 누락될 수 있다
+        //      (accept 라운드트립이 비동기라 가이드 발화 시점에 퀘스트가 아직 Ready). InProgress 로
+        //      안착한 직후 다시 발화하면 — 씬 재진입이 그렇게 하듯 — 안정적으로 가이드가 뜬다. 이미
+        //      떠 있으면(첫 발화 성공) isRunning 으로 흡수되어 무해하다.
+        private void TryResumeInProgressGuide()
+        {
+            if (activeSceneKey == null)
+            {
+                return;
+            }
+            // 불변식: 다음(또는 현재) 퀘스트의 튜토리얼 하이라이트는 직전 퀘스트의 보상 획득 팝업이
+            // 닫힌 후에만 뜬다. ready-게이트(TryRunReadyGate)와 동일하게 InProgress 재개도 팝업이 떠
+            // 있는 동안 디퍼한다 — 그렇지 않으면 씬 진입(OnSceneReady)이나 같은 씬 Ready→InProgress
+            // 전이가 팝업 아래에 하이라이트를 깔 수 있다. 팝업이 닫히면 HandleRewardPresentationChanged
+            // 가 이 메서드를 다시 호출해 디퍼된 재개를 발화한다.
+            if (rewardPresentationState.IsPresenting.Value)
+            {
+                return;
+            }
             if (trackStore.MainQuest is { Rewarded: false } q && q.State == EQuestState.InProgress)
             {
-                RunPostDialogueGuideAsync(q.No, sceneKey).Forget();
+                RunPostDialogueGuideAsync(q.No, activeSceneKey).Forget();
             }
         }
 
@@ -240,13 +268,18 @@ namespace FS1.Models.Application
                 return;
             }
             TryRunReadyGate();
+            // Same-scene InProgress resume: a no-dialogue quest (MQ7) flips Ready→InProgress on accept
+            // without a scene re-entry or dialogue close, so re-fire its guide here. The isRunning
+            // latch absorbs the redundant fire when the ready gate's immediate fire already took.
+            TryResumeInProgressGuide();
         }
 
-        // 보상 획득 popup closed (IsPresenting → false): re-run the gate that was deferred while
-        // the popup was up, so the next quest's start dialogue opens now. Ignores the
-        // true-transition (the popup just opened — that is what TryRunReadyGate defers ON). The
-        // homesteadReady latch is honored: if the player left Homestead while the popup was open,
-        // the scene re-entry path (OnHomesteadSceneReady) fires the gate instead.
+        // 보상 획득 popup closed (IsPresenting → false): 팝업이 떠 있는 동안 디퍼된 두 발화 경로를
+        // 모두 다시 돌린다 — (1) ready-게이트(다음 퀘스트 시작 대화 / PrevStartDialogueNo==0 의 즉시
+        // accept+가이드), (2) InProgress 재개(시작 대화 없는 퀘스트가 팝업 아래에서 InProgress 로
+        // 안착했거나, 팝업 위로 씬 진입이 일어난 경우). 이 둘이 짝을 이뤄 "다음 퀘스트 하이라이트는
+        // 보상 팝업이 닫힌 후에만" 불변식을 보장한다. true-전이(팝업이 막 열림)는 무시한다 — 그게
+        // 디퍼의 발생 지점이다. activeSceneKey == null(로그인 윈도)이면 씬 재진입 경로가 대신 처리한다.
         private void HandleRewardPresentationChanged(bool presenting)
         {
             if (presenting || activeSceneKey == null)
@@ -254,6 +287,7 @@ namespace FS1.Models.Application
                 return;
             }
             TryRunReadyGate();
+            TryResumeInProgressGuide();
         }
 
         private void TryRunReadyGate()
@@ -289,10 +323,22 @@ namespace FS1.Models.Application
 
             if (row.PrevStartDialogueNo == 0)
             {
-                // 서버 파생 규칙상 ready 퀘스트는 PrevStartDialogueNo 를 가져야 한다.
-                // 관측되면 즉시 accept(멱등) 하고 인변리언트 위반을 기록한다.
-                Debug.LogError($"[MainQuestFlowService] Quest {mainQuest.No} is Ready but PrevStartDialogueNo == 0 — accepting immediately.");
-                trackBackend.AcceptMainQuestAsync(mainQuest.No).Forget();
+                // 시작 대화가 없는 퀘스트(예: MQ7 정착지로 이동, MQ9 100레벨 달성). 닫힘으로 가이드를
+                // 게이팅할 대화가 없으므로, 즉시 accept 하고 현재 씬에서 AfterStartDialogue 가이드를
+                // 바로 발화한다(MQ7 = 출항소 하이라이트). isDialoguePending 은 accept 라운드트립 동안
+                // 재진입을 막고 AcceptWithPendingGuardAsync 의 finally 에서 해제된다. 매칭 스텝이 없는
+                // 퀘스트(MQ9)는 스텝 0개로 즉시 반환 → 무해한 no-op.
+                //
+                // 불변식: PrevStartDialogueNo==0 인 퀘스트는 (a) 매칭 스텝이 없거나 (b) 스텝의 CanRun 이
+                // EQuestState.Ready 를 허용해야 한다 — 이 즉시 발화는 accept 라운드트립(비동기) 완료 전,
+                // 즉 퀘스트가 아직 Ready 인 시점에 돈다. 단, 이 still-Ready 발화는 누락될 수 있어
+                // (관측: MQ7 최초 Port 진입 시 출항소 하이라이트 미표시) 신뢰의 주체가 아니다 — 안착한
+                // InProgress 에서 HandleMainQuestChanged → TryResumeInProgressGuide 가 동일 씬에서 다시
+                // 발화하는 것이 신뢰 경로다(씬 재진입의 InProgress 재개와 같은 메커니즘). 두 발화는 스텝의
+                // isRunning/CanRun 래치로 디듀프된다.
+                isDialoguePending = true;
+                AcceptWithPendingGuardAsync(mainQuest.No).Forget();
+                RunPostDialogueGuideAsync(mainQuest.No, activeSceneKey).Forget();
                 return;
             }
 

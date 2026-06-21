@@ -43,6 +43,13 @@ namespace FS1.Core.DI
             // Its Dispose is the scene-unload blocker-release backstop.
             builder.RegisterEntryPoint<FS1.Game.Ocean.Mq3PortSelectPresentationStep>(Lifetime.Scoped);
 
+            // MQ7 guided-return-home tutorial — OCEAN HALF. CanRun gates on MainQuestNos.FastTravelMq7 +
+            // SceneKey.Ocean. Funnels 귀항 button → confirm 확인 → FleetTraveling (the SAME fast-travel
+            // speed + block + Loc_TutorialFastTravel overlay MQ3 reuses); terminal = Ocean unload on
+            // arrival at port 1 (→ Homestead, where Mq7HomeReturnPresentationStep claims). Its Dispose
+            // is the scene-unload blocker-release backstop.
+            builder.RegisterEntryPoint<FS1.Game.Ocean.Mq7ReturnHomePresentationStep>(Lifetime.Scoped);
+
             builder.RegisterBuildCallback(resolver =>
             {
                 resolver.Resolve<OceanSceneManager>().BeginReadiness();

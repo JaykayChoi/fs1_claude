@@ -52,7 +52,7 @@ namespace FS1.Models.Application
         // (port-hud__building--inn). MQ4 is IsAutoFinishOnComplete with no reward — opening the Inn
         // view satisfies the EnterInn tracking, so MainQuestAutoFinishService completes it the moment
         // the player enters the inn. See Mq4EnterInnPresentationStep (Port) +
-        // the shared InnQuestReturnToPortPresentationStep (Homestead login recovery, shared with MQ5).
+        // the shared ForeignPortReturnPresentationStep (Homestead login recovery, shared with MQ5/MQ6).
         // NOT a fast-travel quest, so it is intentionally absent from IsFastTravelQuest below.
         public const int EnterInn = 4;
 
@@ -61,9 +61,21 @@ namespace FS1.Models.Application
         // close the guide funnels: 고용하기(hire) button → inn 닫기(close) button → quest section
         // (claim the reward). MQ5 is NOT auto-finish and HAS a reward (HasItem ConditionValue1 = the
         // tutorial crew item), so the player claims it at the quest section. See
-        // Mq5HireCrewPresentationStep (Port) + the shared InnQuestReturnToPortPresentationStep
-        // (Homestead login recovery, shared with MQ4). NOT a fast-travel quest.
+        // Mq5HireCrewPresentationStep (Port) + the shared ForeignPortReturnPresentationStep
+        // (Homestead login recovery, shared with MQ4/MQ6). NOT a fast-travel quest.
         public const int HireCrew = 5;
+
+        // The buy-cargo guided quest (MQ6 목재 구매하기). After MQ5 (동료 고용) is rewarded, MQ6 becomes
+        // Ready in PortScene (CMS PrevStartDialogueNo=600 opens its start dialogue there). On close the
+        // guide funnels the 교역소(market) flow: 교역소 button → the ConditionValue1 item's 구매 button →
+        // the quantity popup's ×10 chip → 구매(confirm) → market 닫기 → quest section (claim). TrackingType
+        // is HasCargo (ConditionValue1 = the item to hold in cargo, ConditionValue2 = the fleet index,
+        // QuestCount = the required amount), so buying enough of that item into the fleet's 선창 satisfies
+        // it; MQ6 is NOT auto-finish and HAS a reward, claimed at the quest section. See
+        // Mq6BuyCargoPresentationStep (Port) + the shared ForeignPortReturnPresentationStep (Homestead
+        // login recovery — the 교역소 is at the foreign port, so the ocean button is the way back). NOT a
+        // fast-travel quest.
+        public const int BuyCargo = 6;
 
         // The second fast-travel tutorial quest (MQ7) — a future guided sail leg that also
         // travels at FastTravelFleetSpeed. Named here so the client matches the go server's
@@ -80,6 +92,18 @@ namespace FS1.Models.Application
         public static bool IsFastTravelQuest(int questNo)
         {
             return questNo == SailToPort || questNo == FastTravelMq7;
+        }
+
+        // True for the guided quests whose objective is at the FOREIGN port (Madeira) — the inn quests
+        // (MQ4 여관 입장, MQ5 동료 고용) and the market quest (MQ6 목재 구매). They all continue at the
+        // foreign port, so the Homestead login-recovery step highlights the ocean button (which routes
+        // straight to PortScene because the fleet is parked there) to send the player back. MQ7
+        // (정착지로 이동) is deliberately ABSENT: its objective is to come HOME, so its Homestead behavior
+        // is the quest-section claim (on arrival) / ocean button (relogin) handled by its own step, not
+        // this "return to the foreign port" recovery. See ForeignPortReturnPresentationStep.
+        public static bool IsForeignPortQuest(int questNo)
+        {
+            return questNo == EnterInn || questNo == HireCrew || questNo == BuyCargo;
         }
     }
 }

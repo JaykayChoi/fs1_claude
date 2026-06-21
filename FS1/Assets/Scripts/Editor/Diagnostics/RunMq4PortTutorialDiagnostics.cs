@@ -5,6 +5,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Backend;
 using FS1.Cms;
+using FS1.Game.Ocean;
 using FS1.Game.Port;
 using FS1.Game.World.Homestead;
 using FS1.Models;
@@ -19,17 +20,19 @@ using UnityEngine;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Deterministic, pure-C# diagnostics for the MQ3-final (port reward claim) + MQ4 (여관 입장)
-    // guided steps and the MainQuestFlowService scene-key generalization. The new steps are
-    // single-stage copies of Mq3SailPresentationStep that read ONLY the track store, so they drive
-    // RunGuideLoopAsync(ct) directly against REAL App States (TutorialGuideState /
-    // GameplayInputBlockState) + a tiny fake ITrackStore — proving CanRun gating, the all-6 blocker
-    // profile, the terminal conditions, and leak-proof cleanup WITHOUT play mode. It also unit-tests
-    // the activeSceneKey matching-key clear in MainQuestFlowService (additive Ocean→Port overlap).
+    // Deterministic, pure-C# diagnostics for the PORT-CHAIN guided steps (MQ3-final port claim, MQ4
+    // 여관 입장, MQ5 동료 고용, MQ6 목재 구매, MQ7 정착지로 이동 — Port/Ocean/Homestead halves) plus the
+    // shared ForeignPortReturnPresentationStep and the MainQuestFlowService scene-key generalization.
+    // The steps read ONLY App-State caches (a fake ITrackStore / IReadOnlyUiViewState / IFleetStore),
+    // so they drive RunGuideLoopAsync(...) directly against REAL App States (TutorialGuideState /
+    // GameplayInputBlockState) — proving CanRun gating, the live (state)→stage resolution, the all-6
+    // blocker profile, the terminal conditions, and leak-proof cleanup WITHOUT play mode. It also
+    // unit-tests the activeSceneKey matching-key clear in MainQuestFlowService (additive overlap).
     //
-    // What play mode must still verify (E2E): the overlay mask/highlight rendering over the
-    // PortHudView UIDocument (port-hud__building--inn resolve), the real claim/inn click chain, and
-    // the full arrive→PortScene→claim→400→inn sequence through the live MainQuestFlowService.
+    // What play mode must still verify (E2E): the overlay mask/highlight rendering over the real
+    // UIDocuments (교역소/수량/확인 popups, port-hud buttons, 귀항), the click chains, the HasCargo /
+    // ArrivePort recompute on a real buy / arrival, and the full scene sequences through the live
+    // MainQuestFlowService (incl. MQ7's no-dialogue fire-on-Ready trigger + the 귀항 fast travel).
     //
     // Fire: Unity menu "FS1/Test/Run Mq4 Port Tutorial Diagnostics". Result logged as
     // "=== RunMq4PortTutorialDiagnostics: N passed, M failed ===" and stashed in EditorPrefs.
@@ -52,12 +55,44 @@ namespace FS1.Editor.Diagnostics
             public event Action ProgressChanged { add { } remove { } }
         }
 
-        // Settable inn-open state for the MQ5 multi-stage resolution test.
+        // Settable popup-open state for the MQ5/MQ6/MQ7 multi-stage resolution tests.
         private sealed class FakeUiViewState : IReadOnlyUiViewState
         {
             public bool InnOpen;
-            public bool IsOpen(EUiView key) => key == EUiView.Inn && InnOpen;
+            public bool MarketOpen;
+            public bool ItemQuantityOpen;
+            public bool ConfirmPopupOpen;
+
+            public bool IsOpen(EUiView key)
+            {
+                switch (key)
+                {
+                    case EUiView.Inn: return InnOpen;
+                    case EUiView.Market: return MarketOpen;
+                    case EUiView.ItemQuantity: return ItemQuantityOpen;
+                    case EUiView.ConfirmPopup: return ConfirmPopupOpen;
+                    default: return false;
+                }
+            }
+
             public event Action Changed { add { } remove { } }
+        }
+
+        // Inert fleet store for the MQ7 Ocean resolution test. FirstFleet stays null, so
+        // IsAtOrEnRouteToHomeDock is false (no FleetTraveling) — the test exercises the
+        // ReturnHomeButton / ReturnHomeConfirm sub-states (the FleetTraveling dock-proximity math is
+        // the MQ3 mechanism, covered by the MQ3 Ocean diagnostics).
+        private sealed class FakeFleetStore : IFleetStore
+        {
+            public IReadOnlyList<Fleet> Fleets { get; } = new List<Fleet>();
+            public Fleet FirstFleet => null;
+            public IReadOnlyList<Ship> Ships { get; } = new List<Ship>();
+            public event Action Loaded { add { } remove { } }
+            public event Action FleetTargetUpdated { add { } remove { } }
+            public event Action<FleetWaypoints> FleetPathReceived { add { } remove { } }
+            public event Action ShipUpdated { add { } remove { } }
+            public event Action FleetCargoChanged { add { } remove { } }
+            public void Clear() { }
         }
 
         // Inert track backend for the MainQuestFlowService ordering test — the tested paths
@@ -248,33 +283,45 @@ namespace FS1.Editor.Diagnostics
                 }
             }, () => passed++, () => failed++);
 
-            // 5. Inn-quest return-to-port (Homestead) — fires for BOTH MQ4 and MQ5 + SailButton + cancel.
-            await Run("inn-quest return-to-port: Homestead CanRun (MQ4+MQ5) + SailButton + cancel", async () =>
+            // 5. Foreign-port return (Homestead) — fires for MQ4, MQ5 AND MQ6 + SailButton + cancel.
+            await Run("foreign-port return: Homestead CanRun (MQ4+MQ5+MQ6) + SailButton + cancel", async () =>
             {
                 var track = new FakeTrackStore { MainQuest = Quest(MainQuestNos.EnterInn, EQuestState.InProgress, false) };
                 var guide = new TutorialGuideState();
                 var input = new GameplayInputBlockState();
-                var step = new InnQuestReturnToPortPresentationStep(
+                var step = new ForeignPortReturnPresentationStep(
                     new QuestPresentationPipeline(), guide, input, track);
 
                 if (!step.CanRun(Req(MainQuestNos.EnterInn, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Homestead)))
                 {
                     throw new Exception("InProgress MQ4 + AfterStartDialogue + Homestead should run.");
                 }
-                // MQ5 also returns to port via the same step.
+                // MQ5 also returns to the foreign port via the same step.
                 track.MainQuest = Quest(MainQuestNos.HireCrew, EQuestState.InProgress, false);
                 if (!step.CanRun(Req(MainQuestNos.HireCrew, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Homestead)))
                 {
                     throw new Exception("InProgress MQ5 + AfterStartDialogue + Homestead should run.");
                 }
-                if (step.CanRun(Req(MainQuestNos.HireCrew, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Port)))
+                // MQ6 (목재 구매) too.
+                track.MainQuest = Quest(MainQuestNos.BuyCargo, EQuestState.InProgress, false);
+                if (!step.CanRun(Req(MainQuestNos.BuyCargo, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Homestead)))
                 {
-                    throw new Exception("return-to-port must not run in Port (that is the inn step).");
+                    throw new Exception("InProgress MQ6 + AfterStartDialogue + Homestead should run.");
+                }
+                if (step.CanRun(Req(MainQuestNos.BuyCargo, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Port)))
+                {
+                    throw new Exception("foreign-port return must not run in Port (that is the port step).");
                 }
                 if (step.CanRun(Req(MainQuestNos.SailToPort, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Homestead)))
                 {
-                    throw new Exception("non-inn quest (MQ3) must not run the inn return-to-port step.");
+                    throw new Exception("non-foreign-port quest (MQ3) must not run this step.");
                 }
+                // MQ7 (정착지로 이동) has its OWN Homestead step, not this one.
+                if (step.CanRun(Req(MainQuestNos.FastTravelMq7, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Homestead)))
+                {
+                    throw new Exception("MQ7 must NOT run the foreign-port return step.");
+                }
+                track.MainQuest = Quest(MainQuestNos.EnterInn, EQuestState.InProgress, false);
 
                 var cts = new CancellationTokenSource();
                 UniTask loop = step.RunGuideLoopAsync(cts.Token);
@@ -429,6 +476,226 @@ namespace FS1.Editor.Diagnostics
                     throw new Exception($"non-matching exit must not clear active key, got: {Active()}");
                 }
                 service.Dispose();
+            }, () => passed++, () => failed++);
+
+            // 8. MQ6 buy-cargo multi-stage self-healing: (bought, marketOpen, qtyOpen) → stage.
+            await Run("MQ6 buy-cargo: (bought,marketOpen,qtyOpen) stage resolution + terminate", async () =>
+            {
+                var track = new FakeTrackStore
+                {
+                    MainQuest = Quest(MainQuestNos.BuyCargo, EQuestState.InProgress, false),
+                    ActiveQuestProgress = 0, // not bought
+                };
+                var ui = new FakeUiViewState();
+                var guide = new TutorialGuideState();
+                var input = new GameplayInputBlockState();
+                var step = new Mq6BuyCargoPresentationStep(
+                    new QuestPresentationPipeline(), guide, input, ui, track, cms: null);
+
+                if (!step.CanRun(Req(MainQuestNos.BuyCargo, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Port)))
+                {
+                    throw new Exception("InProgress MQ6 + AfterStartDialogue + Port should run.");
+                }
+                if (step.CanRun(Req(MainQuestNos.BuyCargo, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Homestead)))
+                {
+                    throw new Exception("MQ6 buy step must not run in Homestead.");
+                }
+
+                using var cts = new CancellationTokenSource();
+                UniTask loop = step.RunGuideLoopAsync(10, 3122, cts.Token); // QuestCount=10, itemNo=3122
+
+                // not bought + market closed → MarketButton; TargetItemNo published.
+                if (!await WaitForAsync(() => guide.Stage.Value == TutorialGuideStage.MarketButton))
+                {
+                    throw new Exception($"not-bought + market-closed must be MarketButton, got {guide.Stage.Value}");
+                }
+                if (guide.TargetItemNo.Value != 3122)
+                {
+                    throw new Exception($"TargetItemNo must be 3122, got {guide.TargetItemNo.Value}");
+                }
+                if (!AllBlockers(input, true))
+                {
+                    throw new Exception("MarketButton must hold all 6 blockers.");
+                }
+                // not bought + market open + qty closed → MarketBuyItem.
+                ui.MarketOpen = true;
+                if (!await WaitForAsync(() => guide.Stage.Value == TutorialGuideStage.MarketBuyItem))
+                {
+                    throw new Exception($"not-bought + market-open must be MarketBuyItem, got {guide.Stage.Value}");
+                }
+                // not bought + qty popup open → MarketQtyConfirm (overlay does ×10/구매).
+                ui.ItemQuantityOpen = true;
+                if (!await WaitForAsync(() => guide.Stage.Value == TutorialGuideStage.MarketQtyConfirm))
+                {
+                    throw new Exception($"qty-open must be MarketQtyConfirm, got {guide.Stage.Value}");
+                }
+                // bought + market still open → MarketPopupClose.
+                track.ActiveQuestProgress = 10;
+                ui.ItemQuantityOpen = false;
+                if (!await WaitForAsync(() => guide.Stage.Value == TutorialGuideStage.MarketPopupClose))
+                {
+                    throw new Exception($"bought + market-open must be MarketPopupClose, got {guide.Stage.Value}");
+                }
+                // bought + market closed → PortClaimReward.
+                ui.MarketOpen = false;
+                if (!await WaitForAsync(() => guide.Stage.Value == TutorialGuideStage.PortClaimReward))
+                {
+                    throw new Exception($"bought + market-closed must be PortClaimReward, got {guide.Stage.Value}");
+                }
+                // Claim → MQ6 Rewarded → terminate; TargetItemNo cleared.
+                track.MainQuest = Quest(MainQuestNos.BuyCargo, EQuestState.InProgress, true);
+                if (!await WaitForAsync(() => guide.Stage.Value == TutorialGuideStage.None))
+                {
+                    throw new Exception("claim (Rewarded) did not finish the MQ6 guide.");
+                }
+                await loop;
+                if (!AllBlockers(input, false))
+                {
+                    throw new Exception("blockers must all release on terminate.");
+                }
+                if (guide.TargetItemNo.Value != 0)
+                {
+                    throw new Exception("TargetItemNo must reset to 0 on release.");
+                }
+            }, () => passed++, () => failed++);
+
+            // 9. MQ7 harbor (Port): CanRun + HarborButton + cancel.
+            await Run("MQ7 harbor: Port CanRun + HarborButton + cancel", async () =>
+            {
+                var track = new FakeTrackStore { MainQuest = Quest(MainQuestNos.FastTravelMq7, EQuestState.InProgress, false) };
+                var guide = new TutorialGuideState();
+                var input = new GameplayInputBlockState();
+                var step = new Mq7HarborPresentationStep(
+                    new QuestPresentationPipeline(), guide, input, track);
+
+                if (!step.CanRun(Req(MainQuestNos.FastTravelMq7, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Port)))
+                {
+                    throw new Exception("InProgress MQ7 + AfterStartDialogue + Port should run.");
+                }
+                if (step.CanRun(Req(MainQuestNos.FastTravelMq7, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Ocean)))
+                {
+                    throw new Exception("MQ7 harbor step must not run in Ocean.");
+                }
+
+                var cts = new CancellationTokenSource();
+                UniTask loop = step.RunGuideLoopAsync(cts.Token);
+                if (guide.Stage.Value != TutorialGuideStage.HarborButton)
+                {
+                    throw new Exception($"stage != HarborButton: {guide.Stage.Value}");
+                }
+                if (!AllBlockers(input, true))
+                {
+                    throw new Exception("HarborButton must hold all 6 blockers.");
+                }
+                // 출항소 click = scene exit = ct cancel (Ocean loads, Port unloads).
+                cts.Cancel();
+                try { await loop; } catch (OperationCanceledException) { }
+                cts.Dispose();
+                if (!AllBlockers(input, false) || guide.Stage.Value != TutorialGuideStage.None)
+                {
+                    throw new Exception("cancel leaked state.");
+                }
+            }, () => passed++, () => failed++);
+
+            // 10. MQ7 return-home (Ocean): (confirmOpen) stage resolution. FirstFleet null → no
+            //     FleetTraveling (the dock-proximity mechanism is the MQ3 path, covered elsewhere).
+            await Run("MQ7 return-home Ocean: ReturnHomeButton → ReturnHomeConfirm + terminate", async () =>
+            {
+                var track = new FakeTrackStore { MainQuest = Quest(MainQuestNos.FastTravelMq7, EQuestState.InProgress, false) };
+                var ui = new FakeUiViewState();
+                var fleet = new FakeFleetStore();
+                var guide = new TutorialGuideState();
+                var input = new GameplayInputBlockState();
+                var step = new Mq7ReturnHomePresentationStep(
+                    new QuestPresentationPipeline(), guide, input, ui, fleet, track, cms: null);
+
+                if (!step.CanRun(Req(MainQuestNos.FastTravelMq7, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Ocean)))
+                {
+                    throw new Exception("InProgress MQ7 + AfterStartDialogue + Ocean should run.");
+                }
+                if (step.CanRun(Req(MainQuestNos.FastTravelMq7, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Port)))
+                {
+                    throw new Exception("MQ7 Ocean step must not run in Port.");
+                }
+
+                using var cts = new CancellationTokenSource();
+                UniTask loop = step.RunGuideLoopAsync(9999, 9999, cts.Token); // home coords; fleet null → not traveling
+
+                // no confirm → ReturnHomeButton.
+                if (!await WaitForAsync(() => guide.Stage.Value == TutorialGuideStage.ReturnHomeButton))
+                {
+                    throw new Exception($"no confirm must be ReturnHomeButton, got {guide.Stage.Value}");
+                }
+                if (!AllBlockers(input, true))
+                {
+                    throw new Exception("ReturnHomeButton must hold all 6 blockers.");
+                }
+                // confirm popup open → ReturnHomeConfirm.
+                ui.ConfirmPopupOpen = true;
+                if (!await WaitForAsync(() => guide.Stage.Value == TutorialGuideStage.ReturnHomeConfirm))
+                {
+                    throw new Exception($"confirm-open must be ReturnHomeConfirm, got {guide.Stage.Value}");
+                }
+                // MQ7 Rewarded → terminate.
+                track.MainQuest = Quest(MainQuestNos.FastTravelMq7, EQuestState.InProgress, true);
+                if (!await WaitForAsync(() => guide.Stage.Value == TutorialGuideStage.None))
+                {
+                    throw new Exception("Rewarded did not finish the MQ7 Ocean guide.");
+                }
+                await loop;
+                if (!AllBlockers(input, false))
+                {
+                    throw new Exception("blockers must all release on terminate.");
+                }
+            }, () => passed++, () => failed++);
+
+            // 11. MQ7 home-return (Homestead): not-arrived → SailButton; arrived → ClaimReward.
+            await Run("MQ7 home-return Homestead: SailButton ↔ ClaimReward + terminate", async () =>
+            {
+                var track = new FakeTrackStore
+                {
+                    MainQuest = Quest(MainQuestNos.FastTravelMq7, EQuestState.InProgress, false),
+                    ActiveQuestProgress = 0, // not arrived
+                };
+                var guide = new TutorialGuideState();
+                var input = new GameplayInputBlockState();
+                var step = new Mq7HomeReturnPresentationStep(
+                    new QuestPresentationPipeline(), guide, input, track, cms: null);
+
+                if (!step.CanRun(Req(MainQuestNos.FastTravelMq7, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Homestead)))
+                {
+                    throw new Exception("InProgress MQ7 + AfterStartDialogue + Homestead should run.");
+                }
+
+                using var cts = new CancellationTokenSource();
+                UniTask loop = step.RunGuideLoopAsync(1, cts.Token); // QuestCount = 1
+
+                // not arrived → SailButton (relogin recovery).
+                if (!await WaitForAsync(() => guide.Stage.Value == TutorialGuideStage.SailButton))
+                {
+                    throw new Exception($"not-arrived must be SailButton, got {guide.Stage.Value}");
+                }
+                if (!AllBlockers(input, true))
+                {
+                    throw new Exception("SailButton must hold all 6 blockers.");
+                }
+                // arrived → ClaimReward.
+                track.ActiveQuestProgress = 1;
+                if (!await WaitForAsync(() => guide.Stage.Value == TutorialGuideStage.ClaimReward))
+                {
+                    throw new Exception($"arrived must be ClaimReward, got {guide.Stage.Value}");
+                }
+                // Claim → MQ7 Rewarded → terminate.
+                track.MainQuest = Quest(MainQuestNos.FastTravelMq7, EQuestState.InProgress, true);
+                if (!await WaitForAsync(() => guide.Stage.Value == TutorialGuideStage.None))
+                {
+                    throw new Exception("claim (Rewarded) did not finish the MQ7 Homestead guide.");
+                }
+                await loop;
+                if (!AllBlockers(input, false))
+                {
+                    throw new Exception("blockers must all release on terminate.");
+                }
             }, () => passed++, () => failed++);
 
             string summary = $"=== RunMq4PortTutorialDiagnostics: {passed} passed, {failed} failed ===";

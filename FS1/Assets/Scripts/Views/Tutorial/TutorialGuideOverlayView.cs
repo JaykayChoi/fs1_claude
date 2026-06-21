@@ -374,6 +374,37 @@ namespace FS1.Views.Tutorial
                     // The inn popup's 닫기 button — highlighted after the crew is hired so the player
                     // closes the popup before claiming the MQ5 reward at the quest section.
                     return "inn-popup__close";
+                case TutorialGuideStage.MarketButton:
+                    // Port 교역소(market) building button (PortHudView). Clicking it opens the Market popup.
+                    return "port-hud__building--trade";
+                case TutorialGuideStage.MarketBuyItem:
+                    // The TARGET item's 구매 button, named market-buy-btn-{itemNo} in
+                    // MarketPopupView.CreateBuyItemRow. The step publishes TargetItemNo (MQ6
+                    // ConditionValue1) before this stage, so the value is set when this resolves.
+                    return "market-buy-btn-" + guideState.TargetItemNo.Value;
+                case TutorialGuideStage.MarketPopupClose:
+                    // The Market popup's 닫기(✕) button — highlighted after the cargo target is met so
+                    // the player closes 교역소 before claiming the MQ6 reward at the quest section.
+                    return "market-popup__close";
+                case TutorialGuideStage.MarketQtyConfirm:
+                    // Two-state overlay sequencing inside the quantity popup (one semantic stage, two
+                    // visual sub-states), like CompanionAssign: the ×10 chip until it is active, then the
+                    // 구매(confirm) button. Resolved by ResolveMarketQtyConfirmLocalRect in UpdateLayout;
+                    // null keeps the Q(name) lookup inert.
+                    return null;
+                case TutorialGuideStage.HarborButton:
+                    // Port 출항소(harbor) button (PortHudView). Clicking it sails to the Ocean scene,
+                    // starting the MQ7 귀항 chain.
+                    return "port-hud__building--harbor";
+                case TutorialGuideStage.ReturnHomeButton:
+                    // Ocean 귀항(return-home) button (OceanNavSection). Clicking it opens the return-home
+                    // confirm popup.
+                    return "main-hud__return-home-button";
+                case TutorialGuideStage.ReturnHomeConfirm:
+                    // The return-home confirm popup's 확인 button (ConfirmPopupView). The MQ7 Ocean step
+                    // only enters this stage while that confirm popup is open, so a plain Q(name) is
+                    // correct (the shared confirm popup has one 확인 button).
+                    return "confirm-popup__confirm";
                 case TutorialGuideStage.HireButton:
                     // The 고용하기 button has no unique name (class inn-popup__btn-hire per card), so
                     // UpdateLayout resolves the first VISIBLE one via ResolveHireButtonLocalRect.
@@ -475,6 +506,10 @@ namespace FS1.Views.Tutorial
             else if (stage == TutorialGuideStage.HireButton)
             {
                 holeLocal = ResolveHireButtonLocalRect();
+            }
+            else if (stage == TutorialGuideStage.MarketQtyConfirm)
+            {
+                holeLocal = ResolveMarketQtyConfirmLocalRect();
             }
             else
             {
@@ -702,6 +737,35 @@ namespace FS1.Views.Tutorial
                     }
                 });
             return firstVisible != null ? ToLocal(firstVisible.worldBound) : (Rect?)null;
+        }
+
+        // MQ6 MarketQtyConfirm two-state resolution (called every 50 ms poll from UpdateLayout). The
+        // quantity popup's qty value is View-internal state the step cannot read (CLIENT_RULE §13), so
+        // the overlay self-sequences from element state, mirroring ResolveCompanionAssignLocalRect:
+        //   ×10 chip NOT active (qty != 10) → highlight the ×10 chip (item-quantity-popup__chip-10) so
+        //                                     the player taps it to set qty = 10 (= MQ6 QuestCount).
+        //   ×10 chip active (--on, qty == 10) → highlight the 구매(confirm) button
+        //                                     (item-quantity-popup__buy) so the player buys 10.
+        // The 50 ms poll auto-advances: tap ×10 → chip gains --on → next tick switches to 구매. Returns
+        // null (→ fail closed) when neither resolves (popup not built yet / chip missing).
+        private Rect? ResolveMarketQtyConfirmLocalRect()
+        {
+            VisualElement chip = ResolveVisible("item-quantity-popup__chip-10");
+            if (chip == null)
+            {
+                return null;
+            }
+            // qty == 10 once the ×10 chip carries the --on active modifier (RenderChipsActive). Until
+            // then keep pointing at the chip; after, point at 구매(confirm).
+            if (chip.ClassListContains("item-quantity-popup__chip--on"))
+            {
+                VisualElement confirm = ResolveVisible("item-quantity-popup__buy");
+                if (confirm != null)
+                {
+                    return ToLocal(confirm.worldBound);
+                }
+            }
+            return ToLocal(chip.worldBound);
         }
 
         // Panel-wide lookup (works across ALL UIDocuments sharing DefaultPanelSettings),

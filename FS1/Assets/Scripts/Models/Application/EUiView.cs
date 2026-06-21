@@ -21,5 +21,22 @@ namespace FS1.Models.Application
         // 로 "팝업이 열렸나"만 판정한다. 어느 항구인지(타깃 항구 일치)는 별도 PortPopupState.PortNo
         // 로 본다 — ProductionPopup 이 ProductionPopupState 를 따로 두는 것과 같은 분리.
         PortPopup,
+
+        // 교역소 팝업 (MarketPopupView) — 팝업 백엔드. MQ6 가이드(Mq6BuyCargoPresentationStep)가
+        // IsOpen(EUiView.Market) 로 "교역소가 열렸나"를 판정해 교역소 버튼 → 아이템 구매 버튼 단계를
+        // 전이한다.
+        Market,
+
+        // 공용 수량 팝업 (ItemQuantityPopupView) — 팝업 백엔드. 교역소 구매/판매 + 창고 적재 흐름이
+        // 공유한다. MQ6 가이드가 IsOpen(EUiView.ItemQuantity) 로 "수량 팝업이 열렸나"를 판정해
+        // 아이템 구매 버튼 → ×10/구매(확정) 단계를 전이한다. MQ6 스텝은 Port + MQ6 활성일 때만 도므로
+        // (창고 적재는 Homestead) 공유 팝업이어도 충돌하지 않는다.
+        ItemQuantity,
+
+        // 공용 확인 팝업 (ConfirmPopupView) — 팝업 백엔드. 여러 "정말?" 확인에 공유된다. MQ7
+        // 가이드(Mq7Ocean 스텝)가 IsOpen(EUiView.ConfirmPopup) 로 "귀항 확인 팝업이 열렸나"를 판정해
+        // 귀항 버튼 → 확인 버튼 단계를 전이한다. Ocean + MQ7 활성 컨텍스트에서 열리는 확인 팝업은
+        // 귀항 확인뿐이라 공유 키여도 충돌하지 않는다.
+        ConfirmPopup,
     }
 }

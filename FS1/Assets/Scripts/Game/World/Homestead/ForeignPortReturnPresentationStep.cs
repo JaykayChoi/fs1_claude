@@ -9,15 +9,19 @@ using VContainer.Unity;
 
 namespace FS1.Game.World.Homestead
 {
-    // Homestead login-recovery step for the PORT inn quests (MQ4 여관 입장 + MQ5 동료 고용하기) —
-    // CLIENT_RULE §13. Structural twin of the single-stage Mq3SailPresentationStep. Login always lands
-    // in HomesteadScene, so if an inn quest (MQ4 or MQ5) is the active quest there — the player relogged
-    // mid-quest, or walked back to the settlement — push them back to the foreign port: highlight the
-    // ocean button and block everything else. Because the fleet is parked at the foreign port (MQ3
-    // already arrived), the Homestead ocean button routes straight to PortScene
-    // (HomesteadNavSection.OnOceanButtonClicked → LoadPortAsync when EnterablePort != null), where the
-    // matching Port step (Mq4EnterInnPresentationStep / Mq5HireCrewPresentationStep) resolves the next
-    // stage from live state (incl. "already hired → claim at the quest section, not the inn").
+    // Homestead login-recovery step for the FOREIGN-PORT guided quests (MQ4 여관 입장, MQ5 동료 고용,
+    // MQ6 목재 구매) — CLIENT_RULE §13. Structural twin of the single-stage Mq3SailPresentationStep.
+    // Login always lands in HomesteadScene, so if a foreign-port quest (MainQuestNos.IsForeignPortQuest)
+    // is the active quest there — the player relogged mid-quest, or walked back to the settlement —
+    // push them back to the foreign port: highlight the ocean button and block everything else. Because
+    // the fleet is parked at the foreign port (MQ3 already arrived), the Homestead ocean button routes
+    // straight to PortScene (HomesteadNavSection.OnOceanButtonClicked → LoadPortAsync when
+    // EnterablePort != null), where the matching Port step (Mq4EnterInn / Mq5HireCrew / Mq6BuyCargo)
+    // resolves the next stage from live state.
+    //
+    // MQ7 (정착지로 이동) is deliberately NOT covered here: its objective is to come HOME, so its
+    // Homestead behavior (claim on arrival / ocean button while not yet home) lives in its own
+    // Mq7HomeReturnPresentationStep, not this "return to the foreign port" recovery.
     //
     // Single stage: SailButton (= main-hud__ocean-button). The only forward transition is leaving the
     // scene (the ocean-button click), which the ct (scene-exit cancel) handles. Degenerate one-stage
@@ -29,11 +33,11 @@ namespace FS1.Game.World.Homestead
     // BLOCKER PROFILE: the ocean button is a HUD button gated by the overlay mask; block all 6 input
     // types under one key.
     //
-    // Progress is quest state itself (MQ4/MQ5 Ready/InProgress, not Rewarded) — no tutorial-seen flag.
-    public sealed class InnQuestReturnToPortPresentationStep
+    // Progress is quest state itself (the quest Ready/InProgress, not Rewarded) — no tutorial-seen flag.
+    public sealed class ForeignPortReturnPresentationStep
         : IQuestPresentationStep, IInitializable, IDisposable
     {
-        private const string BlockerKey = "HomesteadInnQuestReturn";
+        private const string BlockerKey = "HomesteadForeignPortReturn";
 
         private readonly IQuestPresentationPipeline pipeline;
         private readonly ITutorialGuideState guideState;
@@ -44,7 +48,7 @@ namespace FS1.Game.World.Homestead
         // AfterStartDialogue for the same scene-life; the second RunAsync no-ops while live.
         private bool isRunning;
 
-        public InnQuestReturnToPortPresentationStep(
+        public ForeignPortReturnPresentationStep(
             IQuestPresentationPipeline pipeline,
             ITutorialGuideState guideState,
             IGameplayInputBlockState input,
@@ -69,13 +73,13 @@ namespace FS1.Game.World.Homestead
             ReleaseGuide();
         }
 
-        // Quest-state-only gate (CMS-free): AfterStartDialogue, Homestead, an inn quest (MQ4 or MQ5),
-        // not already running, and that quest in its guidable window.
+        // Quest-state-only gate (CMS-free): AfterStartDialogue, Homestead, a foreign-port quest
+        // (MQ4/5/6), not already running, and that quest in its guidable window.
         public bool CanRun(QuestPresentationRequest request)
         {
             return request.Trigger == QuestPresentationTrigger.AfterStartDialogue
                 && request.SceneKey == SceneKey.Homestead
-                && IsInnQuest(request.QuestNo.Value)
+                && MainQuestNos.IsForeignPortQuest(request.QuestNo.Value)
                 && !isRunning
                 && IsQuestActive();
         }
@@ -124,18 +128,11 @@ namespace FS1.Game.World.Homestead
             }
         }
 
-        // True for the port inn quests this recovery step covers (MQ4 여관 입장, MQ5 동료 고용하기) —
-        // both continue at the foreign port, so the Homestead ocean button is the way back.
-        private static bool IsInnQuest(int questNo)
-        {
-            return questNo == MainQuestNos.EnterInn || questNo == MainQuestNos.HireCrew;
-        }
-
-        // The active inn quest in a guidable state: Ready or InProgress, never Rewarded.
+        // The active foreign-port quest in a guidable state: Ready or InProgress, never Rewarded.
         private bool IsQuestActive()
         {
             return trackStore.MainQuest is { Rewarded: false } q
-                && IsInnQuest(q.No.Value)
+                && MainQuestNos.IsForeignPortQuest(q.No.Value)
                 && (q.State == EQuestState.Ready || q.State == EQuestState.InProgress);
         }
 

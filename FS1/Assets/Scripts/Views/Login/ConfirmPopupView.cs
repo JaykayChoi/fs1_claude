@@ -1,5 +1,6 @@
 using Cysharp.Threading.Tasks;
 using FS1.Core.Popup;
+using FS1.Models.Application;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -42,6 +43,13 @@ namespace FS1.Views.Login
         private const string DefaultConfirmText = "확인";
         private const string DefaultCancelText = "취소";
         private const string DefaultAcknowledgeText = "OK";
+
+        // Quest-tracking visibility seam (CLIENT_RULE §13 / EUiView): publish this shared confirm
+        // popup's open/close to PopupVisibilityState so the MQ7 guide can resolve its
+        // return-home-confirm-open stage from App State. Shared by every confirm prompt, but the MQ7
+        // step only reads it in its Ocean + MQ7-active context, where the only confirm shown is the
+        // 귀항 confirm — so the shared key never collides there.
+        protected override EUiView? ViewKey => EUiView.ConfirmPopup;
 
         // Question auto-fit bounds. The box reserves two lines at the base size;
         // text that would exceed two lines is shrunk (in 3px steps) down to the

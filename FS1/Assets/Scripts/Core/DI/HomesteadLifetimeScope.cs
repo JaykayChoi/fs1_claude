@@ -128,13 +128,20 @@ namespace FS1.Core.DI
             // Ocean half (Mq3PortSelectPresentationStep) is registered in OceanLifetimeScope.
             builder.RegisterEntryPoint<Mq3SailPresentationStep>(Lifetime.Scoped);
 
-            // Homestead login-recovery step for the PORT inn quests (MQ4 여관 입장 + MQ5 동료 고용하기,
-            // same AfterStartDialogue + single-stage contract). CanRun gates on Homestead + (MQ4 or
-            // MQ5). If an inn quest is active while in Homestead (relogin lands here, or the player
-            // walked back), highlights the ocean button — which routes straight to PortScene because
-            // the fleet is parked at the foreign port — and ends on scene exit. The Port halves
-            // (Mq4EnterInnPresentationStep / Mq5HireCrewPresentationStep) are in PortLifetimeScope.
-            builder.RegisterEntryPoint<InnQuestReturnToPortPresentationStep>(Lifetime.Scoped);
+            // Homestead login-recovery step for the FOREIGN-PORT quests (MQ4 여관 입장 + MQ5 동료 고용 +
+            // MQ6 목재 구매, same AfterStartDialogue + single-stage contract). CanRun gates on Homestead +
+            // MainQuestNos.IsForeignPortQuest. If such a quest is active while in Homestead (relogin
+            // lands here, or the player walked back), highlights the ocean button — which routes straight
+            // to PortScene because the fleet is parked at the foreign port — and ends on scene exit. The
+            // Port halves (Mq4EnterInn / Mq5HireCrew / Mq6BuyCargo) are in PortLifetimeScope.
+            builder.RegisterEntryPoint<ForeignPortReturnPresentationStep>(Lifetime.Scoped);
+
+            // MQ7 (정착지로 이동) Homestead step. CanRun gates on Homestead + MainQuestNos.FastTravelMq7.
+            // Two-state: if the fleet has arrived at port 1 (quest Completable) → highlight the quest
+            // section to claim the reward; otherwise (relogin while not yet home) → highlight the ocean
+            // button to head back out and 귀항. The Ocean half (Mq7ReturnHomePresentationStep) is in
+            // OceanLifetimeScope, the Port half (Mq7HarborPresentationStep) in PortLifetimeScope.
+            builder.RegisterEntryPoint<FS1.Game.World.Homestead.Mq7HomeReturnPresentationStep>(Lifetime.Scoped);
 
             builder.Register<BuildPlacementState>(Lifetime.Scoped)
                 .As<IReadOnlyBuildPlacementState>()
