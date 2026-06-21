@@ -101,58 +101,58 @@ namespace FS1.ViewModels.Port
             return result;
         }
 
-        // Current SELL rows: the deterministic intersection of THIS port's tradable goods
-        // (GoodsForPort, the same set the response carries) with the first fleet's cargo by
-        // ItemNo. One item_no maps to MULTIPLE goods rows (1:N), so a cargo ItemNo alone is
-        // ambiguous — we walk the port's goods and emit one sell row PER GoodsNo whose backing
-        // item is held in cargo, carrying that goods' price + the held cargo amount. This makes
-        // every sellable row + price explicit regardless of the 1:N mapping, and the goods_no
-        // sent to trade/sell is unambiguous. Empty when the port has no tradable goods the fleet
-        // currently holds.
+        // Current SELL rows: EVERY tradable goods the first fleet holds in cargo — NOT restricted
+        // to this port's market. Selling is port-agnostic (trade/sell drops the port-market gate
+        // buy keeps): a fleet may sell any tradable cargo at any docked port, so we walk the
+        // FLEET'S CARGO rather than the port's 시세. For each held cargo item we walk its goods rows
+        // (one item_no maps to MULTIPLE goods, 1:N) and emit one sell row PER TRADABLE goods,
+        // carrying that goods' price + the held cargo amount; the goods_no sent to trade/sell is
+        // thus unambiguous. "Tradable" is the GOODS row's IsTradable (CmsItemRow has no IsTradable);
+        // an item with no tradable goods row is simply omitted. Empty when the fleet holds no
+        // tradable cargo.
+        //
+        // Price/percent come straight from CMS (BasePrice / 100 baseline) — the byte-identical
+        // mirror of what the server's economy seam validates against today (genv.TradeStore.GetPrice
+        // == goods.BasePrice, GetPercent == 100). This is the future-swap point: when a dynamic 시세
+        // lands the client must read the same per-port/per-time price the server will validate, but
+        // until then a CMS read keeps the displayed price in lockstep with the sell-side price gate.
         public List<MarketSellRow> BuildSellRows()
         {
             var result = new List<MarketSellRow>();
 
-            IReadOnlyList<PortGoods> goods = tradeStore.GoodsForPort(CurrentPortNo.Value);
             Fleet fleet = fleetStore.FirstFleet;
-            if (goods == null || fleet?.Cargos == null)
+            if (fleet?.Cargos == null)
             {
                 return result;
             }
 
-            foreach (PortGoods pg in goods)
+            foreach (FleetCargo cargo in fleet.Cargos)
             {
-                CmsGoodsRow goodsRow = cms.GetGoods(pg.GoodsNo);
-                CmsItemRow itemRow = goodsRow?.ItemNoRow;
-                if (goodsRow == null || itemRow == null)
-                {
-                    continue;
-                }
-
-                long held = CargoAmountFor(fleet, goodsRow.ItemNo);
+                long held = cargo.Amount;
                 if (held <= 0)
                 {
                     continue;
                 }
 
-                result.Add(new MarketSellRow(pg.GoodsNo, pg.Price, pg.Percent, held, itemRow));
+                CmsItemRow itemRow = cms.GetItem(cargo.ItemNo);
+                if (itemRow?.GoodsNoRows == null)
+                {
+                    continue;
+                }
+
+                foreach (CmsGoodsRow goodsRow in itemRow.GoodsNoRows)
+                {
+                    if (goodsRow == null || !goodsRow.IsTradable)
+                    {
+                        continue;
+                    }
+
+                    result.Add(new MarketSellRow(
+                        goodsRow.GetCmsType(), goodsRow.BasePrice, 100, held, itemRow));
+                }
             }
 
             return result;
-        }
-
-        // Amount of itemNo held in the fleet's cargo. Cargo holds at most one slot per ItemNo
-        // (the server dedups on acquisition), so this is a single-slot lookup, not a sum.
-        private static long CargoAmountFor(Fleet fleet, ItemNo itemNo)
-        {
-            foreach (FleetCargo cargo in fleet.Cargos)
-            {
-                if (cargo.ItemNo.Value == itemNo.Value)
-                {
-                    return cargo.Amount;
-                }
-            }
-            return 0;
         }
     }
 
@@ -178,10 +178,10 @@ namespace FS1.ViewModels.Port
         }
     }
 
-    // One displayable SELL row: the server-authoritative sell price + percent for a goods_no,
-    // the amount the first fleet currently HOLDS in cargo (the sell-quantity upper bound), and
-    // the CMS item row (name / image / grade / tooltip). Built by BuildSellRows from
-    // ITradeStore.GoodsForPort ∩ the fleet's cargo.
+    // One displayable SELL row: the sell price + percent for a goods_no, the amount the first
+    // fleet currently HOLDS in cargo (the sell-quantity upper bound), and the CMS item row
+    // (name / image / grade / tooltip). Built by BuildSellRows by walking the fleet's cargo and
+    // emitting one row per TRADABLE goods backing a held item (sell is not port-restricted).
     public readonly struct MarketSellRow
     {
         public GoodsNo GoodsNo { get; }

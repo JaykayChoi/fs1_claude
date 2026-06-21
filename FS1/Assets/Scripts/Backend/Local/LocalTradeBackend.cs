@@ -333,8 +333,12 @@ namespace FS1.Backend.Local
                     return RejectSell(EErrorCode.PortTooFar, onError);
                 }
 
-                // (6) market — tradable AND sold at THIS port (go sell gate 6).
-                if (!goods.IsTradable || !port.MarketItemNos.Contains(goods.ItemNo))
+                // (6) market — tradable only; selling is deliberately NOT port-restricted (go sell
+                // gate 6): a fleet may sell ANY tradable cargo at ANY docked port, regardless of
+                // whether this port's market buys it. Buy stays port-restricted (BuyAsync gate 6
+                // keeps the port.MarketItemNos.Contains check) — you can only purchase what a port
+                // stocks. `port` is still resolved above for the docked gate.
+                if (!goods.IsTradable)
                 {
                     return RejectSell(EErrorCode.InvalidParam, onError);
                 }

@@ -12,7 +12,6 @@ import (
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
-	"slices"
 
 	"github.com/gin-gonic/gin"
 )
@@ -33,7 +32,7 @@ import (
 //  3. cms lookups  — unknown port / goods → CodeInvalidParam
 //  4. fleet        — FirstFleet nil → CodeInvalidState
 //  5. moving/dist  — fleet not docked at the port → CodePortTooFar
-//  6. market       — goods not sold here / not tradable → CodeInvalidParam
+//  6. market       — goods not tradable → CodeInvalidParam (sell is NOT port-restricted)
 //  7. cargo        — fleet lacks the goods/count to sell → CodeTradeNoCargo (toast)
 //  8. price        — req.price != server price → CodeTradePriceChanged
 //
@@ -97,9 +96,13 @@ func handleSell(c *gin.Context) {
 		return
 	}
 
-	// market — the goods must be tradable AND actually sold at THIS port (port
-	// markets are keyed by item_no, a small per-port slice — a row-local test).
-	if !goods.IsTradable || !slices.Contains(port.MarketItemNos, goods.ItemNo) {
+	// market — the goods must be tradable, but selling is deliberately NOT
+	// port-restricted: a fleet may sell ANY tradable cargo at ANY port it is docked
+	// at, regardless of whether this port's market buys that goods. (Buy stays
+	// port-restricted — handleBuy keeps the slices.Contains(port.MarketItemNos, …)
+	// gate — because you can only purchase what a port stocks; selling has no such
+	// constraint.) `port` is still resolved above for the distance gate.
+	if !goods.IsTradable {
 		rtutil.JsonSerr(c, serr.CodeInvalidParam)
 		return
 	}
