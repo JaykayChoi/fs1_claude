@@ -1,2 +1,2 @@
 ﻿OID,No,Title,Body,BodyFormatType,BodyFormatCmsTable,SenderName,SenderProfile,Attachment,RetensionSec
-1,1,테스트 메일 제목,테스트 메일 본문 {0},Cms,Port,GM,gm_icon,"[{""No"":""1"",""Amount"":""100000""},{""No"":""2"",""Amount"":""10000""}]",604800
+1,1,테스트 메일 제목,테스트 메일 본문 {0},Cms,Port,GM,gm_icon,"[{""No"":""1"",""Amount"":""100000000""},{""No"":""2"",""Amount"":""10000""}]",604800
