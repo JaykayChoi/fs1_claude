@@ -80,6 +80,9 @@ crashlytics-build.properties
 # TestRunner generated files
 InitTestScene*.unity*
 
+# Performance Testing package auto-generated run artifacts (regenerated on each run)
+/[Aa]ssets/[Rr]esources/PerformanceTestRun*
+
 # Addressables default ignores, before user customizations
 /ServerData
 /[Aa]ssets/StreamingAssets/aa*
