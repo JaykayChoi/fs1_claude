@@ -1,5 +1,5 @@
 ﻿OID,No,Desc,TrackingType,ConditionValue1,ConditionValue2,QuestCount,PrevStartDialogueNo,PrevEndDialogueNo,IsAutoFinishOnComplete,RewardItemNos,RewardItemAmounts,UsePlayTrack
-1,1,밭 만들기,PlaceFacility,101,0,1,100,116,0,"(3,1)","(100,1000)",0
+1,1,밭 만들기,PlaceFacility,101,0,1,100,117,0,"(3,1)","(100,1000)",0
 2,2,밀 재배하기,Production,1,0,1,200,200,0,"(3,1)","(100,1000)",0
 3,3,마데이라로 이동,ArrivePort,2,0,1,300,306,0,"(3,1)","(100,1000)",0
 4,4,여관 입장,EnterInn,0,0,1,400,400,TRUE,"","",0

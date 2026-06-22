@@ -68,7 +68,7 @@ MonoBehaviour:
     PostSubtitlesHoldSeconds: -1
     DialogueStartNo: 10
     DialogueEndNo: 18
-    TransitionSeconds: 1
+    TransitionSeconds: 3
     TransitionType: 1
   - Type: 1
     ImageAddress: prologue-v2-5
