@@ -23,6 +23,7 @@ namespace FS1.Views.Homestead
         private readonly IGameSceneService gameScene;
 
         private Button harvestAllButton;
+        private VisualElement harvestAllRedDot;
         private Button constructButton;
         private Button oceanButton;
         private VisualElement oceanRedDot;
@@ -67,6 +68,7 @@ namespace FS1.Views.Homestead
         private void QueryElements()
         {
             harvestAllButton = root.Q<Button>("main-hud__harvest-all-button");
+            harvestAllRedDot = root.Q<VisualElement>("main-hud__harvest-all-red-dot");
             constructButton = root.Q<Button>("main-hud__construct-button");
             oceanButton = root.Q<Button>("main-hud__ocean-button");
             oceanRedDot = root.Q<VisualElement>("main-hud__ocean-red-dot");
@@ -95,9 +97,11 @@ namespace FS1.Views.Homestead
 
             viewModel.IsBottomTrayOpen.ValueChanged += OnBottomTrayOpenChanged;
             viewModel.IsOceanRedDotVisible.ValueChanged += OnOceanRedDotChanged;
-            // Initial state — the tracker may have evaluated before this section was set up
+            viewModel.IsHarvestRedDotVisible.ValueChanged += OnHarvestRedDotChanged;
+            // Initial state — the checkers may have evaluated before this section was set up
             // (entry-point singleton vs lazy HUD spawn).
             OnOceanRedDotChanged(viewModel.IsOceanRedDotVisible.Value);
+            OnHarvestRedDotChanged(viewModel.IsHarvestRedDotVisible.Value);
         }
 
         private void UnbindEvents()
@@ -111,6 +115,7 @@ namespace FS1.Views.Homestead
 
             viewModel.IsBottomTrayOpen.ValueChanged -= OnBottomTrayOpenChanged;
             viewModel.IsOceanRedDotVisible.ValueChanged -= OnOceanRedDotChanged;
+            viewModel.IsHarvestRedDotVisible.ValueChanged -= OnHarvestRedDotChanged;
         }
 
         // RedDot badge on the ocean button (fleet parked at an enterable non-homestead port).
@@ -118,6 +123,14 @@ namespace FS1.Views.Homestead
         private void OnOceanRedDotChanged(bool visible)
         {
             oceanRedDot?.EnableInClassList("hidden", !visible);
+        }
+
+        // RedDot badge on the harvest-all (모두 획득) button: at least one placed facility has
+        // collectable output. Pure class toggle — derivation lives in HarvestAllRedDotChecker
+        // behind the VM property. Reuses the same icon-red-dot.png badge as the ocean medal.
+        private void OnHarvestRedDotChanged(bool visible)
+        {
+            harvestAllRedDot?.EnableInClassList("hidden", !visible);
         }
 
         // "모두 획득" (harvest-all). UI event handler → async void with try/catch

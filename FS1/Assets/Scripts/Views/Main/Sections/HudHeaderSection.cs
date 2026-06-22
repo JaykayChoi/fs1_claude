@@ -75,6 +75,7 @@ namespace FS1.Views.Main.Sections
         private Button unfoldButton;
         private Button eventButton;
         private Button mailButton;
+        private VisualElement mailRedDot;
         private Button storageButton;
         private Button extraMenuButton;
         private Button crewButton;
@@ -158,6 +159,7 @@ namespace FS1.Views.Main.Sections
             unfoldButton = root.Q<Button>("main-hud__unfold-button");
             eventButton = root.Q<Button>("main-hud__event-button");
             mailButton = root.Q<Button>("main-hud__mail-button");
+            mailRedDot = root.Q<VisualElement>("main-hud__mail-red-dot");
             storageButton = root.Q<Button>("main-hud__storage-button");
             extraMenuButton = root.Q<Button>("main-hud__extra-menu-button");
             crewButton = root.Q<Button>("main-hud__crew-button");
@@ -208,6 +210,12 @@ namespace FS1.Views.Main.Sections
             viewModel.IsExpandRowOpen.ValueChanged += OnExpandRowOpenChanged;
             viewModel.IsQuestSectionHidden.ValueChanged += OnQuestSectionHiddenChanged;
 
+            // Mail-button RedDot (any unread mail). Pure class toggle; the unread derivation
+            // lives behind MainViewModel.IsMailRedDotVisible. Sync once now because the VM may
+            // have evaluated before this section was set up (lazy HUD spawn vs eager mail load).
+            viewModel.IsMailRedDotVisible.ValueChanged += OnMailRedDotChanged;
+            OnMailRedDotChanged(viewModel.IsMailRedDotVisible.Value);
+
             // Claim on click. Clickable (down+up on the same element) gives true click
             // semantics so a press-then-drag does not fire an accidental reward claim.
             if (questRoot != null)
@@ -243,6 +251,7 @@ namespace FS1.Views.Main.Sections
             viewModel.QuestPhase.ValueChanged -= OnQuestPhaseChanged;
             viewModel.IsExpandRowOpen.ValueChanged -= OnExpandRowOpenChanged;
             viewModel.IsQuestSectionHidden.ValueChanged -= OnQuestSectionHiddenChanged;
+            viewModel.IsMailRedDotVisible.ValueChanged -= OnMailRedDotChanged;
 
             if (questRoot != null && questClickable != null)
             {
@@ -700,6 +709,13 @@ namespace FS1.Views.Main.Sections
             {
                 questRoot.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
             }
+        }
+
+        // RedDot on the mail button — shown while any mail is unread. Same shared `.hidden`
+        // utility toggle the ocean red-dot uses; the badge reuses the same icon-red-dot.png.
+        private void OnMailRedDotChanged(bool visible)
+        {
+            mailRedDot?.EnableInClassList("hidden", !visible);
         }
 
         private void OnExpandRowOpenChanged(bool isOpen)

@@ -86,7 +86,9 @@
                 <FS1.Core.UI.StrokeFillLabel name="main-hud__event-label" class="main-hud__btn-label" />
             </ui:VisualElement>
             <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">
-                <ui:Button name="main-hud__mail-button" class="main-hud__circle-btn main-hud__circle-btn--md" />
+                <ui:Button name="main-hud__mail-button" class="main-hud__circle-btn main-hud__circle-btn--md">
+                    <ui:VisualElement name="main-hud__mail-red-dot" class="main-hud__red-dot main-hud__red-dot--sm hidden" picking-mode="Ignore" />
+                </ui:Button>
                 <FS1.Core.UI.StrokeFillLabel name="main-hud__mail-label" class="main-hud__btn-label" />
             </ui:VisualElement>
             <ui:VisualElement class="main-hud__fbtn-col" picking-mode="Ignore">

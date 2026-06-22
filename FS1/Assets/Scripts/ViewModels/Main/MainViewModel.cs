@@ -26,7 +26,13 @@ namespace FS1.ViewModels.Main
         private readonly IFacilityStore facilityStore;
         private readonly IItemStore itemStore;
         private readonly IMailHudService mailHudService;
+        // Server-mail cache (online + offline both populate it via NetworkEventBus). Read only
+        // for the mail-button RedDot below — the unread state is pure display, so it lives here
+        // as a ReactiveProperty rather than in a dedicated checker (CLIENT_RULE: display-only
+        // flags stay in the ViewModel).
+        private readonly IMailStore mailStore;
         private readonly IHomesteadOceanButtonRedDotChecker redDotChecker;
+        private readonly IHarvestAllRedDotChecker harvestRedDotChecker;
         // Read-only fleet access for HUD judgments (e.g. whether the first fleet is already
         // moored at the homestead, which gates the Ocean 귀항 button).
         private readonly IFleetStore fleetStore;
@@ -119,6 +125,19 @@ namespace FS1.ViewModels.Main
         // HomesteadOceanButtonRedDotChecker; NavButtonsSection just toggles a class on this.
         public IReadOnlyReactiveProperty<bool> IsOceanRedDotVisible => redDotChecker.IsRedDotVisible;
 
+        // RedDot badge on the homestead "모두 획득" (harvest-all) button: at least one placed
+        // facility has collectable output. Pure delegation — the derivation lives in
+        // HarvestAllRedDotChecker; HomesteadNavSection just toggles a class on this.
+        public IReadOnlyReactiveProperty<bool> IsHarvestRedDotVisible => harvestRedDotChecker.IsRedDotVisible;
+
+        // RedDot badge on the top-right mail button: true while at least one mail is unread
+        // (client state EMailState.Unread). Recomputed from IMailStore.HasUnread on every
+        // MailsChanged (status load / read / receive / receiveAll / delete / session-expire),
+        // so it falls back to false the instant the last unread mail is read. HudHeaderSection
+        // just toggles the `hidden` class on this.
+        private readonly ReactiveProperty<bool> isMailRedDotVisible = new ReactiveProperty<bool>();
+        public IReadOnlyReactiveProperty<bool> IsMailRedDotVisible => isMailRedDotVisible;
+
         // True when the first fleet is currently moored at the homestead (정착지) port. Uses the
         // shared FleetDockStatus.IsDockedAtPort predicate — the SAME judgment the homestead
         // ship-arrival binder uses to decide the dock ship is docked — so the Ocean 귀항 button
@@ -200,7 +219,9 @@ namespace FS1.ViewModels.Main
             IFacilityStore facilityStore,
             IItemStore itemStore,
             IMailHudService mailHudService,
+            IMailStore mailStore,
             IHomesteadOceanButtonRedDotChecker redDotChecker,
+            IHarvestAllRedDotChecker harvestRedDotChecker,
             IFleetStore fleetStore,
             ICmsProvider cmsProvider,
             ITrackStore trackStore,
@@ -220,7 +241,9 @@ namespace FS1.ViewModels.Main
             this.facilityStore = facilityStore;
             this.itemStore = itemStore;
             this.mailHudService = mailHudService;
+            this.mailStore = mailStore;
             this.redDotChecker = redDotChecker;
+            this.harvestRedDotChecker = harvestRedDotChecker;
             this.fleetStore = fleetStore;
             this.questHudSectionState = questHudSectionState;
             this.inputBlockState = inputBlockState;
@@ -233,6 +256,11 @@ namespace FS1.ViewModels.Main
             this.rewardPresentationService = rewardPresentationService;
             this.rewardPresentationState = rewardPresentationState;
             facilityStore.FacilityUpdated += OnFacilityUpdated;
+
+            // Mail-button RedDot: derive once now (the status snapshot may already be loaded
+            // when this VM is built lazily with the HUD) and keep it in sync on every mutation.
+            mailStore.MailsChanged += OnMailsChanged;
+            OnMailsChanged();
 
             // Quest UI is a read-only consumer of TrackStore's unified progress. TrackStore is
             // the tracking aggregator: it recomputes ActiveQuestProgress wholesale on EVERY
@@ -262,6 +290,15 @@ namespace FS1.ViewModels.Main
                 return null;
             }
             return response.Data.Facility.Id;
+        }
+
+        // Recompute the mail-button RedDot from the live mail cache. HasUnread is UnreadCount > 0
+        // (any mail with client state EMailState.Unread); the ReactiveProperty setter only raises
+        // ValueChanged on a real transition, so repeated MailsChanged with the same unread state
+        // is a no-op for the View.
+        private void OnMailsChanged()
+        {
+            isMailRedDotVisible.Value = mailStore.HasUnread;
         }
 
         private void OnFacilityUpdated()
@@ -676,6 +713,7 @@ namespace FS1.ViewModels.Main
         public override void Dispose()
         {
             facilityStore.FacilityUpdated -= OnFacilityUpdated;
+            mailStore.MailsChanged -= OnMailsChanged;
             trackStore.ProgressChanged -= OnQuestProgressChanged;
             rewardCts?.Cancel();
             rewardCts?.Dispose();
@@ -693,6 +731,7 @@ namespace FS1.ViewModels.Main
             QuestRewards.Dispose();
             QuestPhase.Dispose();
             storageVersion.Dispose();
+            isMailRedDotVisible.Dispose();
             base.Dispose();
         }
     }

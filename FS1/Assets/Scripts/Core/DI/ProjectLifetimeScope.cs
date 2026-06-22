@@ -482,6 +482,14 @@ namespace FS1.Core.DI
                 .As<IHomesteadOceanButtonRedDotChecker>()
                 .AsSelf();
 
+            // Harvest-all ("모두 획득") RedDot — derived display-state computer (any placed facility
+            // has settled, collectable output). Same RegisterEntryPoint shape as the ocean checker
+            // above: IInitializable.Initialize subscribes the FacilityStore events right after
+            // container build, so the badge is live before the first FacilityStatus arrives.
+            builder.RegisterEntryPoint<HarvestAllRedDotChecker>(Lifetime.Singleton)
+                .As<IHarvestAllRedDotChecker>()
+                .AsSelf();
+
             // 메인 퀘스트 ready 연출 게이트 — TrackStore.MainQuestChanged 를 구독해
             // ready 퀘스트의 시작 대화 TODO + (PrevStartDialogueNo==0) 즉시 accept
             // 가드를 처리한다. RegisterEntryPoint: 첫 TrackStatus 도착 전에 구독 활성.

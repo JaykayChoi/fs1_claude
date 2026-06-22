@@ -742,6 +742,14 @@
     -unity-background-scale-mode: scale-to-fit;
 }
 
+/* RedDot variant for the top-right circle buttons (81px circle-btn--md, e.g. the mail
+ * button). Reuses the exact same icon-red-dot.png badge as the ocean medal's dot, sized
+ * to roughly half the button so it reads clearly against the smaller circle button. */
+.main-hud__red-dot--sm {
+    width: 30px;
+    height: 30px;
+}
+
 /* "Current position" button — explicitly strips the brass background so
  * the icon alone shows. Used when the visual already encodes a brass disc. */
 #main-hud__cur-pos-button {

@@ -13,7 +13,9 @@
 
         <ui:VisualElement name="main-hud__nav-btns" class="main-hud__nav-btns">
             <ui:VisualElement name="main-hud__harvest-all-col" class="main-hud__medal-col">
-                <ui:Button name="main-hud__harvest-all-button" class="main-hud__medal-btn main-hud__medal-btn--sm" />
+                <ui:Button name="main-hud__harvest-all-button" class="main-hud__medal-btn main-hud__medal-btn--sm">
+                    <ui:VisualElement name="main-hud__harvest-all-red-dot" class="main-hud__red-dot hidden" picking-mode="Ignore" />
+                </ui:Button>
                 <FS1.Core.UI.StrokeFillLabel name="main-hud__harvest-all-label" class="main-hud__medal-label" />
             </ui:VisualElement>
             <ui:VisualElement name="main-hud__construct-col" class="main-hud__medal-col">
