@@ -1,6 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
+using FS1.Models.Application;
 using UnityEngine;
+using UnityEngine.UIElements;
+using VContainer;
 
 namespace FS1.Core.Popup
 {
@@ -10,7 +13,19 @@ namespace FS1.Core.Popup
 
         private readonly Stack<PopupViewBase> openPopups = new();
 
+        // The cross-pipeline input boundary (see IInputBoundaryService). PopupManager hosts the
+        // single defensive panel-root guard because it is the persistent (DontDestroyOnLoad) popup
+        // authority and is handed each popup's shared-panel UIDocument on RegisterPopup.
+        private IInputBoundaryService inputBoundary;
+        private bool boundaryGuardInstalled;
+
         public bool HasOpenPopups => openPopups.Count > 0;
+
+        [Inject]
+        public void Construct(IInputBoundaryService inputBoundary)
+        {
+            this.inputBoundary = inputBoundary;
+        }
 
         public void RegisterPopup(PopupViewBase popup)
         {
@@ -18,6 +33,7 @@ namespace FS1.Core.Popup
             {
                 return;
             }
+            TryInstallBoundaryGuard(popup);
             if (openPopups.Contains(popup))
             {
                 return;
@@ -73,6 +89,53 @@ namespace FS1.Core.Popup
             foreach (PopupViewBase popup in list)
             {
                 popup.ForceClose();
+            }
+        }
+
+        // ── Cross-pipeline opening-gesture backstop ──────────────────────────────────
+        // Installs ONCE, on the shared panel's visualTree (all UIDocuments share one panel — see
+        // HUD_COMPOSITION), a capture-phase guard that swallows the residual pointer-up/click of a
+        // world/UGUI gesture which opened UI SYNCHRONOUSLY the same frame. The PRIMARY fix is
+        // IInputBoundaryService.OpenUiAfterInputFlush (which defers the open one frame, so no routed
+        // opener ever triggers this); this guard is the defensive backstop for any path that still
+        // opens a popup synchronously in the claim frame. It lives at the panel root so it pre-empts
+        // every document/element with no per-popup code, NEVER swallows PointerDown (a fresh gesture
+        // / ScrollView drag-grab), and acts only during the one-frame claim window
+        // (ShouldSuppressOpeningGestureTail). Installed lazily on the first popup register because
+        // that is the first time a live shared-panel VisualElement is available; the panel is
+        // persistent, so one registration lasts the session.
+        private void TryInstallBoundaryGuard(PopupViewBase popup)
+        {
+            if (boundaryGuardInstalled || inputBoundary == null || popup.UIDocument == null)
+            {
+                return;
+            }
+            VisualElement root = popup.UIDocument.rootVisualElement;
+            VisualElement panelRoot = root != null && root.panel != null
+                ? root.panel.visualTree
+                : null;
+            if (panelRoot == null)
+            {
+                return;
+            }
+            panelRoot.RegisterCallback<PointerUpEvent>(OnPanelPointerUp, TrickleDown.TrickleDown);
+            panelRoot.RegisterCallback<ClickEvent>(OnPanelClick, TrickleDown.TrickleDown);
+            boundaryGuardInstalled = true;
+        }
+
+        private void OnPanelPointerUp(PointerUpEvent evt)
+        {
+            if (inputBoundary != null && inputBoundary.ShouldSuppressOpeningGestureTail())
+            {
+                evt.StopImmediatePropagation();
+            }
+        }
+
+        private void OnPanelClick(ClickEvent evt)
+        {
+            if (inputBoundary != null && inputBoundary.ShouldSuppressOpeningGestureTail())
+            {
+                evt.StopImmediatePropagation();
             }
         }
     }

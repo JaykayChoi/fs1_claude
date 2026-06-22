@@ -33,6 +33,7 @@ namespace FS1.Views.Homestead
         private ProductionPopupFactory popupFactory;
         private IReadOnlyFacilityEditState facilityEditState;
         private BottomTrayView bottomTray;
+        private IInputBoundaryService inputBoundary;
 
         private HomesteadNavSection navButtons;
 
@@ -58,7 +59,8 @@ namespace FS1.Views.Homestead
             IGameSceneService gameScene,
             ProductionPopupFactory popupFactory,
             IReadOnlyFacilityEditState facilityEditState,
-            BottomTrayView bottomTray)
+            BottomTrayView bottomTray,
+            IInputBoundaryService inputBoundary)
         {
             this.viewModel = viewModel;
             this.overlay = overlay;
@@ -66,6 +68,7 @@ namespace FS1.Views.Homestead
             this.popupFactory = popupFactory;
             this.facilityEditState = facilityEditState;
             this.bottomTray = bottomTray;
+            this.inputBoundary = inputBoundary;
         }
 
         protected override void Awake()
@@ -188,7 +191,10 @@ namespace FS1.Views.Homestead
             {
                 return;
             }
-            popupFactory.Open(facilityId);
+            // Defer the open past this frame's input flush (the facility tap is read by the world
+            // pointer poll; opening synchronously lets the SAME tap leak into the freshly-shown
+            // popup). See IInputBoundaryService.
+            inputBoundary.OpenUiAfterInputFlush(() => popupFactory.Open(facilityId));
         }
 
         private void OnHudGeometryChanged(GeometryChangedEvent evt)

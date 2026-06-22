@@ -62,6 +62,7 @@ namespace FS1.Game.World.Homestead
         private IReadOnlyBottomTrayState bottomTrayState;
         private IReadOnlyBuildPlacementState buildPlacementState;
         private IReadOnlyGameplayInputBlockState input;
+        private IInputBoundaryService inputBoundary;
 
         private FacilityId facilityId;
         private SpriteRenderer sr;
@@ -126,13 +127,15 @@ namespace FS1.Game.World.Homestead
             IReadOnlyFacilityEditState facilityEditState,
             IReadOnlyBottomTrayState bottomTrayState,
             IReadOnlyBuildPlacementState buildPlacementState,
-            IReadOnlyGameplayInputBlockState input)
+            IReadOnlyGameplayInputBlockState input,
+            IInputBoundaryService inputBoundary)
         {
             this.interaction = interaction;
             this.facilityEditState = facilityEditState;
             this.bottomTrayState = bottomTrayState;
             this.buildPlacementState = buildPlacementState;
             this.input = input;
+            this.inputBoundary = inputBoundary;
         }
 
         private void Awake()
@@ -319,6 +322,12 @@ namespace FS1.Game.World.Homestead
         // Update(), with only the tap outcome differing.
         private void HandleFacilityTap()
         {
+            // Claim this frame's gesture at the world boundary. The HUD subscriber opens the popup
+            // deferred (next frame), so the opening tap can't leak into it; this claim additionally
+            // arms the panel-root backstop guard against any future subscriber that might open UI
+            // synchronously this frame. Safe: the tap only fires when the press was not over UI.
+            inputBoundary?.ClaimWorldReleaseGesture();
+
             if (pressedInBuildMode)
             {
                 FacilityLongPressed?.Invoke(facilityId);

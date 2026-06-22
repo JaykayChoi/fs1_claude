@@ -634,6 +634,9 @@ namespace FS1.Core.DI
                 .As<IReadOnlyInteractionState>()
                 .As<IInteractionState>()
                 .AsSelf();
+            builder.Register<InputBoundaryService>(Lifetime.Singleton)
+                .As<IInputBoundaryService>()
+                .AsSelf();
             builder.Register<PortNavigationService>(Lifetime.Singleton)
                 .As<IPortNavigationService>()
                 .AsSelf();

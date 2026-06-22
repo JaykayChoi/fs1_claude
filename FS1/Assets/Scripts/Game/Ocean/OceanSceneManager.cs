@@ -70,6 +70,7 @@ namespace FS1.Game.Ocean
         // sailing home — mirroring the Ocean HUD return-home button.
         private ConfirmPopupFactory confirmPopupFactory;
         private IGameSceneService gameScene;
+        private IInputBoundaryService inputBoundary;
         // Shared singleton that lazily loads, cleans (MarkInlandWaterAsLand),
         // and caches the WorldTilemapData so both OceanSceneManager and
         // LocalFleetBackend (Phase 2) share a single tilemap instance.
@@ -123,6 +124,7 @@ namespace FS1.Game.Ocean
             PortPopupFactory portPopupFactory,
             ConfirmPopupFactory confirmPopupFactory,
             IGameSceneService gameScene,
+            IInputBoundaryService inputBoundary,
             IWorldTilemapProvider tilemapProvider,
             ISceneReadinessGate gate)
         {
@@ -137,6 +139,7 @@ namespace FS1.Game.Ocean
             this.portPopupFactory = portPopupFactory;
             this.confirmPopupFactory = confirmPopupFactory;
             this.gameScene = gameScene;
+            this.inputBoundary = inputBoundary;
             this.tilemapProvider = tilemapProvider;
             this.gate = gate;
         }
@@ -825,14 +828,24 @@ namespace FS1.Game.Ocean
             // opens the same popup but must NOT pan the camera — the user is already
             // looking at that spot, so yanking the camera to it is disorienting.
             // (The homestead never reaches here: it opens no popup, handled above.)
-            if (fromTray)
-            {
-                oceanCamera.CenterPortAt(new Vector2(port.PosX, port.PosY), 0.92f);
-            }
-
             // Popup is the production path. IsManualMoveUnlocked no longer gates port
             // clicks — only HandleWorldClick still respects that dev toggle.
-            portPopupFactory.Open(port, etaSeconds, mode, navX, navY);
+            if (fromTray)
+            {
+                // Tray-list selection is a UI Toolkit button press — no world gesture to overlap —
+                // so open directly (and pan the camera to the chosen port).
+                oceanCamera.CenterPortAt(new Vector2(port.PosX, port.PosY), 0.92f);
+                portPopupFactory.Open(port, etaSeconds, mode, navX, navY);
+            }
+            else
+            {
+                // A direct port-marker click is a UGUI gesture sharing the physical pointer with
+                // UI Toolkit. Claim the gesture and defer the open past this frame's input flush so
+                // the click can't leak into the freshly-shown port popup (see IInputBoundaryService).
+                inputBoundary.ClaimWorldReleaseGesture();
+                inputBoundary.OpenUiAfterInputFlush(
+                    () => portPopupFactory.Open(port, etaSeconds, mode, navX, navY));
+            }
         }
 
         private void HandleShipArrived()

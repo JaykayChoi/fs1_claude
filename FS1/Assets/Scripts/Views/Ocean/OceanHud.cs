@@ -34,6 +34,7 @@ namespace FS1.Views.Ocean
         private BottomTrayView bottomTray;
         private ConfirmPopupFactory confirmPopupFactory;
         private IPortNavigationService portNavigationService;
+        private IInputBoundaryService inputBoundary;
 
         private OceanNavSection navButtons;
 
@@ -60,7 +61,8 @@ namespace FS1.Views.Ocean
             IReadOnlyFacilityEditState facilityEditState,
             BottomTrayView bottomTray,
             ConfirmPopupFactory confirmPopupFactory,
-            IPortNavigationService portNavigationService)
+            IPortNavigationService portNavigationService,
+            IInputBoundaryService inputBoundary)
         {
             this.viewModel = viewModel;
             this.overlay = overlay;
@@ -71,6 +73,7 @@ namespace FS1.Views.Ocean
             this.bottomTray = bottomTray;
             this.confirmPopupFactory = confirmPopupFactory;
             this.portNavigationService = portNavigationService;
+            this.inputBoundary = inputBoundary;
         }
 
         protected override void Awake()
@@ -186,7 +189,9 @@ namespace FS1.Views.Ocean
             {
                 return;
             }
-            popupFactory.Open(facilityId);
+            // Defer past this frame's input flush so the world tap can't leak into the popup
+            // (see IInputBoundaryService).
+            inputBoundary.OpenUiAfterInputFlush(() => popupFactory.Open(facilityId));
         }
 
         private void OnHudGeometryChanged(GeometryChangedEvent evt)
