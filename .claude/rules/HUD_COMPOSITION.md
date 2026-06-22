@@ -6,93 +6,82 @@ paths:
 
 # HUD Composition
 
-The gameplay HUD is split into **scene-default HUDs** that own only their own buttons, plus a **shared persistent chrome layer** whose regions are toggled per-HUD by a flag set — mirroring how the TopBar currency pills are toggled by `HudCurrencySet`.
+Two-layer model:
+
+1. **One always-on VISUAL chrome UIDocument** — `HudChromeView` — owns every persistent screen-edge element (currencies, overlay title/close, profile, quest, chat, top-right buttons, and ALL corner nav medals) inside a single `main-hud__safe-frame`. It is NOT a `HudViewBase` and never sits on the `HudManager` stack; it is always present and shows/hides each region per active scene by a flag set, `HudChromeSet`.
+2. **A thin scene-root `HudViewBase` per gameplay scene** — `HomesteadHud`, `OceanHud`, `PortHudView` — managed by `HudManager`. **Invariant: every gameplay scene has a root HudViewBase** (this is the project's core HUD-navigation rule; do not reintroduce a rootless scene). The Home/Ocean roots own NO pixels (their `.uxml` are empty); their whole job is the per-scene NON-VISUAL work: declare which chrome regions/currencies show (`OnEnterHud` → `overlay.PushBase`), route world facility taps, and carry the bottom-tray shortcut. `PortHudView` additionally paints the port background.
 
 ## Pieces
 
 | Piece | Type | Owns |
 |---|---|---|
-| `HomesteadHud` (`Views/Homestead`) | `HudViewBase`, persistent | Homestead nav buttons only (harvest-all / construct / sail) via `HomesteadNavSection`. Scene-default in `HomesteadScene`. |
-| `OceanHud` (`Views/Ocean`) | `HudViewBase`, persistent | Ocean nav buttons only (cur-pos / port-list) via `OceanNavSection`. Scene-default in `OceanScene`. |
-| `HudChromeView` (`Views/Common`) | standalone persistent view | Shared chrome: profile, quest, chat bar, top-right buttons, settlement button — hosted as `MainViewSection` subclasses. Toggles each region by `HudChromeSet`. |
-| `BottomTrayView` (`Views/Common`) | standalone persistent view | The bottom tray (`BottomTraySection`), shared by both HUDs (Build mode in Homestead, PortList mode in Ocean). |
-| `TopBarView` (`Views/Common`) | standalone persistent view | Currency pills (`HudCurrencySet`) + overlay title/close row. |
+| `HudChromeView` (`Views/Common`) | standalone persistent view, one always-on UIDocument at **sortingOrder 1** (above the order-0 feature HUDs so the folded currency/title/close paint over a focused overlay) | The entire persistent chrome inside one `main-hud__safe-frame`: currency pills + overlay title/close, profile, quest, chat bar, top-right buttons, and ALL corner medals (정착지, harvest-all/construct/ocean, return-home/cur-pos/port-list) in one `main-hud__nav-btns` row. Hosts the chrome sections; toggles each region + pill by `HudChromeSet`. |
+| `HomesteadHud` (`Views/Homestead`) | `HudViewBase`, persistent, **empty UXML** | Homestead scene root. `OnEnterHud` declares the scene's `HudChromeSet` via `PushBase`, wires facility-click routing, restores the tray shortcut; `OnBackRequested` → tray. No visible medals (they live in chrome). |
+| `OceanHud` (`Views/Ocean`) | `HudViewBase`, persistent, **empty UXML** | Ocean scene root. Same shape as `HomesteadHud` with the Ocean flag set. |
+| `PortHudView` (`Views/Port`) | `HudViewBase`, persistent | Port scene root: painted full-screen background + port-name root at **sortingOrder -1** so the chrome renders on top. Its base entry is installed by `PortHudService`, not by the HUD itself. |
+| `BottomTrayView` (`Views/Common`) | standalone persistent view, sortingOrder 0 | The bottom tray (`BottomTraySection`) — Build mode in Homestead, PortList mode in Ocean. Independent of the chrome (it is NOT part of any top-bar). Insets its inner content from `SafeAreaState`; the slab itself is full-bleed. |
+| `SafeAreaDriver` (`Core/UI`) | `ITickable` entry point, singleton | The single safe-area authority: polls `Screen.safeArea` + `Screen.orientation`, diffs, writes panel-unit insets to `SafeAreaState`. Sole recompute trigger. |
+| `SafeAreaState` (`Models/Application`) | Application State, singleton | Single source of truth for the insets (`ReactiveProperty<Vector4>`, `x=left y=right z=top w=bottom`). Written by `SafeAreaDriver`; read by `HudChromeView` + `BottomTrayView`. |
 | `HudInputDriver` (`Core/Navigation`) | `ITickable`, singleton | The single ESC / back-button driver (`Popup` → `Hud` → `Menu`), gated by `IsShortcutBlocked`. |
 
-All persistent views are registered in `ProjectLifetimeScope` as `RegisterComponentInNewPrefab(...).DontDestroyOnLoad()` and instantiated lazily by `PersistentHudCoordinator` on the first gameplay-scene load. They share one `PanelSettings` asset (one panel) so tutorial element-name resolution (`root.panel.visualTree.Q`) spans all documents.
+All persistent views are registered in `ProjectLifetimeScope` as `RegisterComponentInNewPrefab(...).DontDestroyOnLoad()` and created lazily by `PersistentHudCoordinator` on the first gameplay-scene load. They share one `PanelSettings` asset (one panel) so tutorial element-name resolution (`root.panel.visualTree.Q`) spans all documents.
 
-## Per-HUD declaration (the flag mechanism)
+## Safe area
 
-Each scene-default HUD declares which currency pills and which chrome regions it shows, in **one place** — `OnEnterHud`:
+Centralized — mechanics live in the `SafeAreaDriver` / `SafeAreaState` / `HudChromeView.OnSafeInsetsChanged` comments; the rule that matters here: there is **no `GeometryChangedEvent` safe-area path**, and orientation is part of the driver's diff key because a same-pixel landscape↔landscape notch flip moves `Screen.safeArea` but fires no geometry event. `HudChromeView` pins the four edges of the single `main-hud__safe-frame` (a `position:absolute` positioned ancestor) so the whole chrome region — including the absolutely-positioned corner blocks — clears the cutout.
 
-```csharp
-protected override void OnEnterHud(object shortcut)
-{
-    var chrome = HudChromeSet.Profile | HudChromeSet.Quest | HudChromeSet.TopRightButtons;
-#if !FS1_STEAM
-    chrome |= HudChromeSet.Chat;   // chat is excluded from the Steam/offline build
-#endif
-    baseScope = overlay.PushBase(HudCurrencySet.All, chrome);   // Homestead: 4 currencies
-}
-```
+## Per-scene declaration (the flag mechanism)
 
-`overlay.PushBase(currency, chrome)` installs a **stack-owned base entry** on `HudOverlayState` (disposed in `OnLeaveHud`). `TopBarView` reads `CurrentCurrencies` and `HudChromeView` reads `CurrentChrome`; each toggles its elements' `hidden` class by `(set & flag) != 0`, never inspecting which HUD is active. A focused overlay HUD (Inn/Mail) pushes a feature entry on top declaring `HudChromeSet.None` (all chrome hides) + `GoldGemStorage`; popping it restores the base HUD's sets. (The Market 교역소 is a `PopupViewBase` popup, not an overlay HUD — it pushes nothing onto `HudOverlayState` and never touches the TopBar.)
+Each gameplay scene's root HUD declares, in its `OnEnterHud`, which chrome regions + currency pills it wants by installing a stack-owned base entry: `overlay.PushBase(HudChromeSet)`. `HudChromeSet` is a **single** flag set carrying BOTH region bits (Profile/Quest/Chat/TopRightButtons/HomesteadButton/HomesteadBottomButtons/OceanBottomButtons) AND currency bits (Gold/Gem/Crew/Storage, high bits). `HudChromeView` subscribes `HudOverlayState.CurrentChrome` and toggles every region + pill's `hidden` class by `(set & flag) != 0`, never inspecting which scene is active. Exact per-scene sets + the `#if !FS1_STEAM_RELEASE` chat gate live in `HomesteadHud`/`OceanHud`.`OnEnterHud` and `PortHudService.Open`; the "add a flag" procedure lives on the `HudChromeSet` enum comment.
 
-- Homestead base: `HudCurrencySet.All` (Gold/Gem/Crew/Storage) + `Profile|Quest|Chat|TopRightButtons`.
-- Ocean base: `Gold|Gem` + `Profile|Quest|Chat|TopRightButtons|HomesteadButton`.
-- Port base (`PortScene` root): `Gold|Gem` + `Profile|Quest|TopRightButtons|HomesteadButton` (plus `Chat` except in the Steam release build, `#if !FS1_STEAM_RELEASE`). Unlike the two above, the Port HUD is **not** a scene-default that declares its sets in `OnEnterHud` — its base entry is installed by `PortHudService.Open` when the coordinator roots it on `PortScene` (see "Scene → root-HUD routing"). `PortHudView`'s `OnEnterHud`/`OnLeaveHud` stay **empty**, so an Inn overlay round-trip (`NavigateTo`/`GoBack`) or a Market popup open/close never disturbs `PortHudState.IsActive` or the port-name label. The full-screen painted background means `PortHudView`'s UIDocument sits at `sortingOrder -1` (below `HudChromeView`/`TopBarView`) so the shared chrome renders on top of it.
+- Homestead: `Gold|Gem|Crew|Storage` + `Profile|Quest|TopRightButtons|HomesteadBottomButtons` (+ `Chat` outside the Steam release build).
+- Ocean: `Gold|Gem` + `Profile|Quest|TopRightButtons|HomesteadButton|OceanBottomButtons` (+ `Chat`).
+- Port: `Gold|Gem` + `Profile|Quest|TopRightButtons|HomesteadButton` (+ `Chat`) — installed by `PortHudService.Open`, not the HUD.
 
-To add a chrome region: add a flag to `HudChromeSet`, an element to `hud-chrome.uxml`, a section + query/toggle in `HudChromeView`, and OR the flag into the HUDs that want it. (Same procedure shape as adding a `HudCurrencySet` pill.)
+A focused overlay HUD (Inn/Mail) pushes a feature entry declaring `HudChromeSet.None` (all chrome hides — only the currency/title/close it OR's back in remain); popping it restores the scene root's base. `HudChromeSet.HomesteadBottomButtons` / `OceanBottomButtons` are scene-exclusive (only the matching scene ORs its group) so the two medal groups in the single nav row never render together; they are intentionally NOT in `HudChromeSet.AllChrome`.
 
-## Section base
+## UXML structure (`hud-chrome.uxml`)
 
-`MainViewSection` (`Views/Main/Sections/MainViewSection.cs`) is the shared base for every hosted section (`HudHeaderSection`, `ChatSection`, `SettlementSection`, `HomesteadNavSection`, `OceanNavSection`, `BottomTraySection`):
+Root (`hud-chrome`, class `main-hud screen`, picking Ignore) holds one child `main-hud__safe-frame` (`position:absolute`, pinned to the insets). Inside it: the currency strip `top-bar__res-row` (`top-bar__pill--{gold,gem,crew,storage}`), the overlay `top-bar__port-center` (title + flag) and `top-bar__port-close-row`, `main-hud__profile`, `main-hud__quest`, `main-hud__chat-bar`, `main-hud__top-right`, and the **single** bottom-right `main-hud__nav-btns` row (exactly one panel-wide — preserves the tutorial resolver's first-match invariant). That row holds three flag-toggled groups:
 
-```csharp
-public abstract class MainViewSection
-{
-    protected readonly VisualElement root;
-    protected readonly MainViewModel viewModel;
-    protected MainViewSection(VisualElement root, MainViewModel viewModel) { ... }
-    public abstract void Setup();
-    public abstract void Teardown();
-    public virtual void OnLocaleChanged() { }
-}
-```
+- `main-hud__homestead-bottom-group` (`HomesteadBottomButtons`): harvest-all / construct / ocean. Homestead only.
+- `main-hud__ocean-bottom-group` (`OceanBottomButtons`): return-home(귀항) / cur-pos / port-list. Ocean only.
+- `main-hud__homestead-col` (`HomesteadButton`): the 정착지 medal. Ocean + Port.
 
-The owning view constructs each section against **its own** document root, calls `Setup()` (Query + Bind + initial refresh), `Teardown()` on destroy (Unbind only — sections are managed C# objects), and fans `OnLocaleChanged` out to them. `MainViewModel` is a single project-level singleton shared across all HUD views and sections.
+`homestead-hud.uxml` / `ocean-hud.uxml` are intentionally EMPTY (the scene roots own no pixels) — any medal markup there would double-render the chrome medals and break the single-`main-hud__nav-btns` invariant. All `main-hud__*` names are verbatim so section `Q` queries and the tutorial element-name maps keep resolving.
 
-## Hosted sections
+## Sections
+
+`MainViewSection` (`Views/Main/Sections/MainViewSection.cs`) is the shared base — `Setup()` / `Teardown()` / `OnLocaleChanged()` contract (details in its header). The owning view constructs each section against its own document root, primes on `Setup`, unbinds on `Teardown`, and fans `OnLocaleChanged`. `MainViewModel` is one project-level singleton shared across all sections.
 
 | Section | Hosted by | Owns |
 |---|---|---|
-| `HudHeaderSection` | `HudChromeView` | profile / quest / top-right buttons (unfold, event, mail, storage, extra-menu) + expand-row + quest reward claim flow (slide-swap; the burst is implemented but dormant) |
-| `ChatSection` | `HudChromeView` | chat bar + channel dropdown + chat-msgs toggle. **Sole owner of the chat-bar `hidden` class** — folds the `HudChromeSet.Chat` flag (read from the injected `IReadOnlyHudOverlayState`, NOT written by `HudChromeView`) with tray-open / popup-open / the `UnlockNoChat` unlock into one `UpdateBarVisibility`, so the multi-owner element never races. Chat is therefore absent from `HudChromeView.regions`. |
-| `SettlementSection` | `HudChromeView` | the settlement (정착지) button → `LoadHomesteadFromGameAsync` + `Loc_Nav_Homestead` label |
-| `HomesteadNavSection` | `HomesteadHud` | harvest-all / construct / sail buttons + ocean red-dot + bottom-tray-open hide. Each nav button is also unlock-gated via `UnlockBinder` (see Unlock gating). |
-| `OceanNavSection` | `OceanHud` | cur-pos / port-list buttons + bottom-tray-open hide |
-| `BottomTraySection` | `BottomTrayView` | Storage sentinel + EConstructCategory tabs (Build) or Region tabs (PortList) + drag-scroll + `BuyFacilityAsync` + `Shortcut` save/restore + `OnBackRequested` + build-category notify |
+| `HudHeaderSection` | `HudChromeView` | profile / quest / top-right buttons + expand-row + quest reward claim flow (slide-swap). Quest visibility uses the `main-hud__quest--section-hidden` class (NOT inline `style.display`), so the chrome `HudChromeSet.Quest` flag (`.hidden`) and the cinematic section-hide can't race. |
+| `ChatSection` | `HudChromeView` | chat bar + channel dropdown. **Sole writer of the chat-bar `hidden` class** — folds the `HudChromeSet.Chat` flag (read from the injected overlay state) with tray-open / popup-open / `UnlockNoChat` into one decision. Chat is therefore absent from `HudChromeView`'s region table. |
+| `SettlementSection` | `HudChromeView` | the 정착지 button → `LoadHomesteadFromGameAsync` + label. Hides on tray-open via `main-hud__medal-col--tray-hidden` (a class DISTINCT from the `.hidden` that `HudChromeView` toggles by the `HomesteadButton` flag, to avoid a same-element race). |
+| `HomesteadBottomButtonsSection` | `HudChromeView` | harvest-all / construct / ocean buttons + ocean red-dot + tray-open hide of its cols; unlock-gated via `UnlockBinder`. The group wrapper's flag `.hidden` is `HudChromeView`'s. |
+| `OceanBottomButtonsSection` | `HudChromeView` | return-home / cur-pos / port-list buttons + tray-open hide. Its four pass-through deps (`IBottomTrayService`, `ICameraFollowService`, `ConfirmPopupFactory`, `IPortNavigationService`) are PROJECT-scope Singletons, so the always-on chrome resolves them with no scene-lifetime conflict. |
+| `BottomTraySection` | `BottomTrayView` | Storage sentinel + category tabs + drag-scroll + `BuyFacilityAsync` + `Shortcut` save/restore + `OnBackRequested` |
+
+**Multi-writer rule:** when an element's visibility has more than one owner (chrome flag + another condition), the owners MUST use DISTINCT display:none classes or a single folding writer — never two writers toggling the same `.hidden`. Live examples: quest (`--section-hidden`), 정착지 (`--tray-hidden`), chat (single folding writer).
 
 ## Unlock gating
 
-HUD elements gated by the CMS `unlock` table go through the common unlock system (`Models/Application`): `IUnlockService` (entry-point singleton) reads `CmsUnlockRow` via `ICmsProvider`, dispatches by `EUnlockType` to an `IUnlockEvaluator` (only `MainQuestUnlockEvaluator` today; add an evaluator + registration for a new type — e.g. UserLevel), and raises `UnlockChanged` on `ITrackStore.MainQuestChanged`/`Loaded`. `MainViewModel` exposes a thin facade (`IsUnlockVisible`/`IsUnlocked`/`TryActivate` + pass-through `UnlockChanged`) so sections reach it through the shared VM they already hold.
-
-`UnlockBinder` (`Views/Common`) wires one `<Button>` per unlock: it OWNS the click (routed through `TryActivate` — a locked-but-visible tap suppresses the real action and shows the localized `CommonUI/Loc_FeatureNotYetAvailable` toast) and is the SINGLE writer of a visibility target's `hidden` class (folding the unlock's visible-when-locked flag with an optional section predicate). The visibility target may differ from the click target — the homestead nav buttons hide their wrapping `*-col` so the label hides too; the top-right buttons hide their `main-hud__fbtn-col` (which keeps survivors flush-right with no gap, since `main-hud__top-right` is right-anchored + `display:none` collapses). Const map: Construct/Ocean/HarvestAll (homestead nav), Storage/Mail/Event/TopRightExpand(unfold)/Crew/Fleet (top-right), Chat (wired directly in `ChatSection`, not via the binder, since its tap target is a `VisualElement`). When binding an unlock-gated button, remove any prior direct `.clicked +=` and pass the real handler as the binder's `onUnlocked`, or a locked tap double-fires.
+CMS `unlock`-gated elements go through the common unlock system (`Models/Application`): `IUnlockService` reads `CmsUnlockRow` via `ICmsProvider`, dispatches by `EUnlockType` to an `IUnlockEvaluator` (only `MainQuestUnlockEvaluator` today), raises `UnlockChanged` on `ITrackStore.MainQuestChanged`/`Loaded`. `MainViewModel` exposes the `IsUnlockVisible`/`IsUnlocked`/`TryActivate` facade. `UnlockBinder` (`Views/Common`) wires one `<Button>` per unlock — it OWNS the click (a locked-but-visible tap shows the `CommonUI/Loc_FeatureNotYetAvailable` toast) and is the SINGLE writer of its target's `hidden` class. Pass the real handler as the binder's `onUnlocked` (remove any prior direct `.clicked +=`, or a locked tap double-fires). The const unlock→element map lives in `UnlockBinder`.
 
 ## Bottom Tray Modes
 
-| Mode | Categories | Element source | Notes |
+| Mode | Categories | Element source | Scene |
 |------|-----------|----------------|-------|
-| `Build` | Storage sentinel + EConstructCategory | `CmsFacilityRow` per category | HomesteadScene (construct button) |
-| `PortList` | Region tabs ordered by `Region.No` | `Region.PortNoRows` (CmsPortRow) | OceanScene (port-list button); no Storage tab |
+| `Build` | Storage sentinel + EConstructCategory | `CmsFacilityRow` per category | Homestead (construct button) |
+| `PortList` | Region tabs ordered by `Region.No` | `Region.PortNoRows` | Ocean (port-list button); no Storage tab |
 
-`BottomTraySection.PopulateBottomTray()` branches on `BottomTrayMode`. Shared `BottomTrayState` + `BottomTrayService` provide the single open/close + blocker-key contract (`"BottomTray"`). `BottomTrayView` exposes `GetShortcut()` / `RestoreShortcut(object)` / `OnBackRequested()`, which the two HUDs call from `OnLeaveHud` / `OnEnterHud` / `OnBackRequested` to preserve the tray open/mode/category across scene swaps.
+`BottomTraySection.PopulateBottomTray()` branches on `BottomTrayMode`. Shared `BottomTrayState` + `BottomTrayService` own the open/close + blocker key (`"BottomTray"`). Tray state is intentionally dropped on a scene swap (the coordinator closes it); the overlay leave/return shortcut path is separate (`HudManager` history).
 
 ## Scene → root-HUD routing
 
 `PersistentHudCoordinator`:
-- On first gameplay-scene load, creates the persistent HUD (resolve order: `PopupManager`, `HudManager`, `TopBarView`, `HudChromeView`, `BottomTrayView`, `HomesteadHud`, `OceanHud`, then the overlay HUDs), selects the root HUD by `SceneManager.GetActiveScene().name`, and calls `SetRoot` + `OnEnter(null)` on **only** that one.
-- On `activeSceneChanged` (NOT `sceneLoaded` — it fires while the old scene is still active), guarded to run only after the HUD exists, swaps the root: `ForceCloseAll` → outgoing `OnLeave` → `SetRoot(incoming)` → incoming `OnEnter`.
-- `PortScene` is a special root case. It is UI-only (no scene-default HUD prefab of its own); its root HUD is the existing Port HUD. On the `activeSceneChanged` swap into `PortScene`, the coordinator runs the same teardown, then calls `IPortHudService.Open(IReadOnlyPortHudState.CurrentPort)` — which installs the Port base entry (`Gold|Gem` + `Profile|Quest|TopRightButtons|HomesteadButton`, plus `Chat` except in the Steam release build), `SetRoot`s `PortHudView`, and sets `PortHudState.IsActive` — and tracks `PortHudView` as the current root. `GameSceneService.LoadPortAsync(port)` seeds `CurrentPort` before the gated swap. `PortScene` is never the first gameplay scene (always reached from Homestead/Ocean), so it needs no creation-path handling. Leaving `PortScene` is wired via the 출항소 button (`PortHudView` → `IGameSceneService.LoadOcean()`); on that swap the coordinator routes the Port exit through `PortHudService.Close()` (guarded `fromPort && !toPort`) to clear `IsActive` + dispose the base entry, never a bare `ForceCloseAll`.
+- First gameplay-scene load: creates the persistent HUD (resolve order `PopupManager`, `HudManager`, `HudChromeView`, `BottomTrayView`, `HomesteadHud`, `OceanHud`, then `PortHudView`/`MailHudView`), selects the scene root by active scene name, and `SetRoot` + `OnEnter`s **only** that one. The always-on chrome renders regardless.
+- On `activeSceneChanged` (fires while the old scene is still active), guarded to run after the HUD exists: `ForceCloseAll` → outgoing `OnLeave` → for Port, route through `PortHudService.Open/Close` → `SetRoot(incoming)` + `OnEnter`. The HUDs do NOT call `SetRoot(this)` — root ownership lives in the coordinator.
 
-The HUDs do **not** call `SetRoot(this)` themselves; root ownership lives in the coordinator. ESC/back lives in `HudInputDriver` (one instance), not on the HUDs.
+ESC/back lives in `HudInputDriver` (one instance): `PopupManager.HandleBackButton` → `HudManager.HandleBackButton` (`currentView.OnBackRequested()` then `GoBack()`) → `viewModel.ToggleMenu()`. The scene root's `OnBackRequested` returns `bottomTray.OnBackRequested()`, so an open tray closes on ESC through the normal chain (no special rootless fallback — every scene has a root).

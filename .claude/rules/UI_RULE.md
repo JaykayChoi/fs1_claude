@@ -16,15 +16,17 @@ Scene transitions go through `IGameSceneService` (`LoadLogin` / `LoadHomestead` 
 
 ## Persistent HUD ownership
 
-`HomesteadHud`, `OceanHud`, `HudChromeView`, `BottomTrayView`, `TopBarView`, `PopupManager`, `HudManager`, `ToastMsg` are **prefab assets** owned by `ProjectLifetimeScope`. They are never placed directly in gameplay scenes as scene GameObjects; doing so causes duplicate-instance bugs and breaks the DI graph. The gameplay HUD structure (scene-default HUDs + shared chrome/tray + the flag mechanism) is documented in `HUD_COMPOSITION.md`.
+`HudChromeView`, `HomesteadHud`, `OceanHud`, `BottomTrayView`, `PortHudView`, `PopupManager`, `HudManager`, `ToastMsg` are **prefab assets** owned by `ProjectLifetimeScope`. They are never placed directly in gameplay scenes as scene GameObjects; doing so causes duplicate-instance bugs and breaks the DI graph. Each gameplay scene has a thin scene-root `HudViewBase` (`HomesteadHud`/`OceanHud` with empty UXML; `PortHudView` paints the port bg) managed by `HudManager`; `HudChromeView` is the always-on VISUAL chrome layer those roots drive via `OnEnterHud` → `PushBase`. The gameplay HUD structure (always-on chrome + thin scene roots + shared tray + the flag mechanism) is documented in `HUD_COMPOSITION.md`.
 
 - `ToastMsg` is instantiated immediately in `RegisterBuildCallback` (no CMS dependency).
-- The HUD prefabs (`HomesteadHud` / `OceanHud` / `HudChromeView` / `BottomTrayView` / `TopBarView` / `PopupManager` / `HudManager`) are registered by `ProjectLifetimeScope` and instantiated lazily by `PersistentHudCoordinator` (entry point, `Core/DI/`) on the first `HomesteadScene` / `OceanScene` load. The login-reveal and MQ1-cinematic deferral paths, resolve order, the scene→root-HUD selection, and the `activeSceneChanged` swap are documented in that class's comments. `PortScene` is a third root-HUD scene: it is never the first gameplay scene (so it triggers no HUD creation), and on the `activeSceneChanged` swap the coordinator roots the Port HUD via `PortHudService.Open` rather than a scene-default prefab (see `HUD_COMPOSITION.md`).
+- The HUD prefabs (`HudChromeView` / `HomesteadHud` / `OceanHud` / `BottomTrayView` / `PortHudView` / `MailHudView` / `PopupManager` / `HudManager`) are registered by `ProjectLifetimeScope` and instantiated lazily by `PersistentHudCoordinator` (entry point, `Core/DI/`) on the first `HomesteadScene` / `OceanScene` load. The login-reveal and MQ1-cinematic deferral paths, resolve order, the per-scene `SetRoot(sceneHud)` + `OnEnter`, and the `activeSceneChanged` swap are documented in that class's comments. `PortScene` roots `PortHudView` via `PortHudService.Open` on the swap (see `HUD_COMPOSITION.md`).
+- Safe area is centralized: `SafeAreaDriver` (`ITickable` entry point) polls `Screen.safeArea` + `Screen.orientation` and writes `SafeAreaState`; `HudChromeView` and `BottomTrayView` subscribe and apply the insets. No `GeometryChangedEvent` safe-area path.
+- The per-scene non-visual responsibilities (base-entry `PushBase` + world facility-click routing + bottom-tray shortcut) live on each scene's thin root HUD (`HomesteadHud`/`OceanHud`) in `OnEnterHud`/`OnLeaveHud`; the coordinator drives them via `SetRoot` + `OnEnter`/`OnLeave`.
 - `DialogueOverlayView` and `TutorialGuideOverlayView` are also persistent prefabs owned by `ProjectLifetimeScope`, eager-resolved hidden at boot on their own UIDocuments (sortingOrder ladder: CLIENT_RULE §13).
 - They MUST NOT be resolved during `RegisterBuildCallback`, because they should not appear over BootstrapScene/LoginScene.
 - Each prefab is registered with `RegisterComponentInNewPrefab(prefab, Lifetime.Scoped).DontDestroyOnLoad()`, and all share one `PanelSettings` asset.
-- Create dependencies before dependents when resolving persistent HUD. Recommended order: `PopupManager`, `HudManager`, `TopBarView`, `HudChromeView`, `BottomTrayView`, then the scene-default HUDs.
-- The single ESC/back driver is `HudInputDriver` (`ITickable`), not any HUD's `Update`.
+- Create dependencies before dependents when resolving persistent HUD. Recommended order: `PopupManager`, `HudManager`, `HudChromeView`, `BottomTrayView`, then `PortHudView` / `MailHudView`.
+- The single ESC/back driver is `HudInputDriver` (`ITickable`), not any HUD's `Update`. Each scene's root HUD `OnBackRequested` returns `bottomTray.OnBackRequested()`, so an open tray closes on ESC through the normal `HudManager.HandleBackButton` chain — no special rootless fallback (every scene has a root).
 
 ## In-scene HUD (`HudManager`)
 
@@ -133,7 +135,7 @@ When creating or modifying a UI component, **always read `common.uss` first** an
 ### Token rules
 
 - **Always use `var(--token)`** in USS instead of hardcoding hex/rgba values.
-- **HUD token overrides**: `hud-shared.uss` overrides some tokens on `.main-hud` (e.g. `--ink` for pure white, brighter `--ink-dim`). Each gameplay-HUD root (`HudChromeView`, `HomesteadHud`, `OceanHud`, `BottomTrayView`) carries the `main-hud` class so the overrides cascade within those documents.
+- **HUD token overrides**: `hud-shared.uss` overrides some tokens on `.main-hud` (e.g. `--ink` for pure white, brighter `--ink-dim`). Each gameplay-HUD root (`HudChromeView`, `BottomTrayView`, `PortHudView`) carries the `main-hud` class so the overrides cascade within those documents.
 - **Popups and separate UIDocuments** inherit the `common.uss` `:root` defaults automatically. Do not redeclare tokens in popup USS files.
 - When adding a new color, add it to `common.uss` `:root` first.
 - **Every UXML must include `common.uss`** as its first `<ui:Style>`: `<ui:Style src="../Common/common.uss" />`. Without this, `var()` references resolve to default/black and text becomes invisible.

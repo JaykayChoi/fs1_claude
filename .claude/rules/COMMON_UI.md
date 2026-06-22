@@ -8,22 +8,21 @@ paths:
 
 # Common UI Components
 
-## TopBarView — currency display
+## Currency display
 
-Top-left currencies (Gold/Gem/Crew/Storage) live on a dedicated persistent GameObject (separate UIDocument from the HUDs). `sortingOrder: 1` renders it above the gameplay HUDs (sortingOrder 0).
+Top-left currencies (Gold/Gem/Crew/Storage) and the overlay title/close row are part of the consolidated always-on `HudChromeView` (one UIDocument, sortingOrder 1) — they are NOT a separate top-bar document. The chrome sits at sortingOrder 1 (ABOVE the order-0 feature HUDs such as Mail/Inn) so the folded currency pills + overlay title/close render ON TOP of a focused overlay — the layering the former separate TopBar document provided. (A focused overlay declares `HudChromeSet.None`, hiding profile/quest/medals; only currencies + title/close remain, and they must paint over the overlay.) The pill strip (`top-bar__res-row`) and the title/close row (`top-bar__port-center` / `top-bar__port-close-row`) live inside `HudChromeView`'s single `main-hud__safe-frame`; the element names keep the `top-bar__*` prefix verbatim.
 
 | Layer | Path |
 |---|---|
-| UXML | `UI/Common/top-bar.uxml` |
-| USS | `UI/Common/top-bar.uss` |
-| ViewModel | `ViewModels/Common/TopBarViewModel.cs` |
-| View | `Views/Common/TopBarView.cs` |
+| UXML | `UI/Common/hud-chrome.uxml` (the `top-bar__*` elements inside `main-hud__safe-frame`) |
+| ViewModel | `ViewModels/Common/TopBarViewModel.cs` (supplies the currency label strings) |
+| View | `Views/Common/HudChromeView.cs` (`SetupTopBar` queries + binds the pills, title, and close) |
 
-`TopBarViewModel` should derive its display values from `AccountStore`, `ItemStore`, or a dedicated currency/Application State. External code must not mutate `TopBarView.ViewModel.Gold.Value` directly.
+`TopBarViewModel` derives its display values from `AccountStore`, `ItemStore`, or a dedicated currency/Application State. External code must not mutate `TopBarViewModel.Gold.Value` directly.
 
-Which pills are visible is **per-HUD**, driven by `IReadOnlyHudOverlayState.CurrentCurrencies` (`HudCurrencySet`): each scene-default HUD installs its set via `overlay.PushBase(...)`, focused overlay HUDs push their own, and `TopBarView` toggles each pill's `hidden` class by `(currencies & flag) != 0`. All four pills (incl. `Storage`, now flag-gated) follow this. See `HUD_COMPOSITION.md`.
+Which pills are visible is **per-scene**, driven by `IReadOnlyHudOverlayState.CurrentChrome` (`HudChromeSet`): the scene's root HUD installs its set in `OnEnterHud` via `overlay.PushBase(HudChromeSet)`, focused overlay HUDs push their own, and `HudChromeView` toggles each pill's `hidden` class by `(set & flag) != 0`. Currency flags are the high bits of the SINGLE `HudChromeSet` enum (Gold/Gem/Crew/Storage) — there is no separate currency enum. All four pills (incl. `Storage`, flag-gated) follow this. See `HUD_COMPOSITION.md`.
 
-To add a new currency slot: follow the procedure documented on the `HudCurrencySet` enum. Do NOT put currencies inside a HUD's UXML / `MainViewModel`.
+To add a new currency slot: follow the procedure documented on the `HudChromeSet` enum (currency flags live there now). Do NOT put currencies inside a HUD's UXML / `MainViewModel`.
 
 ## ToastMsg — global toast
 
