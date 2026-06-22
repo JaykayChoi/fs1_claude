@@ -293,7 +293,7 @@ MonoBehaviour:
   - No: 112
     LeftCrewNo: 1
     RightCrewNo: 2
-    IsSpeakerLeft: 0
+    IsSpeakerLeft: 1
     ContentSource: "\uADF8\uB7EC\uB2E4 \uC88B\uC740 \uAE30\uD68C\uAC00 \uBCF4\uC774\uBA74,
       \uD56D\uAD6C \uAC04 \uAD50\uC5ED\uC73C\uB85C \uD55C\uBAAB \uB354 \uCC59\uAE30\uACE0.
       \uBD80\uC9C0\uB7F0\uD55C \uC120\uC7A5\uC740 \uBE48 \uBC30\uB85C \uB3CC\uC544\uC624\uC9C0
