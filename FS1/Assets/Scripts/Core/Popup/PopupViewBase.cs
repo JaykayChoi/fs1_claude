@@ -12,6 +12,13 @@ namespace FS1.Core.Popup
     [RequireComponent(typeof(UIDocument))]
     public abstract class PopupViewBase : MonoBehaviour, IPopupView
     {
+        // Fraction of the backdrop excluded on EACH edge (top/bottom/left/right) from the
+        // tap-to-close area, as a share of the backdrop's actual rendered size per axis (so it
+        // scales with resolution). Palm-rejection: a hand/finger resting near a screen edge would
+        // otherwise close the popup; only a tap within the central region — what remains after
+        // removing this margin on all four sides — closes it.
+        private const float BackdropCloseEdgeMargin = 0.02f;
+
         public UIDocument UIDocument { get; private set; }
 
         protected PopupManager popupManager;
@@ -235,6 +242,26 @@ namespace FS1.Core.Popup
             {
                 return;
             }
+
+            // Palm-rejection: ignore taps in the outer edge band (BackdropCloseEdgeMargin per side)
+            // so a hand resting near a screen edge cannot close the popup — only a tap within the
+            // central region (what remains after removing the margin on all sides) closes it.
+            // Measured against the backdrop's actual rect in panel space (scales with resolution).
+            // The check is symmetric per axis, so panel Y-orientation is moot.
+            Rect bounds = backdrop.worldBound;
+            if (bounds.width > 0f && bounds.height > 0f)
+            {
+                float relX = e.position.x - bounds.xMin;
+                float relY = e.position.y - bounds.yMin;
+                if (relX < bounds.width * BackdropCloseEdgeMargin
+                    || relX > bounds.width * (1f - BackdropCloseEdgeMargin)
+                    || relY < bounds.height * BackdropCloseEdgeMargin
+                    || relY > bounds.height * (1f - BackdropCloseEdgeMargin))
+                {
+                    return;
+                }
+            }
+
             RequestClose();
         }
 
