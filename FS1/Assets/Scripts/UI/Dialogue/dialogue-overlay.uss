@@ -138,16 +138,18 @@
 /* Continue chevron: a small gold square rotated 45 deg with only its
  * bottom+right borders, giving a downward "v". Bottom-right of the bar (HTML
  * 24/15px -> scaled 41/26px). The bob is a translate transition toggled by the
- * View's scheduler (no @keyframes); transition here makes each toggle smooth. */
+ * View's scheduler (no @keyframes); transition here makes each toggle smooth.
+ * Size doubled from 18px to 36px (border widths 4px → 8px) for better tap-target
+ * visibility on mobile screens. */
 .dialogue-overlay__chevron {
     position: absolute;
     right: 41px;
     bottom: 26px;
-    width: 18px;
-    height: 18px;
+    width: 36px;
+    height: 36px;
     rotate: 45deg;
-    border-right-width: 4px;
-    border-bottom-width: 4px;
+    border-right-width: 8px;
+    border-bottom-width: 8px;
     border-right-color: var(--gold);
     border-bottom-color: var(--gold);
     transition: translate 0.5s ease-in-out;
