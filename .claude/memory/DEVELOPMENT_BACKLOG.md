@@ -258,6 +258,83 @@ of the review**.
 
 ---
 
+## Editor Play-Mode-exit Addressables teardown fix (prologue NRE + uncleaned HUD)
+
+On Editor **Stop** (exit Play Mode), runs where the **prologue cutscene actually plays** throw a
+`NullReferenceException` (`ResourceManager.TransformInternalId` via the editor-only
+`AssetDatabaseProvider` deferred `LoadImmediate` from `DelayedActionManager.LateUpdate`), log
+`Some objects were not cleaned up when closing the scene` listing the DontDestroyOnLoad HUD
+prefab clones, and leave the HUD painted on the Game view. Fixing the editor symptoms also closes a
+latent **build** Addressables handle leak.
+
+- **Status:** consensus-refined plan complete (Planner → Architect → Critic); **zero changes
+  applied**. Ready for any session.
+- **Plan & spec:** [`.omc/plans/editor-playmode-exit-addressables-teardown.md`](../../.omc/plans/editor-playmode-exit-addressables-teardown.md)
+  — full ordered steps, exact file:symbols, risks R1–R5, acceptance AC1–AC8, ADR. Trust the plan,
+  not this summary.
+- **Scope:** editor-only NRE has no build impact; the missing `OnDestroy` release IS a build leak.
+  Fix is client-only (`FS1/`), no server/CMS work.
+
+### Root cause (two layers)
+
+- **Unity-internal, editor-only:** under the "Use Asset Database (fastest)" Play Mode Script,
+  `AssetDatabaseProvider.LoadImmediate` is deferred via `DelayedActionManager` and can run after
+  `ResourceManager` teardown begins → NRE. Absent in a built player.
+- **Our trigger:** `PrologueOverlay` (DontDestroyOnLoad, loads textures via
+  `IAssetLoader.LoadCachedAsync`) has **no `OnDestroy`**, so its release runs only on the normal hide
+  paths; on Play-Mode exit it dies without releasing → handle leak + teardown-time texture access
+  races the provider shutdown → the NRE aborts that teardown frame → HUD left painted. Dormant on
+  saves where `is_prologue_seen=true`; only fires when the prologue replays on a **fresh save**.
+
+### Chosen approach (A′ — mirror the existing precedent, do NOT build a new subsystem)
+
+The codebase already solves this in a sibling: `DialogueOverlayView.OnDestroy → ReleaseCached`
+(`FS1/Assets/Scripts/Views/Dialogue/DialogueOverlayView.cs:178-185`). Mirror it. Do **not** add an
+`Application.exitCancellationToken` / owned-CTS subsystem to the loader (0 codebase precedent,
+shared-singleton blast radius — explicitly rejected in the plan).
+
+1. **`PrologueOverlay`** (`FS1/Assets/Scripts/Views/Prologue/PrologueOverlay.cs`): add
+   `OnDestroy() => Teardown()`. `Teardown()` **already exists** (`:405-427`, already releases) — only
+   add an idempotency guard (`tornDown`) + `skipCts?.Cancel()` to it; do not create a second one.
+   Close the in-flight-preload gap by registering each address in `loadedAddresses` **before** the
+   await at `:231-233` (the loader inserts the handle into `cachedHandles` synchronously before its
+   own await, so an in-flight handle is then releasable).
+2. **`AddressablesAssetLoader`** (`FS1/Assets/Scripts/Core/Assets/AddressablesAssetLoader.cs`):
+   replace the immediate `Addressables.Release(handle)` in the four `OperationCanceledException`
+   catch blocks (`:34, :63, :94, :118`) with a `ReleaseWhenSafe` helper (release now if
+   `IsValid && IsDone`, else `handle.Completed += release`). Reason: cancelling a UniTask await does
+   **not** cancel the underlying Addressables load — it still completes and increments the refcount,
+   so releasing an in-flight handle is unsafe. `Dispose()=>ReleaseAll()` stays as-is.
+3. **Conditional editor hook (only if needed):** Step 0 below decides. If `OnDestroy` already fires
+   before the provider teardown, skip it. If not, add an `#if UNITY_EDITOR`
+   `EditorApplication.playModeStateChanged == ExitingPlayMode` early shutdown routed through the
+   existing `PersistentHudCoordinator` — not a new `PersistentUiRoot`/`RuntimeShutdownRegistry`.
+
+### How to execute (essentials for a fresh session)
+
+- **Step 0 first — verify teardown ordering.** Temp-`Debug.Log` in the new `PrologueOverlay.OnDestroy`
+  and in `AddressablesAssetLoader.Dispose()` (`:179`); repro and check whether they run **before** the
+  NRE → decides whether the Step 3 editor hook is needed at all. Remove temp logs after.
+- **Reproduction requires a fresh save** (the prologue only plays when `is_prologue_seen=false`).
+  Negative control: an existing save (prologue seen) → Stop → must be clean (AC4).
+- **Second latent leak — `LoadingOverlay`** (`FS1/Assets/Scripts/Core/UI/LoadingOverlay.cs:74`,
+  `LoadCachedAsync("loading-compass")`, DontDestroyOnLoad, no `OnDestroy`). **Do not blindly copy the
+  prologue fix:** `loading-compass` is also loaded by `LoginView` through the loader's single-entry
+  `cachedHandles` cache (no per-consumer refcount), so a per-overlay `ReleaseCached` would
+  use-after-release the handle LoginView still holds. Decision in the plan: leave shared addresses to
+  the loader's container-teardown `ReleaseAll`; scope the `OnDestroy`-release pattern to **single-owner**
+  addresses (prologue textures) only. Track LoadingOverlay as a deliberate item.
+- `DialogueOverlayView` already releases correctly (`:178-185`, intentionally holds textures until
+  `OnDestroy`, `:81-82`) — no change. Audit the other DontDestroyOnLoad overlays
+  (`CinematicSkipOverlayView`, `TutorialGuideOverlayView`, `ToastMsg`, `ConsoleCommand`) for the same
+  missing-release gap and any `OnDestroy`/`OnDisable` that **spawns** GameObjects (the literal
+  warning hint).
+- Validate: repro matrix (fresh + existing save), `unity-cli editor refresh --compile` +
+  `console --type error,warning`, EditMode boot DI smoke green (DI_GUIDE Rule 5), optionally one run
+  on the "Use Existing Build" Play Mode Script (validation only — not the fix).
+
+---
+
 ## Related deferred / open items (not features — pointers)
 
 - **Distributed-session architecture review** — kick / pushd per-user / ownership design is
