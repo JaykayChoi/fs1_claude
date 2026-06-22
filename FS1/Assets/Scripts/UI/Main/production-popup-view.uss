@@ -18,10 +18,12 @@
  * ============================================================================ */
 
 /* ── Panel ──
- * Outer popup card. Fixed 1350×820 mirrors the HTML 860×530 design scaled to the
- * 1920×1080 reference; overflow:hidden clips inner content to the rounded corners. */
+ * Outer popup card. overflow:hidden clips inner content to the rounded corners. The width
+ * is split between the fixed 420px side panel and the flex-grow list panel, so every extra
+ * pixel of panel width lands on the list — widening the recipe rows AND the 동료 배치 rows
+ * (both stretch to the list-panel width) by the same amount. */
 .production-popup__panel {
-    width: 1400px;                                   /* 120% of the base 1350px */
+    width: 1500px;
     height: 820px;
     background-color: var(--panel-bg);
     border-width: 2px;
@@ -403,13 +405,28 @@
  * non-CTA look. Visual only this pass — no production mechanic is wired yet. */
 .production-popup__btn-produce {
     flex-shrink: 0;
-    padding: 13px 26px;                              /* 130% of the base 10x20 */
+    /* FIXED size so the label length (생산 / 생산 대기 / 생산 중) never changes the button
+     * width. The button is the row's right-hand sibling and .prod-content (flex-grow:1) fills
+     * the rest of the row, so a variable button width would move the centered » arrow to a
+     * different x on every row — pinning the width keeps the » column-aligned down the list.
+     * 198px ≈ 120% of the ~165px the longest label (생산 대기) used to occupy; 68px ≈ 120% of
+     * the previous ~56px content height. UI Toolkit uses border-box sizing, so the --busy
+     * variant's 1px border does NOT widen the box either (it eats into the content) — busy and
+     * idle rows are pixel-identical in width. */
+    width: 198px;
+    height: 68px;
+    /* Horizontal padding halved (was 26px). With the fixed width + middle-center the label sits
+     * centered; the smaller padding just gives the text a wider inner box before auto-fit kicks
+     * in. Vertical padding is moot under the fixed height (text is vertically centered). */
+    padding: 13px 13px;
     background-color: var(--gold);
     color: rgb(26, 18, 0);
     -unity-font-style: bold;
-    font-size: 25px;                                 /* 130% of the base 19px */
+    /* Base size only. A label too wide for the fixed inner box is shrunk below this by
+     * ProductionPopupView.FitProduceButtonText (UI Toolkit has no USS text-auto-size). */
+    font-size: 25px;
     border-width: 0;
-    border-radius: 13px;                             /* 130% of the base 10px */
+    border-radius: 16px;                             /* 120% of the previous 13px */
     background-image: none;
     align-self: center;
     -unity-text-align: middle-center;
@@ -494,9 +511,11 @@
 /* ── Assign button ──
  * Mint "배치" pill. Flips to a coral "배치 해제" when this crew occupies the facility. */
 .production-popup__btn-assign {
-    padding: 13px 26px;                              /* matches __btn-produce */
-    border-radius: 13px;                             /* matches __btn-produce */
-    font-size: 25px;                                 /* matches __btn-produce */
+    /* 동료 배치 pill — content-sized (unlike the fixed-width 생산 button). Kept at the produce
+     * button's original 13x26 / 13r / 25px so the two pills still read as a matched set. */
+    padding: 13px 26px;
+    border-radius: 13px;
+    font-size: 25px;
     -unity-font-style: bold;
     border-width: 1px;
     border-color: rgba(123, 227, 158, 0.4);

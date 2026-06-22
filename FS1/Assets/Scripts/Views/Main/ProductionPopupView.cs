@@ -50,6 +50,14 @@ namespace FS1.Views.Main
         // Confirm-popup message when stopping an actively-producing facility (생산 중 button).
         private const string LocStopConfirm = "Loc_Production_StopConfirm";
 
+        // Produce-button label auto-fit (see FitProduceButtonText). The button is fixed-width in
+        // production-popup-view.uss, so a label wider than its inner box is shrunk to fit rather
+        // than widening the button. Base size mirrors that USS font-size; the floor keeps even a
+        // long localized label legible; the attempt cap bounds the wait-for-layout reschedule.
+        private const float ProduceButtonBaseFontSize = 25f;
+        private const float ProduceButtonMinFontSize = 15f;
+        private const int ProduceFitMaxAttempts = 8;
+
         private ProductionPopupViewModelFactory vmFactory;
         private IItemIconService iconService;
         private FS1.Factories.RewardPopupFactory rewardPopupFactory;
@@ -438,8 +446,61 @@ namespace FS1.Views.Main
             int recipeNo = recipe.No;
             btnProduce.clicked += () => OnProduceClicked(recipeNo);
             item.Add(btnProduce);
+            // Shrink the label if it would overflow the fixed-width pill (scheduled: needs layout).
+            FitProduceButtonText(btnProduce);
 
             return item;
+        }
+
+        // The produce button is fixed-width in USS (so its label length never shifts the row's
+        // centered » arrow). A label wider than the button's inner box is shrunk to fit by lowering
+        // its font size — UI Toolkit has no USS text-auto-size, so this mirrors the C# fit pattern
+        // used by ConfirmPopupView.FitQuestionText, here for a single line measured by width.
+        private static void FitProduceButtonText(Button btn)
+        {
+            // Reset to the base size first so a recycled value never carries over (rows are rebuilt,
+            // but a button could in principle be re-fit; keep this self-contained and idempotent).
+            btn.style.fontSize = ProduceButtonBaseFontSize;
+            ScheduleProduceFit(btn, ProduceFitMaxAttempts);
+        }
+
+        // One deferred fit pass. Button derives from TextElement, so MeasureTextSize gives the
+        // label's natural single-line width at the (just-reset) base font. Deferred because
+        // resolvedStyle.width/padding are only valid after a layout pass.
+        private static void ScheduleProduceFit(Button btn, int attemptsLeft)
+        {
+            btn.schedule.Execute(() =>
+            {
+                // The row was removed (list rebuilt / popup closed) before layout resolved.
+                if (btn.panel == null)
+                {
+                    return;
+                }
+                float innerWidth = btn.resolvedStyle.width
+                    - btn.resolvedStyle.paddingLeft - btn.resolvedStyle.paddingRight;
+                // Width not resolved yet (0 before the first layout, or while the recipes tab is
+                // hidden). Retry a bounded number of frames, then give up at the base size — which
+                // already fits every Korean label inside the fixed pill, so no overflow results.
+                if (innerWidth <= 1f)
+                {
+                    if (attemptsLeft > 0)
+                    {
+                        ScheduleProduceFit(btn, attemptsLeft - 1);
+                    }
+                    return;
+                }
+                // Natural single-line width (width Undefined = unwrapped) at the base font.
+                float textWidth = btn.MeasureTextSize(
+                    btn.text, 0f, VisualElement.MeasureMode.Undefined,
+                    0f, VisualElement.MeasureMode.Undefined).x;
+                // Overflow → scale the font down proportionally (single-line text width tracks
+                // font size ~linearly), clamped to a legible floor.
+                if (textWidth > innerWidth)
+                {
+                    float scaled = ProduceButtonBaseFontSize * (innerWidth / textWidth);
+                    btn.style.fontSize = Mathf.Max(ProduceButtonMinFontSize, scaled);
+                }
+            });
         }
 
         // One item icon slot backed by the shared ItemIconView. The rarity border + quantity show
