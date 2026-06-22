@@ -16,5 +16,5 @@ MonoBehaviour:
   shakeStartDelaySeconds: 0.1
   shakeDurationSeconds: 1
   shakeAmplitudePixels: 60
-  shakeFrequencyHz: 15
+  shakeFrequencyHz: 6
   shakeVerticalFactor: 0.6
