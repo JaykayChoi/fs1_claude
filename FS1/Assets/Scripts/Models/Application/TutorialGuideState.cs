@@ -133,7 +133,7 @@ namespace FS1.Models.Application
     // App State for the MQ1 guided-build tutorial (CLIENT_RULE §13). This is a
     // GAMEPLAY-affecting display lock (the overlay masks/blocks all input outside the
     // highlighted target), so per CLIENT_RULE it lives in Application State: written by the
-    // scene-scoped Mq1GuidedBuildPresentationStep through the writable interface (the
+    // scene-scoped MqPlaceFacilityPresentationStep through the writable interface (the
     // cinematic-runner precedent — a scene-scoped orchestrator mutating Singleton state),
     // consumed read-only by the persistent TutorialGuideOverlayView (binder-style).
     //

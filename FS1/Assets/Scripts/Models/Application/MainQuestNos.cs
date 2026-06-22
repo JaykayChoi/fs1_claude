@@ -83,6 +83,14 @@ namespace FS1.Models.Application
         // future MQ7 renumber.
         public const int FastTravelMq7 = 7;
 
+        // The build-storage guided quest (MQ8 창고 건설하기). Its start dialogue closing fires the
+        // SAME guided-build chain as MQ1 (construct → category tab → facility card → 확인 → close
+        // tray → claim) via the shared GuidedBuildPresentationStep, parameterized for this quest.
+        // ConditionValue1 of this CMS row is the target FacilityNo (the 창고, facility 30); the
+        // build-category tab to highlight is derived from that facility's CMS ConstructCategory
+        // (Infra), not hardcoded. See HomesteadLifetimeScope (second WithParameter registration).
+        public const int BuildStorage = 8;
+
         // True when questNo is a fast-travel tutorial quest — the fleet sails at
         // FastTravelFleetSpeed (instead of OceanConstants.OceanFleetSpeed) and the
         // arrive-too-early validation is skipped for it (server + offline). These are MQ3

@@ -13,21 +13,59 @@ using VContainer.Unity;
 
 namespace FS1.Game.World.Homestead
 {
-    // MQ1 guided-build tutorial step (CLIENT_RULE §13 — THE reference implementation for
-    // guided click-chains; copy this file when building the next one). Fired on
-    // AfterStartDialogue — both when MQ1's start dialogue closes AND on Homestead re-entry
-    // while MQ1 is InProgress (the resume path) — and funnels the player through their
-    // first build and its reward:
-    //   ① construct button → ② category tab → ③ 밭 card → ④ facility-edit 확인
+    // Per-quest parameter for the shared guided-build step (DI_GUIDE Rule 1: VContainer
+    // cannot resolve a primitive int ctor arg, so the quest No is wrapped here and supplied
+    // per registration via WithParameter). One instance is registered per PlaceFacility
+    // tutorial quest (MQ1 farm, MQ8 storage), each producing an independent step instance.
+    public sealed class GuidedBuildQuest
+    {
+        public int QuestNo { get; }
+
+        public GuidedBuildQuest(int questNo)
+        {
+            QuestNo = questNo;
+        }
+    }
+
+    // Shared guided-build tutorial step (CLIENT_RULE §13 — THE reference implementation for
+    // guided click-chains; the PlaceFacility-tutorial shape). Parameterized per quest via the
+    // injected GuidedBuildQuest, it serves MQ1 (build farm, facility 101), MQ8 (build storage,
+    // facility 30), and any future PlaceFacility tutorial WITHOUT copying this file. Fired on
+    // AfterStartDialogue — both when the quest's start dialogue closes AND on Homestead re-entry
+    // while the quest is InProgress (the resume path) — and funnels the player through their
+    // build and its reward:
+    //   ① construct button → ② category tab → ③ facility card → ④ facility-edit 확인
     //   → ⑤ bottom-tray close → ⑥ quest section click (claim reward).
     //
     // Two paths depending on reconnect state (captured once at loop start):
-    //   • Normal buy  (밭 not yet in store at guide start): ① → ② → ③ → ④ → ⑤ → ⑥
-    //   • Reconnect   (밭 already Inventory at guide start): ② is SKIPPED entirely.
+    //   • Normal buy  (facility not yet in store at guide start): ① → ② → ③ → ④ → ⑤ → ⑥
+    //   • Reconnect   (facility already Inventory at guide start): ② is SKIPPED entirely.
     //     BottomTraySection.ApplyDefaultSelection auto-selects the 보관 (Storage) tab
     //     synchronously whenever an Inventory facility exists, so the category step is
     //     already satisfied when the tray opens. ResolveStage goes ConstructButton →
     //     FacilityCard directly (③ → ④ → ⑤ → ⑥).
+    //
+    // Per-quest variance lives entirely in two injected/derived values — never in branches:
+    //   • questNo (from GuidedBuildQuest) gates CanRun/IsQuestActive and builds blockerKey
+    //     ("MainQuest{N}GuidedBuild"), so each instance owns an independent blocker key set.
+    //   • The normal-buy build-category tab is CMS-derived per target facility
+    //     (cms.GetFacility(targetNo).ConstructCategory: farm 101 → PrimarySite, 창고 30 →
+    //     Infra), resolved in RunAsync and passed INTO the loop — never hardcoded.
+    //
+    // Single-active-quest invariant (why two instances sharing one TutorialGuideState are
+    // safe): at most ONE MainQuest is active at a time (trackStore.MainQuest is a single
+    // current quest; IsQuestActive gates each instance on its own questNo). Both the MQ1 and
+    // MQ8 instances are registered and both self-register to the pipeline, but only the one
+    // whose questNo matches the active quest ever passes CanRun/IsQuestActive and runs a loop.
+    // The other instance's isRunning stays false and it never writes the shared
+    // TutorialGuideState. The OwnsCurrentStage() guard in ReleaseGuide further ensures an
+    // inactive instance's teardown never stomps the active stage. Two instances therefore
+    // cannot race on the shared guide state.
+    //
+    // Adding the NEXT PlaceFacility tutorial: add ONE more
+    // WithParameter(new GuidedBuildQuest(MainQuestNos.<NewQuest>)) registration line in
+    // HomesteadLifetimeScope — do NOT copy this file. The class is the shared implementation;
+    // per-quest variance is the injected GuidedBuildQuest + the CMS-derived category only.
     //
     // Design: a SELF-HEALING stage-resolver loop. Each iteration re-derives the current
     // stage from live App State (ResolveStage), applies that stage's input-blocker profile,
@@ -43,21 +81,17 @@ namespace FS1.Game.World.Homestead
     // signal yet, promote one through the View → VM → Service chain (the
     // SelectedBuildCategory precedent) — a step must never read Views.
     //
-    // Termination: quest left the guidable window (happy path — the ⑥ claim advances MQ1,
-    // so IsQuestActive turns false; abort path — accept failed and the dialogue re-opened),
-    // or ct (scene exit via MainQuestFlowService's per-scene cts). The finally releases the
-    // blocker key and clears the stage on EVERY path; Dispose repeats the same idempotent
-    // cleanup as the scene-teardown backstop (cinematic-runner precedent).
+    // Termination: quest left the guidable window (happy path — the ⑥ claim advances the
+    // quest, so IsQuestActive turns false; abort path — accept failed and the dialogue
+    // re-opened), or ct (scene exit via MainQuestFlowService's per-scene cts). The finally
+    // releases the blocker key and clears the stage on EVERY path; Dispose repeats the same
+    // idempotent cleanup as the scene-teardown backstop (cinematic-runner precedent).
     //
-    // Progress is quest state itself (MQ1 Ready/InProgress, not Rewarded) — no tutorial-seen
+    // Progress is quest state itself (Ready/InProgress, not Rewarded) — no tutorial-seen
     // flag exists anywhere, per §13.
-    public sealed class Mq1GuidedBuildPresentationStep
+    public sealed class MqPlaceFacilityPresentationStep
         : IQuestPresentationStep, IInitializable, IDisposable
     {
-        // One key for all blocker types — multi-key pattern; coexists with the "Dialogue" /
-        // "BottomTray" / "BuildPlacement" keys the underlying flows set on their own.
-        private const string BlockerKey = "MainQuest1GuidedBuild";
-
         private readonly IQuestPresentationPipeline pipeline;
         private readonly ITutorialGuideState guideState;
         private readonly IGameplayInputBlockState input;
@@ -71,6 +105,16 @@ namespace FS1.Game.World.Homestead
         private readonly IOwnedAreaService ownedArea;
         private readonly IGridCoordinateService grid;
 
+        // The quest this instance guides (MQ1 FleetArrival farm-build, MQ8 BuildStorage, …).
+        // Injected per registration; the gate (CanRun / IsQuestActive) compares against it.
+        private readonly int questNo;
+
+        // Per-quest blocker key, built from the injected quest No so each PlaceFacility tutorial
+        // instance owns an independent multi-key set (coexists with the "Dialogue" /
+        // "BottomTray" / "BuildPlacement" keys the underlying flows set on their own). N=1
+        // reproduces the original "MainQuest1GuidedBuild" byte-for-byte (MQ1 regression guard).
+        private readonly string blockerKey;
+
         // Double-fire absorber: onClosed and the resume path can both fire AfterStartDialogue
         // for the same scene-life; the second RunAsync no-ops while a loop is live.
         private bool isRunning;
@@ -82,9 +126,13 @@ namespace FS1.Game.World.Homestead
         // the normal buy path the moment the buy response arrives).
         private bool isReconnectPath;
 
-        // CMS-resolved target (MQ1's PlaceFacility condition = the 밭 FacilityNo). Set per
+        // CMS-resolved target (the quest's PlaceFacility condition = the FacilityNo). Set per
         // run; never hardcoded so a CMS retune of the quest target keeps the guide correct.
         private int targetFacilityNo;
+
+        // Normal-buy build-category tab for THIS run (CMS-derived in RunAsync; the diagnostic
+        // passes it explicitly so the loop never needs CMS). Reconnect path overrides to None.
+        private EConstructCategory targetBuildCategory;
 
 #if UNITY_EDITOR
         // Passive diagnostic seams (never alter behavior): StartedCount = a guide loop began;
@@ -93,7 +141,7 @@ namespace FS1.Game.World.Homestead
         public static int CompletedCount;
 #endif
 
-        public Mq1GuidedBuildPresentationStep(
+        public MqPlaceFacilityPresentationStep(
             IQuestPresentationPipeline pipeline,
             ITutorialGuideState guideState,
             IGameplayInputBlockState input,
@@ -105,7 +153,8 @@ namespace FS1.Game.World.Homestead
             ICmsProvider cms,
             CameraFollow cameraFollow,
             IOwnedAreaService ownedArea,
-            IGridCoordinateService grid)
+            IGridCoordinateService grid,
+            GuidedBuildQuest quest)
         {
             this.pipeline = pipeline;
             this.guideState = guideState;
@@ -119,6 +168,8 @@ namespace FS1.Game.World.Homestead
             this.cameraFollow = cameraFollow;
             this.ownedArea = ownedArea;
             this.grid = grid;
+            this.questNo = quest.QuestNo;
+            this.blockerKey = $"MainQuest{quest.QuestNo}GuidedBuild";
         }
 
         public int Priority => 100;
@@ -145,7 +196,7 @@ namespace FS1.Game.World.Homestead
         {
             return request.Trigger == QuestPresentationTrigger.AfterStartDialogue
                 && request.SceneKey == SceneKey.Homestead
-                && request.QuestNo.Value == MainQuestNos.FleetArrival
+                && request.QuestNo.Value == questNo
                 && !isRunning
                 && IsQuestActive();
         }
@@ -156,17 +207,36 @@ namespace FS1.Game.World.Homestead
             if (row == null)
             {
                 Debug.LogError(
-                    $"[Mq1GuidedBuildPresentationStep] CMS MainQuest row {request.QuestNo.Value} "
+                    $"[MqPlaceFacilityPresentationStep] CMS MainQuest row {request.QuestNo.Value} "
                     + "not found — guided build skipped.");
                 return;
             }
-            // ConditionValue1 of a PlaceFacility quest is the target FacilityNo (the 밭).
-            await RunGuideLoopAsync(row.ConditionValue1, ct);
+            // ConditionValue1 of a PlaceFacility quest is the target FacilityNo.
+            int targetNo = row.ConditionValue1;
+            CmsFacilityRow facility = cms.GetFacility(targetNo);
+            // Build-category tab to highlight on the normal-buy path, derived per-facility
+            // (farm 101 → PrimarySite, 창고 30 → Infra). Data-driven so each PlaceFacility quest
+            // highlights its own catalog tab. None is reserved for the reconnect (보관/sentinel)
+            // path and is decided inside the loop, not here. The facility == null fallback to
+            // PrimarySite is MANDATORY: a missing row must still reproduce the legacy MQ1 default
+            // (not None, which would mis-route to the sentinel tab) — so the guide runs safely.
+            if (facility == null)
+            {
+                Debug.LogError(
+                    $"[MqPlaceFacilityPresentationStep] CMS Facility row {targetNo} not found — "
+                    + "falling back to PrimarySite build category.");
+            }
+            EConstructCategory targetCategory = facility != null
+                ? facility.ConstructCategory
+                : EConstructCategory.PrimarySite;
+            await RunGuideLoopAsync(targetNo, targetCategory, ct);
         }
 
-        // Public seam for the editor diagnostic: the cms row lookup above is the ONLY
-        // ICmsProvider touch, so tests drive the full loop with fake stores and cms: null.
-        public async UniTask RunGuideLoopAsync(int targetNo, CancellationToken ct)
+        // Public seam for the editor diagnostic: the cms row lookups above are the ONLY
+        // ICmsProvider touch, so tests drive the full loop with fake stores and cms: null —
+        // the resolved build category is passed IN (as targetNo already is), never read here.
+        public async UniTask RunGuideLoopAsync(
+            int targetNo, EConstructCategory targetCategory, CancellationToken ct)
         {
             if (isRunning)
             {
@@ -179,6 +249,7 @@ namespace FS1.Game.World.Homestead
             try
             {
                 targetFacilityNo = targetNo;
+                targetBuildCategory = targetCategory;
                 // Capture reconnect flag BEFORE publishing state so ResolveStage and the
                 // overlay both see a consistent path for the entire run.
                 isReconnectPath = FindInventoryTarget() != null;
@@ -186,10 +257,11 @@ namespace FS1.Game.World.Homestead
                 // resolve the stage-③ card name when the stage value lands.
                 guideState.SetTargetFacilityNo(targetNo);
                 // Target category for the overlay's BuildCategoryTab highlight.
-                // None = Storage sentinel (보관) on reconnect; PrimarySite on normal buy.
+                // None = Storage sentinel (보관) on reconnect; the CMS-derived catalog tab
+                // (per target facility) on normal buy.
                 guideState.SetTargetBuildCategory(isReconnectPath
                     ? EConstructCategory.None           // Storage tab (overlay maps None → "bottom-tray-tab-storage")
-                    : EConstructCategory.PrimarySite);  // 기초자원 = normal buy
+                    : targetBuildCategory);             // CMS-derived catalog tab = normal buy
 
                 // Cut the camera to the SETTLEMENT-CENTER framing ONCE at guide start (the
                 // view a fresh Homestead load shows — user-confirmed as the desired guide
@@ -252,7 +324,7 @@ namespace FS1.Game.World.Homestead
         private bool IsQuestActive()
         {
             return trackStore.MainQuest is { Rewarded: false } q
-                && q.No.Value == MainQuestNos.FleetArrival
+                && q.No.Value == questNo
                 && (q.State == EQuestState.Ready || q.State == EQuestState.InProgress);
         }
 
@@ -306,10 +378,11 @@ namespace FS1.Game.World.Homestead
         }
 
         // Live-state → stage derivation. The target category tab depends on the reconnect
-        // flag captured at loop start: Infra (보관, first tab) when the 밭 was already in
-        // Inventory on entry; PrimarySite (기초자원) for the normal buy path. Stage ④
-        // (EditConfirm) only activates when edit mode is actually engaged — the player
-        // reaches it by clicking the 밭 card in the appropriate tab. Once placed the guide
+        // flag captured at loop start: None (보관/Storage sentinel) when the facility was
+        // already in Inventory on entry; the CMS-derived catalog tab (targetBuildCategory)
+        // for the normal buy path. Stage ④ (EditConfirm) only activates when edit mode is
+        // actually engaged — the player reaches it by clicking the facility card in the
+        // appropriate tab. Once placed the guide
         // flows through ⑤ close the tray (edit-Exit leaves it open by design) then ⑥ claim
         // the quest reward — the claim advances MQ1 and ends the loop via IsQuestActive.
         private TutorialGuideStage ResolveStage()
@@ -336,8 +409,8 @@ namespace FS1.Game.World.Homestead
                     ? TutorialGuideStage.FacilityCard
                     : TutorialGuideStage.ConstructButton;
             }
-            // Normal buy path: guide through the 기초자원 category tab.
-            if (buildTrayOpen && tray.SelectedBuildCategory.Value == EConstructCategory.PrimarySite)
+            // Normal buy path: guide through the CMS-derived category tab for this facility.
+            if (buildTrayOpen && tray.SelectedBuildCategory.Value == targetBuildCategory)
             {
                 return TutorialGuideStage.FacilityCard;
             }
@@ -357,24 +430,24 @@ namespace FS1.Game.World.Homestead
         // (확인 pre-checks passability and toasts).
         private void ApplyBlockers(TutorialGuideStage stage)
         {
-            input.SetMovementBlocker(BlockerKey, true);
-            input.SetCameraDragForce(BlockerKey, true);
-            input.SetShortcutBlocker(BlockerKey, true);
-            input.SetCameraZoomBlocker(BlockerKey, true);
-            input.SetCameraPanBlocker(BlockerKey, true);
+            input.SetMovementBlocker(blockerKey, true);
+            input.SetCameraDragForce(blockerKey, true);
+            input.SetShortcutBlocker(blockerKey, true);
+            input.SetCameraZoomBlocker(blockerKey, true);
+            input.SetCameraPanBlocker(blockerKey, true);
             input.SetWorldInteractionBlocker(
-                BlockerKey, stage != TutorialGuideStage.EditConfirm);
+                blockerKey, stage != TutorialGuideStage.EditConfirm);
         }
 
         // Idempotent full release — called from the loop's finally and Dispose.
         private void ReleaseGuide()
         {
-            input.SetMovementBlocker(BlockerKey, false);
-            input.SetCameraDragForce(BlockerKey, false);
-            input.SetShortcutBlocker(BlockerKey, false);
-            input.SetCameraZoomBlocker(BlockerKey, false);
-            input.SetCameraPanBlocker(BlockerKey, false);
-            input.SetWorldInteractionBlocker(BlockerKey, false);
+            input.SetMovementBlocker(blockerKey, false);
+            input.SetCameraDragForce(blockerKey, false);
+            input.SetShortcutBlocker(blockerKey, false);
+            input.SetCameraZoomBlocker(blockerKey, false);
+            input.SetCameraPanBlocker(blockerKey, false);
+            input.SetWorldInteractionBlocker(blockerKey, false);
             // Clear the SHARED guide state ONLY while we still own the displayed stage — a
             // scene-teardown Dispose must never stomp another step's active guide (the MQ3
             // Homestead→Ocean handoff: the Ocean step may already own its stage when this Homestead

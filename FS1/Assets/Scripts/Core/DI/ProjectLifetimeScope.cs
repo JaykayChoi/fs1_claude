@@ -797,7 +797,7 @@ namespace FS1.Core.DI
                 .AsSelf();
 
             // Guided-tutorial highlight state (CLIENT_RULE §13) — Stage + TargetFacilityNo.
-            // Written by the scene-scoped Mq1GuidedBuildPresentationStep (writable face),
+            // Written by the scene-scoped MqPlaceFacilityPresentationStep (writable face),
             // rendered by the persistent TutorialGuideOverlayView (read-only face). Singleton
             // so the overlay (DontDestroyOnLoad) and per-scene steps share one instance.
             builder.Register<TutorialGuideState>(Lifetime.Singleton)

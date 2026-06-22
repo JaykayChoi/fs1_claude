@@ -112,10 +112,18 @@ namespace FS1.Core.DI
             builder.RegisterEntryPoint<HomesteadMq1CinematicReadinessEntryPoint>(Lifetime.Scoped);
             builder.RegisterEntryPoint<Mq1FleetArrivalPresentationStep>(Lifetime.Scoped);
 
-            // MQ1 guided-build tutorial (AfterStartDialogue trigger — dialogue close + the
-            // InProgress resume path). Same self-register/unregister contract as the
-            // fleet-arrival step; its Dispose is the scene-unload blocker-release backstop.
-            builder.RegisterEntryPoint<Mq1GuidedBuildPresentationStep>(Lifetime.Scoped);
+            // Shared guided-build tutorial (AfterStartDialogue trigger + self-healing stage
+            // resolver), registered ONCE PER PlaceFacility quest. Each WithParameter produces an
+            // INDEPENDENT instance (separate isRunning, separate per-quest blockerKey built from
+            // the No, gating on its own quest No). The build-category tab is CMS-derived per
+            // target facility, so MQ1 (farm 101 → PrimarySite) stays byte-identical while MQ8
+            // (창고 30 → Infra) targets its own tab. Same self-register/unregister contract as the
+            // fleet-arrival step; each Dispose is the scene-unload blocker-release backstop.
+            // Future PlaceFacility tutorial = one more WithParameter line, no new class.
+            builder.RegisterEntryPoint<MqPlaceFacilityPresentationStep>(Lifetime.Scoped)
+                .WithParameter(new GuidedBuildQuest(MainQuestNos.FleetArrival));
+            builder.RegisterEntryPoint<MqPlaceFacilityPresentationStep>(Lifetime.Scoped)
+                .WithParameter(new GuidedBuildQuest(MainQuestNos.BuildStorage));
 
             // MQ2 guided-produce tutorial (same AfterStartDialogue trigger + self-healing
             // contract). CanRun gates on MainQuestNos.FirstProduction, so the pipeline

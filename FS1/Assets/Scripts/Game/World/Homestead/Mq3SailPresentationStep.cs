@@ -11,7 +11,7 @@ using VContainer.Unity;
 namespace FS1.Game.World.Homestead
 {
     // MQ3 guided-sail tutorial — HOMESTEAD HALF (CLIENT_RULE §13). Structural twin of
-    // Mq1GuidedBuildPresentationStep; copy that file's contract. This is the FIRST of MQ3's two
+    // MqPlaceFacilityPresentationStep; copy that file's contract. This is the FIRST of MQ3's two
     // scene-scoped steps:
     //   • Homestead half (THIS step): after MQ3's start dialogue closes, highlight the sail/ocean
     //     button. When the player clicks it they leave Homestead for Ocean — OnHomesteadSceneExited

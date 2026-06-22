@@ -12,7 +12,7 @@ using VContainer.Unity;
 namespace FS1.Game.World.Homestead
 {
     // MQ2 guided-produce tutorial step (CLIENT_RULE §13). Structural twin of
-    // Mq1GuidedBuildPresentationStep — copy that file's contract; this one only changes
+    // MqPlaceFacilityPresentationStep — copy that file's contract; this one only changes
     // WHAT it funnels the player through. Full stage chain:
     //
     //   ① ProduceFacility     — highlight the placed facility (in the WORLD) the player
@@ -199,7 +199,7 @@ namespace FS1.Game.World.Homestead
 #if UNITY_EDITOR
                 // Real success: the target production is running AND crew is assigned (the guide
                 // advanced all the way through). An abort exit (!IsQuestActive mid-loop) or a ct
-                // exit does NOT increment. Mirrors Mq1GuidedBuildPresentationStep.cs:236-239
+                // exit does NOT increment. Mirrors MqPlaceFacilityPresentationStep.cs:236-239
                 // which gates on IsTargetPlaced() — same pattern, different success predicate.
                 Facility exitFacility = FindTargetFacility();
                 bool realSuccess = exitFacility != null

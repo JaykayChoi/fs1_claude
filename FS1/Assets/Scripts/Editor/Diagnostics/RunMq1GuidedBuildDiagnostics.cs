@@ -16,7 +16,7 @@ using UnityEngine;
 namespace FS1.Editor.Diagnostics
 {
     // Deterministic, pure-C# diagnostics for the MQ1 guided-build tutorial step
-    // (Mq1GuidedBuildPresentationStep). The step's only ICmsProvider touch is the row lookup
+    // (MqPlaceFacilityPresentationStep). The step's only ICmsProvider touch is the row lookup
     // in RunAsync, so these tests drive RunGuideLoopAsync directly (cms: null) against REAL
     // App States/Services (TutorialGuideState / GameplayInputBlockState / BottomTrayState +
     // BottomTrayService / FacilityEditState + FacilityEditService) and tiny fakes for the two
@@ -139,7 +139,7 @@ namespace FS1.Editor.Diagnostics
             public readonly FakeTrackStore Track = new FakeTrackStore();
             public readonly BottomTrayService TrayService;
             public readonly FacilityEditService EditService;
-            public readonly Mq1GuidedBuildPresentationStep Step;
+            public readonly MqPlaceFacilityPresentationStep Step;
 
             public Harness(CameraFollow cameraFollow)
             {
@@ -153,10 +153,11 @@ namespace FS1.Editor.Diagnostics
                 // facilityBackend: null mirrors cms: null below — the guided-build loop
                 // never reaches ConfirmMoveAsync/KeepAsync, only Enter/Exit/state edges.
                 EditService = new FacilityEditService(Edit, TrayService, facilityBackend: null);
-                Step = new Mq1GuidedBuildPresentationStep(
+                Step = new MqPlaceFacilityPresentationStep(
                     new QuestPresentationPipeline(), Guide, Input, Tray, Edit, EditService,
                     Facilities, Track, cms: null, cameraFollow,
-                    new FakeOwnedArea(), new FakeGrid());
+                    new FakeOwnedArea(), new FakeGrid(),
+                    new GuidedBuildQuest(MainQuestNos.FleetArrival));
             }
 
             public Facility AddInventoryFarm(ulong id)
@@ -276,7 +277,8 @@ namespace FS1.Editor.Diagnostics
                 {
                     var h = new Harness(camFollow);
                     using var cts = new CancellationTokenSource();
-                    UniTask loop = h.Step.RunGuideLoopAsync(101, cts.Token);
+                    UniTask loop = h.Step.RunGuideLoopAsync(
+                        101, EConstructCategory.PrimarySite, cts.Token);
 
                     if (h.Guide.Stage.Value != TutorialGuideStage.ConstructButton)
                     {
@@ -368,7 +370,8 @@ namespace FS1.Editor.Diagnostics
                 {
                     var h = new Harness(camFollow);
                     var cts = new CancellationTokenSource();
-                    UniTask loop = h.Step.RunGuideLoopAsync(101, cts.Token);
+                    UniTask loop = h.Step.RunGuideLoopAsync(
+                        101, EConstructCategory.PrimarySite, cts.Token);
                     cts.Cancel();
                     bool threw = false;
                     try
@@ -399,7 +402,8 @@ namespace FS1.Editor.Diagnostics
                     using var cts = new CancellationTokenSource();
                     Facility farm = h.AddInventoryFarm(7);
 
-                    UniTask loop = h.Step.RunGuideLoopAsync(101, cts.Token);
+                    UniTask loop = h.Step.RunGuideLoopAsync(
+                        101, EConstructCategory.PrimarySite, cts.Token);
 
                     if (h.Guide.Stage.Value != TutorialGuideStage.ConstructButton)
                     {
@@ -473,8 +477,9 @@ namespace FS1.Editor.Diagnostics
                 {
                     var h = new Harness(camFollow);
                     using var cts = new CancellationTokenSource();
-                    int completedBefore = Mq1GuidedBuildPresentationStep.CompletedCount;
-                    UniTask loop = h.Step.RunGuideLoopAsync(101, cts.Token);
+                    int completedBefore = MqPlaceFacilityPresentationStep.CompletedCount;
+                    UniTask loop = h.Step.RunGuideLoopAsync(
+                        101, EConstructCategory.PrimarySite, cts.Token);
 
                     h.Track.MainQuest = new MainQuest
                     {
@@ -487,7 +492,7 @@ namespace FS1.Editor.Diagnostics
                         throw new Exception("quest advance did not abort the guide.");
                     }
                     await loop;
-                    if (Mq1GuidedBuildPresentationStep.CompletedCount != completedBefore)
+                    if (MqPlaceFacilityPresentationStep.CompletedCount != completedBefore)
                     {
                         throw new Exception("abort must not count as completion.");
                     }
@@ -507,7 +512,8 @@ namespace FS1.Editor.Diagnostics
                     using var cts = new CancellationTokenSource();
                     Facility farm = h.AddInventoryFarm(9);
 
-                    UniTask loop = h.Step.RunGuideLoopAsync(101, cts.Token);
+                    UniTask loop = h.Step.RunGuideLoopAsync(
+                        101, EConstructCategory.PrimarySite, cts.Token);
 
                     if (h.Guide.TargetBuildCategory.Value != EConstructCategory.None)
                     {

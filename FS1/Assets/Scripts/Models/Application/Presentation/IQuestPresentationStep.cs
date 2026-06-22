@@ -12,7 +12,7 @@ namespace FS1.Models.Application.Presentation
     //   - cinematic (camera / scene actors, pre-reveal readiness gate):
     //     Mq1FleetArrivalPresentationStep + HomesteadMq1ArrivalCinematicRunner.
     //   - guided click-chain (input lock + per-stage highlight funnel):
-    //     Mq1GuidedBuildPresentationStep (+ TutorialGuideState, TutorialGuideOverlayView).
+    //     MqPlaceFacilityPresentationStep (+ TutorialGuideState, TutorialGuideOverlayView).
     // Register the step Scoped (RegisterEntryPoint) in the host scene's LifetimeScope. Wired
     // triggers — both fired by MainQuestFlowService for EVERY quest (a step's CanRun decides
     // whether anything runs): BeforeStartDialogue (awaited before the start dialogue opens) and
