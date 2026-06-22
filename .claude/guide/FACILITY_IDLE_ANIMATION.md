@@ -18,13 +18,20 @@ system and per-facility unique animations on top of it.
 - A facility is **producing** when ALL of:
   1. `State >= EFacilityState.Placed`
   2. `AssignedCrewNo != 0` AND `ProductionNo != 0` (0 = protocol "unset")
-  3. Every material of the CMS Production row (`MaterialItemNos[i]` ×
-     `MaterialItemAmounts[i]`) is held in **at least the required amount**
-     (one full production run affordable).
-  - Time (`ProducingStartUs`, `DurationSec`) is deliberately IGNORED.
+  3. The producing clock is set (`ProducingStartUs != 0`) — a cycle is live.
+  - This mirrors the server's own producing state (`production_no` set + clock
+    running) and the crop-grow overlay's gate. Materials are deliberately NOT
+    checked: the server keeps a facility producing as long as each ELAPSED cycle
+    was affordable and only stops it (`production_no` → 0) when a cycle cannot be
+    paid — it never requires the inventory to afford the NEXT cycle. A
+    material-inclusive predicate therefore turned the visual OFF for the entire
+    final cycle of a low-stock facility while the server still considered it
+    producing (the chimney-smoke "producing but no smoke" divergence).
 - Otherwise (but still Placed) the facility is **not producing** → idle.
-- Re-check on: `facility/status`, `facility/assignCrew` responses, and
-  `ItemDiffEvent` — all three are covered by existing Store events (see §2).
+- Re-check on: `facility/status`, `facility/assignCrew`, `changeProduction`, and
+  `addProducedCount` responses — all carried by `FacilityStore.Loaded` /
+  `FacilityUpdated` (see §2). No `ItemDiffEvent` re-check: producing is clock-keyed,
+  so an inventory delta alone never flips it.
 - **Chimney smoke = production-idle marker, common to all chimney facilities**
   (CMS `ConstructCategory` SecondarySite/TertiarySite). No smoke while idle.
 - CMS default-placed scenery (non-owned) has no production state → always
@@ -42,24 +49,22 @@ system and per-facility unique animations on top of it.
 ## 2. Runtime architecture
 
 ```
-ItemStore.HasEnoughMaterials(CmsProductionRow)   ← material check (held >= required)
+Facility DTO: AssignedCrewNo + ProductionNo + ProducingStartUs (the producing clock)
             ▲
-FacilityStore.IsProducing(Facility)              ← THE predicate (IFacilityStore)
+FacilityStore.IsProducing(Facility)              ← THE predicate (IFacilityStore), clock-keyed
             ▲
 FacilitySpawner ── attaches to owned spawns ──► FacilityProductionVisual
    │                                                │ SetProducing(bool)
    │ subscribes (after initial spawn):              ├─ smoke child SetActive
-   │   facilityStore.Loaded          (facility/status re-arrival)
-   │   facilityStore.FacilityUpdated (assignCrew/buy/move/keep/storage)
-   │   itemStore.ItemsChanged        (ItemDiffEvent/ItemStatus)
+   │   facilityStore.Loaded          (facility/status batch settle re-arrival)
+   │   facilityStore.FacilityUpdated (assignCrew/changeProduction/addProducedCount/buy/move/keep/storage)
    │      → RefreshProductionVisuals()              └─ Animator.Play("idle" /
    └─ SpawnOwnedFacility applies the initial state        "production_idle")
 ```
 
 | File | Role |
 |------|------|
-| `Models/FacilityStore.cs` | `IsProducing(Facility)` — injects `IItemStore` (one-directional, no DI cycle) |
-| `Models/ItemStore.cs` | `HasEnoughMaterials(CmsProductionRow)` overload (raw int lists, index-guarded) |
+| `Models/FacilityStore.cs` | `IsProducing(Facility)` — clock-keyed (crew + recipe + `ProducingStartUs != 0`), no item dependency |
 | `Game/World/Homestead/FacilityProductionVisual.cs` | The visual sink. Holds smoke child + root Animator; state-name constants `IdleStateName`/`ProductionIdleStateName`; dev-only static `DevSetForceProducingAll` override (the `producingani` hook) |
 | `Game/World/Homestead/FacilitySpawner.cs` | Smoke attach (owned only, born INACTIVE), visual attach, initial apply in `SpawnOwnedFacility`, `RefreshProductionVisuals` + subscriptions in `SpawnAllOnce`, unsubscribe in `OnDestroy` |
 | `Editor/Menus/FacilityProductionIdleAssetBuilder.cs` | **Generator** — `FS1 > Build Facility Production Idle Assets`; per-facility `Targets` table; builds clips + 2-state controller + Addressables resync |
@@ -72,7 +77,7 @@ Key behavioral details:
 - `FacilityProductionVisual` separates the pushed DATA state (`lastProducing`)
   from the APPLIED state (`appliedProducing`, folds in the dev override). The
   applied-state early-out prevents `Animator.Play` restarts on every
-  `ItemsChanged` refresh. The dev override is a static flag so spawns that
+  `RefreshProductionVisuals` pass. The dev override is a static flag so spawns that
   happen while it is on come up forced too.
 - Animator participation requires BOTH convention states on layer 0
   (`HasState` checks) — legacy single-state controllers (deco trees) keep

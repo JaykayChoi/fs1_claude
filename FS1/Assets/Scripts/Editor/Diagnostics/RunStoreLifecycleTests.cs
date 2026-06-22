@@ -217,7 +217,7 @@ namespace FS1.Editor.Diagnostics
             var bus = new NetworkEventBus();
             var lobby = new StubLobbyClient();
             using var store = new FacilityStore(
-                bus, lobby, new CmsProvider(), new ItemStore(bus, lobby, new CmsProvider()));
+                bus, lobby, new CmsProvider());
             bus.Publish(new FacilityStatus
             {
                 Facilities = new List<Facility> { new Facility { Id = new FacilityId(1), No = new FacilityNo(100) } },
@@ -233,7 +233,7 @@ namespace FS1.Editor.Diagnostics
             var bus = new NetworkEventBus();
             var lobby = new StubLobbyClient();
             using var store = new FacilityStore(
-                bus, lobby, new CmsProvider(), new ItemStore(bus, lobby, new CmsProvider()));
+                bus, lobby, new CmsProvider());
             bus.Publish(new FacilityStatus
             {
                 Facilities = new List<Facility> { new Facility { Id = new FacilityId(1), No = new FacilityNo(100) } },
@@ -250,7 +250,7 @@ namespace FS1.Editor.Diagnostics
             var bus = new NetworkEventBus();
             var lobby = new StubLobbyClient();
             var store = new FacilityStore(
-                bus, lobby, new CmsProvider(), new ItemStore(bus, lobby, new CmsProvider()));
+                bus, lobby, new CmsProvider());
             bus.Publish(new FacilityStatus
             {
                 Facilities = new List<Facility> { new Facility { Id = new FacilityId(1), No = new FacilityNo(100) } },

@@ -97,7 +97,7 @@ namespace FS1.Editor.Diagnostics
             var bus = new NetworkEventBus();
             var lobby = new StubLobbyClient();
             using var store = new FacilityStore(
-                bus, lobby, new CmsProvider(), new ItemStore(bus, lobby, new CmsProvider()));
+                bus, lobby, new CmsProvider());
 
             // Seed an initial FacilityStatus so the map has existing entries.
             bus.Publish(new FacilityStatus
@@ -157,7 +157,7 @@ namespace FS1.Editor.Diagnostics
             var bus = new NetworkEventBus();
             var lobby = new StubLobbyClient();
             using var store = new FacilityStore(
-                bus, lobby, new CmsProvider(), new ItemStore(bus, lobby, new CmsProvider()));
+                bus, lobby, new CmsProvider());
 
             bus.Publish(new FacilityStatus
             {

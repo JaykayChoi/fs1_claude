@@ -19,9 +19,10 @@ namespace FS1.Models
         // level-change respawn. Display-only — never a validation source.
         int? PlacedStorageLevel { get; }
         // True when the facility is actively producing (placed + crew assigned
-        // + production selected + all recipe materials held). Drives the
-        // idle / production-idle facility animation; re-check on Loaded /
-        // FacilityUpdated / IItemStore.ItemsChanged. Display-only predicate.
+        // + production selected + producing clock set). Clock-keyed to match the
+        // server's producing state — materials are NOT part of it (see the impl
+        // comment for why). Drives the idle / production-idle facility animation;
+        // re-check on Loaded / FacilityUpdated. Display-only predicate.
         bool IsProducing(Facility facility);
         event Action Loaded;
         event Action FacilityUpdated;

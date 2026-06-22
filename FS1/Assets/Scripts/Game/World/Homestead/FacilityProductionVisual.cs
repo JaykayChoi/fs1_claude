@@ -15,8 +15,7 @@ namespace FS1.Game.World.Homestead
     ///
     /// The producing decision itself lives in IFacilityStore.IsProducing — this
     /// component is a dumb sink: FacilitySpawner re-evaluates the predicate on
-    /// FacilityStore.Loaded / FacilityUpdated / ItemStore.ItemsChanged and pushes
-    /// the result here.
+    /// FacilityStore.Loaded / FacilityUpdated and pushes the result here.
     /// </summary>
     public sealed class FacilityProductionVisual : MonoBehaviour
     {

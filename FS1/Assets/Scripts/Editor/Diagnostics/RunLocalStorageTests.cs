@@ -276,7 +276,7 @@ namespace FS1.Editor.Diagnostics
         {
             var bus = new NetworkEventBus();
             var store = new FacilityStore(
-                bus, new StubLobbyClient(), new CmsProvider(), new StubItemStore());
+                bus, new StubLobbyClient(), new CmsProvider());
             try
             {
                 bus.Publish(new FacilityStatus
@@ -1129,7 +1129,7 @@ namespace FS1.Editor.Diagnostics
         {
             var bus = new NetworkEventBus();
             var store = new FacilityStore(
-                bus, new StubLobbyClient(), new CmsProvider(), new StubItemStore());
+                bus, new StubLobbyClient(), new CmsProvider());
             try
             {
                 // Status path.

@@ -797,8 +797,7 @@ namespace FS1.Editor.Diagnostics
             }
             var levelBus = new NetworkEventBus();
             var facilityStore = new FacilityStore(
-                levelBus, new StubLobbyClient(), new CmsProvider(),
-                new ItemStore(levelBus, new StubLobbyClient(), new CmsProvider()));
+                levelBus, new StubLobbyClient(), new CmsProvider());
             try
             {
                 // A Placed copy of the granted facility (same no + opt) so PlacedStorageLevel can

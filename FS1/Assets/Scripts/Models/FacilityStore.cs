@@ -14,10 +14,6 @@ namespace FS1.Models
         private readonly NetworkEventBus eventBus;
         private readonly ILobbyClient lobby;
         private readonly ICmsProvider cms;
-        // Read-only sibling-store dependency for the IsProducing predicate's
-        // material check. One-directional (ItemStore never sees FacilityStore),
-        // so no DI cycle; both are eager singletons in ProjectLifetimeScope.
-        private readonly IItemStore itemStore;
 
         // The cache is a MAP keyed by facility instance id (locked design decision):
         // assignCrew responses carry an ARRAY of affected facilities (target + the
@@ -73,12 +69,11 @@ namespace FS1.Models
         public event Action FacilityUpdated;
 
         public FacilityStore(
-            NetworkEventBus eventBus, ILobbyClient lobby, ICmsProvider cms, IItemStore itemStore)
+            NetworkEventBus eventBus, ILobbyClient lobby, ICmsProvider cms)
         {
             this.eventBus = eventBus;
             this.lobby = lobby;
             this.cms = cms;
-            this.itemStore = itemStore;
             eventBus.Subscribe<FacilityStatus>(HandleFacilityStatus);
             eventBus.Subscribe<FacilityKeep>(HandleFacilityKeep);
             eventBus.Subscribe<FacilityMove>(HandleFacilityMove);
@@ -331,20 +326,26 @@ namespace FS1.Models
         }
 
         // Display-state predicate: is this facility actively producing right now?
-        // Locked definition (drives the idle vs production-idle facility
-        // animation; the spawner re-evaluates it on FacilityStore.Loaded /
-        // FacilityUpdated and ItemStore.ItemsChanged, which together cover the
-        // facility/status, facility/assignCrew, and ItemDiffEvent triggers):
+        // Keyed on the producing CLOCK so it matches the server's own notion of an
+        // actively-producing facility (and the crop-grow overlay's gate), driving the
+        // idle vs production-idle visual (chimney smoke / animator). The spawner
+        // re-evaluates it on FacilityStore.Loaded / FacilityUpdated, which cover every
+        // transition that flips it: facility/status (batch settle), facility/assignCrew,
+        // changeProduction, and addProducedCount (the material-limited stop). Producing
+        // when ALL of:
         //   1. State >= Placed (an Inventory facility has no world presence),
         //   2. a crew is assigned AND a production recipe is selected (the
         //      0-valued No is the protocol's "unset" — both are derived server
         //      fields carried on the Facility DTO),
-        //   3. every material of that CMS Production row is held in at least
-        //      the required amount (one full run affordable).
-        // Pure read over caches — no time component (ProducingStartUs is
-        // deliberately ignored per the locked spec) and never a validation
-        // source. A ProductionNo with no CMS row resolves to NOT producing
-        // (stale CMS or bad data degrades to the idle animation, never throws).
+        //   3. the producing clock is set (ProducingStartUs != 0) — a cycle is live.
+        // Materials are deliberately NOT checked: the server keeps a facility producing
+        // (production_no set, clock advancing) as long as each ELAPSED cycle was
+        // affordable and only stops it (production_no -> 0) when a cycle cannot be paid —
+        // it never requires the inventory to afford the NEXT cycle. A material-inclusive
+        // check therefore turned the visual OFF for the entire final cycle of a low-stock
+        // facility while the server still considered it producing (the chimney-smoke
+        // divergence); keying on the clock removes that. Pure read over caches; never a
+        // validation source.
         public bool IsProducing(Facility facility)
         {
             if (facility == null || facility.State < EFacilityState.Placed)
@@ -355,12 +356,7 @@ namespace FS1.Models
             {
                 return false;
             }
-            CmsProductionRow production = cms?.GetProduction(facility.ProductionNo);
-            if (production == null)
-            {
-                return false;
-            }
-            return itemStore != null && itemStore.HasEnoughMaterials(production);
+            return facility.ProducingStartUs.Value != 0;
         }
 
         // Owned facilities (ANY state — placed + inventory) of `no`, mirroring the server's

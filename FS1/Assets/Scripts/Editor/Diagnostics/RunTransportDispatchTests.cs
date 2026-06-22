@@ -245,7 +245,7 @@ namespace FS1.Editor.Diagnostics
         {
             var bus = new NetworkEventBus();
             var itemStore = new ItemStore(bus, new StubLobbyClient(), new CmsProvider());
-            var store = new FacilityStore(bus, new StubLobbyClient(), new CmsProvider(), itemStore);
+            var store = new FacilityStore(bus, new StubLobbyClient(), new CmsProvider());
             try
             {
                 var facility = new Facility

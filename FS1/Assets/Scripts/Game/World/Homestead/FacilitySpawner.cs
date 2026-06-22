@@ -27,7 +27,7 @@ namespace FS1.Game.World.Homestead
     /// PassabilityManager. All cell <-> world transforms go through
     /// IGridCoordinateService. Owned spawns also carry a FacilityProductionVisual
     /// (chimney smoke + idle/production_idle animator switch) that this spawner
-    /// refreshes from IFacilityStore.IsProducing on store/item changes.
+    /// refreshes from IFacilityStore.IsProducing on FacilityStore.Loaded/FacilityUpdated.
     /// </summary>
     public sealed class FacilitySpawner : MonoBehaviour
     {
@@ -44,8 +44,8 @@ namespace FS1.Game.World.Homestead
 
         private ICmsProvider cms;
         private IFacilityStore facilityStore;
-        // Sibling store for the production-visual refresh: ItemsChanged re-evaluates
-        // IsProducing (material availability is part of the producing definition).
+        // Handed to each owned facility's FacilityProductionTicker (its material gate for
+        // settling). The production VISUAL no longer reads it — IsProducing is clock-keyed.
         private IItemStore itemStore;
         private IGridCoordinateService grid;
         private PassabilityManager passability;
@@ -460,14 +460,11 @@ namespace FS1.Game.World.Homestead
                 facilityStore.Loaded -= RefreshProductionVisuals;
                 facilityStore.Loaded += RefreshProductionVisuals;
             }
-            // Material availability is part of the producing definition, so every
-            // inventory delta (ItemDiffEvent → ItemsChanged) can flip a facility
-            // between idle and production-idle.
-            if (itemStore != null)
-            {
-                itemStore.ItemsChanged -= RefreshProductionVisuals;
-                itemStore.ItemsChanged += RefreshProductionVisuals;
-            }
+            // No ItemStore.ItemsChanged subscription: IsProducing is clock-keyed, not
+            // material-keyed, so an inventory delta alone never flips producing state —
+            // every transition (changeProduction / assignCrew / the material-limited stop
+            // in addProducedCount / the facility/status batch settle) arrives as a
+            // FacilityUpdated or Loaded, both already wired above.
 
             // True completion point. The token-null guard means a re-entrant SpawnAllOnce
             // (or a path where the token was already consumed by MarkFailed) does not
@@ -582,9 +579,9 @@ namespace FS1.Game.World.Homestead
 
         // Pushes the current IsProducing verdict into every spawned owned facility.
         // Cheap full pass (tens of entries, per-visual early-out on unchanged
-        // state) — fired on FacilityStore.Loaded / FacilityUpdated and
-        // ItemStore.ItemsChanged, which together cover the three producing-state
-        // triggers: facility/status, facility/assignCrew, and ItemDiffEvent.
+        // state) — fired on FacilityStore.Loaded / FacilityUpdated, which cover every
+        // producing-state transition: facility/status (batch settle), facility/assignCrew,
+        // changeProduction, and the material-limited stop in addProducedCount.
         private void RefreshProductionVisuals()
         {
             if (!spawned || facilityStore == null)
@@ -872,10 +869,6 @@ namespace FS1.Game.World.Homestead
                 facilityStore.Loaded -= OnFacilityStoreLoaded;
                 facilityStore.Loaded -= RefreshProductionVisuals;
                 facilityStore.FacilityUpdated -= OnFacilityUpdated;
-            }
-            if (itemStore != null)
-            {
-                itemStore.ItemsChanged -= RefreshProductionVisuals;
             }
             // Homestead teardown: cancel any in-flight ticker settles (their awaits unwind and
             // each finally clears its guard entry), then drop the token source.
