@@ -262,11 +262,18 @@ namespace FS1.Views.Prologue
                     layer.style.backgroundImage = new StyleBackground(textures[i]);
 
                     if (previous != null
-                        && previous.TransitionType == PrologueTransitionType.Crossfade)
+                        && (previous.TransitionType == PrologueTransitionType.Crossfade
+                            || previous.TransitionType == PrologueTransitionType.FadeThroughBlack))
                     {
-                        // Crossfade: the new image fades in for the PREVIOUS
-                        // entry's transition duration — over the old image, or
-                        // over plain black when coming from a title card.
+                        // Fade the new image IN over the PREVIOUS entry's transition
+                        // duration. Two transition kinds share this fade-in path:
+                        //  • Crossfade — blends over the still-visible old image
+                        //    (current stays at opacity 1 underneath, hidden once the
+                        //    blend completes). From a title card it degrades to a plain
+                        //    fade-in over black.
+                        //  • FadeThroughBlack — the old image ALREADY faded to black at
+                        //    the previous entry's exit (current is null here), so this is
+                        //    a plain fade-in up from black: the back half of the dip.
                         layer.style.opacity = 0f;
                         layer.style.display = DisplayStyle.Flex;
                         await FadeAsync(layer, 0f, 1f, previous.TransitionSeconds, ct);
@@ -336,11 +343,14 @@ namespace FS1.Views.Prologue
                 // frame — even when PlayLength truncated the list and its
                 // authored type is Cut/Crossfade (there is no next entry, and
                 // PlayAsync's contract is to return covering black). Otherwise:
-                // Crossfade is performed by the NEXT iteration (it needs the
-                // next texture); Cut resolves here; EndFade fades out now.
+                // Crossfade — and the fade-IN half of FadeThroughBlack — are
+                // performed by the NEXT iteration (they need the next texture);
+                // Cut resolves here; EndFade and the fade-OUT half of
+                // FadeThroughBlack fade the current image to black now.
                 bool isLastPlayedEntry = (i == entryCount - 1);
                 if (isLastPlayedEntry
-                    || entry.TransitionType == PrologueTransitionType.EndFade)
+                    || entry.TransitionType == PrologueTransitionType.EndFade
+                    || entry.TransitionType == PrologueTransitionType.FadeThroughBlack)
                 {
                     if (current != null)
                     {
@@ -350,6 +360,17 @@ namespace FS1.Views.Prologue
                     }
                     // A black card needs no fade — the root is already the
                     // retained black frame.
+
+                    // FadeThroughBlack: hold on FULL black before the next entry
+                    // fades back in (the pause at the dip's bottom). Skipped for
+                    // EndFade (which hard-cuts up to full brightness) and on the
+                    // last played entry (nothing follows — it settles into the
+                    // retained black frame, so a hold would just stall the reveal).
+                    if (!isLastPlayedEntry
+                        && entry.TransitionType == PrologueTransitionType.FadeThroughBlack)
+                    {
+                        await DelayAsync(entry.TransitionBlackHoldSeconds, ct);
+                    }
                 }
                 else if (entry.TransitionType == PrologueTransitionType.Cut)
                 {

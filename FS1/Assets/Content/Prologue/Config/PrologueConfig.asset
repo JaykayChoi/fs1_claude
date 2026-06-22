@@ -29,7 +29,8 @@ MonoBehaviour:
     DialogueStartNo: 0
     DialogueEndNo: 0
     TransitionSeconds: 1
-    TransitionType: 1
+    TransitionType: 3
+    TransitionBlackHoldSeconds: 0.5
   - Type: 0
     ImageAddress: prologue-v2-2
     SubtitlesLocalizationKeys:
@@ -45,7 +46,8 @@ MonoBehaviour:
     DialogueStartNo: 0
     DialogueEndNo: 0
     TransitionSeconds: 1
-    TransitionType: 1
+    TransitionType: 3
+    TransitionBlackHoldSeconds: 0.5
   - Type: 1
     ImageAddress: prologue-v2-3
     SubtitlesLocalizationKeys: []
@@ -56,8 +58,9 @@ MonoBehaviour:
     PostSubtitlesHoldSeconds: -1
     DialogueStartNo: 1
     DialogueEndNo: 9
-    TransitionSeconds: 1
-    TransitionType: 1
+    TransitionSeconds: 2
+    TransitionType: 3
+    TransitionBlackHoldSeconds: 0.5
   - Type: 1
     ImageAddress: prologue-v2-4
     SubtitlesLocalizationKeys: []
@@ -69,7 +72,8 @@ MonoBehaviour:
     DialogueStartNo: 10
     DialogueEndNo: 18
     TransitionSeconds: 3
-    TransitionType: 1
+    TransitionType: 3
+    TransitionBlackHoldSeconds: 1
   - Type: 1
     ImageAddress: prologue-v2-5
     SubtitlesLocalizationKeys: []
@@ -82,6 +86,7 @@ MonoBehaviour:
     DialogueEndNo: 23
     TransitionSeconds: 2
     TransitionType: 1
+    TransitionBlackHoldSeconds: 0
   - Type: 1
     ImageAddress: prologue-v2-6
     SubtitlesLocalizationKeys: []
@@ -94,6 +99,7 @@ MonoBehaviour:
     DialogueEndNo: 25
     TransitionSeconds: 2
     TransitionType: 1
+    TransitionBlackHoldSeconds: 0
   - Type: 0
     ImageAddress: 
     SubtitlesLocalizationKeys:
@@ -108,6 +114,7 @@ MonoBehaviour:
     DialogueEndNo: 0
     TransitionSeconds: 2
     TransitionType: 2
+    TransitionBlackHoldSeconds: 0
   playLength: 7
   skipButtonVisibility: 1
   titleFontSize: 48

@@ -34,8 +34,23 @@ namespace FS1.Core.Config
         Crossfade = 1,
 
         // End fade: this entry's image fades to black for TransitionSeconds
-        // before the next entry (or the end of the sequence).
+        // before the next entry (or the end of the sequence). The next entry then
+        // appears INSTANTLY at full brightness — a hard cut up from black (so it
+        // looks like an abrupt brighten when the next entry is an image/dialogue).
         EndFade = 2,
+
+        // Fade through black (dip to black): like EndFade, this entry's image fades
+        // to black over TransitionSeconds — then OPTIONALLY holds on full black for
+        // TransitionBlackHoldSeconds — then the NEXT entry fades IN from black over
+        // that same TransitionSeconds, instead of popping in at full brightness. A
+        // dip used to bridge two entries (or an entry and a dialogue) smoothly,
+        // without the abrupt brighten EndFade leaves on hand-over. The black hold
+        // (TransitionBlackHoldSeconds, 0 = no hold) is the pause at the dip's bottom.
+        // Edge cases: fading INTO a black title card just stays black (no fade-in
+        // needed); fading OUT of one is already black (only the hold + next entry's
+        // fade-in run); on the LAST played entry it behaves exactly like EndFade
+        // (fade to the retained black frame — no hold, no next entry to fade in).
+        FadeThroughBlack = 3,
     }
 
     // One prologue timeline entry — fully self-contained (no shared defaults /
@@ -94,8 +109,14 @@ namespace FS1.Core.Config
         public float TransitionSeconds;
 
         [Tooltip("다음 엔트리로의 전환 방식 (두 타입 모두 동작). "
-            + "Cut=즉시 교체 / Crossfade=겹쳐 페이드 / EndFade=검은 화면으로 페이드.")]
+            + "Cut=즉시 교체 / Crossfade=겹쳐 페이드 / EndFade=검은 화면으로 페이드(다음은 즉시 밝아짐) / "
+            + "FadeThroughBlack=검은 화면으로 페이드 후 다음을 서서히 다시 밝힘(딥 투 블랙).")]
         public PrologueTransitionType TransitionType = PrologueTransitionType.Cut;
+
+        [Tooltip("FadeThroughBlack 전용: 검은 화면으로 페이드 아웃한 뒤 다음 엔트리를 다시 밝히기 "
+            + "전까지 '완전한 검은 화면'을 유지하는 시간 (초). 0 이면 유지 없이 바로 다시 밝아짐. "
+            + "다른 전환 방식에서는 무시됨.")]
+        public float TransitionBlackHoldSeconds;
 
         // Black-screen title card vs fullscreen image cut — selects the Subtitles
         // path's font/label and the playback loop's image-layer hand-over. An empty
