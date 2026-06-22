@@ -57,6 +57,28 @@
     --scroll-curl-bar: var(--divider);
 }
 
+/* ── Safe-area frame ────────────────────────────────
+ * The single positioned ancestor for ALL persistent chrome corner/edge blocks.
+ * position:absolute pins it to the doc root; HudChromeView writes left/right/top/bottom
+ * each from SafeAreaState.Insets (the centralized SafeAreaDriver's poll output).
+ *
+ * Why this element exists: a position:absolute child resolves its right/top/bottom/left
+ * against the nearest POSITIONED ancestor's content box, NOT the panel root (verified in
+ * Play mode, Unity 6000.3.8f1). The corner blocks are all position:absolute, so making them
+ * children of this inset frame means e.g. main-hud__nav-btns' `right:21` now measures from
+ * the SAFE edge, not the screen edge. This is the canonical fix for "root padding can't move
+ * absolute corners" — padding is not a positioned ancestor; this frame is one.
+ *
+ * Defaults to zero inset on all sides, so before any notch is reported the frame covers the
+ * full panel and the chrome renders pixel-identical to the pre-frame flat hierarchy. */
+.main-hud__safe-frame {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+}
+
 /* ── Profile panel (floating, left-top) ─────────────
  * Card chrome removed per main4.html — floating outlined text over game
  * world. Position unchanged (below top-bar pills). */
@@ -177,6 +199,19 @@
     padding: 0;
     scale: 1.2;                                     /* whole quest section enlarged to 120% */
     transform-origin: left top;                     /* grow down-right from the fixed anchor */
+}
+
+/* Section/cinematic force-hide for the quest panel, toggled by HudHeaderSection from
+ * MainViewModel.IsQuestSectionHidden (the MQ1 No.1 pre-dialogue window). This MUST be a
+ * CLASS, never an inline style.display: the quest panel has TWO independent hide owners —
+ * the shared chrome flag (HudChromeView toggles the `.hidden` class by HudChromeSet.Quest,
+ * so a focused overlay's HudChromeSet.None hides it) AND this section-hidden term. An inline
+ * style.display would WIN over the `.hidden` USS class (inline beats class in UI Toolkit), so
+ * an active quest would leak through HudChromeSet.None and render over a focused overlay
+ * (e.g. the Mail HUD). Expressing both owners as display:none classes makes "hide wins" under
+ * either condition. Same multi-writer hazard ChatSection avoids for the chat bar. */
+.main-hud__quest--section-hidden {
+    display: none;
 }
 
 .main-hud__quest-title-row {
@@ -646,7 +681,13 @@
 
 /* ── Bottom-right: medal navigation buttons ────────
  * Bare-glyph sticker buttons that switch the player between major sub-modes
- * (homestead build, ocean view, port list, …). */
+ * (homestead build, ocean view, port list, …). This is the SINGLE row that owns
+ * every persistent corner medal across all scenes; the per-scene groups inside it
+ * (.main-hud__nav-group) are flag-toggled by HudChromeView. Alignment of every medal
+ * now comes from THIS one flex parent — there is no cross-document offset to calibrate
+ * (the former .main-hud__nav-btns--ocean right:185px was a measured constant needed only
+ * because the ocean row lived in a separate UIDocument from the 정착지 medal; consolidating
+ * them into this one row removes that fragility entirely). */
 .main-hud__nav-btns {
     position: absolute;
     right: 21px;
@@ -655,17 +696,15 @@
     align-items: flex-end;
 }
 
-/* OceanHud nav row (cur-pos / port-list) shift. The 정착지 / go-home medal is a chrome
- * region (HudChromeView, in a SEPARATE UIDocument) that sits at the default right:21px
- * rightmost slot. OceanHud's own nav row lives in a different document, so without an
- * offset its port-list medal would stack on top of the chrome 정착지 medal. Shift the
- * OceanHud row left by exactly the homestead slot — the rendered --lg medal-col width
- * (143: the 135 button + 8 chrome) + the inter-medal gap (margin-left 21) = 164 — so the
- * three medals (cur-pos / port-list / 정착지) line up exactly as they did in the original
- * single main-hud__nav-btns row. 21 (base right) + 164 = 185. (Measured, not derived from
- * the button px alone, because the col renders slightly wider than its button.) */
-.main-hud__nav-btns--ocean {
-    right: 185px;
+/* Per-scene medal group wrapper inside the single nav row. A pure flex-row container so the
+ * medal columns inside it lay out horizontally exactly as the row itself does; when its
+ * HudChromeSet flag is off the group gets the .hidden class (display:none) and collapses to
+ * zero width, leaving the remaining visible group(s) flush at the row's right:21 slot. The two
+ * scene groups (homestead / ocean) are mutually exclusive, so at most one is ever visible
+ * beside the always-considered 정착지 medal-col. */
+.main-hud__nav-group {
+    flex-direction: row;
+    align-items: flex-end;
 }
 
 /* Column wrapper around each medal (button + caption). */
@@ -673,6 +712,19 @@
     flex-direction: column;
     align-items: center;
     margin-left: 21px;                              /* gap between medals */
+}
+
+/* Tray-open hide for the 정착지 medal column. SEPARATE from the shared `.hidden` class on
+ * purpose: main-hud__homestead-col is ALSO toggled by HudChromeView via the
+ * HudChromeSet.HomesteadButton flag using `.hidden`, so a second writer using `.hidden` here
+ * would race that flag on scene swaps. An independent display:none class lets the flag and the
+ * tray-open condition each own their own class — the column hides if EITHER is set (hide wins).
+ * SettlementSection toggles this on IsBottomTrayOpen so the PortList tray covers the 정착지
+ * medal exactly as OceanBottomButtonsSection covers the ocean nav medals. (The grouped scene
+ * medals don't need a separate class: HudChromeView toggles their GROUP container by flag while
+ * the section toggles the inner COLS by tray — distinct elements, no race.) */
+.main-hud__medal-col--tray-hidden {
+    display: none;
 }
 
 /* [StrokeFillLabel] Caption beneath a medal button. */
@@ -1176,4 +1228,156 @@
     color: rgb(255, 210, 138);                      /* warm amber — informative, not alarming */
     font-size: 20px;
     -unity-text-align: middle-center;
+}
+
+/* ============================================================================
+ * Currency pills + overlay title/close (top-bar)
+ *
+ * These elements live in hud-chrome.uxml inside the safe-frame and are driven by
+ * HudChromeView (currency pills toggled by HudCurrencySet; the port-center title +
+ * close-row toggled by HudOverlayState IsActive/CurrentTitle). The element names keep
+ * the top-bar__* prefix so the folded query/toggle code resolves them by name. All
+ * offsets are authored at the 1920×1080 reference; absolute positioning anchors each
+ * group to a screen edge inside the safe-frame (so a notch inset shifts them with the
+ * rest of the chrome). Pill icons load at runtime via IItemIconService (gold/diamond/
+ * storage); crew uses a static USS url() below.
+ * ============================================================================ */
+
+/* Resource pill row (top-left). Absolute so it overlays the scene without affecting
+ * layout; (30,30) clears the screen edge at the reference resolution. */
+.top-bar__res-row {
+    position: absolute;
+    top: 30px;
+    left: 30px;
+    flex-direction: row;
+    align-items: center;
+}
+
+/* One resource pill (icon + value). Floating icon + outlined value, no card chrome.
+ * Height 54px MUST stay aligned with the port-center / port-close-row overlay groups. */
+.top-bar__res-pill {
+    flex-direction: row;
+    align-items: center;
+    background-color: transparent;
+    border-width: 0;
+    border-radius: 0;
+    height: 54px;
+    padding: 0 18px 0 14px;                          /* icon hugs left, value gets breathing room */
+    margin-right: 0px;
+}
+
+/* Pill icon. scale-to-fit keeps aspect; flex-shrink:0 prevents squeeze on long values.
+ * ~60% of pill height for visual balance. */
+.top-bar__res-ico {
+    width: 46px;
+    height: 46px;
+    margin-right: 8px;
+    flex-shrink: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* Crew pill icon — fixed UI art under Resources (NOT a CMS addressable, so loaded via
+ * USS url() not IItemIconService). Relative url() is mandatory: an absolute /-path
+ * resolves against Assets/ and misses Resources/ (yellow-exclamation runtime icon). */
+.top-bar__res-ico--crew {
+    background-image: url("../../../Resources/Art/UI/Icons/Item_Pop.png");
+}
+
+/* Numeric value label. 26px bold reads at gameplay distance; flex-shrink:0 so it never
+ * wraps/clips (the pill widens via auto-sizing for long values). */
+.top-bar__res-val {
+    font-size: 26px;
+    -unity-font-style: bold;
+    flex-shrink: 0;
+}
+
+/* Storage over-capacity modifier — toggled by HudChromeView when StorageCapacity is over
+ * (used > total). The element is a StrokeFillLabel; its fill is rendered by an inner
+ * `.stroke-fill-label__fill` rule, so plain `color` here would be shadowed — the supported
+ * override is the `--sfl-fill-color` custom property, which inherits down to the fill.
+ * Only the fill color changes (size/weight/stroke stay) so the number does not jump. */
+.top-bar__storage--over {
+    --sfl-fill-color: var(--red);
+}
+
+/* Center port-name group — top-center, inside the safe-frame. Transparent flex-row of
+ * flag + bold gold title; the dark strip behind it is painted by PortHudView, so this must
+ * not paint its own surface. Default hidden; HudChromeView flips the --show modifier when a
+ * feature overlay is active. */
+.top-bar__port-center {
+    display: none;
+    position: absolute;
+    top: 30px;
+    left: 50%;
+    translate: -50% 0;                               /* center against the panel width */
+    height: 54px;                                    /* align with the resource pills */
+    flex-direction: row;
+    align-items: center;
+}
+
+/* Country flag — placeholder gold fill until per-country art is wired. */
+.top-bar__port-flag {
+    width: 30px;
+    height: 22px;
+    background-color: rgba(243, 196, 74, 0.55);
+    border-width: 1px;
+    border-color: rgba(243, 196, 74, 0.45);
+    border-radius: 3px;
+    margin-right: 12px;
+}
+
+/* Center title label — generic overlay headline; today its only binding source is the
+ * current port name. middle-left pulls the glyph baseline to true vertical center within
+ * the Label box (UI Toolkit Labels default to upper-left). */
+.top-bar__title {
+    font-size: 40px;
+    -unity-font-style: bold;
+    color: var(--gold);
+    letter-spacing: 4.5px;
+    -unity-text-align: middle-left;
+}
+
+/* Right close-button wrapper — top-right inside the safe-frame. Separate element so the
+ * Button stays a small round target without inheriting the wrapper's display toggle. */
+.top-bar__port-close-row {
+    display: none;
+    position: absolute;
+    top: 30px;
+    right: 30px;
+    height: 54px;
+    flex-direction: row;
+    align-items: center;
+}
+
+/* Close (X) button — near-transparent fill, gold hairline border, red on hover. 60px to
+ * stay legible beside the pill row at the reference resolution. */
+.top-bar__port-close-button {
+    width: 60px;
+    height: 60px;
+    background-color: var(--mist);
+    background-image: none;                          /* reset Unity default button image */
+    border-width: 1px;
+    border-color: var(--card-border);
+    border-radius: 30px;                             /* exact circle = width/2 (UI_TOOLKIT.md §2) */
+    color: var(--ink-muted);
+    font-size: 26px;
+    -unity-font-style: bold;
+    padding: 0;
+    margin: 0;
+}
+
+.top-bar__port-close-button:hover {
+    background-color: rgba(255, 130, 119, 0.1);
+    border-color: var(--red);
+    color: var(--red);
+}
+
+/* --show modifiers added by HudChromeView via EnableInClassList when HudOverlayState.IsActive
+ * flips true. Class toggle (not style.display) keeps the toggle observable in the inspector. */
+.top-bar__port-center--show {
+    display: flex;
+}
+
+.top-bar__port-close-row--show {
+    display: flex;
 }

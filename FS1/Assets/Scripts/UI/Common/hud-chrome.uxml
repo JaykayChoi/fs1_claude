@@ -12,6 +12,60 @@
     -->
     <ui:VisualElement name="hud-chrome" class="main-hud screen" picking-mode="Ignore">
 
+        <!--
+          Single safe-area frame. Absolutely positioned and pinned to all four screen edges by
+          SafeAreaState.Insets (written by HudChromeView each time the centralized SafeAreaDriver
+          publishes). Because it is a POSITIONED ancestor, its content box IS the safe region:
+          every corner/edge block below is position:absolute, so its right/top/bottom/left now
+          resolve against THIS frame's box, not the screen edge (verified Yoga behavior). That is
+          why the old "root padding cannot move absolute corners" limitation no longer applies.
+          picking-mode Ignore: the frame is a transparent geometry wrapper, never an input target;
+          each child manages its own picking.
+        -->
+        <ui:VisualElement name="main-hud__safe-frame" class="main-hud__safe-frame" picking-mode="Ignore">
+
+        <!--
+          Currency pills + overlay title/close, folded in from the former separate top-bar
+          UIDocument (TopBarView deleted). Element names kept as top-bar__* verbatim so the folded
+          query/toggle code (now in HudChromeView) and the top-bar.uss selectors (folded into
+          hud-shared.uss) resolve unchanged. top-bar__res-row is the currency strip (top-left,
+          HudCurrencySet-gated pills); top-bar__port-center / top-bar__port-close-row are the
+          overlay title + X (driven by HudOverlayState IsActive/CurrentTitle), default-hidden and
+          shown only while a feature overlay is active. The tutorial Stage-④ chrome blocker targets
+          top-bar__res-row (the visible currency region). -->
+        <ui:VisualElement name="top-bar__res-row" class="top-bar__res-row">
+            <ui:VisualElement name="top-bar__pill--gold" class="top-bar__res-pill">
+                <ui:VisualElement name="top-bar__res-ico--gold" class="top-bar__res-ico" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="top-bar__gold-label" class="top-bar__res-val" text="0" />
+            </ui:VisualElement>
+            <ui:VisualElement name="top-bar__pill--gem" class="top-bar__res-pill">
+                <ui:VisualElement name="top-bar__res-ico--diamond" class="top-bar__res-ico" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="top-bar__gem-label" class="top-bar__res-val" text="0" />
+            </ui:VisualElement>
+            <ui:VisualElement name="top-bar__pill--crew" class="top-bar__res-pill">
+                <ui:VisualElement name="top-bar__res-ico--crew" class="top-bar__res-ico top-bar__res-ico--crew" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="top-bar__crew-label" class="top-bar__res-val" text="0/0" />
+            </ui:VisualElement>
+            <!-- Storage capacity cell (4th currency). Flag-gated like the others; the inner label
+                 turns red via the storage over-capacity modifier in hud-shared.uss when used
+                 exceeds total. (XML comments must never contain a double hyphen, so the modifier
+                 class name cannot be written here verbatim.) -->
+            <ui:VisualElement name="top-bar__pill--storage" class="top-bar__res-pill">
+                <ui:VisualElement name="top-bar__res-ico--storage" class="top-bar__res-ico" picking-mode="Ignore" />
+                <FS1.Core.UI.StrokeFillLabel name="top-bar__storage-label" class="top-bar__res-val top-bar__storage-label" text="0/0" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- Port-HUD overlay: center port-name + right close button. -->
+        <ui:VisualElement name="top-bar__port-center" class="top-bar__port-center" picking-mode="Ignore">
+            <ui:VisualElement name="top-bar__port-flag" class="top-bar__port-flag" picking-mode="Ignore" />
+            <ui:Label name="top-bar__title" class="top-bar__title" text="" picking-mode="Ignore" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="top-bar__port-close-row" class="top-bar__port-close-row">
+            <ui:Button name="top-bar__port-close-button" class="top-bar__port-close-button" text="✕" />
+        </ui:VisualElement>
+
         <!-- Profile: floating outlined (left-top) - avatar + badge + name + xp bar "below" style per main5.html -->
         <ui:VisualElement name="main-hud__profile" class="main-hud__profile ui-block">
             <!-- Avatar (no badge - Lv shown in xp bar row) -->
@@ -102,17 +156,71 @@
         </ui:VisualElement>
 
         <!--
-          정착지 (go-home) medal: the Ocean-only button. Wrapped in a main-hud__nav-btns
-          container so the shared bottom-right positioning applies; the column itself is the
-          HomesteadButton chrome region toggled by HudChromeView (no hardcoded hidden class -
-          the flag drives it on prime). SettlementSection owns the click + label.
+          The SINGLE bottom-right nav row. Every persistent corner medal lives here now (no more
+          separate homestead-hud / ocean-hud documents and no more 185px cross-document offset):
+          one flex parent lays them all out, so alignment is structural, never a measured constant.
+          There is exactly ONE main-hud__nav-btns in the whole panel — the tutorial resolver's
+          first-match-panel-wide ambiguity (three identically-named rows) is gone.
+
+          Three child groups, each a chrome region toggled by HudChromeView via HudChromeSet:
+            - main-hud__homestead-bottom-group (HomesteadBottomButtons): harvest-all / construct /
+              ocean(sail). HomesteadScene only.
+            - main-hud__ocean-bottom-group (OceanBottomButtons): return-home(귀항) / cur-pos /
+              port-list. OceanScene only.
+            - main-hud__homestead-col (HomesteadButton): the 정착지 medal. Ocean + Port.
+          HomesteadBottomButtons and OceanBottomButtons are scene-exclusive (never both on), so the
+          two groups never render together; flow order is chosen so each scene's visible rightmost
+          medal lands at the row's right:21 slot. Each medal column manages its own picking; the
+          group wrappers are pure flex containers. All main-hud__* names preserved verbatim (sections'
+          Q queries + tutorial maps depend on them). HomesteadBottomButtonsSection /
+          OceanBottomButtonsSection / SettlementSection (hosted by HudChromeView) own the clicks,
+          labels, red dots, and tray-open hide.
         -->
         <ui:VisualElement name="main-hud__nav-btns" class="main-hud__nav-btns">
+
+            <ui:VisualElement name="main-hud__homestead-bottom-group" class="main-hud__nav-group">
+                <ui:VisualElement name="main-hud__harvest-all-col" class="main-hud__medal-col">
+                    <ui:Button name="main-hud__harvest-all-button" class="main-hud__medal-btn main-hud__medal-btn--sm">
+                        <ui:VisualElement name="main-hud__harvest-all-red-dot" class="main-hud__red-dot hidden" picking-mode="Ignore" />
+                    </ui:Button>
+                    <FS1.Core.UI.StrokeFillLabel name="main-hud__harvest-all-label" class="main-hud__medal-label" />
+                </ui:VisualElement>
+                <ui:VisualElement name="main-hud__construct-col" class="main-hud__medal-col">
+                    <ui:Button name="main-hud__construct-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
+                    <FS1.Core.UI.StrokeFillLabel name="main-hud__construct-label" class="main-hud__medal-label" />
+                </ui:VisualElement>
+                <ui:VisualElement name="main-hud__ocean-col" class="main-hud__medal-col">
+                    <ui:Button name="main-hud__ocean-button" class="main-hud__medal-btn main-hud__medal-btn--lg">
+                        <ui:VisualElement name="main-hud__ocean-red-dot" class="main-hud__red-dot hidden" picking-mode="Ignore" />
+                    </ui:Button>
+                    <FS1.Core.UI.StrokeFillLabel name="main-hud__ocean-label" class="main-hud__medal-label" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <ui:VisualElement name="main-hud__ocean-bottom-group" class="main-hud__nav-group">
+                <ui:VisualElement name="main-hud__return-home-col" class="main-hud__medal-col">
+                    <ui:Button name="main-hud__return-home-button" class="main-hud__medal-btn main-hud__medal-btn--sm" />
+                    <FS1.Core.UI.StrokeFillLabel name="main-hud__return-home-label" class="main-hud__medal-label" />
+                </ui:VisualElement>
+                <ui:VisualElement name="main-hud__cur-pos-col" class="main-hud__medal-col">
+                    <ui:Button name="main-hud__cur-pos-button" class="main-hud__medal-btn main-hud__medal-btn--sm" />
+                    <FS1.Core.UI.StrokeFillLabel name="main-hud__cur-pos-label" class="main-hud__medal-label" />
+                </ui:VisualElement>
+                <ui:VisualElement name="main-hud__port-list-col" class="main-hud__medal-col">
+                    <ui:Button name="main-hud__port-list-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
+                    <FS1.Core.UI.StrokeFillLabel name="main-hud__port-list-label" class="main-hud__medal-label" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
             <ui:VisualElement name="main-hud__homestead-col" class="main-hud__medal-col">
                 <ui:Button name="main-hud__homestead-button" class="main-hud__medal-btn main-hud__medal-btn--lg main-hud__homestead-btn" />
                 <FS1.Core.UI.StrokeFillLabel name="main-hud__homestead-label" class="main-hud__medal-label" />
             </ui:VisualElement>
+
         </ui:VisualElement>
+
+        </ui:VisualElement>
+        <!-- /main-hud__safe-frame -->
 
     </ui:VisualElement>
 </ui:UXML>

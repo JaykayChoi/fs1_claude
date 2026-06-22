@@ -8,40 +8,35 @@ using FS1.Factories;
 using FS1.Game.World;
 using FS1.Game.World.Homestead;
 using FS1.Models.Application;
-using FS1.ViewModels.Main;
 using FS1.Views.Common;
 using VContainer;
 
 namespace FS1.Views.Ocean
 {
-    // Ocean scene-default HUD. A HudViewBase that owns ONLY its own bottom-right nav medals
-    // (cur-pos / port-list). The shared chrome (profile / quest / chat / top-right / settlement)
-    // is HudChromeView's; the bottom tray is BottomTrayView's; currencies are TopBarView's. This
-    // HUD declares its currencies + chrome by installing a base entry on HudOverlayState in
-    // OnEnterHud (PushBase) and disposing it in OnLeaveHud.
+    // Ocean scene-default HUD — the scene-root HudViewBase that satisfies the invariant
+    // "every gameplay scene has a root HudViewBase" (Port keeps PortHudView; Home/Ocean keep
+    // this). It owns NO visible medals: the corner nav medals (return-home / cur-pos / port-list)
+    // now live in the always-on HudChromeView (OceanBottomButtonsSection), shown by the
+    // HudChromeSet.OceanBottomButtons flag this HUD's base entry declares. This HUD is thin: its
+    // whole job is the per-scene NON-VISUAL responsibilities the chrome cannot own — declare the
+    // scene's currency + chrome set (PushBase), route world facility taps to the production popup,
+    // and restore/capture the shared bottom-tray shortcut across overlay round-trips.
     //
-    // Like HomesteadHud: the coordinator owns root ownership (no hudManager.SetRoot(this) in
-    // Start), and the single ESC/back driver lives in HudInputDriver (no ESC Update loop here).
+    // Like HomesteadHud: the coordinator owns root ownership (no hudManager.SetRoot(this) — the
+    // coordinator drives OnEnter/OnLeave), and the single ESC/back driver lives in HudInputDriver
+    // (no ESC Update loop here).
     [RequireComponent(typeof(UIDocument))]
     public sealed class OceanHud : HudViewBase
     {
-        private MainViewModel viewModel;
         private IHudOverlayState overlay;
-        private IBottomTrayService bottomTrayService;
-        private ICameraFollowService cameraFollowService;
         private ProductionPopupFactory popupFactory;
         private IReadOnlyFacilityEditState facilityEditState;
         private BottomTrayView bottomTray;
-        private ConfirmPopupFactory confirmPopupFactory;
-        private IPortNavigationService portNavigationService;
         private IInputBoundaryService inputBoundary;
 
-        private OceanNavSection navButtons;
-
-        // Whether the active-surface wiring (nav section + facility-click routing) is installed.
-        // Wired on OnEnterHud, unwired on OnLeaveHud — so the wiring precedes the active state
-        // (the coordinator OnEnters the first root in the same frame it resolves the prefab,
-        // before Start) and only the ACTIVE HUD handles the static FacilityClicked event.
+        // Whether the active-surface wiring (facility-click routing + UIDocument registration) is
+        // installed. Wired on OnEnterHud, unwired on OnLeaveHud — so only the ACTIVE HUD handles
+        // the static FacilityClicked event and only the active HUD's UIDocument hit-tests.
         private bool isWired;
 
         // The base-entry scope installed in OnEnterHud and disposed in OnLeaveHud. Exactly one
@@ -53,26 +48,16 @@ namespace FS1.Views.Ocean
 
         [Inject]
         public void Construct(
-            MainViewModel viewModel,
             IHudOverlayState overlay,
-            IBottomTrayService bottomTrayService,
-            ICameraFollowService cameraFollowService,
             ProductionPopupFactory popupFactory,
             IReadOnlyFacilityEditState facilityEditState,
             BottomTrayView bottomTray,
-            ConfirmPopupFactory confirmPopupFactory,
-            IPortNavigationService portNavigationService,
             IInputBoundaryService inputBoundary)
         {
-            this.viewModel = viewModel;
             this.overlay = overlay;
-            this.bottomTrayService = bottomTrayService;
-            this.cameraFollowService = cameraFollowService;
             this.popupFactory = popupFactory;
             this.facilityEditState = facilityEditState;
             this.bottomTray = bottomTray;
-            this.confirmPopupFactory = confirmPopupFactory;
-            this.portNavigationService = portNavigationService;
             this.inputBoundary = inputBoundary;
         }
 
@@ -81,8 +66,7 @@ namespace FS1.Views.Ocean
             base.Awake();
             // Both scene-default HUDs are resolved together by PersistentHudCoordinator; start
             // hidden so only the coordinator-selected active root is shown (the .screen UXML root
-            // is visible by default, so without this the non-active HUD's nav medals would paint
-            // over the active scene). Same idiom as the overlay HUDs (e.g. PortHudView.Awake).
+            // is visible by default). Same idiom as the overlay HUDs (e.g. PortHudView.Awake).
             root.style.display = DisplayStyle.None;
         }
 
@@ -95,8 +79,7 @@ namespace FS1.Views.Ocean
 
         protected override void OnEnterHud(object shortcut)
         {
-            if (viewModel == null || overlay == null || bottomTrayService == null
-                || popupFactory == null)
+            if (overlay == null || popupFactory == null)
             {
                 Debug.LogError("[OceanHud] Dependencies were not injected. OceanHud must be created by VContainer (RegisterComponentInNewPrefab).");
                 return;
@@ -104,21 +87,23 @@ namespace FS1.Views.Ocean
 
             Wire();
 
-            // Ocean shows two pills (Gold/Gem) and the profile/quest/top-right chrome PLUS the
-            // settlement (go-home) medal. Chat is gated out of the Steam RELEASE build only
-            // (FS1_STEAM_RELEASE = LocalBackend && !editor && !dev) — it stays visible in the
-            // editor and Dev/Release builds; only the shipping Steam build hides it. Composed
-            // here, not special-cased in any shared class (STEAM_BUILD_MODE hard rule). This
-            // compile-out is an ALLOWED client mode-branch (excluded-feature gating) — see
-            // .claude/rules/STEAM_BUILD_MODE.md § Client mode-agnosticism.
+            // Ocean shows two pills (Gold/Gem) and profile / quest / top-right chrome PLUS the
+            // 정착지 (go-home) medal AND its own bottom-right medal group (OceanBottomButtons —
+            // return-home / cur-pos / port-list), which HudChromeView renders. Chat is gated out of
+            // the Steam RELEASE build only (FS1_STEAM_RELEASE = LocalBackend && !editor && !dev) —
+            // it stays visible in the editor and Dev/Release builds; only the shipping Steam build
+            // hides it. Composed here, not special-cased in any shared class (STEAM_BUILD_MODE hard
+            // rule). This compile-out is an ALLOWED client mode-branch (excluded-feature gating) —
+            // see .claude/rules/STEAM_BUILD_MODE.md § Client mode-agnosticism.
             HudChromeSet chrome = HudChromeSet.Profile | HudChromeSet.Quest
-                | HudChromeSet.TopRightButtons | HudChromeSet.HomesteadButton;
+                | HudChromeSet.TopRightButtons | HudChromeSet.HomesteadButton
+                | HudChromeSet.OceanBottomButtons
+                | HudChromeSet.Gold | HudChromeSet.Gem;
 #if !FS1_STEAM_RELEASE
             chrome |= HudChromeSet.Chat;
 #endif
             baseScope?.Dispose();
-            baseScope = overlay.PushBase(
-                HudCurrencySet.Gold | HudCurrencySet.Gem, chrome);
+            baseScope = overlay.PushBase(chrome);
 
             bottomTray?.RestoreShortcut(shortcut);
         }
@@ -132,9 +117,9 @@ namespace FS1.Views.Ocean
             return shortcut;
         }
 
-        // Install the active-surface wiring. Idempotent. The nav section is constructed lazily
-        // here — root (HudViewBase.Awake) and the injected deps (Construct) are both set before the
-        // first OnEnterHud, so this is safe even though OnEnter precedes Start on the first root.
+        // Install the active-surface wiring. Idempotent. Only the active HUD routes facility clicks
+        // + registers its UIDocument (the FacilityClicked event is static; registering both HUDs'
+        // docs would double-open).
         private void Wire()
         {
             if (isWired)
@@ -143,17 +128,9 @@ namespace FS1.Views.Ocean
             }
             isWired = true;
 
-            if (navButtons == null)
-            {
-                navButtons = new OceanNavSection(
-                    root, viewModel, bottomTrayService, cameraFollowService,
-                    confirmPopupFactory, portNavigationService);
-            }
-
             FacilityClickHandler.FacilityClicked += OnFacilityClicked;
             UIToolkitHitTest.RegisterUIDocument(GetComponent<UIDocument>());
             root.RegisterCallback<GeometryChangedEvent>(OnHudGeometryChanged);
-            navButtons.Setup();
         }
 
         private void Unwire()
@@ -167,20 +144,11 @@ namespace FS1.Views.Ocean
             FacilityClickHandler.FacilityClicked -= OnFacilityClicked;
             UIToolkitHitTest.UnregisterUIDocument(GetComponent<UIDocument>());
             root?.UnregisterCallback<GeometryChangedEvent>(OnHudGeometryChanged);
-            navButtons?.Teardown();
         }
 
         public override bool OnBackRequested()
         {
             return bottomTray != null && bottomTray.OnBackRequested();
-        }
-
-        // Refresh this HUD's own nav-medal labels on a locale flip (the shared chrome / tray
-        // refresh themselves through HudChromeView / BottomTrayView). navButtons is null while
-        // the HUD is unwired (not the active root), so the inactive HUD is a no-op here.
-        protected override void OnLocaleChanged()
-        {
-            navButtons?.OnLocaleChanged();
         }
 
         private void OnFacilityClicked(FacilityId facilityId)

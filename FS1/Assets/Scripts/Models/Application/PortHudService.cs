@@ -46,8 +46,10 @@ namespace FS1.Models.Application
         // PersistentHudCoordinator when PortScene becomes active. The Port HUD here is the scene
         // root, not a focused overlay: it installs a BASE entry (currency + chrome advertisement,
         // no overlay title / close-X — return navigation out of PortScene is a separate deferred
-        // concern) and becomes the HudManager root via SetRoot, mirroring how OceanHud /
-        // HomesteadHud root themselves. PortHudState.IsActive is the authority flag
+        // concern) and becomes the HudManager root via SetRoot. (Home/Ocean install their own base
+        // entry from their thin scene-default HUD's OnEnter — HomesteadHud / OceanHud; Port's base
+        // is installed here instead because its IsActive lifecycle differs.) PortHudState.IsActive
+        // is the authority flag
         // UiViewVisibilityState -> TrackStore reads, so it is set here and stays true for the whole
         // PortScene visit — Inn / Market overlays opened on top navigate via HudManager but never
         // touch this flag (PortHudView's OnEnterHud/OnLeaveHud are empty).
@@ -78,17 +80,18 @@ namespace FS1.Models.Application
             // !dev) — chat stays visible in the editor and Dev/Release builds, matching
             // Homestead/Ocean; only the shipping Steam build hides it. (This #if is an ALLOWED
             // client mode-branch — excluded-feature gating — see .claude/rules/STEAM_BUILD_MODE.md
-            // § Client mode-agnosticism.) This is the same set OceanHud
-            // advertises. No overlay title or close-X. The bottom-of-stack base is restored
+            // § Client mode-agnosticism.) This is the same chrome set OceanHud's base entry
+            // installs. No overlay title or close-X. The bottom-of-stack base is restored
             // automatically when a feature overlay (Inn / Market) pushed on top is popped — the same
-            // RefreshTop machinery OceanHud / HomesteadHud rely on. Stored so a PortScene-exit
+            // RefreshTop machinery every base entry relies on. Stored so a PortScene-exit
             // (출항소 → Ocean) can dispose it via Close().
             HudChromeSet chrome = HudChromeSet.Profile | HudChromeSet.Quest
-                | HudChromeSet.TopRightButtons | HudChromeSet.HomesteadButton;
+                | HudChromeSet.TopRightButtons | HudChromeSet.HomesteadButton
+                | HudChromeSet.GoldAndGem;
 #if !FS1_STEAM_RELEASE
             chrome |= HudChromeSet.Chat;
 #endif
-            overlayScope = overlay.PushBase(HudCurrencySet.GoldAndGem, chrome);
+            overlayScope = overlay.PushBase(chrome);
 
             // Make the Port HUD the HudManager root. No history push — PortScene is UI-only, there
             // is no underlying gameplay scene to GoBack to. SetRoot does not show the view, so

@@ -23,7 +23,7 @@ namespace FS1.Models.Application
     /// entry-point singleton (Initialize-subscribe, IDisposable) that reacts to FacilityStore
     /// events and recomputes a single bool. The badge derivation needs to iterate the facility
     /// cache, which the layer-placement decision keeps out of MainViewModel — the ViewModel just
-    /// delegates the read member; HomesteadNavSection toggles a class.
+    /// delegates the read member; HomesteadBottomButtonsSection toggles a class.
     ///
     /// "Harvestable" mirrors what getAllProducedItems (harvest-all) actually collects: a facility
     /// that is placed (State >= Placed), has accrued output (ProducedCount > 0), and whose accrued

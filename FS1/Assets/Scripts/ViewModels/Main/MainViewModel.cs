@@ -127,7 +127,7 @@ namespace FS1.ViewModels.Main
 
         // RedDot badge on the homestead "모두 획득" (harvest-all) button: at least one placed
         // facility has collectable output. Pure delegation — the derivation lives in
-        // HarvestAllRedDotChecker; HomesteadNavSection just toggles a class on this.
+        // HarvestAllRedDotChecker; HomesteadBottomButtonsSection just toggles a class on this.
         public IReadOnlyReactiveProperty<bool> IsHarvestRedDotVisible => harvestRedDotChecker.IsRedDotVisible;
 
         // RedDot badge on the top-right mail button: true while at least one mail is unread
@@ -155,7 +155,7 @@ namespace FS1.ViewModels.Main
         }
 
         // The non-homestead port the fleet can currently enter (null when none / red dot hidden).
-        // Read by HomesteadNavSection at ocean-button click to route to PortScene vs OceanScene and
+        // Read by HomesteadBottomButtonsSection at ocean-button click to route to PortScene vs OceanScene and
         // pass the target port. Delegates to the tracker, which writes it atomically with the badge.
         public CmsPortRow EnterablePort => redDotChecker.EnterablePort;
 

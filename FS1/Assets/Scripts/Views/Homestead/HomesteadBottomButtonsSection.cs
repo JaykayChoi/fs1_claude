@@ -10,13 +10,14 @@ using FS1.Views.Main.Sections;
 
 namespace FS1.Views.Homestead
 {
-    // Homestead-only nav medals (bottom-right): harvest-all / construct / ocean(sail).
-    // Extracted from NavButtonsSection's home branch. Because HomesteadHud owns only its own
-    // buttons, the old cross-scene .hidden toggling is gone — only the bottom-tray-open hide
-    // remains (the tray covers the medals). The ocean red-dot badge keeps its MainViewModel
-    // binding. Built as a MainViewSection so it shares the slim-orchestrator + section lifecycle
-    // (Setup / Teardown / OnLocaleChanged) used across the HUD.
-    public sealed class HomesteadNavSection : MainViewSection
+    // Homestead bottom-right buttons (medals): harvest-all / construct / ocean(sail). Hosted by
+    // HudChromeView inside the single consolidated main-hud__nav-btns row; the whole group's
+    // per-scene visibility is HudChromeView's (the HudChromeSet.HomesteadBottomButtons flag on its
+    // container), so this section's only internal visibility term is the bottom-tray-open hide (the
+    // tray covers the medals). The ocean red-dot badge keeps its MainViewModel binding. Built as a
+    // MainViewSection so it shares the slim-orchestrator + section lifecycle (Setup / Teardown /
+    // OnLocaleChanged).
+    public sealed class HomesteadBottomButtonsSection : MainViewSection
     {
         private const string LocTable = "CommonUI";
 
@@ -41,7 +42,7 @@ namespace FS1.Views.Homestead
         private UnlockBinder constructBinder;
         private UnlockBinder oceanBinder;
 
-        public HomesteadNavSection(VisualElement root, MainViewModel viewModel, IGameSceneService gameScene)
+        public HomesteadBottomButtonsSection(VisualElement root, MainViewModel viewModel, IGameSceneService gameScene)
             : base(root, viewModel)
         {
             this.gameScene = gameScene;
@@ -194,7 +195,8 @@ namespace FS1.Views.Homestead
         // hidden class; Refresh folds both terms — unlock (visible-when-locked) AND the
         // bottom-tray-open hide (the tray covers the medals). Called on a tray-open change (not
         // an UnlockChanged — the binders self-subscribe to that) and once at Setup.
-        // No scene-aware branching: HomesteadHud is only ever active on HomesteadScene.
+        // No scene-aware branching here: the Homestead bottom-buttons group is shown only on
+        // HomesteadScene (HudChromeView toggles its container by the HudChromeSet.HomesteadBottomButtons flag).
         private void RefreshNavigationButtonVisibility()
         {
             harvestAllBinder?.Refresh();

@@ -8,63 +8,55 @@ using FS1.Factories;
 using FS1.Game.World;
 using FS1.Game.World.Homestead;
 using FS1.Models.Application;
-using FS1.ViewModels.Main;
 using FS1.Views.Common;
 using VContainer;
 
 namespace FS1.Views.Homestead
 {
-    // Homestead scene-default HUD. A HudViewBase that owns ONLY its own bottom-right nav medals
-    // (harvest-all / construct / ocean). The shared chrome (profile / quest / chat / top-right /
-    // settlement) is HudChromeView's; the bottom tray is BottomTrayView's; currencies are
-    // TopBarView's. This HUD declares which currencies + chrome it wants by installing a base
-    // entry on HudOverlayState in OnEnterHud (PushBase) and disposing it in OnLeaveHud — the
-    // per-scene replacement for the old MainView always-on chrome.
+    // Homestead scene-default HUD — the scene-root HudViewBase that satisfies the invariant
+    // "every gameplay scene has a root HudViewBase" (Port keeps PortHudView; Home/Ocean keep
+    // this). It owns NO visible medals: the corner nav medals (harvest-all / construct / ocean)
+    // now live in the always-on HudChromeView (HomesteadBottomButtonsSection), shown by the
+    // HudChromeSet.HomesteadBottomButtons flag this HUD's base entry declares. This HUD is thin:
+    // its whole job is the per-scene NON-VISUAL responsibilities the chrome cannot own — declare
+    // the scene's currency + chrome set (PushBase), route world facility taps to the production
+    // popup, and restore/capture the shared bottom-tray shortcut across overlay round-trips.
     //
-    // The coordinator owns root ownership now (this HUD does NOT call hudManager.SetRoot(this) in
-    // Start, unlike MainView), and the single ESC/back driver lives in HudInputDriver (no ESC
-    // Update loop here).
+    // The coordinator owns root ownership (this HUD does NOT call hudManager.SetRoot(this) — the
+    // coordinator SetRoots it and drives OnEnter/OnLeave), and the single ESC/back driver lives in
+    // HudInputDriver (no ESC Update loop here).
     [RequireComponent(typeof(UIDocument))]
     public sealed class HomesteadHud : HudViewBase
     {
-        private MainViewModel viewModel;
         private IHudOverlayState overlay;
-        private IGameSceneService gameScene;
         private ProductionPopupFactory popupFactory;
         private IReadOnlyFacilityEditState facilityEditState;
         private BottomTrayView bottomTray;
         private IInputBoundaryService inputBoundary;
 
-        private HomesteadNavSection navButtons;
-
-        // Whether the active-surface wiring (nav section + facility-click routing) is currently
-        // installed. Wired on OnEnterHud, unwired on OnLeaveHud — so the wiring is guaranteed to
-        // precede the active state (the coordinator calls OnEnter on the first root in the SAME
-        // frame it resolves the prefab, before Start runs) and only the ACTIVE HUD handles facility
-        // clicks (the static FacilityClicked event would otherwise fire on both HUDs at once).
+        // Whether the active-surface wiring (facility-click routing + UIDocument registration) is
+        // currently installed. Wired on OnEnterHud, unwired on OnLeaveHud — so only the ACTIVE HUD
+        // handles facility clicks (the static FacilityClicked event would otherwise fire on both
+        // HUDs at once) and only the active HUD's UIDocument participates in hit-testing.
         private bool isWired;
 
         // The base-entry scope installed in OnEnterHud and disposed in OnLeaveHud. Exactly one
         // base entry exists at a time (the coordinator's swap calls OnLeave before OnEnter).
         private IDisposable baseScope;
 
-        // Last safe insets applied to hudRoot (panel units). Guards the relayout loop — see
-        // MainView / HudChromeView for the same pattern.
+        // Last safe insets applied to root (panel units). Guards the relayout loop — see
+        // HudChromeView for the same pattern.
         private Vector4 lastSafeInsets = new Vector4(-1f, -1f, -1f, -1f);
 
         [Inject]
         public void Construct(
-            MainViewModel viewModel,
             IHudOverlayState overlay,
-            IGameSceneService gameScene,
             ProductionPopupFactory popupFactory,
             IReadOnlyFacilityEditState facilityEditState,
             BottomTrayView bottomTray,
             IInputBoundaryService inputBoundary)
         {
-            this.viewModel = viewModel;
             this.overlay = overlay;
-            this.gameScene = gameScene;
             this.popupFactory = popupFactory;
             this.facilityEditState = facilityEditState;
             this.bottomTray = bottomTray;
@@ -76,8 +68,7 @@ namespace FS1.Views.Homestead
             base.Awake();
             // Both scene-default HUDs are resolved together by PersistentHudCoordinator; start
             // hidden so only the coordinator-selected active root is shown (the .screen UXML root
-            // is visible by default, so without this the non-active HUD's nav medals would paint
-            // over the active scene). Same idiom as the overlay HUDs (e.g. PortHudView.Awake).
+            // is visible by default). Same idiom as the overlay HUDs (e.g. PortHudView.Awake).
             root.style.display = DisplayStyle.None;
         }
 
@@ -90,7 +81,7 @@ namespace FS1.Views.Homestead
 
         protected override void OnEnterHud(object shortcut)
         {
-            if (viewModel == null || overlay == null || gameScene == null || popupFactory == null)
+            if (overlay == null || popupFactory == null)
             {
                 Debug.LogError("[HomesteadHud] Dependencies were not injected. HomesteadHud must be created by VContainer (RegisterComponentInNewPrefab).");
                 return;
@@ -99,22 +90,23 @@ namespace FS1.Views.Homestead
             Wire();
 
             // Declare this HUD's currency + chrome by installing the base entry. Homestead shows
-            // all four pills (Gold/Gem/Crew/Storage) and the profile/quest/top-right chrome. Chat
-            // is gated out of the Steam RELEASE build only (FS1_STEAM_RELEASE = LocalBackend &&
-            // !editor && !dev) — it stays visible in the editor and Dev/Release builds; only the
-            // shipping Steam build hides it. Composed here, not special-cased in any shared class
-            // (STEAM_BUILD_MODE hard rule). This compile-out is an ALLOWED client mode-branch
-            // (excluded-feature gating) — see .claude/rules/STEAM_BUILD_MODE.md § Client mode-agnosticism.
+            // all four pills (Gold/Gem/Crew/Storage) plus profile / quest / top-right chrome AND
+            // its own bottom-right medal group (HomesteadBottomButtons — harvest-all / construct /
+            // ocean), which HudChromeView renders. Chat is gated out of the Steam RELEASE build
+            // only (FS1_STEAM_RELEASE = LocalBackend && !editor && !dev) — it stays visible in the
+            // editor and Dev/Release builds; only the shipping Steam build hides it. Composed here,
+            // not special-cased in any shared class (STEAM_BUILD_MODE hard rule). This compile-out
+            // is an ALLOWED client mode-branch (excluded-feature gating) — see
+            // .claude/rules/STEAM_BUILD_MODE.md § Client mode-agnosticism.
             HudChromeSet chrome = HudChromeSet.Profile | HudChromeSet.Quest
-                | HudChromeSet.TopRightButtons;
+                | HudChromeSet.TopRightButtons | HudChromeSet.HomesteadBottomButtons
+                | HudChromeSet.Gold | HudChromeSet.Gem | HudChromeSet.Crew
+                | HudChromeSet.Storage;
 #if !FS1_STEAM_RELEASE
             chrome |= HudChromeSet.Chat;
 #endif
             baseScope?.Dispose();
-            baseScope = overlay.PushBase(
-                HudCurrencySet.Gold | HudCurrencySet.Gem | HudCurrencySet.Crew
-                    | HudCurrencySet.Storage,
-                chrome);
+            baseScope = overlay.PushBase(chrome);
 
             // Restore the shared bottom tray's open/mode/category. On an overlay-return (via
             // HudManager.GoBack) shortcut carries the tray state; on a scene swap the coordinator
@@ -133,10 +125,9 @@ namespace FS1.Views.Homestead
             return shortcut;
         }
 
-        // Install the active-surface wiring. Idempotent (the isWired guard). The nav section is
-        // constructed lazily here — root is set in HudViewBase.Awake and the injected deps are set
-        // by Construct, both of which run before the first OnEnterHud, so this is safe even though
-        // OnEnter precedes Start on the first root.
+        // Install the active-surface wiring. Idempotent (the isWired guard). Only the active HUD
+        // routes facility clicks + registers its UIDocument (the FacilityClicked event is static;
+        // registering both HUDs' docs would double-open).
         private void Wire()
         {
             if (isWired)
@@ -145,17 +136,9 @@ namespace FS1.Views.Homestead
             }
             isWired = true;
 
-            if (navButtons == null)
-            {
-                navButtons = new HomesteadNavSection(root, viewModel, gameScene);
-            }
-
-            // Only the active HUD routes facility clicks + registers its UIDocument (the
-            // FacilityClicked event is static; registering both HUDs' docs would double-open).
             FacilityClickHandler.FacilityClicked += OnFacilityClicked;
             UIToolkitHitTest.RegisterUIDocument(GetComponent<UIDocument>());
             root.RegisterCallback<GeometryChangedEvent>(OnHudGeometryChanged);
-            navButtons.Setup();
         }
 
         private void Unwire()
@@ -169,20 +152,11 @@ namespace FS1.Views.Homestead
             FacilityClickHandler.FacilityClicked -= OnFacilityClicked;
             UIToolkitHitTest.UnregisterUIDocument(GetComponent<UIDocument>());
             root?.UnregisterCallback<GeometryChangedEvent>(OnHudGeometryChanged);
-            navButtons?.Teardown();
         }
 
         public override bool OnBackRequested()
         {
             return bottomTray != null && bottomTray.OnBackRequested();
-        }
-
-        // Refresh this HUD's own nav-medal labels on a locale flip (the shared chrome / tray
-        // refresh themselves through HudChromeView / BottomTrayView). navButtons is null while
-        // the HUD is unwired (not the active root), so the inactive HUD is a no-op here.
-        protected override void OnLocaleChanged()
-        {
-            navButtons?.OnLocaleChanged();
         }
 
         private void OnFacilityClicked(FacilityId facilityId)

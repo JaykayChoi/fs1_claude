@@ -10,6 +10,7 @@ using FS1.Core.Config;
 using FS1.Core.Navigation;
 using FS1.Core.Popup;
 using FS1.Core.Toast;
+using FS1.Core.UI;
 using FS1.Factories;
 using FS1.Models;
 using FS1.Models.Application;
@@ -71,17 +72,21 @@ namespace FS1.Core.DI
         // (160) so its mask blocks them all, BELOW the dialogue overlay (170) so a re-opened
         // quest dialogue stays operable over the mask, below ToastMsg (200).
         [SerializeField] private FS1.Views.Tutorial.TutorialGuideOverlayView tutorialGuideOverlayPrefab;
-        [SerializeField] private TopBarView topBarViewPrefab;
         // Persistent scene-default HUDs + shared chrome/tray, replacing the old single MainView.
         // Each is RegisterComponentInNewPrefab(...).DontDestroyOnLoad() like MainView was, and
-        // resolved by PersistentHudCoordinator. HudChromeView holds the profile/quest/chat/
-        // top-right/settlement chrome (claimBurstIcons SerializeField); BottomTrayView holds the
-        // shared bottom tray (storageLabel SerializeField); HomesteadHud / OceanHud hold only
-        // their own scene nav medals. Assigned in the Editor (BootstrapScene ProjectLifetimeScope).
+        // resolved by PersistentHudCoordinator. HudChromeView is the always-on consolidated chrome
+        // (currencies + profile + quest + chat + top-right + ALL corner medals; claimBurstIcons
+        // SerializeField); BottomTrayView holds the shared bottom tray (storageLabel SerializeField).
+        // HomesteadHud / OceanHud are the THIN scene-default root HUDs — they own no visible medals
+        // (those live in HudChromeView); each only declares its per-scene currency + chrome base
+        // entry, routes world facility taps, and restores the tray shortcut. The coordinator
+        // SetRoots whichever scene's HUD is active and drives OnEnter/OnLeave (Port keeps PortHudView;
+        // every gameplay scene has a root HudViewBase). Assigned in the Editor (BootstrapScene
+        // ProjectLifetimeScope).
         [SerializeField] private HudChromeView hudChromeViewPrefab;
         [SerializeField] private BottomTrayView bottomTrayViewPrefab;
         [SerializeField] private FS1.Views.Homestead.HomesteadHud homesteadHudPrefab;
-        [SerializeField] private OceanHud oceanHudPrefab;
+        [SerializeField] private FS1.Views.Ocean.OceanHud oceanHudPrefab;
         [SerializeField] private PopupManager popupManagerPrefab;
         [SerializeField] private HudManager hudManagerPrefab;
         [SerializeField] private PortHudView portHudViewPrefab;
@@ -182,10 +187,6 @@ namespace FS1.Core.DI
             if (toastMsgPrefab == null)
             {
                 Debug.LogError("[ProjectLifetimeScope] ToastMsg prefab is not assigned.");
-            }
-            if (topBarViewPrefab == null)
-            {
-                Debug.LogError("[ProjectLifetimeScope] TopBarView prefab is not assigned.");
             }
             if (hudChromeViewPrefab == null)
             {
@@ -441,7 +442,7 @@ namespace FS1.Core.DI
             builder.Register<WorldTilemapProvider>(Lifetime.Singleton).As<IWorldTilemapProvider>();
 
             // Item icon loader — caches Addressables handles for Texture2D
-            // icons used by UI Toolkit Views (MailHudView, TopBarView).
+            // icons used by UI Toolkit Views (MailHudView, HudChromeView currency pills).
             // IDisposable releases all handles on container teardown.
             builder.Register<ItemIconService>(Lifetime.Singleton)
                 .As<IItemIconService>()
@@ -461,6 +462,15 @@ namespace FS1.Core.DI
             // ITickable entry point so exactly one instance polls the keyboard regardless of
             // scene; the scene-default HUDs no longer each run an ESC Update loop.
             builder.RegisterEntryPoint<HudInputDriver>(Lifetime.Singleton).AsSelf();
+
+            // Centralized safe-area authority. SafeAreaState is the single inset source of truth
+            // (both interfaces + self); SafeAreaDriver is the ITickable entry point that polls
+            // Screen.safeArea + Screen.orientation every frame and writes it. This is the ONLY
+            // safe-area recompute path — it replaces every per-document GeometryChangedEvent
+            // recompute, and the poll is what catches a same-pixel landscape↔landscape notch flip
+            // (no GeometryChangedEvent fires for that). The driver no-ops until a HUD panel exists.
+            builder.Register<SafeAreaState>(Lifetime.Singleton).AsImplementedInterfaces().AsSelf();
+            builder.RegisterEntryPoint<SafeAreaDriver>(Lifetime.Singleton).AsSelf();
 
             // Stores — registered as both their concrete type (legacy callers) and
             // their domain interface (preferred for ViewModel injection).
@@ -646,7 +656,7 @@ namespace FS1.Core.DI
 
             // Shared HUD-overlay stack. Each feature HUD's Service pushes a
             // title source + Close callback when it opens, and disposes the
-            // returned scope when it closes. TopBarView subscribes to this
+            // returned scope when it closes. HudChromeView subscribes to this
             // single state — it no longer references any feature-specific
             // HudState/Service. Registered before Port/Inn services so they
             // can constructor-inject IHudOverlayState.
@@ -1253,11 +1263,6 @@ namespace FS1.Core.DI
                     .DontDestroyOnLoad()
                     .AsSelf();
             }
-            if (topBarViewPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(topBarViewPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad();
-            }
             if (popupManagerPrefab != null)
             {
                 builder.RegisterComponentInNewPrefab(popupManagerPrefab, Lifetime.Scoped)
@@ -1268,9 +1273,10 @@ namespace FS1.Core.DI
                 builder.RegisterComponentInNewPrefab(hudManagerPrefab, Lifetime.Scoped)
                     .DontDestroyOnLoad();
             }
-            // Shared chrome + bottom tray are resolved adjacent to TopBar; the two scene-default
-            // HUDs are resolved after them (PersistentHudCoordinator picks the active one). All
-            // persistent across scenes like MainView was.
+            // Always-on consolidated chrome + the shared bottom tray, both persistent across scenes
+            // like MainView was. HomesteadHud / OceanHud are the THIN scene-default root HUDs — the
+            // coordinator SetRoots whichever is active and drives OnEnter/OnLeave; each declares its
+            // per-scene currency + chrome base entry (the visible medals live in the always-on chrome).
             if (hudChromeViewPrefab != null)
             {
                 builder.RegisterComponentInNewPrefab(hudChromeViewPrefab, Lifetime.Scoped)

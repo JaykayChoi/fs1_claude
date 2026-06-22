@@ -10,18 +10,17 @@ using VContainer;
 
 namespace FS1.Views.Common
 {
-    // Shared persistent bottom tray. One instance, reused by both scene HUDs (Build mode on
+    // Shared persistent bottom tray. One instance, reused by both gameplay scenes (Build mode on
     // Homestead, PortList mode on Ocean) — the mode is driven by BottomTrayState /
-    // IBottomTrayService, not by which HUD is active. Hosts the existing BottomTraySection
-    // against its own document root. Standalone persistent view (NOT a HudViewBase), like
-    // TopBarView / HudChromeView: it lives across scenes and replicates HudViewBase's locale
-    // subscription itself.
+    // IBottomTrayService, not by which scene is active. Hosts the existing BottomTraySection
+    // against its own document root. Standalone always-on persistent view (NOT a HudViewBase), like
+    // HudChromeView: it lives across scenes and replicates HudViewBase's locale subscription itself.
     //
-    // The per-HUD shortcut save/restore + back handling that MainView delegated to its bottom
-    // tray are exposed here as public methods (GetShortcut / RestoreShortcut / OnBackRequested);
-    // HomesteadHud and OceanHud resolve this view through DI and forward their OnEnterHud /
-    // OnLeaveHud / OnBackRequested into these — so the single shared tray preserves the exact
-    // shortcut behavior MainView had, without duplicating tray logic per HUD.
+    // The shortcut save/restore + back handling that MainView delegated to its bottom tray are
+    // exposed here as public methods (GetShortcut / RestoreShortcut / OnBackRequested). The
+    // HudManager overlay leave/return path forwards GetShortcut/RestoreShortcut; ESC routes here
+    // via HudInputDriver's bottom-tray-back fallback (OnBackRequested) — so the single shared tray
+    // preserves the exact shortcut + back behavior MainView had, without duplicating tray logic.
     [RequireComponent(typeof(UIDocument))]
     public sealed class BottomTrayView : MonoBehaviour
     {
@@ -33,8 +32,10 @@ namespace FS1.Views.Common
         private IAssetLoader assetLoader;
         private ICmsProvider cmsProvider;
         private IPortNavigationService portNavigationService;
+        private IReadOnlySafeAreaState safeAreaState;
 
         private VisualElement root;
+        private VisualElement slab;
         private BottomTraySection bottomTray;
 
         [Inject]
@@ -43,13 +44,15 @@ namespace FS1.Views.Common
             IInteractionState interaction,
             IAssetLoader assetLoader,
             ICmsProvider cmsProvider,
-            IPortNavigationService portNavigationService)
+            IPortNavigationService portNavigationService,
+            IReadOnlySafeAreaState safeAreaState)
         {
             this.viewModel = viewModel;
             this.interaction = interaction;
             this.assetLoader = assetLoader;
             this.cmsProvider = cmsProvider;
             this.portNavigationService = portNavigationService;
+            this.safeAreaState = safeAreaState;
         }
 
         private void Start()
@@ -62,11 +65,23 @@ namespace FS1.Views.Common
             }
 
             root = GetComponent<UIDocument>().rootVisualElement;
+            slab = root.Q<VisualElement>("main-hud__bottom-tray");
 
             bottomTray = new BottomTraySection(
                 root, viewModel, interaction, assetLoader, storageLabel, cmsProvider,
                 portNavigationService);
             bottomTray.Setup();
+
+            // Safe-area: pad the tray slab's CONTENT by the insets while the slab itself stays
+            // full-bleed. The slab (main-hud__bottom-tray) is position:absolute pinned left/right/
+            // bottom = 0 with a dark background + top border; padding insets its flex children (the
+            // back button + the cat/item scroll column) inward WITHOUT shrinking the slab's box, so
+            // the dark band still spans edge-to-edge while the interactive content clears a side
+            // notch / bottom home-indicator. Fed by the SAME centralized SafeAreaState the chrome
+            // frame uses (one inset source, one driver). Subscribe + prime so a rebuilt-while-open
+            // tray reflects the current insets on its first frame.
+            safeAreaState.Insets.ValueChanged += OnSafeInsetsChanged;
+            OnSafeInsetsChanged(safeAreaState.Insets.Value);
 
             // Standalone persistent view: replicate HudViewBase's locale subscription.
             CmsLocalization.LocaleChanged += OnLocaleChanged;
@@ -74,8 +89,29 @@ namespace FS1.Views.Common
 
         private void OnDestroy()
         {
+            if (safeAreaState != null)
+            {
+                safeAreaState.Insets.ValueChanged -= OnSafeInsetsChanged;
+            }
             CmsLocalization.LocaleChanged -= OnLocaleChanged;
             bottomTray?.Teardown();
+        }
+
+        // Inset ONLY the slab's content via padding (pack convention x=left, y=right, z=top,
+        // w=bottom — matching SafeAreaState). topPadding is intentionally NOT applied: the slab is
+        // bottom-anchored and the top notch never reaches it, and adding top padding would eat into
+        // the fixed 260px slab height. Left/right clear a landscape side-notch; bottom clears the
+        // home indicator. ReactiveProperty value-diffs, so this only fires on an actual change.
+        private void OnSafeInsetsChanged(Vector4 insets)
+        {
+            if (slab == null)
+            {
+                return;
+            }
+
+            slab.style.paddingLeft = insets.x;
+            slab.style.paddingRight = insets.y;
+            slab.style.paddingBottom = insets.w;
         }
 
         // Shortcut accessors forwarded to the hosted section. The active root HUD calls

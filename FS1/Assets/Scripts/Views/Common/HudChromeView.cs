@@ -1,36 +1,50 @@
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
 using FS1.Cms;
+using FS1.Core.Assets;
 using FS1.Core.Navigation;
 using FS1.Core.UI;
 using FS1.Factories;
 using FS1.Game.World.Homestead;
 using FS1.Models.Application;
 using FS1.ViewModels.Chat;
+using FS1.ViewModels.Common;
 using FS1.ViewModels.Main;
 using FS1.Views.Chat;
+using FS1.Views.Homestead;
 using FS1.Views.Main.Sections;
+using FS1.Views.Ocean;
 using VContainer;
 
 namespace FS1.Views.Common
 {
-    // Shared persistent HUD chrome layer. Hosts the regions that used to live inside MainView
-    // (profile / quest / chat / top-right cluster / settlement medal) and shows/hides each one
-    // per active HUD by HudChromeSet — structurally identical to how TopBarView toggles pills
-    // by HudCurrencySet. This View knows NOTHING about which HUD is active: it subscribes to
-    // IReadOnlyHudOverlayState.CurrentChrome and toggles each region root via .hidden, exactly
-    // mirroring TopBarView.OnCurrenciesChanged + its subscribe/prime idiom.
+    // The single always-on persistent HUD chrome layer. Owns EVERY persistent screen-edge region
+    // inside one safe-area frame: currency pills + overlay title/close (folded in from the former
+    // TopBar), profile, quest, chat bar, top-right cluster, and ALL corner nav medals (settlement,
+    // the Homestead group, the Ocean group). Shows/hides each region AND each currency pill per
+    // active scene by the single HudChromeSet (the currency pill bits were folded in from the
+    // former HudCurrencySet). This View knows NOTHING about which scene is active: it subscribes to
+    // IReadOnlyHudOverlayState.CurrentChrome and toggles each region's / pill's .hidden by
+    // (set & flag) != 0.
     //
-    // Standalone persistent view (NOT a HudViewBase) — like TopBarView it lives across scenes
-    // and never participates in the HudManager root stack. It owns the chrome sections against
-    // its own document root, subscribes CmsLocalization.LocaleChanged itself (HudViewBase's
-    // mechanism, replicated here since this is not a HudViewBase), and applies SafeArea padding
-    // because chrome has edge-anchored elements (chat bottom-left, settlement bottom-right) that
-    // must clear a display cutout.
+    // Standalone persistent view (NOT a HudViewBase): it lives across scenes and never participates
+    // in the HudManager root stack. This chrome is always on; the thin scene-default root HUD
+    // (HomesteadHud / OceanHud / PortHudView) declares which regions + pills each scene wants via
+    // its base entry, and this View toggles them by HudChromeSet — it never inspects which scene is
+    // active. It owns the
+    // chrome sections against its own document root, subscribes CmsLocalization.LocaleChanged itself
+    // (HudViewBase's mechanism, replicated since this is not a HudViewBase), and pins the single
+    // main-hud__safe-frame from the centralized SafeAreaState (no GeometryChangedEvent path) so the
+    // absolutely-positioned corner blocks (chat bottom-left, settlement bottom-right) clear a notch.
     [RequireComponent(typeof(UIDocument))]
     public sealed class HudChromeView : MonoBehaviour
     {
         private const string HiddenClass = "hidden";
+        // Modifier classes for the folded currency/title/close region (former TopBarView).
+        private const string PortCenterShowClass = "top-bar__port-center--show";
+        private const string PortCloseRowShowClass = "top-bar__port-close-row--show";
+        private const string StorageOverClass = "top-bar__storage--over";
 
         [SerializeField]
         [Tooltip("Claim-burst particle art (Content/Shared/Art/QuestFx coin/gem/star/orb/sparkle VectorImages, ported from quest.html). HudHeaderSection cycles them across the radial burst particles; safe to leave empty while the burst is dormant.")]
@@ -41,28 +55,62 @@ namespace FS1.Views.Common
         private PopupFactory<ChatPopupView> chatPopupFactory;
         private ChatPopupViewModel chatPopupViewModel;
         private IGameSceneService gameScene;
+        private IReadOnlySafeAreaState safeAreaState;
+        // Pass-through deps for the hosted OceanBottomButtonsSection. All four are PROJECT-scope Singletons
+        // (ProjectLifetimeScope), so the always-on chrome resolves them with no scene-lifetime
+        // conflict — this is the accepted ctor-inflation SRP trade for one alignment parent.
+        private IBottomTrayService bottomTrayService;
+        private ICameraFollowService cameraFollowService;
+        private ConfirmPopupFactory confirmPopupFactory;
+        private IPortNavigationService portNavigationService;
+        // Folded-in currency/title/close (former TopBarView) deps. topBarViewModel supplies the
+        // currency label strings; iconService loads pill icons via Addressables; overlay (writable)
+        // is needed only for the close button's RequestCloseTop. The currency-pill visibility and
+        // overlay title/IsActive are read from overlayState (read-only). NOTE: overlay and
+        // overlayState are the SAME HudOverlayState singleton — two interface views (writable vs
+        // read-only), not two separate dependencies.
+        private TopBarViewModel topBarViewModel;
+        private IItemIconService iconService;
+        private IHudOverlayState overlay;
 
         private VisualElement root;
+        private VisualElement safeFrame;
+
+        // Currency/title/close elements folded in from TopBarView.
+        private StrokeFillLabel goldLabel;
+        private StrokeFillLabel gemLabel;
+        private StrokeFillLabel crewLabel;
+        private StrokeFillLabel storageLabel;
+        private VisualElement portCenter;
+        private VisualElement portCloseRow;
+        private VisualElement portFlag;
+        private Label titleLabel;
+        private Button portCloseButton;
+
+        // Currency pill VisualElements paired with the HudChromeSet flag that gates each. Same
+        // (flag, element) table idiom as the chrome regions table — a new pill is one entry here.
+        // Pills now ride the SAME HudChromeSet that drives the regions (the currency bits were
+        // folded in from the former HudCurrencySet), so both tables are toggled by the single
+        // CurrentChrome subscription in OnChromeChanged.
+        private (HudChromeSet Flag, VisualElement Element)[] pills;
 
         private VisualElement profileRoot;
         private VisualElement questRoot;
         private VisualElement topRightRoot;
         private VisualElement settlementCol;
+        private VisualElement homesteadBottomGroup;
+        private VisualElement oceanBottomGroup;
 
         private HudHeaderSection hudHeader;
         private ChatSection chat;
         private SettlementSection settlement;
+        private HomesteadBottomButtonsSection homesteadBottomButtons;
+        private OceanBottomButtonsSection oceanBottomButtons;
 
         // Region root paired with the HudChromeSet flag that gates its visibility. Populated
         // in Start; iterated in OnChromeChanged. Same (flag, element) table idiom as
         // TopBarView.pills — adding a region is one new entry here + one new UXML element.
         private (HudChromeSet Flag, VisualElement Element)[] regions;
-
-        // Last safe insets applied to root (panel units). Guards the relayout loop: writing
-        // padding changes geometry, which re-fires GeometryChangedEvent — re-applying the SAME
-        // insets would loop, so we early-out when nothing changed. Seeded to an impossible value
-        // so the first real computation always applies. Mirrors MainView's guard.
-        private Vector4 lastSafeInsets = new Vector4(-1f, -1f, -1f, -1f);
 
         [Inject]
         public void Construct(
@@ -70,13 +118,29 @@ namespace FS1.Views.Common
             IReadOnlyHudOverlayState overlayState,
             PopupFactory<ChatPopupView> chatPopupFactory,
             ChatPopupViewModel chatPopupViewModel,
-            IGameSceneService gameScene)
+            IGameSceneService gameScene,
+            IReadOnlySafeAreaState safeAreaState,
+            IBottomTrayService bottomTrayService,
+            ICameraFollowService cameraFollowService,
+            ConfirmPopupFactory confirmPopupFactory,
+            IPortNavigationService portNavigationService,
+            TopBarViewModel topBarViewModel,
+            IItemIconService iconService,
+            IHudOverlayState overlay)
         {
             this.viewModel = viewModel;
             this.overlayState = overlayState;
             this.chatPopupFactory = chatPopupFactory;
             this.chatPopupViewModel = chatPopupViewModel;
             this.gameScene = gameScene;
+            this.safeAreaState = safeAreaState;
+            this.bottomTrayService = bottomTrayService;
+            this.cameraFollowService = cameraFollowService;
+            this.confirmPopupFactory = confirmPopupFactory;
+            this.portNavigationService = portNavigationService;
+            this.topBarViewModel = topBarViewModel;
+            this.iconService = iconService;
+            this.overlay = overlay;
         }
 
         private void Start()
@@ -92,10 +156,14 @@ namespace FS1.Views.Common
             UIToolkitHitTest.RegisterUIDocument(doc);
             root = doc.rootVisualElement;
 
+            safeFrame = root.Q<VisualElement>("main-hud__safe-frame");
+
             profileRoot = root.Q<VisualElement>("main-hud__profile");
             questRoot = root.Q<VisualElement>("main-hud__quest");
             topRightRoot = root.Q<VisualElement>("main-hud__top-right");
             settlementCol = root.Q<VisualElement>("main-hud__homestead-col");
+            homesteadBottomGroup = root.Q<VisualElement>("main-hud__homestead-bottom-group");
+            oceanBottomGroup = root.Q<VisualElement>("main-hud__ocean-bottom-group");
 
             // Region registry — flag → region root. Order does not affect rendering; it only
             // affects iteration order in OnChromeChanged. Chat is intentionally absent: the
@@ -109,25 +177,46 @@ namespace FS1.Views.Common
                 (HudChromeSet.Quest, questRoot),
                 (HudChromeSet.TopRightButtons, topRightRoot),
                 (HudChromeSet.HomesteadButton, settlementCol),
+                // Scene-exclusive medal groups inside the single nav row. The active scene's
+                // PushBase ORs in exactly one of these; the inactive group collapses (display:none).
+                (HudChromeSet.HomesteadBottomButtons, homesteadBottomGroup),
+                (HudChromeSet.OceanBottomButtons, oceanBottomGroup),
             };
 
-            // Safe-area: pad the document flex root so any FLEX-laid chrome content clears a
-            // cutout. Known limitation (carried over from MainView, see UI_TOOLKIT.md §1): root
-            // padding only shifts flex children — absolutely-positioned blocks (chat bottom-left,
-            // settlement bottom-right) are NOT moved by it, so on a notched device those still need
-            // their own offsets if they ever overlap a cutout. Re-applied on geometry change; the
-            // cached-insets guard prevents a padding<->relayout loop.
-            root.RegisterCallback<GeometryChangedEvent>(OnRootGeometryChanged);
+            // Safe-area: inset the single safe-frame from the centralized SafeAreaState. The frame
+            // is a position:absolute positioned ancestor, so writing its left/right/top/bottom
+            // moves the WHOLE chrome region — including the absolutely-positioned corner blocks
+            // (chat bottom-left, settlement bottom-right) that root padding could never shift. This
+            // View no longer computes safe-area or listens to GeometryChangedEvent; SafeAreaDriver
+            // is the sole recompute trigger (it also catches the same-pixel landscape↔landscape
+            // notch flip, which fires no GeometryChangedEvent). Subscribe + prime so a
+            // rebuilt-while-active chrome reflects the current insets on its first frame.
+            safeAreaState.Insets.ValueChanged += OnSafeInsetsChanged;
+            OnSafeInsetsChanged(safeAreaState.Insets.Value);
 
             // Host the existing chrome sections against THIS document's root. Their Q queries
             // resolve against the hud-chrome.uxml markup (same main-hud__* names).
             hudHeader = new HudHeaderSection(root, viewModel, claimBurstIcons);
             chat = new ChatSection(root, viewModel, chatPopupFactory, chatPopupViewModel, overlayState);
             settlement = new SettlementSection(root, viewModel, gameScene);
+            // The per-scene medal groups, formerly hosted by the deleted HomesteadHud / OceanHud.
+            // Same MainViewSection hosting contract as the sections above — construct against THIS
+            // document's root (the medals' main-hud__* elements live here now), Setup/Teardown/
+            // OnLocaleChanged fanned out below. Their .hidden by-flag toggle is HudChromeView's
+            // (the regions table); the sections only own clicks, labels, red dots, and the
+            // tray-open hide on each medal column.
+            homesteadBottomButtons = new HomesteadBottomButtonsSection(root, viewModel, gameScene);
+            oceanBottomButtons = new OceanBottomButtonsSection(
+                root, viewModel, bottomTrayService, cameraFollowService,
+                confirmPopupFactory, portNavigationService);
 
             hudHeader.Setup();
             chat.Setup();
             settlement.Setup();
+            homesteadBottomButtons.Setup();
+            oceanBottomButtons.Setup();
+
+            SetupTopBar();
 
             // Chrome-flag subscription. Same decoupling as TopBarView: subscribe + prime so a
             // rebuilt-while-active chrome reflects the current top entry on its first frame.
@@ -138,41 +227,240 @@ namespace FS1.Views.Common
             CmsLocalization.LocaleChanged += OnLocaleChanged;
         }
 
+        // Currency pills + overlay title/close, folded in from the deleted TopBarView. Queries the
+        // top-bar__* elements (now in hud-chrome.uxml), binds the currency labels from
+        // TopBarViewModel, builds the pill (flag, element) table, and toggles the port-center title +
+        // close-row by HudOverlayState IsActive/CurrentTitle, forwarding the X click to
+        // RequestCloseTop. Pill VISIBILITY is driven by the single CurrentChrome subscription
+        // (OnChromeChanged), not here — the currency bits live in HudChromeSet now. Subscribe +
+        // prime so a rebuilt-while-active chrome reflects current state.
+        private void SetupTopBar()
+        {
+            goldLabel = root.Q<StrokeFillLabel>("top-bar__gold-label");
+            gemLabel = root.Q<StrokeFillLabel>("top-bar__gem-label");
+            crewLabel = root.Q<StrokeFillLabel>("top-bar__crew-label");
+            storageLabel = root.Q<StrokeFillLabel>("top-bar__storage-label");
+
+            portCenter = root.Q<VisualElement>("top-bar__port-center");
+            portCloseRow = root.Q<VisualElement>("top-bar__port-close-row");
+            portFlag = root.Q<VisualElement>("top-bar__port-flag");
+            titleLabel = root.Q<Label>("top-bar__title");
+            portCloseButton = root.Q<Button>("top-bar__port-close-button");
+
+            // Pill registry — flag → pill element. Storage is flag-gated like the others (Homestead
+            // shows it, Ocean hides it); the over-capacity red modifier on the inner label is
+            // independent of this toggle. The flags are the currency bits of HudChromeSet (folded
+            // in from the former HudCurrencySet) so OnChromeChanged toggles pills and regions alike.
+            pills = new (HudChromeSet, VisualElement)[]
+            {
+                (HudChromeSet.Gold, root.Q<VisualElement>("top-bar__pill--gold")),
+                (HudChromeSet.Gem, root.Q<VisualElement>("top-bar__pill--gem")),
+                (HudChromeSet.Crew, root.Q<VisualElement>("top-bar__pill--crew")),
+                (HudChromeSet.Storage, root.Q<VisualElement>("top-bar__pill--storage")),
+            };
+
+            // Pill icons via Addressables (shared IItemIconService cache). Crew is NOT addressable —
+            // its icon is a static USS url() (Resources/Art/UI/Icons), so no runtime load for it.
+            LoadPillIcon(root.Q<VisualElement>("top-bar__res-ico--gold"), "Item_Gold");
+            LoadPillIcon(root.Q<VisualElement>("top-bar__res-ico--diamond"), "Item_Diamond");
+            LoadPillIcon(root.Q<VisualElement>("top-bar__res-ico--storage"), "Icon_Facility_Storage");
+
+            topBarViewModel.Gold.ValueChanged += OnGoldChanged;
+            topBarViewModel.GemCount.ValueChanged += OnGemChanged;
+            topBarViewModel.Crew.ValueChanged += OnCrewChanged;
+            topBarViewModel.StorageCapacity.ValueChanged += OnStorageCapacityChanged;
+            topBarViewModel.IsStorageOver.ValueChanged += OnStorageOverChanged;
+
+            OnGoldChanged(topBarViewModel.Gold.Value);
+            OnGemChanged(topBarViewModel.GemCount.Value);
+            OnCrewChanged(topBarViewModel.Crew.Value);
+            OnStorageCapacityChanged(topBarViewModel.StorageCapacity.Value);
+            OnStorageOverChanged(topBarViewModel.IsStorageOver.Value);
+
+            // Pills are toggled by the single CurrentChrome subscription wired in Start
+            // (OnChromeChanged), since the currency bits now live in HudChromeSet — no separate
+            // currency subscription here. Only the title / close / icon state remains TopBar-local.
+            overlayState.IsActive.ValueChanged += OnOverlayActiveChanged;
+            overlayState.CurrentTitle.ValueChanged += OnOverlayTitleChanged;
+            overlayState.ShowIcon.ValueChanged += OnShowIconChanged;
+
+            OnOverlayActiveChanged(overlayState.IsActive.Value);
+            OnOverlayTitleChanged(overlayState.CurrentTitle.Value);
+            OnShowIconChanged(overlayState.ShowIcon.Value);
+
+            if (portCloseButton != null)
+            {
+                portCloseButton.clicked += OnCloseClicked;
+            }
+        }
+
         private void OnDestroy()
         {
             UIToolkitHitTest.UnregisterUIDocument(GetComponent<UIDocument>());
 
-            root?.UnregisterCallback<GeometryChangedEvent>(OnRootGeometryChanged);
+            if (safeAreaState != null)
+            {
+                safeAreaState.Insets.ValueChanged -= OnSafeInsetsChanged;
+            }
 
             if (overlayState != null)
             {
                 overlayState.CurrentChrome.ValueChanged -= OnChromeChanged;
+                overlayState.IsActive.ValueChanged -= OnOverlayActiveChanged;
+                overlayState.CurrentTitle.ValueChanged -= OnOverlayTitleChanged;
+                overlayState.ShowIcon.ValueChanged -= OnShowIconChanged;
             }
+
+            if (topBarViewModel != null)
+            {
+                topBarViewModel.Gold.ValueChanged -= OnGoldChanged;
+                topBarViewModel.GemCount.ValueChanged -= OnGemChanged;
+                topBarViewModel.Crew.ValueChanged -= OnCrewChanged;
+                topBarViewModel.StorageCapacity.ValueChanged -= OnStorageCapacityChanged;
+                topBarViewModel.IsStorageOver.ValueChanged -= OnStorageOverChanged;
+            }
+
+            if (portCloseButton != null)
+            {
+                portCloseButton.clicked -= OnCloseClicked;
+            }
+
             CmsLocalization.LocaleChanged -= OnLocaleChanged;
 
             hudHeader?.Teardown();
             chat?.Teardown();
             settlement?.Teardown();
+            homesteadBottomButtons?.Teardown();
+            oceanBottomButtons?.Teardown();
         }
 
-        // Show/hide each chrome region according to the active HUD's declared HudChromeSet.
-        // Class-based toggling — same idiom as TopBarView.OnCurrenciesChanged — keeps the
-        // display strategy in USS and remains observable in the UXML inspector.
+        // Show/hide each chrome region AND each currency pill according to the active HUD's
+        // declared HudChromeSet (one set carries both region and pill bits since the former
+        // HudCurrencySet was folded in). Class-based toggling keeps the display strategy in USS
+        // and remains observable in the UXML inspector. Single subscription — both the regions and
+        // the pills tables are walked here, so a pill and a region can never observe a different
+        // top-of-stack value.
         private void OnChromeChanged(HudChromeSet chrome)
         {
-            if (regions == null)
+            if (regions != null)
+            {
+                foreach ((HudChromeSet flag, VisualElement element) in regions)
+                {
+                    if (element == null)
+                    {
+                        continue;
+                    }
+                    bool visible = (chrome & flag) != 0;
+                    element.EnableInClassList(HiddenClass, !visible);
+                }
+            }
+
+            if (pills != null)
+            {
+                foreach ((HudChromeSet flag, VisualElement element) in pills)
+                {
+                    if (element == null)
+                    {
+                        continue;
+                    }
+                    bool visible = (chrome & flag) != 0;
+                    element.EnableInClassList(HiddenClass, !visible);
+                }
+            }
+        }
+
+        private void OnGoldChanged(string value)
+        {
+            if (goldLabel != null)
+            {
+                goldLabel.text = value;
+            }
+        }
+
+        private void OnGemChanged(string value)
+        {
+            if (gemLabel != null)
+            {
+                gemLabel.text = value;
+            }
+        }
+
+        private void OnCrewChanged(string value)
+        {
+            if (crewLabel != null)
+            {
+                crewLabel.text = value;
+            }
+        }
+
+        private void OnStorageCapacityChanged(string value)
+        {
+            if (storageLabel != null)
+            {
+                storageLabel.text = value;
+            }
+        }
+
+        // Toggle the red over-capacity modifier on the storage value label. Class toggle (not
+        // direct style) keeps the color strategy in USS and observable in the inspector.
+        private void OnStorageOverChanged(bool isOver)
+        {
+            storageLabel?.EnableInClassList(StorageOverClass, isOver);
+        }
+
+        // Show/hide the overlay title + close row by HudOverlayState.IsActive. Class modifier (not
+        // style.display) keeps the toggle observable and lets USS own the display strategy.
+        private void OnOverlayActiveChanged(bool isActive)
+        {
+            portCenter?.EnableInClassList(PortCenterShowClass, isActive);
+            portCloseRow?.EnableInClassList(PortCloseRowShowClass, isActive);
+        }
+
+        private void OnOverlayTitleChanged(string newTitle)
+        {
+            if (titleLabel != null)
+            {
+                titleLabel.text = newTitle ?? string.Empty;
+            }
+        }
+
+        // Toggle the title icon (port-flag); when hidden the title label centers alone.
+        private void OnShowIconChanged(bool show)
+        {
+            if (portFlag != null)
+            {
+                portFlag.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+        }
+
+        // Forward the X click to whatever overlay is on top — the stack maps it back to that
+        // feature's Close callback (Port.Close, Inn.Close, …) without this View knowing the routing.
+        private void OnCloseClicked()
+        {
+            overlay.RequestCloseTop();
+        }
+
+        // Fire-and-forget pill icon load via IItemIconService (Addressables Texture2D cache),
+        // applied as the element's backgroundImage. Best-effort: a load failure leaves the element
+        // empty and gameplay is unaffected.
+        private async UniTaskVoid LoadPillIcon(VisualElement iconElement, string address)
+        {
+            if (iconElement == null || iconService == null)
             {
                 return;
             }
 
-            foreach ((HudChromeSet flag, VisualElement element) in regions)
+            try
             {
-                if (element == null)
+                Texture2D tex = await iconService.LoadIconAsync(address);
+                if (tex != null)
                 {
-                    continue;
+                    iconElement.style.backgroundImage = new StyleBackground(tex);
                 }
-                bool visible = (chrome & flag) != 0;
-                element.EnableInClassList(HiddenClass, !visible);
+            }
+            catch
+            {
+                // Best-effort — pill icon load failure is non-critical.
             }
         }
 
@@ -182,32 +470,25 @@ namespace FS1.Views.Common
             hudHeader?.OnLocaleChanged();
             chat?.OnLocaleChanged();
             settlement?.OnLocaleChanged();
+            homesteadBottomButtons?.OnLocaleChanged();
+            oceanBottomButtons?.OnLocaleChanged();
         }
 
-        private void OnRootGeometryChanged(GeometryChangedEvent evt)
+        // Pin the safe-frame's four edges to the current insets. Packing convention matches
+        // SafeAreaState: x=left, y=right, z=top, w=bottom. Writing these moves the entire chrome
+        // region inside the display-safe area; ReactiveProperty already value-diffs, so this only
+        // fires when an inset actually changes.
+        private void OnSafeInsetsChanged(Vector4 insets)
         {
-            if (root == null)
+            if (safeFrame == null)
             {
                 return;
             }
 
-            if (!SafeArea.GetInsetsInPanelUnits(
-                root.panel, out float l, out float r, out float t, out float b))
-            {
-                return;
-            }
-
-            var insets = new Vector4(l, r, t, b);
-            if (insets == lastSafeInsets)
-            {
-                return;
-            }
-            lastSafeInsets = insets;
-
-            root.style.paddingLeft = l;
-            root.style.paddingRight = r;
-            root.style.paddingTop = t;
-            root.style.paddingBottom = b;
+            safeFrame.style.left = insets.x;
+            safeFrame.style.right = insets.y;
+            safeFrame.style.top = insets.z;
+            safeFrame.style.bottom = insets.w;
         }
     }
 }

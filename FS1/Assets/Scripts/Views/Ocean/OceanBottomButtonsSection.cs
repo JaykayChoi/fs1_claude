@@ -9,12 +9,12 @@ using FS1.Views.Main.Sections;
 
 namespace FS1.Views.Ocean
 {
-    // Ocean-only nav medals (bottom-right): cur-pos / port-list. Extracted from
-    // NavButtonsSection's ocean branch. Because OceanHud owns only its own buttons, the old
-    // cross-scene .hidden toggling is gone — only the bottom-tray-open hide remains (the
-    // PortList tray covers the medals). Built as a MainViewSection so it shares the section
-    // lifecycle (Setup / Teardown / OnLocaleChanged) used across the HUD.
-    public sealed class OceanNavSection : MainViewSection
+    // Ocean bottom-right buttons (medals): return-home / cur-pos / port-list. Hosted by HudChromeView
+    // inside the single consolidated main-hud__nav-btns row; the whole group's per-scene visibility
+    // is HudChromeView's (the HudChromeSet.OceanBottomButtons flag on its container), so this section's
+    // only internal visibility term is the bottom-tray-open hide (the PortList tray covers the medals).
+    // Built as a MainViewSection so it shares the section lifecycle (Setup / Teardown / OnLocaleChanged).
+    public sealed class OceanBottomButtonsSection : MainViewSection
     {
         private const string LocTable = "CommonUI";
 
@@ -33,7 +33,7 @@ namespace FS1.Views.Ocean
         private StrokeFillLabel curPosLabel;
         private StrokeFillLabel returnHomeLabel;
 
-        public OceanNavSection(VisualElement root, MainViewModel viewModel,
+        public OceanBottomButtonsSection(VisualElement root, MainViewModel viewModel,
             IBottomTrayService bottomTrayService, ICameraFollowService cameraFollowService,
             ConfirmPopupFactory confirmPopupFactory, IPortNavigationService portNavigationService)
             : base(root, viewModel)
@@ -164,7 +164,12 @@ namespace FS1.Views.Ocean
         }
 
         // Hide the ocean medals while the bottom tray (PortList) is open — the tray covers
-        // them. No scene-aware branching: OceanHud is only ever active on OceanScene.
+        // them. No scene-aware branching here: the Ocean bottom-buttons group is shown only on
+        // OceanScene (HudChromeView toggles its container by the HudChromeSet.OceanBottomButtons flag).
+        // Safe to use the shared `.hidden` class on the COLS here: HudChromeView's flag toggles the
+        // GROUP container (main-hud__ocean-bottom-group), a DIFFERENT element, so the two writers
+        // never race. Contrast SettlementSection — its 정착지 col IS the flag element, so it needs a
+        // distinct main-hud__medal-col--tray-hidden class (see the multi-writer rule in HUD_COMPOSITION.md).
         private void RefreshNavigationButtonVisibility()
         {
             bool catalogOpen = viewModel != null && viewModel.IsBottomTrayOpen.Value;

@@ -48,6 +48,31 @@ namespace FS1.Core.UI
             uiDocuments.Remove(doc);
         }
 
+        /// <summary>
+        /// Returns the first live runtime panel among the registered documents, or null when
+        /// none is laid out yet. All UIDocuments share one PanelSettings (one runtime panel),
+        /// so any registered document's panel reports the same Screen.safeArea geometry — this
+        /// hands SafeAreaDriver a panel to feed SafeArea.GetInsetsInPanelUnits WITHOUT coupling
+        /// the driver to a specific View or forcing that View to instantiate early (the driver
+        /// no-ops while this is null, e.g. on Bootstrap/Login before any HUD document exists).
+        /// Reuses this class's existing document registry rather than a FindObjectsOfType scan.
+        /// </summary>
+        public static IPanel TryGetLivePanel()
+        {
+            // Purge destroyed documents defensively — same hygiene as IsPointerOverUIToolkit.
+            uiDocuments.RemoveAll(d => d == null);
+
+            foreach (var doc in uiDocuments)
+            {
+                IPanel panel = doc.rootVisualElement?.panel;
+                if (panel != null)
+                {
+                    return panel;
+                }
+            }
+            return null;
+        }
+
         public static bool IsPointerOverUIToolkit(Vector2 screenPos)
         {
             // Purge destroyed documents defensively — avoids null-ref and list growth.

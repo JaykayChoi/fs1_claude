@@ -309,7 +309,6 @@ MonoBehaviour:
   prologueOverlayPrefab: {fileID: 5694783943392445466, guid: 611c1389efe93d94280632d36b12a395, type: 3}
   dialogueOverlayPrefab: {fileID: 2600896770912008963, guid: 065c4b7424c04374ab036361a7735f4c, type: 3}
   tutorialGuideOverlayPrefab: {fileID: 5888592792834976137, guid: f81b355851d2476419360c6bfcb4e0a6, type: 3}
-  topBarViewPrefab: {fileID: 5130212427798534379, guid: e57fe6e8803d80c4fb262e0e5cbd0b07, type: 3}
   hudChromeViewPrefab: {fileID: 4538038093594978896, guid: 5d9921c84f3de8a42a4ed6cf862d6867, type: 3}
   bottomTrayViewPrefab: {fileID: 3013949371934873306, guid: 8a84fa8a47c78fa44be4326c69954181, type: 3}
   homesteadHudPrefab: {fileID: 438582974397933238, guid: 2e393993dac28cc4fa7c3852a343f9fa, type: 3}
@@ -319,7 +318,7 @@ MonoBehaviour:
   portHudViewPrefab: {fileID: 2468391679555093560, guid: 4903f37ae9d3cd34c8fbb1e55ff27bfe, type: 3}
   innPopupViewPrefab: {fileID: 4873927091681306912, guid: 09fa7ac25f3971544a3ce1e5b3b84a9f, type: 3}
   marketPopupViewPrefab: {fileID: 4873927091681306912, guid: 6bcf82c5673e7894ab263c1ecf8998bc, type: 3}
-  marketBuyPopupViewPrefab: {fileID: 4873927091681307001, guid: 55cfcc9ecff3c9f4ba8c790ca87cf41e, type: 3}
+  itemQuantityPopupViewPrefab: {fileID: 4873927091681307001, guid: 55cfcc9ecff3c9f4ba8c790ca87cf41e, type: 3}
   mailHudViewPrefab: {fileID: 8345012223469012348, guid: 1d56c6dd99706484bb395ca1297fe599, type: 3}
   consoleCommandPrefab: {fileID: 6821639116317164244, guid: 3832430ba6f2876498f27564d497e309, type: 3}
   productionPopupViewPrefab: {fileID: 8572232966256138612, guid: c061245cba52ea44995f4615e2e02ab7, type: 3}

@@ -701,14 +701,17 @@ namespace FS1.Views.Main.Sections
         }
 
         // Force-hide / reveal the whole quest section (cap + marker + bar + rewards). Driven by
-        // QuestHudSectionState via the VM during the MQ1 No.1 pre-dialogue window. Uses
-        // style.display (not opacity) so the hidden section neither renders nor takes clicks.
+        // QuestHudSectionState via the VM during the MQ1 No.1 pre-dialogue window. Toggles the
+        // main-hud__quest--section-hidden CLASS (display:none), NOT an inline style.display:
+        // questRoot has a SECOND visibility owner — HudChromeView toggles the shared `.hidden`
+        // class by the HudChromeSet.Quest flag, so a focused overlay (Mail/Inn) that declares
+        // HudChromeSet.None hides the quest. An inline style.display here would win over that
+        // `.hidden` class (inline beats USS class), leaking an active quest over the overlay.
+        // Using a class keeps both owners as display:none so "hide wins" under either. (Same
+        // multi-writer hazard ChatSection avoids by being the chat bar's single writer.)
         private void OnQuestSectionHiddenChanged(bool hidden)
         {
-            if (questRoot != null)
-            {
-                questRoot.style.display = hidden ? DisplayStyle.None : DisplayStyle.Flex;
-            }
+            questRoot?.EnableInClassList("main-hud__quest--section-hidden", hidden);
         }
 
         // RedDot on the mail button — shown while any mail is unread. Same shared `.hidden`

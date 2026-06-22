@@ -15,7 +15,7 @@ namespace FS1.Game.World.Homestead
     // is the active quest there — the player relogged mid-quest, or walked back to the settlement —
     // push them back to the foreign port: highlight the ocean button and block everything else. Because
     // the fleet is parked at the foreign port (MQ3 already arrived), the Homestead ocean button routes
-    // straight to PortScene (HomesteadNavSection.OnOceanButtonClicked → LoadPortAsync when
+    // straight to PortScene (HomesteadBottomButtonsSection.OnOceanButtonClicked → LoadPortAsync when
     // EnterablePort != null), where the matching Port step (Mq4EnterInn / Mq5HireCrew / Mq6BuyCargo)
     // resolves the next stage from live state.
     //

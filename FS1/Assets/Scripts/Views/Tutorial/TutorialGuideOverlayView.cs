@@ -80,12 +80,16 @@ namespace FS1.Views.Tutorial
         // highlight. Slightly longer than the popup open animation (UI_RULE: 0.2–0.3s).
         private const float ProduceButtonFacilityFallbackGraceSeconds = 0.35f;
 
-        // Stage-④ chrome regions to block (verified against main-view.uxml / top-bar.uxml /
+        // Stage-④ chrome regions to block (verified against hud-chrome.uxml / bottom-tray.uxml /
         // facility-edit-actionbar). The patches are INVISIBLE (see the --clear USS class):
-        // they only swallow clicks, no grey boxes over each region.
+        // they only swallow clicks, no grey boxes over each region. Every target resolves by name
+        // panel-wide (first match). main-hud__nav-btns is now the SINGLE consolidated medal row, so
+        // the former three-identically-named-rows ambiguity is gone. top-bar__res-row is the
+        // currency-pill strip folded into the chrome document (TopBarView removed) — it is the
+        // visible currency region during the Homestead build tutorial.
         private static readonly string[] ChromePatchTargets =
         {
-            "top-bar",
+            "top-bar__res-row",
             "main-hud__profile",
             "main-hud__quest",
             "main-hud__chat-bar",
@@ -347,11 +351,11 @@ namespace FS1.Views.Tutorial
                     // after assigning crew, advancing the guide to ClaimReward.
                     return "production-popup__close-button";
                 case TutorialGuideStage.SailButton:
-                    // Homestead sail/ocean button (HomesteadNavSection). Clicking it leaves
+                    // Homestead sail/ocean button (HomesteadBottomButtonsSection). Clicking it leaves
                     // Homestead for Ocean, ending the MQ3 Homestead half.
                     return "main-hud__ocean-button";
                 case TutorialGuideStage.PortListButton:
-                    // Ocean port-list button (OceanNavSection) — opens the bottom tray in
+                    // Ocean port-list button (OceanBottomButtonsSection) — opens the bottom tray in
                     // PortList mode so the player can pick the target port's card.
                     return "main-hud__port-list-button";
                 case TutorialGuideStage.PortCard:
@@ -397,7 +401,7 @@ namespace FS1.Views.Tutorial
                     // starting the MQ7 귀항 chain.
                     return "port-hud__building--harbor";
                 case TutorialGuideStage.ReturnHomeButton:
-                    // Ocean 귀항(return-home) button (OceanNavSection). Clicking it opens the return-home
+                    // Ocean 귀항(return-home) button (OceanBottomButtonsSection). Clicking it opens the return-home
                     // confirm popup.
                     return "main-hud__return-home-button";
                 case TutorialGuideStage.ReturnHomeConfirm:

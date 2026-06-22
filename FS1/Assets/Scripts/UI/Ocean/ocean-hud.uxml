@@ -3,28 +3,15 @@
     <ui:Style src="../Common/hud-shared.uss" />
 
     <!--
-      Ocean scene-default HUD. Owns ONLY its own bottom-right nav medals (cur-pos / port-list).
-      Shared chrome (profile / quest / chat / top-right / settlement) lives in HudChromeView; the
-      bottom tray lives in BottomTrayView; currencies in TopBarView. Root keeps the main-hud
-      class so the .main-hud token overrides in hud-shared.uss cascade. The original main-hud__*
-      element names are preserved for the nav section's Q queries.
+      Ocean scene-root HUD document — intentionally EMPTY (no visible content).
+      OceanHud is the HudManager root for OceanScene and owns ONLY the non-visual per-scene
+      work: the PushBase chrome/currency declaration, world facility-click routing, and the
+      bottom-tray shortcut. Every persistent VISIBLE element (currencies, profile, quest, chat,
+      top-right buttons, the 정착지 medal, and the bottom-right nav medals return-home / cur-pos /
+      port-list) lives in HudChromeView (hud-chrome.uxml) and is shown per scene by HudChromeSet
+      flags. This root MUST stay empty: any medal markup here would double-render the chrome
+      medals and re-introduce a second main-hud__nav-btns, breaking the single-element invariant
+      the tutorial element-name resolver depends on.
     -->
-    <ui:VisualElement name="ocean-hud" class="main-hud screen" picking-mode="Ignore">
-
-        <ui:VisualElement name="main-hud__nav-btns" class="main-hud__nav-btns main-hud__nav-btns--ocean">
-            <ui:VisualElement name="main-hud__return-home-col" class="main-hud__medal-col">
-                <ui:Button name="main-hud__return-home-button" class="main-hud__medal-btn main-hud__medal-btn--sm" />
-                <FS1.Core.UI.StrokeFillLabel name="main-hud__return-home-label" class="main-hud__medal-label" />
-            </ui:VisualElement>
-            <ui:VisualElement name="main-hud__cur-pos-col" class="main-hud__medal-col">
-                <ui:Button name="main-hud__cur-pos-button" class="main-hud__medal-btn main-hud__medal-btn--sm" />
-                <FS1.Core.UI.StrokeFillLabel name="main-hud__cur-pos-label" class="main-hud__medal-label" />
-            </ui:VisualElement>
-            <ui:VisualElement name="main-hud__port-list-col" class="main-hud__medal-col">
-                <ui:Button name="main-hud__port-list-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
-                <FS1.Core.UI.StrokeFillLabel name="main-hud__port-list-label" class="main-hud__medal-label" />
-            </ui:VisualElement>
-        </ui:VisualElement>
-
-    </ui:VisualElement>
+    <ui:VisualElement name="ocean-hud" class="main-hud screen" picking-mode="Ignore" />
 </ui:UXML>
