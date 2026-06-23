@@ -119,6 +119,8 @@ namespace FS1.Views.Port
             // Fetch (when expired) then bind the cards + apply the tutorial layout (which starts
             // or pauses the countdown). Popup is already shown; it populates a frame later. The
             // countdown is started inside ApplyTutorialLayout once the tutorial state is known.
+            // Binding is a SINGLE explicit pass (here + the hire handler) — there is no reactive
+            // Crews subscription, so each open/hire rebinds exactly once (no double-bind churn).
             RefreshInnAsync().Forget();
         }
 
@@ -201,10 +203,13 @@ namespace FS1.Views.Port
         // Fetch the inn (only when the cached snapshot is expired), then bind cards.
         private async UniTaskVoid RefreshInnAsync()
         {
-            if (viewModel.IsExpired())
-            {
-                await viewModel.FetchAsync();
-            }
+            // FetchAsync self-gates the server call — PortInnService skips the crew/port_status
+            // round-trip when CrewStore already holds a fresh snapshot for this port — and always
+            // re-reads the CURRENT port's snapshot into Crews. So the cards bind the right port
+            // whether or not a fetch happened (cross-port correctness comes from the store being
+            // keyed by port_no, not from a VM flag). This explicit bind is the sole binding path,
+            // so it also covers the empty-inn case deterministically.
+            await viewModel.FetchAsync();
             BindCards(viewModel.Crews.Value);
             ApplyTutorialLayout(viewModel.IsTutorialInn);
         }

@@ -1204,6 +1204,11 @@ namespace FS1.Core.DI
             builder.Register<RemotePortBackend>(Lifetime.Singleton).As<IPortBackend>().AsSelf();
 #endif
 
+            // Inn freshness policy + gated crew/port_status fetch shared by the PortScene-entry
+            // warmup (PortHudView) and the inn popup (InnPopupViewModel). Reads the CrewStore
+            // port-inn cache; only fetches when the cached snapshot is missing/expired.
+            builder.Register<PortInnService>(Lifetime.Singleton).As<IPortInnService>();
+
             // ViewModels — Scoped so VContainer can inject Store dependencies into
             // them when MonoBehaviour Views are wired up via [Inject].
             builder.Register<MainViewModel>(Lifetime.Scoped);

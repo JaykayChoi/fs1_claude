@@ -1,5 +1,4 @@
 using Cysharp.Threading.Tasks;
-using FS1.Backend;
 using FS1.Core.Navigation;
 using FS1.Core.Toast;
 using FS1.Core.UI;
@@ -43,7 +42,7 @@ namespace FS1.Views.Port
         private PopupFactory<InnPopupView> innPopupFactory;
         private PopupFactory<MarketPopupView> marketPopupFactory;
         private IGameSceneService gameScene;
-        private IPortBackend portBackend;
+        private IPortInnService portInnService;
         private IReadOnlyPortHudState portHudState;
 
         private StrokeFillLabel portNameLabel;
@@ -65,14 +64,14 @@ namespace FS1.Views.Port
             PopupFactory<InnPopupView> innPopupFactory,
             PopupFactory<MarketPopupView> marketPopupFactory,
             IGameSceneService gameScene,
-            IPortBackend portBackend,
+            IPortInnService portInnService,
             IReadOnlyPortHudState portHudState)
         {
             this.viewModel = viewModel;
             this.innPopupFactory = innPopupFactory;
             this.marketPopupFactory = marketPopupFactory;
             this.gameScene = gameScene;
-            this.portBackend = portBackend;
+            this.portInnService = portInnService;
             this.portHudState = portHudState;
         }
 
@@ -137,13 +136,15 @@ namespace FS1.Views.Port
             // No internal state to restore — port name comes from PortHudState and
             // is refreshed by the ValueChanged subscription. `shortcut` is unused.
             //
-            // Warm the current port's inn snapshot on PortScene entry (the spec's
-            // "PortScene 입장 시 crew/port_status 호출") so the server (re)generates +
-            // persists the inn before the player opens the 여관 popup. Fire-and-forget;
-            // the InnPopup re-validates + re-fetches on open if its cache is expired.
+            // Warm the current port's inn snapshot on PortScene entry so the server (re)generates
+            // + persists the inn before the player opens the 여관 popup. GATED via the inn service:
+            // it skips the crew/port_status round-trip when CrewStore already holds a snapshot
+            // still within the reset cycle, so a Homestead↔Port bounce does not re-fetch an inn the
+            // client already has. Fire-and-forget; the InnPopup re-reads (and re-fetches if
+            // expired) on open.
             if (portHudState.CurrentPort != null)
             {
-                portBackend.ReqCrewPortStatusAsync(portHudState.CurrentPort.GetCmsType()).Forget();
+                portInnService.EnsureFreshAsync(portHudState.CurrentPort.GetCmsType()).Forget();
             }
         }
 

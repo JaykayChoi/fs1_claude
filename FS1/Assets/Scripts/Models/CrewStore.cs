@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FS1.Cms;
 using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Clients;
@@ -15,15 +16,26 @@ namespace FS1.Models
 
         private List<Crew> crews = new();
 
+        // Per-port 여관(inn) snapshot cache keyed by port_no. Fed by crew/port_status (full inn)
+        // and the crew/hire response (post-hire inn for that port). PortInnService reads it to
+        // decide whether a (warmup / popup) fetch is needed; an open inn popup re-reads it on
+        // PortInnUpdated.
+        private readonly Dictionary<int, PortInn> portInns = new();
+
         public IReadOnlyList<Crew> Crews => crews;
 
         public event Action Loaded;
+        public event Action PortInnUpdated;
 
         public CrewStore(NetworkEventBus eventBus, ILobbyClient lobby)
         {
             this.eventBus = eventBus;
             this.lobby = lobby;
             eventBus.Subscribe<CrewStatus>(HandleCrewStatus);
+            // Per-port inn snapshot sink. crew/port_status is published by BOTH RemotePortBackend
+            // (via SendAsync → PublishL2CResponse) and the offline LocalPortBackend
+            // (eventBus.Publish<CrewPortStatus>), so this caches identically online and offline.
+            eventBus.Subscribe<CrewPortStatus>(HandleCrewPortStatus);
             // Both assignCrew responses carry every crew whose assigned_id changed
             // (assigned / displaced / unassigned) — upsert each by No so the cache
             // reflects assignments without waiting for the next full CrewStatus.
@@ -43,6 +55,7 @@ namespace FS1.Models
         public void Dispose()
         {
             eventBus.Unsubscribe<CrewStatus>(HandleCrewStatus);
+            eventBus.Unsubscribe<CrewPortStatus>(HandleCrewPortStatus);
             eventBus.Unsubscribe<FacilityAssignCrew>(HandleFacilityAssignCrew);
             eventBus.Unsubscribe<FleetAssignCrew>(HandleFleetAssignCrew);
             eventBus.Unsubscribe<CrewHire>(HandleCrewHire);
@@ -54,6 +67,19 @@ namespace FS1.Models
             crews = data.Crews ?? new List<Crew>();
             Debug.Log($"[CrewStore] Crews loaded: {crews.Count}");
             Loaded?.Invoke();
+        }
+
+        // crew/port_status — cache the port's inn snapshot by port_no (overwriting any prior
+        // entry for that port). InnUpdatedSec == 0 is the server's tutorial signal; stored
+        // verbatim (it always reads as expired so the next open refetches).
+        private void HandleCrewPortStatus(CrewPortStatus data)
+        {
+            if (data == null)
+            {
+                return;
+            }
+            portInns[data.PortNo.Value] = new PortInn(data.InnUpdatedSec, data.CrewUnhired);
+            PortInnUpdated?.Invoke();
         }
 
         private void HandleFacilityAssignCrew(FacilityAssignCrew data)
@@ -73,11 +99,31 @@ namespace FS1.Models
         // subscription comment.
         private void HandleCrewHire(CrewHire data)
         {
-            if (data == null || data.Crew == null)
+            if (data == null)
             {
                 return;
             }
-            UpsertCrews(new List<Crew> { data.Crew });
+            if (data.Crew != null)
+            {
+                UpsertCrews(new List<Crew> { data.Crew });
+            }
+            // The hire response also carries the POST-hire inn for this port (InnCrews +
+            // InnUpdatedSec, the just-hired crew excluded), so the popup refreshes WITHOUT a
+            // crew/port_status round-trip. Only a genuine crew/hire reply sets a real port — the
+            // cheat/mail-synthesized CrewHire packets carry no port (PortNo 0) / no inn, so guard
+            // on a non-zero port to avoid polluting the cache. A TUTORIAL hire returns
+            // InnUpdatedSec == 0 + empty InnCrews; store it verbatim (0 reads as expired so the
+            // next open refetches the now-normal inn) — do NOT substitute a real timestamp.
+            if (data.PortNo.Value != 0)
+            {
+                portInns[data.PortNo.Value] = new PortInn(data.InnUpdatedSec, data.InnCrews);
+                PortInnUpdated?.Invoke();
+            }
+        }
+
+        public bool TryGetPortInn(PortNo port, out PortInn inn)
+        {
+            return portInns.TryGetValue(port.Value, out inn);
         }
 
         // Upsert each carried crew by No (the crews PK — there is no per-crew instance
@@ -112,6 +158,7 @@ namespace FS1.Models
         public void Clear()
         {
             crews = new List<Crew>();
+            portInns.Clear();
         }
 
         private void HandleSessionExpired()

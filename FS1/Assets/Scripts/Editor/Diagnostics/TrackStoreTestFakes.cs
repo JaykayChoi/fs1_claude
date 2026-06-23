@@ -132,11 +132,20 @@ namespace FS1.Editor.Diagnostics
         public IReadOnlyList<Crew> Crews => crews;
 
         public event Action Loaded { add { } remove { } }
+        public event Action PortInnUpdated { add { } remove { } }
 
         public void SetCrews(IEnumerable<Crew> items)
         {
             crews.Clear();
             crews.AddRange(items);
+        }
+
+        // TrackStore (the only consumer here) never reads the per-port inn cache, so the fake
+        // holds none.
+        public bool TryGetPortInn(FS1.Cms.PortNo port, out FS1.Models.PortInn inn)
+        {
+            inn = null;
+            return false;
         }
 
         public void Clear() => crews.Clear();

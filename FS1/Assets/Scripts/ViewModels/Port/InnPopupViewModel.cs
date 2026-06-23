@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using FS1.Backend;
 using FS1.Cms;
 using FS1.Core.Base;
+using FS1.Models;
 using FS1.Models.Application;
 using FS1.Network;
 using FS1.Network.Core;
@@ -12,11 +13,13 @@ using FS1.Network.L2C;
 
 namespace FS1.ViewModels.Port
 {
-    // Inn (여관) hire popup ViewModel. Fetches the current port's hireable-crew
-    // snapshot via IPortBackend (crew/port_status), exposes it to the View, and
-    // drives the hire mutation (crew/hire). The granted crew + item_diff flow back
-    // through NetworkClientBase events → CrewStore / ItemStore, so this VM does not
-    // touch the Stores directly (CLIENT_RULE §3 ports-always).
+    // Inn (여관) hire popup ViewModel. Reads the current port's hireable-crew snapshot from
+    // CrewStore (the per-port inn cache, fed by the crew/port_status + crew/hire L2C events) and
+    // exposes it to the View, and drives the hire mutation (crew/hire). It holds NO server-state
+    // cache of its own — the snapshot lives in the Store (CLIENT_RULE §6); the freshness check +
+    // the gated fetch live in IPortInnService (shared with the PortScene-entry warmup so a port
+    // round-trip the client already has is never re-issued). The granted crew + item_diff flow
+    // back through NetworkClientBase events → CrewStore / ItemStore.
     public sealed class InnPopupViewModel : ViewModelBase
     {
         // One inn card's bindable data. Name comes from the crew's backing item
@@ -53,9 +56,10 @@ namespace FS1.ViewModels.Port
         //  - Failed: any other server reject → ServerErrorService already toasted it.
         public enum HireOutcome { Success, ExpiredClient, ExpiredServer, Failed }
 
+        private readonly ICrewStore crewStore;
+        private readonly IPortInnService portInnService;
         private readonly IPortBackend portBackend;
         private readonly IReadOnlyPortHudState portHudState;
-        private readonly IGameClock clock;
         private readonly ICmsProvider cms;
 
         private readonly ReactiveProperty<IReadOnlyList<InnCrew>> crews =
@@ -63,28 +67,17 @@ namespace FS1.ViewModels.Port
 
         public IReadOnlyReactiveProperty<IReadOnlyList<InnCrew>> Crews => crews;
 
-        // The inn snapshot timestamp (unix seconds) the server last (re)generated.
-        public long InnUpdatedSec { get; private set; }
-
-        // False until the first successful fetch (so IsExpired forces an initial load).
-        public bool HasData { get; private set; }
-
-        // True when the server returned the TUTORIAL inn — signalled by inn_updated_sec == 0
-        // (the server forces this while the owned crew count is 2). The popup hides the refresh
-        // countdown, skips the hire-confirm, and (because 0 always reads as expired) re-fetches on
-        // every open. Once the tutorial crew is hired (count 3) the server returns a real
-        // timestamp and this is false.
-        public bool IsTutorialInn => HasData && InnUpdatedSec == 0;
-
         public InnPopupViewModel(
+            ICrewStore crewStore,
+            IPortInnService portInnService,
             IPortBackend portBackend,
             IReadOnlyPortHudState portHudState,
-            IGameClock clock,
             ICmsProvider cms)
         {
+            this.crewStore = crewStore;
+            this.portInnService = portInnService;
             this.portBackend = portBackend;
             this.portHudState = portHudState;
-            this.clock = clock;
             this.cms = cms;
         }
 
@@ -93,49 +86,69 @@ namespace FS1.ViewModels.Port
         private PortNo CurrentPortNo =>
             portHudState.CurrentPort != null ? portHudState.CurrentPort.GetCmsType() : default;
 
-        // The inn snapshot is expired (or never loaded) when now has passed
-        // InnUpdatedSec + the CMS reset cycle. Mirrors the server's strict check.
+        // The cached inn snapshot for the current port, or null when none is held yet.
+        private PortInn CurrentInn =>
+            crewStore.TryGetPortInn(CurrentPortNo, out PortInn inn) ? inn : null;
+
+        // The inn snapshot timestamp (unix seconds) the server last (re)generated; 0 when none.
+        public long InnUpdatedSec => CurrentInn?.InnUpdatedSec ?? 0L;
+
+        // False until a snapshot for the current port is cached.
+        public bool HasData => CurrentInn != null;
+
+        // True when the cached inn is the TUTORIAL inn — signalled by inn_updated_sec == 0
+        // (the server forces this while the owned crew count is the default). The popup hides the
+        // refresh countdown, skips the hire-confirm, and (because 0 always reads as expired)
+        // re-fetches on every open. Once the tutorial crew is hired the server returns a real
+        // timestamp and this is false.
+        // INVARIANT: the `HasData &&` conjunct is load-bearing — InnUpdatedSec also returns 0 when
+        // NO snapshot is cached, so without HasData a never-loaded port would falsely read as the
+        // tutorial inn. Keep both conditions.
+        public bool IsTutorialInn => HasData && InnUpdatedSec == 0;
+
+        // The inn snapshot is expired (or never loaded). Mirrors the server's strict check via
+        // the shared service. Port-agnostic by design — it is the hire-time pre-check (a hire can
+        // only target the loaded port). The popup's open-time fetch gate is FetchAsync, which is
+        // port-aware (CurrentInn reads the current port).
         public bool IsExpired()
         {
-            if (!HasData)
-            {
-                return true;
-            }
-            return clock.GetUnixSec() - InnUpdatedSec >= (long)CrewPortResetCycleHours.Value * 3600L;
+            PortInn inn = CurrentInn;
+            return inn == null || portInnService.IsExpired(inn.InnUpdatedSec);
         }
 
         // Seconds remaining until the inn refreshes (InnUpdatedSec + reset cycle − now),
-        // clamped to >= 0. Drives the popup header's 시:분:초 countdown. 0 once expired (the
-        // next open re-fetches). No data → 0.
+        // clamped to >= 0. Drives the popup header's 시:분:초 countdown. 0 when no data.
         public int RemainingSec()
         {
-            if (!HasData)
-            {
-                return 0;
-            }
-            long end = InnUpdatedSec + (long)CrewPortResetCycleHours.Value * 3600L;
-            long remaining = end - clock.GetUnixSec();
-            return remaining > 0 ? (int)remaining : 0;
+            PortInn inn = CurrentInn;
+            return inn != null ? portInnService.RemainingSec(inn.InnUpdatedSec) : 0;
         }
 
-        // Fetch the current port's inn snapshot. Returns false on a network/server
-        // failure (the server error already toasts via the shared error path).
+        // Ensure the current port's inn is fresh (the service skips the server call when the
+        // cached snapshot is still within the reset cycle), then re-read it into the bindable
+        // list. Returns false on a network/server failure (the error already toasts via the
+        // shared path). Safe to call on every popup open — a fresh cache costs only a dictionary
+        // lookup, not a round-trip.
         public async UniTask<bool> FetchAsync()
         {
-            NetworkResponse<CrewPortStatus> res = await portBackend.ReqCrewPortStatusAsync(CurrentPortNo);
-            if (!res.IsSuccess || res.Data == null)
-            {
-                return false;
-            }
-            InnUpdatedSec = res.Data.InnUpdatedSec;
-            crews.Value = MapCrews(res.Data.CrewUnhired);
-            HasData = true;
-            return true;
+            bool ok = await portInnService.EnsureFreshAsync(CurrentPortNo);
+            RefreshFromStore();
+            return ok;
         }
 
-        // Hire one crew from the inn. Pre-checks expiry client-side (so a doomed
-        // request is not sent), and maps the server inn-expired reject so the View
-        // can refresh. Success/other failures route through the normal toast path.
+        // Re-read the current port's cached snapshot into the bindable crew list. No entry for
+        // this port → empty list (renders the "no crews" state), never a stale list. Internal
+        // mechanism — callers go through FetchAsync / HireAsync (which gate + re-read), never a
+        // raw store pump.
+        private void RefreshFromStore()
+        {
+            PortInn inn = CurrentInn;
+            crews.Value = MapCrews(inn?.Crews);
+        }
+
+        // Hire one crew from the inn. Pre-checks expiry client-side (so a doomed request is not
+        // sent), and maps the server inn-expired reject so the View can refresh. Success/other
+        // failures route through the normal toast path.
         public async UniTask<HireOutcome> HireAsync(CrewNo crewNo)
         {
             // Skip the expiry pre-check for the TUTORIAL inn: it carries inn_updated_sec == 0
@@ -149,16 +162,12 @@ namespace FS1.ViewModels.Port
             NetworkResponse<CrewHire> res = await portBackend.ReqCrewHireAsync(CurrentPortNo, crewNo);
             if (res.IsSuccess)
             {
-                // The hire response carries the POST-hire inn for this port (inn_crews +
-                // inn_updated_sec, the just-hired crew excluded). Overwrite the cache from it so the
-                // popup refreshes WITHOUT a crew/port_status round-trip. (For a tutorial hire this is
-                // an empty inn with inn_updated 0 ⇒ the normal inn is fetched on the next open.)
-                if (res.Data != null)
-                {
-                    InnUpdatedSec = res.Data.InnUpdatedSec;
-                    crews.Value = MapCrews(res.Data.InnCrews);
-                    HasData = true;
-                }
+                // The hire response carries the POST-hire inn for this port; CrewStore.HandleCrewHire
+                // already overwrote the cached snapshot from it (the just-hired crew excluded), so
+                // just re-read the Store — no crew/port_status round-trip. (For a tutorial hire the
+                // response inn is empty + inn_updated 0 ⇒ the normal inn is fetched on the next open
+                // via FetchAsync → IsExpired.)
+                RefreshFromStore();
                 return HireOutcome.Success;
             }
             if (res.ErrorData != null && res.ErrorData.Info != null &&
@@ -169,7 +178,7 @@ namespace FS1.ViewModels.Port
             return HireOutcome.Failed;
         }
 
-        private IReadOnlyList<InnCrew> MapCrews(List<CrewUnhired> src)
+        private IReadOnlyList<InnCrew> MapCrews(IReadOnlyList<CrewUnhired> src)
         {
             if (src == null || src.Count == 0)
             {
