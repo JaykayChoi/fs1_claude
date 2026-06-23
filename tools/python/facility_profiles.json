@@ -502,5 +502,17 @@
     "x_offset": -20,
     "noise": 20,
     "source": "FS1/Assets/Content/Homestead/Art/Facility/Facility_Shipyard.png"
+  },
+  "Facility_SilkwormHouse": {
+    "footprint": [
+      4,
+      4
+    ],
+    "scale": 2,
+    "yard": 0.72,
+    "base_y": 0.911,
+    "x_offset": 0,
+    "noise": 20,
+    "source": "FS1/Assets/Content/Homestead/Art/Facility/Facility_SilkwormHouse.png"
   }
 }

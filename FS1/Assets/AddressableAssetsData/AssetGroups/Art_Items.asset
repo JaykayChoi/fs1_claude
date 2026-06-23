@@ -165,11 +165,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 1030bf6f96970b44a826e486cd62519d
-    m_Address: Icon_Facility_SilkwormPen
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 127f199af4463bb47a238a9a08955c4c
     m_Address: Icon_Facility_Deco_CosmosGarden2
     m_ReadOnly: 0
@@ -237,11 +232,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 1c5ebe8b2900f2f45bf39e95dbd4699a
     m_Address: Icon_Facility_Deco_BigOldTreeColumn
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 1c998c358bd525242acc42635dd74440
-    m_Address: Icon_Facility_OliveTree
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -407,11 +397,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 371d5bed530584d48be8e4b757a9286b
     m_Address: Icon_Facility_Deco_WaterRoad4
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 37ee26eeb3708494fa23cc8cc5db81f8
-    m_Address: Icon_Facility_ChickenPen
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -800,11 +785,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 63e867c29eec7ac4cbec095dbdc002e7
-    m_Address: Icon_Facility_CoconutTree
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 63efa1bc0409ede4eafde0010d08c708
     m_Address: Icon_Facility_Deco_WhiteStepFence2
     m_ReadOnly: 0
@@ -915,11 +895,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 78ad710f89ac6d9458e3004aac61f6ba
-    m_Address: Icon_Facility_MulBerryTree
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 78f9ee686f0971040b62432c39ad56dd
     m_Address: Icon_Facility_Deco_WhiteChocoTree
     m_ReadOnly: 0
@@ -975,16 +950,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 7f05836cec78af344b8585d4b0e598e6
-    m_Address: Icon_Facility_HivePen
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 7f83c423651671b469d56aa4e8baec04
-    m_Address: Icon_Facility_CacaoTree
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 7fe9ccafd2486cf40be164a80765979a
     m_Address: Icon_Facility_Deco_PalaceIceSculpture
     m_ReadOnly: 0
@@ -1007,11 +972,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 81ab653d1255d094d9ba0cf9519a2739
     m_Address: Icon_Facility_Deco_SheepIceSculpture
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 82356ca7864b7ea45b242021ac21940b
-    m_Address: Icon_Facility_CowPen
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
@@ -1475,11 +1435,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: bf1145738bc154a4b94a574553a2f6a1
-    m_Address: Icon_Facility_AlmondTree
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: bf44e748fa6ff92448db8eeb865fb5e8
     m_Address: Icon_Facility_Deco_SnowyAdvancedRoundTable
     m_ReadOnly: 0
@@ -1697,11 +1652,6 @@ MonoBehaviour:
     FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: dad46084101559a47ad112c57f1ec40b
     m_Address: Icon_Facility_Deco_SmallOldTreeColumn
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: db491d21da11aa44c803c18f4ea03cff
-    m_Address: Icon_Facility_SheepPen
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
