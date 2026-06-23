@@ -72,7 +72,6 @@ namespace FS1.Views.Port
 
         private Button closeButton;
         private Label disclaimerLabel;
-        private VisualElement headerElement;
         private Label refreshTimeLabel;
         private Label emptyLabel;
         private VisualElement[] portraitFigures;
@@ -146,7 +145,6 @@ namespace FS1.Views.Port
         {
             closeButton = root.Q<Button>("inn-popup__close");
             disclaimerLabel = root.Q<Label>("inn-popup__disclaimer");
-            headerElement = root.Q<VisualElement>("inn-popup__header");
             refreshTimeLabel = root.Q<Label>("inn-popup__refresh-time");
             emptyLabel = root.Q<Label>("inn-popup__empty");
             portraitFigures = new[]
@@ -212,14 +210,14 @@ namespace FS1.Views.Port
         }
 
         // Tutorial inn (owned crew count 2 → server forces CrewNoTutorial, inn_updated_sec 0):
-        // hide the header (the refresh countdown — its space collapses since the panel is
-        // content-sized, shrinking the popup) and pause the tick. Normal: show the header and
-        // run the 시:분:초 countdown.
+        // hide ONLY the refresh-time stamp (no countdown to show) and pause the tick — the header
+        // itself stays visible so its close button remains. Normal: show the stamp and run the
+        // 시:분:초 countdown.
         private void ApplyTutorialLayout(bool tutorial)
         {
-            if (headerElement != null)
+            if (refreshTimeLabel != null)
             {
-                headerElement.style.display = tutorial ? DisplayStyle.None : DisplayStyle.Flex;
+                refreshTimeLabel.style.display = tutorial ? DisplayStyle.None : DisplayStyle.Flex;
             }
             if (tutorial)
             {

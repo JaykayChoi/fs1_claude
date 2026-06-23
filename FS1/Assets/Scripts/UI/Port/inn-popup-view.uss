@@ -52,22 +52,20 @@
 }
 
 /* ─────────────────── Close button ───────────────────
-   54px circle pinned to the panel's top-right corner, offset OUTSIDE the edge
-   (top/right -22px) like the design. border-radius 27px = half of 54px
-   (UI_TOOLKIT.md: never 9999px — renders an ellipse). Reset the Unity button
-   chrome (no background-image / default border) so only our gold ring shows.
-   Gold by default, red on hover (matches the design's hover recolor). */
-/* Close button — fully styled by the shared .common__close-btn (common.uss). It sits at the
- * top-right of the header row (justify-content:space-between, align-items:center), so no
- * per-popup position/size rule is needed here. */
+   Visual styling comes from the shared .common__close-btn (common.uss). margin-left:auto pins it to
+   the RIGHT of the header regardless of the refresh-time stamp on the left — INCLUDING when the
+   tutorial inn hides that stamp (then the close is the row's only child; without this it would fall
+   back to the left). */
+.common__close-btn.inn-popup__close {
+    margin-left: auto;
+}
 
 /* ─────────────────── Header section (top) ───────────────────
-   A thin top row above the card grid — NO divider/border. Holds a single
-   right-aligned refresh-time stamp. margin-bottom separates it from the cards;
-   adding this row is also what makes the popup a little taller. */
+   A thin top row above the card grid — NO divider/border. Holds the refresh-time stamp (left) and
+   the close button (right, pinned via its margin-left:auto). margin-bottom separates it from the
+   cards; adding this row is also what makes the popup a little taller. */
 .inn-popup__header {
     flex-direction: row;
-    justify-content: space-between;
     align-items: center;
     margin-bottom: 14px;
 }
