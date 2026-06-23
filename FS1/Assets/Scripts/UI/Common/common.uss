@@ -195,10 +195,11 @@
  * state like ScrollView offsets. See UI_TOOLKIT.md §4 "Performance". */
 /* Shared close button — the close.png sticker icon IS the button (no card chrome). The sticker
  * carries its own cream outline + red X, so the former circular fill/gold border/glyph are dropped:
- * transparent fill, no border, scale-to-fit. 60×60 keeps every consumer's header layout
- * (production / save-list / chat popups, and any future dismiss button) pixel-stable; the 64×64
- * source scales down cleanly. Any ✕ glyph a consumer sets in UXML is hidden by the
- * .unity-button__text rule below, so no per-UXML change is needed. */
+ * transparent fill, no border, scale-to-fit, 60×60. The 64×64 source scales down cleanly.
+ *
+ * Consumers MUST NOT give the Button any `text` (omit the attribute): a Unity `Button` renders its
+ * own text, so a ✕ glyph would draw on top of the icon's X as a doubled X. There is no
+ * `.unity-button__text` child to hide — setting no text is the only correct fix. */
 .common__close-btn {
     width: 60px;
     height: 60px;
@@ -215,11 +216,6 @@
     margin: 0;
     overflow: visible;
     flex-shrink: 0;
-}
-
-/* Hide any ✕ text glyph a consumer set in UXML — the sticker image replaces it. */
-.common__close-btn > .unity-button__text {
-    display: none;
 }
 
 /* Hover: slight grow for affordance — the sticker owns its colors, so there is no fill/border to

@@ -6,12 +6,13 @@
 
             <!-- Header: facility name, then the close button -->
             <ui:VisualElement class="production-popup__header">
+                <ui:VisualElement class="production-popup__header-spacer" picking-mode="Ignore" />
                 <ui:VisualElement class="production-popup__facility-name">
                     <ui:Label name="production-popup__title" class="production-popup__title" text="" />
                     <ui:Label name="production-popup__subtitle" class="production-popup__subtitle" text="" />
                 </ui:VisualElement>
                 <ui:VisualElement class="production-popup__header-btns">
-                    <ui:Button name="production-popup__close-button" class="common__close-btn" text="✕" />
+                    <ui:Button name="production-popup__close-button" class="common__close-btn" />
                 </ui:VisualElement>
             </ui:VisualElement>
 

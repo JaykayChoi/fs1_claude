@@ -110,6 +110,7 @@ document silently renders nothing at runtime.
 - **No `linear-gradient()`**: USS does not support gradients. Apply `Texture2D` via `style.backgroundImage`.
 - **Button defaults**: when overriding, reset with `.unity-button { border-width: 0; background-image: none; }`.
 - **`gap` unstable on `Button`**: use `margin-left` on children instead.
+- **No whole-UI `scale` magnify**: never put a `scale:` transform on a panel/root to enlarge a UI that was authored at smaller `px`. A `scale` multiplies EVERY descendant — including shared components like `.common__close-btn` — so a shared 60px element renders at `60 × scale` and no longer matches the same component in unscaled UIs. Author every element at the real 1920×1080 reference sizes instead (see §1 "Sizing rules"). `scale` IS fine for **transient effects** (hover grow, screen push/pop, toast). The one existing exception is `port-popup-view.uss` `.port-popup__panel { scale: 1.8 }`; because of it, the port popup must keep a per-popup counter-override on the shared close (`.common__close-btn.port-popup__close-button { width: 33.33px }` = 60 ÷ 1.8) so the close renders ~60px instead of 108px — do NOT replicate this magnify pattern in new UIs.
 
 ### Transitions via USS classes (GPU-accelerated)
 

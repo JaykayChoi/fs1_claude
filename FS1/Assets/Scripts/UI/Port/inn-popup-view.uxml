@@ -19,7 +19,7 @@
                  RequestClose wired in the View. -->
             <ui:VisualElement name="inn-popup__header" class="inn-popup__header">
                 <ui:Label name="inn-popup__refresh-time" class="inn-popup__refresh-time" text="" />
-                <ui:Button name="inn-popup__close" class="common__close-btn inn-popup__close" text="✕" />
+                <ui:Button name="inn-popup__close" class="common__close-btn inn-popup__close" />
             </ui:VisualElement>
 
             <!-- Card row. Three fixed-width hire cards. -->

@@ -63,7 +63,7 @@
         </ui:VisualElement>
 
         <ui:VisualElement name="top-bar__close-row" class="top-bar__close-row">
-            <ui:Button name="top-bar__close-button" class="top-bar__close-button" text="" />
+            <ui:Button name="top-bar__close-button" class="top-bar__close-button" />
         </ui:VisualElement>
 
         <!-- Profile: floating outlined (left-top) - avatar + badge + name + xp bar "below" style per main5.html -->

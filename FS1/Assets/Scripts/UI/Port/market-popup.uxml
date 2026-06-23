@@ -26,7 +26,7 @@
                     <ui:Button name="market-popup__tab--sell" class="market-popup__tab" text="판매" />
 
                     <!-- Close button — right-aligned (margin-left:auto) inside the top tab bar. -->
-                    <ui:Button name="market-popup__close" class="common__close-btn market-popup__close" text="✕" />
+                    <ui:Button name="market-popup__close" class="common__close-btn market-popup__close" />
                 </ui:VisualElement>
 
                 <!-- Body: holds the two tab lists; one is `hidden` at a time. -->

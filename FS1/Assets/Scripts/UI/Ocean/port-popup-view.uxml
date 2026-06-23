@@ -6,17 +6,9 @@
 
             <!-- Header -->
             <ui:VisualElement name="port-popup__header" class="port-popup__header">
-                <ui:VisualElement class="port-popup__facility-icon">
-                    <ui:Label class="port-popup__facility-icon-label" text="⚓" />
-                </ui:VisualElement>
-                <ui:VisualElement class="port-popup__facility-name">
-                    <ui:Label name="port-popup__name" class="port-popup__name" text="" />
-                    <ui:Label name="port-popup__subtitle" class="port-popup__subtitle" text="네덜란드동맹항 · 발전도 3754" />
-                </ui:VisualElement>
-                <ui:VisualElement class="port-popup__header-btns">
-                    <ui:Button class="port-popup__header-btn" text="⭐ 즐겨찾기" />
-                    <ui:Button name="port-popup__close-button" class="common__close-btn port-popup__close-button" text="✕" />
-                </ui:VisualElement>
+                <ui:VisualElement class="port-popup__header-spacer" picking-mode="Ignore" />
+                <ui:Label name="port-popup__name" class="port-popup__name" text="" />
+                <ui:Button name="port-popup__close-button" class="common__close-btn port-popup__close-button" />
             </ui:VisualElement>
 
             <!-- Body -->

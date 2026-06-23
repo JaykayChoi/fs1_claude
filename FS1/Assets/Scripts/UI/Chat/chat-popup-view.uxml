@@ -49,7 +49,7 @@
                 <!-- Header -->
                 <ui:VisualElement name="chat-popup__header" class="chat-popup__header">
                     <ui:Label name="chat-popup__title" class="chat-popup__title" picking-mode="Ignore" />
-                    <ui:Button name="chat-popup__close-btn" class="common__close-btn" text="&#x2715;" />
+                    <ui:Button name="chat-popup__close-btn" class="common__close-btn" />
                 </ui:VisualElement>
 
                 <!-- World messages -->

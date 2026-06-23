@@ -26,11 +26,11 @@ To add a new currency slot: follow the procedure documented on the `HudChromeSet
 
 ## Close button (shared)
 
-Every dismiss button — popup corners and the overlay chrome — MUST use the shared `.common__close-btn` class (the close.png sticker icon). Do NOT author a bespoke circular/glyph close button per popup. Put the class on the `<ui:Button>` and let the shared rule own the icon, size (60×60), and hover; the popup's own class keeps only position/spacing — the `class="common__close-btn <popup>__close"` pattern.
+Every dismiss button — popup corners and the overlay chrome — MUST use the shared `.common__close-btn` class (the close.png sticker icon). Do NOT author a bespoke circular/glyph close button per popup. Put the class on the `<ui:Button>` and **give it no `text` attribute** (the icon is the X — a Unity `Button` renders its own text, so a `✕` would draw on top of the icon as a doubled X). Let the shared rule own the icon, size (60×60), and hover; the popup's own class keeps only position/spacing — the `class="common__close-btn <popup>__close"` pattern.
 
 | Layer | Path |
 |---|---|
-| Component | `UI/Common/common.uss` → `.common__close-btn` (icon + size + hover; the `> .unity-button__text` rule hides any `✕` a consumer set in UXML) |
+| Component | `UI/Common/common.uss` → `.common__close-btn` (icon + size + hover; `color: transparent` hides any `✕` a consumer still has in its UXML `text` — a Unity `Button` renders its own text, so there is no child label to hide). A consumer may shrink the size with a higher-specificity (two-class) selector — e.g. `.common__close-btn.port-popup__close-button` → 32×32. |
 | Icon asset | `Resources/Art/UI/Icons/icon-close.png` |
 | Example | `UI/Login/save-list-view.{uxml,uss}` (shared visual + `save-list__close-button` for position only) |
 

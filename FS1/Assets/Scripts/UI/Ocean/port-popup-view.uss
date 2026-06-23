@@ -38,77 +38,48 @@
 
 /* ── Header ──
  * Top strip: icon + port name on the left, action buttons + close on right. */
+/* Header — a compact centered title bar: a left spacer the same width as the close button, the port
+ * name (centered), and the close button (right). The anchor icon and favorite button + subtitle were
+ * removed, so the row only carries the centered name + close. */
 .port-popup__header {
     flex-direction: row;
     align-items: center;
-    padding: 12px 16px 10px 16px;
+    padding: 8px 16px;
     border-bottom-width: 1px;
     border-bottom-color: var(--divider-mid);
     flex-shrink: 0;
 }
 
-/* Square port icon — sea-blue fill matches the ocean theme. */
-.port-popup__facility-icon {
-    width: 42px;
-    height: 42px;
+/* Invisible left spacer matching the close button's authored 33.33px width, so the flex-grow name
+ * centers across the FULL header width rather than only the space left of the close. (Spacer and
+ * close are both authored px and take the panel's ×1.8 scale equally, so the balance holds.) */
+.port-popup__header-spacer {
+    width: 33.33px;
     flex-shrink: 0;
-    background-color: var(--card-bg-elevated);            /* slightly lighter than panel for elevation */
-    border-width: 1px;
-    border-color: var(--card-border-hi);
-    border-radius: 8px;
-    align-items: center;
-    justify-content: center;
 }
 
-.port-popup__facility-icon-label {
-    font-size: 22px;
+/* Port name — the sole header title. flex-grow:1 + middle-center centers it between the equal-width
+ * left spacer and the right close button, so it reads centered in the header. */
+.port-popup__name {
+    flex-grow: 1;
+    font-size: 18px;
+    -unity-font-style: bold;
     color: var(--ink);
     -unity-text-align: middle-center;
 }
 
-/* Port name + subtitle stack. min-width:0 lets long names truncate when
- * the row gets tight, instead of overflowing the parent. */
-.port-popup__facility-name {
-    flex: 1;
-    flex-direction: column;
-    margin-left: 12px;
-    min-width: 0;                                   /* enables ellipsis on inner labels */
+/* Close button — the shared .common__close-btn is 60×60, but THIS panel is magnified by `scale: 1.8`
+ * at the root (see file header), so a shared 60px close renders at 108px on screen — far bigger than
+ * the close in the unscaled popups (storage / production). Author it at 60 / 1.8 = 33.33px so it
+ * renders ~60px on screen, matching the other popups. The two-class selector beats the single-class
+ * .common__close-btn (equal specificity would let 60 win); the min-width/height overrides defeat the
+ * shared 60px mins. */
+.common__close-btn.port-popup__close-button {
+    width: 33.33px;
+    height: 33.33px;
+    min-width: 33.33px;
+    min-height: 33.33px;
 }
-
-.port-popup__name {
-    font-size: 16px;
-    -unity-font-style: bold;
-    color: var(--ink);
-}
-
-.port-popup__subtitle {
-    font-size: 11px;
-    color: var(--ink-dim);
-    margin-top: 2px;
-}
-
-/* Action buttons cluster on the right. margin-left:auto pushes the cluster
- * to the right edge of the header row. */
-.port-popup__header-btns {
-    flex-direction: row;
-    margin-left: auto;
-}
-
-/* Generic header action button (outline pill on subtle dark fill). */
-.port-popup__header-btn {
-    padding: 6px 14px;
-    border-radius: 6px;
-    font-size: 13px;
-    border-width: 1px;
-    border-color: var(--divider-mid);
-    background-color: var(--mist);
-    color: var(--ink-dim);
-    margin-right: 6px;                              /* gap to next button (or close) */
-}
-
-/* Close button — uses the shared .common__close-btn (common.uss) for the icon/size/hover. No
- * extra rule needed here: the preceding header-btn's margin-right supplies the gap and the
- * header-btns row centers it. */
 
 /* ── Body grid ──
  * Two-column body beneath header (left = tabbed lists, right = nav/customs).

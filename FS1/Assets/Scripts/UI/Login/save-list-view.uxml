@@ -12,8 +12,7 @@
         <ui:VisualElement name="save-list__panel" class="save-list__panel">
 
             <ui:Button name="save-list__close-button"
-                       class="common__close-btn save-list__close-button"
-                       text="&#x2715;" />
+                       class="common__close-btn save-list__close-button" />
 
             <ui:VisualElement class="save-list__header">
                 <!-- Title text set from code via LocalizedString.StringChanged -->

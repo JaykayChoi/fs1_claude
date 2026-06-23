@@ -45,10 +45,20 @@
     flex-shrink: 0;
 }
 
-/* Facility name + subtitle stack; flex-grow:1 pushes the action buttons to the edge. */
+/* Facility name + subtitle stack, centered in the header (mirrors the port popup). flex-grow:1 makes
+ * it span the gap between the left spacer and the right close button; align-items:center centers the
+ * title/subtitle there so the name reads centered. */
 .production-popup__facility-name {
     flex-grow: 1;
     flex-direction: column;
+    align-items: center;
+}
+
+/* Invisible left spacer matching the close button's 60px width, so the flex-grow facility-name
+ * centers across the full header rather than only the space left of the close. */
+.production-popup__header-spacer {
+    width: 60px;
+    flex-shrink: 0;
 }
 
 .production-popup__title {
