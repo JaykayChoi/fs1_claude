@@ -13,16 +13,13 @@
     <ui:VisualElement name="inn-popup__backdrop" class="popup__backdrop">
         <ui:VisualElement name="inn-popup__panel" class="inn-popup__panel">
 
-            <!-- Corner close button. Sits OUTSIDE the panel's rounded edge (negative
-                 offset) like the design; the panel must NOT clip (no overflow:hidden)
-                 or this would be cropped. Closes via RequestClose wired in the View. -->
-            <ui:Button name="inn-popup__close" class="inn-popup__close" text="✕" />
-
-            <!-- Top header section (no divider). A single right-aligned refresh-time
-                 stamp; placeholder text until real data wires in (named so it can be
-                 queried later). -->
+            <!-- Top header row (no divider): refresh-time stamp on the LEFT, close button on the
+                 RIGHT — the header uses justify-content:space-between. Refresh text is placeholder
+                 until real data wires in (named so it can be queried later). Close fires
+                 RequestClose wired in the View. -->
             <ui:VisualElement name="inn-popup__header" class="inn-popup__header">
                 <ui:Label name="inn-popup__refresh-time" class="inn-popup__refresh-time" text="" />
+                <ui:Button name="inn-popup__close" class="common__close-btn inn-popup__close" text="✕" />
             </ui:VisualElement>
 
             <!-- Card row. Three fixed-width hire cards. -->

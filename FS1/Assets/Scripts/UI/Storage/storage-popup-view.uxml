@@ -20,7 +20,7 @@
                     </ui:VisualElement>
                     <FS1.Core.UI.StrokeFillLabel name="storage-popup__wh-title" class="storage-popup__title" stroke-offset="3" picking-mode="Ignore" />
                     <ui:Label name="storage-popup__wh-capacity" class="storage-popup__capacity" picking-mode="Ignore" />
-                    <ui:Button name="storage-popup__wh-close" class="storage-popup__close" text="✕" />
+                    <ui:Button name="storage-popup__wh-close" class="common__close-btn storage-popup__close" text="✕" />
                 </ui:VisualElement>
                 <ui:VisualElement name="storage-popup__wh-tabs" class="storage-popup__tabs" />
                 <ui:ScrollView name="storage-popup__wh-grid" class="storage-popup__grid" touch-scroll-type="Elastic">
@@ -37,7 +37,7 @@
                     </ui:VisualElement>
                     <FS1.Core.UI.StrokeFillLabel name="storage-popup__sh-title" class="storage-popup__title" stroke-offset="3" picking-mode="Ignore" />
                     <ui:Label name="storage-popup__sh-capacity" class="storage-popup__capacity" picking-mode="Ignore" />
-                    <ui:Button name="storage-popup__sh-close" class="storage-popup__close" text="✕" />
+                    <ui:Button name="storage-popup__sh-close" class="common__close-btn storage-popup__close" text="✕" />
                 </ui:VisualElement>
                 <ui:VisualElement name="storage-popup__sh-tabs" class="storage-popup__tabs" />
                 <ui:ScrollView name="storage-popup__sh-grid" class="storage-popup__grid" touch-scroll-type="Elastic">

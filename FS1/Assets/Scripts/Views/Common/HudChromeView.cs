@@ -43,7 +43,7 @@ namespace FS1.Views.Common
         private const string HiddenClass = "hidden";
         // Modifier classes for the folded currency/title/close region (former TopBarView).
         private const string PortCenterShowClass = "top-bar__port-center--show";
-        private const string PortCloseRowShowClass = "top-bar__port-close-row--show";
+        private const string CloseRowShowClass = "top-bar__close-row--show";
         private const string StorageOverClass = "top-bar__storage--over";
 
         [SerializeField]
@@ -82,10 +82,10 @@ namespace FS1.Views.Common
         private StrokeFillLabel crewLabel;
         private StrokeFillLabel storageLabel;
         private VisualElement portCenter;
-        private VisualElement portCloseRow;
+        private VisualElement closeRow;
         private VisualElement portFlag;
         private Label titleLabel;
-        private Button portCloseButton;
+        private Button closeButton;
 
         // Currency pill VisualElements paired with the HudChromeSet flag that gates each. Same
         // (flag, element) table idiom as the chrome regions table — a new pill is one entry here.
@@ -242,10 +242,10 @@ namespace FS1.Views.Common
             storageLabel = root.Q<StrokeFillLabel>("top-bar__storage-label");
 
             portCenter = root.Q<VisualElement>("top-bar__port-center");
-            portCloseRow = root.Q<VisualElement>("top-bar__port-close-row");
+            closeRow = root.Q<VisualElement>("top-bar__close-row");
             portFlag = root.Q<VisualElement>("top-bar__port-flag");
             titleLabel = root.Q<Label>("top-bar__title");
-            portCloseButton = root.Q<Button>("top-bar__port-close-button");
+            closeButton = root.Q<Button>("top-bar__close-button");
 
             // Pill registry — flag → pill element. Storage is flag-gated like the others (Homestead
             // shows it, Ocean hides it); the over-capacity red modifier on the inner label is
@@ -288,9 +288,9 @@ namespace FS1.Views.Common
             OnOverlayTitleChanged(overlayState.CurrentTitle.Value);
             OnShowIconChanged(overlayState.ShowIcon.Value);
 
-            if (portCloseButton != null)
+            if (closeButton != null)
             {
-                portCloseButton.clicked += OnCloseClicked;
+                closeButton.clicked += OnCloseClicked;
             }
         }
 
@@ -320,9 +320,9 @@ namespace FS1.Views.Common
                 topBarViewModel.IsStorageOver.ValueChanged -= OnStorageOverChanged;
             }
 
-            if (portCloseButton != null)
+            if (closeButton != null)
             {
-                portCloseButton.clicked -= OnCloseClicked;
+                closeButton.clicked -= OnCloseClicked;
             }
 
             CmsLocalization.LocaleChanged -= OnLocaleChanged;
@@ -413,7 +413,7 @@ namespace FS1.Views.Common
         private void OnOverlayActiveChanged(bool isActive)
         {
             portCenter?.EnableInClassList(PortCenterShowClass, isActive);
-            portCloseRow?.EnableInClassList(PortCloseRowShowClass, isActive);
+            closeRow?.EnableInClassList(CloseRowShowClass, isActive);
         }
 
         private void OnOverlayTitleChanged(string newTitle)

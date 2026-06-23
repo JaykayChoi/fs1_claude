@@ -10,7 +10,7 @@ paths:
 
 ## Currency display
 
-Top-left currencies (Gold/Gem/Crew/Storage) and the overlay title/close row are part of the consolidated always-on `HudChromeView` (one UIDocument, sortingOrder 1) — they are NOT a separate top-bar document. The chrome sits at sortingOrder 1 (ABOVE the order-0 feature HUDs such as Mail/Inn) so the folded currency pills + overlay title/close render ON TOP of a focused overlay — the layering the former separate TopBar document provided. (A focused overlay declares `HudChromeSet.None`, hiding profile/quest/medals; only currencies + title/close remain, and they must paint over the overlay.) The pill strip (`top-bar__res-row`) and the title/close row (`top-bar__port-center` / `top-bar__port-close-row`) live inside `HudChromeView`'s single `main-hud__safe-frame`; the element names keep the `top-bar__*` prefix verbatim.
+Top-left currencies (Gold/Gem/Crew/Storage) and the overlay title/close row are part of the consolidated always-on `HudChromeView` (one UIDocument, sortingOrder 1) — they are NOT a separate top-bar document. The chrome sits at sortingOrder 1 (ABOVE the order-0 feature HUDs such as Mail/Inn) so the folded currency pills + overlay title/close render ON TOP of a focused overlay — the layering the former separate TopBar document provided. (A focused overlay declares `HudChromeSet.None`, hiding profile/quest/medals; only currencies + title/close remain, and they must paint over the overlay.) The pill strip (`top-bar__res-row`) and the title/close row (`top-bar__port-center` / `top-bar__close-row`) live inside `HudChromeView`'s single `main-hud__safe-frame`; the element names keep the `top-bar__*` prefix verbatim.
 
 | Layer | Path |
 |---|---|
@@ -23,6 +23,18 @@ Top-left currencies (Gold/Gem/Crew/Storage) and the overlay title/close row are 
 Which pills are visible is **per-scene**, driven by `IReadOnlyHudOverlayState.CurrentChrome` (`HudChromeSet`): the scene's root HUD installs its set in `OnEnterHud` via `overlay.PushBase(HudChromeSet)`, focused overlay HUDs push their own, and `HudChromeView` toggles each pill's `hidden` class by `(set & flag) != 0`. Currency flags are the high bits of the SINGLE `HudChromeSet` enum (Gold/Gem/Crew/Storage) — there is no separate currency enum. All four pills (incl. `Storage`, flag-gated) follow this. See `HUD_COMPOSITION.md`.
 
 To add a new currency slot: follow the procedure documented on the `HudChromeSet` enum (currency flags live there now). Do NOT put currencies inside a HUD's UXML / `MainViewModel`.
+
+## Close button (shared)
+
+Every dismiss button — popup corners and the overlay chrome — MUST use the shared `.common__close-btn` class (the close.png sticker icon). Do NOT author a bespoke circular/glyph close button per popup. Put the class on the `<ui:Button>` and let the shared rule own the icon, size (60×60), and hover; the popup's own class keeps only position/spacing — the `class="common__close-btn <popup>__close"` pattern.
+
+| Layer | Path |
+|---|---|
+| Component | `UI/Common/common.uss` → `.common__close-btn` (icon + size + hover; the `> .unity-button__text` rule hides any `✕` a consumer set in UXML) |
+| Icon asset | `Resources/Art/UI/Icons/icon-close.png` |
+| Example | `UI/Login/save-list-view.{uxml,uss}` (shared visual + `save-list__close-button` for position only) |
+
+The HUD chrome's overlay close-X (`top-bar__close-button`, used by Mail only) carries the same icon via its own rule in `hud-shared.uss`; see `HUD_COMPOSITION.md`.
 
 ## ToastMsg — global toast
 

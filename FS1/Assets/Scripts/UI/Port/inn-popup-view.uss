@@ -57,48 +57,9 @@
    (UI_TOOLKIT.md: never 9999px — renders an ellipse). Reset the Unity button
    chrome (no background-image / default border) so only our gold ring shows.
    Gold by default, red on hover (matches the design's hover recolor). */
-.inn-popup__close {
-    position: absolute;
-    top: -22px;
-    right: -22px;
-    width: 54px;
-    height: 54px;
-    border-top-left-radius: 27px;
-    border-top-right-radius: 27px;
-    border-bottom-left-radius: 27px;
-    border-bottom-right-radius: 27px;
-    margin-top: 0;
-    margin-right: 0;
-    margin-bottom: 0;
-    margin-left: 0;
-    padding-top: 0;
-    padding-right: 0;
-    padding-bottom: 0;
-    padding-left: 0;
-    background-image: none;
-    background-color: rgba(14, 11, 7, 0.96);
-    /* 2px so the gold ring reads solid around the circle (1px breaks at the arc). */
-    border-top-width: 2px;
-    border-right-width: 2px;
-    border-bottom-width: 2px;
-    border-left-width: 2px;
-    border-top-color: rgba(243, 196, 74, 0.42);
-    border-right-color: rgba(243, 196, 74, 0.42);
-    border-bottom-color: rgba(243, 196, 74, 0.42);
-    border-left-color: rgba(243, 196, 74, 0.42);
-    color: #d9c182;
-    font-size: 25px;
-    -unity-text-align: middle-center;
-}
-
-.inn-popup__close:hover {
-    background-color: rgba(255, 130, 119, 0.12);
-    border-top-color: #ff8277;
-    border-right-color: #ff8277;
-    border-bottom-color: #ff8277;
-    border-left-color: #ff8277;
-    color: #ff8277;
-}
+/* Close button — fully styled by the shared .common__close-btn (common.uss). It sits at the
+ * top-right of the header row (justify-content:space-between, align-items:center), so no
+ * per-popup position/size rule is needed here. */
 
 /* ─────────────────── Header section (top) ───────────────────
    A thin top row above the card grid — NO divider/border. Holds a single
@@ -106,7 +67,7 @@
    adding this row is also what makes the popup a little taller. */
 .inn-popup__header {
     flex-direction: row;
-    justify-content: flex-end;
+    justify-content: space-between;
     align-items: center;
     margin-bottom: 14px;
 }

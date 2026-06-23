@@ -27,7 +27,7 @@
 .market-popup__panel {
     width: 1270px;
     height: 842px;
-    /* relative positioning context for the absolutely-placed close button. */
+    /* positioning context for the absolutely-filled __shell. */
     position: relative;
 }
 
@@ -225,25 +225,9 @@
 /* ─────────────────── Close button ───────────────────
    Overflows the panel's top-right corner (design top:-14/right:-14 ×1.8 ≈ 25).
    34px ×1.8 ≈ 61. Gold border, ember(red) on hover. */
+/* Close button — the icon/size/hover come from the shared .common__close-btn (common.uss); this
+ * rule right-aligns it (margin-left:auto) and vertically centers it inside the top tab bar. */
 .market-popup__close {
-    position: absolute;
-    top: -25px;
-    right: -25px;
-    width: 61px;
-    height: 61px;
-    background-image: none;
-    background-color: rgba(0, 0, 0, 0.78);
-    border-width: 1px;
-    border-color: rgba(214, 168, 90, 0.42);
-    border-radius: 10px;
-    color: var(--gold-dark);
-    font-size: 30px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
-    padding: 0;
-}
-
-.market-popup__close:hover {
-    border-color: var(--red);
-    color: var(--red);
+    margin-left: auto;
+    align-self: center;
 }

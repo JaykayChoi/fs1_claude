@@ -29,7 +29,7 @@
           UIDocument (TopBarView deleted). Element names kept as top-bar__* verbatim so the folded
           query/toggle code (now in HudChromeView) and the top-bar.uss selectors (folded into
           hud-shared.uss) resolve unchanged. top-bar__res-row is the currency strip (top-left,
-          HudCurrencySet-gated pills); top-bar__port-center / top-bar__port-close-row are the
+          HudCurrencySet-gated pills); top-bar__port-center / top-bar__close-row are the
           overlay title + X (driven by HudOverlayState IsActive/CurrentTitle), default-hidden and
           shown only while a feature overlay is active. The tutorial Stage-④ chrome blocker targets
           top-bar__res-row (the visible currency region). -->
@@ -62,8 +62,8 @@
             <ui:Label name="top-bar__title" class="top-bar__title" text="" picking-mode="Ignore" />
         </ui:VisualElement>
 
-        <ui:VisualElement name="top-bar__port-close-row" class="top-bar__port-close-row">
-            <ui:Button name="top-bar__port-close-button" class="top-bar__port-close-button" text="✕" />
+        <ui:VisualElement name="top-bar__close-row" class="top-bar__close-row">
+            <ui:Button name="top-bar__close-button" class="top-bar__close-button" text="" />
         </ui:VisualElement>
 
         <!-- Profile: floating outlined (left-top) - avatar + badge + name + xp bar "below" style per main5.html -->

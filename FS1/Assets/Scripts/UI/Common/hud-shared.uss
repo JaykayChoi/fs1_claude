@@ -933,12 +933,16 @@
     scale: 0.9;
 }
 
-/* "<<" chevron inside the back button. */
+/* Left-pointing chevron inside the back button. Reuses the tray-expand sticker
+ * art (an upward "^" chevron with its own cream halo) rotated 270° clockwise so
+ * it points left, reading as "back / close". Same 64px letterboxed box as
+ * .main-hud__bottom-tray-expand so both tray chevrons look identical. */
 .main-hud__bottom-tray-back-icon {
-    font-size: 52px;
-    color: rgb(184, 176, 154);                      /* muted cream — sits well against the dark slab */
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
+    width: 64px;
+    height: 64px;
+    background-image: url("../../../Resources/Art/UI/Icons/icon-tray-expand.png");
+    -unity-background-scale-mode: scale-to-fit;     /* letterbox the wide chevron inside the 64px box */
+    rotate: 270deg;                                 /* up "^" → left "<" */
 }
 
 /* Right column of the tray: category tabs (top) + item cards (bottom)

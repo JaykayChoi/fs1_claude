@@ -193,23 +193,22 @@
  * Prefer adding/removing `.hidden` over destroying/recreating elements, both
  * for performance (UI Toolkit avoids relayouts) and to preserve internal
  * state like ScrollView offsets. See UI_TOOLKIT.md §4 "Performance". */
-/* Shared close (✕) button — circular, gold-tinted border, red on hover.
- * 60×60 to stay legible at reference resolution. Used by TopBar, chat popup,
- * and any future panel that needs a dismiss button. */
+/* Shared close button — the close.png sticker icon IS the button (no card chrome). The sticker
+ * carries its own cream outline + red X, so the former circular fill/gold border/glyph are dropped:
+ * transparent fill, no border, scale-to-fit. 60×60 keeps every consumer's header layout
+ * (production / save-list / chat popups, and any future dismiss button) pixel-stable; the 64×64
+ * source scales down cleanly. Any ✕ glyph a consumer sets in UXML is hidden by the
+ * .unity-button__text rule below, so no per-UXML change is needed. */
 .common__close-btn {
     width: 60px;
     height: 60px;
     min-width: 60px;
     min-height: 60px;
-    background-color: var(--mist);
-    background-image: none;
-    border-width: 1px;
-    border-color: var(--card-border);
-    border-radius: 30px;
-    color: var(--ink-muted);
-    font-size: 26px;
-    -unity-font-style: bold;
-    -unity-text-align: middle-center;
+    background-color: transparent;
+    background-image: url("../../../Resources/Art/UI/Icons/icon-close.png");
+    -unity-background-scale-mode: scale-to-fit;
+    border-width: 0;
+    border-radius: 0;
     align-items: center;
     justify-content: center;
     padding: 0;
@@ -218,16 +217,15 @@
     flex-shrink: 0;
 }
 
-/* Reset Unity's internal Button child element styling. */
+/* Hide any ✕ text glyph a consumer set in UXML — the sticker image replaces it. */
 .common__close-btn > .unity-button__text {
-    margin: 0;
-    padding: 0;
+    display: none;
 }
 
+/* Hover: slight grow for affordance — the sticker owns its colors, so there is no fill/border to
+ * recolor as the old glyph button did. */
 .common__close-btn:hover {
-    background-color: rgba(255, 130, 119, 0.1);
-    border-color: var(--red);
-    color: var(--red);
+    scale: 1.08 1.08;
 }
 
 /* ── StrokeFillLabel internals ─────────────────────────

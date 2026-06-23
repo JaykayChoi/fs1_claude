@@ -211,7 +211,7 @@ namespace FS1.Views.Storage
             {
                 shipHoldPanel.style.display = atHomestead ? DisplayStyle.Flex : DisplayStyle.None;
             }
-            // The close ✕ sits on the rightmost visible panel header — the ship hold when
+            // The close button sits on the rightmost visible panel header — the ship hold when
             // split, otherwise the warehouse (matching the HTML, which puts it on 선창).
             if (warehouseClose != null)
             {

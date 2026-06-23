@@ -24,6 +24,9 @@
                 <ui:VisualElement name="market-popup__tabbar" class="market-popup__tabbar">
                     <ui:Button name="market-popup__tab--buy" class="market-popup__tab market-popup__tab--active" text="구매" />
                     <ui:Button name="market-popup__tab--sell" class="market-popup__tab" text="판매" />
+
+                    <!-- Close button — right-aligned (margin-left:auto) inside the top tab bar. -->
+                    <ui:Button name="market-popup__close" class="common__close-btn market-popup__close" text="✕" />
                 </ui:VisualElement>
 
                 <!-- Body: holds the two tab lists; one is `hidden` at a time. -->
@@ -38,9 +41,6 @@
 
                 </ui:VisualElement>
             </ui:VisualElement>
-
-            <!-- Close button — overflows the panel's top-right corner (design idiom). -->
-            <ui:Button name="market-popup__close" class="market-popup__close" text="✕" />
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

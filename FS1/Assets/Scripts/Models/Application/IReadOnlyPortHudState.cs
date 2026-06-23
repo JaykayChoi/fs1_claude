@@ -3,7 +3,7 @@ using FS1.Core.Base;
 
 namespace FS1.Models.Application
 {
-    // Read-only view consumed by HudChromeView (to toggle the port-center / port-close
+    // Read-only view consumed by HudChromeView (to toggle the port-center / close-row
     // overlay groups, folded in from the former TopBar) and PortHudViewModel (to surface
     // the current port name).
     // ViewModels and Views depend on this interface, not on the writable IPortHudState

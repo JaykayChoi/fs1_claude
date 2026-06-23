@@ -116,30 +116,12 @@
     letter-spacing: 1px;
 }
 
-/* Close ✕ — round (HTML 34px ×1.5 = 50px), dark fill, dim glyph; shown on the
- * rightmost visible panel header (선창 when split, else 창고). C# toggles which. */
+/* Close button — icon/size/hover come from the shared .common__close-btn (common.uss); this rule
+ * keeps only the header-row left spacing that separates it from the capacity label. Two instances
+ * share the class (창고/선창 headers); C# shows the one on the rightmost visible panel (선창 when
+ * split, else 창고). */
 .storage-popup__close {
-    width: 60px;                                     /* match the common close button (.common__close-btn) */
-    height: 60px;
-    min-width: 60px;
-    min-height: 60px;
     margin-left: 16px;
-    padding: 0;
-    border-radius: 30px;                             /* exact half (round) */
-    background-color: rgba(10, 12, 10, 0.5);
-    border-width: 1px;
-    border-color: rgba(232, 235, 239, 0.30);         /* --border */
-    font-size: 26px;
-    color: rgb(194, 198, 202);                       /* --text-dim (storage_popup2, cool) */
-}
-
-.storage-popup__close:hover {
-    color: rgb(255, 255, 255);
-}
-
-.storage-popup__close > .unity-button__text {
-    margin: 0;
-    padding: 0;
 }
 
 /* ── Category tabs (36px) ── horizontal row of pill chips. */

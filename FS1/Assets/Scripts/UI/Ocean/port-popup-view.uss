@@ -106,19 +106,9 @@
     margin-right: 6px;                              /* gap to next button (or close) */
 }
 
-/* Circular close (✕) button. 32px + radius 16 = circle. */
-.port-popup__close-button {
-    width: 32px;
-    height: 32px;
-    padding: 0;
-    border-radius: 16px;                            /* circle = height/2 */
-    font-size: 13px;
-    border-width: 1px;
-    border-color: var(--divider-mid);
-    background-color: var(--mist);
-    color: var(--ink-dim);
-    -unity-text-align: middle-center;
-}
+/* Close button — uses the shared .common__close-btn (common.uss) for the icon/size/hover. No
+ * extra rule needed here: the preceding header-btn's margin-right supplies the gap and the
+ * header-btns row centers it. */
 
 /* ── Body grid ──
  * Two-column body beneath header (left = tabbed lists, right = nav/customs).
