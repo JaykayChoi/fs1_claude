@@ -156,7 +156,7 @@
         <ui:VisualElement name="login__build-switcher" class="login__build-switcher">
             <ui:VisualElement class="login__build-switcher-title">
                 <ui:VisualElement class="login__build-dot" />
-                <ui:Label text="LOGIN METHOD" class="login__build-switcher-label" />
+                <ui:Label text="BUILD MODE" class="login__build-switcher-label" />
             </ui:VisualElement>
             <ui:Button name="login__build-opt-dev" class="login__build-opt login__build-opt--active">
                 <ui:VisualElement class="login__build-radio" />

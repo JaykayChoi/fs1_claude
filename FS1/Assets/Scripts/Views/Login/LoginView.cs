@@ -6,6 +6,7 @@ using UnityEngine.UIElements;
 using UnityEngine.Localization.Settings;
 using VContainer;
 using FS1.Core.Assets;
+using FS1.Core.Toast;
 using FS1.Models;
 using FS1.Models.Application;
 using FS1.ViewModels.Login;
@@ -73,6 +74,9 @@ namespace FS1.Views.Login
 
         // Mobile buttons
         private VisualElement releaseButtonsElement;
+        private Button googleButton;
+        private Button appleButton;
+        private Button guestButton;
         private VisualElement googleIconElement;
         private VisualElement appleIconElement;
         private VisualElement guestIconElement;
@@ -196,12 +200,14 @@ namespace FS1.Views.Login
             devSubmitButton = root.Q<Button>("login__dev-submit");
 
             releaseButtonsElement = root.Q<VisualElement>("login__release-buttons");
+            googleButton = root.Q<Button>("login__google-button");
+            appleButton = root.Q<Button>("login__apple-button");
+            guestButton = root.Q<Button>("login__guest-button");
             googleIconElement = root.Q<VisualElement>("login__google-icon");
             appleIconElement = root.Q<VisualElement>("login__apple-icon");
             guestIconElement = root.Q<VisualElement>("login__guest-icon");
 
 #if UNITY_ANDROID
-            var appleButton = root.Q<Button>("login__apple-button");
             if (appleButton != null)
             {
                 appleButton.style.display = DisplayStyle.None;
@@ -534,6 +540,10 @@ namespace FS1.Views.Login
             devPwInput.RegisterValueChangedCallback(OnPwChanged);
             devSubmitButton.clicked += OnDevSubmitClicked;
 
+            googleButton.clicked += OnMobileButtonClicked;
+            appleButton.clicked += OnMobileButtonClicked;
+            guestButton.clicked += OnMobileButtonClicked;
+
             buildOptDev.clicked += OnBuildDevClicked;
             buildOptRelease.clicked += OnBuildReleaseClicked;
             buildOptSteam.clicked += OnBuildSteamClicked;
@@ -550,6 +560,7 @@ namespace FS1.Views.Login
             viewModel.IsLoading.ValueChanged += OnLoadingChanged;
             viewModel.ErrorMessage.ValueChanged += OnErrorChanged;
             viewModel.AllStatusLoaded += OnAllStatusLoadedHandler;
+            viewModel.ToastRequested += OnToastRequested;
         }
 
         private void UnbindEvents()
@@ -557,6 +568,10 @@ namespace FS1.Views.Login
             devIdInput.UnregisterValueChangedCallback(OnIdChanged);
             devPwInput.UnregisterValueChangedCallback(OnPwChanged);
             devSubmitButton.clicked -= OnDevSubmitClicked;
+
+            googleButton.clicked -= OnMobileButtonClicked;
+            appleButton.clicked -= OnMobileButtonClicked;
+            guestButton.clicked -= OnMobileButtonClicked;
 
             buildOptDev.clicked -= OnBuildDevClicked;
             buildOptRelease.clicked -= OnBuildReleaseClicked;
@@ -571,6 +586,7 @@ namespace FS1.Views.Login
             viewModel.IsLoading.ValueChanged -= OnLoadingChanged;
             viewModel.ErrorMessage.ValueChanged -= OnErrorChanged;
             viewModel.AllStatusLoaded -= OnAllStatusLoadedHandler;
+            viewModel.ToastRequested -= OnToastRequested;
         }
 
         // ── Input handlers ──
@@ -612,6 +628,18 @@ namespace FS1.Views.Login
             // The destroy token follows the Steam shim convention so a mid-flight
             // destroy cancels the awaited auth call instead of leaking it.
             await viewModel.LoginAsync(BuildMode.Dev, this.GetCancellationTokenOnDestroy());
+        }
+
+        // ── Mobile button handlers ──
+
+        private void OnMobileButtonClicked()
+        {
+            ToastMsg.Show("서버에 접속할 수 없습니다. Steam build 를 선택하여 이용해주세요");
+        }
+
+        private void OnToastRequested(string message)
+        {
+            ToastMsg.Show(message);
         }
 
         // ── Build mode switching ──

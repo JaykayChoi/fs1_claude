@@ -41,6 +41,10 @@ namespace FS1.ViewModels.Login
         public event Action LoginSucceeded;
         public event Action AllStatusLoaded;
 
+        // TODO: 개발 서버 셋팅 후 제거
+        public event Action<string> ToastRequested;
+        private const string NoServerMessage = "서버에 접속할 수 없습니다. Steam build 를 선택하여 이용해주세요";
+
         public LoginViewModel(
             IAuthBackend authBackend,
             IGameSceneService gameScene,
@@ -240,6 +244,12 @@ namespace FS1.ViewModels.Login
                     {
                         ErrorMessage.Value = "Network error. Please try again.";
                     }
+
+                    if (mode == BuildMode.Dev)
+                    {
+                        // TODO: 개발 서버 셋팅 후 제거
+                        ToastRequested?.Invoke(NoServerMessage);
+                    }
                 }
             }
             catch (Exception e)
@@ -252,6 +262,12 @@ namespace FS1.ViewModels.Login
                 // run when we land here, so the user remains on the login screen.
                 Debug.LogException(e);
                 ErrorMessage.Value = "Login error. Please try again.";
+
+                if (mode == BuildMode.Dev)
+                {
+                    // TODO: 개발 서버 셋팅 후 제거
+                    ToastRequested?.Invoke(NoServerMessage);
+                }
 
                 // Stuck-overlay containment (review fix): if the prologue played but
                 // LoadHomesteadAsync threw before the post-reveal fade-out dispatched,
