@@ -14,7 +14,7 @@
 
         <ui:VisualElement name="main-hud__bottom-tray" class="main-hud__bottom-tray hidden">
             <ui:Button name="main-hud__bottom-tray-back" class="main-hud__bottom-tray-back">
-                <ui:Label class="main-hud__bottom-tray-back-icon" text="&#xAB;" picking-mode="Ignore" />
+                <ui:VisualElement class="main-hud__bottom-tray-back-icon" picking-mode="Ignore" />
             </ui:Button>
             <ui:VisualElement class="main-hud__bottom-tray-right" picking-mode="Ignore">
                 <ui:ScrollView name="main-hud__bottom-tray-cat-scroll"
