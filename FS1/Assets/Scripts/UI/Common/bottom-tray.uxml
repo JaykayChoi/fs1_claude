@@ -36,6 +36,7 @@
                     </ui:VisualElement>
                 </ui:ScrollView>
             </ui:VisualElement>
+            <ui:Button name="main-hud__bottom-tray-expand" class="main-hud__bottom-tray-expand hidden" />
         </ui:VisualElement>
 
     </ui:VisualElement>

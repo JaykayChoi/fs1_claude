@@ -41,6 +41,9 @@ namespace FS1.Views.Main.Sections
             public bool CostInsufficient;
         }
 
+        // Build-mode item shelf grows through this many card rows before cycling back to 1.
+        private const int MaxExpandTier = 3;
+
         private readonly IInteractionState interaction;
         private readonly IAssetLoader assetLoader;
         private readonly LocalizedString storageLabel;
@@ -58,6 +61,9 @@ namespace FS1.Views.Main.Sections
         private VisualElement bottomTrayCatList;
         private VisualElement bottomTrayList;
         private ScrollView bottomTrayItemScroll;
+        private Button bottomTrayExpandButton;
+        // Visible card rows in the Build shelf: 1, 2, or 3. The expand chevron cycles 1→2→3→1.
+        private int expandTier = 1;
         private int selectedCategoryIndex;
         private List<EConstructCategory> bottomTrayCategories;
         private string currentStorageDisplay = "Storage";
@@ -96,7 +102,10 @@ namespace FS1.Views.Main.Sections
             PreloadAndPopulateAsync(teardownCts.Token).Forget();
             if (bottomTrayItemScroll != null)
             {
+                // 두 축 모두 드래그 스크롤을 켠다: 1단은 가로, 2·3단은 세로로 모드가 바뀌고
+                // (ApplyExpandTier), 비활성 축은 MaxScroll=0 이라 그 축 드래그는 무효가 된다.
                 ScrollViewDragScroll.Enable(bottomTrayItemScroll, ScrollAxis.Horizontal);
+                ScrollViewDragScroll.Enable(bottomTrayItemScroll, ScrollAxis.Vertical);
                 RegisterBottomTrayInteractionTracking(bottomTrayItemScroll);
             }
 
@@ -236,11 +245,13 @@ namespace FS1.Views.Main.Sections
             bottomTrayCatList = root.Q<VisualElement>("main-hud__bottom-tray-cat-list");
             bottomTrayList = root.Q<VisualElement>("main-hud__bottom-tray-list");
             bottomTrayItemScroll = root.Q<ScrollView>("main-hud__bottom-tray-item-scroll");
+            bottomTrayExpandButton = root.Q<Button>("main-hud__bottom-tray-expand");
         }
 
         private void BindEvents()
         {
             if (bottomTrayBackButton != null) bottomTrayBackButton.clicked += viewModel.OnBottomTrayBackClicked;
+            if (bottomTrayExpandButton != null) bottomTrayExpandButton.clicked += OnExpandButtonClicked;
             viewModel.IsBottomTrayOpen.ValueChanged += OnBottomTrayOpenChanged;
             viewModel.StorageVersion.ValueChanged += OnStorageVersionChanged;
             viewModel.Mode.ValueChanged += OnModeChanged;
@@ -249,6 +260,7 @@ namespace FS1.Views.Main.Sections
         private void UnbindEvents()
         {
             if (bottomTrayBackButton != null) bottomTrayBackButton.clicked -= viewModel.OnBottomTrayBackClicked;
+            if (bottomTrayExpandButton != null) bottomTrayExpandButton.clicked -= OnExpandButtonClicked;
             viewModel.IsBottomTrayOpen.ValueChanged -= OnBottomTrayOpenChanged;
             viewModel.StorageVersion.ValueChanged -= OnStorageVersionChanged;
             viewModel.Mode.ValueChanged -= OnModeChanged;
@@ -271,6 +283,60 @@ namespace FS1.Views.Main.Sections
                     break;
             }
             lastPopulatedMode = viewModel.Mode.Value;
+
+            // The multi-row expand control is Build-mode only (PortList has no shelf to grow).
+            // Every (re)populate — fresh open, mode switch, locale rebuild — returns it to 1 row.
+            bool isBuildMode = viewModel.Mode.Value == BottomTrayMode.Build;
+            if (bottomTrayExpandButton != null)
+            {
+                bottomTrayExpandButton.EnableInClassList("hidden", !isBuildMode);
+            }
+            ResetExpandTier();
+        }
+
+        private void OnExpandButtonClicked()
+        {
+            expandTier = expandTier >= MaxExpandTier ? 1 : expandTier + 1;
+            ApplyExpandTier();
+        }
+
+        // Applies the current tier's modifier classes to the tray (height), the card list
+        // (single row vs column-wrap grid), and the chevron (rotate at the max tier). Tier 1
+        // is the bare base rule, so only tiers 2-3 carry modifiers.
+        private void ApplyExpandTier()
+        {
+            if (bottomTrayPanel != null)
+            {
+                bottomTrayPanel.EnableInClassList("main-hud__bottom-tray--tier-2", expandTier == 2);
+                bottomTrayPanel.EnableInClassList("main-hud__bottom-tray--tier-3", expandTier == 3);
+            }
+            if (bottomTrayList != null)
+            {
+                bottomTrayList.EnableInClassList("main-hud__bottom-tray-list--tier-2", expandTier == 2);
+                bottomTrayList.EnableInClassList("main-hud__bottom-tray-list--tier-3", expandTier == 3);
+            }
+            if (bottomTrayExpandButton != null)
+            {
+                bottomTrayExpandButton.EnableInClassList(
+                    "main-hud__bottom-tray-expand--collapse", expandTier >= MaxExpandTier);
+            }
+            if (bottomTrayItemScroll != null)
+            {
+                // 1단은 단일 행을 좌우로, 2·3단은 row-wrap 그리드를 상하로 스크롤한다.
+                // (좌우/상하 드래그는 Setup에서 두 축 모두 Enable해 두었고, 비활성 축은
+                //  콘텐츠가 뷰포트에 맞아 MaxScroll=0 이 되어 자동으로 무효가 된다.)
+                bottomTrayItemScroll.mode = expandTier == 1
+                    ? ScrollViewMode.Horizontal
+                    : ScrollViewMode.Vertical;
+                // 축이 바뀌면 이전 축의 오프셋이 남아 내용이 잘려 보일 수 있어 리셋한다.
+                bottomTrayItemScroll.scrollOffset = Vector2.zero;
+            }
+        }
+
+        private void ResetExpandTier()
+        {
+            expandTier = 1;
+            ApplyExpandTier();
         }
 
         private void PopulateBuildMode()

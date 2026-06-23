@@ -852,12 +852,59 @@
     left: 0;
     right: 0;
     bottom: 0;
-    height: 260px;
+    height: 260px;                                    /* tier-1 (single card row); --tier-2/-3 grow this */
     flex-direction: row;
     align-items: stretch;
     background-color: var(--panel-bg-cool);           /* dark slab — contrasts with parchment cards above */
     border-top-width: 2px;
     border-color: rgba(255, 242, 200, 0.85);
+    transition: height 0.28s ease-out;                /* animate the upward grow/shrink when the tier changes */
+}
+
+/* ── Expand tiers (Build mode) ──
+ * The expand chevron (top-right) cycles the item shelf 1 → 2 → 3 card rows and
+ * back. The tray is bottom-pinned, so a taller height extends UPWARD over the
+ * scene. Height = 72 (cat-tab row) + 2 (top border) + item area, where the item
+ * area holds N card rows (row math lives on the list --tier rules below). */
+.main-hud__bottom-tray--tier-2 {
+    height: 396px;                                    /* 74 chrome + 322 item area (2 card rows) */
+}
+
+.main-hud__bottom-tray--tier-3 {
+    height: 536px;                                    /* 74 chrome + 462 item area (3 card rows) */
+}
+
+/* Expand chevron button — small flat sticker-icon button pinned to the tray's
+ * top-right corner (absolute; the tray is its positioned ancestor). 64px to
+ * match the supplied chevron art. No disc/border: the sticker carries its own
+ * cream halo, matching the HUD chrome icon style. Tap cycles the tier (C#);
+ * at the max tier the --collapse modifier flips it 180° to point down. */
+.main-hud__bottom-tray-expand {
+    position: absolute;
+    top: 6px;
+    right: 14px;
+    width: 64px;
+    height: 64px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("../../../Resources/Art/UI/Icons/icon-tray-expand.png");
+    -unity-background-scale-mode: scale-to-fit;       /* letterbox the wide chevron inside the 64px box */
+    border-width: 0;
+    padding: 0;
+    margin: 0;
+    transition: rotate 0.28s ease-out, scale 0.1s ease-out;
+}
+
+.main-hud__bottom-tray-expand:hover {
+    scale: 1.08;
+}
+
+.main-hud__bottom-tray-expand:active {
+    scale: 0.9;
+}
+
+/* Max tier reached: chevron points DOWN so the next tap reads as "collapse to 1". */
+.main-hud__bottom-tray-expand--collapse {
+    rotate: 180deg;
 }
 
 /* Back button strip on the left of the tray (closes/returns to previous
@@ -988,6 +1035,27 @@
     flex-direction: row;
     align-items: center;
     padding: 14px 16px 18px 16px;
+}
+
+/* Multi-row shelf (tier 2-3). The list flips to a ROW-wrap grid: cards fill the
+ * top row left→right, then wrap to the next row DOWN (row-major — the top row is
+ * always filled first; a short last row just leaves the right side empty). The
+ * grid grows downward with the item count, so the ScrollView is switched to
+ * VERTICAL mode in C# (ApplyExpandTier) and the shelf scrolls up/down. The tray
+ * height (--tier-2/-3) sets how many rows are visible before scrolling; 1단 stays
+ * a single horizontally-scrolling row. align-content:flex-start packs the rows to
+ * the top so any empty space sits at the bottom. */
+.main-hud__bottom-tray-list--tier-2,
+.main-hud__bottom-tray-list--tier-3 {
+    flex-wrap: wrap;
+    align-content: flex-start;
+}
+
+/* Row gap between wrapped rows — multi-row only. Tier 1 stays a single row, so it
+ * keeps the bare card margins (no bottom margin needed). */
+.main-hud__bottom-tray-list--tier-2 .bottom-tray-card,
+.main-hud__bottom-tray-list--tier-3 .bottom-tray-card {
+    margin-bottom: 10px;
 }
 
 /* Individual building card.
@@ -1254,7 +1322,7 @@
 }
 
 /* One resource pill (icon + value). Floating icon + outlined value, no card chrome.
- * Height 54px MUST stay aligned with the port-center / port-close-row overlay groups. */
+ * Height 54px MUST stay aligned with the port-center / close-row overlay groups. */
 .top-bar__res-pill {
     flex-direction: row;
     align-items: center;
@@ -1339,7 +1407,7 @@
 
 /* Right close-button wrapper — top-right inside the safe-frame. Separate element so the
  * Button stays a small round target without inheriting the wrapper's display toggle. */
-.top-bar__port-close-row {
+.top-bar__close-row {
     display: none;
     position: absolute;
     top: 30px;
@@ -1349,27 +1417,27 @@
     align-items: center;
 }
 
-/* Close (X) button — near-transparent fill, gold hairline border, red on hover. 60px to
- * stay legible beside the pill row at the reference resolution. */
-.top-bar__port-close-button {
-    width: 60px;
-    height: 60px;
-    background-color: var(--mist);
-    background-image: none;                          /* reset Unity default button image */
-    border-width: 1px;
-    border-color: var(--card-border);
-    border-radius: 30px;                             /* exact circle = width/2 (UI_TOOLKIT.md §2) */
-    color: var(--ink-muted);
-    font-size: 26px;
-    -unity-font-style: bold;
+/* Close (X) button — the close.png sticker icon IS the button (no card chrome). The sticker
+ * carries its own cream outline + red X, so the former circular fill/border/glyph are dropped:
+ * transparent fill, no border, no text. 64px matches the icon's native 64x64 crop so scale-to-fit
+ * renders 1:1 at the reference resolution. Used only by the Mail focused-overlay HUD (the sole
+ * user of the shared chrome title+close); Inn/Port have their own popup close buttons. */
+.top-bar__close-button {
+    width: 64px;
+    height: 64px;
+    background-color: transparent;
+    background-image: url("../../../Resources/Art/UI/Icons/icon-close.png");
+    -unity-background-scale-mode: scale-to-fit;
+    border-width: 0;
+    border-radius: 0;
     padding: 0;
     margin: 0;
 }
 
-.top-bar__port-close-button:hover {
-    background-color: rgba(255, 130, 119, 0.1);
-    border-color: var(--red);
-    color: var(--red);
+/* Hover: slight grow for affordance — the sticker owns its colors, so there is no fill/border to
+ * recolor as the old glyph button did. */
+.top-bar__close-button:hover {
+    scale: 1.08 1.08;
 }
 
 /* --show modifiers added by HudChromeView via EnableInClassList when HudOverlayState.IsActive
@@ -1378,6 +1446,6 @@
     display: flex;
 }
 
-.top-bar__port-close-row--show {
+.top-bar__close-row--show {
     display: flex;
 }
