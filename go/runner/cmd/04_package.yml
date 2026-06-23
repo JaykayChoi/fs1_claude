@@ -45,6 +45,12 @@ Cmds:
         Arg: -buildOutputPath
       -
         Type: Path
+        Arg: "{buildpath}\\windows"
+      -
+        Type: Str
+        Arg: -downloadsPath
+      -
+        Type: Path
         Arg: "{downloadsbasepath}\\windows\\{downloaddatetag}"
   -
     Name: 유니티 안드로이드 빌드
@@ -90,6 +96,12 @@ Cmds:
       -
         Type: Str
         Arg: -buildOutputPath
+      -
+        Type: Path
+        Arg: "{buildpath}\\android"
+      -
+        Type: Str
+        Arg: -downloadsPath
       -
         Type: Path
         Arg: "{downloadsbasepath}\\android\\{downloaddatetag}"
@@ -139,6 +151,12 @@ Cmds:
         Arg: -buildOutputPath
       -
         Type: Path
+        Arg: "{buildpath}\\windows-dev"
+      -
+        Type: Str
+        Arg: -downloadsPath
+      -
+        Type: Path
         Arg: "{downloadsbasepath}\\windows-dev\\{downloaddatetag}"
   -
     Name: 유니티 안드로이드 데브 빌드
@@ -184,6 +202,12 @@ Cmds:
       -
         Type: Str
         Arg: -buildOutputPath
+      -
+        Type: Path
+        Arg: "{buildpath}\\android-dev"
+      -
+        Type: Str
+        Arg: -downloadsPath
       -
         Type: Path
         Arg: "{downloadsbasepath}\\android-dev\\{downloaddatetag}"

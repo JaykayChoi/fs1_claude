@@ -31,6 +31,7 @@ paths:  # !!Remark!! Weirdly, viper automatically converts maps keys to lowercas
   cmspath: "C:\\work\\fs1_claude\\go\\cms"
   gopath: "C:\\work\\fs1_claude\\go"
   unitypath: "C:\\work\\fs1_claude\\FS1"
+  buildpath: "C:\\work\\fs1_claude\\build"
   downloadsbasepath: "G:\\내 드라이브\\FS1\\downloads"
 strs:
   loginid: "jaykay"

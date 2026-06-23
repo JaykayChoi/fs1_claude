@@ -10,29 +10,37 @@ don't know them. Builds run in Unity batch mode and are orchestrated entirely fr
 | Piece | Path | Role |
 |---|---|---|
 | Build script | `FS1/Assets/Scripts/Editor/Build/PlayerBuilder.cs` | Batch-mode `-executeMethod` entry points; namespace `FS1.Editor.Build` |
-| Runner buttons | `go/runner/cmd/build.yml` | One YAML entry per build = one button |
-| Runner paths | `go/runner/config/default.yml` | `paths.buildoutputpath = C:\work\fs1_claude\build` (+ `unitypath`, `unityenginepath`) |
-| Output | `C:\work\fs1_claude\build\` | git-ignored (`/build/` in root `.gitignore`) |
+| Runner buttons | `go/runner/cmd/04_package.yml` | One YAML entry per build = one button |
+| Runner paths | `go/runner/config/default.yml` | `paths.buildpath = C:\work\fs1_claude\build` (local build dir), `paths.downloadsbasepath` (dated distribution archive root) (+ `unitypath`, `unityenginepath`) |
+| Local output | `C:\work\fs1_claude\build\<platform>\` | Full player build, latest only (no date folder), git-ignored (`/build/` in root `.gitignore`) |
+| Distribution archive | `downloadsbasepath\<platform>\<YYMMDD-NN>\` | Ship deliverable only — Windows `FS1-<ver>.zip` / Android `FS1.apk`; PlayerBuilder copies it via `-downloadsPath` |
 | Per-run log | `go/runner/log/run/{PID}.log` | stdout/stderr of each runner command (Unity `-logFile -` streams here) |
 
 ## How to build (runner)
 
 Runner buttons (each shells `Unity.exe -batchmode -nographics -quit -buildTarget <T> -logFile -
--executeMethod FS1.Editor.Build.PlayerBuilder.<Method> -buildOutputPath {buildoutputpath}\<sub>`):
+-executeMethod FS1.Editor.Build.PlayerBuilder.<Method> -buildOutputPath {buildpath}\<sub>
+-downloadsPath {downloadsbasepath}\<sub>\<YYMMDD-NN>`):
 
-| Button | Method | Output |
-|---|---|---|
-| 유니티 윈도우 빌드 | `BuildWindows` | `build\windows\FS1\FS1.exe` + `build\windows\FS1-<bundleVersion>.zip` |
-| 유니티 윈도우 데브 빌드 | `BuildWindowsDev` | `build\windows-dev\...\FS1.exe` + `FS1-<bundleVersion>-dev.zip` |
-| 유니티 안드로이드 빌드 | `BuildAndroid` | `build\android\FS1.apk` |
-| 유니티 안드로이드 데브 빌드 | `BuildAndroidDev` | `build\android-dev\FS1-dev.apk` |
-| 빌드 폴더 열기 | (explorer) | opens `build\` |
+| Button | Method | Local output | Copied to archive |
+|---|---|---|---|
+| 유니티 윈도우 빌드 | `BuildWindows` | `build\windows\FS1\FS1.exe` + `build\windows\FS1-<bundleVersion>.zip` | zip only |
+| 유니티 윈도우 데브 빌드 | `BuildWindowsDev` | `build\windows-dev\FS1\FS1.exe` + `FS1-<bundleVersion>-dev.zip` | zip only |
+| 유니티 안드로이드 빌드 | `BuildAndroid` | `build\android\FS1.apk` (+ symbol folders) | apk only |
+| 유니티 안드로이드 데브 빌드 | `BuildAndroidDev` | `build\android-dev\FS1-dev.apk` (+ symbol folders) | apk only |
+| 빌드 폴더 열기 | (explorer) | opens `downloadsbasepath` | — |
 
-Bats entry `Client Player Builds` chains Windows → Android → open-folder.
+Bats `Release Builds` chains Android → Windows; `Dev Builds` chains Android-dev → Windows-dev.
+All commands in one bat share a single `YYMMDD-NN` archive tag (computed once per run as the next
+sequence across all platform subdirs of `downloadsbasepath`).
 
-The Windows zip is the distributable: it strips Unity's `*_BurstDebugInformation_DoNotShip`
-folder and copies `steam_appid.txt` next to the exe. `includeBaseDirectory` keeps the `FS1/`
-root folder inside the zip.
+Builds land in the local `build\<platform>\` (latest only, no date folder). Only the ship
+deliverable is then copied into the dated distribution archive
+`downloadsbasepath\<platform>\<YYMMDD-NN>\`: the Windows `FS1-<ver>.zip` and the Android `FS1.apk`.
+Unity's `*_BurstDebugInformation_DoNotShip` / `*_BackUpThisFolder_ButDontShipItWithYourGame` symbol
+folders stay in the local build dir (kept for crash symbolication) and are never copied. The Windows
+zip itself excludes those symbol folders and copies `steam_appid.txt` next to the exe; entry names
+are rooted at `FS1/` so extraction yields a single folder.
 
 ## PlayerBuilder behavior (all builds)
 

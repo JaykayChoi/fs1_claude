@@ -27,14 +27,32 @@ namespace FS1.Editor.Build
         // replaced once before store registration, after which it can never change.
         private const string AndroidPackageId = "com.jaykay.fs1";
 
-        // Custom CLI argument carrying the artifact directory. Unity passes unknown flags
+        // Custom CLI argument carrying the local build directory. Unity passes unknown flags
         // through untouched, so we read it back from Environment.GetCommandLineArgs().
         private const string OutputPathArg = "-buildOutputPath";
 
+        // Custom CLI argument carrying the distribution archive directory (the runner resolves
+        // it to downloadsbasepath\<platform>\<YYMMDD-NN> — a dated archive on Google Drive).
+        // Only the ship deliverable (Windows zip / Android apk) is copied here; the bulky
+        // full player and the *_DoNotShip / *_BackUpThisFolder symbol folders stay local in
+        // the build dir. Absent (e.g. a bare local build) → no copy step.
+        private const string DownloadsPathArg = "-downloadsPath";
+
         private const string ProductName = "FS1";
 
+        // Folder-name suffixes Unity emits beside / inside a player build that must never be
+        // distributed: Burst's debug symbols and IL2CPP's source/symbol backup. Kept in the
+        // local build dir for crash symbolication, excluded from the shipped zip.
+        private static readonly string[] DoNotShipFolderSuffixes =
+        {
+            "_BurstDebugInformation_DoNotShip",
+            "_BackUpThisFolder_ButDontShipItWithYourGame",
+        };
+
         /// <summary>
-        /// Builds a debug-signed release APK (no keystore) to &lt;outputPath&gt;/FS1.apk.
+        /// Builds a debug-signed release APK (no keystore) to &lt;outputPath&gt;/FS1.apk and,
+        /// when -downloadsPath is given, copies only that apk into the dated download archive
+        /// (the *_DoNotShip / *_BackUpThisFolder symbol folders stay in the local build dir).
         /// The Android target switch itself is done by Unity's -buildTarget CLI flag.
         /// </summary>
         public static void BuildAndroid()
@@ -54,11 +72,11 @@ namespace FS1.Editor.Build
 
         /// <summary>
         /// Builds the Windows 64-bit release player to &lt;outputPath&gt;/FS1/FS1.exe, then
-        /// strips the Burst debug-symbol folder and packs the player into
-        /// &lt;outputPath&gt;/FS1-&lt;bundleVersion&gt;.zip ready for distribution. Adds
-        /// FS1_STEAM_RELEASE to the Standalone defines (STEAMWORKS_NET;
-        /// FS1_INCLUDE_LOCALBACKEND) for the build, producing the designed
-        /// Steam/offline ship configuration (LOCALBACKEND.md §2).
+        /// packs the player into &lt;outputPath&gt;/FS1-&lt;bundleVersion&gt;.zip (excluding the
+        /// *_DoNotShip / *_BackUpThisFolder symbol folders) and, when -downloadsPath is given,
+        /// copies only that zip into the dated download archive. Adds FS1_STEAM_RELEASE to the
+        /// Standalone defines (STEAMWORKS_NET; FS1_INCLUDE_LOCALBACKEND) for the build,
+        /// producing the designed Steam/offline ship configuration (LOCALBACKEND.md §2).
         /// </summary>
         public static void BuildWindows()
         {
@@ -105,8 +123,17 @@ namespace FS1.Editor.Build
             // The -dev suffix keeps the two APKs distinguishable when shared as bare files;
             // both install over each other on-device (same package id, same debug key).
             string apkName = ProductName + (development ? "-dev" : "") + ".apk";
-            Run(BuildTarget.Android, Path.Combine(outputDir, apkName),
-                development ? BuildOptions.Development : BuildOptions.None);
+            string apkPath = Path.Combine(outputDir, apkName);
+            if (!Run(BuildTarget.Android, apkPath,
+                development ? BuildOptions.Development : BuildOptions.None))
+            {
+                return;
+            }
+
+            // Only the apk goes to the dated download archive. Unity's
+            // *_BurstDebugInformation_DoNotShip / *_BackUpThisFolder symbol folders are left
+            // beside it in the local build dir and never copied.
+            CopyArtifactToDownloads(apkPath);
         }
 
         private static void BuildWindowsInternal(bool development)
@@ -182,13 +209,10 @@ namespace FS1.Editor.Build
 
         private static string GetOutputDir(string defaultSubdir)
         {
-            string[] args = Environment.GetCommandLineArgs();
-            for (int i = 0; i < args.Length - 1; i++)
+            string outputPath = GetArgValue(OutputPathArg);
+            if (!string.IsNullOrEmpty(outputPath))
             {
-                if (string.Equals(args[i], OutputPathArg, StringComparison.OrdinalIgnoreCase))
-                {
-                    return Path.GetFullPath(args[i + 1]);
-                }
+                return Path.GetFullPath(outputPath);
             }
 
             // dataPath is <repo>/FS1/Assets, so two levels up is the repo root.
@@ -196,9 +220,27 @@ namespace FS1.Editor.Build
             return Path.Combine(repoRoot, "build", defaultSubdir);
         }
 
-        // Deletes Unity's Burst debug-symbol folder (explicitly named DoNotShip) and
-        // zips the player folder to FS1-<bundleVersion>[-dev].zip next to it, so the
-        // zip contains exactly what testers / end users should receive.
+        // Reads the value following a custom CLI flag Unity passed through untouched
+        // (e.g. -buildOutputPath <dir>). Returns null when the flag is absent or has no value.
+        private static string GetArgValue(string flag)
+        {
+            string[] args = Environment.GetCommandLineArgs();
+            for (int i = 0; i < args.Length - 1; i++)
+            {
+                if (string.Equals(args[i], flag, StringComparison.OrdinalIgnoreCase))
+                {
+                    return args[i + 1];
+                }
+            }
+
+            return null;
+        }
+
+        // Zips the player folder to FS1-<bundleVersion>[-dev].zip next to it, excluding the
+        // *_DoNotShip / *_BackUpThisFolder symbol folders so the zip contains exactly what
+        // testers / end users should receive. The symbol folders are left intact in the local
+        // build dir for crash symbolication; only this zip is later copied to the download
+        // archive.
         private static void PackWindowsArtifacts(string outputDir, bool development)
         {
             string playerDir = Path.Combine(outputDir, ProductName);
@@ -217,32 +259,89 @@ namespace FS1.Editor.Build
                 File.Copy(appIdSrc, Path.Combine(playerDir, "steam_appid.txt"), true);
             }
 
-            string burstDebugDir = Path.Combine(
-                playerDir, ProductName + "_BurstDebugInformation_DoNotShip");
-            if (Directory.Exists(burstDebugDir))
+            // Keep only the latest zip in the local build dir: a bundleVersion bump would
+            // otherwise leave the previous FS1-*.zip behind next to the new one.
+            foreach (string staleZip in Directory.EnumerateFiles(outputDir, "FS1-*.zip"))
             {
-                Directory.Delete(burstDebugDir, true);
-                Debug.Log($"[PlayerBuilder] Removed {burstDebugDir}");
+                File.Delete(staleZip);
             }
 
             string devSuffix = development ? "-dev" : "";
             string zipPath = Path.Combine(
                 outputDir, $"{ProductName}-{PlayerSettings.bundleVersion}{devSuffix}.zip");
-            if (File.Exists(zipPath))
-            {
-                // CreateFromDirectory refuses to overwrite an existing archive.
-                File.Delete(zipPath);
-            }
 
             Debug.Log($"[PlayerBuilder] Zipping player to {zipPath}...");
-
-            // includeBaseDirectory keeps the FS1/ folder as the zip root so extracting
-            // produces a single folder instead of spilling files everywhere.
-            ZipFile.CreateFromDirectory(
-                playerDir, zipPath, System.IO.Compression.CompressionLevel.Optimal, true);
+            ZipPlayerExcludingSymbols(playerDir, zipPath);
 
             long zipMb = new FileInfo(zipPath).Length / (1024 * 1024);
             Debug.Log($"[PlayerBuilder] Zip done: {zipPath} ({zipMb}MB)");
+
+            // Only the zip goes to the dated download archive; the full player folder and the
+            // symbol folders stay local.
+            CopyArtifactToDownloads(zipPath);
+        }
+
+        // Zips every file under playerDir into zipPath, skipping any file that lives under a
+        // DoNotShipFolderSuffixes folder. Entry names are prefixed with the player folder name
+        // (FS1/...) so extraction yields a single root folder — matching what
+        // ZipFile.CreateFromDirectory(..., includeBaseDirectory: true) produced before the
+        // exclusion requirement.
+        private static void ZipPlayerExcludingSymbols(string playerDir, string zipPath)
+        {
+            string baseName = Path.GetFileName(playerDir);
+
+            using FileStream zipStream = new FileStream(zipPath, FileMode.Create);
+            using ZipArchive archive = new ZipArchive(zipStream, ZipArchiveMode.Create);
+            foreach (string file in Directory.EnumerateFiles(
+                playerDir, "*", SearchOption.AllDirectories))
+            {
+                string relativePath = Path.GetRelativePath(playerDir, file);
+                if (IsUnderDoNotShipFolder(relativePath))
+                {
+                    continue;
+                }
+
+                string entryName = baseName + "/" + relativePath.Replace('\\', '/');
+                archive.CreateEntryFromFile(
+                    file, entryName, System.IO.Compression.CompressionLevel.Optimal);
+            }
+        }
+
+        // True when any path segment of relativePath is a Unity symbol folder (matched by the
+        // DoNotShipFolderSuffixes tails, e.g. FS1_BurstDebugInformation_DoNotShip).
+        private static bool IsUnderDoNotShipFolder(string relativePath)
+        {
+            string[] segments = relativePath.Split(
+                Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            foreach (string segment in segments)
+            {
+                foreach (string suffix in DoNotShipFolderSuffixes)
+                {
+                    if (segment.EndsWith(suffix, StringComparison.Ordinal))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        // Copies a single ship deliverable into the dated download archive named by the
+        // -downloadsPath CLI arg. No arg (bare local build) → no-op. The runner already
+        // resolved the platform + YYMMDD-NN folder, so the file is just dropped in by name.
+        private static void CopyArtifactToDownloads(string artifactPath)
+        {
+            string downloadsDir = GetArgValue(DownloadsPathArg);
+            if (string.IsNullOrEmpty(downloadsDir))
+            {
+                return;
+            }
+
+            Directory.CreateDirectory(downloadsDir);
+            string dest = Path.Combine(downloadsDir, Path.GetFileName(artifactPath));
+            File.Copy(artifactPath, dest, true);
+            Debug.Log($"[PlayerBuilder] Copied artifact to {dest}");
         }
 
         // extraDefines are applied to this build's script compile only (via
