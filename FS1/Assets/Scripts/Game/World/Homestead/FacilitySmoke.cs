@@ -5,10 +5,17 @@ namespace FS1.Game.World.Homestead
     /// <summary>
     /// Marker + anchor logic for the chimney smoke child spawned under
     /// SecondarySite/TertiarySite facilities (prefab: Facility_Smoke, child name
-    /// "Smoke"). The Animator on the same GameObject loops the 4 steam frames
-    /// forever; this component owns only the transform anchoring and edit-mode
-    /// dimming that the animation does not touch (the clip binds m_Sprite only,
-    /// never color or position — no fight between Animator and this component).
+    /// "Smoke"). The root hosts an Animator that CROSS-FADES four stacked puff
+    /// children (Anim1..Anim4) on m_Color.a — a soft plume matching the previous
+    /// game "nami". This component owns the transform anchoring plus the edit-mode
+    /// dimming.
+    ///
+    /// Dimming vs the Animator: the clip drives every child's m_Color.a each frame,
+    /// so a one-shot alpha write would be overwritten next frame. SetAlpha therefore
+    /// PAUSES the Animator while dimmed (alpha &lt; 1) and writes the dim alpha onto
+    /// all children; restoring (alpha == 1) re-enables the Animator so the cross-fade
+    /// resumes. Edit sessions are brief and the puff is paused mid-phase only while
+    /// dimmed — imperceptible, like the CullCompletely pause.
     ///
     /// Why a dedicated component instead of name-based child lookup everywhere:
     /// the facility root's own SpriteRenderer is resolved via the self-inclusive
@@ -24,7 +31,10 @@ namespace FS1.Game.World.Homestead
         // mirror via Mathf.Abs; ApplyDirection negates the stored value instead.
         private Vector2 baseOffset;
 
-        private SpriteRenderer cachedRenderer;
+        // All stacked puff renderers (Anim1..Anim4). Cached on first dim; the prefab
+        // never adds/removes puffs at runtime so a one-time fetch is safe.
+        private SpriteRenderer[] cachedRenderers;
+        private Animator cachedAnimator;
 
         public void Initialize(Vector2 offset, float scale, int direction)
         {
@@ -50,21 +60,49 @@ namespace FS1.Game.World.Homestead
 
         /// <summary>
         /// Dims/restores the smoke with the building during an edit session (the
-        /// edit flow sets the facility sprite to 0.8 alpha and back to 1.0 on
-        /// exit). Mutates only the alpha channel — the smoke ships white and must
-        /// stay white (the facility root's blue-grey tint must not leak here).
+        /// edit flow sets the facility sprite to 0.8 alpha and back to 1.0 on exit).
+        /// Mutates only the alpha channel — the puffs ship white and must stay white
+        /// (the facility root's blue-grey tint must not leak here).
+        ///
+        /// The Animator drives each puff's alpha every frame, so a dim write alone
+        /// would be clobbered next frame. While dimmed (alpha &lt; 1) the Animator is
+        /// paused so the dim sticks across all puffs; restoring (alpha == 1) re-enables
+        /// it and the cross-fade resumes. Idempotent — safe to call repeatedly.
         /// </summary>
         public void SetAlpha(float alpha)
         {
-            if (cachedRenderer == null)
+            if (cachedRenderers == null)
             {
-                cachedRenderer = GetComponent<SpriteRenderer>();
+                cachedRenderers = GetComponentsInChildren<SpriteRenderer>(true);
             }
-            if (cachedRenderer != null)
+            if (cachedAnimator == null)
             {
-                Color c = cachedRenderer.color;
-                c.a = alpha;
-                cachedRenderer.color = c;
+                cachedAnimator = GetComponent<Animator>();
+            }
+
+            bool dimmed = alpha < 1f;
+            // Pause while dimmed so the written alpha is not overwritten by the
+            // cross-fade; resume on restore so the plume animates again.
+            if (cachedAnimator != null)
+            {
+                cachedAnimator.enabled = !dimmed;
+            }
+
+            // When restoring, the re-enabled Animator repaints every puff's alpha
+            // on its next evaluation, so writing here would only fight it for one
+            // frame — only the dimmed case needs an explicit write.
+            if (dimmed)
+            {
+                foreach (SpriteRenderer sr in cachedRenderers)
+                {
+                    if (sr == null)
+                    {
+                        continue;
+                    }
+                    Color c = sr.color;
+                    c.a = alpha;
+                    sr.color = c;
+                }
             }
         }
     }

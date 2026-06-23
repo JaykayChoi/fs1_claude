@@ -35,25 +35,28 @@ namespace FS1.Editor
     {
         private const string ArtFolder = "Assets/Content/Homestead/Art/Facility";
 
-        // Fire flicker speed. 4 fps keeps the pulse lazy/ember-like and matches
-        // the chimney smoke's default cadence; a dedicated config knob is not
-        // warranted until a second animated facility wants a different rate.
-        private const float FrameRate = 4f;
-
         // Facilities with generated production-idle frame sets. Frame indices
         // reference {Stem}_{n}.png: [0] is the off frame, the rest loop while
         // producing (3-4-3-2 ordering would snap; 2-3-4-3 breathes).
-        private static readonly (string Stem, int OffFrame, int[] PulseFrames)[] Targets =
+        private static readonly (string Stem, int OffFrame, int[] PulseFrames, float Fps)[] Targets =
         {
-            ("Facility_CharcoalKiln", 1, new[] { 2, 3, 4, 3 }),
+            ("Facility_CharcoalKiln", 1, new[] { 2, 3, 4, 3 }, 4f),
+            // Mines: a 2-frame pickaxe working loop. Idle (not producing) freezes
+            // on frame 1 (a mine at rest still shows its tools); while producing
+            // it cycles 1-2 so the pickaxes swing. Values transcribed from the
+            // previous project's Animation_Producing_Facility_{Copper,Tin}Mine.anim
+            // (2 fps, frames 1-2); its Idle/Ready clips carry no sprite keyframes,
+            // i.e. a static idle — which our single off frame reproduces.
+            ("Facility_CopperMine", 1, new[] { 1, 2 }, 2f),
+            ("Facility_TinMine", 1, new[] { 1, 2 }, 2f),
         };
 
         [MenuItem("FS1/Build Facility Production Idle Assets")]
         public static void Build()
         {
-            foreach ((string stem, int offFrame, int[] pulseFrames) in Targets)
+            foreach ((string stem, int offFrame, int[] pulseFrames, float fps) in Targets)
             {
-                if (!BuildTarget(stem, offFrame, pulseFrames))
+                if (!BuildTarget(stem, offFrame, pulseFrames, fps))
                 {
                     return;
                 }
@@ -70,11 +73,22 @@ namespace FS1.Editor
             Debug.Log("[ProductionIdle] Built idle/production_idle clips + controllers and resynced Addressables.");
         }
 
-        private static bool BuildTarget(string stem, int offFrame, int[] pulseFrames)
+        private static bool BuildTarget(string stem, int offFrame, int[] pulseFrames, float fps)
         {
             Sprite Load(int index)
             {
                 string path = $"{ArtFolder}/{stem}_{index}.png";
+                // Facility frames must be Single (FACILITY_ANCHOR): one file = one
+                // sprite, pivot/PPU on the asset. CharcoalKiln's python-authored
+                // frames already are; the bulk-imported mine frames shipped as
+                // Multiple, so force them back (SaveAndReimport keeps the
+                // top-level alignment/pivot/PPU) before resolving the sprite.
+                var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (importer != null && importer.spriteImportMode != SpriteImportMode.Single)
+                {
+                    importer.spriteImportMode = SpriteImportMode.Single;
+                    importer.SaveAndReimport();
+                }
                 var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
                 if (sprite == null)
                 {
@@ -102,8 +116,8 @@ namespace FS1.Editor
             string productionClipPath = $"{ArtFolder}/{stem}_ProductionIdleClip.anim";
             string controllerPath = $"{ArtFolder}/{stem}.controller";
 
-            BuildClip(idleClipPath, new[] { off });
-            BuildClip(productionClipPath, pulse);
+            BuildClip(idleClipPath, new[] { off }, fps);
+            BuildClip(productionClipPath, pulse, fps);
             BuildController(controllerPath, idleClipPath, productionClipPath);
             return true;
         }
@@ -111,9 +125,9 @@ namespace FS1.Editor
         // m_Sprite keyframe loop on the root SpriteRenderer (the facility prefab
         // renders on its root). A single-frame clip still loops harmlessly —
         // identical settings keep both clips uniform.
-        private static void BuildClip(string path, Sprite[] frames)
+        private static void BuildClip(string path, Sprite[] frames, float fps)
         {
-            var clip = new AnimationClip { frameRate = FrameRate };
+            var clip = new AnimationClip { frameRate = fps };
             var binding = new EditorCurveBinding
             {
                 type = typeof(SpriteRenderer),
@@ -125,17 +139,17 @@ namespace FS1.Editor
             {
                 keys[i] = new ObjectReferenceKeyframe
                 {
-                    time = i / FrameRate,
+                    time = i / fps,
                     value = frames[i],
                 };
             }
             AnimationUtility.SetObjectReferenceCurve(clip, binding, keys);
 
-            // Loop forever; stopTime gives the last frame a full 1/FrameRate slot
+            // Loop forever; stopTime gives the last frame a full 1/fps slot
             // (the clip must run one frame past the last key before wrapping).
             AnimationClipSettings settings = AnimationUtility.GetAnimationClipSettings(clip);
             settings.loopTime = true;
-            settings.stopTime = frames.Length / FrameRate;
+            settings.stopTime = frames.Length / fps;
             AnimationUtility.SetAnimationClipSettings(clip, settings);
 
             AssetDatabase.DeleteAsset(path);

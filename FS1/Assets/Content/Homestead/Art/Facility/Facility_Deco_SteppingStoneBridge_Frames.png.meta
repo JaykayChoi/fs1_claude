@@ -1,16 +1,16 @@
 fileFormatVersion: 2
-guid: dfcb532ccafa4084881e681cb1e5a40d
+guid: 378b155a254dc5d4e8035de5d8b36f56
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -5825962092365933811
-    second: Facility_Deco_SteppingStoneBridge_0
+      213: 2520391084703332069
+    second: Facility_Deco_SteppingStoneBridge_Frames_0
   - first:
-      213: -4950064950605537643
-    second: Facility_Deco_SteppingStoneBridge_1
+      213: -6790316361216798341
+    second: Facility_Deco_SteppingStoneBridge_Frames_1
   - first:
-      213: 58809820048040724
-    second: Facility_Deco_SteppingStoneBridge_2
+      213: 519971954182971734
+    second: Facility_Deco_SteppingStoneBridge_Frames_2
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -55,8 +55,8 @@ TextureImporter:
   spriteMode: 2
   spriteExtrude: 1
   spriteMeshType: 1
-  alignment: 7
-  spritePivot: {x: 0.5, y: 0}
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 64
   spriteBorder: {x: 0, y: 0, z: 0, w: 0}
   spriteGenerateFallbackPhysicsShape: 1
@@ -103,6 +103,19 @@ TextureImporter:
     androidETC2FallbackOverride: 0
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
     buildTarget: WebGL
     maxTextureSize: 2048
     resizeAlgorithm: 0
@@ -119,67 +132,67 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Facility_Deco_SteppingStoneBridge_0
+      name: Facility_Deco_SteppingStoneBridge_Frames_0
       rect:
         serializedVersion: 2
-        x: 63
-        y: 99
-        width: 194
-        height: 101
+        x: 0
+        y: 100
+        width: 256
+        height: 100
       alignment: 7
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: d0313a12856062fa0800000000000000
-      internalID: -5825962092365933811
+      spriteID: 8a175b58baa8c294e8e84b52dd27750b
+      internalID: 2520391084703332069
       vertices: []
       indices: 
       edges: []
       weights: []
     - serializedVersion: 2
-      name: Facility_Deco_SteppingStoneBridge_1
+      name: Facility_Deco_SteppingStoneBridge_Frames_1
       rect:
         serializedVersion: 2
-        x: 63
+        x: 256
+        y: 100
+        width: 256
+        height: 100
+      alignment: 7
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8a46246c51524c548be2bd0944d502f3
+      internalID: -6790316361216798341
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: Facility_Deco_SteppingStoneBridge_Frames_2
+      rect:
+        serializedVersion: 2
+        x: 0
         y: 0
-        width: 194
-        height: 101
+        width: 256
+        height: 100
       alignment: 7
-      pivot: {x: 0, y: 0}
+      pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
       customData: 
       outline: []
       physicsShape: []
-      tessellationDetail: -1
+      tessellationDetail: 0
       bones: []
-      spriteID: 59e9b0c6726dd4bb0800000000000000
-      internalID: -4950064950605537643
-      vertices: []
-      indices: 
-      edges: []
-      weights: []
-    - serializedVersion: 2
-      name: Facility_Deco_SteppingStoneBridge_2
-      rect:
-        serializedVersion: 2
-        x: 319
-        y: 99
-        width: 193
-        height: 101
-      alignment: 7
-      pivot: {x: 0, y: 0}
-      border: {x: 0, y: 0, z: 0, w: 0}
-      customData: 
-      outline: []
-      physicsShape: []
-      tessellationDetail: -1
-      bones: []
-      spriteID: 413a441483fe0d000800000000000000
-      internalID: 58809820048040724
+      spriteID: 16133c759c8603343af42772faf3078c
+      internalID: 519971954182971734
       vertices: []
       indices: 
       edges: []
@@ -188,7 +201,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 792effe929171f841a7742643b40c538
     internalID: 0
     vertices: []
     indices: 
@@ -198,9 +211,9 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Facility_Deco_SteppingStoneBridge_0: -5825962092365933811
-      Facility_Deco_SteppingStoneBridge_1: -4950064950605537643
-      Facility_Deco_SteppingStoneBridge_2: 58809820048040724
+      Facility_Deco_SteppingStoneBridge_Frames_0: 2520391084703332069
+      Facility_Deco_SteppingStoneBridge_Frames_1: -6790316361216798341
+      Facility_Deco_SteppingStoneBridge_Frames_2: 519971954182971734
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

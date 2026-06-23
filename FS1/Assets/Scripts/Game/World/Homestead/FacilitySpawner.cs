@@ -102,6 +102,12 @@ namespace FS1.Game.World.Homestead
             new Dictionary<string, RuntimeAnimatorController>();
         private readonly Dictionary<string, Sprite> spriteCache =
             new Dictionary<string, Sprite>();
+        // Self-contained animated-facility prefabs, keyed by base Sprite. A
+        // "{Sprite}_Anim" prefab (e.g. SheepFence's static fence + 3 walking sheep
+        // children) cannot be expressed as a flat root sprite-swap, so it ships as a
+        // whole prefab the spawner instantiates as-is. Supersedes controller/sprite.
+        private readonly Dictionary<string, GameObject> animPrefabCache =
+            new Dictionary<string, GameObject>();
 
         // Chimney smoke (SecondarySite/TertiarySite facilities): per-facility anchor
         // config + the shared smoke prefab, both loaded in the same pre-spawn await
@@ -356,6 +362,16 @@ namespace FS1.Game.World.Homestead
 
         private async UniTask LoadFacilityArtAsync(string address, CancellationToken ct)
         {
+            // Richest art first: a "{address}_Anim" prefab (e.g. the SheepFence
+            // sheep-in-pen rig) bakes its own fence sprite + Animator + animated
+            // child renderers, so it supersedes a bare controller/sprite. Probed for
+            // every facility; almost all have none and resolve to null harmlessly.
+            var animPrefab = await assetLoader.TryLoadCachedAsync<GameObject>($"{address}_Anim", ct);
+            if (animPrefab != null)
+            {
+                animPrefabCache[address] = animPrefab;
+                return;
+            }
             var controller = await assetLoader.TryLoadCachedAsync<RuntimeAnimatorController>(address, ct);
             if (controller != null)
             {
@@ -628,8 +644,20 @@ namespace FS1.Game.World.Homestead
             // a missing level row/sprite).
             string spriteKey = ResolveSpriteKey(facility, storageLevel);
 
+            // A "{Sprite}_Anim" prefab (e.g. SheepFence's 3-sheep-in-pen rig) is a
+            // self-contained animated facility — instantiate it as-is and skip the
+            // sprite/controller swap below (it carries its own).
             GameObject instance;
-            if (facilityPrefab != null && resolver != null)
+            bool usedAnimPrefab = false;
+            if (!string.IsNullOrEmpty(spriteKey)
+                && animPrefabCache.TryGetValue(spriteKey, out GameObject animPrefab)
+                && resolver != null)
+            {
+                instance = resolver.Instantiate(animPrefab, facilityRoot != null ? facilityRoot : transform);
+                instance.name = $"Facility_{spriteKey}_{idSuffix}";
+                usedAnimPrefab = true;
+            }
+            else if (facilityPrefab != null && resolver != null)
             {
                 instance = resolver.Instantiate(facilityPrefab, facilityRoot != null ? facilityRoot : transform);
                 instance.name = $"Facility_{spriteKey}_{idSuffix}";
@@ -665,7 +693,17 @@ namespace FS1.Game.World.Homestead
             // The animator ref is kept past the branch: FacilityProductionVisual
             // needs it for the idle/production_idle state switch on owned spawns.
             Animator animator = null;
-            if (!string.IsNullOrEmpty(spriteKey)
+            if (usedAnimPrefab)
+            {
+                // Self-contained rig: its Animator + controller + animated child
+                // renderers are baked in, and the root SpriteRenderer already holds
+                // the fence art — don't swap the sprite or reassign a controller.
+                // animator is kept for FacilityProductionVisual; the single-state
+                // loop has no idle/production_idle states, so that component (which
+                // gates on both existing) leaves it untouched.
+                animator = instance.GetComponent<Animator>();
+            }
+            else if (!string.IsNullOrEmpty(spriteKey)
                 && controllerCache.TryGetValue(spriteKey, out RuntimeAnimatorController controller))
             {
                 animator = instance.GetComponent<Animator>();

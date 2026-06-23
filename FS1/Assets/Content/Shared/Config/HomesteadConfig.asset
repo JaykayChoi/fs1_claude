@@ -22,5 +22,5 @@ MonoBehaviour:
   shipDockHoldSeconds: 2
   shipSpeed: 1.5
   shipDecelerationSeconds: 2
-  facilitySmokeFrameRate: 4
+  facilitySmokeFrameRate: 6
   seaWaveFrameRate: 4
