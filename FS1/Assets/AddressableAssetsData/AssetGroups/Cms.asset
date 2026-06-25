@@ -95,6 +95,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: b867ce1714b80114d8f94d4e383bdf76
+    m_Address: CmsMarketTable
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: c2ffc5d7c926a064cac1f6535f08cfb1
     m_Address: CmsUnlockTable
     m_ReadOnly: 0
