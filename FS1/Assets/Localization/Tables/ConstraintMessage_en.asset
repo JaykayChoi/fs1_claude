@@ -38,6 +38,10 @@ MonoBehaviour:
     m_Localized: The inn info has expired
     m_Metadata:
       m_Items: []
+  - m_Id: 3708610177519616
+    m_Localized: Not enough gold
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

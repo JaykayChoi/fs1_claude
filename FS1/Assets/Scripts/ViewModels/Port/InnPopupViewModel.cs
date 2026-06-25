@@ -53,14 +53,22 @@ namespace FS1.ViewModels.Port
         //  - ExpiredServer: the server rejected with CodeInnExpired → the framework's
         //    ServerErrorService ALREADY toasted it (handle:toast) → the View only refreshes
         //    (no second toast).
+        //  - CannotAfford: the client affordability pre-check blocked it (gold < HireItemAmount;
+        //    no request sent) → the View toasts the "골드가 부족합니다" ConstraintMessage.
         //  - Failed: any other server reject → ServerErrorService already toasted it.
-        public enum HireOutcome { Success, ExpiredClient, ExpiredServer, Failed }
+        public enum HireOutcome { Success, ExpiredClient, ExpiredServer, CannotAfford, Failed }
 
         private readonly ICrewStore crewStore;
         private readonly IPortInnService portInnService;
         private readonly IPortBackend portBackend;
         private readonly IReadOnlyPortHudState portHudState;
         private readonly ICmsProvider cms;
+
+        // Read-only display cache for the client-side affordability pre-check: a hire costs
+        // CmsCrewRow.HireItemAmount of the data-driven CmsCrewRow.HireItemNo (the same item the go
+        // server / localbackend consume), so an unaffordable hire is blocked here instead of
+        // round-tripping into a server insufficient-item reject.
+        private readonly IItemStore itemStore;
 
         private readonly ReactiveProperty<IReadOnlyList<InnCrew>> crews =
             new ReactiveProperty<IReadOnlyList<InnCrew>>(Array.Empty<InnCrew>());
@@ -72,13 +80,15 @@ namespace FS1.ViewModels.Port
             IPortInnService portInnService,
             IPortBackend portBackend,
             IReadOnlyPortHudState portHudState,
-            ICmsProvider cms)
+            ICmsProvider cms,
+            IItemStore itemStore)
         {
             this.crewStore = crewStore;
             this.portInnService = portInnService;
             this.portBackend = portBackend;
             this.portHudState = portHudState;
             this.cms = cms;
+            this.itemStore = itemStore;
         }
 
         // The current port the player is at (PortScene root). default (No 0) when the
@@ -159,6 +169,15 @@ namespace FS1.ViewModels.Port
             {
                 return HireOutcome.ExpiredClient;
             }
+            // Affordability pre-check (non-tutorial only): a hire the player cannot pay for would
+            // only earn a server insufficient-item reject — block it client-side with a toast
+            // instead. The tutorial inn is bypassed for the same reason as the expiry check: the
+            // tutorial hire is a forced, free flow both the go server and localbackend honor
+            // without the normal cost.
+            if (!IsTutorialInn && !CanAfford(crewNo))
+            {
+                return HireOutcome.CannotAfford;
+            }
             NetworkResponse<CrewHire> res = await portBackend.ReqCrewHireAsync(CurrentPortNo, crewNo);
             if (res.IsSuccess)
             {
@@ -176,6 +195,28 @@ namespace FS1.ViewModels.Port
                 return HireOutcome.ExpiredServer;
             }
             return HireOutcome.Failed;
+        }
+
+        // True when the player holds at least the crew's HireItemAmount of its HireItemNo. The
+        // cost ITEM is data-driven (CmsCrewRow.HireItemNo) and read exactly like the go server /
+        // localbackend hire check (HireItemNo != 0 && HireItemAmount > 0), so a non-gold hire
+        // currency never checks the wrong wallet. A missing CMS row or HireItemNo == 0 / cost <= 0
+        // is treated as free, so a data gap never blocks a hire (the server stays authoritative for
+        // that edge). Reads the display cache only — never a validation source.
+        private bool CanAfford(CrewNo crewNo)
+        {
+            CmsCrewRow row = cms.GetCrew(crewNo);
+            if (row == null)
+            {
+                return true;
+            }
+            int costItemNo = row.HireItemNo;
+            int cost = row.HireItemAmount;
+            if (costItemNo == 0 || cost <= 0)
+            {
+                return true;
+            }
+            return itemStore.GetItemAmount(new ItemNo(costItemNo)) >= cost;
         }
 
         private IReadOnlyList<InnCrew> MapCrews(IReadOnlyList<CrewUnhired> src)

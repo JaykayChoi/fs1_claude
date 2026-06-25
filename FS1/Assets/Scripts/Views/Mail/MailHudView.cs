@@ -3,6 +3,7 @@ using FS1.Cms;
 using FS1.Core;
 using FS1.Core.Assets;
 using FS1.Core.Navigation;
+using FS1.Core.Toast;
 using FS1.Core.UI;
 using FS1.Models.Application;
 using FS1.Network;
@@ -284,6 +285,12 @@ namespace FS1.Views.Mail
 
         private void OnReceiveAllClicked()
         {
+            // No client storage-cap pre-flight here (unlike single 받기): the server's
+            // mail/receiveAll is a per-mail claim-what-fits loop that SKIPS — not rejects — any
+            // mail that would overflow storage and returns the partial grant. A client aggregate
+            // block would only convert that partial success into a total no-op, so receiveAll is
+            // left to the authority. (Single mail/receive IS all-or-nothing on the server, so
+            // OnReceiveClicked keeps its GetReceiveBlockKey storage-cap guard.)
             viewModel.ReceiveAllAsync().Forget();
         }
 
@@ -295,10 +302,20 @@ namespace FS1.Views.Mail
         private void OnReceiveClicked()
         {
             MailData selected = viewModel.SelectedMail;
-            if (selected != null)
+            if (selected == null)
             {
-                viewModel.ReceiveMailAsync(selected.MailId).Forget();
+                return;
             }
+
+            // Same storage-cap pre-flight as 모두 받기, scoped to this single mail's Goods attachment.
+            string blockKey = viewModel.GetReceiveBlockKey(selected.MailId);
+            if (blockKey != null)
+            {
+                ToastMsg.Show(CmsLocalization.Get("ConstraintMessage", blockKey, blockKey));
+                return;
+            }
+
+            viewModel.ReceiveMailAsync(selected.MailId).Forget();
         }
 
         // ───────────────────── Rebuild / paint ─────────────────────

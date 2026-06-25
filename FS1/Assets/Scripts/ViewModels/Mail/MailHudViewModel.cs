@@ -33,6 +33,15 @@ namespace FS1.ViewModels.Mail
         private readonly IGameClock gameClock;
         private readonly IRewardPresentationService rewardPresentationService;
 
+        // Read-only display caches used by the single-receive storage-cap pre-flight
+        // (GetReceiveBlockKey). The receive grant is server-authoritative; these only mirror
+        // the same Goods-cap math the go server / localbackend storage guard applies, so a
+        // doomed single receive is blocked with a ConstraintMessage toast instead of round-
+        // tripping into a server-error toast. (모두 받기 is intentionally NOT guarded — it is a
+        // server-side claim-what-fits loop; see MailHudView.OnReceiveAllClicked.)
+        private readonly IItemStore itemStore;
+        private readonly IFacilityStore facilityStore;
+
         // Track selected mail by MailId, not by Mail reference. The store
         // replaces its internal list on every mutation response, so any
         // cached Mail object becomes stale. We resolve the live Mail via
@@ -78,7 +87,9 @@ namespace FS1.ViewModels.Mail
             IMailHudService mailHudService,
             ICmsProvider cms,
             IGameClock gameClock,
-            IRewardPresentationService rewardPresentationService)
+            IRewardPresentationService rewardPresentationService,
+            IItemStore itemStore,
+            IFacilityStore facilityStore)
         {
             this.store = store;
             this.mailBackend = mailBackend;
@@ -86,6 +97,8 @@ namespace FS1.ViewModels.Mail
             this.cms = cms;
             this.gameClock = gameClock;
             this.rewardPresentationService = rewardPresentationService;
+            this.itemStore = itemStore;
+            this.facilityStore = facilityStore;
 
             store.MailsChanged += OnMailsChanged;
         }
@@ -221,6 +234,66 @@ namespace FS1.ViewModels.Mail
         public bool CanReceive(MailData mail)
         {
             return mail.State != EMailState.RewardReceived && HasAttachment(mail);
+        }
+
+        // Client-side pre-flight for 받기 (mail receive): returns the ConstraintMessage key
+        // to toast when claiming THIS mail's attachment now would overflow settlement storage
+        // — the go server / localbackend storage-capacity gate would reject the whole grant
+        // with the same effect, so block it here instead of round-tripping into a server-error
+        // toast. Returns null when the receive fits (or the mail / its Goods grant is empty).
+        //
+        // Mirrors ProductionPopupViewModel.GetCollectBlockKey: used (the sum of all held Goods
+        // amounts) + the Goods portion of the attachment must not exceed the placed storage's
+        // Capacity. Only EItemType.Goods attachments count — items / crew / facility do not
+        // consume settlement storage (the same filter the server and IItemStore.GoodsAmountSum use).
+        public string GetReceiveBlockKey(MailId id)
+        {
+            MailData mail = store.Mails.FirstOrDefault(m => m.MailId == id);
+            if (mail == null)
+            {
+                return null;
+            }
+            long goodsGrant = SumGoodsGrant(mail);
+            return goodsGrant > 0 && WouldOverflowStorage(goodsGrant) ? "Loc_StorageFull" : null;
+        }
+
+        // Sum of a mail's Goods-typed attachment amounts (non-Goods attachments excluded — they
+        // do not consume settlement storage). A null CMS row is skipped defensively.
+        private long SumGoodsGrant(MailData mail)
+        {
+            if (mail.AttachedItems == null)
+            {
+                return 0;
+            }
+            long total = 0;
+            for (int i = 0; i < mail.AttachedItems.Count; i++)
+            {
+                StackDropItem attach = mail.AttachedItems[i];
+                CmsItemRow row = cms?.GetItem(attach.No.Value);
+                if (row != null && row.ItemType == EItemType.Goods)
+                {
+                    total += (long)attach.Amount;
+                }
+            }
+            return total;
+        }
+
+        // True when the held Goods sum + the incoming Goods grant would exceed the placed
+        // storage's Capacity (0 when no storage is placed — the same source GoodsAmountSum /
+        // PlacedStorageLevel the TopBar and ProductionPopupViewModel use).
+        private bool WouldOverflowStorage(long goodsGrant)
+        {
+            long max = 0;
+            int? level = facilityStore.PlacedStorageLevel;
+            if (level != null)
+            {
+                CmsStorageLevelRow storageRow = cms?.GetStorageLevel(level.Value);
+                if (storageRow != null)
+                {
+                    max = storageRow.Capacity;
+                }
+            }
+            return itemStore.GoodsAmountSum + goodsGrant > max;
         }
 
         /// <summary>

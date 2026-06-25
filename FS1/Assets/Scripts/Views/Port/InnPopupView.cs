@@ -45,6 +45,7 @@ namespace FS1.Views.Port
         private const string LocIntimacyKey = "Loc_Inn_Intimacy";                 // "{0}" = value (… / 100)
         private const string LocGiftNotYetKey = "Loc_FeatureNotYetAvailable";     // shared with UnlockService
         private const string LocInnExpiredKey = "Loc_InnExpired";                 // ConstraintMessage (client guard)
+        private const string LocNotEnoughGoldKey = "Loc_NotEnoughGold";           // ConstraintMessage (afford guard)
         private const string LocHireConfirmKey = "Loc_Inn_HireConfirm";           // confirm-before-hire prompt
 
         // Korean fallbacks — shown if the locale table lacks the entry (CmsLocalization.Get).
@@ -53,6 +54,7 @@ namespace FS1.Views.Port
         private const string FallbackIntimacy = "{0} / 100";
         private const string FallbackGift = "아직 구현되지 않은 기능입니다";
         private const string FallbackInnExpired = "여관 정보가 만료되었습니다";
+        private const string FallbackNotEnoughGold = "골드가 부족합니다";
         private const string FallbackHireConfirm =
             "고용 실패 시 해당 동료는 이 항구의 여관에서 떠납니다. 그래도 고용을 시도하시겠습니까?";
 
@@ -350,6 +352,12 @@ namespace FS1.Views.Port
                     // Server CodeInnExpired → ServerErrorService already toasted it; just refresh.
                     await viewModel.FetchAsync();
                     BindCards(viewModel.Crews.Value);
+                    break;
+                case InnPopupViewModel.HireOutcome.CannotAfford:
+                    // Client affordability pre-check blocked it (no request sent) → toast only; the
+                    // inn snapshot is unchanged, so no re-fetch/rebind is needed.
+                    ToastMsg.Show(
+                        CmsLocalization.Get(TableConstraint, LocNotEnoughGoldKey, FallbackNotEnoughGold));
                     break;
                 default:
                     // Failed: the server reject (e.g. insufficient item) already toasts via the

@@ -35,6 +35,10 @@ MonoBehaviour:
     m_Key: Loc_InnExpired
     m_Metadata:
       m_Items: []
+  - m_Id: 3708610177519616
+    m_Key: Loc_NotEnoughGold
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:
