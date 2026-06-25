@@ -4,8 +4,8 @@
  * Warehouse (창고) + ship-hold (선창) popup — a faithful rebuild of
  * reference/claude_design/storage_popup.html, scaled up: the header strip is ~150%
  * of the reference, titles are 40px stroked StrokeFillLabels, capacity + category
- * tabs are 36px. Panel widths and square cell sizes are computed in C# (창고 = 7
- * columns, 선창 = 4) so the 선창 frame hugs its 4 columns with no leftover. UI Toolkit
+ * tabs are 36px. Panel widths and square cell sizes are computed in C# (창고 = 6
+ * columns, 선창 = 5) so the 선창 frame hugs its 5 columns with no leftover. UI Toolkit
  * has no backdrop blur / box-shadow / gradients (CLIENT_RULE §12), so those are flat
  * fills / borders. Item visuals (image + bottom grade bar + count) are the shared
  * FS1.Core.UI.ItemIconView; the cell here only supplies the dark slot.
@@ -44,13 +44,14 @@
     overflow: hidden;
 }
 
-/* Panel widths (1920 reference) hold `columns` square cells PLUS ~12px anti-wrap slack. The
- * cells are authored 122px + 8px×2 margin = 138px each, but UI Toolkit pixel-snaps every box to
- * the device grid, which inflates each cell's RESOLVED outer width by a sub-pixel fraction
- * (measured 138 → 138.75 at a 4/3 device scale). A zero-slack panel (content = columns × 138
- * exactly) sums those rounded-up cells PAST the content width, so the last cell wraps to a new
- * row and leaves a whole empty column. The slack swallows that snap inflation at any device
- * scale; the grid's justify-content:center splits it evenly so it never reads as a side gap.
+/* Panel widths (1920 reference) hold `columns` square cells PLUS ~12px slack. The cells are
+ * authored 122px + 8px×2 margin = 138px each, but UI Toolkit pixel-snaps every box to the device
+ * grid, which inflates each cell's RESOLVED outer width by a sub-pixel fraction (measured
+ * 138 → 138.75 at a 4/3 device scale). The grid is built as explicit nowrap rows
+ * (.storage-popup__grid-row), so a cell can never WRAP off the row — but with a zero-slack panel
+ * (content = columns × 138 exactly) a pixel-snapped full row is a hair WIDER than the content box
+ * and would clip at the edge. The slack swallows that snap inflation at any device scale; the
+ * inner's align-items:center splits it evenly so it never reads as a side gap.
  * Formula: columns × (122 + 16) + 36 grid padding + 4 border + 12 slack →
  * warehouse 6 cols → 880px; ship hold 5 cols → 742px. Cell size/margin/columns must still match
  * StoragePopupView. */
@@ -168,20 +169,27 @@
     flex-grow: 1;
 }
 
-/* The wrapping grid lives in an inner element (NOT directly on the ScrollView's
- * content-container): a flex-wrap container placed straight on the content-container
- * does not grow its measured height past the viewport, which breaks drag-scroll's
- * MaxScroll calculation. As a normal child it grows freely with its rows. */
+/* The grid inner is a normal child of the ScrollView's content-container (NOT placed directly on
+ * it): a child grows its measured height freely with its rows, whereas a layout straight on the
+ * content-container does not grow past the viewport, which breaks drag-scroll's MaxScroll calc.
+ * Rows stack vertically (column) and are centered horizontally, so the panel's small slack (see
+ * the panel-width comment) splits evenly on both sides. */
 .storage-popup__grid-inner {
-    flex-direction: row;
-    flex-wrap: wrap;
-    /* Center each row so the panel's anti-wrap slack (see the panel-width comment) splits evenly
-     * on both sides instead of pooling into a lopsided right gap. PadGrid always pads to a whole
-     * multiple of the column count, so every row is full and centers identically — the columns
-     * stay vertically aligned across rows. */
-    justify-content: center;
-    align-content: flex-start;
+    flex-direction: column;
+    align-items: center;
     padding: 14px 18px 16px 18px;
+}
+
+/* One grid ROW — exactly `Columns` cells in a single non-wrapping line. Building the grid as
+ * explicit rows (instead of one flex-wrap container) makes the column count STRUCTURAL: a cell
+ * can never wrap to the next line from sub-pixel rounding, so no column is ever dropped. The row
+ * is content-width (sum of its cells incl. their 8px margins) and is centered by the inner's
+ * align-items above. C# (StoragePopupView.LayoutRows) builds and fills these rows.
+ * Keep the row AUTO-WIDTH: giving it an explicit width (or the inner align-items:stretch)
+ * would stretch the row and left-pack its cells, silently reintroducing a lopsided gap. */
+.storage-popup__grid-row {
+    flex-direction: row;
+    flex-wrap: nowrap;
 }
 
 /* One grid cell — fixed 122px square (1920 reference; UI Toolkit has no aspect-ratio so

@@ -5,8 +5,8 @@
     <!-- PopupViewBase convention: root > backdrop (ElementAt(0)) > panel (ElementAt(0)).
          A faithful rebuild of reference/claude_design/storage_popup.html. The "panel" is
          the centered container grouping the warehouse (창고) and ship-hold (선창) panels.
-         Panel widths + grid cell sizes are computed in C# (창고 = 7 columns, 선창 = 4) so
-         the cells are square and the 선창 frame hugs its 4 columns. The ship-hold panel is
+         Panel widths + grid cell sizes are computed in C# (창고 = 6 columns, 선창 = 5) so
+         the cells are square and the 선창 frame hugs its 5 columns. The ship-hold panel is
          shown only when the first fleet is docked at the homestead. Titles use the stroked
          StrokeFillLabel (the HTML's white-on-ink-outline title); tabs/cells built in C#. -->
     <ui:VisualElement name="storage-popup__backdrop" class="popup__backdrop">

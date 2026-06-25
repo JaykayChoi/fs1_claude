@@ -22,7 +22,7 @@ namespace FS1.Views.Storage
 {
     /// <summary>
     /// Warehouse (창고) + ship-hold (선창) popup. The warehouse lists the player's owned
-    /// items + facilities (merged by <see cref="StoragePopupViewModel"/>) in an 8-column
+    /// items + facilities (merged by <see cref="StoragePopupViewModel"/>) in a 6-column
     /// grid filtered by category tabs (전체 sentinel + EInventoryCategory). When the first
     /// fleet is docked at the homestead (port 1) the popup also shows the narrower ship-hold
     /// panel to the right; otherwise the warehouse panel shows alone, centered.
@@ -76,12 +76,12 @@ namespace FS1.Views.Storage
         // Sizes are fixed at the 1920×1080 reference (per UI_TOOLKIT.md); PanelSettings
         // scales for other devices. Square cells use a fixed width=height (UI Toolkit has no
         // aspect-ratio). CellSize/CellMargin MUST match the .storage-popup__cell USS
-        // width/height/margin. The panel widths in storage-popup-view.uss are
-        // columns * (CellSize + 2*CellMargin) + 18*2 padding + 2*2 border PLUS ~12px anti-wrap
-        // slack (창고 6 → 880px, 선창 5 → 742px): UI Toolkit pixel-snaps each cell's outer width up
-        // by a sub-pixel fraction, and a zero-slack panel would wrap the last cell to a new row
-        // (an empty column) — see the panel-width comment in the USS. CellMargin is used only for
-        // the empty-slot pad math.
+        // width/height/margin. The grid is built as explicit `Columns`-wide nowrap rows
+        // (LayoutRows), so the column count is STRUCTURAL — a cell can never wrap to a new row
+        // from device pixel-rounding. The panel widths in storage-popup-view.uss are
+        // columns * (CellSize + 2*CellMargin) + 18*2 padding + 2*2 border PLUS ~12px slack
+        // (창고 6 → 880px, 선창 5 → 742px) so a pixel-snapped full row is never clipped at the panel
+        // edge — see the panel-width comment in the USS. CellMargin also feeds the row / pad math.
         private const float CellSize = 122f;
         private const float CellMargin = 8f;
         private const int WarehouseColumns = 6;
@@ -343,9 +343,9 @@ namespace FS1.Views.Storage
             ScrollViewDragScroll.Enable(panel.Grid, ScrollAxis.Vertical);
             panel.Grid.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             panel.Grid.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-            // Re-fill the empty pad cells when the grid viewport resolves / resizes. Cells
-            // are a fixed size from USS — this only adjusts how many filler cells show.
-            panel.Grid.RegisterCallback<GeometryChangedEvent>(_ => PadGrid(panel));
+            // Re-lay the rows (+ empty padding) when the grid viewport resolves / resizes. Cells
+            // are a fixed size from USS — this only adjusts how many rows / filler cells show.
+            panel.Grid.RegisterCallback<GeometryChangedEvent>(_ => LayoutRows(panel));
         }
 
         private async UniTaskVoid LoadStorageHeaderIconAsync()
@@ -446,10 +446,12 @@ namespace FS1.Views.Storage
             panel.GridCts = new CancellationTokenSource();
             CancellationToken ct = panel.GridCts.Token;
 
+            panel.RealCells.Clear();
             panel.GridInner.Clear();
 
             // Warehouse: the merged item/facility list, filtered by the selected category
             // tab. Ship hold: the first fleet's cargo manifest (single 1함대 tab, no filter).
+            // BuildItemCells fills panel.RealCells; LayoutRows then arranges them into nowrap rows.
             int realCount = panel.HasItems
                 ? BuildItemCells(panel, viewModel.BuildEntries(), applyCategoryFilter: true, ct)
                 : BuildItemCells(panel, viewModel.BuildShipHoldEntries(), applyCategoryFilter: false, ct);
@@ -457,7 +459,7 @@ namespace FS1.Views.Storage
 
             // Reset on every rebuild (open, tab switch, locale change) per UI_TOOLKIT §3.
             panel.Grid.scrollOffset = Vector2.zero;
-            PadGrid(panel);
+            LayoutRows(panel);
         }
 
         // Builds one cell per entry into the panel's grid. The warehouse passes its merged
@@ -526,7 +528,7 @@ namespace FS1.Views.Storage
                     icon.EnableTooltip(captured.Name, captured.TypeText, captured.Description);
                 }
                 cell.Add(icon);
-                panel.GridInner.Add(cell);
+                panel.RealCells.Add(cell);
 
                 // Only goods cells are draggable across the warehouse↔ship-hold boundary —
                 // facilities and other categories are immovable cargo. The drag manager
@@ -544,11 +546,14 @@ namespace FS1.Views.Storage
             return realCount;
         }
 
-        // Pad the grid with empty slots so it fills the visible rows (or rounds the real
-        // items up to a full last row) — purely cosmetic filler. Cells are a fixed size from
-        // USS (CellSize), so this only decides HOW MANY filler cells to add for the resolved
-        // viewport height. Re-entry guarded because appending cells can bubble a layout pass.
-        private void PadGrid(StoragePanel panel)
+        // Lay the panel's real cells (reused from panel.RealCells) plus empty padding into explicit
+        // rows of EXACTLY `Columns` cells (.storage-popup__grid-row, flex row + nowrap). Because each
+        // row is its own non-wrapping container, a cell can NEVER wrap to a new row from device
+        // pixel-rounding — the column count is structural, not discovered by flex-wrap. The last real
+        // row is padded to a full row and empty rows are added to fill the visible viewport (purely
+        // cosmetic filler). Re-runs on populate and on the grid's GeometryChanged (viewport resolves /
+        // resizes); re-entry guarded because rebuilding rows can bubble a layout pass.
+        private void LayoutRows(StoragePanel panel)
         {
             if (panel == null || panel.Grid == null || panel.GridInner == null || panel.RelayingOut)
             {
@@ -563,30 +568,39 @@ namespace FS1.Views.Storage
             panel.RelayingOut = true;
             try
             {
-                // Drop stale empty pad cells.
-                for (int i = panel.GridInner.childCount - 1; i >= 0; i--)
-                {
-                    if (panel.GridInner[i].ClassListContains("storage-popup__cell--empty"))
-                    {
-                        panel.GridInner.RemoveAt(i);
-                    }
-                }
+                // Detach everything: the real cells survive in panel.RealCells (re-added below with
+                // their icons + drag handlers intact); the old rows + pad cells are dropped.
+                panel.GridInner.Clear();
 
                 // Fill the visible rows (Ceil — a partial bottom row rounds up to a full row).
                 float cellOuter = CellSize + 2f * CellMargin;
                 int visibleRows = Mathf.Max(1, Mathf.CeilToInt(viewport / cellOuter));
-                int baseCells = visibleRows * panel.Columns;
-                int target = panel.RealCount <= baseCells
-                    ? baseCells
-                    : Mathf.CeilToInt(panel.RealCount / (float)panel.Columns) * panel.Columns;
+                int realRows = Mathf.CeilToInt(panel.RealCount / (float)panel.Columns);
+                int totalRows = Mathf.Max(visibleRows, realRows);
+                int totalCells = totalRows * panel.Columns;
 
-                for (int i = panel.RealCount; i < target; i++)
+                VisualElement row = null;
+                for (int i = 0; i < totalCells; i++)
                 {
-                    var empty = new VisualElement { pickingMode = PickingMode.Ignore };
-                    empty.AddToClassList("storage-popup__cell");
-                    empty.AddToClassList("storage-popup__cell--empty");
-                    empty.style.backgroundImage = CellGradientBackground();
-                    panel.GridInner.Add(empty);
+                    if (i % panel.Columns == 0)
+                    {
+                        row = new VisualElement();
+                        row.AddToClassList("storage-popup__grid-row");
+                        panel.GridInner.Add(row);
+                    }
+
+                    if (i < panel.RealCount)
+                    {
+                        row.Add(panel.RealCells[i]);     // reuse the real cell (icon + drag intact)
+                    }
+                    else
+                    {
+                        var empty = new VisualElement { pickingMode = PickingMode.Ignore };
+                        empty.AddToClassList("storage-popup__cell");
+                        empty.AddToClassList("storage-popup__cell--empty");
+                        empty.style.backgroundImage = CellGradientBackground();
+                        row.Add(empty);
+                    }
                 }
             }
             finally
@@ -1205,10 +1219,13 @@ namespace FS1.Views.Storage
 
             public readonly List<Button> TabButtons = new List<Button>();
             public int SelectedTabIndex;
-            // Number of real (non-pad) cells currently in the grid — drives the empty-slot
-            // pad count in RelayoutGrid.
+            // The real (non-pad) cells for the current tab, in order. Built by BuildItemCells and
+            // re-parented into nowrap rows by LayoutRows — kept here so a viewport-resize re-lay
+            // reuses the same cell elements (icons + drag handlers intact) instead of rebuilding.
+            public readonly List<VisualElement> RealCells = new List<VisualElement>();
+            // Number of real (non-pad) cells — drives the row count + empty-slot pad math in LayoutRows.
             public int RealCount;
-            // Guards RelayoutGrid re-entry (appending pad cells can bubble a layout pass).
+            // Guards LayoutRows re-entry (rebuilding rows can bubble a layout pass).
             public bool RelayingOut;
             // Cancels in-flight grid icon loads; replaced on every rebuild so a fast tab
             // switch can never assign a stale icon to a reused cell.
