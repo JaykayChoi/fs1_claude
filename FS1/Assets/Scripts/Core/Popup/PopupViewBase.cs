@@ -29,6 +29,7 @@ namespace FS1.Core.Popup
 
         private UniTaskCompletionSource<bool> resultSource;
         private bool callbacksRegistered;
+        private bool firstOpened;
         private bool isOpen;
         private int openedOnFrame = -1;
 
@@ -155,6 +156,21 @@ namespace FS1.Core.Popup
 
             isOpen = true;
             ReportVisibility(true);
+
+            // One-time per-instance wiring (element queries + element-bound handler
+            // subscriptions) runs exactly once, AFTER root/backdrop/panel are resolved
+            // above and BEFORE the first content rebuild. The popup instance is cached
+            // (DontDestroyOnLoad) and its elements are never recreated, so `Button.clicked`
+            // wiring done here cannot stack when an already-open popup is re-opened (e.g.
+            // tapping a different facility/port). Per-open work — content rebuild and the
+            // per-open ViewModel-event subscriptions, whose VM is swapped every open — stays
+            // in OnPopupOpened. Put NOTHING that reads the per-open ViewModel here: it runs
+            // only on the first open, so it would bind to the first VM forever.
+            if (!firstOpened)
+            {
+                firstOpened = true;
+                OnFirstOpen();
+            }
             OnPopupOpened();
         }
 
@@ -207,6 +223,19 @@ namespace FS1.Core.Popup
         {
             resultSource?.TrySetResult(result);
             resultSource = null;
+        }
+
+        /// <summary>
+        /// Called exactly once per instance, on the first <see cref="OpenPopup()"/>, after the
+        /// root/backdrop/panel are resolved. Override to query elements and wire element-bound
+        /// (instance-lifetime) handlers — `Button` clicks, drag-scroll enable. Do NOT subscribe
+        /// to the per-open ViewModel here (it is swapped every open); do that in
+        /// <see cref="OnPopupOpened"/> with a balanced unsubscribe in <see cref="OnPopupClosed"/>.
+        /// Fires on the <see cref="OpenPopupAsync"/> path too (it routes through OpenPopup).
+        /// <see cref="OnPopupClosed"/> needs no first-open guard — it is reachable only after an open.
+        /// </summary>
+        protected virtual void OnFirstOpen()
+        {
         }
 
         protected virtual void OnPopupOpened()

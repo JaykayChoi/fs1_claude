@@ -88,8 +88,9 @@ namespace FS1.Views.Ocean
 
         protected override void OnPopupOpened()
         {
-            QueryElements();
-            SetupHandlers();
+            // Elements + button handlers are wired once in OnFirstOpen. A NEW VM is created each
+            // open, so its events bind here and unbind in OnPopupClosed.
+            AttachViewModel();
             RefreshHeader();
             RefreshEta();
             RefreshActionButton();
@@ -111,7 +112,8 @@ namespace FS1.Views.Ocean
         protected override void OnPopupClosed()
         {
             CancelIconLoading();
-            RemoveHandlers();
+            // Detach the per-open VM events BEFORE disposing/nulling the VM (detach is VM-guarded).
+            DetachViewModel();
             viewModel?.Dispose();
             viewModel = null;
             // Clear the open-port identity on every close path (RequestClose / backdrop / back /
@@ -152,38 +154,44 @@ namespace FS1.Views.Ocean
             sv.contentContainer.style.paddingRight = 14;
         }
 
-        private void SetupHandlers()
+        // Element queries + element-bound (instance-lifetime) handler wiring. Runs exactly once per
+        // cached instance (PopupViewBase gates this before the first OnPopupOpened), so the button
+        // `.clicked` subscriptions cannot stack when an already-open popup is re-opened — e.g.
+        // tapping another port marker while this popup is up, which previously stacked
+        // actionButton.clicked and fired a double move/enter command (PortPopupFactory.Open does
+        // not guard re-open). The per-open VM events live in AttachViewModel/DetachViewModel.
+        protected override void OnFirstOpen()
         {
-            if (viewModel != null)
-            {
-                viewModel.PortName.ValueChanged += OnPortNameChanged;
-                viewModel.CloseRequested += RequestClose;
-                viewModel.GoodsChanged += OnGoodsChanged;
-            }
-            if (closeButton != null) closeButton.clicked += RequestClose;
-            if (actionButton != null) actionButton.clicked += OnActionClicked;
-            if (tabTrade != null) tabTrade.clicked += OnTabTrade;
-            if (tabInfo != null) tabInfo.clicked += OnTabInfo;
-            if (tabInvest != null) tabInvest.clicked += OnTabInvest;
+            QueryElements();
+            // once-per-instance (OnFirstOpen) — wired via OnClick (RegisterCallback) so a stray
+            // re-wire cannot stack the way `.clicked +=` would.
+            if (closeButton != null) closeButton.OnClick(RequestClose);
+            if (actionButton != null) actionButton.OnClick(OnActionClicked);
+            if (tabTrade != null) tabTrade.OnClick(OnTabTrade);
+            if (tabInfo != null) tabInfo.OnClick(OnTabInfo);
+            if (tabInvest != null) tabInvest.OnClick(OnTabInvest);
 
             if (bodyTrade is ScrollView svTrade) ScrollViewDragScroll.Enable(svTrade, ScrollAxis.Vertical);
             if (bodyInfo is ScrollView svInfo) ScrollViewDragScroll.Enable(svInfo, ScrollAxis.Vertical);
             if (bodyInvest is ScrollView svInvest) ScrollViewDragScroll.Enable(svInvest, ScrollAxis.Vertical);
         }
 
-        private void RemoveHandlers()
+        // Per-open ViewModel-event wiring. A NEW VM is created on every OpenPopup(...), so these
+        // bind in OnPopupOpened and unbind in OnPopupClosed (before the VM is disposed/nulled).
+        private void AttachViewModel()
         {
-            if (viewModel != null)
-            {
-                viewModel.PortName.ValueChanged -= OnPortNameChanged;
-                viewModel.CloseRequested -= RequestClose;
-                viewModel.GoodsChanged -= OnGoodsChanged;
-            }
-            if (closeButton != null) closeButton.clicked -= RequestClose;
-            if (actionButton != null) actionButton.clicked -= OnActionClicked;
-            if (tabTrade != null) tabTrade.clicked -= OnTabTrade;
-            if (tabInfo != null) tabInfo.clicked -= OnTabInfo;
-            if (tabInvest != null) tabInvest.clicked -= OnTabInvest;
+            if (viewModel == null) return;
+            viewModel.PortName.ValueChanged += OnPortNameChanged;
+            viewModel.CloseRequested += RequestClose;
+            viewModel.GoodsChanged += OnGoodsChanged;
+        }
+
+        private void DetachViewModel()
+        {
+            if (viewModel == null) return;
+            viewModel.PortName.ValueChanged -= OnPortNameChanged;
+            viewModel.CloseRequested -= RequestClose;
+            viewModel.GoodsChanged -= OnGoodsChanged;
         }
 
         private void OnTabTrade()  => SwitchTab("trade");

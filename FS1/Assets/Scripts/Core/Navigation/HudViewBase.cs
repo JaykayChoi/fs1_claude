@@ -9,6 +9,7 @@ namespace FS1.Core.Navigation
     {
         protected VisualElement root;
         private UIDocument uiDocument;
+        private bool firstEntered;
 
         protected virtual void Awake()
         {
@@ -29,6 +30,15 @@ namespace FS1.Core.Navigation
         public void OnEnter(object shortcut = null)
         {
             root.style.display = DisplayStyle.Flex;
+            // One-time per-instance wiring runs once, after the root is made visible and before
+            // the per-entry hook. HUD instances are persistent (DontDestroyOnLoad) and re-entered
+            // on every scene load, so element-bound handler wiring placed here cannot stack the way
+            // a per-entry OnEnterHud would. Mirror of PopupViewBase.OnFirstOpen.
+            if (!firstEntered)
+            {
+                firstEntered = true;
+                OnFirstEnter();
+            }
             OnEnterHud(shortcut);
         }
 
@@ -46,6 +56,15 @@ namespace FS1.Core.Navigation
 
         protected abstract void OnEnterHud(object shortcut);
         protected abstract object OnLeaveHud();
+
+        /// <summary>
+        /// Called exactly once per instance, on the first <see cref="OnEnter"/>, after the root is
+        /// shown and before the first <see cref="OnEnterHud"/>. Override to wire element-bound
+        /// (instance-lifetime) handlers once. Per-entry work stays in <see cref="OnEnterHud"/>.
+        /// </summary>
+        protected virtual void OnFirstEnter()
+        {
+        }
 
         /// <summary>
         /// Called when the active locale changes. Override to refresh CMS-text-derived UI.

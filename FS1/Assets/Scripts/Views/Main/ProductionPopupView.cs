@@ -112,15 +112,12 @@ namespace FS1.Views.Main
         // Cancels in-flight icon loads for the current open. Replaced on each open, so a
         // close (or re-open) can never bind a stale texture to a reused element.
         private CancellationTokenSource iconCts;
-        // Drag-scroll manipulators are registered once (the view is cached and reused);
-        // re-enabling on every open would stack duplicate manipulators.
-        private bool scrollEnabled;
-        // Click handlers must register exactly once per open/close cycle. Opening an
-        // already-open popup (e.g. tapping another production facility while it is open)
-        // re-runs OnPopupOpened → SetupHandlers; without this guard each re-open stacks
-        // another `collectButton.clicked += OnCollectClicked`, so one 획득하기 press fires
-        // getProducedItems twice — the second rejecting with FacilityNothingToCollect.
-        private bool handlersRegistered;
+        // True while a 획득 (getProducedItems) request is in flight. The collect button is only
+        // disabled once the grant response lands (via OnVmChanged), so without this guard repeated
+        // taps during the round-trip each fire another getProducedItems — the first collects, the
+        // rest reject with FacilityNothingToCollect. Set synchronously before the first await.
+        // TODO(jaykay, 2026-06-26): 공용 input blocker 추가 필요함.
+        private bool collecting;
 
         [Inject]
         public void Construct(
@@ -171,9 +168,8 @@ namespace FS1.Views.Main
 
         protected override void OnPopupOpened()
         {
-            QueryElements();
-            SetupHandlers();
-            // Elements exist now — safe to bind the Changed handler (which refreshes them).
+            // Elements + static button handlers are wired once in OnFirstOpen. Per open we (re)bind
+            // the swapped VM's Changed handler and rebuild content.
             AttachViewModel();
             iconCts = new CancellationTokenSource();
             // Clear any pending refresh state from a previous open (a scheduled refresh that had
@@ -208,8 +204,9 @@ namespace FS1.Views.Main
         {
             StopProgressTick();
             // Detach OnVmChanged BEFORE disposing the VM so no handler is left bound to it.
+            // (Static element/button handlers are instance-lifetime — wired once in OnFirstOpen,
+            // never torn down, since the cached elements are never recreated.)
             DetachViewModel();
-            RemoveHandlers();
             // Dismiss any open item tooltip owned by this popup's icons.
             ItemTooltip.Hide();
             iconCts?.Cancel();
@@ -258,48 +255,33 @@ namespace FS1.Views.Main
                 panelCompanions.contentContainer.style.paddingRight = 22;
             }
 
-            if (!scrollEnabled)
-            {
-                if (panelRecipes != null) ScrollViewDragScroll.Enable(panelRecipes, ScrollAxis.Vertical);
-                if (panelCompanions != null) ScrollViewDragScroll.Enable(panelCompanions, ScrollAxis.Vertical);
-                scrollEnabled = true;
-            }
+            // Drag-scroll manipulators: enabled once (QueryElements runs once, from OnFirstOpen).
+            if (panelRecipes != null) ScrollViewDragScroll.Enable(panelRecipes, ScrollAxis.Vertical);
+            if (panelCompanions != null) ScrollViewDragScroll.Enable(panelCompanions, ScrollAxis.Vertical);
         }
 
-        private void SetupHandlers()
+        // Element queries + element-bound (instance-lifetime) handler wiring. Runs exactly once
+        // per cached instance (PopupViewBase gates this before the first OnPopupOpened), so the
+        // button `.clicked` subscriptions cannot stack when an already-open popup is re-opened
+        // (the original 획득하기 double-fire). The per-open VM subscription lives in
+        // AttachViewModel/DetachViewModel; the dynamic per-recipe (btnProduce) / per-crew
+        // (btnAssign) row handlers live in RebuildProductionList, wired on rows rebuilt each
+        // open — they must NOT move here.
+        protected override void OnFirstOpen()
         {
-            if (handlersRegistered)
-            {
-                return;
-            }
-            handlersRegistered = true;
-            if (closeButton != null) closeButton.clicked += RequestClose;
-            if (tabRecipes != null) tabRecipes.clicked += OnTabRecipesClicked;
-            if (tabCompanions != null) tabCompanions.clicked += OnTabCompanionsClicked;
-            if (collectButton != null) collectButton.clicked += OnCollectClicked;
+            QueryElements();
+            // once-per-instance (OnFirstOpen) — wired via OnClick (RegisterCallback) so a stray
+            // re-wire cannot stack the way `.clicked +=` would.
+            if (closeButton != null) closeButton.OnClick(RequestClose);
+            if (tabRecipes != null) tabRecipes.OnClick(OnTabRecipesClicked);
+            if (tabCompanions != null) tabCompanions.OnClick(OnTabCompanionsClicked);
+            if (collectButton != null) collectButton.OnClick(OnCollectClicked);
             // The companion slot (avatar + hint text) doubles as a shortcut into the 동료 배치
             // tab when no crew is assigned. Registered on the slot container so the entire row
             // (icon area on the left + text on the right) is the hit target — not just the label.
             if (companionSlot != null)
             {
                 companionSlot.RegisterCallback<ClickEvent>(OnCompanionSlotClicked);
-            }
-        }
-
-        private void RemoveHandlers()
-        {
-            if (!handlersRegistered)
-            {
-                return;
-            }
-            handlersRegistered = false;
-            if (closeButton != null) closeButton.clicked -= RequestClose;
-            if (tabRecipes != null) tabRecipes.clicked -= OnTabRecipesClicked;
-            if (tabCompanions != null) tabCompanions.clicked -= OnTabCompanionsClicked;
-            if (collectButton != null) collectButton.clicked -= OnCollectClicked;
-            if (companionSlot != null)
-            {
-                companionSlot.UnregisterCallback<ClickEvent>(OnCompanionSlotClicked);
             }
         }
 
@@ -845,7 +827,7 @@ namespace FS1.Views.Main
         // FacilityUpdated → OnVmChanged (which disables the button), so nothing else here.
         private async void OnCollectClicked()
         {
-            if (viewModel == null)
+            if (viewModel == null || collecting)
             {
                 return;
             }
@@ -861,6 +843,11 @@ namespace FS1.Views.Main
                 return;
             }
 
+            // Guard the in-flight window: disable the button immediately (visual feedback) and
+            // gate re-entry so a rapid second tap cannot fire a second getProducedItems before the
+            // first response disables the button via OnVmChanged.
+            collecting = true;
+            collectButton?.SetEnabled(false);
             IReadOnlyList<FS1.Views.Reward.RewardEntry> entries;
             try
             {
@@ -870,6 +857,12 @@ namespace FS1.Views.Main
             {
                 Debug.LogError($"[ProductionPopupView] Collect failed: {e}");
                 return;
+            }
+            finally
+            {
+                collecting = false;
+                // Restore the real CanCollect state (false after a successful grant → stays disabled).
+                UpdateCollectButton();
             }
             // RewardPopupFactory.Open no-ops on null/empty, so a zero-grant collect is safe.
             rewardPopupFactory.Open(entries);
