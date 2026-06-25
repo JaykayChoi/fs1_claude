@@ -6,6 +6,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Backend.Local;
+using FS1.Backend.Local.World;
 using FS1.Network;
 using FS1.Backend;
 using FS1.Network.Core;
@@ -21,7 +22,7 @@ using FS1.Backend.Dto;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Mail offline load — verifies the mails table create and the load path that
+    // Mail localbackend load — verifies the mails table create and the load path that
     // LocalMailBackend publishes as a MailStatus event. Mirrors RunLocalFleetLoadTests,
     // plus the two things only Mail does: parsing the attachment JSON column (with the
     // SecureLong amount round-trip) and resolving SenderName from CMS at DTO-build time.
@@ -232,16 +233,23 @@ namespace FS1.Editor.Diagnostics
             eventBus.Subscribe(handler);
             try
             {
+                var mailModel = new LocalMailModel();
                 var mailBackend = new LocalMailBackend(
                     backend, eventBus,
                     new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                    new CmsProvider(), new LocalItemModel(), new LocalFacilityModel(),
+                    new CmsProvider(), mailModel, new LocalFacilityModel(),
                     new LocalCrewModel(),
-                    new LocalItemDatabase(backend),
                     new LocalTrackBackend(backend, eventBus,
                         new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
                         new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
-                        new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel()));
+                        new LocalFacilityModel(),
+                        new LocalItemWorld(new LocalItemModel(), new CmsProvider()),
+                        new LocalTrackWorld(backend,
+                            new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
+                            new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
+                            new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel())),
+                    new LocalItemWorld(new LocalItemModel(), new CmsProvider()),
+                    new LocalMailWorld(mailModel, new CmsProvider()));
                 await mailBackend.LoadAndPublishAsync();
             }
             finally
@@ -330,7 +338,7 @@ namespace FS1.Editor.Diagnostics
         // mail row's Attachment string) so the assertion tracks the real data. The current CMS
         // data has one default mail (No=1, MailNo=1) whose CMS attachment is a 2-item array.
         //
-        // The CRITICAL property under test: offline the Mail LOAD has NO CMS attachment
+        // The CRITICAL property under test: in localbackend the Mail LOAD has NO CMS attachment
         // fallback (LocalMailModel parses the row column only), unlike the server's read path.
         // So the seed MUST materialize the CMS attachment into the row, and the published mail
         // MUST show those attachment items. This asserts (a) the mails table holds the expected
@@ -407,7 +415,7 @@ namespace FS1.Editor.Diagnostics
                     {
                         throw new Exception(
                             $"cms_id {kv.Key}: attachment present={hasAttachment}, want {expectAttachment} " +
-                            "(CMS attachment must be materialized into the row — offline has no CMS fallback)");
+                            "(CMS attachment must be materialized into the row — localbackend has no CMS fallback)");
                     }
                     if (expectAttachment)
                     {
@@ -428,16 +436,23 @@ namespace FS1.Editor.Diagnostics
             eventBus.Subscribe(handler);
             try
             {
+                var mailModel = new LocalMailModel();
                 var mailBackend = new LocalMailBackend(
                     backend, eventBus,
                     new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                    new CmsProvider(), new LocalItemModel(), new LocalFacilityModel(),
+                    new CmsProvider(), mailModel, new LocalFacilityModel(),
                     new LocalCrewModel(),
-                    new LocalItemDatabase(backend),
                     new LocalTrackBackend(backend, eventBus,
                         new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
                         new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
-                        new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel()));
+                        new LocalFacilityModel(),
+                        new LocalItemWorld(new LocalItemModel(), new CmsProvider()),
+                        new LocalTrackWorld(backend,
+                            new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
+                            new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
+                            new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel())),
+                    new LocalItemWorld(new LocalItemModel(), new CmsProvider()),
+                    new LocalMailWorld(mailModel, new CmsProvider()));
                 await mailBackend.LoadAndPublishAsync();
             }
             finally
@@ -556,16 +571,23 @@ namespace FS1.Editor.Diagnostics
             eventBus.Subscribe(handler);
             try
             {
+                var mailModel = new LocalMailModel();
                 var mailBackend = new LocalMailBackend(
                     backend, eventBus,
                     new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                    new CmsProvider(), new LocalItemModel(), new LocalFacilityModel(),
+                    new CmsProvider(), mailModel, new LocalFacilityModel(),
                     new LocalCrewModel(),
-                    new LocalItemDatabase(backend),
                     new LocalTrackBackend(backend, eventBus,
                         new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
                         new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
-                        new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel()));
+                        new LocalFacilityModel(),
+                        new LocalItemWorld(new LocalItemModel(), new CmsProvider()),
+                        new LocalTrackWorld(backend,
+                            new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
+                            new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
+                            new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel())),
+                    new LocalItemWorld(new LocalItemModel(), new CmsProvider()),
+                    new LocalMailWorld(mailModel, new CmsProvider()));
                 await mailBackend.LoadAndPublishAsync();
             }
             finally
@@ -698,8 +720,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
 
     }

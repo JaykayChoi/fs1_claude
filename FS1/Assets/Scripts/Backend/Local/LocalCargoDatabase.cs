@@ -5,9 +5,9 @@ using SQLite;
 
 namespace FS1.Backend.Local
 {
-    // DB-query/write layer for the offline cargo (선창) move — the "DB queries" half of the
+    // DB-query/write layer for the localbackend cargo (선창) move — the "DB queries" half of the
     // domain's two-class split (LocalCargoBackend is the API/business half). It owns the ONE
-    // composite transaction a cargo load/unload commits, the offline mirror of the go server's
+    // composite transaction a cargo load/unload commits, the localbackend mirror of the go server's
     // wdb.SaveItemCargoMove (item_cargo.go): the itemstore change (a consume for load, a grant
     // for unload) AND the fleet's new cargo column commit together, atomically.
     //
@@ -30,10 +30,10 @@ namespace FS1.Backend.Local
     // The interface lets the cargo backend be tested against a fake database (no SQLite) —
     // the shared static async-pool crash hazard in tests (LOCALBACKEND.md Testing). The
     // concrete impl is SQLite over the shared LocalBackend connection; storage is always
-    // SQLite offline, so the interface is for test-mockability, not runtime swapping.
+    // SQLite in localbackend, so the interface is for test-mockability, not runtime swapping.
     public interface ILocalCargoDatabase
     {
-        // LOAD persist (the offline mirror of SaveItemCargoMove for a load): deduct `count` of
+        // LOAD persist (the localbackend mirror of SaveItemCargoMove for a load): deduct `count` of
         // the goods stack `itemNo` from the itemstore, and UPDATE the fleet's cargo column to
         // `newCargoJson` (NULL when empty). ONE atomic tx (items → fleets). The source stack's
         // average_cost is UNCHANGED (a load reads it as the blend SOURCE but never rewrites it),
@@ -42,7 +42,7 @@ namespace FS1.Backend.Local
         UniTask SaveLoadCargoAsync(
             long userId, int fleetIdx, int itemNo, long count, string newCargoJson);
 
-        // UNLOAD persist (the offline mirror of SaveItemCargoMove for an unload): grant the
+        // UNLOAD persist (the localbackend mirror of SaveItemCargoMove for an unload): grant the
         // `slots` (each an itemNo + amount + the already-BLENDED absolute average_cost the
         // caller computed) into the itemstore — stack-MERGE the amount onto the existing row (or
         // INSERT a fresh one) AND write the blended average_cost as an ABSOLUTE value over the

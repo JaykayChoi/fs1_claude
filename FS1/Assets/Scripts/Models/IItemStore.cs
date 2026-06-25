@@ -18,7 +18,7 @@ namespace FS1.Models
         // (MaterialItemNos[i] x MaterialItemAmounts[i]) is held in at least the
         // required amount — i.e. one full production run is affordable. Display
         // cache read only (drives the producing/idle facility animation), never
-        // a validation source; the server (or LocalFacilityBackend offline)
+        // a validation source; the go server (or LocalFacilityBackend localbackend)
         // remains the production authority.
         bool HasEnoughMaterials(CmsProductionRow production);
         // Aggregate amount of all entries with the given ItemNo (Stack items

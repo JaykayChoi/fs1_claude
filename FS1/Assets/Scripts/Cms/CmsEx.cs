@@ -105,7 +105,7 @@ namespace FS1.Cms
 
         // The ItemNo of the Exp item (ItemType == Exp), or 0 when none is defined — the client
         // mirror of go cms.ExpItemNo. Resolved once and cached. Used by UserLevelFromExp callers
-        // to find the total-Exp amount in the inventory; offline the storage level-up gate reads
+        // to find the total-Exp amount in the inventory; in the localbackend the storage level-up gate reads
         // it from the in-memory item model.
         public static int ExpItemNo
         {

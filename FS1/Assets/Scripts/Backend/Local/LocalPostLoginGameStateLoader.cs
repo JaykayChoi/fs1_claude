@@ -6,12 +6,12 @@ using FS1.Network.Core;
 
 namespace FS1.Backend.Local
 {
-    // IPostLoginGameStateLoader for the Steam (offline) path. Publishes typed-empty
+    // IPostLoginGameStateLoader for the Steam (localbackend) path. Publishes typed-empty
     // status for not-yet-implemented domains FIRST, then runs each implemented domain's
-    // offline backend (collected via ILocalStatusLoader) in Order — so a real load
+    // localbackend (collected via ILocalStatusLoader) in Order — so a real load
     // OVERWRITES its transitional empty.
     //
-    // Per-domain offline logic NEVER lives here — each domain is two classes
+    // Per-domain localbackend logic NEVER lives here — each domain is two classes
     // (XDatabase = DB queries, LocalXBackend = API/business). The backend does the load
     // (load-only domains) or load + mutations (mutation domains) and is collected here
     // through ILocalStatusLoader.
@@ -23,8 +23,16 @@ namespace FS1.Backend.Local
         private readonly IReadOnlyList<ILocalStatusLoader> backends;
         private readonly NetworkEventBus eventBus;
 
+        // The store-completeness latch + the active-save source for it. After the sweep
+        // loop finishes, this loader latches completion for the active save — the localbackend
+        // mirror of go's track/status (last loader) calling RevalidateStoreComplete. The
+        // model-less mutation backends (prologue) gate on it. See LocalStoreCompletion.
+        private readonly LocalStoreCompletion storeCompletion;
+        private readonly LocalBackend backend;
+
         public LocalPostLoginGameStateLoader(
-            IEnumerable<ILocalStatusLoader> backends, NetworkEventBus eventBus)
+            IEnumerable<ILocalStatusLoader> backends, NetworkEventBus eventBus,
+            LocalStoreCompletion storeCompletion, LocalBackend backend)
         {
             // Real loaders run in Order (mirrors RemotePostLoginGameStateLoader's
             // Item(0) -> Crew(1) -> Facility(2) -> Fleet(3) -> Mail(4) -> Track(5) sweep). The
@@ -41,6 +49,8 @@ namespace FS1.Backend.Local
             // backend's Order without re-checking these dependencies.
             this.backends = backends.OrderBy(b => b.Order).ToList();
             this.eventBus = eventBus;
+            this.storeCompletion = storeCompletion;
+            this.backend = backend;
         }
 
         /// <inheritdoc/>
@@ -59,6 +69,16 @@ namespace FS1.Backend.Local
             foreach (ILocalStatusLoader backend in backends)
             {
                 await backend.LoadAndPublishAsync();
+            }
+
+            // Sweep done for the active save — latch store completeness (the localbackend mirror
+            // of go's track/status RevalidateStoreComplete). Reached ONLY when every loader
+            // above succeeded; a loader that throws propagates out of LoadAllAsync before
+            // this, leaving the store incomplete (correct — a half-loaded sweep must not
+            // read as complete). The model-less mutation backends (prologue) gate on it.
+            if (this.backend.ActiveSaveId.HasValue)
+            {
+                this.storeCompletion.MarkComplete(this.backend.ActiveSaveId.Value);
             }
         }
     }

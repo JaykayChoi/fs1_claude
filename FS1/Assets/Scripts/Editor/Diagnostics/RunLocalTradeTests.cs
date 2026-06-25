@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Backend.Local;
+using FS1.Backend.Local.World;
 using FS1.Backend.Dto;
 using FS1.Cms;
 using FS1.Core.Ocean;
@@ -21,17 +22,17 @@ using LocalBackendImpl = FS1.Backend.Local.LocalBackend;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Trade (교역소) offline-backend tests — functional coverage for LocalTradeBackend, the offline
+    // Trade (교역소) localbackend tests — functional coverage for LocalTradeBackend, the localbackend
     // authority for buying/selling goods between the itemstore GOLD currency and the FirstFleet's
-    // cargo hold (the offline twin of the go server's route/trade/{port_status,buy,sell}.go
+    // cargo hold (the localbackend twin of the go server's route/trade/{port_status,buy,sell}.go
     // handlers). Trade owns no table/model of its own (PURE COMPOSITION): it validates against and
     // mutates the SHARED LocalItemModel (the gold stack) + LocalFleetModel (the FirstFleet's
-    // cargo), reading every price through the injected IOfflineTradeEconomy seam (the placeholder
-    // OfflineTradeEconomy: price = CMS Goods.BasePrice, percent = 100, buyableCount = 100). These
+    // cargo), reading every price through the injected ILocalBackendTradeEconomy seam (the placeholder
+    // LocalBackendTradeEconomy: price = CMS Goods.BasePrice, percent = 100, buyableCount = 100). These
     // tests exercise the real backend end-to-end: seed itemstore (gold + goods) + a docked default
     // fleet via raw SQLite, run GetPortStatus/Buy/Sell, then assert the published NetworkResponse
     // code/IsSuccess, the in-memory + persisted model state, and the published ItemDiffEvent (the
-    // LOCALBACKEND.md GOTCHA: offline publishing bypasses DispatchResponseEffects, so the backend
+    // LOCALBACKEND.md GOTCHA: localbackend publishing bypasses DispatchResponseEffects, so the backend
     // must publish ItemDiffEvent itself — a buy's NEGATIVE gold delta, a sell's POSITIVE one).
     //
     // The harness mirrors RunLocalCargoTests exactly (NewSaveAsync / OpenRaw raw-seed/inspect / the
@@ -62,7 +63,7 @@ namespace FS1.Editor.Diagnostics
         private const ulong TestSteamId = 7531086420975310UL;
         private const string ResultKey = "FS1.Test.RunLocalTradeTests.Result";
 
-        // The hard-coded offline FleetCargoMax (LocalTradeBackend.FleetCargoMax = 100). Kept in
+        // The hard-coded localbackend FleetCargoMax (LocalTradeBackend.FleetCargoMax = 100). Kept in
         // lockstep so the cargo-overflow reject test fills to the documented bound.
         private const long FleetCargoMax = 100;
 
@@ -179,7 +180,7 @@ namespace FS1.Editor.Diagnostics
 
         // (1) port_status happy: a known port → IsSuccess, a non-empty Goods list, and each
         // PortGoods carries Price==BasePrice / Percent==100 / BuyableCount==100 (the placeholder
-        // OfflineTradeEconomy values). The chosen port sells at least the resolved tradable goods.
+        // LocalBackendTradeEconomy values). The chosen port sells at least the resolved tradable goods.
         private static async UniTask TestPortStatusHappy()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -297,7 +298,7 @@ namespace FS1.Editor.Diagnostics
                     $"buy cargo slot AverageCost={slot.AverageCost}, want {price} (the buy price)");
             }
 
-            // A NEGATIVE-gold ItemDiffEvent was published (the offline ItemDiff bridge).
+            // A NEGATIVE-gold ItemDiffEvent was published (the localbackend ItemDiff bridge).
             if (diff == null)
             {
                 throw new Exception("buy: no ItemDiffEvent published for the gold debit");
@@ -341,7 +342,9 @@ namespace FS1.Editor.Diagnostics
                 SetItemAmountCost(raw, userId, GoldItemNo, 10000, averageCost: 0);
                 MakeFleetMoving(raw, userId, fleetIdx);
             }
-            TradeCtx ctx = await BuildTradeBackend(backend);
+            // dock: false — keep the MakeFleetMoving pos!=target so the dock gate rejects (this IS the
+            // moving-fleet PortTooFar test); a dock would overwrite the moving state.
+            TradeCtx ctx = await BuildTradeBackend(backend, dock: false);
             NetworkResponse<TradeBuy> resp = await ctx.Trade.BuyAsync(
                 new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), tradeBasePrice, 1);
             AssertBuyReject(resp, EErrorCode.PortTooFar, "moving fleet");
@@ -718,7 +721,7 @@ namespace FS1.Editor.Diagnostics
 
         // (16) buy FirstFleet nil → InvalidState (mirror of go buy gate 4). Delete the save's only
         // fleets row so the model's TryGetFirstEntry returns false; the backend then rejects
-        // InvalidState (the offline-only "unseeded fleet store" guard). Deleting the row before
+        // InvalidState (the localbackend-only "unseeded fleet store" guard). Deleting the row before
         // BuildTradeBackend loads the model is what makes the model load zero fleet entries.
         private static async UniTask TestBuyFirstFleetNil()
         {
@@ -898,7 +901,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // (21) NO TrackDiff on trade (server parity): a cargo buy/sell credits/debits the hold, not
-        // the inventory GetItem hook, so the offline backend emits NO TrackDiffEvent (LocalTradeBackend
+        // the inventory GetItem hook, so the localbackend emits NO TrackDiffEvent (LocalTradeBackend
         // header: "NO TrackDiff … server parity"). Run a happy buy AND a happy sell while subscribed to
         // TrackDiffEvent and assert NONE was published on either.
         private static async UniTask TestNoTrackDiffOnTrade()
@@ -1012,8 +1015,8 @@ namespace FS1.Editor.Diagnostics
         //   - the fleet model is loaded by a real LocalFleetBackend.LoadAndPublishAsync, which
         //     stamps the save id AND parses the seeded fleets.cargo JSON onto the entry.
         // The trade backend is then constructed directly with its own LocalTradeDatabase + the
-        // OfflineTradeEconomy (price = CMS BasePrice) + the two shared models + the same bus.
-        private static async UniTask<TradeCtx> BuildTradeBackend(LocalBackendImpl backend)
+        // LocalBackendTradeEconomy (price = CMS BasePrice) + the two shared models + the same bus.
+        private static async UniTask<TradeCtx> BuildTradeBackend(LocalBackendImpl backend, bool dock = true)
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             var bus = new NetworkEventBus();
@@ -1037,12 +1040,31 @@ namespace FS1.Editor.Diagnostics
             var fleetBackend = new LocalFleetBackend(
                 backend, new LocalFleetDatabase(backend), bus,
                 new NullTilemapProvider(), new GameClock(),
-                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms);
+                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms,
+                new LocalFleetWorld(fleetModel, cms, rebuilder));
+
+            // Dock the FirstFleet at the trade port (pos == target == the CMS port marker, stationary)
+            // so the buy/sell dock gate (Decision 4 — IsFirstEntryDockedAtPort) passes. The fleet
+            // backend uses a NullTilemapProvider, so the on-load stuck-position repair is skipped and
+            // the port marker pos is taken verbatim. Skipped when `dock` is false — the moving-fleet
+            // reject test keeps its MakeFleetMoving pos!=target so the gate rejects PortTooFar.
+            if (dock)
+            {
+                CmsPortRow tradePort = cms.GetPort(new PortNo(tradePortNo));
+                await backend.Db.RunInTransactionAsync(conn =>
+                    conn.Execute(
+                        "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, target_pos_y = ?, " +
+                        "move_start_us = NULL WHERE user_id = ?",
+                        tradePort.PosX, tradePort.PosY, tradePort.PosX, tradePort.PosY,
+                        backend.ActiveSaveId.Value.Value));
+            }
+
             await fleetBackend.LoadAndPublishAsync();
 
             var trade = new LocalTradeBackend(
                 backend, new LocalTradeDatabase(backend), bus, cms,
-                itemModel, fleetModel, new OfflineTradeEconomy(cms));
+                itemModel, fleetModel, new LocalBackendTradeEconomy(cms),
+                new LocalItemWorld(itemModel, cms));
 
             return new TradeCtx
             {
@@ -1053,7 +1075,7 @@ namespace FS1.Editor.Diagnostics
             };
         }
 
-        // Runs BuyAsync while capturing the published L2C TradeBuy + the ItemDiffEvent (the offline
+        // Runs BuyAsync while capturing the published L2C TradeBuy + the ItemDiffEvent (the localbackend
         // bridge) on the trade backend's bus, asserting the call succeeded.
         private static async UniTask<(TradeBuy, ItemDiffEvent)> BuyCapturing(
             LocalBackendImpl backend, int price, int count)
@@ -1144,8 +1166,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
 
         // The first fleet's natural index for this save (the single New-Game default fleet — the
@@ -1188,7 +1209,7 @@ namespace FS1.Editor.Diagnostics
 
         // Makes the fleet MOVING (LocalFleetModel.IsMoving == true): pos != target AND a recorded
         // move_start. The New-Game seed leaves pos==target, move_start NULL (docked), so push the
-        // target away and stamp a positive move_start (Unix seconds, written verbatim — the offline
+        // target away and stamp a positive move_start (Unix seconds, written verbatim — the localbackend
         // path is seconds despite the move_start_us column name).
         private static void MakeFleetMoving(SQLite.SQLiteConnection raw, long userId, int fleetIdx)
         {

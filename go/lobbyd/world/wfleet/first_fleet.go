@@ -1,3 +1,4 @@
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalFleetWorld.cs#LocalFleetWorld — change both sides
 package wfleet
 
 import (
@@ -35,6 +36,8 @@ const FLEET_PORT_ENTER_MAX_TILES = 4.0
 //
 // store may be nil-safe-checked by the caller; this assumes a non-nil store with
 // a loaded Fleet (callers are behind ValidateStoreComplete).
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalFleetWorld.cs#TryFirstFleet — change both sides
 func FirstFleet(store *genv.FStore) *genv.FFleetItem {
 	if store == nil || store.Fleet == nil {
 		return nil
@@ -62,7 +65,7 @@ func FirstFleet(store *genv.FStore) *genv.FFleetItem {
 //   - distance: RoughPortDistance(PosX/PosY → port marker) within
 //     FLEET_PORT_ENTER_MAX_TILES (4.0 tiles, wrap-aware).
 //
-// The CLIENT and OFFLINE backends use a DIFFERENT, tighter formula (TargetPos vs
+// The CLIENT and LOCALBACKEND backends use a DIFFERENT, tighter formula (TargetPos vs
 // port No.1, squared distance ≤ OceanConstants.HomeRadiusSqTiles): they read
 // TargetPos (the frozen leg-start is stale until the /fleet/arrive ACK), so right
 // after a fleet arrives home the client may show 선창 while the server briefly still
@@ -70,6 +73,11 @@ func FirstFleet(store *genv.FStore) *genv.FFleetItem {
 //
 // Returns false when FirstFleet is unseeded or the homestead port row is absent
 // from CMS — cargo is simply not counted, leaving today's itemstore-only behavior.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalFleetWorld.cs#IsFirstFleetDockedAtHomestead — change both sides
+// SERVER-PARITY (INTENTIONAL DIVERGENCE): server uses the rough RoughPortDistance <= 4.0 guard; the
+// localbackend twin uses the stricter client FleetDockStatus (squared tile dist <= DockRadius²) so it
+// agrees with the client's 선창 display. Deliberate — see the client method's PRECISE-TargetPos note.
 func IsFirstFleetDockedAtHomestead(store *genv.FStore) bool {
 	fleet := FirstFleet(store)
 	if fleet == nil {
@@ -98,6 +106,11 @@ func IsFirstFleetDockedAtHomestead(store *genv.FStore) bool {
 // MoveStartTime non-zero AND pos != target (a /fleet/arrive snap leaves pos ==
 // target, so a just-arrived fleet reads stationary). A nil fleet or nil port row
 // returns false (the ArrivePort case maps FirstFleet==nil → 0 itself).
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalFleetWorld.cs#IsFleetDockedAtPort — change both sides
+// SERVER-PARITY (INTENTIONAL DIVERGENCE): server uses rough RoughPortDistance <= 4.0; the localbackend
+// twin routes through the stricter client FleetDockStatus dock radius (squared tile dist) — the same
+// strict-vs-rough divergence as IsFirstFleetDockedAtHomestead.
 func IsFleetDockedAtPort(fleet *genv.FFleetItem, port *cms.FPortRow) bool {
 	if fleet == nil || port == nil {
 		return false
@@ -119,6 +132,11 @@ func IsFleetDockedAtPort(fleet *genv.FFleetItem, port *cms.FPortRow) bool {
 // shorter of the direct and wrap-around horizontal gaps is used, so a fleet near
 // column 0 and a port near column 2159 are ~1 tile apart, not ~2159. Y does not
 // wrap. Both axes are in the same tile units on client and server.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalFleetWorld.cs#RoughPortDistance — change both sides
+// SERVER-PARITY (INTENTIONAL DIVERGENCE): the localbackend twin is non-wrap-aware (the cleaned single-
+// component localbackend ocean has no horizontal wrap), and it is exposed for grep-fidelity only — the
+// localbackend dock gates use the stricter FleetDockStatus, not this scalar.
 func RoughPortDistance(fleet *genv.FFleetItem, port *cms.FPortRow) float64 {
 	cols := float64(genv.OceanTilemapCols)
 

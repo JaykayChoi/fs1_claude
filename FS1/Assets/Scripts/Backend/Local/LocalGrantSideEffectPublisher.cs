@@ -5,15 +5,15 @@ using FS1.Network.L2C;
 
 namespace FS1.Backend.Local
 {
-    // Shared offline event bridge for facility/crew grants — the single place that mirrors a
+    // Shared localbackend event bridge for facility/crew grants — the single place that mirrors a
     // GrantSideEffects (the facility/crew grants the L1 router routed OUT of the items table) into
-    // the shared facility/crew models AND publishes the matching L2C events. It is the offline
+    // the shared facility/crew models AND publishes the matching L2C events. It is the localbackend
     // analogue of NetworkClientBase synthesizing FacilityBuy/CrewHire from a response's
-    // Facility/Crew arrays (DispatchResponseEffects does NOT run offline).
+    // Facility/Crew arrays (DispatchResponseEffects does NOT run in localbackend).
     //
     // Extracted from LocalCheatBackend + LocalMailBackend, which held byte-identical private copies:
     // any change to how a granted facility/crew is mirrored+published (e.g. a future cap/payload
-    // change) must now happen in ONE place, so the cheat and mail offline paths can never silently
+    // change) must now happen in ONE place, so the cheat and mail localbackend paths can never silently
     // diverge.
     //
     // Call ONLY post-commit (mutate-after-commit: a tx throw must leave the models untouched). Per

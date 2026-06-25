@@ -7,7 +7,7 @@ using FS1.Network;
 
 namespace FS1.Backend.Local
 {
-    // The Mail domain's in-memory authoritative model — the offline mirror of lobbyd's
+    // The Mail domain's in-memory authoritative model — the localbackend mirror of lobbyd's
     // `genv` mail store (LOCALBACKEND.md §3/§4). Mirrors LocalItemModel / LocalFleetModel:
     // it HOLDS the cheat-relevant numerics obfuscated and EMITS the PLAIN L2C MailStatus
     // DTO the MailStore already ingests, so the client Store is unchanged across
@@ -30,20 +30,21 @@ namespace FS1.Backend.Local
     // ICmsProvider (unlike Item/Crew/Fleet, whose DTOs are fully row-derived): the Mail DTO's
     // sender fields (and the CMS fallback for Title/Body) only exist in the CMS mail row.
     //
-    // Mail is LOAD-ONLY today (no IMailBackend mutation goes through this model yet), but it
-    // keeps the full triad + model for genv-parity and so a future mail mutation
-    // (Read/Receive/Delete) drops in identically and validates against the same protected state.
+    // This model is BOTH loaded (LoadAndPublishAsync) AND mutated by the IMailBackend paths —
+    // Read / Receive / ReceiveAll / Delete validate against it and flip it via the Mark* helpers,
+    // exactly like the other mutation-domain models. It holds the full triad + Secure* state for
+    // genv-parity so every mutation validates against the same protected state.
     public sealed class LocalMailModel
     {
         // The authoritative mail entries. Mutated only through LoadFrom (full replace) and
         // the Mark* mutation helpers, so callers never see a partially-rebuilt list.
         private readonly List<MailModelEntry> entries = new List<MailModelEntry>();
 
-        // The save id the model was last loaded for — the offline freshness stamp the Mail
+        // The save id the model was last loaded for — the localbackend freshness stamp the Mail
         // mutations gate on (mirrors LocalFacilityModel.LoadedForSaveId). null until the
         // first LoadFrom; a mismatch against backend.ActiveSaveId means the singleton model
         // is stale for a different save and every mutation must reject InvalidState (go has
-        // no analogue — its genv is always the live session — but offline a DI singleton can
+        // no analogue — its genv is always the live session — but in the localbackend a DI singleton can
         // outlive a save switch). SaveId? (the same Guid-backed type as backend.ActiveSaveId;
         // SaveId's == lifts cleanly to nullable operands) so "never loaded" is distinct from
         // "loaded for the empty-Guid save".
@@ -77,7 +78,7 @@ namespace FS1.Backend.Local
         }
 
         // Finds the mail entry by its instance id (mail_id). Returns true + the entry when
-        // present (the offline mirror of `mail, ok := mailbox.Mails[id]`); false when absent
+        // present (the localbackend mirror of `mail, ok := mailbox.Mails[id]`); false when absent
         // so a caller rejects MailNotFound without a NullReferenceException. The mutations
         // resolve the entry against THIS in-memory model, never the display-cache MailStore.
         internal bool TryGetEntry(long mailId, out MailModelEntry entry)
@@ -104,18 +105,21 @@ namespace FS1.Backend.Local
             entry.ReadUs = readUs;
         }
 
-        // Flips a receivable mail to RewardReceived and (optionally) stamps a computed expiry
-        // — the post-commit half of ReceiveAsync/ReceiveAllAsync. expireUs == 0 leaves the
-        // existing ExpireUs untouched is NOT done here: the offline path computes the expiry
-        // up front and passes it through; 0 means "no set_expiry_on_attachment expiry", so it
-        // is written verbatim (matching the row write). State re-wrapped through (SecureInt).
-        internal void MarkRewardReceived(MailModelEntry entry, long expireUs)
+        // Flips a receivable mail to RewardReceived and stamps a computed expiry ONLY when one was
+        // produced — the post-commit half of ReceiveAsync/ReceiveAllAsync. expireUs == null means a
+        // non-set_expiry mail (no new expiry), so the existing ExpireUs is LEFT UNTOUCHED, mirroring go
+        // ApplyReceive's `if !expireTime.IsZero()` (B2). A non-null value (set_expiry with retention) is
+        // written. State re-wrapped through (SecureInt).
+        internal void MarkRewardReceived(MailModelEntry entry, long? expireUs)
         {
             entry.State = (SecureInt)(int)EMailState.RewardReceived;
-            entry.ExpireUs = expireUs;
+            if (expireUs.HasValue)
+            {
+                entry.ExpireUs = expireUs.Value;
+            }
         }
 
-        // Flips a mail to Deleted — the post-commit half of DeleteAsync. The offline soft
+        // Flips a mail to Deleted — the post-commit half of DeleteAsync. The localbackend soft
         // delete keeps the row (state=Deleted) exactly as the server does (it does not drop
         // the row), so the load still returns it and the client filters Deleted out of the
         // displayed mailbox. State re-wrapped through (SecureInt).
@@ -163,11 +167,28 @@ namespace FS1.Backend.Local
         //     but leaves them empty for template mail, mirroring the server's CMS fallback).
         //   - SenderName / SenderProfile: resolved from the CMS mail row (never stored). A
         //     missing CMS row (cms_id not found) yields empty strings — never throws.
-        public List<Mail> ToStatusDtos(ICmsProvider cms)
+        public List<Mail> ToStatusDtos(ICmsProvider cms, long nowSec)
         {
             var mails = new List<Mail>(entries.Count);
             foreach (MailModelEntry entry in entries)
             {
+                // Skip deleted + expired mails, mirroring go wmail.ToProtoMails
+                // (world/wmail/mail.go:309-318): a Deleted-state mail should not surface (it
+                // inflates TotalCount and reappears after a client delete), and an expired mail
+                // is filtered at READ time because the in-memory model may still hold a mail
+                // whose expiry passed since it was loaded (an expired-unread one would otherwise
+                // keep raising the unread badge). Offline expiry basis is wall-clock seconds
+                // (nowSec = LocalMailWorld.NowSec), the designed localbackend divergence
+                // (LOCALBACKEND.md §4); ExpireUs == 0 means no expiry (go's ExpireTime.IsZero()).
+                if ((EMailState)(int)entry.State == EMailState.Deleted)
+                {
+                    continue;
+                }
+                if (entry.ExpireUs != 0 && entry.ExpireUs < nowSec)
+                {
+                    continue;
+                }
+
                 // Resolve the CMS mail row once. It may be null when the stored cms_id has no
                 // CMS entry; every read below null-guards so a bad cms_id degrades to empty
                 // sender/title rather than throwing during the login status publish.

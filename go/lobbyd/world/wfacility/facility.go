@@ -1,3 +1,4 @@
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalFacilityWorld.cs#LocalFacilityWorld — change both sides
 package wfacility
 
 import (
@@ -30,6 +31,8 @@ func GenId() cms.FFacilityId {
 // Centralizing this here means every facility-creation site (buy today;
 // level-up / cheat later) produces a consistent opt; route the result through
 // genv.FFacilityItem.SetOpt so the parsed storageLevel cache stays in sync.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalFacilityWorld.cs#InitialOpt — change both sides
 func InitialOpt(row *cms.FFacilityRow) string {
 	if row != nil && row.FacilityType == cms.FacilityTypeStorage {
 		return `{"level":1}`

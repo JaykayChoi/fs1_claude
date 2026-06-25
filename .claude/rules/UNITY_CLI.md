@@ -65,7 +65,7 @@ Do not use `exec` for permanent project logic — edit source files normally.
 
 ### Firing `[MenuItem]` diagnostic runners (`FS1/Test/*`)
 
-The FS1 offline-backend test runners are `[MenuItem("FS1/Test/...")]` methods (e.g.
+The FS1 localbackend test runners are `[MenuItem("FS1/Test/...")]` methods (e.g.
 `Run LocalFacility Tests`, `Run LocalItemLoad Tests`, `Run Boot DI Smoke`), not NUnit
 `[Test]`s, so `unity-cli test` does not run them. Fire them with `menu`, which executes
 the item directly and compiles nothing:
@@ -76,7 +76,7 @@ unity-cli menu "FS1/Test/Run LocalFacility Tests" --ignore-version-mismatch
 ```
 
 **Run the heavy `Run Local* Tests` runners ONE AT A TIME.** They are async
-(`menu` returns immediately) and each one hammers the offline SQLite backend on
+(`menu` returns immediately) and each one hammers the localbackend SQLite backend on
 thread-pool threads; firing a second runner before the first prints its
 `=== ... N passed, M failed ===` summary makes both touch the same DB files
 concurrently and crashes the editor in native code

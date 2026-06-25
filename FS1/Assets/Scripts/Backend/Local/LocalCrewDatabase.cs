@@ -1,20 +1,18 @@
 #if FS1_INCLUDE_LOCALBACKEND
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
-using FS1.Cms;
 using SQLite;
-using UnityEngine;
 
 namespace FS1.Backend.Local
 {
-    // DB-query layer for the offline `crews` table (the "DB queries" half of the
+    // DB-query layer for the localbackend `crews` table (the "DB queries" half of the
     // domain's two-class split; LocalCrewBackend is the API/business half). The ONLY
     // place that knows the crews SQL + row shape (CrewRow / CrewRowMapper).
     //
     // The interface lets the domain's business logic be tested against a fake database
     // (no SQLite) — sidestepping the shared static async-pool crash hazard in tests
     // (LOCALBACKEND.md Testing). The concrete impl is SQLite over the shared
-    // LocalBackend connection; storage is always SQLite offline, so the interface is
+    // LocalBackend connection; storage is always SQLite in localbackend, so the interface is
     // for test-mockability, not runtime swapping. Mirrors ILocalItemDatabase, but with
     // ONLY the raw-row query — Crew has no DTO-form method because LocalCrewModel owns
     // the DTO assembly (Crew never needs a direct DTO query the way Item does).
@@ -26,17 +24,6 @@ namespace FS1.Backend.Local
         // the L2C Crew DTOs itself.
         UniTask<List<CrewRow>> GetActiveSaveCrewRowsAsync();
 
-        // The New-Game starter-crew seed primitive. lobbyd grants crews NOT via a dedicated
-        // default-crew table but as a SIDE EFFECT of giveDefaultItems: a crew-type default
-        // ITEM is routed out of the items table and persisted to the crews table — so this
-        // primitive consumes the ITEM default rows (the SAME list passed to
-        // ILocalItemDatabase.SeedDefaults) and filters crew-type. Conn-TAKING: it participates
-        // in the CALLER-owned New-Game transaction (LocalSaveDatabase's composite) and NEVER
-        // opens its own tx, so the crews INSERTs commit atomically with the items the
-        // companion item seed wrote and every other domain's seed. Synchronous conn.* only.
-        // crew_no is a natural key, so there is no minted-id SQL here.
-        void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultItemRow> itemRows);
-
         // Conn-TAKING assignment-write primitive (the cross-domain DB→DB edge, mirroring
         // ILocalItemDatabase.DeductStack): writes each crew's new (assigned_id,
         // ship_cabin_idx) on the CALLER's transaction connection, so a facility keep can
@@ -47,7 +34,7 @@ namespace FS1.Backend.Local
         void UpdateAssignments(
             SQLiteConnection conn, long userId, IReadOnlyList<CrewAssignChange> changes);
 
-        // Tx-OWNING wrapper over UpdateAssignments — the offline mirror of go
+        // Tx-OWNING wrapper over UpdateAssignments — the localbackend mirror of go
         // wdb.SaveCrewAssignments: ALL row updates of one assignCrew change-set commit in
         // ONE transaction (a fleet/assignCrew moving a crew off ship B onto ship A touches
         // multiple rows that must never half-commit). Used by the assignCrew authorities,
@@ -87,7 +74,7 @@ namespace FS1.Backend.Local
             // the derived facility/ship views rebuild from.
             return await backend.Db.QueryAsync<CrewRow>(
                 "SELECT user_id, crew_no, assigned_id, ship_cabin_idx " +
-                "FROM crews WHERE user_id = ?",
+                "FROM crews WHERE user_id = ? ORDER BY crew_no",
                 backend.ActiveSaveId.Value.Value);
         }
 
@@ -119,7 +106,7 @@ namespace FS1.Backend.Local
                 UpdateAssignments(conn, userId, changes));
         }
 
-        // The crew-GRANT conn-taking primitive — the offline mirror of the go server's
+        // The crew-GRANT conn-taking primitive — the localbackend mirror of the go server's
         // saveCrewsBatch crew-INSERT branch (wdb/crew.go), routed FROM
         // LocalItemDatabase.GrantAttachments when a granted item classifies crew-type
         // (ItemTypeEx.IsCrewType). STATIC + conn-taking (the LocalTrackDatabase.UpsertInTransaction
@@ -154,63 +141,6 @@ namespace FS1.Backend.Local
                 "INSERT OR IGNORE INTO crews (user_id, crew_no) VALUES (?, ?)",
                 userId, crewNo);
             return true;
-        }
-
-        // Seeds the New-Game starter crews into the crews table inside the CALLER's
-        // RunInTransactionAsync lambda (LocalSaveDatabase's New-Game composite), so it uses
-        // only synchronous conn.* calls and never opens its own tx — the whole starter state
-        // commits atomically.
-        //
-        // lobbyd grants crews NOT via a dedicated default-crew table but as a SIDE EFFECT of
-        // giveDefaultItems: a crew-type default item is routed out of the items table and
-        // persisted to the crews table via saveCrewsBatch (wdb/item.go:263-266 skips crew-type
-        // in the items batch; wdb/crew.go:48-87 inserts (user_id, crew_no) using
-        // row.CrewNo[0]). The offline item seed already excludes crew-type via
-        // ItemTypeEx.BelongsInItemsTable, so those grants would be DROPPED entirely without
-        // this routing.
-        //
-        // Mapping: for each crew-type default item, the crew_no is the CMS crew that
-        // references the item — the client mirror of the server's row.CrewNo[0] is
-        // CmsItemRow.CrewNoRows[0].No (ResolveForeignKeys wires CrewNoRows; Cms.cs:1134).
-        // Inserted as (user_id, crew_no); the crews PK is (user_id, crew_no),
-        // and the L2C Crew DTO carries that crew_no. A crew-type item with no CrewNo mapping
-        // is warned + skipped, mirroring the server (crew.go:61-65).
-        public void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultItemRow> itemRows)
-        {
-            foreach (CmsDefaultItemRow d in itemRows)
-            {
-                CmsItemRow ir = d.ItemNoRow;
-                if (ir == null)
-                {
-                    continue;
-                }
-                if (!ItemTypeEx.IsCrewType(ir.ItemType))
-                {
-                    // Only crew-type default items become crews; everything else is handled
-                    // by the item seed (items table) or the facility seed.
-                    continue;
-                }
-                if (ir.CrewNoRows == null || ir.CrewNoRows.Count == 0)
-                {
-                    // Mirror the server's "Crew item has no CrewNo mapping" warn + skip.
-                    Debug.LogWarning(
-                        $"[NewSaveSeed] crew-type default item_no {d.ItemNo} has no CrewNo " +
-                        "mapping (CmsItemRow.CrewNoRows empty); skipping crew seed.");
-                    continue;
-                }
-
-                // The server uses row.CrewNo[0]; the client mirror is CrewNoRows[0].No.
-                int crewNo = ir.CrewNoRows[0].No;
-
-                // crews PK is (user_id, crew_no). A default set never grants the same crew
-                // twice, but guard with OR IGNORE so a duplicated default row cannot abort the
-                // New-Game tx (mirrors the server's ON DUPLICATE KEY no-op).
-                conn.Execute(
-                    "INSERT OR IGNORE INTO crews (user_id, crew_no) " +
-                    "VALUES (?, ?)",
-                    userId,
-                    crewNo);
-            }
         }
     }
 }

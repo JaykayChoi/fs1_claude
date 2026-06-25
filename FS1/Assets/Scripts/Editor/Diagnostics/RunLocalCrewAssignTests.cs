@@ -7,6 +7,7 @@ using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Backend;
 using FS1.Backend.Local;
+using FS1.Backend.Local.World;
 using FS1.Core.Ocean;
 using FS1.Network;
 using FS1.Network.Core;
@@ -20,7 +21,7 @@ using LocalBackendImpl = FS1.Backend.Local.LocalBackend;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Crew assignment offline test runner — verifies that LocalFacilityBackend.AssignCrewAsync
+    // Crew assignment localbackend test runner — verifies that LocalFacilityBackend.AssignCrewAsync
     // and LocalFleetBackend.AssignCrewAsync correctly assign, move, displace, and reject crews
     // against the shared in-memory model (LocalCrewModel / LocalFacilityModel / LocalFleetModel,
     // which owns the ship entries — ships ride the fleet domain).
@@ -745,7 +746,7 @@ namespace FS1.Editor.Diagnostics
                     backend, new LocalFleetDatabase(backend), bus2,
                     FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
                     fleetModel2, new LocalTrackModel(),
-                    crewModel2, crewDb2, rebuilder2, cms);
+                    crewModel2, crewDb2, rebuilder2, cms, new LocalFleetWorld(fleetModel2, cms, rebuilder2));
                 await fleetBackend2.LoadAndPublishAsync();
             }
             finally
@@ -817,19 +818,22 @@ namespace FS1.Editor.Diagnostics
             var rebuilder = new LocalAssignmentRebuilder(
                 backend, crewDb, crewModel, facilityModel, fleetModel, cms);
 
+            var trackModel = new LocalTrackModel();
+            var trackDb = new LocalTrackDatabase(backend, itemDb);
             var track = new LocalTrackBackend(backend, bus,
-                new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel, fleetModel, crewModel);
+                trackDb, cms,
+                trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel));
             var facilityFleetDb = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDb), bus, cms,
                 itemModel, facilityModel, track,
-                crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb);
+                crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalFacilityWorld(rebuilder));
             var fleetBackend = new LocalFleetBackend(
                 backend, new LocalFleetDatabase(backend), bus,
                 FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
                 fleetModel, new LocalTrackModel(),
-                crewModel, crewDb, rebuilder, cms);
+                crewModel, crewDb, rebuilder, cms, new LocalFleetWorld(fleetModel, cms, rebuilder));
 
             return new Graph(facilityBackend, fleetBackend);
         }
@@ -1004,8 +1008,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
     }
 }

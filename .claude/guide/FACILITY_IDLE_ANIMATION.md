@@ -42,7 +42,7 @@ system and per-facility unique animations on top of it.
   state of that unique element.
 - Pulse/flicker amplitude must be GENTLE — "breathing", not "turning off and
   on". The owner rejected a stronger first pass (see exact numbers in §5).
-- Must work identically in Steam (offline) mode — free, because the system is
+- Must work identically in Steam (localbackend) mode — free, because the system is
   driven by the same L2C events `LocalFacilityBackend` publishes.
 - Client-side only; never write Store/server state from visuals.
 

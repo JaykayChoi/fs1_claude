@@ -5,7 +5,7 @@ using System.Security.Cryptography;
 namespace FS1.Backend.Local
 {
     // Derives the 32-byte SQLCipher page-encryption key for a Steam save database
-    // from the user's SteamID. The encrypted DB is what backs the offline Steam
+    // from the user's SteamID. The encrypted DB is what backs the localbackend Steam
     // save layer (SQLite3 Multiple Ciphers / SQLCipher-compatible scheme).
     //
     // Why PBKDF2 and not "just use the SteamID bytes":
@@ -24,7 +24,7 @@ namespace FS1.Backend.Local
     //   curious user poking at the .db with a generic SQLite browser), NOT an
     //   unbreakable secret. True tamper-proofing of single-player saves is not
     //   achievable on the client; do not pretend otherwise. Cheat defense only
-    //   matters in the Steam/offline build anyway (see STEAMWORKS.md).
+    //   matters in the Steam/localbackend build anyway (see STEAMWORKS.md).
     //
     // Determinism requirement (do NOT make this hardware-derived):
     //   The same SteamID MUST always produce the same key on every machine, so a

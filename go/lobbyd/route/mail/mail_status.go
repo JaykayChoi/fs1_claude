@@ -1,5 +1,7 @@
 package mail
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalMailBackend.cs#LocalMailBackend — change both sides
+
 import (
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
@@ -11,6 +13,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalMailBackend.cs#LocalMailBackend — change both sides
 // handleStatus lazy-loads the user's mailbox and returns all active mails.
 // First call triggers DB load + pending mail resolution; subsequent calls
 // return cached mailbox from FStore. This is the only mail API that does

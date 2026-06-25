@@ -124,7 +124,7 @@ namespace FS1.ViewModels.Storage
         /// <summary>
         /// Ship hold (선창) capacity as "used / max": used = the sum of the first fleet's
         /// cargo amounts (<see cref="FleetCargo.Amount"/>), max = the shared cargo cap
-        /// (the local <c>FleetCargoMax</c> mirror of the server FLEET_CARGO_MAX placeholder,
+        /// (the local <c>FleetCargoMax</c> mirror of the go server FLEET_CARGO_MAX placeholder,
         /// until real per-ship capacity lands). No fleet / empty cargo reads as "0 / max".
         /// </summary>
         public string ShipHoldCapacityText()
@@ -377,7 +377,7 @@ namespace FS1.ViewModels.Storage
                 {
                     continue;
                 }
-                // Defensive: a 0-amount cargo slot must not show in 선창. The server/offline drop
+                // Defensive: a 0-amount cargo slot must not show in 선창. The go server/localbackend drop
                 // a slot at 0 (decrementCargoSlot), so this is belt-and-suspenders against a stray 0.
                 if (cargo.Amount <= 0)
                 {

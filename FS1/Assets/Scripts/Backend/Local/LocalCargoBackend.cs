@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Backend;
 using FS1.Backend.Dto;
+using FS1.Backend.Local.World;
 using FS1.Cms;
 using FS1.Network;
 using FS1.Network.Core;
@@ -12,9 +13,9 @@ using FS1.Network.L2C;
 
 namespace FS1.Backend.Local
 {
-    // Cargo (선창) domain offline backend — the offline authority for fleet cargo moves
+    // Cargo (선창) domain localbackend — the localbackend authority for fleet cargo moves
     // (LOCALBACKEND.md §4 Layer 3 / the go server's route/item/{load,unload}_cargo.go). It
-    // implements ICargoBackend (LoadCargo / UnloadCargo / UnloadAllCargo) and is the offline
+    // implements ICargoBackend (LoadCargo / UnloadCargo / UnloadAllCargo) and is the localbackend
     // twin of those three go handlers.
     //
     // NOT a status loader (no ILocalStatusLoader): cargo has no status-load slot of its own —
@@ -30,7 +31,7 @@ namespace FS1.Backend.Local
     // validate every gate against the in-memory models BEFORE the first await (the tx), persist
     // in ONE tx (the cargo DB's composite items+fleets write), then AFTER commit (main thread
     // via the resumed SyncContext) mutate the models, refresh the backup, and publish the L2C
-    // event AND — because offline publishing bypasses NetworkClientBase.DispatchResponseEffects
+    // event AND — because localbackend publishing bypasses NetworkClientBase.DispatchResponseEffects
     // (the LOCALBACKEND.md GOTCHA) — the matching ItemDiffEvent so ItemStore updates (a load's
     // negative consume delta, an unload's post-state grant). On a tx throw the models are still
     // untouched (mutate-after-commit → model == DB), so the reject leaves them consistent.
@@ -40,17 +41,20 @@ namespace FS1.Backend.Local
     // (not docked) fleet → PortTooFar; cargoTotal + count > FleetCargoMax → FleetCargoFull;
     // itemstore short / cargo slot missing-or-short → InsufficientItem; storage-capacity
     // overflow on the unload grant → StorageCapacityExceeded. InvalidState is reserved for the
-    // offline-only guards with no go analogue — the freshness guard (stale/never-loaded model;
+    // localbackend-only guards with no go analogue — the freshness guard (stale/never-loaded model;
     // the go server's genv is always live) and the tx-throw path — never a routine rejection.
     //
     // GetItem quest tracking on unload (NOT on load — server parity): the server's unload IS an
     // itemstore acquisition, so it accumulates a GetItem TrackDiff in the SAME tx (unload_cargo.go
     // wtrack.AccumulateToDiff keyed on the granted goods item_no, sized to the amount actually
-    // moved). The offline path mirrors that via the standard 3-step LocalTrackBackend hook (the
+    // moved). The localbackend path mirrors that via the standard 3-step LocalTrackBackend hook (the
     // Mail/Facility precedent): PrepareGetItemAccumulation BEFORE the tx (snapshot → TrackUpsertData),
     // the upsert written as the LAST step INSIDE LocalCargoDatabase.SaveUnloadCargoAsync's tx, then
     // ApplyAndPublish AFTER commit (model mirror + TrackDiffEvent). A load accumulates nothing
     // (cargo is not an inventory acquire), exactly as the server.
+    //
+    // SERVER-PARITY: go/lobbyd/route/item/unload_cargo.go#handleUnloadCargo — change both sides
+    // SERVER-PARITY: go/lobbyd/route/item/load_cargo.go#handleLoadCargo — change both sides
     public sealed class LocalCargoBackend : ICargoBackend
     {
         private readonly LocalBackend backend;
@@ -71,7 +75,7 @@ namespace FS1.Backend.Local
         private readonly LocalFleetModel fleetModel;
 
         // The shared facility model — read-only here: LocalStorageGuard reads its
-        // PlacedStorageCapacity for the unload grant's storage-capacity gate (the offline mirror
+        // PlacedStorageCapacity for the unload grant's storage-capacity gate (the localbackend mirror
         // of the server's witem.ValidateOptionalDiff storage clause). The SAME DI singleton
         // LocalFacilityBackend maintains; this backend only READS its capacity, never mutates it.
         private readonly LocalFacilityModel facilityModel;
@@ -85,18 +89,32 @@ namespace FS1.Backend.Local
         // cargo backend.
         private readonly LocalTrackBackend trackBackend;
 
+        // The localbackend `world/witem` mirror (the shared item-economy logic layer). This backend
+        // routes its SINGLE-shot, non-cumulative item ops through it: the goods-type predicate
+        // (IsGoodsItem), the load consume (ConsumeStackItemToDiff), the single-item unload storage
+        // gate (CheckStorageCapacity), and the unload grant mirror (ApplyGrantedRowsWithCost). The
+        // cargo-slot helpers (MergeCargoSlot/DecrementSlot/FindSlot) are NOT item-world ops — they
+        // operate on the fleet manifest, so they live as shared statics on LocalFleetModel (cargo
+        // rides the fleet). The CargoCostBlend usage and — critically — UnloadAllCargo's greedy
+        // per-slot partial-fill headroom loop STAY INLINE here: its running `room` is decremented as
+        // it fills, and the model is mutated only post-commit, so a snapshot UsedCapacity would be
+        // stale during a running allocation (R10). Holds the
+        // SAME LocalItemModel/ICmsProvider this backend already injects, so it is a behavior-
+        // identical wrapper, never a second source of truth.
+        private readonly LocalItemWorld itemWorld;
+
         // Serializes the WHOLE of each mutation (validate → tx → mutate → publish) on this
         // instance, exactly like LocalFacility/FleetBackend.mutationLock. Both the itemstore and
         // the cargo are validated BEFORE the first await and mutated AFTER commit, so without
         // this lock two overlapping calls (a rapid double-click while the first awaits its tx)
         // could both validate the same pre-state and both commit — double-spending itemstore on
         // load, or double-granting on unload. Online the go server serializes every request per
-        // session; offline this lock plays that role. ONE lock for all three methods because
+        // session; in localbackend this lock plays that role. ONE lock for all three methods because
         // they share the same item + fleet models.
         private readonly System.Threading.SemaphoreSlim mutationLock =
             new System.Threading.SemaphoreSlim(1, 1);
 
-        // The hard-coded total cargo capacity (sum of all slot amounts) — the offline mirror of
+        // The hard-coded total cargo capacity (sum of all slot amounts) — the localbackend mirror of
         // genv.FleetCargoMax (100). Kept in lockstep with the server constant (a real per-fleet
         // capacity model would replace both together).
         private const long FleetCargoMax = 100;
@@ -104,7 +122,8 @@ namespace FS1.Backend.Local
         public LocalCargoBackend(
             LocalBackend backend, ILocalCargoDatabase db, NetworkEventBus eventBus,
             ICmsProvider cms, LocalItemModel itemModel, LocalFleetModel fleetModel,
-            LocalFacilityModel facilityModel, LocalTrackBackend trackBackend)
+            LocalFacilityModel facilityModel, LocalTrackBackend trackBackend,
+            LocalItemWorld itemWorld)
         {
             this.backend = backend;
             this.db = db;
@@ -114,6 +133,7 @@ namespace FS1.Backend.Local
             this.fleetModel = fleetModel;
             this.facilityModel = facilityModel;
             this.trackBackend = trackBackend;
+            this.itemWorld = itemWorld;
         }
 
         // item/loadCargo — move `count` of goods `itemNo` from the itemstore into the FirstFleet's
@@ -124,6 +144,7 @@ namespace FS1.Backend.Local
         // AverageCost is blended (CargoCostBlend) from the existing slot + the SOURCE stack's
         // average_cost (count units at unitPrice = the source stack's average_cost); the source
         // stack's average_cost is UNCHANGED. NO quest tracking (cargo is not an inventory acquire).
+        // SERVER-PARITY: go/lobbyd/route/item/load_cargo.go#handleLoadCargo — change both sides
         public async UniTask<NetworkResponse<ItemLoadCargo>> LoadCargoAsync(
             DefaultFleetNo fleetIdx, ItemNo itemNo, int count,
             Action<ItemLoadCargo> onSuccess = null,
@@ -141,7 +162,7 @@ namespace FS1.Backend.Local
                 // (2) Freshness guard (LOCALBACKEND.md G1) on BOTH shared models — a cargo move
                 // validates/mutates the itemstore AND the fleet cargo, so both must have been
                 // loaded for the currently active save. null = never loaded; a mismatch = a stale
-                // singleton from a different save. The offline-only InvalidState reject.
+                // singleton from a different save. The localbackend-only InvalidState reject.
                 if (!ModelsFresh())
                 {
                     return RejectLoad(EErrorCode.InvalidState, onError);
@@ -150,12 +171,12 @@ namespace FS1.Backend.Local
                 // (3) goods — unknown item / non-goods → InvalidParam (go gate 3). Only the goods
                 // category may ride cargo; facility/unique/other types are rejected.
                 int itemNoValue = (int)itemNo;
-                if (!IsGoods(itemNoValue))
+                if (!itemWorld.IsGoodsItem(itemNoValue))
                 {
                     return RejectLoad(EErrorCode.InvalidParam, onError);
                 }
 
-                // (4) fleet — the SINGLE active fleet is the offline FirstFleet (go
+                // (4) fleet — the SINGLE active fleet is the localbackend FirstFleet (go
                 // wfleet.FirstFleet). No fleet loaded = session corruption (status never ran) →
                 // InvalidState (go gate 4's FirstFleet == nil is CodeInvalidState).
                 if (!fleetModel.TryGetFirstEntry(out FleetModelEntry fleet))
@@ -193,7 +214,7 @@ namespace FS1.Backend.Local
                 // The destination slot's AverageCost blends from the SOURCE stack's average_cost:
                 // count units at unitPrice = the source stack's recorded cost. mergeCargo parity.
                 int sourceCost = itemModel.StackAverageCost(itemNoValue);
-                MergeCargoSlot(slots, itemNoValue, count, sourceCost);
+                LocalFleetModel.MergeCargoSlot(slots, itemNoValue, count, sourceCost);
                 string newCargoJson = LocalFleetModel.MarshalCargoSlots(slots);
 
                 long userId = backend.ActiveSaveId.Value.Value;
@@ -214,29 +235,17 @@ namespace FS1.Backend.Local
                 // deduct the moved goods from the itemstore (the source average_cost is left
                 // unchanged: SpendStack only changes amount), apply the new cargo manifest to the
                 // fleet — refresh the write-driven backup once per committed tx, then publish.
-                ItemModelEntry spent = itemModel.SpendStack(itemNoValue, count);
+                // The consume + its NEGATIVE-delta ItemDiff (the localbackend ItemDiffEvent bridge —
+                // DispatchResponseEffects does not run in localbackend; spends → negative deltas matched by
+                // Id) is the shared witem.ConsumeStackItemToDiff: a single {itemNo: count} spend.
+                List<Item> itemDiff =
+                    itemWorld.ConsumeStackItemToDiff(new Dictionary<int, long> { { itemNoValue, count } });
                 fleetModel.ApplyCargo(fleet, slots);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
-                // The itemstore consume delta (NEGATIVE amount) — the offline ItemDiffEvent bridge
-                // (DispatchResponseEffects does not run offline; spends → negative deltas matched
-                // by Id). Built from the spent entry's identity/display fields.
-                var itemDiff = new List<Item>();
-                if (spent != null)
-                {
-                    itemDiff.Add(new Item
-                    {
-                        Id = (ItemId)(ulong)spent.Id,
-                        No = (ItemNo)spent.No,
-                        Amount = (I64Id)(-(long)count),
-                        Lv = spent.Lv,
-                        Opt = spent.Opt,
-                    });
-                }
-
                 // Publish the L2C ItemLoadCargo (updated Fleet + the consume ItemDiff) so any
                 // direct subscriber ingests it like a server response, AND the ItemDiffEvent so
-                // ItemStore reflects the consume (the manual offline bridge).
+                // ItemStore reflects the consume (the manual localbackend bridge).
                 // Wire-shape Fleet DTO (go ToProtoFleet parity), NOT the internal calculator-feed
                 // ToDto. A cargo move only ever runs on a DOCKED (stationary) fleet, so ToWireDto
                 // takes the stationary short-circuit and never touches the tilemap — null is safe.
@@ -266,6 +275,7 @@ namespace FS1.Backend.Local
         // written ABSOLUTELY. The cargo slot is decremented (dropped at 0). The unload IS an
         // itemstore acquisition, so it accumulates a GetItem TrackDiff in the same tx (the server's
         // wtrack.AccumulateToDiff keyed on the granted goods item_no, sized to count).
+        // SERVER-PARITY: go/lobbyd/route/item/unload_cargo.go#handleUnloadCargo — change both sides
         public async UniTask<NetworkResponse<ItemUnloadCargo>> UnloadCargoAsync(
             DefaultFleetNo fleetIdx, ItemNo itemNo, int count,
             Action<ItemUnloadCargo> onSuccess = null,
@@ -288,7 +298,7 @@ namespace FS1.Backend.Local
 
                 // (3) goods.
                 int itemNoValue = (int)itemNo;
-                if (!IsGoods(itemNoValue))
+                if (!itemWorld.IsGoodsItem(itemNoValue))
                 {
                     return RejectUnload(EErrorCode.InvalidParam, onError);
                 }
@@ -308,7 +318,7 @@ namespace FS1.Backend.Local
                 // (6) cargo sufficiency — the slot must exist and hold at least count → else
                 // InsufficientItem (go handleUnloadCargo gate 6).
                 List<CargoSlot> slots = fleetModel.ParseCargoSlots(fleet);
-                CargoSlot slot = FindSlot(slots, itemNoValue);
+                CargoSlot slot = LocalFleetModel.FindSlot(slots, itemNoValue);
                 if (slot == null || slot.Amount < count)
                 {
                     return RejectUnload(EErrorCode.InsufficientItem, onError);
@@ -316,14 +326,14 @@ namespace FS1.Backend.Local
 
                 // (7) storage — the unload is an itemstore acquisition, so the grant must pass the
                 // storage-capacity gate (go gate 7, auto via ValidateDiff). The net Goods increase
-                // is `count` of itemNoValue; LocalStorageGuard validates used + net <= capacity
-                // against the Secure* item/facility models. The offline analog of the server's
-                // central storage clause; a New Goods-granting path MUST add this call.
+                // is `count` of itemNoValue; the shared witem.CheckStorageCapacity validates
+                // used + net <= capacity against the Secure* item/facility models (the same
+                // four-call block, consolidated). This is a SINGLE-shot, non-cumulative gate
+                // (one grant of one item) — safe to route through the world; the partial-fill
+                // headroom loop in UnloadAll stays inline (R10). A New Goods-granting path MUST
+                // add this call.
                 var grantForGate = new Dictionary<int, long> { { itemNoValue, count } };
-                long used = LocalStorageGuard.UsedGoods(itemModel, cms);
-                long net = LocalStorageGuard.NetGoodsDelta(grantForGate, cms);
-                long capacity = facilityModel.PlacedStorageCapacity(cms);
-                if (!LocalStorageGuard.Check(used, net, capacity))
+                if (!itemWorld.CheckStorageCapacity(grantForGate, facilityModel))
                 {
                     return RejectUnload(EErrorCode.StorageCapacityExceeded, onError);
                 }
@@ -337,7 +347,7 @@ namespace FS1.Backend.Local
                 int blendedCost = CargoCostBlend.Blend(owned, oldCost, count, slot.AverageCost);
 
                 // Decrement the cargo slot off a COPY (drop at 0) — no model mutation until commit.
-                DecrementSlot(slots, itemNoValue, count);
+                LocalFleetModel.DecrementSlot(slots, itemNoValue, count);
                 string newCargoJson = LocalFleetModel.MarshalCargoSlots(slots);
 
                 long userId = backend.ActiveSaveId.Value.Value;
@@ -348,7 +358,7 @@ namespace FS1.Backend.Local
 
                 // GetItem 적립 (the server's unload_cargo.go wtrack.AccumulateToDiff mirror): the
                 // unload grants `count` of the goods item_no into the itemstore, so accumulate it
-                // PRE-mutation and thread the upsert into the SAME cargo tx (R2 offline same-tx).
+                // PRE-mutation and thread the upsert into the SAME cargo tx (R2 localbackend same-tx).
                 TrackUpsertData trackUpsert = trackBackend.PrepareGetItemAccumulation(
                     new Dictionary<int, long> { { itemNoValue, count } },
                     out TrackAccumulationResult trackResult);
@@ -370,8 +380,11 @@ namespace FS1.Backend.Local
                 // (9) After commit: mirror the DB grant post-state into the itemstore model (amount
                 // + blended cost), apply the new cargo manifest to the fleet, refresh the backup,
                 // then publish the L2C ItemUnloadCargo (updated Fleet + grant ItemDiff), the matching
-                // ItemDiffEvent (post-state grants — the offline bridge), AND the GetItem TrackDiff.
-                List<Item> itemDiff = ApplyGrantsAndBuildDiff(granted);
+                // ItemDiffEvent (post-state grants — the localbackend bridge), AND the GetItem TrackDiff.
+                // The shared witem.ApplyGrantedRowsWithCost mirrors each DB-granted row into the
+                // itemstore via ApplyGrantWithCost (writes the blended ABSOLUTE average_cost, R5)
+                // and returns the POST-STATE Item list — the only cost-recording grant path.
+                List<Item> itemDiff = itemWorld.ApplyGrantedRowsWithCost(granted);
                 fleetModel.ApplyCargo(fleet, slots);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
@@ -413,6 +426,7 @@ namespace FS1.Backend.Local
         // cargo is defensively kept in the hold. Each moved chunk accumulates a GetItem TrackDiff
         // in the same tx, keyed on its slot's item_no, sized to the amount ACTUALLY moved (the
         // server's per-slot wtrack.AccumulateToDiff over `move`, not the full slot).
+        // SERVER-PARITY: go/lobbyd/route/item/unload_cargo.go#handleUnloadAllCargo — change both sides
         public async UniTask<NetworkResponse<ItemUnloadAllCargo>> UnloadAllCargoAsync(
             DefaultFleetNo fleetIdx,
             Action<ItemUnloadAllCargo> onSuccess = null,
@@ -457,7 +471,7 @@ namespace FS1.Backend.Local
                 }
 
                 // Remaining placed-storage capacity in Goods units — the scalar spent greedily
-                // across cargo slots, the offline mirror of go witem.GoodsHeadroom (capacity −
+                // across cargo slots, the localbackend mirror of go witem.GoodsHeadroom (capacity −
                 // used Goods, clamped at 0). Read ONCE against the Secure* models before the tx.
                 long capacity = facilityModel.PlacedStorageCapacity(cms);
                 long room = capacity - LocalStorageGuard.UsedGoods(itemModel, cms);
@@ -479,7 +493,7 @@ namespace FS1.Backend.Local
                 var keptSlots = new List<CargoSlot>();
                 foreach (CargoSlot s in slots)
                 {
-                    if (!IsGoods(s.ItemNo))
+                    if (!itemWorld.IsGoodsItem(s.ItemNo))
                     {
                         keptSlots.Add(s);
                         continue;
@@ -558,8 +572,11 @@ namespace FS1.Backend.Local
 
                 // (7) After commit: mirror every grant into the itemstore model, empty the fleet's
                 // cargo, refresh the backup, publish the L2C ItemUnloadAllCargo + the merged
-                // ItemDiffEvent + the GetItem TrackDiff.
-                List<Item> itemDiff = ApplyGrantsAndBuildDiff(granted);
+                // ItemDiffEvent + the GetItem TrackDiff. The shared witem.ApplyGrantedRowsWithCost
+                // mirrors each per-slot grant (post-state amount + its blended absolute average_cost,
+                // R5) and returns the post-state Item list. The PARTIAL-FILL headroom loop above
+                // stays inline (R10) — only this single-shot post-commit mirror is routed.
+                List<Item> itemDiff = itemWorld.ApplyGrantedRowsWithCost(granted);
                 fleetModel.ApplyCargo(fleet, keptSlots);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
@@ -586,7 +603,7 @@ namespace FS1.Backend.Local
         }
 
         // All THREE shared models a cargo move touches must have been loaded for the currently
-        // active save — the offline freshness guard (LOCALBACKEND.md G1). A move validates/mutates
+        // active save — the localbackend freshness guard (LOCALBACKEND.md G1). A move validates/mutates
         // the itemstore (itemModel) AND the fleet cargo (fleetModel), and the unload path reads the
         // warehouse capacity from facilityModel.PlacedStorageCapacity — so a stale/never-loaded
         // facility model would gate the unload against the WRONG save's capacity (a save switch
@@ -603,89 +620,6 @@ namespace FS1.Backend.Local
                 && fleetModel.LoadedForSaveId == active
                 && facilityModel.LoadedForSaveId != null
                 && facilityModel.LoadedForSaveId == active;
-        }
-
-        // True when the item_no resolves to a Goods-type CMS row — the offline mirror of go
-        // item.isGoodsItem. Only the goods category may ride cargo; an unknown item_no (null row)
-        // or a non-goods type is rejected.
-        private bool IsGoods(int itemNo)
-        {
-            CmsItemRow row = cms.GetItem(itemNo);
-            return row != null && row.ItemType == EItemType.Goods;
-        }
-
-        // Mirrors every DB-granted post-state row into the shared itemstore model (amount +
-        // blended absolute average_cost via ApplyGrantWithCost) and builds the POSITIVE post-state
-        // ItemDiff for the ItemDiffEvent/L2C response. Post-state (not a delta) because ItemStore's
-        // grant path upserts by Id to the post-state amount — the established offline grant bridge
-        // (LocalItemModel.ApplyGrant + the mail/cheat grant pattern). One entry per granted row.
-        private List<Item> ApplyGrantsAndBuildDiff(List<ItemRow> granted)
-        {
-            var itemDiff = new List<Item>(granted != null ? granted.Count : 0);
-            if (granted == null)
-            {
-                return itemDiff;
-            }
-            foreach (ItemRow row in granted)
-            {
-                ItemModelEntry entry = itemModel.ApplyGrantWithCost(
-                    row.ItemId, row.ItemNo, row.Amount, row.AverageCost, row.Lv, row.Opt);
-                itemDiff.Add(itemModel.ToDto(entry));
-            }
-            return itemDiff;
-        }
-
-        // ── Pure cargo-slot helpers (the offline mirrors of genv.MergeCargo / decrementCargoSlot /
-        // findCargoSlot). Operate on the parsed slot copy — no model state until ApplyCargo. ──
-
-        // Merges `addAmount` units of `itemNo` (acquired at `unitPrice`) into the slot list — an
-        // existing slot's amount grows and its AverageCost re-blends (CargoCostBlend), else a new
-        // slot is appended. The offline mirror of genv.MergeCargo. Caller guarantees addAmount > 0.
-        private static void MergeCargoSlot(
-            List<CargoSlot> slots, int itemNo, long addAmount, int unitPrice)
-        {
-            foreach (CargoSlot s in slots)
-            {
-                if (s.ItemNo == itemNo)
-                {
-                    s.AverageCost = CargoCostBlend.Blend(s.Amount, s.AverageCost, addAmount, unitPrice);
-                    s.Amount += addAmount;
-                    return;
-                }
-            }
-            slots.Add(new CargoSlot { ItemNo = itemNo, Amount = addAmount, AverageCost = unitPrice });
-        }
-
-        // Removes `amount` units of `itemNo` from its slot, dropping the slot when it reaches 0
-        // (so an empty fleet marshals to NULL). The offline mirror of decrementCargoSlot. Caller
-        // has validated the slot exists with >= amount.
-        private static void DecrementSlot(List<CargoSlot> slots, int itemNo, long amount)
-        {
-            for (int i = 0; i < slots.Count; i++)
-            {
-                if (slots[i].ItemNo == itemNo)
-                {
-                    slots[i].Amount -= amount;
-                    if (slots[i].Amount <= 0)
-                    {
-                        slots.RemoveAt(i);
-                    }
-                    return;
-                }
-            }
-        }
-
-        // Returns the slot for itemNo, or null when the fleet holds none. Mirror of findCargoSlot.
-        private static CargoSlot FindSlot(List<CargoSlot> slots, int itemNo)
-        {
-            foreach (CargoSlot s in slots)
-            {
-                if (s.ItemNo == itemNo)
-                {
-                    return s;
-                }
-            }
-            return null;
         }
 
         // Typed reject helpers — thin wrappers over the shared LocalReject.Create, one per L2C

@@ -19,7 +19,7 @@ namespace FS1.Editor.Diagnostics
     // Phase 7 Tier A — LocalSaveBackend (ISaveBackend) contract verification.
     //
     // Subject under test: FS1.Backend.Local.LocalSaveBackend, the SQLite-backed
-    // save layer used by the Steam (offline) build. These tests construct a REAL
+    // save layer used by the Steam (localbackend) build. These tests construct a REAL
     // LocalBackend + LocalSaveBackend keyed to a dedicated TEST SteamID so they
     // never touch a real player's LocalBackend_{realId}.db, and verify the public
     // ISaveBackend surface end-to-end against the encrypted on-disk database.
@@ -114,7 +114,7 @@ namespace FS1.Editor.Diagnostics
             await Run("Save-cap: 100개 seed 후 CreateNew → SaveLimitReached, 101번째 row 없음",
                 TestSaveCapReached, v => passed += v, e => failed += e);
 
-            await Run("Atomicity: 마지막 seed(crew) throw 시 composite 전체 롤백 → users 0 rows",
+            await Run("Atomicity: seed throw 시 composite 전체 롤백 → users 0 rows",
                 TestSeedFailureRollsBackWholeComposite, v => passed += v, e => failed += e);
 
             await Run("Playtime: UpdatePlaytime 누적 + last_played_at 갱신 + <=0 no-op + 재오픈 영속",
@@ -503,21 +503,19 @@ namespace FS1.Editor.Diagnostics
             var clock = new GameClock();
             clock.UpdateFromServerSec(1_700_000_000L);
 
-            // Build the composite with the REAL item/facility/fleet/mail DBs but a THROWING
-            // fake crew DB. Crew is the LAST seed in LocalSaveDatabase's order (items →
-            // facilities → fleets → mails → crews), so by the time it throws the users +
-            // save_state inserts AND every earlier real domain seed have already run on the
-            // tx's conn — proving the throw rolls back the FULL composite, not a no-op. The
-            // ILocalXDatabase interfaces exist precisely so this fake can be substituted.
-            // crewDb used only for LocalFacilityDatabase; LocalSaveDatabase's crew arg is the
-            // ThrowingCrewDatabase so the tx rollback test still fires on the crew seed step.
+            // Build the composite with REAL domain DBs but a THROWING item DB whose SeedDefaults
+            // throws mid-composite. SeedDefaults runs INSIDE the one RunInTransactionAsync lambda,
+            // AFTER the users + save_state inserts, so its throw must roll back the FULL composite —
+            // not a no-op. (SeedDefaults is the injection point because it is called unconditionally;
+            // the crew/facility-type GrantAttachments grant is data-conditional and empty in the
+            // CMS-less editor test env.) The ILocalXDatabase interfaces exist precisely so this fake
+            // can be substituted.
             var saveDb = new LocalSaveDatabase(
                 backend,
-                new LocalItemDatabase(backend),
+                new ThrowingSeedItemDatabase(new LocalItemDatabase(backend)),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), new LocalCrewDatabase(backend)),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                new ThrowingCrewDatabase());
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
             var saveBackend = new LocalSaveBackend(
                 backend, clock, new FS1.Cms.CmsProvider(), saveDb);
 
@@ -546,7 +544,7 @@ namespace FS1.Editor.Diagnostics
             if (!surfacedFailure)
             {
                 throw new Exception(
-                    "New-Game create with a throwing crew seed unexpectedly reported success");
+                    "New-Game create with a throwing seed unexpectedly reported success");
             }
 
             // The atomicity guarantee: because the crew seed threw INSIDE the one tx, the whole
@@ -645,6 +643,59 @@ namespace FS1.Editor.Diagnostics
             throw new Exception($"save {saveId} not found in ListSaves");
         }
 
+        // A fake ILocalItemDatabase that delegates to a real LocalItemDatabase but THROWS on
+        // SeedDefaults — the atomicity-guard test uses it to fail a domain seed mid-composite,
+        // proving the whole composite tx rolls back (users + save_state undone). SeedDefaults is
+        // chosen because it is called UNCONDITIONALLY in the composite (the crew/facility-type
+        // GrantAttachments grant is data-conditional — empty in the CMS-less editor test env — so
+        // throwing there would not reliably fire; SeedDefaults always runs). Reads + the other
+        // mutations delegate to the real DB; only SeedDefaults throws.
+        private sealed class ThrowingSeedItemDatabase : ILocalItemDatabase
+        {
+            private readonly ILocalItemDatabase inner;
+
+            public ThrowingSeedItemDatabase(ILocalItemDatabase inner)
+            {
+                this.inner = inner;
+            }
+
+            public UniTask<List<FS1.Network.Item>> GetActiveSaveItemsAsync() =>
+                inner.GetActiveSaveItemsAsync();
+
+            public UniTask<List<ItemRow>> GetActiveSaveItemRowsAsync() =>
+                inner.GetActiveSaveItemRowsAsync();
+
+            public void DeductStack(SQLite.SQLiteConnection conn, long userId, int itemNo, long amount) =>
+                inner.DeductStack(conn, userId, itemNo, amount);
+
+            public UniTask<List<ItemRow>> GrantItemsAsync(
+                long userId, IReadOnlyDictionary<int, long> grants, FS1.Cms.ICmsProvider cms,
+                GrantSideEffects sink = null) =>
+                inner.GrantItemsAsync(userId, grants, cms, sink);
+
+            public UniTask<ItemRow> CheatStackAsync(
+                long userId, int itemNo, long amount, FS1.Cms.ICmsProvider cms,
+                TrackUpsertData trackUpsert = null) =>
+                inner.CheatStackAsync(userId, itemNo, amount, cms, trackUpsert);
+
+            public UniTask CheatDelUniqueAsync(long userId, long itemId) =>
+                inner.CheatDelUniqueAsync(userId, itemId);
+
+            public List<ItemRow> GrantAttachments(
+                SQLite.SQLiteConnection conn, long userId,
+                IReadOnlyDictionary<int, long> grants, FS1.Cms.ICmsProvider cms,
+                GrantSideEffects sink = null) =>
+                inner.GrantAttachments(conn, userId, grants, cms, sink);
+
+            public void SeedDefaults(
+                SQLite.SQLiteConnection conn, long userId, List<FS1.Cms.CmsDefaultItemRow> rows)
+            {
+                throw new Exception(
+                    "ThrowingSeedItemDatabase.SeedDefaults: intentional mid-composite failure " +
+                    "(atomicity-guard test).");
+            }
+        }
+
         // A fake ILocalCrewDatabase whose conn-taking SeedDefaults THROWS, used by the
         // atomicity-guard test to force a mid-composite failure on the LAST seed. The read
         // method throws too — it is never exercised by that test (no load runs on a create that
@@ -723,8 +774,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
 
     }

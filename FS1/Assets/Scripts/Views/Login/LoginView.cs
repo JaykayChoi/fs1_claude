@@ -755,7 +755,7 @@ namespace FS1.Views.Login
         /// <see cref="LoginViewModel"/> under
         /// <see cref="LoginViewModel.LastLoginModeKey"/>. Falls back to
         /// <see cref="BuildMode.Steam"/> when no value is stored (fresh install)
-        /// or the stored string cannot be parsed — Steam is the offline mode, so
+        /// or the stored string cannot be parsed — Steam is the localbackend mode, so
         /// a first launch works without a lobby server, in the editor and in
         /// every build flavor alike. All three switcher options are always
         /// present (none are runtime-gated), so any successfully parsed mode is

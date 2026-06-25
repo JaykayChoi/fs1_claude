@@ -1,3 +1,4 @@
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#LocalFacilityBackend — change both sides
 package facility
 
 import (
@@ -31,6 +32,8 @@ import (
 // plan AC-GP4, GO_RULE.md §GetItem Accumulation Hook). The grant rides
 // witem.ValidateOptionalDiff so the storage-capacity gate blocks an overflowing
 // collect (AC-GP2) with no state change.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#GetProducedItemsAsync — change both sides
 func handleGetProducedItems(c *gin.Context) {
 	packet := &c2l.FFacilityGetProducedItems{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -92,7 +95,7 @@ func handleGetProducedItems(c *gin.Context) {
 	itemDiff := genv.NewItemDiff()
 	for i, productRow := range prod.ProductItemNosRows {
 		// A short/missing ProductAmounts defaults this product's amount to 1 (matching the
-		// material-side default-to-1 convention). PINNED: the offline localbackend
+		// material-side default-to-1 convention). PINNED: the localbackend
 		// (LocalFacilityBackend.GetProducedItemsAsync) MUST default to 1 too — a 0 default
 		// on either side grants nothing for the same short-ProductAmounts recipe and
 		// diverges the two authorities. Keep both at 1.

@@ -1,3 +1,4 @@
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#LocalFacilityBackend — change both sides
 package facility
 
 import (
@@ -44,6 +45,11 @@ import (
 // The request carries no fields (mirror mail_receive_all.go) so there is NO
 // ShouldBindJSON. It fires the GetItem accumulation hook ONCE over the aggregated
 // granted items (GO_RULE.md §GetItem Accumulation Hook).
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#GetAllProducedItemsAsync — change both sides
+// SERVER-PARITY (INTENTIONAL DIVERGENCE): batch harvest-all does NOT ride witem.ValidateOptionalDiff
+// (all-or-nothing) — it headroom-clamps a partial fill at facility-cycle granularity instead. The
+// localbackend twin (GetAllProducedItemsAsync) mirrors this: it skips the per-no CheckCanInc cap.
 func handleGetAllProducedItems(c *gin.Context) {
 	s := session.Default(c)
 
@@ -53,7 +59,7 @@ func handleGetAllProducedItems(c *gin.Context) {
 
 	facility := s.Store().Facility
 
-	// facility_id ascending — deterministic frontier order, identical to the offline
+	// facility_id ascending — deterministic frontier order, identical to the localbackend
 	// LocalFacilityBackend authority and matching LoadFacility's ORDER BY facility_id.
 	ids := make([]cms.FFacilityId, 0, len(facility.MapByFacilityId))
 	for id := range facility.MapByFacilityId {
@@ -93,7 +99,7 @@ func handleGetAllProducedItems(c *gin.Context) {
 
 		// goodsPerCycle: capacity cost of one production cycle. Non-Goods products
 		// add nothing (they are ungated). A short/missing ProductAmounts defaults to 1
-		// (PINNED to get_produced_items.go:100 and the offline mirror).
+		// (PINNED to get_produced_items.go:100 and the localbackend mirror).
 		goodsPerCycle := 0
 		for i, productRow := range prod.ProductItemNosRows {
 			if productRow == nil || productRow.ItemType != cms.ItemTypeGoods {
@@ -167,7 +173,7 @@ func handleGetAllProducedItems(c *gin.Context) {
 
 		// Build this facility's grant for cyclesToGrant cycles. Each product (Goods or
 		// non-Goods) grants amount*cyclesToGrant; default-to-1 PINNED to the single
-		// handler + the offline mirror.
+		// handler + the localbackend mirror.
 		for i, productRow := range e.prod.ProductItemNosRows {
 			if productRow == nil {
 				continue

@@ -37,7 +37,7 @@ namespace FS1.Models
         // future non-storage facility type adopts a {"level":N} opt format.
         // States >= Placed are considered — design rule: any on-map state
         // grants capacity, only an Inventory-state (kept off-map) storage has
-        // none; mirrors go witem.StorageCapacity and the offline
+        // none; mirrors go witem.StorageCapacity and the localbackend
         // LocalFacilityModel.PlacedStorageCapacity. Storage is unique (Item
         // MaxAmount=1), so the first storage-typed match decides: its parsed
         // level, or null when the Opt is missing/malformed (level 0 has no CMS
@@ -97,7 +97,7 @@ namespace FS1.Models
             // FacilityStatus reload. ItemStore needs NO subscription here — the item side of
             // addProducedCount (consumed materials) and getProducedItems (granted products) is
             // bridged separately via ItemDiffEvent / ItemStatusEvent (online by
-            // NetworkClientBase.DispatchResponseEffects, offline by the LocalFacilityBackend).
+            // NetworkClientBase.DispatchResponseEffects, localbackend by the LocalFacilityBackend).
             eventBus.Subscribe<FacilityChangeProduction>(HandleFacilityChangeProduction);
             eventBus.Subscribe<FacilityAddProducedCount>(HandleFacilityAddProducedCount);
             eventBus.Subscribe<FacilityGetProducedItems>(HandleFacilityGetProducedItems);
@@ -106,7 +106,7 @@ namespace FS1.Models
             // — every entry upserts into the map. Without this subscription the cache never reflects
             // a batch collect (each touched facility's produced_count stays stale until the next full
             // FacilityStatus reload). The aggregated granted items ride a SEPARATE ItemStatusEvent
-            // (online via DispatchResponseEffects, offline published by LocalFacilityBackend), so
+            // (online via DispatchResponseEffects, localbackend published by LocalFacilityBackend), so
             // this handler only refreshes the facility cache.
             eventBus.Subscribe<FacilityGetAllProducedItems>(HandleFacilityGetAllProducedItems);
             eventBus.Subscribe<CheatFacilityProducingStart>(HandleCheatFacilityProducingStart);
@@ -391,7 +391,7 @@ namespace FS1.Models
         // for null/empty/"{}"/malformed opt or a missing level key — a
         // non-storage facility, or one whose level is unencoded, resolves to 0
         // (CMS StorageLevel rows are 1..N, so 0 means "no storage level").
-        // Mirrors the offline LocalFacilityModel.ParseStorageLevel so client and
+        // Mirrors the localbackend LocalFacilityModel.ParseStorageLevel so client and
         // backend agree. Never throws on a malformed blob.
         private static int ParseStorageLevel(string opt)
         {

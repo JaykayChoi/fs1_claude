@@ -20,7 +20,7 @@ using FS1.Backend.Dto;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Crew offline load — verifies the crews table create and the load path that
+    // Crew localbackend load — verifies the crews table create and the load path that
     // LocalCrewBackend publishes as a CrewStatus event. Mirrors RunLocalItemLoadTests.
     //
     // Subject under test: LocalBackend.EnsureSchemaAsync (crews table) and
@@ -374,8 +374,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
 
     }

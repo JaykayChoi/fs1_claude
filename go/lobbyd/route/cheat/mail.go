@@ -19,6 +19,10 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalCheatBackend.cs#CheatMailAsync — change both sides
+// SERVER-PARITY (INTENTIONAL DIVERGENCE): handlePendingMail (cheat/pendingMail — a server
+// mail_pendings delivery-queue) has no localbackend twin; localbackend has no pending pipeline, so
+// CheatPendingMailAsync materializes a real mail row instead.
 // handleMail creates a test mail via cheat. Supports custom CMS ID, title,
 // body, attachment (JSON), and expiration behavior.
 //

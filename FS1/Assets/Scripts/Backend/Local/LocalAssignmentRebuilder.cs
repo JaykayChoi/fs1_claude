@@ -6,8 +6,12 @@ using UnityEngine;
 
 namespace FS1.Backend.Local
 {
-    // The SINGLE sanctioned way to populate the derived crew-assignment views offline —
-    // the mirror of go wdb.RebuildDerivedAssignments. crews.assigned_id (+ ship_cabin_idx)
+    // SERVER-PARITY: go/lobbyd/world/wfacility/assignment.go#DeriveAssignedCrew — change both sides
+    // SERVER-PARITY: go/lobbyd/world/wfleet/assignment.go#DeriveShipRosters — change both sides
+    // The SINGLE sanctioned way to populate the derived crew-assignment views in localbackend —
+    // the localbackend consolidation of go's two derive helpers wfacility.DeriveAssignedCrew +
+    // wfleet.DeriveShipRosters (there is no single go wdb function — those live in the world layer).
+    // crews.assigned_id (+ ship_cabin_idx)
     // is the only persisted assignment state; FacilityModelEntry.AssignedCrewNo and
     // ShipModelEntry.AssignedCrewNos are memory-only views rebuilt from the crew model and
     // NEVER written to the DB.
@@ -79,6 +83,8 @@ namespace FS1.Backend.Local
             bool shipLoaded = fleetModel.LoadedForSaveId != null &&
                 fleetModel.LoadedForSaveId == backend.ActiveSaveId;
 
+            // SERVER-PARITY: go/lobbyd/world/wfacility/assignment.go#DeriveAssignedCrew — change both sides
+            // (the facility-side AssignedCrewNo clear+refill region — the go DeriveAssignedCrew twin).
             if (facilityLoaded)
             {
                 foreach (FacilityModelEntry f in facilityModel.Entries)
@@ -86,6 +92,9 @@ namespace FS1.Backend.Local
                     f.AssignedCrewNo = 0;
                 }
             }
+            // SERVER-PARITY: go/lobbyd/world/wfleet/assignment.go#DeriveShipRosters — change both sides
+            // (the ship-side roster clear region — paired with the order pass below; the go
+            // DeriveShipRosters twin).
             if (shipLoaded)
             {
                 foreach (ShipModelEntry s in fleetModel.ShipEntries)

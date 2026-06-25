@@ -1,7 +1,7 @@
 #if FS1_INCLUDE_LOCALBACKEND
 namespace FS1.Backend.Local
 {
-    // The single offline source of the cargo weighted-average COST blend — the bit-for-bit
+    // The single localbackend source of the cargo weighted-average COST blend — the bit-for-bit
     // mirror of the go server's two compute sites that MUST agree:
     //   - genv.MergeCargo (fleet.go): blending a load into a destination cargo slot.
     //   - witem.finalizeItemActionInc (item.go:633-659): blending an unload grant into the
@@ -21,6 +21,10 @@ namespace FS1.Backend.Local
     //
     // Pure static math (no models, no SQLite, no logging) so the editor test runner can
     // unit-test the boundary/guard cases directly — the LocalStorageGuard pattern.
+    //
+    // SERVER-PARITY: go/lobbyd/world/witem/item.go#ApplyToInventory — change both sides
+    // (file-header granularity: mirrors the weighted-average blend region in
+    // finalizeItemActionInc/ApplyToInventory, not a 1:1 func).
     public static class CargoCostBlend
     {
         // Blends an incoming stack (addAmount units at incomingCost) into an existing stack

@@ -773,7 +773,7 @@ namespace FS1.Views.Main
             }
 
             // Starting a DIFFERENT recipe. Client-side pre-flight: block a changeProduction the
-            // server/offline authority would reject (uncollected output on a switch to a DIFFERENT
+            // go server/localbackend authority would reject (uncollected output on a switch to a DIFFERENT
             // recipe) with a ConstraintMessage toast, instead of round-tripping it into a
             // server-error toast. A null key = allowed.
             string blockKey = viewModel.GetChangeProductionBlockKey(productionNo);
@@ -947,7 +947,7 @@ namespace FS1.Views.Main
 
         // Schedule a coalesced UI refresh for the NEXT frame. A list rebuild that destroys the
         // just-clicked button (recipe rows on 생산, companion rows on 배치) must never run
-        // synchronously inside the click event: offline backend calls complete synchronously, so
+        // synchronously inside the click event: localbackend calls complete synchronously, so
         // the resulting store event + rebuild would execute while the button's Clickable still
         // holds the pointer capture. Destroying the captured element orphans the capture and
         // freezes all subsequent pointer input. Deferring one frame lets the click release

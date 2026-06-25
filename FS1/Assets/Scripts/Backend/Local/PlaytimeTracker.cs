@@ -14,7 +14,7 @@ using VContainer;
 namespace FS1.Backend.Local
 {
     // Persistent DontDestroyOnLoad driver that accumulates ACTIVE gameplay time for the
-    // loaded offline save and periodically persists it to users.playtime_seconds, so the
+    // loaded localbackend save and periodically persists it to users.playtime_seconds, so the
     // Steam Load/Save popup shows real playtime instead of always 0m.
     //
     // "Active" = BuildMode.Steam AND a save is loaded (HasActiveContext) AND the app has focus

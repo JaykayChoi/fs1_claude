@@ -82,7 +82,7 @@ func ToProtoFleets(fleet *genv.FFleet, now time.Time) []co.FFleet {
 // yields a shorter waypoint list than this leg-origin WaypointCount, so the
 // divergence check (ShouldFallback) false-fires every time. Emitting the
 // leg-start keeps PosX, MoveStartUs and EtaArrivalUs all anchored to the
-// same instant; the client (and the offline LocalFleetBackend, which
+// same instant; the client (and the localbackend LocalFleetBackend, which
 // already emits the leg-start) then derive an identical current position.
 // EtaArrivalUnix and WaypointCount are themselves leg-origin quantities, so
 // this also makes the whole wire snapshot self-consistent.

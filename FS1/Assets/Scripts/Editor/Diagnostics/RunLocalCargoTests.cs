@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Backend.Local;
+using FS1.Backend.Local.World;
 using FS1.Backend.Dto;
 using FS1.Cms;
 using FS1.Core.Ocean;
@@ -22,15 +23,15 @@ using LocalBackendImpl = FS1.Backend.Local.LocalBackend;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Cargo (선창) offline-backend tests — functional coverage for LocalCargoBackend, the offline
-    // authority for fleet cargo moves (the offline twin of the go server's
+    // Cargo (선창) localbackend tests — functional coverage for LocalCargoBackend, the localbackend
+    // authority for fleet cargo moves (the localbackend twin of the go server's
     // route/item/{load,unload}_cargo.go handlers, validated by go/lobbyd/cargo_test.go +
-    // item_avgcost_test.go). Before this runner the offline cargo path had NO functional
+    // item_avgcost_test.go). Before this runner the localbackend cargo path had NO functional
     // coverage — only compile + the DI smoke. These tests exercise the real backend end-to-end:
     // seed itemstore + a docked fleet's cargo via raw SQLite, run LoadCargo/UnloadCargo/
     // UnloadAllCargo, then assert the in-memory models, the persisted DB rows, AND the published
     // L2C events (ItemLoadCargo / ItemUnloadCargo / ItemUnloadAllCargo + the manual ItemDiffEvent
-    // bridge — the LOCALBACKEND.md GOTCHA: offline publishing bypasses DispatchResponseEffects, so
+    // bridge — the LOCALBACKEND.md GOTCHA: localbackend publishing bypasses DispatchResponseEffects, so
     // the backend must publish ItemDiffEvent itself).
     //
     // The harness mirrors RunLocalStorageTests / RunLocalFacilityTests exactly (NewSaveAsync /
@@ -45,10 +46,10 @@ namespace FS1.Editor.Diagnostics
     //
     // Three layers:
     //   1. PURE static unit cases (no SQLite, no scene): CargoCostBlend.Blend boundary/guard
-    //      parity with the documented server blend (online↔offline parity sanity, test 6).
+    //      parity with the documented go server blend (online↔localbackend parity sanity, test 6).
     //   2. Load cases: happy path (itemstore decremented, cargo slot appears, cost-0 → 0), source
     //      cost propagation (AC#2).
-    //   3. Unload cases: happy + blend (the load-bearing offline parity proof), slot emptying +
+    //   3. Unload cases: happy + blend (the load-bearing localbackend parity proof), slot emptying +
     //      unloadAll, and the full reject-gate matrix.
     //
     // CMS facts (resolved at runtime, never hard-coded): the goods item_no is the first
@@ -64,7 +65,7 @@ namespace FS1.Editor.Diagnostics
         private const ulong TestSteamId = 8642097531086420UL;
         private const string ResultKey = "FS1.Test.RunLocalCargoTests.Result";
 
-        // The hard-coded offline FleetCargoMax (LocalCargoBackend.FleetCargoMax = genv.FleetCargoMax
+        // The hard-coded localbackend FleetCargoMax (LocalCargoBackend.FleetCargoMax = genv.FleetCargoMax
         // = 100). Kept in lockstep so the over-capacity reject test fills to the documented bound.
         private const long FleetCargoMax = 100;
 
@@ -166,13 +167,13 @@ namespace FS1.Editor.Diagnostics
         }
 
         // =====================================================================
-        // Layer 1 — PURE static unit cases (online↔offline parity sanity, test 6)
+        // Layer 1 — PURE static unit cases (online↔localbackend parity sanity, test 6)
         // =====================================================================
 
-        // CargoCostBlend.Blend must return the SAME values as the documented server blend
+        // CargoCostBlend.Blend must return the SAME values as the documented go server blend
         //   blended = (oldAmount*oldCost + addAmount*incomingCost) / (oldAmount + addAmount)
         // with the cost-0 short-circuit applied first. A focused pure-static assertion (no DB) for
-        // a few cases — proving the offline blend == the server's two compute sites (MergeCargo /
+        // a few cases — proving the localbackend blend == the go server's two compute sites (MergeCargo /
         // finalizeItemActionInc) at the arithmetic level, independent of the DB plumbing.
         private static void TestBlendParity()
         {
@@ -267,7 +268,7 @@ namespace FS1.Editor.Diagnostics
                     $"persisted fleets.cargo amount={persisted}, want {loadCount}");
             }
 
-            // The L2C ItemLoadCargo carries a NEGATIVE consume ItemDiff (the offline ItemDiff
+            // The L2C ItemLoadCargo carries a NEGATIVE consume ItemDiff (the localbackend ItemDiff
             // bridge: a spend → negative delta amount matched by Id).
             Item ld = FindItem(load.ItemDiff, goodsItemNo);
             if (ld == null || (long)ld.Amount != -loadCount)
@@ -277,7 +278,7 @@ namespace FS1.Editor.Diagnostics
                     $"{(ld == null ? "missing" : ((long)ld.Amount).ToString())}, want {-loadCount}");
             }
 
-            // The matching ItemDiffEvent mirrors the consume (the manual offline bridge fired).
+            // The matching ItemDiffEvent mirrors the consume (the manual localbackend bridge fired).
             if (diff == null)
             {
                 throw new Exception("no ItemDiffEvent published for the load consume");
@@ -341,15 +342,15 @@ namespace FS1.Editor.Diagnostics
         // Layer 3 — Unload cases
         // =====================================================================
 
-        // (3) Unload happy + blend (the load-bearing offline parity test): seed an itemstore stack
+        // (3) Unload happy + blend (the load-bearing localbackend parity test): seed an itemstore stack
         // {amount A, cost 0} AND a cargo slot {amount B, AverageCost P}. UnloadCargoAsync(B) →
         //   - the itemstore amount becomes A+B, and
         //   - items.average_cost == the server blend (A*0 + B*P)/(A+B), read STRAIGHT BACK from the
         //     DB (the ABSOLUTE write). With A=B=50, P=40 the expected blend is 20.
-        // This proves CargoCostBlend == the server blend offline, threaded through the real DB.
+        // This proves CargoCostBlend == the go server blend localbackend, threaded through the real DB.
         //
         // Storage gate: LocalStorageGuard requires a placed storage for any Goods unload — the
-        // offline mirror of go's ValidateOptionalDiff storage clause (a capacity of 0 blocks ANY
+        // localbackend mirror of go's ValidateOptionalDiff storage clause (a capacity of 0 blocks ANY
         // net-positive Goods grant). A level-1 storage (capacity 100) is seeded here so the guard
         // passes: used(A=50) + net(B=50) = 100 ≤ capacity(100). BuildCargoBackend calls
         // facilityBackend.LoadAndPublishAsync() which picks up the seeded row and populates
@@ -400,11 +401,11 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception(
                     $"after unload items.average_cost={cost}, want {expectedBlend} " +
-                    "(the offline CargoCostBlend must equal the server blend)");
+                    "(the localbackend CargoCostBlend must equal the server blend)");
             }
 
             // The published grant ItemDiff carries the POST-STATE amount (A+B) for the goods (the
-            // offline grant bridge upserts to post-state by Id).
+            // localbackend grant bridge upserts to post-state by Id).
             Item gd = FindItem(unload.ItemDiff, goodsItemNo);
             if (gd == null || (long)gd.Amount != A + B)
             {
@@ -648,7 +649,7 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
-        // (8) Unload GetItem accumulation (the B2 offline-parity proof): the server's unload IS an
+        // (8) Unload GetItem accumulation (the B2 localbackend-parity proof): the go server's unload IS an
         // itemstore acquisition, so it accumulates a GetItem TrackDiff in the SAME tx keyed on the
         // unloaded goods item_no (unload_cargo.go wtrack.AccumulateToDiff). This test fabricates a
         // get_item quest targeting the goods item_no via QuestRowsOverride (CMS has no get_item
@@ -657,7 +658,7 @@ namespace FS1.Editor.Diagnostics
         // fleet's cargo, then asserts: (a) the goods landed in the itemstore (amount A+B), (b) the
         // synthetic quest's accumulated count advanced by the unloaded amount (B) — read both from
         // the published TrackDiffEvent AND the persisted main_quests row (same-tx persistence), and
-        // (c) a TrackDiffEvent was published (online/offline parity — ApplyAndPublish fired).
+        // (c) a TrackDiffEvent was published (online/localbackend parity — ApplyAndPublish fired).
         private static async UniTask TestUnloadAccumulatesGetItem()
         {
             int storageNo = ResolveStorageFacilityNo();
@@ -703,7 +704,7 @@ namespace FS1.Editor.Diagnostics
             };
             await ctx.Track.LoadAndPublishAsync();
 
-            // Capture the TrackDiffEvent the unload's ApplyAndPublish emits (online/offline parity).
+            // Capture the TrackDiffEvent the unload's ApplyAndPublish emits (online/localbackend parity).
             FS1.Network.TrackDiffEvent capturedTrack = null;
             Action<FS1.Network.TrackDiffEvent> trackHandler = e => capturedTrack = e;
             ctx.Bus.Subscribe(trackHandler);
@@ -760,7 +761,7 @@ namespace FS1.Editor.Diagnostics
         // proves a SINGLE unloadCargo advances the ONE active main_quest. UnloadAll moves the whole
         // hold (multiple goods at once), and the server accumulates a GetItem TrackDiff per moved
         // slot, keyed on each slot's item_no, sized to the amount actually moved
-        // (unload_all_cargo.go: per-slot wtrack.AccumulateToDiff over `move`). The offline mirror
+        // (unload_all_cargo.go: per-slot wtrack.AccumulateToDiff over `move`). The localbackend mirror
         // folds the grants into {item_no: moved} and calls PrepareGetItemAccumulation ONCE
         // (LocalCargoBackend.UnloadAllCargoAsync).
         //
@@ -1008,7 +1009,7 @@ namespace FS1.Editor.Diagnostics
         // (11) Load accumulates NOTHING (negative assertion / server parity): a load moves goods
         // FROM the itemstore INTO the hold — it is NOT an inventory acquisition, so the server does
         // NOT emit any GetItem TrackDiff for it (only unload/unloadAll do — load_cargo.go has no
-        // wtrack.AccumulateToDiff call, unlike unload_cargo.go). The offline LocalCargoBackend
+        // wtrack.AccumulateToDiff call, unlike unload_cargo.go). The localbackend LocalCargoBackend
         // matches: LoadCargoAsync never calls PrepareGetItemAccumulation. Even with a synthetic
         // GetItem quest targeting the loaded goods present, a load must publish NO TrackDiffEvent.
         private static async UniTask TestLoadAccumulatesNothing()
@@ -1266,7 +1267,7 @@ namespace FS1.Editor.Diagnostics
 
             // The shared Track authority the cargo backend hooks for GetItem accumulation on unload.
             // Exposed so the synthetic-fixture test can inject a QuestRowsOverride targeting the
-            // unloaded goods item_no and assert the unload advances it (the offline parity proof).
+            // unloaded goods item_no and assert the unload advances it (the localbackend parity proof).
             public LocalTrackBackend Track;
         }
 
@@ -1325,24 +1326,27 @@ namespace FS1.Editor.Diagnostics
             var fleetBackend = new LocalFleetBackend(
                 backend, new LocalFleetDatabase(backend), bus,
                 new NullTilemapProvider(), new GameClock(),
-                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms);
+                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms, new LocalFleetWorld(fleetModel, cms, rebuilder));
             await fleetBackend.LoadAndPublishAsync();
 
             // Facility model — loaded by a real LocalFacilityBackend so the unload storage gate
             // sees any placed storage's PlacedStorageCapacity (the same wiring LoadModels uses).
+            var trackModel = new LocalTrackModel();
+            var trackDb = new LocalTrackDatabase(backend, itemDb);
             var track = new LocalTrackBackend(backend, bus,
-                new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel, fleetModel, crewModel);
+                trackDb, cms,
+                trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel));
             var facilityFleetDb = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDb), bus, cms,
                 itemModel, facilityModel, track,
-                crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb);
+                crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalFacilityWorld(rebuilder));
             await facilityBackend.LoadAndPublishAsync();
 
             var cargo = new LocalCargoBackend(
                 backend, new LocalCargoDatabase(backend), bus, cms,
-                itemModel, fleetModel, facilityModel, track);
+                itemModel, fleetModel, facilityModel, track, new LocalItemWorld(itemModel, cms));
 
             return new CargoCtx
             {
@@ -1356,7 +1360,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // Runs LoadCargoAsync while capturing the published L2C ItemLoadCargo + the ItemDiffEvent
-        // (the offline bridge) on the cargo backend's bus, asserting the call succeeded.
+        // (the localbackend bridge) on the cargo backend's bus, asserting the call succeeded.
         private static async UniTask<(CargoCtx, ItemLoadCargo, ItemDiffEvent)> LoadCargoCapturing(
             LocalBackendImpl backend, int fleetIdx, int itemNo, int count)
         {
@@ -1475,8 +1479,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
 
         // The first fleet's natural index for this save (the single New-Game default fleet).
@@ -1520,7 +1523,7 @@ namespace FS1.Editor.Diagnostics
         // Makes the fleet MOVING (LocalFleetModel.IsMoving == true): pos != target AND a recorded
         // move_start. The New-Game seed leaves pos==target, move_start NULL (docked), so push the
         // target one tile away and stamp a positive move_start (Unix seconds, written verbatim —
-        // the offline path is seconds despite the move_start_us column name).
+        // the localbackend path is seconds despite the move_start_us column name).
         private static void MakeFleetMoving(SQLite.SQLiteConnection raw, long userId, int fleetIdx)
         {
             raw.Execute(

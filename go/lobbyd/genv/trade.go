@@ -22,6 +22,10 @@ import "fs1/cms"
 // CMS/literal placeholders. The package-level singleton then either holds that
 // state directly or is fed by a loader at startup; the accessor signatures stay
 // the same so the route handlers do not change.
+//
+// SERVER-PARITY (INTENTIONAL DIVERGENCE): the localbackend twin
+// FS1/Assets/Scripts/Backend/Local/LocalBackendTradeEconomy.cs is a placeholder byte-mirror of
+// this TradeStore; one-line swap on both sides when the real economy lands. No 1:1 pair.
 type FTradeStore struct{}
 
 // TradeStore is the package-level trade economy accessor (stateless this pass).

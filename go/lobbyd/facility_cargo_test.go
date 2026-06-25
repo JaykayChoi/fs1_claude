@@ -17,7 +17,7 @@ import (
 // fallback on a facility material consume: when the itemstore is short AND the
 // FirstFleet is docked at the homestead (CMS port No.1), the shortfall is drawn from
 // the fleet's cargo. These are the end-to-end counterpart to the pure-arithmetic
-// witem.splitConsume / genv.DecrementCargo unit tests and to the offline mirror's
+// witem.splitConsume / genv.DecrementCargo unit tests and to the localbackend mirror's
 // RunLocalFacilityTests cargo cases — exercising the real handleBuy → SaveFacilityBuy
 // (items + fleets in one tx, lock order items → facilities → fleets) path.
 //
@@ -238,7 +238,7 @@ func findTwoFacilityCrews(t *testing.T) (*cms.FCrewRow, *cms.FCrewRow) {
 }
 
 // TestFacilityStatusSettleCargoFallbackTwoFacility is the route-level server mirror of the
-// offline two-facility/one-cargo-slot settle double-spend test — the highest-risk economy
+// localbackend two-facility/one-cargo-slot settle double-spend test — the highest-risk economy
 // path (an intra-batch cargo double-spend would be an exploit). Two crewed mills (recipe 30,
 // 1 wheat/cycle) are both clock-backdated well past the cargo supply; the itemstore holds 0
 // wheat and the docked fleet's cargo holds exactly 10. settleAllFacilities settles in

@@ -8,8 +8,18 @@ using FS1.Network.L2C;
 
 namespace FS1.Backend.Local
 {
-    // User domain offline backend — the IUserBackend authority for the Steam /
-    // LocalBackend build (the offline mirror of go route/user/nickname.go
+    // SERVER-PARITY: go/lobbyd/route/user/nickname.go#handleRegisterNickname — change both sides
+    // SERVER-PARITY (INTENTIONAL DIVERGENCE): nickname onboarding drops go's DuplicateNickname
+    // (MySQL unique-violation) branch and the forbidden-name / pushd branch, and writes
+    // users.character_name instead of the server's nicknames table — all single-player-meaningless.
+    // Auto-nickname IS mirrored (go createNicknameAuto, gameRule.genNicknameAuto ON): New-Game
+    // seeds users.character_name with a "Port"+5char auto-nickname (LocalSaveDatabase.GenAutoNickname),
+    // so every new save boots already named and RegisterNickname below ALWAYS rejects
+    // AlreadyHaveNickname — exactly as go's handleRegisterNickname rejects when User.Name is set.
+    // The handler is retained for the defensive not-yet-named (NULL character_name) path.
+    //
+    // User domain localbackend — the IUserBackend authority for the Steam /
+    // LocalBackend build (the localbackend mirror of go route/user/nickname.go
     // handleRegisterNickname).
     //
     // Unlike the Facility/Mail/Fleet backends this is NOT a status loader and holds NO
@@ -19,14 +29,14 @@ namespace FS1.Backend.Local
     // economic state (a chosen display name is not an amount/cap/level), so the DB row
     // is the single source and the validation reads it directly.
     //
-    // Offline divergences from the server handler, all by design (single-player):
-    //   - The server writes the nicknames table; offline the nickname lives on
-    //     users.character_name (the column the offline Login synthesis reads).
+    // Localbackend divergences from the server handler, all by design (single-player):
+    //   - The server writes the nicknames table; in localbackend the nickname lives on
+    //     users.character_name (the column the localbackend Login synthesis reads).
     //   - The DuplicateNickname (MySQL unique-violation) branch is multiplayer-only —
-    //     there is one user per offline DB, so a global nickname-uniqueness check is
+    //     there is one user per localbackend DB, so a global nickname-uniqueness check is
     //     meaningless and is intentionally dropped.
     //   - The forbidden-name check (gconf.IsPushdEnabled → notifier.CheckForbiddenName)
-    //     depends on pushd, which does not exist offline; dropped.
+    //     depends on pushd, which does not exist in localbackend; dropped.
     // The kept invariants mirror the server: empty → InvalidNickname; already set →
     // AlreadyHaveNickname.
     public sealed class LocalUserBackend : IUserBackend
@@ -50,7 +60,8 @@ namespace FS1.Backend.Local
             this.eventBus = eventBus;
         }
 
-        // The offline registerNickname authority — same flow as the server handler:
+        // SERVER-PARITY: go/lobbyd/route/user/nickname.go#handleRegisterNickname — change both sides
+        // The localbackend registerNickname authority — same flow as the server handler:
         // validate (empty → InvalidNickname) → already-registered guard
         // (non-empty character_name → AlreadyHaveNickname) → DB update → publish + respond.
         public async UniTask<NetworkResponse<RegisterNickname>> RegisterNicknameAsync(
@@ -59,7 +70,7 @@ namespace FS1.Backend.Local
             Action<Proto> onError = null)
         {
             // No active save loaded → nothing to register against (the onboarding flow
-            // only runs after a successful offline login, so this is a caller-bug guard,
+            // only runs after a successful localbackend login, so this is a caller-bug guard,
             // mirroring the server's session requirement).
             if (!backend.ActiveSaveId.HasValue || !backend.OpenedSteamId.HasValue)
             {
@@ -75,7 +86,7 @@ namespace FS1.Backend.Local
             try
             {
                 // Already-have-nickname guard (the server's len(User.Name) != 0 →
-                // CodeAlreadyHaveNickname). Offline the persisted name is
+                // CodeAlreadyHaveNickname). In localbackend the persisted name is
                 // users.character_name; a non-empty value means it was already set.
                 var save = await saveDb.GetSaveAsync(backend.ActiveSaveId.Value);
                 if (save != null && !string.IsNullOrEmpty(save.CharacterName))
@@ -88,7 +99,7 @@ namespace FS1.Backend.Local
             catch
             {
                 // DB failure → reject (no persist). The freshness/tx-throw class maps to
-                // InvalidState (no go analogue), per the offline reject-code policy.
+                // InvalidState (no go analogue), per the localbackend reject-code policy.
                 return Reject(EErrorCode.InvalidState, onError);
             }
 
@@ -103,7 +114,7 @@ namespace FS1.Backend.Local
             // Publish for parity with the online path (the server's L2C response is put on
             // the bus by PublishL2CResponse). No Store consumes RegisterNickname today —
             // the nickname surfaces through the next Login synthesis — but publishing keeps
-            // the offline path symmetric with the server response.
+            // the localbackend path symmetric with the server response.
             eventBus.Publish<RegisterNickname>(ack);
 
             onSuccess?.Invoke(ack);
@@ -112,7 +123,7 @@ namespace FS1.Backend.Local
 
         // Typed reject helper — thin wrapper over the shared LocalReject.Create, which
         // resolves the code's Handle and publishes the Proto on the bus so
-        // ServerErrorService toasts it (offline Handle policy: see LocalReject).
+        // ServerErrorService toasts it (localbackend Handle policy: see LocalReject).
         private NetworkResponse<RegisterNickname> Reject(
             EErrorCode code, Action<Proto> onError)
         {

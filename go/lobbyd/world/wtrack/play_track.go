@@ -1,5 +1,6 @@
 package wtrack
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalTrackWorld.cs#LocalTrackWorld — change both sides
 // FS1: japchae play_track.go 포팅 (트리밍).
 // play track = 퀘스트 도달 전 행동을 사전 적립해 두는 누적 카운터.
 // 키 집합은 서버 Init 시 CMS 에서 한 번 만들어지며(buildPlayTrackKeys),
@@ -67,7 +68,7 @@ func applyPlayTrackDiff(s genv.ISession, diff *genv.FTrackDiff) {
 	}
 
 	// DB 저장은 즉시 하지 않고 dirty flag 만 세운다 — 세션 주기 flush/로그아웃에서
-	// FTrack.FlushDirty 가 일괄 저장 (오프라인 빌드는 같은 tx 에서 저장하는 별도 구현)
+	// FTrack.FlushDirty 가 일괄 저장 (localbackend 빌드는 같은 tx 에서 저장하는 별도 구현)
 	track := s.Store().Track
 	track.PlayTrackDirtyFlag = true
 	maps.Copy(track.PlayTracks, diff.PlayTracks)
@@ -96,6 +97,7 @@ func buildPlayTrackKeys() {
 	}
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalTrackWorld.cs#IsPlayTrackQuestCompleted — change both sides
 // UsePlayTrack 퀘스트의 완료 판정.
 // FS1: 적립형 분기만 구현 — current-state(Production/HasItem) + UsePlayTrack 조합은
 // 미설계 상태라 항상 미완료를 반환한다 (japchae 의 GetNonAccumulatingValue 분기 미복원).
@@ -131,6 +133,7 @@ func GetPlayTrackKeys(trackingType cms.ETrackingType) []string {
 	return keys
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalTrackWorld.cs#GetPlayTrackValue — change both sides
 func GetPlayTrackValue(s genv.ISession, trackingType cms.ETrackingType,
 	cond1 int32, cond2 int32) int32 {
 
@@ -145,6 +148,7 @@ func GetPlayTrackValue(s genv.ISession, trackingType cms.ETrackingType,
 	return 0
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalTrackWorld.cs#GetPlayTrackKey — change both sides
 func GetPlayTrackKey(trackingType cms.ETrackingType, cond1 int32, cond2 int32) string {
 	return fmt.Sprintf("%d:%d:%d", trackingType, cond1, cond2)
 }

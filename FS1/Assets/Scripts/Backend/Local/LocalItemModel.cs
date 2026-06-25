@@ -7,11 +7,11 @@ using FS1.Network;
 
 namespace FS1.Backend.Local
 {
-    // The Item domain's in-memory authoritative model — the offline mirror of lobbyd's
+    // The Item domain's in-memory authoritative model — the localbackend mirror of lobbyd's
     // `genv` item store (LOCALBACKEND.md §3/§4, STEAM_BUILD_MODE.md § Cheat-Defense Layer 2).
     //
-    // Role and boundary (the pattern the other 4 offline domains copy):
-    //   - This model is the runtime SOURCE OF TRUTH for the player's items offline, loaded
+    // Role and boundary (the pattern the other 4 localbackend domains copy):
+    //   - This model is the runtime SOURCE OF TRUTH for the player's items in localbackend, loaded
     //     from the encrypted DB at login. It lives in the player's RAM, so its only
     //     cheat-relevant numeric field — the item AMOUNT — is wrapped in SecureLong so a
     //     memory scanner cannot find/edit a plaintext quantity (the other fields are plain:
@@ -32,7 +32,7 @@ namespace FS1.Backend.Local
         // callers never see a partially-rebuilt list.
         private readonly List<ItemModelEntry> entries = new List<ItemModelEntry>();
 
-        // The save id the model was last loaded for — the offline freshness stamp the
+        // The save id the model was last loaded for — the localbackend freshness stamp the
         // cross-domain item mutators gate on (mirrors LocalFacilityModel / LocalFleetModel /
         // LocalMailModel.LoadedForSaveId). null until the first stamped load; a mismatch
         // against backend.ActiveSaveId means this shared singleton model is stale for a
@@ -104,7 +104,7 @@ namespace FS1.Backend.Local
             return false;
         }
 
-        // Reports the total amount currently owned for the given item_no — the offline mirror
+        // Reports the total amount currently owned for the given item_no — the localbackend mirror
         // of go finalizeItemActionInc's `totalOwned` (item.go:658-667). The cross-domain GRANT
         // cap check (Mail.Receive / ReceiveAll validate against THIS model the way go validates
         // against its genv `Inven.MapByItemNo` — never the display-cache ItemStore). For a stack
@@ -113,6 +113,17 @@ namespace FS1.Backend.Local
         // count (go's `GetAmount()` over the item group). Returns 0 when nothing is owned. The
         // (long) cast is the single implicit deobfuscation hop on each Secure* amount, so the
         // sum runs on the plaintext value a scanner cannot locate in RAM.
+        //
+        // INTENTIONAL DIVERGENCE from go (user-confirmed): go reads a MAINTAINED per-item_no
+        // aggregate — `Inven.MapByItemNo[no].GetAmount()`, an O(1) single value already folded at
+        // grant/spend time. This model is a FLAT row list mirroring the items DB table (keyed by
+        // item_id), so it has no by-item_no index and SUMS the matching rows on read instead.
+        // Kept deliberately: the result is identical on valid data (a stack item is one folded
+        // row); adding a second by-item_no index would reintroduce the dual-structure sync burden
+        // the facility assigned_crew_no drop (Migration_0006) removed; single-player inventories
+        // are tiny so the O(n) scan is a non-issue; and summing is strictly MORE defensive — if
+        // the one-folded-row-per-stack invariant were ever violated it still returns the true
+        // total, whereas go's map cannot even represent that state.
         internal long OwnedAmount(int itemNo)
         {
             long total = 0;
@@ -147,7 +158,7 @@ namespace FS1.Backend.Local
         }
 
         // Reports the current weighted-average acquisition cost of the stack item with the
-        // given item_no — the offline mirror of the itemstore stack's average_cost the cargo
+        // given item_no — the localbackend mirror of the itemstore stack's average_cost the cargo
         // load reads (the SOURCE cost a load blends into the destination cargo slot) and the
         // unload's blend reads (the existing stack cost the incoming cargo cost blends with).
         // For a stack item there is one folded row per item_no, so this returns that row's
@@ -275,7 +286,7 @@ namespace FS1.Backend.Local
 
         // Finds the item entry with the given item_id, or null when absent — the cross-domain
         // DELETE guard (the dev cheat/delUniqueItem validates the target exists against THIS model
-        // AND reads its item_no to confirm the unique type, the offline mirror of go
+        // AND reads its item_no to confirm the unique type, the localbackend mirror of go
         // handleDelUniqueItem's `myInven.MapByItemId[packet.Id]` lookup + `item.ToUniqueItem()`
         // type check). A by-item_id lookup is the correct identity for a unique instance (one row
         // per instance), matching the server, which keys the delete on the instance id. internal —
@@ -350,7 +361,7 @@ namespace FS1.Backend.Local
 
         public SecureLong Amount { get; set; }
 
-        // The stack's weighted-average acquisition cost (the offline items.average_cost
+        // The stack's weighted-average acquisition cost (the localbackend items.average_cost
         // mirror). SecureInt-wrapped like Amount: it is a cheat-relevant economy value the
         // cargo blend reads/writes, so a RAM scanner must not find a plaintext cost. ABSOLUTE
         // per-item value (NOT a delta) — the cargo unload grant writes the blended cost over

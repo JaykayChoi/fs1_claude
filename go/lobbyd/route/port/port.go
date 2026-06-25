@@ -13,6 +13,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalPortBackend.cs#LocalPortBackend — change both sides
+// (port/status load is folded into LocalPortBackend's ILocalStatusLoader role.)
 func Route(secure *gin.RouterGroup) {
 	secure.POST("/port/status", handleStatus)
 }

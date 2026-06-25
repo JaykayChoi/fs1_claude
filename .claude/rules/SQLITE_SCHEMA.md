@@ -3,12 +3,12 @@ paths:
   - "FS1/Assets/Scripts/Backend/Local/**"
 ---
 
-# SQLite Schema (Offline / Steam LocalBackend)
+# SQLite Schema (localbackend / Steam build)
 
 > This file represents the final schema produced by replaying the embedded migration
 > chain (`FS1/Assets/Scripts/Backend/Local/Migrations/`). It is the per-user **encrypted**
 > SQLite DB (`Application.persistentDataPath/LocalBackend_{steamId}.db`, SQLite3 Multiple
-> Ciphers) that backs the offline Steam build. The migration chain is the sole schema
+> Ciphers) that backs the localbackend Steam build. The migration chain is the sole schema
 > source — there is no `EnsureSchemaAsync`. Update this file whenever a migration adds,
 > drops, or changes a `CREATE TABLE` / `CREATE INDEX`. See `LOCALBACKEND.md` for the
 > persistence model, in-memory `Secure*` authority, and the per-domain load/mutation
@@ -19,7 +19,7 @@ paths:
 - **One DB per Steam user.** The encryption key is derived per-SteamID, so each user gets
   their own file.
 - **`user_id` is the partition key.** A save slot IS a local user (the two concepts
-  coincide offline). Every domain table keys on `user_id` with
+  coincide in localbackend mode). Every domain table keys on `user_id` with
   `FK → users(user_id) ON DELETE CASCADE`, so deleting a users row cascades all of its
   data.
 - **`user_id` is DB-assigned.** `users.user_id` is `INTEGER PRIMARY KEY AUTOINCREMENT`;
@@ -46,21 +46,21 @@ paths:
 
 ## users
 
-One row per save slot AND per offline user. Replaces the legacy save-files table with a
+One row per save slot AND per localbackend user. Replaces the legacy save-files table with a
 structural mirror of the go server's `users` table plus the local slot metadata —
 **"server columns ∪ local slot columns"** (qualified parity, not absolute):
 
 - **Server-parity columns**: `user_id` (AUTOINCREMENT), `account_id` (a locally-minted
-  random non-zero uint — there is no accounts table offline), `server_id` (fixed `1`
-  offline), `homestead_expansion_count`, `is_prologue_seen`, `last_login_dt` (stamped by
+  random non-zero uint — there is no accounts table in localbackend mode), `server_id` (fixed `1`
+  in localbackend mode), `homestead_expansion_count`, `is_prologue_seen`, `last_login_dt` (stamped by
   `LocalAuthBackend` at auth), `last_logout_dt`.
-- **Deliberately OMITTED server columns** (server-infra semantics, meaningless offline;
+- **Deliberately OMITTED server columns** (server-infra semantics, meaningless in localbackend mode;
   an additive migration adds them later if ever needed): `server_flag`,
   `last_lobbyd_id`, `last_pushd_id`.
-- **Deliberately OMITTED index**: the server's `UNIQUE(account_id, server_id)`. Offline
+- **Deliberately OMITTED index**: the go server's `UNIQUE(account_id, server_id)`. In localbackend mode
   `account_id` is randomly minted with `server_id` fixed at 1, so the unique constraint
-  would turn a random collision into a New-Game INSERT failure with zero offline benefit
-  (nothing queries by that pair offline).
+  would turn a random collision into a New-Game INSERT failure with zero localbackend benefit
+  (nothing queries by that pair in localbackend mode).
 - **Local-only slot columns** (the save-slot metadata): `steam_id`, `save_name`,
   `character_name` / `settlement_name` (nullable, populated in-game), `created_at`,
   `last_played_at`, `playtime_seconds`, `save_status` (`active` or `corrupted`),
@@ -107,13 +107,13 @@ CREATE TABLE save_state (
 
 ## items
 
-Offline inventory. Folds the server's merged inventory (items + vaults) into one table
-keyed on the **instance** id (`item_id`), mirroring the server `items` PK `(user_id,
+Localbackend inventory. Folds the go server's merged inventory (items + vaults) into one table
+keyed on the **instance** id (`item_id`), mirroring the go server `items` PK `(user_id,
 item_id)` — not `item_no`, which would collapse distinct unique instances. Holds everything
 except facility-type and crew-type items (those route elsewhere via `ItemTypeEx`). `opt` is
 a JSON string. Stack-merge by `item_no` for stackable types; unique items are one row each.
 `average_cost` is the weighted-average acquisition cost of the stack (smallest currency unit),
-the mirror of the server's `items.average_cost` — an ABSOLUTE per-item value the cargo
+the mirror of the go server's `items.average_cost` — an ABSOLUTE per-item value the cargo
 load/unload blend reads and writes (NOT a delta). It is a cheat-relevant economy value, so the
 in-memory model (`LocalItemModel`) wraps it in `SecureInt`. Every seeded/normal-grant row holds
 the DEFAULT 0 ("no recorded cost"); only the cargo load/unload path records a non-zero cost.
@@ -135,10 +135,10 @@ CREATE INDEX idx_items_user_id ON items(user_id);
 
 ## crews
 
-Offline crew ownership AND assignment. The server `crews` table keys on `(user_id, crew_no)`
-— binary ownership with no per-crew instance id — so the offline mirror does the same.
+Localbackend crew ownership AND assignment. The go server `crews` table keys on `(user_id, crew_no)`
+— binary ownership with no per-crew instance id — so the localbackend mirror does the same.
 `crew_no` is the CMS crew identity/type. `assigned_id` + `ship_cabin_idx` are the SINGLE
-persisted source of truth for crew assignment (mirroring the server re-homing): the
+persisted source of truth for crew assignment (mirroring the go server re-homing): the
 facility-side view (`facilities` no longer has `assigned_crew_no`) and the ship-side roster
 (the `ships` row carries no roster column) are DERIVED in memory from these columns by
 `LocalAssignmentRebuilder`, never persisted.
@@ -166,8 +166,8 @@ CREATE INDEX idx_crews_user_id ON crews(user_id);
 
 ## ships
 
-Offline ship table, mirror of the server `(user_id, ship_id)` key. Seeded from CMS DefaultShip
-at New Game (`LocalFleetDatabase.SeedDefaultShips`, `ship_id` minted `MAX+1` per save — the offline
+Localbackend ship table, mirror of the go server `(user_id, ship_id)` key. Seeded from CMS DefaultShip
+at New Game (`LocalFleetDatabase.SeedDefaultShips`, `ship_id` minted `MAX+1` per save — the localbackend
 instance-id convention; `ship_no` / `fleet_idx` from the CMS row). NO crew assignment at seed
 time (the user removed `default_ship.assigned_crew_nos` from the CMS schema — new saves start
 with zero assigned crews). A ship belongs to a fleet via `fleet_idx`. There is NO roster
@@ -190,18 +190,18 @@ CREATE INDEX idx_ships_user_id ON ships(user_id);
 
 ## fleets
 
-Offline fleet table, mirror of the server `(user_id, fleet_idx)` key. The 4 position
+Localbackend fleet table, mirror of the go server `(user_id, fleet_idx)` key. The 4 position
 columns (`pos_x` / `pos_y` / `target_pos_x` / `target_pos_y`) are the cheat-relevant
 numerics the in-memory model wraps in `SecureInt`; `fleet_idx` is the plain fleet identity.
-`move_start_us` is a unix-seconds timestamp and is NULLABLE — offline fleets are stationary
+`move_start_us` is a unix-seconds timestamp and is NULLABLE — localbackend fleets are stationary
 at-rest snapshots (the client recomputes motion from pos/target/move_start), so a new save
 seeds it NULL. `cargo` is a JSON TEXT manifest array
-(`[{"item_no":"123","amount":5,"average_cost":10}, ...]`, mirroring the server's
+(`[{"item_no":"123","amount":5,"average_cost":10}, ...]`, mirroring the go server's
 `fleets.cargo` JSON; the go server serializes `item_no` as a quoted decimal string, which
-the offline load parses tolerantly) — NULLABLE, with NULL / empty / `[]` read as an empty
+the localbackend load parses tolerantly) — NULLABLE, with NULL / empty / `[]` read as an empty
 cargo list, and a new save seeds it NULL.
 
-`cargo` is mutated by two offline paths (both write the column inside their own composite tx):
+`cargo` is mutated by two localbackend paths (both write the column inside their own composite tx):
 
 - **Cargo load / unload** (`LocalCargoBackend` → `LocalCargoDatabase`): moves goods between the
   itemstore and the hold; an unload blends `average_cost`, a load reads it as the blend source.
@@ -232,7 +232,7 @@ CREATE INDEX idx_fleets_user_id ON fleets(user_id);
 
 ## mails
 
-Offline mail table, mirror of the server mail-per-`(user, mail_id)` key. `state` is the
+Localbackend mail table, mirror of the go server mail-per-`(user, mail_id)` key. `state` is the
 cheat-relevant numeric the in-memory model wraps in `SecureInt` (it gates reward claiming);
 attachment amounts inside the JSON are wrapped in `SecureLong`. `mail_id` / `cms_id` are
 plain identity; `created_us` / `read_us` / `expire_us` are plain unix-seconds timestamps.
@@ -262,7 +262,7 @@ CREATE INDEX idx_mails_user_id ON mails(user_id);
 
 ## facilities
 
-Offline facility table, mirror of the server `(user_id, facility_id)` key. The
+Localbackend facility table, mirror of the go server `(user_id, facility_id)` key. The
 cheat-relevant numerics the in-memory model wraps in `SecureInt` are `state` / `pos_x` /
 `pos_y` / `produced_count` (placement, production state, produced amount). `facility_id`
 is the plain instance identity, `facility_no` the CMS facility type, `production_no` the
@@ -274,7 +274,7 @@ but the accumulated output still belongs to its recipe), so `getProducedItems` g
 right products even after the active recipe has stopped. `changeProduction` sets both to
 the new recipe; `getProducedItems` resyncs `produced_production_no` to `production_no`
 after granting; Keep clears both to 0. There is NO `assigned_crew_no` column — it was DROPPED for parity
-with the server re-homing: a facility's assigned crew is a DERIVED memory view
+with the go server re-homing: a facility's assigned crew is a DERIVED memory view
 (`FacilityModelEntry.AssignedCrewNo`) rebuilt from `crews.assigned_id` by
 `LocalAssignmentRebuilder`, never persisted (keeping the column would reintroduce the
 dual-write divergence bug class the re-homing exists to remove). `direction` is
@@ -310,10 +310,10 @@ CREATE INDEX idx_facilities_user_id ON facilities(user_id);
 
 ## main_quests
 
-Offline main quest progress, mirror of the server `main_quests` table — SINGLE row per
-user (PK = user_id, the server's PK shape) holding
+Localbackend main quest progress, mirror of the go server `main_quests` table — SINGLE row per
+user (PK = user_id, the go server's PK shape) holding
 `{main_quest_no, count, state, rewarded}`. No seed row at New Game: a rowless user means
-"first quest, count 0, not rewarded" in memory (the server's lazy rule), and the first
+"first quest, count 0, not rewarded" in memory (the go server's lazy rule), and the first
 GetItem accumulation / accept upsert is the first write. `state` is `quest_state`
 (0=ready: start dialogue unseen, 1=in_progress: accepted; complete/rewarded enum values
 unused — `rewarded` stays the all-quests-done flag). Invariant: a quest with CMS
@@ -338,7 +338,7 @@ CREATE TABLE main_quests (
 
 ## play_tracks
 
-Offline play-track pre-accumulation counters, mirror of the server `play_tracks` table —
+Localbackend play-track pre-accumulation counters, mirror of the go server `play_tracks` table —
 SINGLE row per user (PK = user_id) holding one JSON object
 (`{"trackingType:cond1:cond2": count, ...}`). Counters accumulate for every CMS MainQuest
 row with `UsePlayTrack` and an accumulating tracking type, future quests included
@@ -354,9 +354,9 @@ CREATE TABLE play_tracks (
 
 ## ports
 
-Offline 여관(inn) per-port snapshot, mirror of the server `ports` table (`(user_id, port_no)`
+Localbackend 여관(inn) per-port snapshot, mirror of the go server `ports` table (`(user_id, port_no)`
 PK). One row per port the user has inn data for. `inn_updated_us` is the unix-SECONDS timestamp
-the inn crew list was last (re)generated (offline wall-clock; the server's `inn_updated_dt`
+the inn crew list was last (re)generated (localbackend wall-clock; the go server's `inn_updated_dt`
 DATETIME stores the same seconds). `inn_crew_no_1/2/3` hold up to 3 hireable crew_nos packed in
 order — `0` is the reserved "no crew" sentinel, so an all-zero row is the intended empty-inn
 state. `inn_hired_flags` is a bitmask over those 3 slots (bit i = inn_crew_no slot i): a set bit
@@ -388,7 +388,7 @@ CREATE INDEX idx_ports_user_id ON ports(user_id);
 
 ## crew_unhired_records
 
-Offline per-user unhired-crew intimacy, mirror of the server `crew_unhired_records` table
+Localbackend per-user unhired-crew intimacy, mirror of the go server `crew_unhired_records` table
 (`(user_id, crew_no)` PK, `intimacy` DEFAULT 0). Nothing writes it yet — the crew/hire tx
 DELETEs the matching row (a no-op today), pending the friendship/intimacy system.
 
@@ -424,7 +424,7 @@ CREATE TABLE IF NOT EXISTS migrations (
 
 The chain is currently **eleven entries** (the eleventh is `Migration_0011_PortInnHiredFlags`,
 `20260620130000-port_inn_hired_flags`, an additive `ALTER TABLE ports ADD COLUMN inn_hired_flags
-INTEGER NOT NULL DEFAULT 0` mirroring the server RDB column; no backfill — every shipped row holds
+INTEGER NOT NULL DEFAULT 0` mirroring the go server RDB column; no backfill — every shipped row holds
 the DEFAULT 0, valid because 0 = "no inn slot hire-attempted yet"; the tenth is
 `Migration_0010_PortsAndCrewUnhired`, `20260620120000-ports_and_crew_unhired`, two additive
 `CREATE TABLE`s — `ports` + `crew_unhired_records` — plus their `user_id` indexes; no backfill,
@@ -440,14 +440,14 @@ collapsed the original chain into), `Migration_0002_TrackTables`
 `Migration_0006_DropFacilityAssignedCrewNo` (`20260608121000-drop_facility_assigned_crew_no`,
 the destructive 12-step rebuild dropping `facilities.assigned_crew_no`), `Migration_0007_RenameFacilityProductionNo` (`20260611112500-rename_facility_production_no`,
 a native `ALTER TABLE … RENAME COLUMN` of `facilities.producing_item_no` → `production_no`
-mirroring the server RDB migration; no backfill — every shipped row holds the DEFAULT 0), and
+mirroring the go server RDB migration; no backfill — every shipped row holds the DEFAULT 0), and
 `Migration_0008_FacilityProducedProductionNo`
 (`20260613120000-facility_produced_production_no`, an additive
 `ALTER TABLE facilities ADD COLUMN produced_production_no INTEGER NOT NULL DEFAULT 0`
-mirroring the server RDB column; no backfill — every shipped row holds the DEFAULT 0, valid
+mirroring the go server RDB column; no backfill — every shipped row holds the DEFAULT 0, valid
 because `getProducedItems` gates on `produced_count > 0 AND produced_production_no != 0`), and
 `Migration_0009_ItemAverageCost` (`20260618120000-item_average_cost`, an additive
-`ALTER TABLE items ADD COLUMN average_cost INTEGER NOT NULL DEFAULT 0` mirroring the server RDB
+`ALTER TABLE items ADD COLUMN average_cost INTEGER NOT NULL DEFAULT 0` mirroring the go server RDB
 column; no backfill — every shipped row holds the DEFAULT 0, valid because 0 = "no recorded
 acquisition cost" and only the cargo load/unload blend records a non-zero cost).
 A dev DB

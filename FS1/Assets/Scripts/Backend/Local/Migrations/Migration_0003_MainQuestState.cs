@@ -1,7 +1,7 @@
 #if FS1_INCLUDE_LOCALBACKEND
 namespace FS1.Backend.Local
 {
-    // Migration #3 — main_quests.state column, the offline mirror of the server's
+    // Migration #3 — main_quests.state column, the localbackend mirror of the server's
     // `main_quests.state` (quest_state enum: 0=ready 시작 대화 미시청, 1=in_progress 수락
     // 완료; complete/rewarded 값은 메인 퀘스트에서 미사용 — rewarded 컬럼이 전체 완료
     // 플래그를 유지한다).

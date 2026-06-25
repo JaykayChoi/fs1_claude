@@ -6,6 +6,7 @@ using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Backend.Dto;
 using FS1.Backend.Local;
+using FS1.Backend.Local.World;
 using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Errors;
@@ -16,7 +17,7 @@ using LocalBackendImpl = FS1.Backend.Local.LocalBackend;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Track 오프라인 도메인 테스트 — 3개 층위:
+    // Track localbackend 도메인 테스트 — 3개 층위:
     //   1. TrackAccumulator 순수 단위 (fake CmsMainQuestRow — 현재 CMS 에 GetItem/
     //      UsePlayTrack 행이 없어 실데이터만으로는 적립 규칙을 검증할 수 없다)
     //   2. LocalTrackBackend 로드: rowless → lazy 기본값 publish (행 INSERT 없음, 서버
@@ -405,7 +406,7 @@ namespace FS1.Editor.Diagnostics
 
                 // 적립 경로(ApplyAndPublish)는 온라인 패리티로 TrackDiffEvent 를 publish 한다
                 // (전체 TrackStatus 스냅샷이 아니라 변경 delta). TrackStore.HandleTrackDiff 가
-                // 온라인/오프라인 단일 병합 경로.
+                // 온라인/localbackend 단일 병합 경로.
                 FS1.Network.TrackDiffEvent captured = null;
                 Action<FS1.Network.TrackDiffEvent> handler = e => captured = e;
                 bus.Subscribe(handler);
@@ -423,12 +424,13 @@ namespace FS1.Editor.Diagnostics
                 var facilityBackend = new LocalFacilityBackend(
                     backend, new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDb), bus, cms,
                     itemModel, facilityModel, track,
-                    crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb);
+                    crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalFacilityWorld(rebuilder));
+                var mailModel = new LocalMailModel();
                 var mail = new LocalMailBackend(
-                    backend, bus, mailDb, cms, itemModel, facilityModel, crewModel, itemDb, track);
+                    backend, bus, mailDb, cms, mailModel, facilityModel, crewModel, track, new LocalItemWorld(itemModel, cms), new LocalMailWorld(mailModel, cms));
                 var cheat = new LocalCheatBackend(
                     backend, bus, cms, itemModel, facilityModel, crewModel, itemDb, mailDb, mail,
-                    track, facilityBackend);
+                    track, facilityBackend, new LocalItemWorld(itemModel, cms));
 
                 var resp = await cheat.CheatItemAsync(new ItemNo(stackItemNo), 3);
                 if (!resp.IsSuccess)
@@ -486,7 +488,7 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
-        // --- 보상 + goto end-to-end (서버 reward/goto 플로우의 오프라인 미러) ---
+        // --- 보상 + goto end-to-end (서버 reward/goto 플로우의 localbackend 미러) ---
 
         // fake 퀘스트 2개로 전체 시나리오를 한 번에 검증:
         //   q1 = HasItem(cond=stackItemNo, need 2, 보상 stackItemNo x10)
@@ -544,12 +546,13 @@ namespace FS1.Editor.Diagnostics
                 var facilityBackend = new LocalFacilityBackend(
                     backend, new LocalFacilityDatabase(backend, itemDb, crewDb2, facilityFleetDb2), bus, cms,
                     itemModel, facilityModel, track,
-                    crewModel2, crewDb2, rebuilder2, fleetModel2, facilityFleetDb2);
+                    crewModel2, crewDb2, rebuilder2, fleetModel2, facilityFleetDb2, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel2, cms, rebuilder2), new LocalFacilityWorld(rebuilder2));
+                var mailModel = new LocalMailModel();
                 var mail = new LocalMailBackend(
-                    backend, bus, mailDb, cms, itemModel, facilityModel, crewModel2, itemDb, track);
+                    backend, bus, mailDb, cms, mailModel, facilityModel, crewModel2, track, new LocalItemWorld(itemModel, cms), new LocalMailWorld(mailModel, cms));
                 var cheat = new LocalCheatBackend(
                     backend, bus, cms, itemModel, facilityModel, crewModel2, itemDb, mailDb, mail,
-                    track, facilityBackend);
+                    track, facilityBackend, new LocalItemWorld(itemModel, cms));
 
                 // (1) q1(HasItem need 2) 미충족 — 보상 거부 (quest_incomplete).
                 var reject = await track.RewardMainQuestAsync();
@@ -727,7 +730,7 @@ namespace FS1.Editor.Diagnostics
         // raw SELECT 로 main_quests 행 검증. raw 키드 커넥션을 여는 모든 헬퍼는 먼저
         // 풀을 드레인한다 (LocalBackendTestSupport — 에디터 크래시 가드).
         // state: -1 = 검사 생략, 그 외 = quest_state int 일치 요구.
-        // auto-finish 완료(/track/mainquest/complete)의 오프라인 미러 검증:
+        // auto-finish 완료(/track/mainquest/complete)의 localbackend 미러 검증:
         //   q1 = HasItem auto-finish(보상 없음, QuestCount = 보유+2 → 초기 미충족)
         //   q2 = HasItem 비-auto-finish
         // reward 거부(QuestAutoFinishOnly) → 미충족 complete 거부(QuestIncomplete) → 치트 2개로
@@ -779,12 +782,13 @@ namespace FS1.Editor.Diagnostics
                 var facilityBackend = new LocalFacilityBackend(
                     backend, new LocalFacilityDatabase(backend, itemDb, crewDb2, facilityFleetDb2b), bus, cms,
                     itemModel, facilityModel, track, crewModel2, crewDb2, rebuilder2,
-                    fleetModel2, facilityFleetDb2b);
+                    fleetModel2, facilityFleetDb2b, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel2, cms, rebuilder2), new LocalFacilityWorld(rebuilder2));
+                var mailModel = new LocalMailModel();
                 var mail = new LocalMailBackend(
-                    backend, bus, mailDb, cms, itemModel, facilityModel, crewModel2, itemDb, track);
+                    backend, bus, mailDb, cms, mailModel, facilityModel, crewModel2, track, new LocalItemWorld(itemModel, cms), new LocalMailWorld(mailModel, cms));
                 var cheat = new LocalCheatBackend(
                     backend, bus, cms, itemModel, facilityModel, crewModel2, itemDb, mailDb, mail,
-                    track, facilityBackend);
+                    track, facilityBackend, new LocalItemWorld(itemModel, cms));
 
                 // (1) q1 은 auto-finish — reward 는 거부(QuestAutoFinishOnly).
                 var rewardReject = await track.RewardMainQuestAsync();
@@ -938,7 +942,7 @@ namespace FS1.Editor.Diagnostics
                 var facilityBackend = new LocalFacilityBackend(
                     backend, new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDbR), bus, cms,
                     itemModel, facilityModel, trackReject, crewModel, crewDb, rebuilder,
-                    fleetModel, facilityFleetDbR);
+                    fleetModel, facilityFleetDbR, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalFacilityWorld(rebuilder));
                 await facilityBackend.LoadAndPublishAsync();
 
                 await trackReject.LoadAndPublishAsync();
@@ -1004,7 +1008,7 @@ namespace FS1.Editor.Diagnostics
             return (backend, result.SaveId.Value.Value);
         }
 
-        // --- ready/accept 플로우 (서버 accept 테스트의 오프라인 미러) ---
+        // --- ready/accept 플로우 (서버 accept 테스트의 localbackend 미러) ---
 
         // fake 퀘스트: q1 = GetItem(Prev=5 → ready 시작, cap 5), q2 = GetItem(Prev=0 →
         // 전진 시 in_progress). 흐름: 로드(ready 파생, 행 없음) → ready 적립(최초 INSERT 가
@@ -1065,12 +1069,13 @@ namespace FS1.Editor.Diagnostics
                 var facilityBackend = new LocalFacilityBackend(
                     backend, new LocalFacilityDatabase(backend, itemDb, crewDb3, facilityFleetDb3), bus, cms,
                     itemModel, facilityModel, track,
-                    crewModel3, crewDb3, rebuilder3, fleetModel3, facilityFleetDb3);
+                    crewModel3, crewDb3, rebuilder3, fleetModel3, facilityFleetDb3, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel3, cms, rebuilder3), new LocalFacilityWorld(rebuilder3));
+                var mailModel = new LocalMailModel();
                 var mail = new LocalMailBackend(
-                    backend, bus, mailDb, cms, itemModel, facilityModel, crewModel3, itemDb, track);
+                    backend, bus, mailDb, cms, mailModel, facilityModel, crewModel3, track, new LocalItemWorld(itemModel, cms), new LocalMailWorld(mailModel, cms));
                 var cheat = new LocalCheatBackend(
                     backend, bus, cms, itemModel, facilityModel, crewModel3, itemDb, mailDb, mail,
-                    track, facilityBackend);
+                    track, facilityBackend, new LocalItemWorld(itemModel, cms));
 
                 // 적립은 이제 TrackDiffEvent 로 publish 된다 (온라인 패리티) — 전체 TrackStatus
                 // 스냅샷이 아니다. 이 스텝만 별도 핸들러로 diff 를 캡처해 검증한다 (load/accept/
@@ -1230,7 +1235,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // accept 시 클라가 앞서나간 경우(stale quest-no) — 스냅샷 반환 + DB write 없음.
-        // 서버 guard(packet.MainQuestNo != 0 && != active) 의 오프라인 미러.
+        // 서버 guard(packet.MainQuestNo != 0 && != active) 의 localbackend 미러.
         private static async UniTask TestAcceptStaleQuestNo()
         {
             (LocalBackendImpl backend, long userId) = await NewBackendWithSave();
@@ -1313,15 +1318,30 @@ namespace FS1.Editor.Diagnostics
             LocalFleetModel fleetModel = null,
             LocalCrewModel crewModel = null)
         {
+            // Resolve the model once and share it between the Track backend and its LocalItemWorld
+            // (the single-instance cheat-defense invariant: the world must spend/grant against the
+            // very model the loader fills, never a second copy).
+            LocalItemModel resolvedItemModel = itemModel ?? new LocalItemModel();
+            LocalFacilityModel resolvedFacilityModel = facilityModel ?? new LocalFacilityModel();
+            LocalFleetModel resolvedFleetModel = fleetModel ?? new LocalFleetModel();
+            LocalCrewModel resolvedCrewModel = crewModel ?? new LocalCrewModel();
+            LocalTrackModel resolvedTrackModel = new LocalTrackModel();
+            var trackCms = new CmsProvider();
+            var trackDb = new LocalTrackDatabase(backend, new LocalItemDatabase(backend));
+            // The world shares the SAME model instances the backend gets (single-instance
+            // cheat-defense invariant) so completion/refresh read the very state seeded here.
+            var trackWorld = new LocalTrackWorld(
+                backend, trackDb, trackCms, resolvedTrackModel, resolvedItemModel,
+                resolvedFacilityModel, resolvedFleetModel, resolvedCrewModel);
             var track = new LocalTrackBackend(
                 backend, bus,
-                new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
-                new CmsProvider(),
-                new LocalTrackModel(),
-                itemModel ?? new LocalItemModel(),
-                facilityModel ?? new LocalFacilityModel(),
-                fleetModel ?? new LocalFleetModel(),
-                crewModel ?? new LocalCrewModel());
+                trackDb,
+                trackCms,
+                resolvedTrackModel,
+                resolvedItemModel,
+                resolvedFacilityModel,
+                new LocalItemWorld(resolvedItemModel, trackCms),
+                trackWorld);
             track.QuestRowsOverride = questRowsOverride;
             return track;
         }
@@ -1334,8 +1354,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
 
         private static int FirstCmsQuestNo()
@@ -1391,7 +1410,7 @@ namespace FS1.Editor.Diagnostics
 
         // Returns the first CmsPortRow (lowest No). Used by TestArrivePortCompletionFlow
         // so the test docks the fleet at the port's REAL PosX/PosY instead of inventing
-        // coordinates that the offline dock judgment may not accept.
+        // coordinates that the localbackend dock judgment may not accept.
         private static CmsPortRow FirstPortRow()
         {
             CmsPortRow first = null;
@@ -1590,7 +1609,7 @@ namespace FS1.Editor.Diagnostics
                     new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDb),
                     bus, cms, itemModel, facilityModel,
                     null /* track — not needed for load */,
-                    crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb);
+                    crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalFacilityWorld(rebuilder));
                 await facilityBackend.LoadAndPublishAsync();
 
                 // Stamp AssignedCrewNo directly on the loaded entries so CheckCompletion
@@ -1983,7 +2002,7 @@ namespace FS1.Editor.Diagnostics
                     new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDb),
                     bus, cms, itemModel, facilityModel,
                     null,
-                    crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb);
+                    crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalFacilityWorld(rebuilder));
                 await facilityBackend.LoadAndPublishAsync();
 
                 // (a) Under target: 1 facility of facilityNo, QuestCount=2 → reject.
@@ -2037,7 +2056,7 @@ namespace FS1.Editor.Diagnostics
                     new LocalFacilityDatabase(backend, itemDb, crewDb2, facilityFleetDb2),
                     bus, cms, itemModel, facilityModel2,
                     null,
-                    crewModel2, crewDb2, rebuilder2, fleetModel2, facilityFleetDb2);
+                    crewModel2, crewDb2, rebuilder2, fleetModel2, facilityFleetDb2, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel2, cms, rebuilder2), new LocalFacilityWorld(rebuilder2));
                 await facilityBackend2.LoadAndPublishAsync();
 
                 // (b) At target: 2 facilities of facilityNo → success.

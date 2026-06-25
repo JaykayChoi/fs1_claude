@@ -16,6 +16,11 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalTradeBackend.cs#SellAsync — change both sides
+// SERVER-PARITY (INTENTIONAL DIVERGENCE): localbackend LocalTradeBackend.SellAsync drops this
+// handler's RoughPortDistance > FLEET_PORT_ENTER_MAX_TILES (>4.0) dock-distance clause and uses the
+// strict client FleetDockStatus instead — an accepted single-player relaxation within the cheat ceiling.
+//
 // handleSell serves POST /secure/trade/sell — the structural INVERSE of handleBuy:
 // a single-transaction sale that decrements goods from the player's FirstFleet
 // cargo and credits the gold proceeds to the vault. It follows the same canonical

@@ -252,7 +252,7 @@ namespace FS1.Network.Clients
 
         // Cheat — backdate a producing facility's producing_start_us by elapsedSec so that
         // much production time appears already elapsed (dev only; server route is
-        // gconf.CheatEnabled-gated). The enabler for offline/online addProducedCount &
+        // gconf.CheatEnabled-gated). The enabler for localbackend/online addProducedCount &
         // getProducedItems testing without real-time waiting. State-mutating.
         UniTask<NetworkResponse<L2C.CheatFacilityProducingStart>> ReqCheatFacilityProducingStart(
             FacilityId facilityId, int elapsedSec,

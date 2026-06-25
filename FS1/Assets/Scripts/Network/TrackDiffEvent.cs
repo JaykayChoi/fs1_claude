@@ -7,7 +7,7 @@ namespace FS1.Network
     // eventBus.Subscribe<TrackDiffEvent> instead of subscribing to every packet type
     // that happens to carry a track delta. Symmetric to ItemDiffEvent.cs.
     //
-    // Semantics: delta. The server (and offline LocalTrackBackend) returns ONLY the
+    // Semantics: delta. The go server (and localbackend LocalTrackBackend) returns ONLY the
     // track rows that changed for this acquisition — the play-track keys that ticked
     // and the main quest whose accumulating Count advanced. PlayTracks are merged
     // key/value into TrackStore; MainQuest updates only the Count (quest identity and
@@ -16,7 +16,7 @@ namespace FS1.Network
     //
     // The wrapped TrackDiff is the generated co.TrackDiff DTO (PlayTracks + MainQuest).
     // It is published as-is; the consuming Store (TrackStore.HandleTrackDiff) is the
-    // single place that decides the merge semantics, online and offline alike.
+    // single place that decides the merge semantics, online and localbackend alike.
     public sealed class TrackDiffEvent
     {
         public TrackDiff TrackDiff { get; }

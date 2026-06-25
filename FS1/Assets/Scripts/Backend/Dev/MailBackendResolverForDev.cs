@@ -33,7 +33,7 @@ namespace FS1.Backend.Dev
     /// </description></item>
     /// <item><description>
     /// <see cref="BuildMode.Steam"/>: delegates to <see cref="LocalMailBackend"/> (the
-    /// offline authority — validates against its in-memory Secure* model, persists, publishes).
+    /// localbackend authority — validates against its in-memory Secure* model, persists, publishes).
     /// </description></item>
     /// </list>
     /// The injected <see cref="LocalMailBackend"/> is the SAME single instance registered

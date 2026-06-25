@@ -1,3 +1,4 @@
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#LocalFacilityBackend — change both sides
 package facility
 
 import (
@@ -23,6 +24,8 @@ import (
 // single DB tx → memory apply → respond.
 //
 // INVARIANT: every failure path returns BEFORE any DB write or memory mutation.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#LevelUpStorageAsync — change both sides
 func handleLevelUpStorage(c *gin.Context) {
 	packet := &c2l.FFacilityLevelUpStorage{}
 	if err := c.ShouldBindJSON(packet); err != nil {

@@ -1,5 +1,6 @@
 package track
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalTrackBackend.cs#LocalTrackBackend — change both sides
 // FS1: japchae guide_quest_reward.go 포팅 (guide quest → main quest).
 // japchae 는 보상이 단일 (ItemNo, Amount) 였으나 fs1 은 (RewardItemNos, RewardItemAmounts) 배열.
 

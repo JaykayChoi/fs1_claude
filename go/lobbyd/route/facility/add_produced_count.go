@@ -1,3 +1,4 @@
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#LocalFacilityBackend — change both sides
 package facility
 
 import (
@@ -37,6 +38,8 @@ import (
 // preserves the recipe the accumulated produced_count belongs to, so getProducedItems
 // can still grant the right products after the active recipe stopped. The crew is
 // never unassigned here.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#AddProducedCountAsync — change both sides
 func handleAddProducedCount(c *gin.Context) {
 	packet := &c2l.FFacilityAddProducedCount{}
 	if err := c.ShouldBindJSON(packet); err != nil {

@@ -10,7 +10,7 @@ namespace FS1.Backend
 {
     // Domain port for fleet movement commands (Ocean scene) + the ship-roster
     // assignment (ships ride the fleet domain surface). Mirrors ILobbyClient 1:1;
-    // LocalFleetBackend owns the offline movement + assignment state.
+    // LocalFleetBackend owns the localbackend movement + assignment state.
     public interface IFleetBackend
     {
         UniTask<NetworkResponse<FleetTarget>> TargetAsync(

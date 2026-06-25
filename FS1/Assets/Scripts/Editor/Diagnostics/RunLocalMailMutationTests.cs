@@ -7,6 +7,7 @@ using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Backend.Dto;
 using FS1.Backend.Local;
+using FS1.Backend.Local.World;
 using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Errors;
@@ -20,15 +21,15 @@ using LocalBackendImpl = FS1.Backend.Local.LocalBackend;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Mail offline MUTATION tests — verifies the Read / Receive / ReceiveAll / Delete
-    // authority added in Phase 3 (the offline mirrors of go route/mail/handleRead /
+    // Mail localbackend MUTATION tests — verifies the Read / Receive / ReceiveAll / Delete
+    // authority added in Phase 3 (the localbackend mirrors of go route/mail/handleRead /
     // handleReceive / handleReceiveAll / handleDelete). Mirrors RunLocalMailLoadTests for the
     // harness (a REAL LocalBackend keyed to a DEDICATED test SteamID, raw-seed via OpenRaw,
     // the drain ordering), plus the two things only the mutation path needs: driving the real
     // LocalMailBackend through its public IMailBackend surface and asserting BOTH
     //   - MailStore-side state via the republished MailStatus (the backend re-loads + publishes
     //     after each mutation, the exact online re-fetch flow), and
-    //   - ItemStore-side state via the published ItemDiffEvent (the GOTCHA bridge: the offline
+    //   - ItemStore-side state via the published ItemDiffEvent (the GOTCHA bridge: the localbackend
     //     receive grants items and must publish ItemDiffEvent itself for ItemStore to update;
     //     this runner subscribes the event directly — the same delta payload ItemStore.HandleItem
     //     Diff applies additively — so it proves ItemStore would update with NO Store code change).
@@ -277,7 +278,7 @@ namespace FS1.Editor.Diagnostics
             // update — the same payload ItemStore.HandleItemDiff applies additively).
             if (capturedItemEvent == null)
             {
-                throw new Exception("Receive did not publish an ItemDiffEvent (the offline bridge)");
+                throw new Exception("Receive did not publish an ItemDiffEvent (the localbackend bridge)");
             }
             Item granted = capturedItemEvent.Items.FirstOrDefault(i => (int)i.No == stackItemNo);
             if (granted == null)
@@ -302,7 +303,7 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
-        // Receive 의 GetItem 적립 훅 (서버 D1 규칙의 오프라인 미러): 첨부 지급이 현재
+        // Receive 의 GetItem 적립 훅 (서버 D1 규칙의 localbackend 미러): 첨부 지급이 현재
         // GetItem 퀘스트 카운트로 same-tx 적립된다. 이 러너의 다른 테스트들은 track 모델이
         // 미로드인 LocalTrackBackend 를 와이어링만 하므로 적립이 no-op — 여기서만 로드된
         // track backend + fake 퀘스트(조건 = 첨부 stack item)로 검증한다.
@@ -329,9 +330,17 @@ namespace FS1.Editor.Diagnostics
             itemModel.LoadFrom(itemRows);
 
             var facilityModel = new LocalFacilityModel();
+            var trackModel = new LocalTrackModel();
+            var trackCms = new CmsProvider();
+            var trackDb = new LocalTrackDatabase(backend, itemDb);
+            var trackFleetModel = new LocalFleetModel();
+            var trackCrewModel = new LocalCrewModel();
             var trackBackend = new LocalTrackBackend(backend, bus,
-                new LocalTrackDatabase(backend, itemDb), new CmsProvider(),
-                new LocalTrackModel(), itemModel, facilityModel, new LocalFleetModel(), new LocalCrewModel());
+                trackDb, trackCms,
+                trackModel, itemModel, facilityModel,
+                new LocalItemWorld(itemModel, new CmsProvider()),
+                new LocalTrackWorld(backend, trackDb, trackCms, trackModel, itemModel, facilityModel,
+                    trackFleetModel, trackCrewModel));
             trackBackend.QuestRowsOverride = new List<CmsMainQuestRow>
             {
                 new CmsMainQuestRow
@@ -343,10 +352,12 @@ namespace FS1.Editor.Diagnostics
                 },
             };
 
+            var mailModel = new LocalMailModel();
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb),
-                new CmsProvider(), itemModel, facilityModel, new LocalCrewModel(),
-                itemDb, trackBackend);
+                new CmsProvider(), mailModel, facilityModel, new LocalCrewModel(),
+                trackBackend, new LocalItemWorld(itemModel, new CmsProvider()),
+                new LocalMailWorld(mailModel, new CmsProvider()));
 
             const long mailId = 130;
             const long grantAmount = 7;
@@ -450,7 +461,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // Receiving a mail whose reward would breach the item's CMS MaxAmount rejects
-        // ItemLimitExceeded and grants NOTHING (the offline mirror of go's pre-tx
+        // ItemLimitExceeded and grants NOTHING (the localbackend mirror of go's pre-tx
         // witem.ValidateDiff -> OverflowItems -> CodeItemLimitExceeded). The cap branch fires
         // when owned > max (go cms.CanIncItemAmount), so this seeds the items row ABOVE the cap
         // (max+1) for a finite-capped stack item, then receives a mail granting more of it: the
@@ -619,7 +630,9 @@ namespace FS1.Editor.Diagnostics
             AssertReject(res.IsSuccess, code, EErrorCode.MailHasAttachment);
         }
 
-        // Deleting a mail with no attachment succeeds and the mail ends Deleted.
+        // Deleting a mail with no attachment succeeds and the mail disappears from the published
+        // status — a delete flips state to Deleted, and ToStatusDtos filters Deleted-state mails
+        // (H1, mirroring go wmail.ToProtoMails), so the client observes the mail vanish.
         private static async UniTask TestDeleteReceivableSucceeds()
         {
             (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
@@ -632,10 +645,11 @@ namespace FS1.Editor.Diagnostics
 
             MailStatus after = await CaptureStatus(bus, mail, () =>
                 mail.DeleteAsync(new List<MailId> { (MailId)(ulong)mailId }));
-            Mail m = after.Mails.First(x => (ulong)x.MailId == (ulong)mailId);
-            if (m.State != EMailState.Deleted)
+            // Deleted mails are filtered out of the status (H1), so the deleted mail must be
+            // ABSENT from the published list — the client-observable result of a successful delete.
+            if (after.Mails.Any(x => (ulong)x.MailId == (ulong)mailId))
             {
-                throw new Exception($"after Delete, state={m.State}, want Deleted");
+                throw new Exception("after Delete, mail still present in status; want filtered out (Deleted)");
             }
         }
 
@@ -643,7 +657,7 @@ namespace FS1.Editor.Diagnostics
 
         // L-6: a mail carrying a FACILITY-type attachment. Receive routes it through the L1 router
         // into the facilities table (a minted facility_id), publishes one L2C.FacilityBuy (the
-        // offline bridge), creates ZERO items rows for the facility item_no, and flips the mail to
+        // localbackend bridge), creates ZERO items rows for the facility item_no, and flips the mail to
         // RewardReceived.
         private static async UniTask TestReceiveFacilityAttachment()
         {
@@ -886,14 +900,26 @@ namespace FS1.Editor.Diagnostics
             List<ItemRow> itemRows = await itemDb.GetActiveSaveItemRowsAsync();
             itemModel.LoadFrom(itemRows);
 
+            var trackModel = new LocalTrackModel();
+            var trackCms = new CmsProvider();
+            var trackDb = new LocalTrackDatabase(backend, itemDb);
+            var trackFacilityModel = new LocalFacilityModel();
+            var trackFleetModel = new LocalFleetModel();
+            var trackCrewModel = new LocalCrewModel();
+            var trackBackend = new LocalTrackBackend(backend, bus,
+                trackDb,
+                trackCms, trackModel, itemModel,
+                trackFacilityModel,
+                new LocalItemWorld(itemModel, new CmsProvider()),
+                new LocalTrackWorld(backend, trackDb, trackCms, trackModel, itemModel,
+                    trackFacilityModel, trackFleetModel, trackCrewModel));
+            var mailModel = new LocalMailModel();
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb),
-                new CmsProvider(), itemModel, new LocalFacilityModel(), new LocalCrewModel(),
-                itemDb,
-                new LocalTrackBackend(backend, bus,
-                    new LocalTrackDatabase(backend, itemDb),
-                    new CmsProvider(), new LocalTrackModel(), itemModel,
-                    new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel()));
+                new CmsProvider(), mailModel, new LocalFacilityModel(), new LocalCrewModel(),
+                trackBackend,
+                new LocalItemWorld(itemModel, new CmsProvider()),
+                new LocalMailWorld(mailModel, new CmsProvider()));
             return (backend, bus, mail, userId);
         }
 
@@ -926,14 +952,26 @@ namespace FS1.Editor.Diagnostics
             List<ItemRow> itemRows = await itemDb.GetActiveSaveItemRowsAsync();
             itemModel.LoadFrom(itemRows);
 
+            var trackModel = new LocalTrackModel();
+            var trackCms = new CmsProvider();
+            var trackDb = new LocalTrackDatabase(backend, itemDb);
+            var trackFacilityModel = new LocalFacilityModel();
+            var trackFleetModel = new LocalFleetModel();
+            var trackCrewModel = new LocalCrewModel();
+            var trackBackend = new LocalTrackBackend(backend, bus,
+                trackDb,
+                trackCms, trackModel, itemModel,
+                trackFacilityModel,
+                new LocalItemWorld(itemModel, new CmsProvider()),
+                new LocalTrackWorld(backend, trackDb, trackCms, trackModel, itemModel,
+                    trackFacilityModel, trackFleetModel, trackCrewModel));
+            var mailModel = new LocalMailModel();
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb),
-                new CmsProvider(), itemModel, new LocalFacilityModel(), new LocalCrewModel(),
-                itemDb,
-                new LocalTrackBackend(backend, bus,
-                    new LocalTrackDatabase(backend, itemDb),
-                    new CmsProvider(), new LocalTrackModel(), itemModel,
-                    new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel()));
+                new CmsProvider(), mailModel, new LocalFacilityModel(), new LocalCrewModel(),
+                trackBackend,
+                new LocalItemWorld(itemModel, new CmsProvider()),
+                new LocalMailWorld(mailModel, new CmsProvider()));
             return (backend, bus, mail, userId);
         }
 
@@ -1216,8 +1254,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
     }
 }

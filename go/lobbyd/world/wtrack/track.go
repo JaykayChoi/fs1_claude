@@ -1,5 +1,8 @@
 package wtrack
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalTrackWorld.cs#LocalTrackWorld — change both sides
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/TrackAccumulator.cs#TrackAccumulator — change both sides
+
 import (
 	"fs1/cms"
 	"fs1/common/zapper"
@@ -39,6 +42,8 @@ func GetTrack(userId cms.FUserId, s *session.FSession) (*genv.FTrack, error) {
 	return myTrack, nil
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalTrackWorld.cs#AccumulateToDiff — change both sides
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/TrackAccumulator.cs#TrackAccumulator — change both sides
 // 적립형 트래킹의 단일 진입점. 행동(아이템 획득 등) 발생 시 각 적립 대상에 diff 를 쌓는다.
 // 호출 측 계약: 적립을 호출하는 모든 mutation 은 ValidateStoreComplete 게이트라
 // (IsComplete = track/status 가 Track 을 로드한 뒤 latch) Track 이 항상 로드돼 있다.
@@ -62,6 +67,7 @@ func AccumulateToDiff(s genv.ISession, trackingType cms.ETrackingType, addCnt in
 	accumulateToMainQuestDiff(s, trackingType, addCnt, cond1Target, cond2Target, trackDiff)
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalTrackWorld.cs#ApplyTrackDiff — change both sides
 func ApplyTrackDiff(s *session.FSession, diff *genv.FTrackDiff) {
 	// FS1: festival/quest/pass/quest group/hunt/achievement apply 미복원
 	applyPlayTrackDiff(s, diff)

@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-// Steamworks.NET is PC-only; gated so the offline LocalBackend still compiles on mobile.
+// Steamworks.NET is PC-only; gated so the localbackend still compiles on mobile.
 #if !UNITY_ANDROID && !UNITY_IOS
 using Steamworks;
 #endif

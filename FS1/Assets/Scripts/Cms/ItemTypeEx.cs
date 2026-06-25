@@ -3,7 +3,7 @@ namespace FS1.Cms
     // Hand-written item-type predicates over the generated EItemType enum.
     //
     // This mirrors go/cms/support_item.go (IsVaultType / IsFacilityType /
-    // IsCrewType / IsUniqueType) so the offline (Steam) backend can route a CMS
+    // IsCrewType / IsUniqueType) so the localbackend can route a CMS
     // item to the right storage exactly as lobbyd does. It is NOT generated
     // output — EItemType lives in the generated Enum.cs, but classification logic
     // is project-authored and therefore belongs here, never in a Cms*.cs file.
@@ -18,7 +18,7 @@ namespace FS1.Cms
     // member name so the two stay in sync regardless of integer drift.
     public static class ItemTypeEx
     {
-        // Money/Exp are stored server-side in the separate `vaults` table. Offline
+        // Money/Exp are stored go-server-side in the separate `vaults` table. In the localbackend
         // there is no separate vault table — vault items live in the one `items`
         // table — but the predicate is kept for parity and for the
         // BelongsInItemsTable definition.
@@ -48,7 +48,7 @@ namespace FS1.Cms
             return t >= EItemType.Maseki && t <= EItemType.SeasonPass;
         }
 
-        // The offline `items` table folds the server's merged inventory
+        // The localbackend `items` table folds the go server's merged inventory
         // (items + vaults) into one table: it holds everything EXCEPT facility-type
         // and crew-type. Vault items (Money/Exp, e.g. Gold) MUST be included — a New
         // Game would otherwise start with no gold. Do NOT reuse the go saveItemsBatch

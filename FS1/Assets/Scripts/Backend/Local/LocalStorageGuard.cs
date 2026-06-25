@@ -4,9 +4,9 @@ using FS1.Cms;
 
 namespace FS1.Backend.Local
 {
-    // The offline storage-capacity gate — the pure-math mirror of go witem's storage gate
+    // The localbackend storage-capacity gate — the pure-math mirror of go witem's storage gate
     // (UsedCapacity / GoodsNetIncreaseOf / CheckStorageCapacity in
-    // lobbyd/world/witem/storage.go). It is the offline analog of go's pre-tx
+    // lobbyd/world/witem/storage.go). It is the localbackend analog of go's pre-tx
     // ValidateOptionalDiff storage clause: each Goods-grant backend (Mail receive /
     // receiveAll, Cheat item, Track reward) calls Check BEFORE persisting, validating the
     // pending grant against the in-memory Secure* models (the items model's Goods amounts +
@@ -26,13 +26,15 @@ namespace FS1.Backend.Local
     // Goods grant — matching go, where a placed storage IS required to gain Goods. The New-Game
     // ITEM SEED is exempt structurally: it writes Goods through LocalItemDatabase.SeedDefaults
     // (the New-Game composite tx), NOT through a grant backend, so it never reaches this gate —
-    // the deliberate offline analog of go skipping the gate when the facility store is not yet
+    // the deliberate localbackend analog of go skipping the gate when the facility store is not yet
     // loaded at account creation (witem.ValidateOptionalDiff's loadedness guard). No explicit
     // seed-exemption branch is needed because no seed path calls Check.
+    //
+    // SERVER-PARITY: go/lobbyd/world/witem/storage.go#UsedCapacity — change both sides
     public static class LocalStorageGuard
     {
         // Total amount of Goods-type items currently owned, summed from the in-memory items
-        // model (the offline mirror of go witem.UsedCapacity). Only stack rows whose CMS
+        // model (the localbackend mirror of go witem.UsedCapacity). Only stack rows whose CMS
         // ItemType == Goods are counted; vaults / facilities / crew / unique items are
         // excluded by the type filter. A missing CMS row (an unknown item_no) contributes 0.
         // Reads the Secure* model amounts (OwnedAmount deobfuscates), never the Store.
@@ -56,7 +58,7 @@ namespace FS1.Backend.Local
         }
 
         // The NET change in Goods amount the pending grant describes — sum of the grant's
-        // Goods increments (the offline mirror of go witem.GoodsNetIncreaseOf). Offline grant
+        // Goods increments (the localbackend mirror of go witem.GoodsNetIncreaseOf). Localbackend grant
         // dicts are increments only (a receive/cheat/reward never decrements through this
         // path), so this sums every grant whose item_no resolves to a Goods CMS row. A
         // non-Goods grant (Material reward, vault Money, unknown item_no) contributes 0, so a
@@ -80,7 +82,7 @@ namespace FS1.Backend.Local
             return net;
         }
 
-        // The pure storage-gate predicate (the offline mirror of go witem.CheckStorageCapacity):
+        // The pure storage-gate predicate (the localbackend mirror of go witem.CheckStorageCapacity):
         // returns true (the grant is allowed) iff net <= 0 (grandfathered) OR used + net <=
         // capacity (the inclusive boundary — used+net == capacity passes). The model-holding
         // backend computes used via UsedGoods, net via NetGoodsDelta, and capacity via

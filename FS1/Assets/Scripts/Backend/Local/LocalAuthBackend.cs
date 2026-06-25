@@ -14,7 +14,14 @@ using FS1.Backend.Dto;
 
 namespace FS1.Backend.Local
 {
-    // IAuthBackend implementation for the Steam (offline-capable) login path.
+    // SERVER-PARITY: go/lobbyd/route/auth/auth.go#newLoginPacket — change both sides
+    // SERVER-PARITY (INTENTIONAL DIVERGENCE): localbackend Login synthesis — NetworkSession.IsValid
+    // stays false, AccountId and UserId derive from TWO DISTINCT values (users.account_id vs
+    // users.user_id), the session id is a `local:` string, and there is NO server session /
+    // last_lobbyd_id CAS-claim analogue (go's claimUserLobbydOwnership). Single-player has no
+    // session/cluster machinery to mirror.
+    //
+    // IAuthBackend implementation for the Steam (no-network-capable) login path.
     //
     // Responsibilities:
     //   1. Verifies that the calling handler (Continue / New Game / Load Game)
@@ -47,7 +54,7 @@ namespace FS1.Backend.Local
         private readonly LocalSaveBackend saveBackend;
 
         // The save DB layer, injected to stamp users.last_login_dt at auth time (the
-        // offline mirror of the server recording a login on the users row).
+        // localbackend mirror of the server recording a login on the users row).
         private readonly ILocalSaveDatabase saveDb;
 
         public LocalAuthBackend(
@@ -67,6 +74,7 @@ namespace FS1.Backend.Local
         }
 
         /// <inheritdoc/>
+        // SERVER-PARITY: go/lobbyd/route/auth/auth.go#newLoginPacket — change both sides
         public async UniTask<NetworkResponse<Login>> AuthenticateAsync(
             IAuthRequest request, CancellationToken ct)
         {
@@ -113,7 +121,7 @@ namespace FS1.Backend.Local
             string characterName = loadResult.IsSuccess ? loadResult.File?.CharacterName : null;
             string nickname = string.IsNullOrEmpty(characterName) ? "Player" : characterName;
 
-            // Stamp users.last_login_dt (unix seconds) — the offline mirror of the server
+            // Stamp users.last_login_dt (unix seconds) — the localbackend mirror of the server
             // recording the login on the users row.
             await saveDb.UpdateLastLoginAsync(backend.ActiveSaveId.Value, clock.GetUnixSec());
 

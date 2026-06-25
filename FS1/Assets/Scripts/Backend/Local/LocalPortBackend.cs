@@ -12,8 +12,11 @@ using FS1.Network.L2C;
 
 namespace FS1.Backend.Local
 {
-    // Port domain offline backend (the API/business half; LocalPortDatabase = DB queries). The
-    // offline authority for the 여관(inn) crew-hire feature — the go server's route/port +
+    // SERVER-PARITY: go/lobbyd/route/crew/port_status.go#handleCrewPortStatus — change both sides
+    // SERVER-PARITY: go/lobbyd/route/crew/hire.go#handleCrewHire — change both sides
+    // SERVER-PARITY: go/lobbyd/route/port/port.go#handleStatus — change both sides
+    // Port domain localbackend (the API/business half; LocalPortDatabase = DB queries). The
+    // localbackend authority for the 여관(inn) crew-hire feature — the go server's route/port +
     // route/crew port handlers. Implements BOTH:
     //   - ILocalStatusLoader (Order 5: port/status load before track at Order 6) — loads the
     //     ports rows into the in-memory LocalPortModel and publishes the (empty) PortStatus.
@@ -27,6 +30,10 @@ namespace FS1.Backend.Local
     // validated/spent against the SHARED Secure* LocalItemModel; the granted crew is added to the
     // SHARED LocalCrewModel — the same singletons the Item/Crew loaders fill.
     //
+    // SERVER-PARITY (INTENTIONAL DIVERGENCE): inn expiry uses WALL-CLOCK seconds, not the go
+    // server's IGameClock — an accepted casual-cheat hole (a clock rollback while offline can
+    // defeat inn expiry). The independent-RNG inn-gen + wall-clock inn time live on
+    // LocalPortModel/LocalPortDatabase (OUT OF SCOPE for the crew/port parity pass).
     // Inn time is WALL-CLOCK seconds (STEAM_BUILD_MODE — offline expiry from wall-clock, an
     // accepted casual-cheat hole). The inn-gen algorithm lives in LocalPortModel and is
     // algorithm-identical to genv createPortInn (not output-identical — independent RNG).
@@ -45,7 +52,7 @@ namespace FS1.Backend.Local
         private readonly LocalTrackBackend trackBackend;
 
         // Serializes the whole hire (validate → tx → mutate → publish) on this instance — the
-        // offline analog of the go server serializing requests per session. Without it two rapid
+        // localbackend analog of the go server serializing requests per session. Without it two rapid
         // hires could both validate the cost pre-spend and both commit, overspending.
         private readonly SemaphoreSlim mutationLock = new SemaphoreSlim(1, 1);
 
@@ -80,7 +87,7 @@ namespace FS1.Backend.Local
             eventBus.Publish<PortStatus>(new PortStatus());
         }
 
-        // IPortBackend.port/status — on-demand reload + publish (the offline RemotePortBackend
+        // IPortBackend.port/status — on-demand reload + publish (the localbackend RemotePortBackend
         // analog). Returns an empty PortStatus.
         public async UniTask<NetworkResponse<PortStatus>> ReqPortStatusAsync(
             Action<PortStatus> onSuccess = null, Action<Proto> onError = null)
@@ -92,6 +99,7 @@ namespace FS1.Backend.Local
             return new NetworkResponse<PortStatus> { IsSuccess = true, Data = status };
         }
 
+        // SERVER-PARITY: go/lobbyd/route/crew/port_status.go#handleCrewPortStatus — change both sides
         // crew/port_status — (re)generate + return one port's inn snapshot. The ONLY mutating
         // inn path; persists BEFORE returning when the snapshot changed.
         public async UniTask<NetworkResponse<CrewPortStatus>> ReqCrewPortStatusAsync(
@@ -181,6 +189,7 @@ namespace FS1.Backend.Local
             }
         }
 
+        // SERVER-PARITY: go/lobbyd/route/crew/hire.go#handleCrewHire — change both sides
         // crew/hire — hire one crew from the inn: validate (peek), consume the cost, grant the
         // crew, persist + publish. Mirror of the go crew/hire handler.
         public async UniTask<NetworkResponse<CrewHire>> ReqCrewHireAsync(
@@ -308,12 +317,12 @@ namespace FS1.Backend.Local
 
                 // (5.6) GetItem accumulation — a hire grants the crew's backing crew-type item
                 // (crewRow.ItemNoRow), so accumulate GetItem keyed on that ItemNo (the server
-                // wtrack.AccumulateToDiff mirror; the Facility-buy offline pattern). Prepare snapshots
+                // wtrack.AccumulateToDiff mirror; the Facility-buy localbackend pattern). Prepare snapshots
                 // the model + builds the track upsert BEFORE the tx; SaveCrewHireAsync threads it into
                 // the SAME tx (quest progress commits atomically with the grant); ApplyAndPublish
                 // mirrors the model + publishes the TrackDiff after commit. No backing item / no
                 // matching quest ⇒ both null (DB upsert + ApplyAndPublish are no-ops). Mirrors the
-                // server GetItem standing rule so a crew-acquisition GetItem quest advances offline too.
+                // server GetItem standing rule so a crew-acquisition GetItem quest advances in localbackend too.
                 TrackUpsertData trackUpsert = null;
                 TrackAccumulationResult trackResult = null;
                 CmsItemRow backingItem = crewRow.ItemNoRow;
@@ -329,11 +338,16 @@ namespace FS1.Backend.Local
                 try
                 {
                     await db.SaveCrewHireAsync(userId, hireItemNo, hireAmount, crewNoValue,
+                        backingItem != null ? backingItem.No : 0, cms,
                         portNoValue, portData.InnUpdatedSec, c1, c2, c3, newHiredFlags, trackUpsert);
                 }
                 catch
                 {
-                    return LocalReject.Create<CrewHire>(eventBus, EErrorCode.InvalidState, onError);
+                    // DB write failure on the hire commit → CrewSaveFailed (mirror go
+                    // route/crew/hire.go:156-159 serr.CodeCrewSaveFailed), the domain-specific save
+                    // failure rather than the generic InvalidState. LocalReject clamps it to a
+                    // recoverable Toast like every other reject.
+                    return LocalReject.Create<CrewHire>(eventBus, EErrorCode.CrewSaveFailed, onError);
                 }
 
                 // (7) After commit: deduct the cost from the items model (negative-delta for the
@@ -374,7 +388,7 @@ namespace FS1.Backend.Local
                 };
                 // CrewStore ingests .Crew (HandleCrewHire upsert-by-No), exactly like the online
                 // NetworkClientBase fan-out. ItemStore needs the manual ItemDiffEvent bridge
-                // (DispatchResponseEffects does not run offline) to apply the cost deduction.
+                // (DispatchResponseEffects does not run in localbackend) to apply the cost deduction.
                 eventBus.Publish<CrewHire>(hire);
                 if (itemDiff.Count > 0)
                 {

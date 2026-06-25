@@ -141,7 +141,7 @@ namespace FS1.Network
                 // Steam-mode firing, permanently disabling all future recovery.
                 //
                 // This BuildMode.Steam branch is a SANCTIONED client mode-branch (session
-                // lifecycle guard — offline has no server session to recover): see
+                // lifecycle guard — localbackend has no go server session to recover): see
                 // .claude/rules/STEAM_BUILD_MODE.md § Client mode-agnosticism.
                 if (buildModeState.Current == BuildMode.Steam)
                 {

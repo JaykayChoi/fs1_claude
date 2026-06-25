@@ -10,7 +10,7 @@ namespace FS1.Backend
     // Domain port for trade (교역소) reads + mutations. Gameplay (the Market /
     // Port popups) injects this instead of ILobbyClient so the transport stays a
     // call-site detail. Like the other domain ports it ships the full triad —
-    // RemoteTradeBackend (online, wraps ILobbyClient) + LocalTradeBackend (offline
+    // RemoteTradeBackend (online, wraps ILobbyClient) + LocalTradeBackend (localbackend
     // authority) selected at the composition root — so trade works identically in
     // every build with no client-side mode branch. Signatures mirror ILobbyClient 1:1.
     public interface ITradeBackend

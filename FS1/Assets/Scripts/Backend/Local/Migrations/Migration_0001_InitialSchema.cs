@@ -28,21 +28,21 @@ namespace FS1.Backend.Local
     {
         public string Id => "20260605120000-initial_schema";
 
-        // users — one row per save slot AND per offline user (the two concepts coincide
-        // offline: a save slot IS a local user). Column groups:
+        // users — one row per save slot AND per localbackend user (the two concepts coincide
+        // in localbackend: a save slot IS a local user). Column groups:
         //
         //   * Server-parity columns (mirror go `users`): user_id (AUTOINCREMENT — ids are
         //     DB-assigned at INSERT, never minted client-side), account_id (locally-minted
-        //     random non-zero int, replaces the old owner_id), server_id (fixed 1 offline),
+        //     random non-zero int, replaces the old owner_id), server_id (fixed 1 in localbackend),
         //     homestead_expansion_count, is_prologue_seen, last_login_dt / last_logout_dt
         //     (unix SECONDS — SQLite has no DATETIME; the go columns are DATETIME).
         //     Deliberately OMITTED server columns (server-infra semantics, meaningless
-        //     offline; an additive migration can add them later): server_flag, ban_status,
+        //     in localbackend; an additive migration can add them later): server_flag, ban_status,
         //     last_lobbyd_id, last_pushd_id.
         //     Deliberately OMITTED index: the server's UNIQUE(account_id, server_id) —
-        //     offline account_id is randomly minted with server_id fixed at 1, so the
+        //     localbackend account_id is randomly minted with server_id fixed at 1, so the
         //     unique constraint would turn a random collision into a New-Game INSERT
-        //     failure with zero offline benefit (nothing queries by that pair offline).
+        //     failure with zero localbackend benefit (nothing queries by that pair in localbackend).
         //   * Local-only slot columns (the legacy save-files payload): steam_id, save_name,
         //     character_name, settlement_name, created_at, last_played_at,
         //     playtime_seconds, save_status ('active' | 'corrupted'), thumbnail_path.

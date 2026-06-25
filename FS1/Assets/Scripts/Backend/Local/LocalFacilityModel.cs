@@ -7,7 +7,7 @@ using FS1.Network;
 
 namespace FS1.Backend.Local
 {
-    // The Facility domain's in-memory authoritative model — the offline mirror of lobbyd's
+    // The Facility domain's in-memory authoritative model — the localbackend mirror of lobbyd's
     // `genv` facility store (LOCALBACKEND.md §3/§4). Mirrors LocalItemModel / LocalFleetModel:
     // it HOLDS the cheat-relevant numerics obfuscated and EMITS the PLAIN L2C FacilityStatus
     // DTO the FacilityStore already ingests, so the client Store is unchanged across
@@ -52,9 +52,9 @@ namespace FS1.Backend.Local
         // The model's entries in facility_id ASCENDING order — the deterministic iteration
         // order the facility/status batch settlement requires (the go settleAllFacilities
         // `slices.Sort(ids)` mirror). Materials are a contested finite pool across all placed
-        // facilities in one pass, and Go map iteration / the offline list insertion order are
+        // facilities in one pass, and Go map iteration / the localbackend list insertion order are
         // both arbitrary, so a fixed facility_id-asc order makes "which facility wins the scarce
-        // material" reproducible AND byte-identical between the server and this offline backend.
+        // material" reproducible AND byte-identical between the server and this localbackend.
         // Returns a fresh sorted snapshot (the caller does not mutate the underlying list during
         // the pass — it folds spends into a side accumulator and persists after). internal —
         // only same-assembly LocalFacilityBackend.SettleAllFacilities consumes it.
@@ -105,7 +105,7 @@ namespace FS1.Backend.Local
         //   - Opt: plain string, emitted verbatim — the Facility DTO HAS an Opt field
         //     (Co_gen.cs), and FacilityStore.PlacedStorageLevel parses {"level":N} from it
         //     for the storage-capacity display; the server's ToProtoFacility emits it the
-        //     same way, so offline must too (else placed-storage capacity reads as 0 offline).
+        //     same way, so localbackend must too (else placed-storage capacity reads as 0 in localbackend).
         public List<Facility> ToStatusDtos()
         {
             var facilities = new List<Facility>(entries.Count);
@@ -147,8 +147,8 @@ namespace FS1.Backend.Local
                 // Opt IS emitted — the Facility DTO HAS an Opt field (Co_gen.cs), and
                 // FacilityStore.PlacedStorageLevel parses {"level":N} from it to drive the
                 // storage-capacity display (top bar + 창고 popup). The server's ToProtoFacility
-                // emits it identically (wfacility/facility.go), so the offline DTO must carry it
-                // too — otherwise a placed storage's capacity reads as 0 offline even though the
+                // emits it identically (wfacility/facility.go), so the localbackend DTO must carry it
+                // too — otherwise a placed storage's capacity reads as 0 in localbackend even though the
                 // model/DB hold the correct level.
                 Opt = entry.Opt,
             };
@@ -229,7 +229,7 @@ namespace FS1.Backend.Local
         // FacilityRowMapper.MapToModel. Returns the new entry so Buy can ToDto it for the
         // published FacilityBuy.Facility (a single source for the Secure*->plain unwrap). The
         // caller passes the minted facility_id (MAX+1 per save), the CMS facility_no, and the
-        // initial opt (the offline mirror of go wfacility.InitialOpt: {"level":1} for a
+        // initial opt (the localbackend mirror of go wfacility.InitialOpt: {"level":1} for a
         // Storage-type facility, "{}" otherwise) — the parsed StorageLevel is derived from it.
         internal FacilityModelEntry AddBought(long facilityId, int facilityNo, string opt)
         {
@@ -275,7 +275,7 @@ namespace FS1.Backend.Local
         }
 
         // The count of PLACED (state >= Placed) facilities of the given type (facility_no) —
-        // the offline PlaceFacility main-quest completion source (mirrors go
+        // the localbackend PlaceFacility main-quest completion source (mirrors go
         // wtrack.IsMainQuestCompleted's PlaceFacility branch: count
         // facility.MapByFacilityNo[cond1] entries with State >= Placed). Same in-memory-model
         // read + state filter as PlacedStorageCapacity. internal — LocalTrackBackend calls it.
@@ -313,7 +313,7 @@ namespace FS1.Backend.Local
         }
 
         // The Goods capacity granted by the user's PLACED storage facility, or 0 if there is
-        // none (the offline mirror of go witem.StorageCapacity). Scans the in-memory model
+        // none (the localbackend mirror of go witem.StorageCapacity). Scans the in-memory model
         // (never the Store / DB) for the FIRST facility that is (a) storage-typed
         // (cms.GetFacility(no).FacilityType == Storage) and (b) State >= Placed — design
         // rule: any on-map state grants capacity, only Inventory (kept off-map) grants
@@ -321,7 +321,7 @@ namespace FS1.Backend.Local
         // cms.StorageLevel[level].Capacity for its parsed Secure* level — 0 when no storage
         // is placed or the level row is missing (level 0 / beyond the table). The capacity
         // gate (LocalStorageGuard) validates Goods grants against this. internal — the
-        // offline grant backends call it.
+        // localbackend grant backends call it.
         internal long PlacedStorageCapacity(ICmsProvider cms)
         {
             foreach (FacilityModelEntry candidate in entries)
@@ -454,7 +454,7 @@ namespace FS1.Backend.Local
             entry.ProducingStartUs = producingStartUs;
         }
 
-        // Parses a facility opt JSON blob's `level` field ({"level":N}), the offline mirror of
+        // Parses a facility opt JSON blob's `level` field ({"level":N}), the localbackend mirror of
         // go's storageLevel parse in FFacilityItem.SetOpt. Returns 0 for a null / empty / "{}"
         // / malformed opt (a non-storage facility, or one whose level is unencoded) — matching
         // go's StorageLevel()==0 for an unparsed opt; cms StorageLevel rows are 1..N, so a 0
@@ -550,7 +550,7 @@ namespace FS1.Backend.Local
     }
 
     // Newtonsoft target for a facility `opt` JSON blob's level field — {"level":N}. Storage
-    // facilities encode their upgrade level here (the offline mirror of go's
+    // facilities encode their upgrade level here (the localbackend mirror of go's
     // wfacility.InitialOpt / SetOpt's storageLevel parse). A blank / "{}" / malformed opt
     // leaves Level at 0 (the default), matching go's StorageLevel()==0 for an unparsed opt.
     // Unknown extra keys are ignored (Newtonsoft default). Plain settable POCO.

@@ -3,7 +3,7 @@ using Cysharp.Threading.Tasks;
 
 namespace FS1.Backend.Local
 {
-    // Implemented by each domain's offline backend (LocalXBackend) so the login-time
+    // Implemented by each domain's localbackend (LocalXBackend) so the login-time
     // orchestrator (LocalPostLoginGameStateLoader) can run every domain's status load
     // in Order — no per-domain query/DTO logic lives in the orchestrator. The backend
     // reads its table through its repository and publishes the matching L2C status

@@ -19,7 +19,7 @@ namespace FS1.Models.Application
     //
     // 레이어링(CLIENT_RULE §3): 트리거는 Application Service 가 소유한다 — TrackStore(순수
     // 캐시)는 진행도 신호(ProgressChanged)와 순수 판정만 제공하고 백엔드를 호출하지
-    // 않는다. 포트(ITrackBackend)는 mode-agnostic 이라 오프라인(LocalTrackBackend)도 동일 경로.
+    // 않는다. 포트(ITrackBackend)는 mode-agnostic 이라 localbackend(LocalTrackBackend)도 동일 경로.
     //
     // MainQuestFlowService 와 달리 연출/대화/씬(activeSceneKey)에 게이팅되지 않는다 — auto-finish
     // 완료는 무음·씬 무관이며, questcount 가 어느 씬에서 채워지든 즉시 전진해야 하기 때문이다.
@@ -29,7 +29,7 @@ namespace FS1.Models.Application
         private readonly ITrackBackend trackBackend;
 
         // complete 라운드트립 in-flight 가드 — await 전에 set, await 완료 후 finally 에서 해제한다.
-        // 해제를 await 완료 후로 미루는 게 핵심: 응답(online TrackMainQuestComplete / offline
+        // 해제를 await 완료 후로 미루는 게 핵심: 응답(online TrackMainQuestComplete / localbackend
         // TrackStatus)이 Store 에 반영돼 진행도가 갱신된 뒤에야 판정을 다시 돌 수 있다. 응답은
         // await 내부에서 동기적으로 신호를 발화할 수 있는데, 그때는 inFlight 가 아직 true 라
         // 재진입이 억제된다. 최종 중복 방어는 판정(IsActiveMainQuestAutoFinishCompletable)이 매번

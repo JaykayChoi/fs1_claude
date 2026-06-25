@@ -1,3 +1,4 @@
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFleetBackend.cs#LocalFleetBackend — change both sides
 package fleet
 
 import (
@@ -46,6 +47,9 @@ func Route(secure *gin.RouterGroup) {
 // handleStatus is a READ endpoint: load-from-DB → cache-in-memory → respond.
 // Mirrors facility.handleStatus. Adds zapper.Info timing instrumentation
 // per AC #28.5 so login-burst latency surfaces in the daily review.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFleetBackend.cs#LoadAndPublishAsync — change both sides
+// (the localbackend twin mirrors this handler's repairStuckPositionsIfNeeded on-load snap+persist).
 func handleStatus(c *gin.Context) {
 	start := time.Now()
 	s := session.Default(c)
@@ -173,6 +177,8 @@ func repairStuckPositionsIfNeeded(fleet *genv.FFleet, userId cms.FUserId, now ti
 // ExpectedPosition arithmetic. Land or unreachable targets are rejected
 // upfront to close the anti-hack vector that would let a client
 // teleport by claiming an out-of-bounds destination.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFleetBackend.cs#TargetAsync — change both sides
 func handleTarget(c *gin.Context) {
 	packet := &c2l.FFleetTarget{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -263,6 +269,8 @@ func handleTarget(c *gin.Context) {
 // MUST use CodeArriveTooEarly / CodePathUnreachable (Handle.None — no
 // client quit) and never CodeInvalidState (Handle.Close) for these
 // anti-hack failures.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFleetBackend.cs#ArriveAsync — change both sides
 func handleArrive(c *gin.Context) {
 	packet := &c2l.FFleetArrive{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -360,7 +368,7 @@ func handleArrive(c *gin.Context) {
 	// these quests — otherwise the legitimate faster arrival is rejected as CodeArriveTooEarly.
 	// Only THIS time check is skipped: the position/distance + path-resolution + self-repair
 	// checks above (the actual anti-teleport guards) still apply, so a fast-travel arrival is
-	// still bounded to a reachable position. The offline LocalFleetBackend mirrors this skip.
+	// still bounded to a reachable position. The localbackend LocalFleetBackend mirrors this skip.
 	//
 	// MainQuest / Row can be nil for a lazy (rowless) user — read the active quest No
 	// defensively; a nil row yields 0, which IsFastTravelQuest treats as non-fast-travel.
@@ -413,6 +421,8 @@ func handleArrive(c *gin.Context) {
 // CodeArriveTooEarly — the client then re-animates along the server
 // path and re-fires ReqFleetArrive once it completes. Stationary fleets
 // or unreachable paths return empty PathX/PathY arrays.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFleetBackend.cs#PathAsync — change both sides
 func handleFleetPath(c *gin.Context) {
 	packet := &c2l.FFleetPath{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -489,6 +499,8 @@ func handleFleetPath(c *gin.Context) {
 //
 // Response carries every affected ship (target + ships that lost crews) and
 // every crew whose assignment changed.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFleetBackend.cs#AssignCrewAsync — change both sides
 func handleAssignCrew(c *gin.Context) {
 	packet := &c2l.FFleetAssignCrew{}
 	if err := c.ShouldBindJSON(packet); err != nil {

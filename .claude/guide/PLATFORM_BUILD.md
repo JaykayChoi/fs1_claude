@@ -72,8 +72,8 @@ established pattern, see "Never persist build-only settings" below):
 - **Standalone**: `STEAMWORKS_NET;FS1_INCLUDE_LOCALBACKEND`
 - **Android**: `FS1_INCLUDE_LOCALBACKEND`
 
-Both platforms define `FS1_INCLUDE_LOCALBACKEND` so the offline/LocalBackend ("Steam") path
-compiles on Android too (Android offline = device-local save, no real Steam). `STEAMWORKS_NET`
+Both platforms define `FS1_INCLUDE_LOCALBACKEND` so the localbackend ("Steam") path
+compiles on Android too (Android localbackend = device-local save, no real Steam). `STEAMWORKS_NET`
 is Standalone-only. `FS1_STEAM_RELEASE` is **not** persisted — it is added per-build by the
 release pipeline only.
 

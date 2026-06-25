@@ -232,8 +232,9 @@ namespace FS1.Models
         // OPTIONAL Fleet that is populated ONLY when the consume drew its material shortfall from the
         // docked 선창 cargo fallback (otherwise the field is the absent sentinel — see
         // RefreshFleetCacheIfPresent). When present, the cached fleet's cargo totals changed exactly
-        // like a load/unload, so this syncs the cache the same silent (movement-free) way. Offline
-        // does the same draw but resyncs the fleet through FacilityStatus/FleetStatus, not this field.
+        // like a load/unload, so this syncs the cache the same silent (movement-free) way. The
+        // localbackend does the same draw but resyncs the fleet through FacilityStatus/FleetStatus,
+        // not this field.
         private void HandleFacilityBuy(FacilityBuy data) => RefreshFleetCacheIfPresent(data?.Fleet);
 
         private void HandleFacilityStatus(FacilityStatus data) => RefreshFleetCacheIfPresent(data?.Fleet);

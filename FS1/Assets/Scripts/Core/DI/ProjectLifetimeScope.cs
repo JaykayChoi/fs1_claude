@@ -24,6 +24,7 @@ using FS1.Network.Clients;
 using FS1.Network.Core;
 #if FS1_INCLUDE_LOCALBACKEND
 using FS1.Backend.Local;
+using FS1.Backend.Local.World;
 using FS1.Backend.Dev;
 using FS1.Steam;
 #endif
@@ -435,7 +436,7 @@ namespace FS1.Core.DI
             builder.Register<AddressablesAssetLoader>(Lifetime.Singleton).As<IAssetLoader>().AsSelf();
 
             // Shared tilemap provider — un-gated so both the Ocean scene (rendering +
-            // pathfinding) and the offline Fleet backend (Phase 2, FS1_INCLUDE_LOCALBACKEND)
+            // pathfinding) and the localbackend Fleet backend (Phase 2, FS1_INCLUDE_LOCALBACKEND)
             // share one lazily-loaded, MarkInlandWaterAsLand-cleaned WorldTilemapData
             // singleton. Registered outside #if FS1_INCLUDE_LOCALBACKEND intentionally:
             // the Ocean scene needs it in ALL builds (Dev / Mobile / Steam).
@@ -841,7 +842,7 @@ namespace FS1.Core.DI
                 .As<ISaveBackend>()
                 .AsSelf();
 
-            // Offline status-load pipeline: per-domain loaders (ILocalStatusLoader) +
+            // Localbackend status-load pipeline: per-domain loaders (ILocalStatusLoader) +
             // their data-access databases. LocalPostLoginGameStateLoader injects the
             // loader collection and runs them in Order — no god-class accumulates the
             // five domains' logic. Add a domain = add a loader (+ its database) here.
@@ -853,6 +854,12 @@ namespace FS1.Core.DI
             // loader filled, never a second copy. It has no dependencies (a plain Secure*
             // model), so AsSelf with no interface is sufficient.
             builder.Register<LocalItemModel>(Lifetime.Singleton).AsSelf();
+            // LocalItemWorld is the localbackend witem mirror — the shared item-economy math/model-op
+            // layer the mutation backends (Mail, etc.) call for validation (ValidateOptionalDiff),
+            // grant-apply (ApplyGrantedRows) and grant-diff (BuildGrantedItemDiff). It wraps the
+            // SHARED LocalItemModel + ICmsProvider (both registered singletons), so one instance
+            // operates on the very state the loader fills and every backend spends/grants against.
+            builder.Register<LocalItemWorld>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalItemDatabase>(Lifetime.Singleton).As<ILocalItemDatabase>();
             builder.Register<LocalItemBackend>(Lifetime.Singleton).As<ILocalStatusLoader>();
             // LocalCrewModel is a SHARED singleton (like LocalItemModel): the Crew loader
@@ -886,11 +893,29 @@ namespace FS1.Core.DI
             // RebuildDerivedAssignments mirror): force-loads the crew model and refills the
             // facility/ship derived views; injected by the facility/fleet backends.
             builder.Register<LocalAssignmentRebuilder>(Lifetime.Singleton).AsSelf();
+            // LocalFleetWorld is the localbackend wfleet mirror — the THIN fleet-domain logic
+            // (FirstFleet resolution, dock gates, RoughPortDistance, DeriveShipRosters) the go
+            // server's world/wfleet owns. It wraps the SHARED LocalFleetModel + ICmsProvider +
+            // the LocalAssignmentRebuilder (all registered singletons), so the dock gate it
+            // exposes validates the very Secure* fleet state the loader fills. Both
+            // LocalFleetBackend AND LocalFacilityBackend inject it: the homestead dock gate used
+            // to be DUPLICATED (a private LocalFacilityBackend copy) — both now call this one
+            // method. AsSelf with no interface (a plain math/model-op layer like LocalItemWorld).
+            builder.Register<LocalFleetWorld>(Lifetime.Singleton).AsSelf();
+            // LocalFacilityWorld is the localbackend wfacility mirror — the THIN facility-domain logic
+            // (InitialOpt + the derived crew-assignment view) the go server's world/wfacility owns.
+            // InitialOpt delegates to the shared LocalFacilityDatabase.InitialOptFor static (one
+            // source of the {"level":1}-for-Storage rule, also used by the L1 grant router + the
+            // New-Game seed); DeriveAssignedCrew delegates to the LocalAssignmentRebuilder (the
+            // single derive authority, the same pass LocalFleetWorld.DeriveShipRosters targets).
+            // LocalFacilityBackend injects it for the Buy initial-opt. AsSelf with no interface (a
+            // plain delegate layer like LocalItemWorld / LocalFleetWorld).
+            builder.Register<LocalFacilityWorld>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalFleetDatabase>(Lifetime.Singleton).As<ILocalFleetDatabase>();
             // Cargo move (item/loadCargo·unloadCargo·unloadAllCargo) owns its own composite
             // tx (itemstore stack +/- ABSOLUTE average_cost write + fleets.cargo UPDATE), so
             // it has a dedicated DB class registered here in the Local infra block (mirroring
-            // ILocalFleetDatabase / ILocalItemDatabase). LocalCargoBackend (the offline
+            // ILocalFleetDatabase / ILocalItemDatabase). LocalCargoBackend (the localbackend
             // authority) is NOT a status loader — its sole registration lives in the
             // ICargoBackend triad below.
             builder.Register<LocalCargoDatabase>(Lifetime.Singleton).As<ILocalCargoDatabase>();
@@ -898,10 +923,10 @@ namespace FS1.Core.DI
             // UPDATE), so it has a dedicated DB class here in the Local infra block (mirroring
             // ILocalCargoDatabase). The economy seam (price/percent/buyableCount, the byte-identical
             // mirror of go genv.TradeStore) is the future swap point for a Secure* 시세 system.
-            // LocalTradeBackend (the offline authority) is NOT a status loader — its sole
+            // LocalTradeBackend (the localbackend authority) is NOT a status loader — its sole
             // registration lives in the ITradeBackend triad below.
             builder.Register<LocalTradeDatabase>(Lifetime.Singleton).As<ILocalTradeDatabase>();
-            builder.Register<OfflineTradeEconomy>(Lifetime.Singleton).As<IOfflineTradeEconomy>();
+            builder.Register<LocalBackendTradeEconomy>(Lifetime.Singleton).As<ILocalBackendTradeEconomy>();
             // NOTE: LocalFleetBackend is NOT registered here in the loader block. Like
             // LocalFacilityBackend, it is ALSO the IFleetBackend mutation authority
             // (Target/Arrive validate the in-memory model the loader populates), so it MUST
@@ -910,6 +935,23 @@ namespace FS1.Core.DI
             // registrations would create two instances and the mutations would validate a
             // model the loader never filled (every mutation spuriously rejects InvalidState).
             builder.Register<LocalMailDatabase>(Lifetime.Singleton).As<ILocalMailDatabase>();
+            // LocalMailModel is a SHARED singleton (like LocalItemModel / LocalCrewModel): the
+            // Mail loader/mutations populate it AND LocalMailWorld reads/flips THIS same instance
+            // (ApplyRead/ApplyReceive/ApplyDelete) — so the route and the world mutate one model.
+            // Promoted from a per-backend `new` to DI: behavior is unchanged (exactly one
+            // LocalMailBackend singleton, model still loaded per-save via LoadFrom +
+            // LoadedForSaveId), but the world can now inject the same instance. Plain Secure*
+            // model, no dependencies — AsSelf only.
+            builder.Register<LocalMailModel>(Lifetime.Singleton).AsSelf();
+            // LocalMailWorld is the localbackend wmail mirror — the mail-DOMAIN logic
+            // (ResolveAttachment/HasAttachment, the attachment fold, ComputeExpiry, NowSec/
+            // MailboxCap, and the ApplyRead/ApplyReceive/ApplyDelete model state-flips) the go
+            // server's world/wmail owns. It wraps the SHARED LocalMailModel + ICmsProvider (both
+            // registered singletons), so the state-flips it exposes mutate the very Secure* mail
+            // state the loader fills and Read/Receive/Delete validate against. LocalMailBackend
+            // injects it and routes those mail-domain ops to it. AsSelf with no interface (a plain
+            // domain-logic layer like LocalItemWorld/LocalTrackWorld).
+            builder.Register<LocalMailWorld>(Lifetime.Singleton).AsSelf();
             // NOTE: LocalMailBackend is NOT registered here in the loader block. Like
             // LocalFacilityBackend / LocalFleetBackend, it is ALSO the IMailBackend mutation
             // authority (Read/Receive/ReceiveAll/Delete validate the in-memory model the
@@ -919,7 +961,7 @@ namespace FS1.Core.DI
             // instances and the mutations would validate a model the loader never filled
             // (every mutation spuriously rejects InvalidState).
             // LocalFacilityModel is a SHARED singleton (like LocalItemModel / LocalTrackModel):
-            // the Facility loader/mutations populate it AND the offline storage-capacity gate
+            // the Facility loader/mutations populate it AND the localbackend storage-capacity gate
             // (LocalStorageGuard, used by the Mail/Cheat/Track Goods-grant backends) reads its
             // PlacedStorageCapacity — so the placed-storage level the gate validates against is
             // the very state LocalFacilityBackend maintains. The single-instance cheat-defense
@@ -935,6 +977,25 @@ namespace FS1.Core.DI
             // 함정 — Facility/Mail/Fleet 의 NOTE 와 동일).
             builder.Register<LocalTrackModel>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalTrackDatabase>(Lifetime.Singleton).As<ILocalTrackDatabase>();
+            // LocalTrackWorld is the localbackend wtrack mirror — the quest/track DOMAIN logic
+            // (IsMainQuestCompleted + GetNonAccumulatingValue, play-track judgment, GetItem
+            // AccumulateToDiff/ApplyTrackDiff, the reward advance, the status RefreshMainQuest)
+            // the go server's world/wtrack owns. It wraps the SHARED Secure* models (the same
+            // LocalTrackModel/LocalItemModel/LocalFacilityModel/LocalFleetModel/LocalCrewModel
+            // the loaders fill) + ILocalTrackDatabase + LocalBackend (for the R10 next-quest
+            // upsert persistence, go-faithful to wtrack.RefreshMainQuest's DB write), so the
+            // completion/refresh logic validates the very state the loaders maintain.
+            // LocalTrackBackend injects it and now ROUTES completion/refresh/advance/accumulation
+            // to it (the old self-contained CheckCompletion is split into the go pair). AsSelf
+            // with no interface (a plain domain-logic layer like LocalItemWorld/LocalFleetWorld).
+            builder.Register<LocalTrackWorld>(Lifetime.Singleton).AsSelf();
+
+            // LocalStoreCompletion: the localbackend mirror of go's store.IsComplete latch
+            // (rtutil.RevalidateStoreComplete / ValidateStoreComplete). LocalPostLoginGameStateLoader
+            // latches it after the sweep loop; the model-less mutation backends (LocalPrologueBackend)
+            // gate on it (a model-owning backend gates on its own model's freshness instead). Plain
+            // latch state, no interface → AsSelf (like the World classes). See LocalStoreCompletion.
+            builder.Register<LocalStoreCompletion>(Lifetime.Singleton).AsSelf();
 
             // LocalSaveDatabase: the Save domain's DB half — owns all save SQL + the New-Game
             // seed COMPOSITE transaction. It injects the 5 domain DBs above so its composite can
@@ -961,7 +1022,7 @@ namespace FS1.Core.DI
 #endif
 
             // PlaytimeTracker: persistent MonoBehaviour that accumulates ACTIVE gameplay time
-            // for the loaded offline save and periodically persists it to
+            // for the loaded localbackend save and periodically persists it to
             // users.playtime_seconds, so the Steam Load/Save popup shows real playtime
             // instead of always 0m. A new GameObject + DontDestroyOnLoad so its Update /
             // OnApplication* hooks run across scene transitions. Deps arrive via its
@@ -999,10 +1060,10 @@ namespace FS1.Core.DI
             // Domain backend ports (ports-always): gameplay injects IXBackend, never
             // ILobbyClient directly. Mail/Fleet are bound DIRECTLY to the Remote adapter —
             // they have NO #if triad / resolver yet, so in BuildMode.Steam those mutations
-            // still route to lobbyd (and fail — no offline server). Each gains its
-            // LocalXBackend + resolver triad as that domain goes offline.
+            // still route to lobbyd (and fail — no go server). Each gains its
+            // LocalXBackend + resolver triad as that domain moves to localbackend.
             //
-            // IFacilityBackend is the FIRST mutation port to go offline (build-gated like
+            // IFacilityBackend is the FIRST mutation port to move to localbackend (build-gated like
             // IAuthBackend above):
             //   - Steam release  : fixed to LocalFacilityBackend (it is BOTH the
             //                       ILocalStatusLoader and the IFacilityBackend — one
@@ -1027,7 +1088,7 @@ namespace FS1.Core.DI
 #else
             builder.Register<RemoteFacilityBackend>(Lifetime.Singleton).As<IFacilityBackend>().AsSelf();
 #endif
-            // IMailBackend is the THIRD mutation port to go offline (build-gated like
+            // IMailBackend is the THIRD mutation port to move to localbackend (build-gated like
             // IFacilityBackend / IFleetBackend):
             //   - Steam release  : fixed to LocalMailBackend (it is BOTH the
             //                       ILocalStatusLoader and the IMailBackend — one instance,
@@ -1052,7 +1113,7 @@ namespace FS1.Core.DI
             builder.Register<RemoteMailBackend>(Lifetime.Singleton).As<IMailBackend>().AsSelf();
 #endif
 
-            // IFleetBackend is the SECOND mutation port to go offline (build-gated like
+            // IFleetBackend is the SECOND mutation port to move to localbackend (build-gated like
             // IFacilityBackend above):
             //   - Steam release  : fixed to LocalFleetBackend (it is BOTH the
             //                       ILocalStatusLoader and the IFleetBackend — one instance,
@@ -1100,7 +1161,7 @@ namespace FS1.Core.DI
             // like the ports above, but it is NOT a status loader and holds no in-memory
             // model: the flag is a one-way users-row boolean read at auth time, so the
             // Local impl registers AsSelf only — no As<ILocalStatusLoader>()).
-            //   - Steam release  : fixed to LocalPrologueBackend (offline users-row UPDATE,
+            //   - Steam release  : fixed to LocalPrologueBackend (localbackend users-row UPDATE,
             //                       same idempotent logic as the server handler).
             //   - Dev build      : Remote + Local both compiled; PrologueBackendResolverForDev
             //                       dispatches by BuildMode at call time.
@@ -1123,7 +1184,7 @@ namespace FS1.Core.DI
             // the nickname is a plain text field on the users row (character_name),
             // written once and read back at the next auth, so the Local impl registers
             // AsSelf only — no As<ILocalStatusLoader>().
-            //   - Steam release  : fixed to LocalUserBackend (offline users-row UPDATE,
+            //   - Steam release  : fixed to LocalUserBackend (localbackend users-row UPDATE,
             //                       same empty/already-have logic as the server handler).
             //   - Dev build      : Remote + Local both compiled; UserBackendResolverForDev
             //                       dispatches by BuildMode at call time.
@@ -1454,13 +1515,13 @@ namespace FS1.Core.DI
             // matching the console's #if gating (this whole method is
             // #if UNITY_EDITOR || DEVELOPMENT_BUILD).
             //
-            // In a LocalBackend dev build the cheat port goes offline as a build-gated triad,
+            // In a localbackend dev build the cheat port moves to localbackend as a build-gated triad,
             // exactly like IFacilityBackend / IMailBackend / IFleetBackend: Remote + Local both
             // compiled, CheatBackendResolverForDev dispatches by BuildMode at call time (Local in
             // BuildMode.Steam, else Remote). LocalCheatBackend is NOT a status loader (cheats have
             // no login-time load), so it is registered AsSelf only — it reuses the SHARED
             // LocalItemModel + the SINGLE LocalMailBackend (the mail loader/mutation authority) to
-            // land the cheated state in the very models the rest of the offline backend validates
+            // land the cheated state in the very models the rest of the localbackend validates
             // against. Without FS1_INCLUDE_LOCALBACKEND (mobile dev/DEVELOPMENT_BUILD) the port is
             // fixed to the Remote adapter, the pre-existing behavior.
 #if FS1_INCLUDE_LOCALBACKEND

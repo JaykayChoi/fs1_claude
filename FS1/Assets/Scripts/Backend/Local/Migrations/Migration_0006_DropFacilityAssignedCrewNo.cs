@@ -6,7 +6,7 @@ namespace FS1.Backend.Local
     //
     // The server RDB migration DROPped this column: crews.assigned_id is now the ONLY
     // persisted assignment state, and a facility's assigned crew is a derived memory
-    // view rebuilt from the crews table (LocalAssignmentRebuilder). The offline schema
+    // view rebuilt from the crews table (LocalAssignmentRebuilder). The localbackend schema
     // drops the column for parity — keeping it would reintroduce the dual-write
     // divergence bug class the re-homing exists to eliminate (two persisted copies of
     // the same fact that can disagree after a partial write).
@@ -21,7 +21,7 @@ namespace FS1.Backend.Local
     // commit), so the DROP/RENAME dance does not trip the users FK.
     //
     // Existing assignments are NOT migrated into crews.assigned_id: the column was
-    // never written by any shipped flow (no assign API existed offline), so every row
+    // never written by any shipped flow (no assign API existed in localbackend), so every row
     // holds the DEFAULT 0 and there is nothing to carry over.
     public sealed class Migration_0006_DropFacilityAssignedCrewNo : ISaveMigration
     {

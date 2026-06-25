@@ -3,8 +3,8 @@ using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Backend;
+using FS1.Backend.Local.World;
 using FS1.Cms;
-using FS1.Core.Ocean;
 using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Errors;
@@ -12,9 +12,16 @@ using FS1.Network.L2C;
 
 namespace FS1.Backend.Local
 {
-    // Facility domain offline backend (the "API/business" half of the domain's two-class
+    // SERVER-PARITY: go/lobbyd/route/facility/facility.go#handleStatus — change both sides
+    // SERVER-PARITY: go/lobbyd/route/facility/buy.go#handleBuy — change both sides
+    // SERVER-PARITY: go/lobbyd/route/facility/level_up_storage.go#handleLevelUpStorage — change both sides
+    // SERVER-PARITY: go/lobbyd/route/facility/change_production.go#handleChangeProduction — change both sides
+    // SERVER-PARITY: go/lobbyd/route/facility/add_produced_count.go#handleAddProducedCount — change both sides
+    // SERVER-PARITY: go/lobbyd/route/facility/get_produced_items.go#handleGetProducedItems — change both sides
+    // SERVER-PARITY: go/lobbyd/route/facility/get_all_produced_items.go#handleGetAllProducedItems — change both sides
+    // Facility domain localbackend (the "API/business" half of the domain's two-class
     // split: LocalFacilityDatabase = DB queries, this = API processing). This class is the
-    // offline authority for the Facility domain (LOCALBACKEND.md §4 Layer 3 / the go server's
+    // localbackend authority for the Facility domain (LOCALBACKEND.md §4 Layer 3 / the go server's
     // facility.go): it implements BOTH
     //   - ILocalStatusLoader (the LOAD half: assemble the L2C FacilityStatus from the
     //     database and publish it) with Order => 2 (the Facility slot, matching
@@ -68,7 +75,7 @@ namespace FS1.Backend.Local
 
         // The in-memory authoritative facility model (the genv mirror; LOCALBACKEND.md §3/§4).
         // A SHARED DI singleton (like LocalItemModel / LocalTrackModel), NOT `new`d here: the
-        // Facility loader populates it AND the offline storage-capacity gate (LocalStorageGuard,
+        // Facility loader populates it AND the localbackend storage-capacity gate (LocalStorageGuard,
         // invoked by the Mail/Cheat/Track Goods-grant backends) reads its PlacedStorageCapacity
         // — so the placed-storage level the gate validates against is the very state THIS
         // backend's loader/mutations maintain. The cheat-defense invariant (one model, loader +
@@ -85,7 +92,7 @@ namespace FS1.Backend.Local
         // (e.g. a rapid double-click while the first is awaiting its tx) would BOTH validate
         // pre-spend and BOTH commit — overspending materials, driving an item amount negative,
         // or buying two facilities past the cap. Online the go server serializes every request
-        // per session (one genv, one goroutine at a time); offline there is no server to
+        // per session (one genv, one goroutine at a time); in localbackend there is no server to
         // serialize, so this lock plays that role. ONE lock shared by Move + Buy because they
         // share the same facility + items models — a Buy spend and a Move must not interleave
         // either. The lock is held across the tx await and the post-commit mutate+publish, so a
@@ -94,7 +101,7 @@ namespace FS1.Backend.Local
             new System.Threading.SemaphoreSlim(1, 1);
 
         // Track 적립 진입점 (단일 LocalTrackBackend) — Buy 의 backing-item GetItem 적립
-        // (GO_RULE 훅 규칙의 오프라인 미러).
+        // (GO_RULE 훅 규칙의 localbackend 미러).
         private readonly LocalTrackBackend trackBackend;
 
         // The SHARED crew model (DI singleton — the SAME instance LocalCrewBackend loads).
@@ -118,7 +125,7 @@ namespace FS1.Backend.Local
         // which also owns the FirstFleet's cargo manifest). The 선창 (cargo) fallback: when a
         // facility material consume is short on the itemstore AND the FirstFleet is docked at the
         // homestead, the shortfall is drawn from the fleet's cargo (itemstore-first, then cargo)
-        // — the offline mirror of the go server's witem.ConsumeWithCargoFallback. This backend
+        // — the localbackend mirror of the go server's witem.ConsumeWithCargoFallback. This backend
         // READS the cargo amount (CargoAmountByNo), splits each consume itemstore-first/cargo,
         // persists the new cargo column in the SAME consume tx (fleets after facilities), and
         // mutates the model post-commit (ApplyCargo). NEVER `new`d here — the SAME shared Secure*
@@ -134,12 +141,42 @@ namespace FS1.Backend.Local
         // documented in this file's DB-half LocalFacilityDatabase header).
         private readonly ILocalFleetDatabase fleetDb;
 
+        // The localbackend witem mirror — the shared item-economy math/model-op layer (the go
+        // world/witem twin). This backend (the route) owns the tx / lock / publish / freshness;
+        // the world owns the item folds, storage gate, spend/grant builders, and the
+        // itemstore-first/선창 split (ConsumeWithCargoFallback). A DI singleton (already registered
+        // in ProjectLifetimeScope), resolved into the new ctor param automatically. The PURE
+        // methods may be called pre-tx; the model-MUTATING ones (ConsumeStackItemToDiff /
+        // ApplyGrantedRows) are called POST-COMMIT here (mutate-after-commit), and the route still
+        // owns every eventBus.Publish (R8).
+        private readonly LocalItemWorld itemWorld;
+
+        // The localbackend wfleet mirror — the shared thin fleet-domain logic (the go world/wfleet
+        // twin). This backend's 선창 (cargo) fallback gates on the homestead dock judgment, which
+        // used to be a PRIVATE copy here duplicated against LocalFleetBackend's; both now call
+        // the single LocalFleetWorld.IsFirstFleetDockedAtHomestead. A DI singleton over the SAME
+        // shared LocalFleetModel this backend already injects, so the gate reads the very Secure*
+        // fleet state the Fleet loader fills (the cheat-defense invariant is unchanged).
+        private readonly LocalFleetWorld fleetWorld;
+
+        // The localbackend wfacility mirror — the THIN facility-domain logic (the go world/wfacility
+        // twin): the freshly created facility's initial opt and the derived crew-assignment view.
+        // This backend's Buy route delegates the initial-opt computation to it
+        // (facilityWorld.InitialOpt), keeping the {"level":1}-for-Storage rule single-sourced (the
+        // world in turn delegates to the shared LocalFacilityDatabase.InitialOptFor static the L1
+        // grant router and New-Game seed also call). A DI singleton (registered in
+        // ProjectLifetimeScope) over the SHARED LocalAssignmentRebuilder this backend already
+        // injects.
+        private readonly LocalFacilityWorld facilityWorld;
+
         public LocalFacilityBackend(
             LocalBackend backend, ILocalFacilityDatabase db, NetworkEventBus eventBus,
             ICmsProvider cms, LocalItemModel itemModel, LocalFacilityModel model,
             LocalTrackBackend trackBackend, LocalCrewModel crewModel,
             ILocalCrewDatabase crewDb, LocalAssignmentRebuilder rebuilder,
-            LocalFleetModel fleetModel, ILocalFleetDatabase fleetDb)
+            LocalFleetModel fleetModel, ILocalFleetDatabase fleetDb,
+            LocalItemWorld itemWorld, LocalFleetWorld fleetWorld,
+            LocalFacilityWorld facilityWorld)
         {
             this.backend = backend;
             this.db = db;
@@ -153,6 +190,9 @@ namespace FS1.Backend.Local
             this.rebuilder = rebuilder;
             this.fleetModel = fleetModel;
             this.fleetDb = fleetDb;
+            this.itemWorld = itemWorld;
+            this.fleetWorld = fleetWorld;
+            this.facilityWorld = facilityWorld;
         }
 
         public int Order => 2;
@@ -167,15 +207,15 @@ namespace FS1.Backend.Local
         // injected here (the cheat-defense invariant: one model, two backends).
         public LocalCrewModel CrewModel => crewModel;
 
-        // The offline facility/status authority — a faithful mirror of go's facility.go
+        // The localbackend facility/status authority — a faithful mirror of go's facility.go
         // handleStatus (the BATCH production-settlement write path). HISTORICALLY a pure load
         // (rows → model → publish), it is now ALSO a WRITE path: after loading the model it
         // settles elapsed production for EVERY placed, production-capable facility in ONE
         // deterministic pass (a batch addProducedCount), consuming materials cumulatively so no
         // double-spend, then publishes the SETTLED FacilityStatus (plus a cumulative
-        // ItemDiffEvent) — so a returning offline player gets all elapsed production settled in
-        // one pass instead of firing N per-facility AddProducedCount calls. This is the offline
-        // analog of the server serving facility/status: it is the "status-equivalent point".
+        // ItemDiffEvent) — so a returning player gets all elapsed production settled in
+        // one pass instead of firing N per-facility AddProducedCount calls. This is the
+        // localbackend analog of the server serving facility/status: it is the "status-equivalent point".
         //
         // The whole settle → persist → publish block runs under mutationLock (like every other
         // mutation here) — without it a concurrent Buy/Move/Keep during the login sweep could
@@ -184,12 +224,14 @@ namespace FS1.Backend.Local
         // cumulative `consumed` accounting, the carry-vs-stop clock model, sticky
         // produced_production_no, NO GetItem hook (consumption only). See SettleAllFacilities.
         //
-        // FORCED LOADER ORDER (the offline nil-guard mirror): item (Order 0) + crew (Order 1)
+        // FORCED LOADER ORDER (the localbackend nil-guard mirror): item (Order 0) + crew (Order 1)
         // load BEFORE facility (Order 2), so at settlement time the shared item model is
         // populated (to consume materials) and the crew model is loaded (so EnsureRebuiltAsync
         // can derive AssignedCrewNo). Defensively, if the crew model is not loaded we SKIP
         // settlement and publish the unsettled status (the server's CodeInvalidState analog —
-        // offline we never crash a login, we just emit the load-only status).
+        // in localbackend we never crash a login, we just emit the load-only status).
+        //
+        // SERVER-PARITY: go/lobbyd/route/facility/facility.go#handleStatus — change both sides
         public async UniTask LoadAndPublishAsync()
         {
             // Hold the lock across the whole load → settle → persist → publish block (see
@@ -222,8 +264,8 @@ namespace FS1.Backend.Local
                 eventBus.Publish<FacilityStatus>(status);
 
                 // ADDITIONALLY publish the cumulative ItemDiffEvent (negative deltas) so ItemStore
-                // reflects the consumed materials — the offline item bridge (the AddProducedCountAsync
-                // discipline; DispatchResponseEffects does not run offline). Only when non-empty.
+                // reflects the consumed materials — the localbackend item bridge (the AddProducedCountAsync
+                // discipline; DispatchResponseEffects does not run in localbackend). Only when non-empty.
                 if (itemDiff != null && itemDiff.Count > 0)
                 {
                     eventBus.Publish(new ItemDiffEvent(itemDiff));
@@ -277,7 +319,7 @@ namespace FS1.Backend.Local
             }
         }
 
-        // Runs the offline facility/status BATCH production settlement — the byte-for-byte mirror
+        // Runs the localbackend facility/status BATCH production settlement — the byte-for-byte mirror
         // of go's settleAllFacilities + the per-facility AddProducedCountAsync steps (4)-(9).
         // Settles EVERY placed, production-capable facility in ONE pass, consuming shared
         // materials cumulatively (no double-spend), persists all changes in ONE atomic tx, mutates
@@ -324,7 +366,7 @@ namespace FS1.Backend.Local
             // intra-batch double-spend. Each spend is split itemstore-first then cargo; all cargo
             // draws fold into ONE shared parsed slot list (cargoSlots), marshaled once into ONE
             // newCargoJson → ONE fleets UPDATE → ONE published fleet (the server's single newCargo).
-            bool docked = IsFirstFleetDockedAtHomestead();
+            bool docked = fleetWorld.IsFirstFleetDockedAtHomestead();
             fleetModel.TryGetFirstEntry(out FleetModelEntry fleet); // null-safe below
             var consumedCargo = new Dictionary<int, long>();
             List<CargoSlot> cargoSlots =
@@ -372,28 +414,12 @@ namespace FS1.Backend.Local
 
                 // (7) materialCount against the CUMULATIVE owned amount: fold the per-cycle
                 // requirement per DISTINCT item_no (a recipe listing the same item_no twice sums
-                // once — the offline fold-by-distinct-item_no convention, matching
+                // once — the localbackend fold-by-distinct-item_no convention, matching
                 // AddProducedCountAsync), then take min over materials of floor(ownedNet /
                 // perCycle). Empty materials → unbounded (= timeCount). ownedNet subtracts
                 // `consumed` so facility B sees what facility A left.
-                List<int> materialNos = prod.MaterialItemNos;
-                List<int> materialAmounts = prod.MaterialItemAmounts;
-                int materialNoCount = materialNos != null ? materialNos.Count : 0;
-
-                var perCycleByNo = new Dictionary<int, long>();
-                for (int i = 0; i < materialNoCount; i++)
-                {
-                    int matNo = materialNos[i];
-                    long amount = (materialAmounts != null && i < materialAmounts.Count)
-                        ? materialAmounts[i]
-                        : 1L;
-                    if (amount <= 0)
-                    {
-                        amount = 1L;
-                    }
-                    perCycleByNo.TryGetValue(matNo, out long running);
-                    perCycleByNo[matNo] = running + amount;
-                }
+                Dictionary<int, long> perCycleByNo = itemWorld.FoldMaterialNeeds(
+                    prod.MaterialItemNos, prod.MaterialItemAmounts);
 
                 int materialCount = timeCount;
                 foreach (KeyValuePair<int, long> need in perCycleByNo)
@@ -427,7 +453,7 @@ namespace FS1.Backend.Local
                 // The inv part folds into mergedSpends + consumed (the itemstore total); the cargo
                 // part decrements the shared cargoSlots list + folds into consumedCargo. ownedByNo
                 // above already guaranteed inv + cargo covers the spend, so cargoPart never exceeds
-                // the remaining cargo. This is the offline mirror of the server settleAllFacilities
+                // the remaining cargo. This is the localbackend mirror of the server settleAllFacilities
                 // per-spend inv-first/cargo split.
                 int produced = timeCount < materialCount ? timeCount : materialCount;
                 foreach (KeyValuePair<int, long> need in perCycleByNo)
@@ -538,22 +564,7 @@ namespace FS1.Backend.Local
                     entry, row.NewProducedCount, row.NewProductionNo, row.NewProducingStartUs);
             }
 
-            var itemDiff = new List<Item>(mergedSpends.Count);
-            foreach (KeyValuePair<int, long> spend in mergedSpends)
-            {
-                ItemModelEntry spent = itemModel.SpendStack(spend.Key, spend.Value);
-                if (spent != null)
-                {
-                    itemDiff.Add(new Item
-                    {
-                        Id = (ItemId)(ulong)spent.Id,
-                        No = (ItemNo)spent.No,
-                        Amount = (I64Id)(-spend.Value),
-                        Lv = spent.Lv,
-                        Opt = spent.Opt,
-                    });
-                }
-            }
+            List<Item> itemDiff = itemWorld.ConsumeStackItemToDiff(mergedSpends);
 
             if (cargoChanged && fleet != null)
             {
@@ -573,7 +584,7 @@ namespace FS1.Backend.Local
             return itemDiff;
         }
 
-        // The offline Facility-Keep authority — a faithful mirror of go's facility.go
+        // The localbackend Facility-Keep authority — a faithful mirror of go's facility.go
         // handleKeep (the inverse of Move/placement: pull a Placed facility back into the
         // Inventory). Like Move, ALL read/validate/decide runs BEFORE the first await,
         // against the in-memory Secure* model (NEVER the Store, NEVER a per-request DB read);
@@ -587,9 +598,11 @@ namespace FS1.Backend.Local
         // conflates the missing-facility case to InvalidParam, as handleMove does); not Placed ->
         // FacilityNotPlaced; CMS row says not-keepable (or row absent) -> FacilityNotKeepable;
         // uncollected/collectable output -> FacilityOutputUncollected; stale/never-loaded model ->
-        // InvalidState (the offline freshness guard, no go analogue — go's genv is always the live
-        // session); a tx throw -> InvalidState (the established offline tx-throw reject — see Move).
+        // InvalidState (the localbackend freshness guard, no go analogue — go's genv is always the live
+        // session); a tx throw -> InvalidState (the established localbackend tx-throw reject — see Move).
         // go gates Keep on State==Placed && cmsRow.IsKeepable && no pending production.
+        //
+        // SERVER-PARITY: go/lobbyd/route/facility/facility.go#handleKeep — change both sides
         public async UniTask<NetworkResponse<FacilityKeep>> KeepAsync(
             FacilityId facilityId,
             Action<FacilityKeep> onSuccess = null,
@@ -702,7 +715,7 @@ namespace FS1.Backend.Local
             }
         }
 
-        // The offline Facility-AssignCrew authority — a faithful mirror of go's facility.go
+        // The localbackend Facility-AssignCrew authority — a faithful mirror of go's facility.go
         // handleAssignCrew. Declarative last-write-wins: crewNo != 0 assigns that crew to
         // the target facility, auto-moving it off any other facility and auto-unassigning
         // the target's previous crew; crewNo == 0 unassigns the target's current crew.
@@ -714,8 +727,10 @@ namespace FS1.Backend.Local
         // Validations (same order + same reject codes as go, asserted by the parity tests):
         // crew exists; crew_assign_type == Facility (a facility-type crew may work ANY
         // facility — no per-facility whitelist); target facility exists — each →
-        // InvalidParam. Freshness / tx-throw → InvalidState (the established offline
+        // InvalidParam. Freshness / tx-throw → InvalidState (the established localbackend
         // convention).
+        //
+        // SERVER-PARITY: go/lobbyd/route/facility/facility.go#handleAssignCrew — change both sides
         public async UniTask<NetworkResponse<FacilityAssignCrew>> AssignCrewAsync(
             FacilityId facilityId, CrewNo crewNo,
             Action<FacilityAssignCrew> onSuccess = null,
@@ -827,7 +842,7 @@ namespace FS1.Backend.Local
                 //     pull) deliberately does NOT clear production_no — the recipe stays SELECTED
                 //     and the facility enters the "생산 대기" state (production_no set, no crew).
                 //     "Producing" is the production_no AND assigned_crew_no 2-AND (client display
-                //     AND offline settlement both require a crew), so a crewless facility never
+                //     AND localbackend settlement both require a crew), so a crewless facility never
                 //     produces even with a recipe set; re-assigning a crew restamps the clock here
                 //     and resumes the recipe.
                 FacilityProductionClockChange facilityClock = null;
@@ -902,7 +917,7 @@ namespace FS1.Backend.Local
             }
         }
 
-        // The offline Facility-ChangeProduction authority — a faithful mirror of go's
+        // The localbackend Facility-ChangeProduction authority — a faithful mirror of go's
         // facility/change_production.go handleChangeProduction. Sets the facility's running
         // production_no (recipe), stamping the producing clock to now only when a crew is
         // assigned (else NULL). Consumes NO materials. Blocks on uncollected output
@@ -916,12 +931,14 @@ namespace FS1.Backend.Local
         // Placed → FacilityNotPlaced; same active recipe → FacilityAlreadyProducing; uncollected
         // output while switching to a DIFFERENT recipe → FacilityOutputUncollected; new
         // production_no absent from CMS or its FacilityNo != the facility's type → InvalidParam (a
-        // bad request param). stale model / tx throw → InvalidState (the offline freshness /
+        // bad request param). stale model / tx throw → InvalidState (the localbackend freshness /
         // tx-throw convention, no go analogue). The core invariant holds: changeProduction always
         // SETS a valid (non-zero) production_no, so it never leaves production_no==0 while
         // produced_count>0. D2 exception: re-selecting the recipe the pending output belongs to
         // (requestedNo == produced_production_no) is allowed even with produced_count>0 — it
         // resumes that recipe without stranding the output.
+        //
+        // SERVER-PARITY: go/lobbyd/route/facility/change_production.go#handleChangeProduction — change both sides
         public async UniTask<NetworkResponse<FacilityChangeProduction>> ChangeProductionAsync(
             FacilityId facilityId, ProductionNo productionNo,
             Action<FacilityChangeProduction> onSuccess = null,
@@ -1072,7 +1089,7 @@ namespace FS1.Backend.Local
             }
         }
 
-        // The offline Facility-AddProducedCount authority — a faithful mirror of go's
+        // The localbackend Facility-AddProducedCount authority — a faithful mirror of go's
         // facility/add_produced_count.go handleAddProducedCount (the production STOP model).
         // Settles elapsed production time into produced_count, consuming materials: produced =
         // min(timeCount, materialCount) (>= 1 on success). Returns the consumed-material itemdiff.
@@ -1100,6 +1117,8 @@ namespace FS1.Backend.Local
         // the active recipe stops, the accumulated produced_count is still attributable (via
         // produced_production_no) to the recipe that produced it, so getProducedItems grants the
         // right output. produced_production_no != 0 while produced_count > 0 is the invariant.
+        //
+        // SERVER-PARITY: go/lobbyd/route/facility/add_produced_count.go#handleAddProducedCount — change both sides
         public async UniTask<NetworkResponse<FacilityAddProducedCount>> AddProducedCountAsync(
             FacilityId facilityId,
             Action<FacilityAddProducedCount> onSuccess = null,
@@ -1168,33 +1187,15 @@ namespace FS1.Backend.Local
                 // division (no divide-by-zero). needByNoPerCycle folds the per-cycle requirement
                 // per DISTINCT item_no (a recipe listing the same item_no twice sums it once),
                 // mirroring BuyAsync's needByNo fold so validate/persist/diff agree.
-                List<int> materialNos = prod.MaterialItemNos;
-                List<int> materialAmounts = prod.MaterialItemAmounts;
-                int materialNoCount = materialNos != null ? materialNos.Count : 0;
-
-                var perCycleByNo = new Dictionary<int, long>();
-                for (int i = 0; i < materialNoCount; i++)
-                {
-                    int matNo = materialNos[i];
-                    long amount = (materialAmounts != null && i < materialAmounts.Count)
-                        ? materialAmounts[i]
-                        : 1L;
-                    if (amount <= 0)
-                    {
-                        // material_amount[i] <= 0 is treated as 1 (the buy.go default), keeping
-                        // the multiplication form well-defined (N*1) — never a divide-by-zero.
-                        amount = 1L;
-                    }
-                    perCycleByNo.TryGetValue(matNo, out long running);
-                    perCycleByNo[matNo] = running + amount;
-                }
+                Dictionary<int, long> perCycleByNo = itemWorld.FoldMaterialNeeds(
+                    prod.MaterialItemNos, prod.MaterialItemAmounts);
 
                 // 선창 (cargo) fallback: the affordability must count the FirstFleet's cargo when
                 // docked, exactly like the server's cargo-aware ownedByNo — otherwise a facility
-                // whose materials live only in cargo would settle 0 cycles offline while the server
+                // whose materials live only in cargo would settle 0 cycles in localbackend while the server
                 // settles them. Resolve the docking gate + the FirstFleet entry ONCE here, BEFORE
                 // computing materialCount, and add the docked cargo amount into `owned`.
-                bool docked = IsFirstFleetDockedAtHomestead();
+                bool docked = fleetWorld.IsFirstFleetDockedAtHomestead();
                 fleetModel.TryGetFirstEntry(out FleetModelEntry fleet); // null-safe below
 
                 // materialCount is the largest N for which inventory + (docked ? cargo : 0) covers
@@ -1249,7 +1250,7 @@ namespace FS1.Backend.Local
                 // split.InvSpends is what the DB deducts + the model SpendStacks; the cargo part is
                 // written to fleets.cargo in the same tx.
                 CargoFallbackSplit split =
-                    SplitMaterialsWithCargoFallback(materialSpends, docked, fleet);
+                    itemWorld.ConsumeWithCargoFallback(materialSpends, docked, fleet, fleetModel);
                 if (!split.Ok)
                 {
                     // Unreachable — the affordability gate guaranteed inv + cargo covers the spend.
@@ -1319,22 +1320,7 @@ namespace FS1.Backend.Local
                 model.ApplyAddProducedCount(
                     entry, newProducedCount, newProductionNo, newStartUs);
 
-                var itemDiff = new List<Item>(split.InvSpends.Count);
-                foreach (KeyValuePair<int, long> spend in split.InvSpends)
-                {
-                    ItemModelEntry spent = itemModel.SpendStack(spend.Key, spend.Value);
-                    if (spent != null)
-                    {
-                        itemDiff.Add(new Item
-                        {
-                            Id = (ItemId)(ulong)spent.Id,
-                            No = (ItemNo)spent.No,
-                            Amount = (I64Id)(-spend.Value),
-                            Lv = spent.Lv,
-                            Opt = spent.Opt,
-                        });
-                    }
-                }
+                List<Item> itemDiff = itemWorld.ConsumeStackItemToDiff(split.InvSpends);
 
                 if (split.CargoChanged && fleet != null)
                 {
@@ -1374,11 +1360,11 @@ namespace FS1.Backend.Local
             }
         }
 
-        // The offline Facility-GetProducedItems authority — a faithful mirror of go's
+        // The localbackend Facility-GetProducedItems authority — a faithful mirror of go's
         // facility/get_produced_items.go handleGetProducedItems. Grants product_amounts[i] *
         // produced_count per product item, then zeroes produced_count. Storage-cap gated; FIRES
         // the GetItem hook (acquisition — AC-GP4). Like Mail.Receive (a grant), it publishes
-        // ItemStatusEvent (post-state upsert) as the offline item bridge, and drives track
+        // ItemStatusEvent (post-state upsert) as the localbackend item bridge, and drives track
         // accumulation. Like Buy, ALL validate runs BEFORE the first await; the DB tx is first;
         // model mutate + publish AFTER commit.
         //
@@ -1393,6 +1379,8 @@ namespace FS1.Backend.Local
         // sticky produced_production_no. On success: produced_count = 0 AND
         // produced_production_no resyncs to production_no (follows the active recipe, or clears
         // to 0 when stopped). production_no itself is left UNCHANGED.
+        //
+        // SERVER-PARITY: go/lobbyd/route/facility/get_produced_items.go#handleGetProducedItems — change both sides
         public async UniTask<NetworkResponse<FacilityGetProducedItems>> GetProducedItemsAsync(
             FacilityId facilityId,
             Action<FacilityGetProducedItems> onSuccess = null,
@@ -1456,7 +1444,7 @@ namespace FS1.Backend.Local
                 // ProductAmounts defaults that product's amount to 1 — PINNED to match the go
                 // server (get_produced_items.go: `amount := 1` when the index is out of range)
                 // and the material-side default-to-1 convention used on both sides. The default
-                // MUST stay 1 here; defaulting to 0 would silently grant nothing offline while
+                // MUST stay 1 here; defaulting to 0 would silently grant nothing in localbackend while
                 // go grants 1 for the same short-ProductAmounts recipe (a cross-mode divergence).
                 List<int> productNos = prod.ProductItemNos;
                 List<int> productAmounts = prod.ProductAmounts;
@@ -1478,7 +1466,26 @@ namespace FS1.Backend.Local
                     grants[productNo] = running + total;
                 }
 
-                // (7) Storage-capacity gate (AC-GP2; the offline LocalStorageGuard, the go
+                // (7a) Per-item MaxAmount cap gate — go SINGLE-path parity. go
+                // get_produced_items.go:117 routes the grant through witem.ValidateOptionalDiff,
+                // whose caps clause rejects an over-MaxAmount product with ItemLimitExceeded
+                // BEFORE the storage clause (LocalItemWorld.ValidateOptionalDiff:119-134 keeps the
+                // same caps-first order). The localbackend single path keeps LocalStorageGuard for
+                // storage (7) but must add this per-no cap check to match. The BATCH path
+                // (getAllProducedItems, :1746) deliberately does NOT — go's batch handler
+                // (get_all_produced_items.go) also skips ValidateOptionalDiff and headroom-clamps a
+                // partial fill, so cap-rejecting the whole batch would regress that. Latent today
+                // (all Goods are uncapped — MaxAmount==0 = unlimited in CheckCanInc) but closes the
+                // single/batch parity gap for a future finite-cap product.
+                foreach (KeyValuePair<int, long> g in grants)
+                {
+                    if (!itemWorld.CheckCanInc(g.Key, g.Value))
+                    {
+                        return RejectGetProducedItems(EErrorCode.ItemLimitExceeded, onError);
+                    }
+                }
+
+                // (7) Storage-capacity gate (AC-GP2; the localbackend LocalStorageGuard, the go
                 // ValidateOptionalDiff storage clause mirror) — reject BEFORE persisting if the
                 // Goods grant would push total Goods over the placed storage's capacity.
                 long net = LocalStorageGuard.NetGoodsDelta(grants, cms);
@@ -1517,21 +1524,12 @@ namespace FS1.Backend.Local
                 // (10) After commit: zero produced_count in the facility model, mirror the grant
                 // post-state into the shared items model (building the ItemStatusEvent + the
                 // packet's ItemDiff), refresh the backup, publish FacilityGetProducedItems
-                // { Facility, ItemDiff } AND ItemStatusEvent (the offline grant bridge — the
-                // Mail.Receive precedent; DispatchResponseEffects does not run offline), then
+                // { Facility, ItemDiff } AND ItemStatusEvent (the localbackend grant bridge — the
+                // Mail.Receive precedent; DispatchResponseEffects does not run in localbackend), then
                 // drive the GetItem accumulation (track model mirror + TrackStatus publish).
                 model.ApplyGetProducedItems(entry);
 
-                var itemStatus = new List<Item>(granted != null ? granted.Count : 0);
-                if (granted != null)
-                {
-                    foreach (ItemRow row in granted)
-                    {
-                        ItemModelEntry grantedEntry = itemModel.ApplyGrant(
-                            row.ItemId, row.ItemNo, row.Amount, row.Lv, row.Opt);
-                        itemStatus.Add(itemModel.ToDto(grantedEntry));
-                    }
-                }
+                List<Item> itemStatus = itemWorld.ApplyGrantedRows(granted);
 
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
@@ -1544,7 +1542,7 @@ namespace FS1.Backend.Local
                 // (a) FacilityStore ingests the collected facility (produced_count → 0).
                 eventBus.Publish<FacilityGetProducedItems>(ack);
                 // (b) ItemStore applies the granted post-state (upsert by id) — the manual
-                // bridge the offline path needs (the Mail.Receive grant precedent).
+                // bridge the localbackend path needs (the Mail.Receive grant precedent).
                 if (itemStatus.Count > 0)
                 {
                     eventBus.Publish(new ItemStatusEvent(itemStatus));
@@ -1565,7 +1563,7 @@ namespace FS1.Backend.Local
             }
         }
 
-        // The offline Facility-GetAllProducedItems authority — a faithful, byte-for-byte mirror of
+        // The localbackend Facility-GetAllProducedItems authority — a faithful, byte-for-byte mirror of
         // go's facility/get_all_produced_items.go handleGetAllProducedItems (the "모두 획득" /
         // harvest-all batch counterpart of GetProducedItemsAsync). It collects the settled output of
         // EVERY eligible placed facility in ONE call: walk facility_id ASCENDING, spend a single
@@ -1581,13 +1579,19 @@ namespace FS1.Backend.Local
         // batch handler: nothing collectable across all facilities → FacilityNothingToCollect
         // (the single-path code, no popup); storage too full to admit even one whole Goods cycle and
         // no pure-non-Goods facility → StorageCapacityExceeded (no save); stale model / tx throw →
-        // InvalidState (the offline freshness / tx-throw convention).
+        // InvalidState (the localbackend freshness / tx-throw convention).
         //
         // Each facility grants from its produced_production_no (the recipe the accumulated output
         // belongs to), so a stopped facility (production_no == 0) still grants the right products.
         // produced_count is decremented by the collected cycles; produced_production_no resyncs to
         // production_no only when FULLY collected (remainder 0), else the sticky recipe is kept so
         // the frontier facility's leftover output still grants.
+        //
+        // SERVER-PARITY: go/lobbyd/route/facility/get_all_produced_items.go#handleGetAllProducedItems — change both sides
+        // SERVER-PARITY (INTENTIONAL DIVERGENCE): the batch produced-items path skips the per-no
+        // CheckCanInc cap and headroom-clamps a partial fill at facility-cycle granularity (go's
+        // get_all_produced_items.go likewise skips witem.ValidateOptionalDiff — both are all-or-nothing
+        // and would defeat the partial fill). See the Goods-headroom greedy-clamp region below.
         public async UniTask<NetworkResponse<FacilityGetAllProducedItems>> GetAllProducedItemsAsync(
             Action<FacilityGetAllProducedItems> onSuccess = null,
             Action<Proto> onError = null)
@@ -1680,7 +1684,7 @@ namespace FS1.Backend.Local
                 // post-decrement value.
 
                 // (4) Goods headroom is a single scalar (the gate has no per-item notion) — the
-                // offline analog of go witem.GoodsHeadroom: PlacedStorageCapacity - UsedGoods,
+                // localbackend analog of go witem.GoodsHeadroom: PlacedStorageCapacity - UsedGoods,
                 // clamped at 0. We spend it greedily in facility_id order: earlier facilities fill
                 // first, the frontier takes whole cycles that fit, later facilities get only what
                 // room remains (and pure-non-Goods facilities always fully collect).
@@ -1820,8 +1824,8 @@ namespace FS1.Backend.Local
                 // produced_production_no into the facility model, mirror the aggregated grant
                 // post-state into the shared items model (building the ItemStatusEvent + the packet's
                 // ItemDiff), refresh the backup, publish FacilityGetAllProducedItems
-                // { Facilities, ItemDiff } AND ItemStatusEvent (the offline grant bridge — the
-                // GetProducedItemsAsync precedent; DispatchResponseEffects does not run offline), then
+                // { Facilities, ItemDiff } AND ItemStatusEvent (the localbackend grant bridge — the
+                // GetProducedItemsAsync precedent; DispatchResponseEffects does not run in localbackend), then
                 // drive the GetItem accumulation (track model mirror + TrackStatus publish).
                 foreach ((FacilityModelEntry entry, FacilityGetAllRow row) in touched)
                 {
@@ -1831,17 +1835,19 @@ namespace FS1.Backend.Local
 
                 // itemStatus = the granted items' POST-STATE stack totals — used ONLY for the
                 // ItemStatusEvent that upserts ItemStore (which legitimately needs the post-state).
+                // ApplyGrantedRows mirrors each granted row into the items model (cost-0 ApplyGrant)
+                // and returns the post-state DTO list, byte-identical to the prior inline loop.
+                List<Item> itemStatus = itemWorld.ApplyGrantedRows(granted);
+
                 // grantedByNo lets the response ItemDiff borrow each item's id/lv/opt while carrying
-                // the granted DELTA (built below).
-                var itemStatus = new List<Item>(granted != null ? granted.Count : 0);
+                // the granted DELTA (built below). Built here (NOT moved into the world) because the
+                // response-diff drop-gate is GetAll-specific orchestration; last-write-wins per
+                // item_no matches the prior inline build.
                 var grantedByNo = new Dictionary<int, ItemRow>(granted != null ? granted.Count : 0);
                 if (granted != null)
                 {
                     foreach (ItemRow row in granted)
                     {
-                        ItemModelEntry grantedEntry = itemModel.ApplyGrant(
-                            row.ItemId, row.ItemNo, row.Amount, row.Lv, row.Opt);
-                        itemStatus.Add(itemModel.ToDto(grantedEntry));
                         grantedByNo[row.ItemNo] = row;
                     }
                 }
@@ -1904,7 +1910,7 @@ namespace FS1.Backend.Local
                 // (a) FacilityStore ingests every touched facility (produced_count decremented).
                 eventBus.Publish<FacilityGetAllProducedItems>(ack);
                 // (b) ItemStore applies the granted post-state (upsert by id) — the manual bridge the
-                // offline path needs (the GetProducedItemsAsync grant precedent).
+                // localbackend path needs (the GetProducedItemsAsync grant precedent).
                 if (itemStatus.Count > 0)
                 {
                     eventBus.Publish(new ItemStatusEvent(itemStatus));
@@ -1925,7 +1931,7 @@ namespace FS1.Backend.Local
             }
         }
 
-        // The offline Facility-Buy authority — a faithful mirror of go's facility.go handleBuy.
+        // The localbackend Facility-Buy authority — a faithful mirror of go's facility.go handleBuy.
         // Buy is the milestone's only cross-domain mutation: it spends material STACK items
         // (from the SHARED items model) AND inserts a new facility, in ONE atomic tx, then
         // publishes the L2C FacilityBuy. Like Move, ALL read/validate/decide runs BEFORE the
@@ -1939,10 +1945,12 @@ namespace FS1.Backend.Local
         // Reject codes mirror go: no-CMS-row -> InvalidParam (buy.go:36); per-type cap
         // exceeded -> ItemLimitExceeded (buy.go:42, go's serr.CodeItemLimitExceeded);
         // insufficient material -> InsufficientItem (buy.go:54, go's serr.CodeInsufficientItem);
-        // stale/never-loaded model -> InvalidState (the offline freshness guard, no go analogue
+        // stale/never-loaded model -> InvalidState (the localbackend freshness guard, no go analogue
         // — go's genv is always the live session). A tx throw -> InvalidState (go uses
-        // CodeGeneral there, but the offline failure is a local DB error and InvalidState is
-        // the established offline tx-throw reject — see Move).
+        // CodeGeneral there, but the localbackend failure is a local DB error and InvalidState is
+        // the established localbackend tx-throw reject — see Move).
+        //
+        // SERVER-PARITY: go/lobbyd/route/facility/buy.go#handleBuy — change both sides
         public async UniTask<NetworkResponse<FacilityBuy>> BuyAsync(
             FacilityNo facilityNo,
             Action<FacilityBuy> onSuccess = null,
@@ -1957,7 +1965,7 @@ namespace FS1.Backend.Local
             {
                 // (1) Freshness guard (LOCALBACKEND.md G1): the facility model must have been
                 // loaded for the CURRENTLY active save (go has no analogue — its genv is always
-                // live — but offline a singleton can outlive a save switch). The items model is
+                // live — but in localbackend a singleton can outlive a save switch). The items model is
                 // load-only and carries no stamp, but it is loaded in the same post-login pass
                 // and shares the active-save lifecycle, so the facility stamp gates both. null =
                 // never loaded; a mismatch = a stale model loaded for a different save.
@@ -2010,33 +2018,21 @@ namespace FS1.Backend.Local
                 // HasStack checks the Secure* amount in the shared items model (the cheat-defense
                 // check; a missing entry fails HasStack -> InsufficientItem). A facility with no
                 // materials (MaterialItemNos empty/null) yields an empty dict and is free.
-                List<int> materialNos = row.MaterialItemNos;
-                List<int> materialAmounts = row.MaterialItemAmounts;
-                int materialCount = materialNos != null ? materialNos.Count : 0;
-
-                var needByNo = new Dictionary<int, long>();
-                for (int i = 0; i < materialCount; i++)
-                {
-                    int matNo = materialNos[i];
-                    long req = (materialAmounts != null && i < materialAmounts.Count)
-                        ? materialAmounts[i]
-                        : 1L;
-                    needByNo.TryGetValue(matNo, out long running);
-                    needByNo[matNo] = running + req;
-                }
+                Dictionary<int, long> needByNo = itemWorld.FoldMaterialNeeds(
+                    row.MaterialItemNos, row.MaterialItemAmounts);
 
                 // (4b) 선창 (cargo) fallback split — validate combined availability (itemstore +
                 // docked cargo) and split each material itemstore-first / cargo. This REPLACES the
-                // old per-material HasStack loop: SplitMaterialsWithCargoFallback checks inv +
+                // old per-material HasStack loop: itemWorld.ConsumeWithCargoFallback checks inv +
                 // (docked ? cargo : 0) >= need per material and, on Ok, yields the itemstore part
                 // (InvSpends — what the DB deducts + the model SpendStacks) plus the cargo draw
                 // (NewCargoJson / CargoChanged). Insufficient TOTAL → the SAME InsufficientItem
                 // reject the itemstore-only path used (no new code). When not docked, cargo is not
                 // counted, so InvSpends == needByNo and the result is byte-identical to before.
-                bool docked = IsFirstFleetDockedAtHomestead();
+                bool docked = fleetWorld.IsFirstFleetDockedAtHomestead();
                 fleetModel.TryGetFirstEntry(out FleetModelEntry fleet); // null-safe; split guards null
                 CargoFallbackSplit split =
-                    SplitMaterialsWithCargoFallback(needByNo, docked, fleet);
+                    itemWorld.ConsumeWithCargoFallback(needByNo, docked, fleet, fleetModel);
                 if (!split.Ok)
                 {
                     return RejectBuy(EErrorCode.InsufficientItem, onError);
@@ -2054,7 +2050,7 @@ namespace FS1.Backend.Local
                 // the new facility_id. On any DB throw, reject InvalidState — both models are still
                 // untouched (they mutate only after the await returns = after commit), so model ==
                 // DB holds.
-                // GetItem 적립 (GO_RULE 훅 규칙의 오프라인 미러): 시설 구매는 시설의
+                // GetItem 적립 (GO_RULE 훅 규칙의 localbackend 미러): 시설 구매는 시설의
                 // backing item number(row.ItemNo)로 적립한다 — FacilityNo 가 아님 (GetItem
                 // 키는 ItemNo; 서버 D4 와 동일 규칙). 소모 재료는 미적립 (spend 는 향후
                 // SpendItem 타입의 몫). 적립 변경분은 buy tx 에 same-tx 로 들어간다.
@@ -2067,11 +2063,13 @@ namespace FS1.Backend.Local
                         trackGrants, out trackResult);
                 }
 
-                // Initial opt (the offline mirror of go wfacility.InitialOpt): a Storage-type
+                // Initial opt (the localbackend mirror of go wfacility.InitialOpt): a Storage-type
                 // facility starts at level 1 ({"level":1}); every other type starts "{}". Computed
-                // via the SHARED LocalFacilityDatabase.InitialOptFor helper — the SAME rule the L1
-                // grant router (InsertFacilityForGrant) uses, so buy and grant seed identical opt.
-                string initialOpt = LocalFacilityDatabase.InitialOptFor(row);
+                // via LocalFacilityWorld.InitialOpt — the go-named wfacility entry point, which
+                // delegates to the SHARED LocalFacilityDatabase.InitialOptFor static the L1 grant
+                // router (InsertFacilityForGrant) + New-Game seed also call, so buy / grant / seed
+                // all stamp the identical opt (one source of the rule).
+                string initialOpt = facilityWorld.InitialOpt(row);
 
                 int fleetIdx = fleet != null ? fleet.FleetIdx : 0;
 
@@ -2096,7 +2094,7 @@ namespace FS1.Backend.Local
                 //   (a) FacilityBuy   → FacilityStore.HandleFacilityBuy upserts the new facility.
                 //   (b) ItemDiffEvent → ItemStore.HandleItemDiff applies the material deductions.
                 //
-                // Without (b), offline Buy updates FacilityStore but not ItemStore — the inventory
+                // Without (b), localbackend Buy updates FacilityStore but not ItemStore — the inventory
                 // display stays stale (Gold shows the pre-spend balance) because ItemStore does
                 // NOT subscribe to FacilityBuy (it only handles
                 // ItemStatus/ItemDiffEvent/ItemStatusEvent). The online bridge extracts the
@@ -2122,26 +2120,11 @@ namespace FS1.Backend.Local
                 // the response ItemDiff carries the itemstore deductions; the updated Fleet carries
                 // the cargo change). A purely-cargo-covered material has invPart 0, so it simply
                 // does not appear here.
-                var itemDiff = new List<Item>(split.InvSpends.Count);
-                foreach (KeyValuePair<int, long> spend in split.InvSpends)
-                {
-                    // SpendStack deducts the itemstore part and returns the affected entry. Build
-                    // the NEGATIVE-delta DTO from the entry's identity fields (Id/No/Lv/Opt) and
-                    // the negated invPart: -spend.Value is the delta ItemStore.HandleItemDiff
-                    // accumulates onto the matching cache entry (existing.Amount + d.Amount).
-                    ItemModelEntry spent = itemModel.SpendStack(spend.Key, spend.Value);
-                    if (spent != null)
-                    {
-                        itemDiff.Add(new Item
-                        {
-                            Id = (ItemId)(ulong)spent.Id,
-                            No = (ItemNo)spent.No,
-                            Amount = (I64Id)(-spend.Value),
-                            Lv = spent.Lv,
-                            Opt = spent.Opt,
-                        });
-                    }
-                }
+                // SpendStack deducts each material's itemstore part and the world builds the
+                // NEGATIVE-delta DTO list from the affected entries (Id/No/Lv/Opt + negated
+                // invPart) — the delta ItemStore.HandleItemDiff accumulates (existing.Amount +
+                // d.Amount). Byte-identical to the prior inline SpendStack loop.
+                List<Item> itemDiff = itemWorld.ConsumeStackItemToDiff(split.InvSpends);
 
                 // Mirror the cargo decrement into the fleet model (mutate-after-commit — the DB tx
                 // already wrote the same JSON to fleets.cargo). Only when cargo was drawn.
@@ -2186,7 +2169,7 @@ namespace FS1.Backend.Local
             }
         }
 
-        // The offline Facility-LevelUpStorage authority — a faithful mirror of go's
+        // The localbackend Facility-LevelUpStorage authority — a faithful mirror of go's
         // facility/level_up_storage.go handleLevelUpStorage. Upgrades one storage facility to
         // its next StorageLevel, spending the next level's material STACK items (from the SHARED
         // items model) AND updating the facility's opt to {"level":N+1}, in ONE atomic tx, then
@@ -2201,9 +2184,11 @@ namespace FS1.Backend.Local
         // -> InvalidParam (go:49); missing next-level row (already at max level — generic last-row,
         // no hardcoded cap) -> StorageMaxLevel (go:60); user level below the next level's
         // UnlockLevel -> StorageUnlockRequired (go:74); insufficient material -> InsufficientItem
-        // (go:89); stale/never-loaded model / tx throw -> InvalidState (the offline freshness guard
-        // + the established offline tx-throw reject). The user-level unlock gate is skipped when no
+        // (go:89); stale/never-loaded model / tx throw -> InvalidState (the localbackend freshness guard
+        // + the established localbackend tx-throw reject). The user-level unlock gate is skipped when no
         // Exp item is defined (CmsEx.ExpItemNo == 0), mirroring go's `!cms.ExpItemNo.IsInvalid()`.
+        //
+        // SERVER-PARITY: go/lobbyd/route/facility/level_up_storage.go#handleLevelUpStorage — change both sides
         public async UniTask<NetworkResponse<FacilityLevelUpStorage>> LevelUpStorageAsync(
             FacilityId facilityId,
             Action<FacilityLevelUpStorage> onSuccess = null,
@@ -2250,7 +2235,7 @@ namespace FS1.Backend.Local
                 // Exp (the Exp item's total amount), via CmsEx.UserLevelFromExp (int64 totals).
                 // Skipped when no Exp item is defined (CmsEx.ExpItemNo == 0), mirroring go's
                 // `!cms.ExpItemNo.IsInvalid()` guard. Total Exp comes from the in-memory Secure*
-                // item model (never the Store), the offline analog of go's
+                // item model (never the Store), the localbackend analog of go's
                 // `s.Store().Inven.MapByItemNo[cms.ExpItemNo].GetAmount()`.
                 int expItemNo = FS1.Cms.CmsEx.ExpItemNo;
                 if (expItemNo != 0)
@@ -2268,29 +2253,17 @@ namespace FS1.Backend.Local
                 // validate each folded total against the shared Secure* items model (HasStack —
                 // the cheat-defense check, never the Store). A duplicated item_no is checked
                 // against its full cumulative requirement.
-                List<int> materialNos = nextRow.MaterialItemNos;
-                List<int> materialAmounts = nextRow.MaterialItemAmounts;
-                int materialCount = materialNos != null ? materialNos.Count : 0;
-
-                var needByNo = new Dictionary<int, long>();
-                for (int i = 0; i < materialCount; i++)
-                {
-                    int matNo = materialNos[i];
-                    long req = (materialAmounts != null && i < materialAmounts.Count)
-                        ? materialAmounts[i]
-                        : 1L;
-                    needByNo.TryGetValue(matNo, out long running);
-                    needByNo[matNo] = running + req;
-                }
+                Dictionary<int, long> needByNo = itemWorld.FoldMaterialNeeds(
+                    nextRow.MaterialItemNos, nextRow.MaterialItemAmounts);
 
                 // 선창 (cargo) fallback split — REPLACES the per-material HasStack loop: validate
                 // itemstore + (docked ? cargo : 0) >= need per material and split itemstore-first /
                 // cargo. Insufficient total → the SAME InsufficientItem reject. Not docked → cargo
-                // not counted, byte-identical to before. See SplitMaterialsWithCargoFallback.
-                bool docked = IsFirstFleetDockedAtHomestead();
+                // not counted, byte-identical to before. See itemWorld.ConsumeWithCargoFallback.
+                bool docked = fleetWorld.IsFirstFleetDockedAtHomestead();
                 fleetModel.TryGetFirstEntry(out FleetModelEntry fleet); // null-safe; split guards null
                 CargoFallbackSplit split =
-                    SplitMaterialsWithCargoFallback(needByNo, docked, fleet);
+                    itemWorld.ConsumeWithCargoFallback(needByNo, docked, fleet, fleetModel);
                 if (!split.Ok)
                 {
                     return RejectLevelUp(EErrorCode.InsufficientItem, onError);
@@ -2332,22 +2305,7 @@ namespace FS1.Backend.Local
                 // NetworkClientBase.DispatchResponseEffects produces from a server response.
                 model.ApplyOpt(entry, newOpt);
 
-                var itemDiff = new List<Item>(split.InvSpends.Count);
-                foreach (KeyValuePair<int, long> spend in split.InvSpends)
-                {
-                    ItemModelEntry spent = itemModel.SpendStack(spend.Key, spend.Value);
-                    if (spent != null)
-                    {
-                        itemDiff.Add(new Item
-                        {
-                            Id = (ItemId)(ulong)spent.Id,
-                            No = (ItemNo)spent.No,
-                            Amount = (I64Id)(-spend.Value),
-                            Lv = spent.Lv,
-                            Opt = spent.Opt,
-                        });
-                    }
-                }
+                List<Item> itemDiff = itemWorld.ConsumeStackItemToDiff(split.InvSpends);
 
                 // Mirror the cargo decrement into the fleet model (mutate-after-commit). Only when
                 // cargo was drawn.
@@ -2389,7 +2347,7 @@ namespace FS1.Backend.Local
             }
         }
 
-        // The offline cheat-storage-level authority — a faithful mirror of go's
+        // The localbackend cheat-storage-level authority — a faithful mirror of go's
         // cheat.go handleStorageLevel. Dev cheat: force-set the user's storage facility to the
         // requested level with NO material cost and NO user-level unlock gating. Owned by THIS
         // backend (the facility authority holds the facility model + DB) and delegated to from
@@ -2464,7 +2422,7 @@ namespace FS1.Backend.Local
             }
         }
 
-        // The offline cheat-facility-producing-start authority — a faithful mirror of go's
+        // The localbackend cheat-facility-producing-start authority — a faithful mirror of go's
         // cheat.go handleFacilityProducingStart. Dev cheat: BACKDATE a producing facility's
         // producing_start_us by elapsedSec (set it to now - elapsedSec) so that much production
         // time appears already elapsed — the enabler for testing addProducedCount /
@@ -2556,7 +2514,7 @@ namespace FS1.Backend.Local
             }
         }
 
-        // The offline Facility-Move authority — a faithful mirror of go's facility.go
+        // The localbackend Facility-Move authority — a faithful mirror of go's facility.go
         // handleMove (lines ~126-177). All read/validate/decide runs BEFORE the first
         // await, against the in-memory Secure* model (NEVER the Store, NEVER a per-request
         // DB read); the DB tx is the first await; the model mutation + BackupVerified +
@@ -2571,7 +2529,7 @@ namespace FS1.Backend.Local
         // column is a 0/1 TINYINT); no-CMS-row / not-movable -> FacilityNotMovable (go's
         // `!ok || !cmsRow.IsMovable`); an unexpected facility state (the switch default) ->
         // InvalidState (genuinely invalid state, go facility.go's default branch); no active/stale
-        // model + tx throw -> InvalidState (the offline freshness / tx-throw convention).
+        // model + tx throw -> InvalidState (the localbackend freshness / tx-throw convention).
         //
         // direction is a 0/1 cosmetic orientation flag (the client renders it as sprite flipX).
         // It is threaded through to the model + the DB UPDATE and carried on the published
@@ -2580,6 +2538,8 @@ namespace FS1.Backend.Local
         // still persists: the no-op short-circuit at step 4 compares direction too, so it only
         // fires when pos AND direction are unchanged (go-faithful — go persists when pos OR
         // direction changed).
+        //
+        // SERVER-PARITY: go/lobbyd/route/facility/facility.go#handleMove — change both sides
         public async UniTask<NetworkResponse<FacilityMove>> MoveAsync(
             FacilityId facilityId, int posX, int posY, int direction,
             Action<FacilityMove> onSuccess = null,
@@ -2595,8 +2555,8 @@ namespace FS1.Backend.Local
                 // (1) Freshness guard (LOCALBACKEND.md G1): the in-memory model must have been
                 // loaded for the CURRENTLY active save. null = never loaded; a mismatch = a
                 // stale model loaded for a different save. Either way reject InvalidState
-                // (go has no analogue — go's genv is always the live session — but offline a
-                // singleton can outlive a save switch, so this is the offline-specific guard).
+                // (go has no analogue — go's genv is always the live session — but in localbackend a
+                // singleton can outlive a save switch, so this is the localbackend-specific guard).
                 if (model.LoadedForSaveId == null || model.LoadedForSaveId != backend.ActiveSaveId)
                 {
                     return Reject(EErrorCode.InvalidState, onError);
@@ -2635,11 +2595,11 @@ namespace FS1.Backend.Local
                     // return the CURRENT facility, NO DB write (nothing changed). (An Inventory
                     // facility at the same coords still transitions below — MN2.) Online, go
                     // returns the L2C FacilityMove and the client publishes it from the response,
-                    // so publish it offline too — it is idempotent
+                    // so publish it in localbackend too — it is idempotent
                     // (FacilityStore.HandleFacilityMove upserts by Id, so re-publishing the
                     // unchanged facility is a no-op for the Store) and keeps the published-event
-                    // surface identical to online. Skipping the publish here was the only Move
-                    // success path that diverged from online.
+                    // surface identical to the server path. Skipping the publish here was the only Move
+                    // success path that diverged from the server path.
                     //
                     // The guard ALSO compares direction: a PURE ROTATION (same tile, new
                     // direction) DID change state and MUST persist, so it must NOT short-circuit
@@ -2720,7 +2680,7 @@ namespace FS1.Backend.Local
         // (NetworkResponse is generic on the L2C payload, so each verb keeps a typed
         // alias). LocalReject resolves the code's Handle and publishes the Proto on the
         // bus so ServerErrorService toasts it, exactly as the online HandleError path
-        // would — see LocalReject for the offline Handle policy.
+        // would — see LocalReject for the localbackend Handle policy.
         private NetworkResponse<FacilityMove> Reject(EErrorCode code, Action<Proto> onError)
         {
             return LocalReject.Create<FacilityMove>(eventBus, code, onError);
@@ -2786,148 +2746,12 @@ namespace FS1.Backend.Local
 
         // ── 선창 (cargo) fallback for facility material consumes ──────────────────────────────
         //
-        // IsFirstFleetDockedAtHomestead answers "is the user's FirstFleet docked at the homestead
-        // (CMS port No.1)?" — the offline gate that decides whether a facility consume may draw
-        // its shortfall from the fleet's 선창 (cargo). It is the offline authority's docking judgment
-        // (LOCALBACKEND.md §4: validate against the in-memory Secure* model, never the Store).
-        //
-        // PRECISE TargetPos formula (intentional divergence from the go server): the CLIENT and
-        // this offline backend use the SAME tight condition the storage popup / 선창 display use —
-        // FleetDockStatus.IsDockedAtPort: the fleet is STATIONARY (leg-start == target — not
-        // mid-voyage) AND parked within the homestead port's dock radius (squared tile distance
-        // ≤ Cms.DockRadius², via OceanPortProximity.IsWithinDockRadius). The go server
-        // (wfleet.IsFirstFleetDockedAtHomestead) uses a ROUGHER PosX/PosY guard (RoughPortDistance
-        // ≤ 4 tiles); the difference is deliberate and documented on the server helper — the
-        // server is the looser authority online, while offline THIS backend is the authority and
-        // must agree with the client's 선창 display so "선창 shown ⇒ consume can draw it".
-        //
-        // Reads the SECURE* FleetModelEntry positions (TargetPosX/Y and PosX/Y), NEVER the Store
-        // and NEVER the raw exact-equality-to-port snippet — a docked fleet's TargetPos sits ON its
-        // dock tile, which the dock-radius check accepts. The deobfuscation hops run on plaintext a
-        // scanner cannot locate. Returns false when no FirstFleet is loaded or the homestead port
-        // row is absent from CMS — cargo is simply not counted, leaving today's itemstore-only
-        // behavior (the regression-safe default).
-        private bool IsFirstFleetDockedAtHomestead()
-        {
-            if (!fleetModel.TryGetFirstEntry(out FleetModelEntry fleet))
-            {
-                return false;
-            }
-            CmsPortRow homePort = cms.GetPort(PortNoHomestead.Value.Value);
-            if (homePort == null)
-            {
-                return false;
-            }
-            // Stationary judgment against the Secure* target/pos (the mirror of FleetDockStatus:
-            // a mid-voyage fleet — pos != target — is never docked). A just-arrived fleet reads
-            // pos == target, so it is treated as docked.
-            int posX = (int)fleet.TargetPosX;
-            int posY = (int)fleet.TargetPosY;
-            bool stationary = (int)fleet.PosX == posX && (int)fleet.PosY == posY;
-            return stationary
-                && OceanPortProximity.IsWithinDockRadius(posX, posY, homePort.PosX, homePort.PosY);
-        }
-
-        // The result of splitting a folded material requirement itemstore-first / cargo-fallback —
-        // the offline mirror of the server's ConsumeWithCargoFallback return. `InvSpends` is the
-        // per-distinct-item_no ITEMSTORE part (invPart) the DB deducts + the model SpendStacks
-        // (NOT the full need — the cargo part is consumed separately); `CargoSlots` is the parsed
-        // cargo manifest with the cargo parts already removed (in place, AverageCost preserved,
-        // slots dropped at 0); `NewCargoJson` is that list marshaled (NULL when emptied);
-        // `CargoChanged` is true iff any cargo part was drawn (the gate on persisting/publishing the
-        // fleet); `Ok` is false when itemstore+cargo together cannot cover some material (the caller
-        // drives the existing InsufficientItem reject). On Ok the invariant invPart + cargoPart ==
-        // need holds per material by construction.
-        private struct CargoFallbackSplit
-        {
-            public Dictionary<int, long> InvSpends;
-            public List<CargoSlot> CargoSlots;
-            public string NewCargoJson;
-            public bool CargoChanged;
-            public bool Ok;
-        }
-
-        // SplitMaterialsWithCargoFallback computes the itemstore-first / 선창-fallback split for a
-        // folded per-item_no material requirement — the offline mirror of the server's
-        // witem.ConsumeWithCargoFallback. The itemstore is drawn FIRST; any shortfall is taken from
-        // the FirstFleet's cargo, but ONLY when `docked` (the caller passes
-        // IsFirstFleetDockedAtHomestead, so cargo is simply not counted when not docked — preserving
-        // today's itemstore-only behavior). `fleet` is the FirstFleet model entry (the cargo source);
-        // it may be null when no fleet is loaded, in which case cargo is not counted regardless of
-        // `docked`.
-        //
-        // For each material: inv = itemModel.OwnedAmount; cargoAvail = (docked && fleet != null) ?
-        // CargoAmountByNo : 0. If inv + cargoAvail < need → Ok=false (the caller rejects exactly as
-        // its itemstore-only path does). Else invPart = min(need, inv), cargoPart = need - invPart;
-        // invPart folds into InvSpends, and cargoPart (when > 0) decrements the parsed cargo slot list
-        // (DecrementCargoSlot — AverageCost preserved, slot dropped at 0). The cargo list is parsed
-        // ONCE from the entry and mutated across all materials, then marshaled once into NewCargoJson,
-        // so a multi-material consume folds into ONE cargo delta (the server's single newCargo).
-        private CargoFallbackSplit SplitMaterialsWithCargoFallback(
-            IReadOnlyDictionary<int, long> needByNo, bool docked, FleetModelEntry fleet)
-        {
-            var result = new CargoFallbackSplit
-            {
-                InvSpends = new Dictionary<int, long>(needByNo.Count),
-                Ok = true,
-            };
-
-            // Parse the cargo manifest ONCE — every material's cargo draw decrements THIS list, so
-            // a later material sees the reduction an earlier one made (a recipe listing the same
-            // item_no twice was already folded by the caller, so this is per distinct item_no, but
-            // the single shared list is still the correct discipline). Null when no fleet / not docked.
-            List<CargoSlot> cargoSlots =
-                (docked && fleet != null) ? fleetModel.ParseCargoSlots(fleet) : null;
-
-            foreach (KeyValuePair<int, long> need in needByNo)
-            {
-                long required = need.Value;
-                if (required <= 0)
-                {
-                    continue;
-                }
-
-                long inv = itemModel.OwnedAmount(need.Key);
-                long cargoAvail = cargoSlots != null
-                    ? fleetModel.CargoAmountByNo(fleet, need.Key)
-                    : 0;
-
-                if (inv + cargoAvail < required)
-                {
-                    // Even itemstore + cargo cannot cover this material — drive the caller's
-                    // existing InsufficientItem reject (no new error code).
-                    result.Ok = false;
-                    return result;
-                }
-
-                long invPart = required < inv ? required : inv; // min(required, inv)
-                long cargoPart = required - invPart;             // invPart + cargoPart == required
-
-                if (invPart > 0)
-                {
-                    result.InvSpends[need.Key] = invPart;
-                }
-                if (cargoPart > 0)
-                {
-                    // DecrementCargoSlot returns false only on an over-draw / missing slot, which
-                    // the inv + cargoAvail >= required guard above already precludes — but keep the
-                    // result honest: a false here means the cargo could not actually cover the part,
-                    // so treat it as insufficient rather than silently under-consuming.
-                    if (!LocalFleetModel.DecrementCargoSlot(cargoSlots, need.Key, cargoPart))
-                    {
-                        result.Ok = false;
-                        return result;
-                    }
-                    result.CargoChanged = true;
-                }
-            }
-
-            result.CargoSlots = cargoSlots;
-            result.NewCargoJson = result.CargoChanged
-                ? LocalFleetModel.MarshalCargoSlots(cargoSlots)
-                : null;
-            return result;
-        }
+        // The homestead dock gate that decides whether a facility consume may draw its shortfall
+        // from the FirstFleet's 선창 (cargo) lives on LocalFleetWorld.IsFirstFleetDockedAtHomestead
+        // (the go wfleet mirror). It used to be a PRIVATE copy here, DUPLICATED with the fleet
+        // domain; the four consume paths above now call fleetWorld.IsFirstFleetDockedAtHomestead()
+        // so there is exactly one copy of the dock-judgment rule (read its header for the
+        // precise FleetDockStatus formula + the deliberate server divergence).
 
         // Publishes the FirstFleet's updated cargo to FleetStore WITHOUT a movement signal and
         // WITHOUT blanking the ship roster — the C4 fleet-publish for a 선창 (cargo) draw. A facility
@@ -2939,7 +2763,7 @@ namespace FS1.Backend.Local
         // `shipsById` — so the ship roster is preserved (the ship-roster guard). This is deliberately
         // NOT a FleetStatus publish: FleetStore.HandleFleetStatus FULL-REPLACES both the fleet list
         // AND the ship list, so a FleetStatus carrying Fleets=[updatedFleet] would blank Ships. We
-        // also do NOT use the server's per-response `fleet` field (it is not on these offline
+        // also do NOT use the server's per-response `fleet` field (it is not on these localbackend
         // generated response types). ItemDiff is left null — the facility path publishes its OWN
         // material ItemDiffEvent, and ItemStore does not subscribe to ItemUnloadAllCargo, so there is
         // no double-apply. The fleet is DOCKED (stationary) whenever cargo was drawn, so ToWireDto
@@ -2974,7 +2798,7 @@ namespace FS1.Backend.Local
             return (int)(elapsed / durationSec);
         }
 
-        // HasPendingProduction — the offline mirror of go production_util.go hasPendingProduction:
+        // HasPendingProduction — the localbackend mirror of go production_util.go hasPendingProduction:
         // reports whether a placed facility has uncollected OR immediately-collectable production
         // output. It is the shared THREE-condition predicate that MUST gate any action which
         // would strand that output (Keep takes the facility off-map; changeProduction re-points
@@ -3009,7 +2833,7 @@ namespace FS1.Backend.Local
             return ProductionMaterialCount(prod) >= 1;
         }
 
-        // ProductionMaterialCount — the offline mirror of go production_util.go
+        // ProductionMaterialCount — the localbackend mirror of go production_util.go
         // productionMaterialCount: the largest N for which the shared Secure* items model can pay
         // N copies of EVERY material in the recipe, i.e. min over distinct materials of
         // floor(owned / perCycleAmount). A recipe with no materials yields int.MaxValue
@@ -3020,24 +2844,8 @@ namespace FS1.Backend.Local
         // can never disagree on affordability.
         private int ProductionMaterialCount(CmsProductionRow prod)
         {
-            List<int> materialNos = prod.MaterialItemNos;
-            List<int> materialAmounts = prod.MaterialItemAmounts;
-            int materialNoCount = materialNos != null ? materialNos.Count : 0;
-
-            var perCycleByNo = new Dictionary<int, long>();
-            for (int i = 0; i < materialNoCount; i++)
-            {
-                int matNo = materialNos[i];
-                long amount = (materialAmounts != null && i < materialAmounts.Count)
-                    ? materialAmounts[i]
-                    : 1L;
-                if (amount <= 0)
-                {
-                    amount = 1L;
-                }
-                perCycleByNo.TryGetValue(matNo, out long running);
-                perCycleByNo[matNo] = running + amount;
-            }
+            Dictionary<int, long> perCycleByNo = itemWorld.FoldMaterialNeeds(
+                prod.MaterialItemNos, prod.MaterialItemAmounts);
 
             long materialCount = int.MaxValue;
             foreach (KeyValuePair<int, long> need in perCycleByNo)
@@ -3052,7 +2860,7 @@ namespace FS1.Backend.Local
         }
 
         // One harvestable facility plus the per-facility values resolved once in the
-        // GetAllProducedItemsAsync filter pass — the offline mirror of the go handler's local
+        // GetAllProducedItemsAsync filter pass — the localbackend mirror of the go handler's local
         // `eligible` struct. Entry is the live model entry (mutated post-commit); Prod is the
         // sticky recipe; ProducedCountBefore is the PRE-mutation produced_count snapshot
         // (load-bearing — the grant + the GetItem hook key on it, never on the post-decrement

@@ -1,5 +1,7 @@
 package mail
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalMailBackend.cs#LocalMailBackend — change both sides
+
 import (
 	"fs1/cms"
 	"fs1/common/timeop"
@@ -15,6 +17,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalMailBackend.cs#LocalMailBackend — change both sides
 // handleDelete soft-deletes one or more mails (sets state to DELETED).
 // Rejects deletion if any mail has an unreceived attachment — the user
 // must call receive first to claim rewards, then delete.

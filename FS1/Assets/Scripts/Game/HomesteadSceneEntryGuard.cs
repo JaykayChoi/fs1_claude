@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace FS1.Game
 {
-    // Offline scene-entry guard: prevents entering gameplay in Steam (offline) mode
+    // Localbackend scene-entry guard: prevents entering gameplay in Steam (localbackend) mode
     // without a loaded save. Placed in HomesteadScene and registered via
     // RegisterComponentInHierarchy (gated FS1_INCLUDE_LOCALBACKEND). On Start, if
     // BuildMode.Steam and no active save context is set (LocalSaveBackend sets it

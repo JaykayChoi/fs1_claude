@@ -1,0 +1,63 @@
+# LocalBackend ↔ go 서버 — 대응물 없는 파일 카탈로그
+
+go 서버(`go/lobbyd/`)와 localbackend LocalBackend(`FS1/Assets/Scripts/Backend/Local/`) 사이의
+SERVER-PARITY(같이 수정해야 하는 대응) 관계에서, **한쪽에만 존재하고 반대쪽에 대응 파일/클래스가
+없는** 것들을 정리한다. 여기 적힌 것은 인라인 `// SERVER-PARITY:` 앵커를 달지 않는다(상대가 없어
+달 수 없다). 양쪽에 트윈이 있는 파일들은 각 파일 헤더의 인라인 앵커로 관리한다.
+
+> 1차 작성본 — 전체 마스터 대응표 감사(Batch B Phase 1)에서 교차 검증 예정. 새 도메인/파일이
+> 추가되면 여기에 같이 갱신할 것.
+
+---
+
+## 1. localbackend 전용 (go 트윈 없음)
+
+localbackend이 "암호화된 단일 플레이어 SQLite + 클라 구동 스윕"이라는 구조 때문에 생긴, go에 대응이
+없는 파일들.
+
+| localbackend 파일 | 역할 | go에 없는 이유 |
+|---|---|---|
+| `LocalBackend.cs` | SQLCipher/SQLite 암호화 연결, 3-lane open(물리무결성→마이그레이션→스키마검증), 활성 세이브 컨텍스트, 롤링 `.bak` | go는 MySQL을 `wdb/*` + `mig`로 접근. 단일 대응 파일이 없는 서버 인프라 |
+| `SaveKeyDerivation.cs` | PBKDF2 키 유도(SteamID + 앱 salt) | 서버는 DB 접근에 클라이언트측 키 유도가 필요 없음 |
+| `Migrations/*` (15) | C# 임베디드 `ISaveMigration` 체인 + 러너 | go `mig`(sql-migrate)와 **개념은 동일**하나 메커니즘/언어/실행 시점이 다름(런타임·forward-only·플레이어 머신). 개념적 대응이지 파일 트윈 아님 |
+| `LocalReject.cs` | localbackend 에러 핸들 브릿지: Close/Login→Toast clamp + `NetworkEventBus` publish | 온라인은 `NetworkClientBase.HandleError`가 처리. localbackend은 그 경로를 안 타서 별도 브릿지 필요 |
+| `LocalStoreCompletion.cs` | 로그인 status 스윕 완료 latch(프롤로그 게이트용) | go `rtutil.ValidateStoreComplete`/`store.IsComplete`의 **localbackend 집계 미러**. go는 genv `FStore.IsComplete` bool 필드라 단독 파일 없음 |
+| `LocalAssignmentRebuilder.cs` | 크루 배치(assigned_id)에서 시설/함선 파생 뷰 메모리 재구성 | go는 `wfacility.DeriveAssignedCrew`/`wfleet.DeriveShipRosters`로 **분산**. 단일 트윈 아님 |
+| `LocalPostLoginGameStateLoader.cs` / `ILocalStatusLoader.cs` | status 로더 오케스트레이터 + 도메인 로더 포트 | go는 **클라이언트가 status API를 직렬 호출**해 스윕을 구동. 서버측 오케스트레이터가 없음 |
+| `*BackendResolverForDev.cs` | `BuildMode` 기반 Remote/Local 런타임 분기 리졸버 | dev/localbackend 빌드 전용. 서버엔 분기 대상이 없음 |
+| `CrewRowMapper.cs` / `FacilityRowMapper.cs` / `FleetRowMapper.cs` / `MailRowMapper.cs` | sqlite-net POCO row ↔ Secure* 모델 매퍼 | go는 `wdb` 스캔에 매핑이 내장되어 별도 매퍼 파일이 없음 |
+
+부분 대응(주의): `LocalSaveBackend.cs`/`LocalSaveDatabase.cs`(세이브 슬롯 CRUD + New-Game 시드
+컴포지트 tx)는 go `route/auth/defaults.go`(giveDefaults) + 계정/유저 생성에 **부분 대응**한다 —
+완전한 무대응은 아니므로 이 표가 아니라 인라인 앵커(부분 매핑 명시)로 관리한다.
+
+---
+
+## 2. go 전용 (localbackend 트윈 없음)
+
+서버·멀티플레이어·외부연동 전용이라 localbackend(스팀 단일 플레이어)에 의도적으로 구현하지 않은 것들.
+대부분 `STEAM_BUILD_MODE.md`의 제외 기능 정책과 일치한다.
+
+| go 영역 | 역할 | localbackend에 없는 이유 |
+|---|---|---|
+| `gatewayd/` (서비스 전체) | 엔드포인트 디스커버리 | 스팀 제외 기능(서버 없음) |
+| `pushd/` (서비스 전체) | 채팅/푸시 전달 | 스팀 제외 기능 |
+| `realmd/` | 렘 유지보수 데몬(eviction/정리) | 서버 운영 인프라 |
+| `lobbyd/session/*` (`kick_subscriber` 등) | 세션 관리, 중복 로그인 kick | localbackend은 서버 세션이 없음(`NetworkSession.IsValid=false`) |
+| `lobbyd/social/*` (friend/server/ranking) | 친구·랭킹·서버 나이 | 단일 플레이어라 소셜 없음 |
+| `lobbyd/subsys/*` (notifier/selfjwt/apple/google/admob/onestore/galaxystore) | 외부 인증·알림·결제 연동 | localbackend에 외부 연동 없음 |
+| chat / `route/user/registerChat` | 채팅 | 스팀 제외 기능 |
+| `route/auth/*` 서버 인증(디바이스/계정/세션 발급) | 계정 로그인 | localbackend은 `LocalAuthBackend`가 로컬 synth(부분 대응이라 인라인 앵커로 관리; 서버 전용 인증 부분만 무대응) |
+| `cheat/setBoolVar` | 일시적 genv dev 플래그 | 영속 localbackend 아날로그 없음 |
+| `cheat/pendingMail` | 서버 메일 전달 큐(`mailPendingPops`) | localbackend은 전달 큐가 없음(메일 직접 지급) |
+| `genv` 세션 인프라 일부 | 세션 캐시/노드 라우팅 | 서버 멀티 세션 관리용 |
+
+---
+
+## 의도적 분기(다르게 구현)와의 구분
+
+이 카탈로그는 **대응이 아예 없는 것**만 담는다. 양쪽에 대응은 있으나 유저 결정으로 **다르게 구현한**
+것(예: 항해 길찾기는 localbackend이 클라 `OceanPathfinder` 재사용, 교역 경제는 `ILocalBackendTradeEconomy`
+플레이스홀더, 닉네임 중복/금칙어 검사 드롭, 메일 만료 wall-clock, `OwnedAmount` 행 합산 등)은 각
+코드 위치에 `// SERVER-PARITY (INTENTIONAL DIVERGENCE): <이유>` 인라인 주석으로 표시한다 —
+여기 적지 않는다.

@@ -1,3 +1,4 @@
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#LocalFacilityBackend — change both sides
 package facility
 
 import (
@@ -18,6 +19,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#BuyAsync — change both sides
 func handleBuy(c *gin.Context) {
 	packet := &c2l.FFacilityBuy{}
 	if err := c.ShouldBindJSON(packet); err != nil {

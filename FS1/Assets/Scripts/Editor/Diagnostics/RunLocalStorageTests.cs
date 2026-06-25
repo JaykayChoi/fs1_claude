@@ -6,6 +6,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Backend.Local;
+using FS1.Backend.Local.World;
 using FS1.Backend.Dto;
 using FS1.Core.Ocean;
 using FS1.Models;
@@ -24,7 +25,7 @@ using LocalBackendImpl = FS1.Backend.Local.LocalBackend;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Storage-system offline tests (Phase 9) — the diagnostics for the settlement storage
+    // Storage-system localbackend tests (Phase 9) — the diagnostics for the settlement storage
     // feature added across phases 1-8: the Facility Buy storage-opt init, the
     // LevelUpStorage / CheatStorageLevel mutations, the LocalStorageGuard Goods-capacity gate,
     // the LocalFacilityModel / FacilityStore opt parse, CmsEx.UserLevelFromExp, and the
@@ -47,7 +48,7 @@ namespace FS1.Editor.Diagnostics
     //
     // CMS facts (confirmed at write time, asserted by the tests where load-bearing): the storage
     // Facility No is the single FacilityType==Storage row (resolved at runtime, no hard-coded No);
-    // CmsStorageLevel rows are 1..N with lv1 Capacity=100 UnlockLevel=1, lv2 UnlockLevel=4
+    // CmsStorageLevel rows are 1..N with lv1 UnlockLevel=1 (capacity read live from CMS, not hard-coded), lv2 UnlockLevel=4
     // materials wood(3122 Goods) x4, and a LAST row that is the max level (no next). The Exp item
     // (ItemType==Exp) is vault-type, so a grant of it nets 0 through the storage gate and is given
     // freely to satisfy the user-level unlock; wood(3122) is Goods, so it both fills the storage
@@ -243,7 +244,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception("Check(200,-5,100) returned false, want true (net<0 grandfather)");
             }
             // A balanced exchange nets 0 through NetGoodsDelta even with a Goods key present
-            // (offline grant dicts are increments only, but a zero entry must net 0).
+            // (localbackend grant dicts are increments only, but a zero entry must net 0).
             long zeroNet = LocalStorageGuard.NetGoodsDelta(
                 new Dictionary<int, long> { { WoodGoodsItemNo, 0 } }, cms);
             if (zeroNet != 0)
@@ -378,28 +379,32 @@ namespace FS1.Editor.Diagnostics
         }
 
         // TopBarViewModel storage-capacity formatting against stub Stores: "used/total" plain
-        // integers (no thousand separators) and IsStorageOver only when used > total.
+        // integers (no thousand separators) and IsStorageOver only when used > total. The TARGET
+        // behavior is the formatting + over-gate, NOT any specific capacity number, so the "/total"
+        // cases read the LIVE lv1 capacity from CMS and build their expectations from it — staying
+        // cap-agnostic instead of hard-coding the stale magic 100.
         //   - no storage placed (PlacedStorageLevel null) + used 50 -> "50/0", over (50 > 0).
-        //   - placed level (capacity 100) + used 30 -> "30/100", not over.
-        //   - placed level (capacity 100) + used 120 -> "120/100", over.
+        //   - placed lv1 (live cap) + used (cap-1) -> "{cap-1}/{cap}", not over.
+        //   - placed lv1 (live cap) + used (cap+1) -> "{cap+1}/{cap}", over.
         private static void TestTopBarFormatting()
         {
-            // Resolve a real placed-storage level whose Capacity is 100 (lv1) so the "/100"
-            // cases use a true CMS row. lv1 Capacity is 100 by the confirmed data; assert it so
-            // the test self-alerts if the data changes.
+            // Resolve the real placed-storage lv1 row so the "/total" cases use a true CMS row, and
+            // read its LIVE Capacity (never hard-code it) so the formatting assertions track the data.
             CmsStorageLevelRow lv1 = new CmsProvider().GetStorageLevel(1);
-            if (lv1 == null || lv1.Capacity != 100)
+            if (lv1 == null)
             {
-                throw new Exception(
-                    $"expected CmsStorageLevel[1].Capacity == 100, got {(lv1?.Capacity.ToString() ?? "null")}");
+                throw new Exception("expected a CmsStorageLevel[1] row, got null");
             }
+            long cap = lv1.Capacity;
 
             // "50/0": no storage placed, used 50 -> over (50 > 0).
             AssertTopBar(goodsSum: 50, placedLevel: null, expectText: "50/0", expectOver: true);
-            // "30/100": placed lv1 (cap 100), used 30 -> not over.
-            AssertTopBar(goodsSum: 30, placedLevel: 1, expectText: "30/100", expectOver: false);
-            // "120/100": placed lv1 (cap 100), used 120 -> over.
-            AssertTopBar(goodsSum: 120, placedLevel: 1, expectText: "120/100", expectOver: true);
+            // not over: used one BELOW the live cap -> "{cap-1}/{cap}".
+            AssertTopBar(goodsSum: cap - 1, placedLevel: 1,
+                expectText: $"{cap - 1}/{cap}", expectOver: false);
+            // over: used one ABOVE the live cap -> "{cap+1}/{cap}".
+            AssertTopBar(goodsSum: cap + 1, placedLevel: 1,
+                expectText: $"{cap + 1}/{cap}", expectOver: true);
         }
 
         private static void AssertTopBar(
@@ -1345,7 +1350,7 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
-        // GrantAttachments per-item MaxAmount cap (the offline chokepoint mirroring go's
+        // GrantAttachments per-item MaxAmount cap (the localbackend chokepoint mirroring go's
         // finalizeItemActionInc -> cms.CanIncItemAmount): seed a finite-cap stackable item AT its
         // cap, then grant +1 through GrantItemsAsync (the tx-owning GrantAttachments wrapper). The
         // over-cap grant must be DROPPED WHOLE — the DB amount stays AT the cap (no INSERT/UPDATE)
@@ -1371,6 +1376,16 @@ namespace FS1.Editor.Diagnostics
                 if (ItemTypeEx.IsUniqueType(row.ItemType))
                 {
                     continue; // stackable only (one folded row makes the at-cap seed trivial)
+                }
+                // Facility/crew-type grants are routed by GrantAttachments to the facilities/crews
+                // tables (GrantFacility/GrantCrew), NOT the items-table `granted` list — exactly as
+                // the go server routes them to FacilitiesFromDiff/CrewsFromDiff. The boundary this
+                // test asserts (owned+amount==max lands in `granted`) only exists on the items path,
+                // so the scan must pick a genuine items-table stackable (Goods/Material). Excluding
+                // these is equivalent to ItemTypeEx.BelongsInItemsTable.
+                if (ItemTypeEx.IsFacilityType(row.ItemType) || ItemTypeEx.IsCrewType(row.ItemType))
+                {
+                    continue;
                 }
                 if (row.MaxAmount <= 0)
                 {
@@ -1515,14 +1530,17 @@ namespace FS1.Editor.Diagnostics
             var crewModel = new LocalCrewModel();
             var fleetModel = new LocalFleetModel();
             var rebuilder = new LocalAssignmentRebuilder(backend, crewDb, crewModel, facilityModel, fleetModel, cms);
+            var trackModel = new LocalTrackModel();
+            var trackDb = new LocalTrackDatabase(backend, itemDb);
             var track = new LocalTrackBackend(backend, bus,
-                new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel, fleetModel, crewModel);
+                trackDb, cms,
+                trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel));
             var facFleetDb = new LocalFleetDatabase(backend);
             var fac = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, facFleetDb), bus, cms,
                 itemModel, facilityModel, track,
-                crewModel, crewDb, rebuilder, fleetModel, facFleetDb);
+                crewModel, crewDb, rebuilder, fleetModel, facFleetDb, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalFacilityWorld(rebuilder));
             await fac.LoadAndPublishAsync();
             return (bus, fac, itemModel);
         }
@@ -1546,20 +1564,24 @@ namespace FS1.Editor.Diagnostics
             var rebuilder2 = new LocalAssignmentRebuilder(backend, crewDb2, crewModel2, facilityModel, fleetModel2, cms);
             var facilityFleetDb2 = new LocalFleetDatabase(backend);
             var facilityDb = new LocalFacilityDatabase(backend, itemDb, crewDb2, facilityFleetDb2);
+            var trackModel = new LocalTrackModel();
+            var trackDb = new LocalTrackDatabase(backend, itemDb);
             var track = new LocalTrackBackend(backend, bus,
-                new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel, fleetModel2, crewModel2);
+                trackDb, cms,
+                trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel2, crewModel2));
             var mailDb = new LocalMailDatabase(backend, itemDb);
+            var mailModel = new LocalMailModel();
             var mail = new LocalMailBackend(
-                backend, bus, mailDb, cms, itemModel, facilityModel, crewModel2, itemDb, track);
+                backend, bus, mailDb, cms, mailModel, facilityModel, crewModel2, track, new LocalItemWorld(itemModel, cms), new LocalMailWorld(mailModel, cms));
             var facilityBackend = new LocalFacilityBackend(
                 backend, facilityDb, bus, cms, itemModel, facilityModel, track,
-                crewModel2, crewDb2, rebuilder2, fleetModel2, facilityFleetDb2);
+                crewModel2, crewDb2, rebuilder2, fleetModel2, facilityFleetDb2, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel2, cms, rebuilder2), new LocalFacilityWorld(rebuilder2));
             // Load the facility model so the placed storage's capacity is visible to the gate.
             await facilityBackend.LoadAndPublishAsync();
             return new LocalCheatBackend(
                 backend, bus, cms, itemModel, facilityModel, crewModel2, itemDb, mailDb, mail,
-                track, facilityBackend);
+                track, facilityBackend, new LocalItemWorld(itemModel, cms));
         }
 
         // Builds a real LocalMailBackend over a save that already has a PLACED level-1 storage
@@ -1590,20 +1612,24 @@ namespace FS1.Editor.Diagnostics
             var crewModel3 = new LocalCrewModel();
             var fleetModel3 = new LocalFleetModel();
             var rebuilder3 = new LocalAssignmentRebuilder(backend, crewDb3, crewModel3, facilityModel, fleetModel3, cms);
+            var trackModel = new LocalTrackModel();
+            var trackDb = new LocalTrackDatabase(backend, itemDb);
             var track = new LocalTrackBackend(backend, bus,
-                new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel, fleetModel3, crewModel3);
+                trackDb, cms,
+                trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel3, crewModel3));
             // Load the facility model so the placed storage's capacity is live for the gate.
             var facilityFleetDb3 = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb3, facilityFleetDb3), bus, cms,
                 itemModel, facilityModel, track,
-                crewModel3, crewDb3, rebuilder3, fleetModel3, facilityFleetDb3);
+                crewModel3, crewDb3, rebuilder3, fleetModel3, facilityFleetDb3, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel3, cms, rebuilder3), new LocalFacilityWorld(rebuilder3));
             await facilityBackend.LoadAndPublishAsync();
 
+            var mailModel = new LocalMailModel();
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb), cms,
-                itemModel, facilityModel, crewModel3, itemDb, track);
+                mailModel, facilityModel, crewModel3, track, new LocalItemWorld(itemModel, cms), new LocalMailWorld(mailModel, cms));
             await mail.LoadAndPublishAsync();
             // Stash the backend's bus so ReloadMailStatus can capture the MailStatus the backend
             // re-publishes via RefreshStatusAsync (the mail backend exposes no bus accessor).
@@ -1673,7 +1699,8 @@ namespace FS1.Editor.Diagnostics
             var fleet = new LocalFleetBackend(
                 backend, new LocalFleetDatabase(backend), bus,
                 new WorldTilemapProvider(null), new GameClock(),
-                fleetModel4, new LocalTrackModel(), crewModel4, crewDb4, rebuilder4, cms4);
+                fleetModel4, new LocalTrackModel(), crewModel4, crewDb4, rebuilder4, cms4,
+                new LocalFleetWorld(fleetModel4, cms4, rebuilder4));
             FleetStatus captured = null;
             Action<FleetStatus> handler = s => captured = s;
             bus.Subscribe(handler);
@@ -1692,7 +1719,7 @@ namespace FS1.Editor.Diagnostics
 
         // Seeds plenty of EVERY material a facility's CMS row requires into the items table (so a
         // Buy never fails on materials). Each material is set to a large amount; non-items-table
-        // materials are skipped (a facility with such a material can't be bought offline, but the
+        // materials are skipped (a facility with such a material can't be bought in localbackend, but the
         // resolvers only pick seedable ones).
         private static async UniTask SeedMaterialsFor(
             LocalBackendImpl backend, long userId, int facilityNo)
@@ -2047,8 +2074,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
 
         // Opens our OWN raw connection to the test DB (white-box seeding/inspection).

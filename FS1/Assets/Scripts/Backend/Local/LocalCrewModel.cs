@@ -6,7 +6,7 @@ using FS1.Network;
 
 namespace FS1.Backend.Local
 {
-    // The Crew domain's in-memory authoritative model — the offline mirror of lobbyd's
+    // The Crew domain's in-memory authoritative model — the localbackend mirror of lobbyd's
     // `genv` crew store (LOCALBACKEND.md §3/§4).
     //
     // A SHARED DI singleton (like LocalItemModel / LocalFacilityModel), NOT `new`d inside
@@ -36,7 +36,7 @@ namespace FS1.Backend.Local
         // see a partially-rebuilt list.
         private readonly List<CrewModelEntry> entries = new List<CrewModelEntry>();
 
-        // The save id this model was last loaded for — the offline freshness stamp
+        // The save id this model was last loaded for — the localbackend freshness stamp
         // (LOCALBACKEND.md G1), mirroring LocalFacilityModel.LoadedForSaveId. Crew gained
         // the stamp when it became a mutation-validated model (the assignCrew authorities
         // and LocalAssignmentRebuilder use it to decide whether a force-load is needed);
@@ -113,7 +113,7 @@ namespace FS1.Backend.Local
 
         // Appends a freshly granted crew to the authoritative model — called ONLY after a crew
         // grant's DB tx commits (the mutate-after-commit rule), the crew analogue of
-        // LocalFacilityModel.AddBought. The offline mirror of the go applyCrewInc
+        // LocalFacilityModel.AddBought. The localbackend mirror of the go applyCrewInc
         // Store().Crew.Add: a granted crew lands unassigned (assigned_id 0, ship_cabin_idx 0 —
         // the column DEFAULTs the crews-table row took), all plain (Crew wraps nothing in
         // Secure*). Used by the cheat / mail grant routing when the L1 ItemType router routed a

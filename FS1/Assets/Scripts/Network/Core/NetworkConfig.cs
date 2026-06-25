@@ -75,9 +75,9 @@ namespace FS1.Network.Core
 
         public static class Routes
         {
-            // 오프라인 예외 (전체 오프라인 백엔드 맵은 LOCALBACKEND.md 참조):
+            // localbackend 예외 (전체 localbackend 백엔드 맵은 LOCALBACKEND.md 참조):
             // - 로그인 라우트는 실제 서버 호출 없이 LocalAuthBackend가 합성 처리.
-            // - chat(RegisterChat) / pushd / gateway 라우트는 STEAM_BUILD_MODE 제외 기능 — 오프라인 구현 없음.
+            // - chat(RegisterChat) / pushd / gateway 라우트는 STEAM_BUILD_MODE 제외 기능 — localbackend 구현 없음.
             public const string LoginDev = "/login/dev";
             public const string LoginGuest = "/login/guest";
             public const string LoginApple = "/login/apple";
@@ -95,7 +95,7 @@ namespace FS1.Network.Core
             public const string FacilityBuy = "/secure/facility/buy";
             public const string FacilityLevelUpStorage = "/secure/facility/levelUpStorage";
             public const string FacilityAssignCrew = "/secure/facility/assignCrew";
-            // Facility production endpoints (lobbyd /secure/facility/*; the offline
+            // Facility production endpoints (lobbyd /secure/facility/*; the localbackend
             // mirror lives in LocalFacilityBackend). changeProduction sets the recipe,
             // addProducedCount settles elapsed time into produced_count (consuming
             // materials), getProducedItems grants the produced output. The /secure
@@ -162,7 +162,7 @@ namespace FS1.Network.Core
             // Item cargo routes (lobbyd /secure/item/*). loadCargo moves goods from the
             // itemstore into the fleet's hold; unloadCargo returns one type; unloadAllCargo
             // returns the entire hold in one batch. All three carry an updated Fleet +
-            // ItemDiff. The offline mirror lives in LocalCargoBackend.
+            // ItemDiff. The localbackend mirror lives in LocalCargoBackend.
             public const string ItemLoadCargo = "/secure/item/loadCargo";
             public const string ItemUnloadCargo = "/secure/item/unloadCargo";
             public const string ItemUnloadAllCargo = "/secure/item/unloadAllCargo";
@@ -170,7 +170,7 @@ namespace FS1.Network.Core
             // Trade routes (lobbyd /secure/trade/*). port_status is a read-only 시세
             // fetch (one port_goods per tradable goods sold at the port); buy is the
             // gold→cargo purchase. 교역소 is hidden in FS1_STEAM_RELEASE (US-016), so
-            // these are never reached in the offline build.
+            // these are never reached in the localbackend build.
             public const string TradePortStatus = "/secure/trade/port_status";
             public const string TradeBuy = "/secure/trade/buy";
             public const string TradeSell = "/secure/trade/sell";

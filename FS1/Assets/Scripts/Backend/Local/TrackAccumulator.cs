@@ -5,8 +5,9 @@ using FS1.Cms;
 
 namespace FS1.Backend.Local
 {
+    // SERVER-PARITY: go/lobbyd/world/wtrack/track.go#AccumulateToDiff — change both sides
     // GetItem 적립의 순수 계산기 — 서버 wtrack(accumulateToMainQuestDiff +
-    // accumulateToPlayTrackDiff)의 오프라인 미러. DB/모델/이벤트를 모르는 pure C# 라서
+    // accumulateToPlayTrackDiff)의 localbackend 미러. DB/모델/이벤트를 모르는 pure C# 라서
     // Editor 러너가 단독으로 단위 테스트한다. 세 mutation backend(Mail receive/receiveAll,
     // Cheat item, Facility buy)가 공유하는 단일 규칙 소스.
     //

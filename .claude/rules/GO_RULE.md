@@ -124,7 +124,7 @@ crew, output uncollected, storage at max level, …) — MUST use a **specific r
 production mis-click was the bug this convention prevents). Add the code to
 `go/codegen/protopro/desc/error.yml` (append at the end — positional integers, never reorder) and
 re-run codegen. The header comment on `invalid_state` in `error.yml` is the authority; mirror the
-same specific codes in the offline `LocalXxxBackend` (`LOCALBACKEND.md`).
+same specific codes in the localbackend `LocalXxxBackend` (`LOCALBACKEND.md`).
 
 ## RDB Locking Order — CRITICAL (deadlock prevention)
 

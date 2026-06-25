@@ -28,7 +28,7 @@ namespace FS1.Game.Ocean
     //
     // FAST TRAVEL is shared with MQ3, not duplicated: MainQuestNos.IsFastTravelQuest(7) is already true,
     // so OceanSceneManager.ApplyFleetMovement sails the 귀항 leg at FastTravelFleetSpeed and the
-    // arrive-too-early validation is skipped (server + offline); and the FleetTraveling stage reuses the
+    // arrive-too-early validation is skipped (go server + localbackend); and the FleetTraveling stage reuses the
     // overlay's block + centered fast-travel message. This step only adds the MQ7-specific early stages.
     //
     // TARGET PORT: targetPortNo = CMS GetMainQuest(FastTravelMq7).ConditionValue1 (= the homestead port

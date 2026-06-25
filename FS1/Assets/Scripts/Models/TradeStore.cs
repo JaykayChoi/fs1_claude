@@ -11,7 +11,7 @@ namespace FS1.Models
     // Pure server-state cache for trade (교역소) 시세, mirroring ItemStore: it
     // subscribes to the trade L2C responses on the NetworkEventBus, caches the goods
     // list PER PORT, raises GoodsChanged, and clears on session expiry. It performs NO
-    // validation and holds NO Secure* fields — the offline authority (a future
+    // validation and holds NO Secure* fields — the localbackend authority (a future
     // LocalTradeBackend) would publish the same L2C events for this Store to ingest
     // (STEAM_BUILD_MODE hard rule: Stores stay pure caches across modes).
     //

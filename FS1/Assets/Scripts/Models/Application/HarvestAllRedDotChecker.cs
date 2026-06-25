@@ -27,7 +27,7 @@ namespace FS1.Models.Application
     ///
     /// "Harvestable" mirrors what getAllProducedItems (harvest-all) actually collects: a facility
     /// that is placed (State >= Placed), has accrued output (ProducedCount > 0), and whose accrued
-    /// output belongs to a real recipe (ProducedProductionNo != 0). The server/offline authority
+    /// output belongs to a real recipe (ProducedProductionNo != 0). The go server/localbackend authority
     /// already settled elapsed time into ProducedCount — and FacilityProductionTicker fires that
     /// settle ~every second while in the homestead scene, each settle raising FacilityUpdated — so
     /// the cached count IS the collectable amount and this event-driven recompute stays fresh with

@@ -466,7 +466,7 @@ namespace FS1.Game.Ocean
             // quest, the fleet sails at MainQuestNos.FastTravelFleetSpeed (3) instead of the
             // server-asserted fleet.Speed (1). The override is applied HERE, at the consumer,
             // so FleetMovementCalculator stays pure (it takes speed as a parameter and is
-            // shared verbatim with the offline LocalFleetBackend). The same overridden speed
+            // shared verbatim with the localbackend LocalFleetBackend). The same overridden speed
             // drives both the visible ShipController and the position/path math below, so the
             // ship and its expected position stay consistent.
             //

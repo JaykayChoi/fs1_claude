@@ -38,6 +38,17 @@ func HandleDropToDiff(s genv.ISession, drop *co.FMonDropInfo, diff *genv.FItemDi
 //
 // unique item:
 // src.Lv, src.Opt is used for unique item
+//
+// ★ MANDATORY RULE — facility/crew item grants go through THIS shared pipeline, IDENTICAL on go and
+//   localbackend, with NO EXCEPTIONS. EVERY facility-type / crew-type item grant at EVERY site
+//   (cheat/item, mail attachment, crew hire/inn, New-Game seed, quest reward, trade, and any future
+//   grant site) MUST route through this diff pipeline (IncItemGroupToDiff → finalizeFacilityOrCrewActionInc)
+//   on the go side and its localbackend twin (LocalItemDatabase.GrantAttachments ITEMTYPE router).
+//   NEVER bypass it with a direct facilities/crews INSERT or a direct store mutation — a shortcut that
+//   "reaches the same end state" is STILL a violation: it skips type-routing, per-item caps, GetItem
+//   accumulation, diff/response shape, and the facility/crew side-effect fan-out. go and localbackend
+//   routing MUST stay equivalent with no per-side variation — change one side, change the other in the
+//   SAME task.
 func IncItemGroupToDiff(s genv.ISession, src *genv.FItem, diff *genv.FItemDiff) {
 	incActions := prepareItemActionInc(s, src, diff)
 	if len(incActions) == 0 {

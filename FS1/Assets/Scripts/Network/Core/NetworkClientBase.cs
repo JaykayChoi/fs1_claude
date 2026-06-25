@@ -164,7 +164,7 @@ namespace FS1.Network.Core
             // additive upsert-by-id) rather than inventing a new facility event — but
             // FacilityBuy carries a SINGLE Facility, so FAN OUT one event per element
             // (a cheat amount>1 or a multi-attach mail can grant several). This is the
-            // online half of DD1; offline LocalBackend publishes the same FacilityBuy(s).
+            // online half of DD1; localbackend LocalBackend publishes the same FacilityBuy(s).
             IReadOnlyList<Facility> facilities =
                 TryExtractList<Facility>(data, "Facility", facilityPropertyCache, typesWithoutFacility);
             if (facilities != null && facilities.Count > 0)
@@ -180,7 +180,7 @@ namespace FS1.Network.Core
             // L2C.CrewHire (→ CrewStore.HandleCrewHire → UpsertCrews, additive
             // upsert-by-No) rather than a dedicated event — but CrewHire carries a SINGLE
             // Crew, so FAN OUT one event per element, exactly like the Facility→FacilityBuy
-            // fan-out above. Offline LocalBackend publishes the same CrewHire(s).
+            // fan-out above. The localbackend LocalBackend publishes the same CrewHire(s).
             IReadOnlyList<Crew> crew = TryExtractList<Crew>(data, "Crew", crewPropertyCache, typesWithoutCrew);
             if (crew != null && crew.Count > 0)
             {

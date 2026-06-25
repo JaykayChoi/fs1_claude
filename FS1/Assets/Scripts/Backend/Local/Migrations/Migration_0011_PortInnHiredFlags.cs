@@ -1,7 +1,7 @@
 #if FS1_INCLUDE_LOCALBACKEND
 namespace FS1.Backend.Local
 {
-    // Migration #11 — the ports.inn_hired_flags bitmask column, the offline mirror of the server
+    // Migration #11 — the ports.inn_hired_flags bitmask column, the localbackend mirror of the server
     // RDB column (MYSQL_SCHEMA.md § ports). A set bit (bit i = inn_crew_no slot i) means that
     // slot's crew was hire-ATTEMPTED-and-FAILED here: it left the inn (hidden from the client via
     // the crew/port_status owned+flag filter) but still occupies this port for cross-port dedup

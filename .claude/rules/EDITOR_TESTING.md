@@ -13,7 +13,7 @@ paths:
 
 ## ⚠️ Diagnostic Test Runners (`FS1/Test/*`) — RUN ONE AT A TIME
 
-The offline-backend diagnostic runners are `[MenuItem("FS1/Test/...")]` methods fired with
+The localbackend diagnostic runners are `[MenuItem("FS1/Test/...")]` methods fired with
 `unity-cli menu "FS1/Test/Run <X> Tests"` (see `UNITY_CLI.md` for the firing mechanics). They
 are **async fire-and-forget** (`UniTaskVoid ... .Forget()`): the `menu` call returns
 immediately while the runner keeps executing in the background. Each DB-backed runner opens the
@@ -67,13 +67,13 @@ Two lanes reach gameplay in the editor. Pick the lane **before** testing:
 
 | Test target | Lane |
 |---|---|
-| Anything that does NOT verify lobbyd/server behavior itself — in-game object behavior (spawn, placement, movement), rendering, Y-sort, animation, click/hit-testing, UI, scene logic, input, and data-dependent flows that merely consume backend state (facility, inventory, mail, fleet) | **Steam (offline) lane — default** |
+| Anything that does NOT verify lobbyd/server behavior itself — in-game object behavior (spawn, placement, movement), rendering, Y-sort, animation, click/hit-testing, UI, scene logic, input, and data-dependent flows that merely consume backend state (facility, inventory, mail, fleet) | **Steam (localbackend) lane — default** |
 | Server behavior itself: lobbyd request/response, server-side validation, session handling, server DB state | Server lane |
 | Steam-excluded features — gatewayd, pushd, chat (`STEAM_BUILD_MODE.md`) | Server lane (only option) |
 
-**Default to the Steam lane.** It needs no lobbyd process and no dev account state. The criterion is "does this test verify the server?", not "does this test touch data" — in Steam mode the same client code (Stores, ViewModels, gameplay) runs unchanged, with `LocalXBackend` (offline SQLite) standing in for the server (`LOCALBACKEND.md`). A facility-placement or inventory test is a Steam-lane test.
+**Default to the Steam lane.** It needs no lobbyd process and no dev account state. The criterion is "does this test verify the server?", not "does this test touch data" — in Steam mode the same client code (Stores, ViewModels, gameplay) runs unchanged, with `LocalXBackend` (localbackend SQLite) standing in for the server (`LOCALBACKEND.md`). A facility-placement or inventory test is a Steam-lane test.
 
-## Steam (Offline) Lane — Default
+## Steam (localbackend) Lane — Default
 
 ### Prerequisites
 
@@ -117,7 +117,7 @@ When done, exit Play mode: `unity-cli editor stop --ignore-version-mismatch`.
 
 ### New Game — when fresh seeded state is needed
 
-Use `SteamNewGameForCliTest()` instead of `SteamContinueForCliTest()` in step 3 (same command shape) when the test depends on initial seeded state — default items / facilities / fleets / mail, the offline mirror of first-login distribution. This is the Steam-lane counterpart of the server lane's "Using Unique Account IDs" section.
+Use `SteamNewGameForCliTest()` instead of `SteamContinueForCliTest()` in step 3 (same command shape) when the test depends on initial seeded state — default items / facilities / fleets / mail, the localbackend mirror of first-login distribution. This is the Steam-lane counterpart of the server lane's "Using Unique Account IDs" section.
 
 Do NOT default to New Game: every call creates a permanent save in the local encrypted DB, and Continue afterwards loads that newest save. Delete leftover test saves from the Steam login save list when done.
 
@@ -125,9 +125,9 @@ Do NOT default to New Game: every call creates a permanent save in the local enc
 
 All three helpers live in `LoginView.Steam.cs` (`#if UNITY_EDITOR`), apply `BuildMode.Steam`, and run the exact same flow as clicking the Steam login menu buttons.
 
-### Offline coverage
+### Localbackend coverage
 
-Item / Crew / Facility / Fleet / Mail (+ the dev Cheat backend) all work offline — details in `LOCALBACKEND.md`. Features absent from the Steam build are listed in `STEAM_BUILD_MODE.md`.
+Item / Crew / Facility / Fleet / Mail (+ the dev Cheat backend) all work in localbackend mode — details in `LOCALBACKEND.md`. Features absent from the Steam build are listed in `STEAM_BUILD_MODE.md`.
 
 ## Server Lane
 

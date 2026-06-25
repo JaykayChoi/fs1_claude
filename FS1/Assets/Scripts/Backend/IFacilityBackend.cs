@@ -8,9 +8,9 @@ using FS1.Network.L2C;
 namespace FS1.Backend
 {
     // Domain port for facility mutations. Gameplay injects this instead of
-    // ILobbyClient so the transport (server) vs offline implementation can vary
+    // ILobbyClient so the transport (go server) vs localbackend implementation can vary
     // without touching call sites — RemoteFacilityBackend wraps ILobbyClient today;
-    // a future LocalFacilityBackend will provide the offline path (+ a resolver,
+    // a future LocalFacilityBackend will provide the localbackend path (+ a resolver,
     // mirroring IAuthBackend). Signatures mirror ILobbyClient 1:1 so migrating a
     // call site is a pure dependency swap with no behaviour change.
     public interface IFacilityBackend
@@ -31,7 +31,7 @@ namespace FS1.Backend
             Action<Proto> onError = null);
 
         // Upgrades one storage facility to its next level, consuming the next level's
-        // materials (the offline/server /facility/levelUpStorage mirror). Carries the target
+        // materials (the localbackend/go server /facility/levelUpStorage mirror). Carries the target
         // facility's instance id; the backend resolves the +1 level, gates on the user level
         // unlock + material sufficiency, persists, and publishes L2C FacilityLevelUpStorage.
         UniTask<NetworkResponse<FacilityLevelUpStorage>> LevelUpStorageAsync(

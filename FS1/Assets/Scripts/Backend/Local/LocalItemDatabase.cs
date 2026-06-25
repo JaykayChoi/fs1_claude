@@ -10,14 +10,14 @@ using UnityEngine;
 
 namespace FS1.Backend.Local
 {
-    // DB-query layer for the offline `items` table (the "DB queries" half of the
+    // DB-query layer for the localbackend `items` table (the "DB queries" half of the
     // domain's two-class split; LocalItemBackend is the API/business half). The ONLY
     // place that knows the items SQL + row shape (ItemRow / ItemRowMapper).
     //
     // The interface lets a domain's business logic be tested against a fake database
     // (no SQLite) — sidestepping the shared static async-pool crash hazard in tests
     // (LOCALBACKEND.md Testing). The concrete impl is SQLite over the shared
-    // LocalBackend connection; storage is always SQLite offline, so the interface is
+    // LocalBackend connection; storage is always SQLite in localbackend, so the interface is
     // for test-mockability, not runtime swapping.
     public interface ILocalItemDatabase
     {
@@ -59,7 +59,19 @@ namespace FS1.Backend.Local
         // being granted in this call). cms classifies each item_no's EItemType. A nonexistent
         // CMS item_no is skipped (no row to type — same as the seed's null-row skip).
         //
-        // ITEMTYPE ROUTER (the offline mirror of the go server's saveInventoryBatch routing —
+        // ★ MANDATORY RULE — facility/crew item grants go through THIS shared pipeline, IDENTICAL on
+        //   go and localbackend, with NO EXCEPTIONS. EVERY facility-type / crew-type item grant at
+        //   EVERY site (cheat/item, mail attachment, crew hire/inn, New-Game seed, quest reward,
+        //   trade, and any future grant site) MUST route through this ITEMTYPE router on the
+        //   localbackend side and its go twin (witem.IncItemGroupToDiff → finalizeFacilityOrCrewActionInc).
+        //   NEVER bypass it with a direct crews/facilities INSERT (e.g. a backend calling
+        //   InsertCrewForGrant/InsertFacilityForGrant itself) or a direct model add — a shortcut that
+        //   "reaches the same end state" is STILL a violation: it skips the type-routing, per-item cap,
+        //   GetItem accumulation, item-diff/response shape, and facility/crew side-effect fan-out this
+        //   router guarantees. The go and localbackend routing MUST stay equivalent with no per-side
+        //   variation — if one side changes the pipeline, the other changes identically in the SAME task.
+        //
+        // ITEMTYPE ROUTER (the localbackend mirror of the go server's saveInventoryBatch routing —
         // witem.IncItemGroupToDiff → diff → saveFacilitiesBatch / saveCrewsBatch / items): each
         // granted item_no is classified by its CMS EItemType and routed to the right table, so a
         // facility/crew grant NEVER creates a phantom items-table row (the bug this fixes):
@@ -73,13 +85,13 @@ namespace FS1.Backend.Local
         //     (stack-merge / unique-row), added to the returned list.
         // The optional `sink` collects the facility/crew grants (minted facility_ids + granted
         // crew_nos) so the CALLER can publish L2C.FacilityBuy / L2C.CrewHire and mirror the
-        // facility/crew models post-commit (the offline event bridge — DispatchResponseEffects
-        // does NOT run offline). A null sink means the caller does not consume facility/crew
+        // facility/crew models post-commit (the localbackend event bridge — DispatchResponseEffects
+        // does NOT run in localbackend). A null sink means the caller does not consume facility/crew
         // grants (the production / track-reward / cargo paths, whose grants are never facility/
         // crew typed) — the facility/crew rows are STILL routed correctly to their tables, only the
         // post-commit publish is skipped (it would have nothing to publish anyway).
         //
-        // PER-ITEM MaxAmount CAP (the single offline chokepoint, mirroring the go server's
+        // PER-ITEM MaxAmount CAP (the single localbackend chokepoint, mirroring the go server's
         // per-grant cms.CanIncItemAmount in witem.finalizeItemActionInc): before granting each
         // item_no, an over-cap grant (current held + requested > MaxAmount; MaxAmount == 0 =
         // unlimited) is DROPPED WHOLE — not inserted, not in the returned/sink list — so the
@@ -123,7 +135,7 @@ namespace FS1.Backend.Local
         // caller has validated sufficiency for the consume case. A nonexistent CMS item_no yields
         // a null post-state (no row). tx-owning.
         // `trackUpsert` (null 허용): GetItem 적립의 track 행 upsert 를 이 tx 의 마지막에
-        // 함께 기록 (R2 오프라인 same-tx 규칙) — grant 경로(cheat item 지급)만 전달한다.
+        // 함께 기록 (R2 localbackend same-tx 규칙) — grant 경로(cheat item 지급)만 전달한다.
         UniTask<ItemRow> CheatStackAsync(
             long userId, int itemNo, long amount, ICmsProvider cms,
             TrackUpsertData trackUpsert = null);
@@ -224,7 +236,7 @@ namespace FS1.Backend.Local
                     continue;
                 }
 
-                // ITEMTYPE ROUTER (the offline saveInventoryBatch mirror): a facility/crew-type
+                // ITEMTYPE ROUTER (the localbackend saveInventoryBatch mirror): a facility/crew-type
                 // grant is routed OUT of the items table into its own domain table BEFORE the
                 // items-path cap/insert below, so it never lands as a phantom items row (the bug
                 // L1 fixes). Default/vault items fall through to the existing items path.
@@ -239,11 +251,11 @@ namespace FS1.Backend.Local
                     continue;
                 }
 
-                // Per-item MaxAmount cap — the offline mirror of the go server's per-grant cap
+                // Per-item MaxAmount cap — the localbackend mirror of the go server's per-grant cap
                 // check (witem.finalizeItemActionInc -> cms.CanIncItemAmount(totalOwned, amount,
                 // GetItemMaxAmount(row)) at world/witem/item.go:609/626, invoked for EVERY grant
-                // via IncItemGroupToDiff). This is the SINGLE chokepoint that makes the offline
-                // grant path enforce caps IDENTICALLY to the server: every offline grant — mail
+                // via IncItemGroupToDiff). This is the SINGLE chokepoint that makes the localbackend
+                // grant path enforce caps IDENTICALLY to the server: every localbackend grant — mail
                 // receive, track reward, cheat item, facility produced-items/harvest-all — routes
                 // through GrantAttachments, so dropping here auto-propagates to the in-memory model
                 // mirror AND the published response (both are built from the RETURNED `granted`
@@ -255,7 +267,7 @@ namespace FS1.Backend.Local
                 //   - CanIncItemAmount: reject when `owned + amount > max` (the post-grant total
                 //     would EXCEED the cap; `owned + amount == max` PASSES, landing exactly at the
                 //     cap), OR when `owned + amount` overflows (candi <= owned — the int64 guard).
-                //   - `owned` is the current DB total HELD for this item_no — the offline analog of
+                //   - `owned` is the current DB total HELD for this item_no — the localbackend analog of
                 //     go finalizeItemActionInc's `totalOwned` (the item group's GetAmount()). One
                 //     folded row for a stack item; N amount-1 rows for a unique item — SUM(amount)
                 //     yields the held total in both cases. Reading the DB (not the in-memory model)
@@ -271,12 +283,12 @@ namespace FS1.Backend.Local
                 // LOST, mirroring the server (the consuming side commits regardless of overflow).
                 //
                 // ACCEPTED EDGE (unreachable today): online IncItemGroupToDiff runs per source
-                // product-row with an incrementally-updated `owned`, while offline aggregates all
+                // product-row with an incrementally-updated `owned`, while localbackend aggregates all
                 // sources for one item_no into `grants` before this single check. For a SINGLE
                 // source this is identical. The ONLY divergence is a multi-source-same-capped-item
                 // grant in ONE call (e.g. two facilities producing the same capped Goods in one
                 // harvest): online may partially grant the first source then drop the rest, while
-                // offline drops the whole aggregate. This is unreachable in current CMS data — all
+                // localbackend drops the whole aggregate. This is unreachable in current CMS data — all
                 // 135 Goods items are uncapped (MaxAmount == 0) — so per-source incremental
                 // semantics are intentionally NOT replicated.
                 long max = ir.MaxAmount == 0 ? long.MaxValue : ir.MaxAmount;
@@ -440,8 +452,8 @@ namespace FS1.Backend.Local
         // rejects it, and an already-owned crew + amount 1 also overflows (1 + 1 > 1). We mirror
         // that here: over-cap (owned + amount > MaxAmount, 0 = unlimited) DROPS THE WHOLE grant —
         // no INSERT, nothing recorded in the sink — exactly like the facility and items branches.
-        // Without this the offline path would grant one crew for ANY amount, silently diverging
-        // from the server's reject (the server↔offline parity gap H1).
+        // Without this the localbackend path would grant one crew for ANY amount, silently diverging
+        // from the server's reject (the server↔localbackend parity gap H1).
         private void GrantCrew(
             SQLiteConnection conn, long userId, CmsItemRow ir, long amount, GrantSideEffects sink)
         {
@@ -586,7 +598,7 @@ namespace FS1.Backend.Local
                     // ARE re-routed (LocalCrewDatabase.SeedDefaults consumes this same list
                     // on the same conn — go saveItemsBatch mirror). Facility-type default
                     // ITEMS have NO re-route yet: none exist in current CMS data, so nothing
-                    // is dropped today, but one added later would be silently lost offline
+                    // is dropped today, but one added later would be silently lost in localbackend
                     // until a SeedDefaultFacilitiesFromItems mirror is added. (The separate
                     // CmsDefaultFacility table IS seeded — a different path from
                     // facility-type default items.)
@@ -658,8 +670,8 @@ namespace FS1.Backend.Local
     }
 
     // The facility/crew side-effects a GrantAttachments call routed OUT of the items table, for
-    // the CALLER to consume post-commit (the offline event bridge — DispatchResponseEffects does
-    // NOT run offline). Filled inside the grant tx (collected, not published — publishing happens
+    // the CALLER to consume post-commit (the localbackend event bridge — DispatchResponseEffects does
+    // NOT run in localbackend). Filled inside the grant tx (collected, not published — publishing happens
     // after the tx commits, the mutate-after-commit rule). A grant with no facility/crew item
     // leaves both lists empty. The caller publishes one L2C.FacilityBuy per Facilities entry and
     // one L2C.CrewHire per CrewNos entry, and mirrors each into the facility/crew model.

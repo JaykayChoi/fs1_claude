@@ -7,7 +7,8 @@ using FS1.Network.L2C;
 
 namespace FS1.Backend.Local
 {
-    // Crew domain offline backend (the "API/business" half of the domain's two-class
+    // SERVER-PARITY: go/lobbyd/route/crew/crew.go#handleStatus — change both sides
+    // Crew domain localbackend (the "API/business" half of the domain's two-class
     // split: LocalCrewDatabase = DB queries, this = API processing). Crew is load-only
     // (the server `crews` table has no Req* mutation -> no ICrewBackend), so its only
     // API operation is the status load: assemble the L2C CrewStatus from the database
@@ -19,7 +20,7 @@ namespace FS1.Backend.Local
     // models already loaded — so with crew loaded first the facility/fleet loaders derive
     // straight from the already-loaded crew model. (The facility/fleet loaders also force-load
     // crew via the rebuilder, so correctness does not strictly depend on this order — but
-    // loading crew first matches the server sweep and keeps the offline and remote
+    // loading crew first matches the server sweep and keeps the localbackend and remote
     // orchestrators identical, and makes the rebuilder's force-load a no-op.)
     public sealed class LocalCrewBackend : ILocalStatusLoader
     {
@@ -51,9 +52,13 @@ namespace FS1.Backend.Local
             // Load the raw rows into the authoritative model (clear-then-replace), stamping
             // the active save id (the freshness stamp the assignCrew authorities and
             // LocalAssignmentRebuilder check), then publish the PLAIN L2C status the model
-            // emits. A new save has zero crews (no default crew seed), so Crews is simply an
-            // empty list in that case. The published CrewStatus is identical to a server
-            // response, so CrewStore is unchanged across modes.
+            // emits. A new save is seeded with the default crews — the crew-type default
+            // items LocalCrewDatabase.SeedDefaults routes into `crews`, mirroring go
+            // giveDefaultItems granting the crew-type DefaultItem rows into Store().Crew — so
+            // Crews reflects those owned-unassigned crews, not an empty list. The tutorial inn
+            // gate keys on this starting count (LocalPortBackend, CmsEx.DefaultCrewCount = the
+            // client mirror of len(cms.DefaultCrewNos)). The published CrewStatus is identical
+            // to a server response, so CrewStore is unchanged across modes.
             List<CrewRow> rows = await db.GetActiveSaveCrewRowsAsync();
             model.LoadFrom(rows, backend.ActiveSaveId);
 

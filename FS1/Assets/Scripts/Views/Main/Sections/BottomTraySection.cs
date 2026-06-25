@@ -873,7 +873,7 @@ namespace FS1.Views.Main.Sections
                 return;
             }
 
-            // Material pre-check — cargo-aware: counts the docked 선창 (cargo) the server/offline
+            // Material pre-check — cargo-aware: counts the docked 선창 (cargo) the go server/localbackend
             // authority itself draws from, so a cargo-covered build is NOT wrongly blocked here.
             if (viewModel.IsAnyBuildMaterialShort(facility))
             {

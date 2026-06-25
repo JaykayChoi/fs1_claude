@@ -1,12 +1,12 @@
 #if FS1_INCLUDE_LOCALBACKEND
 namespace FS1.Backend.Local
 {
-    // Migration #10 — the ports + crew_unhired_records tables (여관/inn crew-hire), the offline
+    // Migration #10 — the ports + crew_unhired_records tables (여관/inn crew-hire), the localbackend
     // mirror of the server RDB tables (MYSQL_SCHEMA.md § ports / § crew_unhired_records). Additive
     // CREATE TABLE + INDEX, no rebuild, no backfill — fresh saves start with no port rows (inn
     // snapshots are created lazily by crew/port_status).
     //
-    // ports.inn_updated_us is UNIX SECONDS (the offline `_us` convention — the server's
+    // ports.inn_updated_us is UNIX SECONDS (the localbackend `_us` convention — the server's
     // inn_updated_dt DATETIME is converted to/from unix seconds at its wdb boundary, so both
     // sides store seconds). inn_crew_no_1/2/3 DEFAULT 0 is the reserved "no crew" sentinel, so an
     // all-zero row is the intended empty-inn state. crew_unhired_records mirrors the server table

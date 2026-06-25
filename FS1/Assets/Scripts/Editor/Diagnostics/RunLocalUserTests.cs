@@ -18,8 +18,8 @@ using LocalBackendImpl = FS1.Backend.Local.LocalBackend;
 
 namespace FS1.Editor.Diagnostics
 {
-    // User (닉네임) offline-backend tests — functional coverage for LocalUserBackend, the offline
-    // authority for user/registerNickname (the offline twin of the go server's
+    // User (닉네임) localbackend tests — functional coverage for LocalUserBackend, the localbackend
+    // authority for user/registerNickname (the localbackend twin of the go server's
     // route/user/nickname.go handleRegisterNickname). The nickname is NOT a Secure* model: it is a
     // plain text field on the users row (users.character_name), written once here and read back at
     // the next auth time by LocalAuthBackend's Login synthesis. So LocalUserBackend holds no
@@ -36,12 +36,17 @@ namespace FS1.Editor.Diagnostics
     //   - empty nickname (len == 0 → CodeInvalidNickname) — MIRRORED (case 2).
     //   - already-have-nickname (len(User.Name) != 0 → CodeAlreadyHaveNickname) — MIRRORED (case 3).
     //   - happy register (writes the name, NameChangeCount = 1, publishes the L2C ack) — MIRRORED
-    //     (case 1, with the DB read-back covering persistence).
+    //     (case 1; since New-Game now seeds an auto-nickname, case 1 first CLEARS character_name to
+    //     reach the write path — the defensive not-yet-named / legacy-NULL state).
+    //   - auto-nickname onboarding: New-Game seeds users.character_name with a "Port"+5char
+    //     auto-nickname (LocalSaveDatabase.GenAutoNickname, the go createNicknameAuto mirror with
+    //     gameRule.genNicknameAuto ON), so a fresh save is already named and RegisterNickname
+    //     rejects AlreadyHaveNickname — case 4 (the go-with-auto-ON parity).
     //   - DuplicateNickname (MySQL unique-violation on the nicknames table) — SKIPPED: there is one
-    //     user per offline DB, so a global nickname-uniqueness check is meaningless offline
+    //     user per localbackend DB, so a global nickname-uniqueness check is meaningless in localbackend
     //     (LocalUserBackend intentionally drops it; see its header comment).
     //   - forbidden-name (gconf.IsPushdEnabled → notifier.CheckForbiddenName → CodeNicknameForbidden)
-    //     — SKIPPED: pushd does not exist offline, so the check is dropped by design.
+    //     — SKIPPED: pushd does not exist in localbackend, so the check is dropped by design.
     // The go handler's only other nickname validation is the empty-length check ("world.IsValidName
     // 미구현 — 기본 길이 체크로 대체"): there is no length-bound or charset rule to mirror, so no
     // over-length / charset reject case exists. (LocalUserBackend additionally rejects
@@ -72,12 +77,14 @@ namespace FS1.Editor.Diagnostics
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
-            await Run("(1) register happy: fresh save → name persisted + L2C ack (count 1)",
+            await Run("(1) register happy on a cleared name → persisted + L2C ack (count 1)",
                 TestRegisterHappy, v => passed += v, e => failed += e);
-            await Run("(2) reject empty/null → InvalidNickname, name unchanged",
+            await Run("(2) reject empty/null → InvalidNickname, auto-nickname unchanged",
                 TestRejectEmpty, v => passed += v, e => failed += e);
             await Run("(3) reject already-set → AlreadyHaveNickname, name unchanged",
                 TestRejectAlreadySet, v => passed += v, e => failed += e);
+            await Run("(4) fresh save has auto-nickname → register rejects AlreadyHaveNickname",
+                TestFreshSaveAutoNickname, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -107,8 +114,9 @@ namespace FS1.Editor.Diagnostics
         // test cases
         // =====================================================================
 
-        // (1) register happy: a fresh save seeds character_name NULL (New-Game INSERTs it NULL), so
-        // RegisterNicknameAsync("새이름") →
+        // (1) register happy on a CLEARED name: New-Game now seeds an auto-nickname, so to reach
+        // the write path this first NULLs character_name (the defensive not-yet-named / legacy-NULL
+        // state), then RegisterNicknameAsync("새이름") →
         //   - IsSuccess + Data carries Nickname=="새이름" and NicknameChangeCount==1,
         //   - the published L2C.RegisterNickname event carries the same,
         //   - users.character_name in the DB equals "새이름" (the persistence read-back).
@@ -116,6 +124,13 @@ namespace FS1.Editor.Diagnostics
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
             (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            // Clear the seeded auto-nickname so the register write path is reachable.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SetCharacterName(raw, userId, null);
+            }
 
             const string newName = "새이름";
             (NetworkResponse<RegisterNickname> resp, RegisterNickname published) =
@@ -163,7 +178,8 @@ namespace FS1.Editor.Diagnostics
 
         // (2) reject empty: RegisterNicknameAsync("") and RegisterNicknameAsync(null) both →
         // InvalidNickname (the go len(nickname)==0 → CodeInvalidNickname mirror; the backend's
-        // string.IsNullOrEmpty covers both forms). users.character_name stays NULL (unchanged).
+        // string.IsNullOrEmpty covers both forms; the empty-check runs BEFORE the already-have
+        // guard). users.character_name stays the seeded auto-nickname (the reject writes nothing).
         private static async UniTask TestRejectEmpty()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -177,12 +193,14 @@ namespace FS1.Editor.Diagnostics
             NetworkResponse<RegisterNickname> nullResp = await user.RegisterNicknameAsync(null);
             AssertReject(nullResp, EErrorCode.InvalidNickname, "null");
 
-            // Name was never written — the fresh save's character_name stays NULL.
+            // The empty/null rejects wrote nothing — character_name stays the auto-nickname the
+            // New-Game seed stamped (NOT cleared).
             string persisted = await CharacterNameFromDb(userId);
-            if (!string.IsNullOrEmpty(persisted))
+            if (string.IsNullOrEmpty(persisted) || !persisted.StartsWith("Port"))
             {
                 throw new Exception(
-                    $"after empty/null reject, users.character_name={persisted}, want NULL/empty");
+                    $"after empty/null reject, users.character_name={persisted ?? "null"}, " +
+                    "want the unchanged 'Port' auto-nickname");
             }
         }
 
@@ -217,12 +235,43 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        // (4) auto-nickname onboarding (the go-with-genNicknameAuto-ON parity): a freshly created
+        // save is already named — character_name holds a "Port"+5char auto-nickname (GenAutoNickname,
+        // the go createNicknameAuto mirror) — so RegisterNicknameAsync rejects AlreadyHaveNickname,
+        // exactly as go's handleRegisterNickname rejects when User.Name is already set.
+        private static async UniTask TestFreshSaveAutoNickname()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            // The seed stamped a "Port"+5char auto-nickname (length 4 + AutoNicknamePostfixLen 5 = 9).
+            string seeded = await CharacterNameFromDb(userId);
+            if (string.IsNullOrEmpty(seeded) || !seeded.StartsWith("Port") || seeded.Length != 9)
+            {
+                throw new Exception(
+                    $"fresh save character_name={seeded ?? "null"}, want a 'Port'+5char auto-nickname (len 9)");
+            }
+
+            // Manual register is consequently a no-op — it rejects AlreadyHaveNickname.
+            var user = new LocalUserBackend(backend, NewSaveDb(backend), new NetworkEventBus());
+            NetworkResponse<RegisterNickname> resp = await user.RegisterNicknameAsync("다른이름");
+            AssertReject(resp, EErrorCode.AlreadyHaveNickname, "fresh auto-nicknamed save");
+
+            // The auto-nickname is untouched by the rejected register.
+            string after = await CharacterNameFromDb(userId);
+            if (after != seeded)
+            {
+                throw new Exception(
+                    $"after reject, users.character_name={after ?? "null"}, want {seeded} (unchanged)");
+            }
+        }
+
         // =====================================================================
         // Harness — backend construction + L2C capture
         // =====================================================================
 
         // Runs RegisterNicknameAsync over a fresh LocalUserBackend while capturing the L2C
-        // RegisterNickname event the backend publishes on its bus (the offline parity of the server
+        // RegisterNickname event the backend publishes on its bus (the localbackend parity of the server
         // putting its L2C response on the bus). Returns both the response and the captured event.
         private static async UniTask<(NetworkResponse<RegisterNickname>, RegisterNickname)>
             RegisterCapturing(LocalBackendImpl backend, string nickname)
@@ -270,8 +319,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
 
         // Seeds users.character_name to a fixed value (the already-set case). A single UPDATE on the

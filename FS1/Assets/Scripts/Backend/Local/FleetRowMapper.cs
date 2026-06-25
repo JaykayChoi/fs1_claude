@@ -13,15 +13,15 @@ namespace FS1.Backend.Local
     //
     // move_start_us is `long?` (nullable): it is a unix-SECONDS timestamp (the `_us`
     // suffix means u(nix) s(econds), per SQLITE_SCHEMA.md Conventions — never
-    // microseconds), and an offline fleet is a stationary at-rest snapshot whose row
+    // microseconds), and a localbackend fleet is a stationary at-rest snapshot whose row
     // carries SQL NULL for it (a new save never stamps a move-start). sqlite-net maps a
     // nullable INTEGER column onto a `long?` field, so NULL round-trips as null rather
     // than collapsing to 0.
     //
-    // cargo is the JSON cargo manifest column (string, nullable): the offline mirror of
+    // cargo is the JSON cargo manifest column (string, nullable): the localbackend mirror of
     // the server's `fleets.cargo` JSON, parsed into the Fleet DTO Cargos at wire-build
     // time. A NULL / empty / "[]" column is an empty cargo list. It is a load/persist
-    // passthrough only (no offline cargo consumer or mutation), so the model carries the
+    // passthrough only (no localbackend cargo consumer or mutation), so the model carries the
     // raw string verbatim and the wire emit parses it.
     //
     // public (not internal) because it crosses public boundaries:
@@ -78,14 +78,14 @@ namespace FS1.Backend.Local
         public int TargetPosY { get; set; }
 
         // Nullable: sqlite-net maps a nullable INTEGER column to long?. NULL means the
-        // offline fleet has no recorded move-start (it is at rest); the model carries the
+        // localbackend fleet has no recorded move-start (it is at rest); the model carries the
         // null through and ToStatusDtos emits 0 for it.
         [Column("move_start_us")]
         public long? MoveStartUs { get; set; }
 
         // The JSON cargo manifest, or NULL/empty for a fleet with no cargo. Carried
         // verbatim onto the model entry (Cargo) and parsed into the Fleet DTO Cargos at
-        // wire-build time — a load/persist passthrough (no offline cargo consumer).
+        // wire-build time — a load/persist passthrough (no localbackend cargo consumer).
         [Column("cargo")]
         public string Cargo { get; set; }
     }
@@ -96,7 +96,7 @@ namespace FS1.Backend.Local
     // (a fleet's map coordinates), so each is cast IN through (SecureInt) — which also
     // guarantees the Secure* fields are never left `default` (default(SecureInt)
     // deobfuscates to a plaintext 0). move_start_us is wrapped in SecureLong (the
-    // anti-cheat-relevant move-start the full-parity offline Arrive gates on), preserving
+    // anti-cheat-relevant move-start the full-parity localbackend Arrive gates on), preserving
     // NULL for at-rest fleets. fleet_idx is the fleet identity (not an economy value), so
     // it carries over PLAIN.
     //
@@ -126,7 +126,7 @@ namespace FS1.Backend.Local
                     ? (SecureLong)row.MoveStartUs.Value
                     : (SecureLong?)null,
                 // Cargo is a plain JSON passthrough (no cheat-relevant economy value is
-                // mutated offline), carried verbatim and parsed at wire-build time.
+                // mutated in localbackend), carried verbatim and parsed at wire-build time.
                 Cargo = row.Cargo,
             };
         }

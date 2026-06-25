@@ -7,7 +7,7 @@ namespace FS1.Backend.Local
     // Track 도메인 DB 레이어 (도메인 2-클래스 분리의 DB 절반; LocalItemDatabase 패턴).
     // 읽기: main_quests 단일 행(없으면 null) + play_tracks JSON(없으면 null).
     // 쓰기: 자체 tx 가 없다 — 적립은 항상 지급한 도메인의 tx 안에서 일어나야 하므로
-    // (R2 오프라인 변형: same-tx), conn 을 받는 UpsertInTransaction 정적 프리미티브만
+    // (R2 localbackend 변형: same-tx), conn 을 받는 UpsertInTransaction 정적 프리미티브만
     // 제공하고 Mail/Item(cheat)/Facility DB 의 tx 람다가 마지막 단계로 호출한다
     // (락 순서 미러: items/mails/facilities < main_quests < play_tracks — GO_RULE.md).
     public interface ILocalTrackDatabase

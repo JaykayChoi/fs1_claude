@@ -1,11 +1,11 @@
 #if FS1_INCLUDE_LOCALBACKEND
 namespace FS1.Backend.Local
 {
-    // Migration #4 — fleets.cargo column, the offline mirror of the server's
+    // Migration #4 — fleets.cargo column, the localbackend mirror of the server's
     // `fleets.cargo` JSON column (MYSQL_SCHEMA.md). The column carries one fleet's
     // cargo manifest as a JSON array ([{"item_no":"123","amount":5,"average_cost":10}, ...]);
-    // the offline Fleet load parses it (tolerant of the go server's quoted-decimal
-    // item_no) into the Fleet DTO Cargos for wire parity. There are NO offline cargo
+    // the localbackend Fleet load parses it (tolerant of the go server's quoted-decimal
+    // item_no) into the Fleet DTO Cargos for wire parity. There are NO localbackend cargo
     // mutations or consumers yet — this is a load/persist passthrough only, so the
     // load round-trips it and a New-Game seed leaves it NULL.
     //

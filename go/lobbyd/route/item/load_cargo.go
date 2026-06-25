@@ -64,6 +64,7 @@ func isGoodsItem(row *cms.FItemRow) bool {
 // acquisition). The consumed itemstore stack's remaining average_cost is unchanged;
 // the destination cargo slot's AverageCost is blended from the source stack's
 // average_cost via genv.MergeCargo (count>0 above guards its divisor).
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalCargoBackend.cs#LoadCargoAsync — change both sides
 func handleLoadCargo(c *gin.Context) {
 	packet := &c2l.FItemLoadCargo{}
 	if err := c.ShouldBindJSON(packet); err != nil {

@@ -8,6 +8,9 @@ import (
 	"slices"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#LocalItemWorld — change both sides
+
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#FoldMaterialNeeds — change both sides
 // FoldMaterialNeeds folds parallel (itemNos, amounts) CMS material arrays into a
 // per-ItemNo total requirement. A missing amount entry defaults to 1 (mirroring the
 // legacy per-material loops in handleBuy / handleLevelUpStorage that defaulted a
@@ -66,6 +69,7 @@ func splitConsume(need, inv, cargoAvail int64) (invPart, cargoPart int64, ok boo
 // The inventory part is consumed via ConsumeStackItemToDiff with invPart (NOT the full
 // need), so a material partially covered by inventory never trips its own insufficiency
 // check — the combined availability decided sufficiency up front.
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#ConsumeWithCargoFallback — change both sides
 func ConsumeWithCargoFallback(store *genv.FStore, needByNo map[cms.FItemNo]int64,
 ) (*genv.FItemDiff, []genv.FFleetCargo, bool) {
 	diff := genv.NewItemDiff()
@@ -80,7 +84,7 @@ func ConsumeWithCargoFallback(store *genv.FStore, needByNo map[cms.FItemNo]int64
 	cargoChanged := false
 
 	// Deterministic ItemNo order — keeps the consume diff / InsufficientItems order
-	// reproducible (Go map iteration is randomized) and matches the offline mirror.
+	// reproducible (Go map iteration is randomized) and matches the localbackend mirror.
 	itemNos := make([]cms.FItemNo, 0, len(needByNo))
 	for itemNo := range needByNo {
 		itemNos = append(itemNos, itemNo)

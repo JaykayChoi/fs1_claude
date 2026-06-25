@@ -8,14 +8,14 @@ using UnityEngine;
 
 namespace FS1.Backend.Local
 {
-    // DB-query layer for the offline `mails` table (the "DB queries" half of the
+    // DB-query layer for the localbackend `mails` table (the "DB queries" half of the
     // domain's two-class split; LocalMailBackend is the API/business half). The ONLY
     // place that knows the mails SQL + row shape (MailRow / MailRowMapper).
     //
     // The interface lets the domain's business logic be tested against a fake database
     // (no SQLite) — sidestepping the shared static async-pool crash hazard in tests
     // (LOCALBACKEND.md Testing). The concrete impl is SQLite over the shared
-    // LocalBackend connection; storage is always SQLite offline, so the interface is
+    // LocalBackend connection; storage is always SQLite in the localbackend, so the interface is
     // for test-mockability, not runtime swapping. Mirrors ILocalFleetDatabase, with ONLY
     // the raw-row query — LocalMailModel owns the DTO assembly (Mail builds its DTOs from
     // the model + CMS, never a direct DTO query the way Item does).
@@ -34,16 +34,16 @@ namespace FS1.Backend.Local
         // the save row and every other domain's seed. Synchronous conn.* only. The minted
         // mail_id (MAX+1 per save) is SQL, so it lives here. A malformed CMS attachment string
         // is isolated by a try/catch so it can never abort the whole New-Game tx.
-        void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultMailRow> rows);
+        void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultMailRow> rows, long now);
 
-        // Persists a batch of Unread->Read flips in ONE tx (the offline mirror of go
+        // Persists a batch of Unread->Read flips in ONE tx (the localbackend mirror of go
         // wdb.UpdateMailsRead): for each mail_id, UPDATE state=Read + read_us=now. The backend
         // has already filtered to eligible Unread mails (idempotent skip of already-Read), so
         // this is a pure write. Empty list is a no-op (still opens/commits an empty tx for
         // call symmetry; the backend skips the call when there is nothing to flip). tx-owning.
         UniTask SetMailsReadAsync(long userId, IReadOnlyList<long> mailIds, long readUs);
 
-        // Persists a single mail receive in ONE atomic tx (the offline mirror of go
+        // Persists a single mail receive in ONE atomic tx (the localbackend mirror of go
         // wdb.ReceiveMailItems): UPDATE the mail's state=RewardReceived (+ expire_us when the
         // set_expiry_on_attachment expiry was computed) AND grant the attachment rewards into
         // the items rows in the SAME tx (via itemDb.GrantAttachments on this conn — the
@@ -52,27 +52,27 @@ namespace FS1.Backend.Local
         // it into the in-memory item model and publish the ItemStatusEvent. `grants` is the
         // per-item_no folded reward totals. tx-owning.
         // `trackUpsert` (null 허용): GetItem 적립의 track 행 upsert 를 이 tx 의 마지막에
-        // 함께 기록 (R2 오프라인 same-tx 규칙; 락 순서 items < mails < main_quests/play_tracks).
+        // 함께 기록 (R2 localbackend same-tx 규칙; 락 순서 items < mails < main_quests/play_tracks).
         // `sink` (null 허용): a mail attachment may carry a facility/crew-type item, which the L1
         // ItemType router inside GrantAttachments routes into the facilities/crews table (NOT
         // items) within THIS same mail tx — the minted facility_ids + granted crew_nos land in the
         // sink so the backend can publish L2C.FacilityBuy / L2C.CrewHire + mirror the facility/crew
         // models post-commit. null when the caller does not consume facility/crew grants.
         UniTask<List<ItemRow>> SetMailReceivedAsync(
-            long userId, long mailId, long expireUs,
+            long userId, long mailId, long? expireUs,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
             TrackUpsertData trackUpsert = null, GrantSideEffects sink = null);
 
-        // Persists a batch of soft-deletes in ONE tx (the offline mirror of go wdb.DeleteMails):
+        // Persists a batch of soft-deletes in ONE tx (the localbackend mirror of go wdb.DeleteMails):
         // for each mail_id, UPDATE state=Deleted. The backend has validated each mail
         // (exists, not already deleted, no unreceived attachment) first. tx-owning.
         UniTask SetMailsDeletedAsync(long userId, IReadOnlyList<long> mailIds);
 
-        // Inserts a single cheat mail as a REAL Unread row (the offline mirror of go cheat/mail
+        // Inserts a single cheat mail as a REAL Unread row (the localbackend mirror of go cheat/mail
         // handleMail + cheat/pendingMail handlePendingMail — both materialize a real mail row
-        // offline). Mints a sequential mail_id (MAX+1 per save), normalizes the cheat-supplied
+        // in the localbackend). Mints a sequential mail_id (MAX+1 per save), normalizes the cheat-supplied
         // attachment JSON through the same AttachmentJson shape the load reads (so the reward is
-        // MATERIALIZED into the row — the offline load has no CMS-attachment fallback, so a null
+        // MATERIALIZED into the row — the localbackend load has no CMS-attachment fallback, so a null
         // here would surface a silently-empty reward), and stores the computed expiry +
         // set_expiry_on_attachment flag. Returns the inserted row so the backend can build the
         // CheatMail ACK and prove the attachment is non-empty. tx-owning.
@@ -123,15 +123,15 @@ namespace FS1.Backend.Local
         //
         // Column mapping (mirrors genv.FMail built by CreateMailFromCms):
         //   - mail_id: a minted sequential instance id (MAX+1 per save, like the items /
-        //     facilities minters). The server uses a sqflake id; offline a deterministic
-        //     per-save counter suffices (PK is (user_id, mail_id)).
+        //     facilities minters). The server uses a sqflake id; the localbackend uses a deterministic
+        //     per-save counter (PK is (user_id, mail_id)).
         //   - cms_id: row.MailNo — the CMS mail TYPE (the server's mailRow.No). NOT row.No
         //     (the default-row identity).
         //   - state: Unread (the server's cms.MailStateUnread).
-        //   - created_us: 0. The server stamps timeop.UnixSecNow(); offline has no Date.Now
-        //     available in this deterministic seed path, and the value is a display timestamp
-        //     (not cheat-relevant), so a fixed 0 is used deliberately. read_us / expire_us: 0
-        //     (unread, no expiry computed offline).
+        //   - created_us: `now` (the New-Game create wall-clock, threaded in), mirroring the
+        //     server's timeop.UnixSecNow() in CreateMail. A display timestamp (not cheat-relevant);
+        //     stamping the create time keeps a freshly-seeded starter mail from showing epoch-0
+        //     (1970). read_us / expire_us: 0 (unread, no expiry computed in the localbackend).
         //   - set_expiry_on_attachment: 0 (CreateMailFromCms passes setExpiryOnAttach=false).
         //   - title / body: NULL — the server leaves them empty and the load resolves them
         //     from CMS (LocalMailModel.ResolveTitle/ResolveBody fall back to cms.GetMail).
@@ -139,11 +139,11 @@ namespace FS1.Backend.Local
         //   - attachment: the CMS-resolved attachment JSON, re-serialized through the SAME
         //     AttachmentJson POCO the Mail LOAD reads. The server stores NULL here and its
         //     READ path falls back to cms.Mail[cmsId].Attachment (wmail.rawAttachment), but
-        //     the offline Mail load has NO CMS attachment fallback (LocalMailModel parses the
+        //     the localbackend Mail load has NO CMS attachment fallback (LocalMailModel parses the
         //     row column only), so the attachment MUST be materialized into the row now or
-        //     offline mail would show no rewards. A CMS row with no attachment (or one that
+        //     localbackend mail would show no rewards. A CMS row with no attachment (or one that
         //     parses to empty) stores NULL.
-        public void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultMailRow> rows)
+        public void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultMailRow> rows, long now)
         {
             long nextMailId = conn.ExecuteScalar<long>(
                 "SELECT IFNULL(MAX(mail_id), 0) + 1 FROM mails WHERE user_id = ?", userId);
@@ -169,11 +169,12 @@ namespace FS1.Backend.Local
                     "INSERT INTO mails " +
                     "(user_id, mail_id, cms_id, state, created_us, read_us, expire_us, " +
                     "set_expiry_on_attachment, title, body, body_format_value, attachment) " +
-                    "VALUES (?, ?, ?, ?, 0, 0, 0, 0, NULL, NULL, 0, ?)",
+                    "VALUES (?, ?, ?, ?, ?, 0, 0, 0, NULL, NULL, 0, ?)",
                     userId,
                     nextMailId++,
                     d.MailNoRow.No,
                     (int)EMailState.Unread,
+                    now,
                     attachmentJson);
             }
         }
@@ -205,7 +206,7 @@ namespace FS1.Backend.Local
         // (captured in a closure var, the LocalFacilityDatabase.SaveBuyAsync pattern). The
         // grant runs BEFORE the mail flip so the lock order is items -> mails (GO_RULE.md).
         public async UniTask<List<ItemRow>> SetMailReceivedAsync(
-            long userId, long mailId, long expireUs,
+            long userId, long mailId, long? expireUs,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
             TrackUpsertData trackUpsert = null, GrantSideEffects sink = null)
         {
@@ -213,10 +214,21 @@ namespace FS1.Backend.Local
             await backend.Db.RunInTransactionAsync(conn =>
             {
                 granted = itemDb.GrantAttachments(conn, userId, grants, cms, sink);
-                conn.Execute(
-                    "UPDATE mails SET state = ?, expire_us = ? " +
-                    "WHERE user_id = ? AND mail_id = ?",
-                    (int)EMailState.RewardReceived, expireUs, userId, mailId);
+                // Write expire_us ONLY for a set_expiry mail (expireUs has a value); a non-set_expiry
+                // mail leaves the column UNTOUCHED, mirroring go ApplyReceive's `if !expireTime.IsZero()`
+                // (B2). The state flip to RewardReceived always runs.
+                if (expireUs.HasValue)
+                {
+                    conn.Execute(
+                        "UPDATE mails SET state = ?, expire_us = ? WHERE user_id = ? AND mail_id = ?",
+                        (int)EMailState.RewardReceived, expireUs.Value, userId, mailId);
+                }
+                else
+                {
+                    conn.Execute(
+                        "UPDATE mails SET state = ? WHERE user_id = ? AND mail_id = ?",
+                        (int)EMailState.RewardReceived, userId, mailId);
+                }
                 // GetItem 적립의 track upsert — 같은 tx 의 마지막 (락 순서:
                 // items < mails < main_quests/play_tracks). null 이면 no-op.
                 LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
@@ -225,7 +237,7 @@ namespace FS1.Backend.Local
         }
 
         // Persists a batch of soft-deletes inside a DB-owned tx (mirrors go wdb.DeleteMails):
-        // one UPDATE per mail_id setting state=Deleted (the row is kept — the offline soft
+        // one UPDATE per mail_id setting state=Deleted (the row is kept — the localbackend soft
         // delete, exactly like the server). The backend has validated each mail first.
         public async UniTask SetMailsDeletedAsync(long userId, IReadOnlyList<long> mailIds)
         {
@@ -241,9 +253,9 @@ namespace FS1.Backend.Local
         }
 
         // Inserts a single cheat mail as a real Unread row in this DB's OWN tx (mirrors go
-        // cheat/mail + cheat/pendingMail, both materialized offline). Mints mail_id = MAX+1,
+        // cheat/mail + cheat/pendingMail, both materialized in the localbackend). Mints mail_id = MAX+1,
         // normalizes the cheat attachment JSON through BuildAttachmentJson (so the reward is
-        // materialized into the attachment column — the offline load has no CMS fallback), stamps
+        // materialized into the attachment column — the localbackend load has no CMS fallback), stamps
         // created_us = now, and stores the computed expiry + flag. Returns the inserted MailRow
         // (post-state) so the backend builds the CheatMail ACK and proves a non-empty attachment.
         public async UniTask<MailRow> InsertCheatMailAsync(
@@ -256,7 +268,7 @@ namespace FS1.Backend.Local
 
             // Materialize the attachment: normalize the cheat-supplied JSON through the same
             // AttachmentJson shape the load reads, so the row stores numeric [{No,Amount}] and
-            // the offline load surfaces a non-empty reward (or SQL NULL when there is none).
+            // the localbackend load surfaces a non-empty reward (or SQL NULL when there is none).
             string attachmentJson = BuildAttachmentJson(attachment);
 
             // title / body: store the cheat value only when non-empty; otherwise NULL so the load

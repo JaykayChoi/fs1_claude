@@ -6,7 +6,7 @@ namespace FS1.Core.Ocean
     /// Shared singleton that provides a lazily-loaded, cleaned WorldTilemapData.
     ///
     /// Why this exists: both the Ocean scene (OceanSceneManager, rendering + pathfinding)
-    /// and the offline Fleet backend (LocalFleetBackend, Phase 2) need the same cleaned
+    /// and the localbackend Fleet backend (LocalFleetBackend, Phase 2) need the same cleaned
     /// tilemap. Previously OceanSceneManager loaded and cleaned it privately; that made
     /// the Backend layer unable to share it without a circular dependency on FS1.Game.Ocean.
     ///

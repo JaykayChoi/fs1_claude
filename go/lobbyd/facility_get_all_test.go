@@ -169,7 +169,7 @@ func TestFacilityGetAll_FullFit_MultipleFacilities(t *testing.T) {
 
 // TestFacilityGetAll_ResponseDiffIsHarvestedDelta — the response item_diff must carry the
 // DELTA harvested by THIS action (so the reward popup shows "+N"), NOT the post-state stack
-// total. This guards the online↔offline parity break the code review caught: a player who
+// total. This guards the online↔localbackend parity break the code review caught: a player who
 // already holds a prior stack of the product must still see only the freshly-harvested
 // amount in item_diff, while the authoritative DB total is prior+harvested. Seeds a prior
 // stack so post-state != delta (a fresh-bot fixture would pass spuriously).

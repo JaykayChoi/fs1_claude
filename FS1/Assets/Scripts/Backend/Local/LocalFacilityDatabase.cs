@@ -6,7 +6,7 @@ using SQLite;
 
 namespace FS1.Backend.Local
 {
-    // DB-query + DB-write layer for the offline `facilities` table (the "DB" half of the
+    // DB-query + DB-write layer for the localbackend `facilities` table (the "DB" half of the
     // domain's two-class split; LocalFacilityBackend is the API/business half). The ONLY
     // place that knows the facilities SQL + row shape (FacilityRow / FacilityRowMapper) AND
     // the place that OWNS the facility-mutation transactions: the backend owns no tx / no
@@ -20,7 +20,7 @@ namespace FS1.Backend.Local
     // (e.g. `saveInventoryBatch` fans one item diff across vaults/items/facilities/crews). The
     // split that mirrors go is: the handler/backend validates against its in-memory model and
     // composes the request; the wdb/DB layer owns the atomic persist primitive. (The one place
-    // offline diverges from go's layering is the NEW-GAME seed composer — see
+    // localbackend diverges from go's layering is the NEW-GAME seed composer — see
     // LocalSaveDatabase — not these facility-mutation primitives.)
     //
     // Canonical lock order (mirrors the go server's GO_RULE.md numbered list): when a
@@ -32,7 +32,7 @@ namespace FS1.Backend.Local
     // The interface lets the domain's business logic be tested against a fake database
     // (no SQLite) — sidestepping the shared static async-pool crash hazard in tests
     // (LOCALBACKEND.md Testing). The concrete impl is SQLite over the shared
-    // LocalBackend connection; storage is always SQLite offline, so the interface is
+    // LocalBackend connection; storage is always SQLite in localbackend, so the interface is
     // for test-mockability, not runtime swapping. Mirrors ILocalFleetDatabase for the
     // raw-row load — LocalFacilityModel owns the DTO assembly (Facility never needs a
     // direct DTO query the way Item does) — plus the two mutation methods.
@@ -79,7 +79,7 @@ namespace FS1.Backend.Local
         // its own RunInTransactionAsync — the backend has no conn / no SQL; on a DB error this
         // throws and the backend's catch rejects with its models untouched (model == DB).
         // `trackUpsert` (null 허용): GetItem 적립(시설의 backing item)의 track 행 upsert 를
-        // 이 tx 의 마지막에 함께 기록 (R2 오프라인 same-tx 규칙).
+        // 이 tx 의 마지막에 함께 기록 (R2 localbackend same-tx 규칙).
         // 선창 (cargo) fallback (cargoChanged): when the docked-fleet cargo covered part of the
         // material shortfall, the consume tx ALSO writes the FirstFleet's new cargo column AFTER
         // the items+facility writes (lock order items → facilities → fleets). `fleetIdx` +
@@ -146,7 +146,7 @@ namespace FS1.Backend.Local
 
         // changeProduction STOP persist (production_no → 0): clear the active recipe and the
         // producing clock (producing_start_us → NULL) while leaving produced_production_no
-        // STICKY so accrued produced_count stays collectable. The offline mirror of the go
+        // STICKY so accrued produced_count stays collectable. The localbackend mirror of the go
         // stop branch (SaveFacilityChangeProduction with 0 + the current produced_production_no
         // + zero clock). Distinct from SaveChangeProductionAsync, which sets BOTH recipe columns.
         // tx-owning; on a DB error this throws and the backend's catch rejects (model == DB).
@@ -186,7 +186,7 @@ namespace FS1.Backend.Local
         // `grants` is the per-item_no grant totals
         // (product_amounts[i] * produced_count, folded by item_no). Returns each granted row's
         // POST-STATE so the backend mirrors it into the shared items model + builds the
-        // ItemStatusEvent (the offline grant bridge). `trackUpsert` (null 허용): the GetItem
+        // ItemStatusEvent (the localbackend grant bridge). `trackUpsert` (null 허용): the GetItem
         // accumulation track-row upsert is written at the END of this tx (same-tx, lock-order
         // mirror: items/facilities < main_quests/play_tracks) so the granted output's quest
         // progress commits atomically with the grant. tx-owning.
@@ -206,7 +206,7 @@ namespace FS1.Backend.Local
         // so it is an explicit bound param, NOT a column-to-column SET. `grants` is the per-item_no
         // aggregated grant totals (folded across every collected facility); `rows` is one entry per
         // touched facility. Returns each granted row's POST-STATE so the backend mirrors it into the
-        // shared items model + builds the ItemStatusEvent (the offline grant bridge). `trackUpsert`
+        // shared items model + builds the ItemStatusEvent (the localbackend grant bridge). `trackUpsert`
         // (null 허용): the GetItem accumulation track-row upsert is written at the END of this tx
         // (same-tx, lock-order mirror: items/facilities < main_quests/play_tracks) so the granted
         // output's quest progress commits atomically with the grant. tx-owning — on a DB error this
@@ -343,7 +343,7 @@ namespace FS1.Backend.Local
             this.fleetDb = fleetDb;
         }
 
-        // The facility-GRANT conn-taking primitive — the offline mirror of the go server's
+        // The facility-GRANT conn-taking primitive — the localbackend mirror of the go server's
         // saveFacilitiesBatch facility-INSERT branch (wdb/facility.go), routed FROM
         // LocalItemDatabase.GrantAttachments when a granted item classifies facility-type
         // (ItemTypeEx.IsFacilityType). STATIC + conn-taking (the LocalTrackDatabase.UpsertInTransaction
@@ -354,10 +354,10 @@ namespace FS1.Backend.Local
         // DI cycle. A static conn-taking method sidesteps the cycle (the facilities SQL still lives
         // here, in the facilities DB, regardless of which domain's tx invokes it).
         //
-        // Mints a new facility_id = MAX(facility_id)+1 for the save (the offline instance-id
+        // Mints a new facility_id = MAX(facility_id)+1 for the save (the localbackend instance-id
         // convention, identical to SaveBuyAsync / SeedDefaults — NOT a server snowflake) and
         // INSERTs the row at State=Inventory, pos (0,0), direction 0, no production/crew, with the
-        // given `opt` (the offline mirror of go wfacility.InitialOpt: {"level":1} for a Storage
+        // given `opt` (the localbackend mirror of go wfacility.InitialOpt: {"level":1} for a Storage
         // facility, "{}" otherwise — the caller computes it from the resolved facility_no's CMS
         // row). A granted facility lands in the Inventory and is placed later via Move, exactly
         // like a bought facility (the go applyFacilityInc Inventory-state mirror). Returns the
@@ -388,7 +388,7 @@ namespace FS1.Backend.Local
             return minted;
         }
 
-        // Computes a freshly created facility's initial opt — the offline mirror of go
+        // Computes a freshly created facility's initial opt — the localbackend mirror of go
         // wfacility.InitialOpt: a Storage-type facility starts at {"level":1} so its level is
         // not lost across a relog; every other type carries no per-instance opt state ("{}").
         // Shared by InsertFacilityForGrant (the grant router) and the buy path so both seed the
@@ -479,7 +479,7 @@ namespace FS1.Backend.Local
         // deduction run in ONE tx (atomic), so a buy can never charge materials without
         // persisting the facility (or vice versa). RunInTransactionAsync takes a SYNCHRONOUS
         // Action<SQLiteConnection> (plain values only); the minted facility_id is captured in
-        // a closure var (the LocalSaveBackend minter pattern — offline mints MAX(id)+1 per
+        // a closure var (the LocalSaveBackend minter pattern — localbackend mints MAX(id)+1 per
         // save, NOT a server snowflake). Each distinct material is deducted exactly once at
         // its folded total via itemDb.DeductStack on this SAME conn (so the items UPDATE is
         // inside this tx). A DB error throws out of here and the backend's catch rejects
@@ -495,7 +495,7 @@ namespace FS1.Backend.Local
                 // Create the bought facility through the SAME conn-taking primitive the L1
                 // ItemType router uses for a facility GRANT (InsertFacilityForGrant) instead of a
                 // bespoke inline INSERT — so buy and grant mint the facility_id + write the row
-                // through ONE code path (the offline mirror of the go unification, where buy now
+                // through ONE code path (the localbackend mirror of the go unification, where buy now
                 // routes facility creation through saveFacilitiesBatch rather than its old
                 // dedicated SaveFacilityBuy INSERT). The primitive mints MAX(facility_id)+1, writes
                 // State=Inventory at pos (0,0) / direction 0 / no production, with the given `opt`
@@ -851,7 +851,7 @@ namespace FS1.Backend.Local
         // Column mapping (mirrors genv.FFacilityItem in defaults.go):
         //   - facility_id: a minted sequential instance id (MAX+1 per save, like the items
         //     minter). The DB row needs a unique instance id per save (PK is (user_id,
-        //     facility_id)); the server mints one via wfacility.GenId(), offline a
+        //     facility_id)); the server mints one via wfacility.GenId(), in localbackend a
         //     deterministic per-save counter suffices under the casual-cheat model.
         //   - facility_no: row.FacilityNo — the CMS facility TYPE (NOT row.No, the
         //     default-row identity). Matches the server's `No: df.FacilityNo`.
@@ -867,6 +867,15 @@ namespace FS1.Backend.Local
         //     facility that silently grants zero capacity.
         public void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultFacilityRow> rows)
         {
+            // Idempotency guard — mirror go giveDefaultFacilities' `CountFacilities > 0` early-return
+            // (defaults.go:75-81). Structurally unreachable here (CreateNewSaveAsync always seeds a
+            // brand-new AUTOINCREMENT user_id with zero rows) but mirrored for go parity (go needs it
+            // because giveDefaults can re-enter for an existing account).
+            if (conn.ExecuteScalar<int>("SELECT COUNT(*) FROM facilities WHERE user_id = ?", userId) > 0)
+            {
+                return;
+            }
+
             long nextFacilityId = conn.ExecuteScalar<long>(
                 "SELECT IFNULL(MAX(facility_id), 0) + 1 FROM facilities WHERE user_id = ?",
                 userId);

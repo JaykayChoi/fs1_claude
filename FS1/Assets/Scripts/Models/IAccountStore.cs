@@ -13,7 +13,7 @@ namespace FS1.Models
         int HomesteadExpansionCount { get; }
 
         // True once the user has watched the prologue cutscene (login packet flag,
-        // identical in server and Steam offline modes). The post-login gating branch
+        // identical in go-server and Steam localbackend modes). The post-login gating branch
         // (LoginViewModel) reads this to decide whether to play the prologue overlay.
         bool IsPrologueSeen { get; }
 

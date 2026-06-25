@@ -9,18 +9,18 @@ paths:
 Steam mode has **no lobbyd**, so the local backend must own **both** the reads (status
 load) **and** the writes (mutation + validation) lobbyd owns online — **while
 the client `Store`s and gameplay call sites stay UNCHANGED across modes**. The
-offline backend mimics the server (validate → persist → publish L2C events; the
-Store just ingests them like a server response), so the Steam build never alters
+localbackend mimics the go server (validate → persist → publish L2C events; the
+Store just ingests them like a go server response), so the Steam build never alters
 existing client code. Every decision below follows from this.
 
 ## 2. Build modes & backend selection
 
 `BuildMode` (`FS1.Models`): `Dev`, `Release`, `Steam`.
-- **Dev / Release** — server-backed (`ILobbyClient` → lobbyd).
-- **Steam** — fully local/offline. No lobbyd; `NetworkSession.IsValid` stays false.
+- **Dev / Release** — go-server-backed (`ILobbyClient` → lobbyd).
+- **Steam** — fully localbackend. No lobbyd; `NetworkSession.IsValid` stays false.
 
-Per-domain backend abstraction: an interface + a `Remote*` (server) impl + a
-`Local*` (offline) impl, selected by a **build-gated composition-root branch** in
+Per-domain backend abstraction: an interface + a `Remote*` (go server) impl + a
+`Local*` (localbackend) impl, selected by a **build-gated composition-root branch** in
 `ProjectLifetimeScope` — consumers inject only the interface, the build variance
 lives in the composition root:
 
@@ -36,8 +36,8 @@ Namespace layout (folder = namespace):
   `IAuthBackend`, `ISaveBackend`, `IPostLoginGameStateLoader`, `IAuthRequest`,
   `IAuthCredentialStore` (+ `MemoryAuthCredentialStore` / `NoOpAuthCredentialStore`),
   `DevAuthRequest` / `SteamAuthRequest`, save DTOs.
-- `FS1.Backend.Remote` — server-backed adapters (thin `ILobbyClient` wrappers). Un-gated.
-- `FS1.Backend.Local` — offline adapters + infrastructure (DB / encryption core).
+- `FS1.Backend.Remote` — go-server-backed adapters (thin `ILobbyClient` wrappers). Un-gated.
+- `FS1.Backend.Local` — localbackend adapters + infrastructure (DB / encryption core).
   `#if FS1_INCLUDE_LOCALBACKEND`.
 - `FS1.Backend.Dev` — the dev-only `*ForDev` resolvers. `#if FS1_INCLUDE_LOCALBACKEND`.
 - `FS1.Steam` — Steamworks SDK glue (`SteamRuntime` / `SteamIdProvider` / `SteamCallbacksDriver`);
@@ -50,12 +50,22 @@ Each mutation domain ships the triad `IXxxBackend` + `RemoteXxxBackend` +
 gameplay/console never call `ILobbyClient` directly). Signatures mirror
 `ILobbyClient` (carry `NetworkResponse` / `Proto`), so the ports are
 call-site-compatible, not transport-neutral. **Per-domain mechanics live as header
-comments on each `LocalXxxBackend` (and its model/database classes) — read those
+comments on each `LocalXxxBackend` (and its model/database/world classes) — read those
 before touching a domain.** One line each:
 
-| Domain | Offline authority | Role |
+The per-domain unit is a layered set mirroring the go server's `route → world → genv`
+split. Where the go server has a `world/wX` package with domain logic, the localbackend
+domain is a **QUAD**: `LocalXBackend` (the route — port surface, `mutationLock`, the DB
+tx + lock order, `BackupVerifiedAsync`, every `eventBus.Publish`, the freshness guard) +
+`LocalXWorld` (the world — the validate / value / diff / model-mutate / refresh domain
+logic over the shared `Secure*` models) + `LocalXDatabase` (the store — SQL) +
+`LocalXModel` (the genv — in-memory `Secure*` authority). Where the go server keeps the
+logic in route/genv (no `world/wX` package), the localbackend domain has NO world and the
+logic stays on the `LocalXBackend`.
+
+| Domain | Localbackend authority | Role |
 |---|---|---|
-| Auth | `LocalAuthBackend` (`IAuthBackend`) | offline `Login` synthesis |
+| Auth | `LocalAuthBackend` (`IAuthBackend`) | localbackend `Login` synthesis |
 | Post-login | `LocalPostLoginGameStateLoader` (`IPostLoginGameStateLoader`) | thin orchestrator: runs each `ILocalStatusLoader` in `Order` |
 | Save | `LocalSaveBackend` (`ISaveBackend`, no Remote yet) + `LocalSaveDatabase` | save-slot CRUD business / all save SQL + New-Game seed composite tx |
 | Item | `LocalItemBackend` (load-only, no port) | fills the **shared** `LocalItemModel` every mutation backend spends/grants against — there is **no `IItemBackend`**; cross-domain item changes live inside the granting/spending backend |
@@ -63,11 +73,32 @@ before touching a domain.** One line each:
 | Fleet | `LocalFleetBackend` (`IFleetBackend`) | load (ships ride `FleetStatus.Ships` — no standalone ship backend/model) + `fleet/target`/`path`/`arrive` + `fleet/assignCrew`; reuses the client's own `OceanPathfinder` |
 | Crew | `LocalCrewBackend` (load-only, no port) | fills the **shared** `LocalCrewModel`; assignment is cross-domain (below) |
 | Mail | `LocalMailBackend` (`IMailBackend`) | load + `mail/read`/`receive`/`receiveAll`/`delete`; attachment grants via the shared `LocalItemModel` |
-| Track | `LocalTrackBackend` (`ITrackBackend`) | ONE instance, three roles: status loader (Order 5, server `RefreshMainQuest` mirror), GetItem accumulation entry point (same-tx, injected by Mail/Cheat/Facility), and accept/reward/goto mutation authority |
+| Track | `LocalTrackBackend` (`ITrackBackend`) | the ROUTE: ONE instance, three roles — status loader (Order 5), GetItem accumulation entry point (same-tx, injected by Mail/Cheat/Facility), and accept/reward/goto mutation authority. Owns the tx/lock/publish/freshness; the quest/track domain logic (completion judgment, value compute, accumulate/apply, reward advance, status refresh) lives in `LocalTrackWorld` |
 | Cheat | `LocalCheatBackend` (`ICheatBackend`, dev-only gate) | item / mail / delUniqueItem cheats; delegates quest-goto → Track and storage level → Facility (the domain authorities) |
-| Trade | `LocalTradeBackend` (`ITradeBackend`) | `trade/port_status`·`buy`·`sell`; PURE composition (no own table/model/loader) — validates/mutates the shared `LocalItemModel` (gold) + `LocalFleetModel` (cargo); economy via the injected `IOfflineTradeEconomy` placeholder (byte-mirror of `genv.TradeStore`); emits no `TrackDiff` (server parity) |
+| Trade | `LocalTradeBackend` (`ITradeBackend`) | `trade/port_status`·`buy`·`sell`; PURE composition (no own table/model/loader) — validates/mutates the shared `LocalItemModel` (gold) + `LocalFleetModel` (cargo); economy via the injected `ILocalBackendTradeEconomy` placeholder (byte-mirror of `genv.TradeStore`); emits no `TrackDiff` (go-server parity) |
 | User | `LocalUserBackend` (`IUserBackend`) | `user/registerNickname` → `users.character_name`; NOT a status loader, holds no `Secure*` model |
 | Prologue | `LocalPrologueBackend` (`IPrologueBackend`) | idempotent `users.is_prologue_seen` ACK; NOT a status loader, holds no `Secure*` model |
+
+### World tier (the localbackend `world/wX` mirror)
+
+A `LocalXWorld` (namespace `FS1.Backend.Local.World`, `Backend/Local/World/`) exists ONLY
+where the go server has a `world/wX` package carrying domain logic; method names map 1:1
+against that go package so the localbackend authority greps against the same vocabulary as the
+go server. Each is a `Lifetime.Singleton .AsSelf()` injected into the relevant
+`LocalXBackend` ctor(s); it holds the validate / value / diff / model-mutate / refresh
+logic over the shared `Secure*` models, while the backend keeps the route surface
+(tx/lock/publish/freshness/`BackupVerifiedAsync`).
+
+| Tier | Domains | World class | Notes |
+|---|---|---|---|
+| **Heavy** | Item / Track / Mail | `LocalItemWorld` (go `witem`), `LocalTrackWorld` (go `wtrack`), `LocalMailWorld` (go `wmail`) | substantial domain logic — item economy / quest completion + accumulate / mail attachment + state flips |
+| **Thin** | Facility / Fleet | `LocalFacilityWorld` (go `wfacility`), `LocalFleetWorld` (go `wfleet`) | thin pass-through; both delegate their crew-derive to `LocalAssignmentRebuilder`. `LocalFleetWorld` consolidated the homestead dock gate once duplicated in Fleet + Facility backends |
+| **None** | Crew, Trade, Cargo, Port, Cheat, Auth, Save, User, Prologue | — | go keeps the logic in route/genv, so localbackend keeps it on the `LocalXBackend` |
+
+**Disambiguator — "logic-on-backend" now has TWO meanings**: (a) intentional
+route-resident logic that go ALSO keeps in route/genv (go-faithful), vs (b) a domain that
+simply has no world at all. The world-tier table above is the ONLY disambiguator between
+the two — keep it current when a domain gains or loses a world.
 
 **Crew assignment (cross-domain, no `ICrewBackend`)**: `crews.assigned_id` +
 `ship_cabin_idx` are the SINGLE persisted assignment state — facility/ship views are
@@ -81,16 +112,6 @@ captain), the plain-not-`Secure*` decision, and the Keep same-tx crew clear: hea
 comments in `LocalCrewModel.cs` / `LocalAssignmentRebuilder.cs` / `LocalCrewDatabase.cs`
 (+ `SQLITE_SCHEMA.md` § crews).
 
-**Allowed offline non-implementations**: a few routes are intentionally NOT mirrored
-offline (no `Local*` impl), each for a structural reason — not an oversight:
-- `cheat/setBoolVar` — a transient `genv` dev flag with no persisted offline analog.
-- `cheat/pendingMail` — a SERVER delivery-queue mechanism (`mailPendingPops`); offline has
-  no delivery queue (offline mail is granted directly).
-- chat / `user/registerChat` — chat is an excluded Steam feature (`STEAM_BUILD_MODE.md`
-  § Excluded features).
-Everything else with an offline twin IS mirrored. When adding a route, either mirror it or
-add it here with its reason — never leave a silent gap.
-
 **Runtime mode state**: the active mode is an Application State — `BuildMode`
 exposed via `IReadOnlyBuildModeState` / `IBuildModeState` + `IBuildModeService`
 (`FS1.Models.Application`, registered in `ProjectLifetimeScope`; default `Dev`).
@@ -102,7 +123,7 @@ Scripting defines:
 - `FS1_INCLUDE_LOCALBACKEND` — LocalBackend/Steam code compiled in (editor + Steam builds; excluded from mobile/network).
 - `FS1_STEAM_RELEASE` — Steam release (Local* fixed; cheat defense active) = `FS1_INCLUDE_LOCALBACKEND && !UNITY_EDITOR && !DEVELOPMENT_BUILD`.
 
-**Extension point**: adding a new server domain to offline mode = add
+**Extension point**: adding a new go server domain to localbackend mode = add
 `IXxxBackend` + `RemoteXxxBackend` + `LocalXxxBackend` and register them in the
 same composition-root branch. Mirror `IAuthBackend`. (Step-by-step in §6.)
 
@@ -111,12 +132,12 @@ same composition-root branch. Mirror `IAuthBackend`. (Step-by-step in §6.)
 Game data is persisted as **per-domain SQLite tables** that mirror the L2C status
 DTO shapes, inside the encrypted local DB. (The alternative — one opaque
 `save_blob` per save — was considered; domain tables were chosen for
-queryability, granular load/update, and symmetry with the server schema.)
+queryability, granular load/update, and symmetry with the go server schema.)
 
 **Runtime authority = an in-memory model, exactly like lobbyd.** lobbyd does not
 re-read MySQL to validate each request — it holds the user's state in an in-memory
 session store (`genv`), validates against that, and persists changes to MySQL. The
-offline backend mirrors this: each `LocalXBackend` loads its domain rows from the
+localbackend mirrors this: each `LocalXBackend` loads its domain rows from the
 encrypted DB into an **in-memory authoritative model** at login/first-use and treats
 that model as the runtime source of truth. Because that model lives in the player's
 RAM, its **cheat-sensitive numeric fields are `Secure*`-wrapped** (§4 Layer 2). The
@@ -126,7 +147,7 @@ runtime authority (Layer 2); the validation logic is the rules (Layer 3).
 - **Load (read path)**: each `LocalXBackend` `SELECT`s its rows → populates its
   **in-memory `Secure*` model** → builds the L2C status DTO from that model →
   `eventBus.Publish<TStatus>(...)` on `NetworkEventBus`. The existing `Store`s then
-  populate **exactly as in server mode**.
+  populate **exactly as in go-server mode**.
 - **Save (write path)**: a `LocalXBackend` validates the request **against its
   in-memory `Secure*` model** (never the Store), then on success mutates the model and
   writes the rows inside a transaction, and **publishes the resulting L2C event** so
@@ -198,7 +219,7 @@ Editor and CLI/batchmode tests open a plaintext `.editor.db` (DB-viewer + fast t
 see §3 Connection & active-save lifecycle and `LocalBackend.encrypt`). This is not a
 weakening of the shipped build — Layer 1 is fully active in every player build.
 
-**Offline expiry time = wall-clock, by design.** Offline Mail (and the dev Cheat)
+**Localbackend expiry time = wall-clock, by design.** Localbackend Mail (and the dev Cheat)
 stamp expiry from wall-clock, not `IGameClock` — a system-clock rollback defeating
 mail expiry is an accepted casual-cheat hole, not a defect. Rationale: comment on
 `LocalMailBackend.NowSec`.
@@ -214,10 +235,10 @@ MUST stay `encrypt`-derived so a shipped build can only ever produce the encrypt
 it never ships — every player build encrypts via `LocalBackend.encrypt`, §3.)
 
 **Client unchanged.** Stores stay pure caches; gameplay calls `IXxxBackend`.
-Offline state reaches a Store only via L2C events a `LocalXBackend` publishes —
+Localbackend state reaches a Store only via L2C events a `LocalXBackend` publishes —
 **never add Steam-specific methods, validation, or `Secure*` to a Store**.
 
-**Layer 3 — logic/economy (the offline authority).** Each `LocalXBackend` does what
+**Layer 3 — logic/economy (the localbackend authority).** Each `LocalXBackend` does what
 lobbyd does server-side: (1) **validate** the request against its **own in-memory
 `Secure*` model** (never the Store) — the cheat-relevant invariants (resource
 sufficiency, caps, non-negative); (2) on success **mutate the model and persist** the
@@ -226,9 +247,16 @@ change in a transaction; (3) **publish** the resulting L2C event(s) on
 without persisting. Validation scope = the cheat-relevant invariants, not a full
 go-rule port. This is the **primary runtime defense**.
 
+Where the domain has a world (§2 world-tier table), the cheat-relevant
+validation/economy lives in `LocalXWorld`, not inlined on the backend: the backend calls
+the world's validate/value methods **inside the lock, pre-tx**, and the model-mutating
+grant/consume methods **after the commit**. The mutate-after-commit step and every
+`eventBus.Publish` stay on the `LocalXBackend` — the world only builds/validates and flips
+the in-memory model, it never publishes.
+
 **Storage capacity gate (Goods grants).** Every Goods-granting backend calls
 `LocalStorageGuard` pre-tx against the in-memory `Secure*` models (semantics +
-boundary rules: comments in `LocalStorageGuard.cs`) — the offline analog of the go
+boundary rules: comments in `LocalStorageGuard.cs`) — the localbackend analog of the go
 server's central `witem.ValidateOptionalDiff` hook. Coverage is per-backend by
 necessity, so **any NEW Goods-granting backend must add the guard call**. Current
 sites: mail receive, mail receiveAll (per-mail, go parity), cheat item, track reward.
@@ -248,9 +276,9 @@ load-only domain still holds its `Secure*` model for `genv`-parity and
 forward-consistency, so later mutations and cross-domain checks validate against the
 same protected state.
 
-## 5. Offline identity, status & scene/session behavior
+## 5. Localbackend identity, status & scene/session behavior
 
-- **Login**: Steam mode has no server account. `LocalAuthBackend` synthesizes the
+- **Login**: Steam mode has no go server account. `LocalAuthBackend` synthesizes the
   `Login` locally (two DISTINCT AccountId/UserId values, nickname from the save,
   `local:` session id) and publishes it on `NetworkEventBus` so `AccountStore` etc.
   populate exactly as on the Dev path. It does **not** populate `NetworkSession` —
@@ -264,19 +292,19 @@ same protected state.
   typed-empty fallback** — a status domain with no loader would publish nothing and
   its Store would keep stale/zero state, so every status domain MUST ship one.
 - **Scene guard**: `HomesteadSceneEntryGuard` returns to LoginScene when gameplay is
-  entered offline without a loaded save (header comment in
+  entered in localbackend mode without a loaded save (header comment in
   `Game/HomesteadSceneEntryGuard.cs`). No-op in Dev/Release.
 - **Session recovery**: `SessionRecoveryManager.RunRecoveryAsync` early-returns in
-  Steam mode (no server session to recover). In every non-dev player build
+  Steam mode (no go server session to recover). In every non-dev player build
   (Steam release AND mobile release) its `IAuthCredentialStore` ctor dep is a
   `NoOpAuthCredentialStore` (Null Object) — `MemoryAuthCredentialStore` is dev-only.
   `FS1_STEAM_RELEASE` is added to the Standalone defines by the build pipeline
   (`FS1.Editor.Build.PlayerBuilder`, in-memory) for release Windows builds; it is
   never stored in ProjectSettings (the editor would lose the dev resolvers).
 
-## 6. Recipe — adding a new offline domain (reference)
+## 6. Recipe — adding a new localbackend domain (reference)
 
-The permanent pattern for porting a server domain to offline mode. For domain `X`:
+The permanent pattern for porting a go server domain to localbackend mode. For domain `X`:
 
 1. **Table**: add the domain table(s) via a new migration in the `SaveMigrations`
    registry (`Backend/Local/Migrations/`, ascending Id order) — there is no
@@ -284,7 +312,7 @@ The permanent pattern for porting a server domain to offline mode. For domain `X
    DTO fields; key by `user_id`; FK → `users` CASCADE. No per-row version column.
    **Every `*_us` timestamp column/field (and proto `_us` field) is UNIX SECONDS, never
    microseconds — `_us` = `u`(unix) + `s`(seconds), matching the go server and the proto
-   "unix epoch seconds". When stamping or reading an offline `_us` column, write/read the
+   "unix epoch seconds". When stamping or reading a localbackend `_us` column, write/read the
    seconds value verbatim — NEVER multiply or divide by 1e6.** (`SQLITE_SCHEMA.md`
    § Conventions states the same for the shipped columns.)
 2. **Read** (two classes per domain — see `LocalItemBackend` + `LocalItemDatabase`):
@@ -307,7 +335,7 @@ The permanent pattern for porting a server domain to offline mode. For domain `X
    registrations = two instances, and the mutation then validates a model the loader
    never populated (every mutation spuriously rejects). `RunBootDiSmoke` asserts the
    loader instance is reference-equal to the resolver-injected authority.
-4. **`LocalXxxBackend` = the offline authority (like lobbyd)**: validate the
+4. **`LocalXxxBackend` = the localbackend authority (like lobbyd)**: validate the
    request **against its in-memory `Secure*` model** (never the Store) — the
    cheat-relevant invariants; on success mutate the model and persist in a transaction;
    then **publish the resulting L2C event(s)** so the existing Store ingests them; a
@@ -315,7 +343,7 @@ The permanent pattern for porting a server domain to offline mode. For domain `X
    a SPECIFIC reason code per distinct rejection** (e.g. not-found → `InvalidParam`,
    facility-not-placed → `FacilityNotPlaced`, uncollected-output blocking a recipe switch →
    `FacilityOutputUncollected`, storage-at-max-level → `StorageMaxLevel`). `InvalidState` is
-   reserved for the offline-only guards with no go analogue — the freshness guard
+   reserved for the localbackend-only guards with no go analogue — the freshness guard
    (stale/never-loaded model) and the tx-throw path — and for a genuinely invalid/unexpected
    state; it is NEVER used for a routine, recoverable validation rejection (those each map to a
    specific `handle:toast` reason code so the player is told why and the game is never closed).
@@ -336,22 +364,34 @@ The permanent pattern for porting a server domain to offline mode. For domain `X
      response's `ItemDiff` property → publishes `ItemDiffEvent` (a **delta**, applied
      `existing.Amount + d.Amount`, matched by `Id`) and its `ItemStatus` property →
      `ItemStatusEvent` (post-state per-`Id` upsert). **That bridge runs only in the
-     online `SendAsync` path** — an offline backend publishing its L2C event straight on
-     `NetworkEventBus` bypasses it, so `ItemStore` would NOT update. The offline mutation
+     online `SendAsync` path** — a localbackend publishing its L2C event straight on
+     `NetworkEventBus` bypasses it, so `ItemStore` would NOT update. The localbackend mutation
      backend must therefore **also publish the matching `ItemDiffEvent`/`ItemStatusEvent`
      itself** (spends → negative-amount deltas; grants → post-state upserts).
      `FacilityStore`/`MailStore` subscribe to their own L2C event directly, so only the
      item side needs this manual bridge.
-5. **Refresh the backup after the commit**: call `backend.BackupVerifiedAsync(steamId)`
+5. **Extract a `LocalXWorld` (only where go has a `world/wX` package)**: DECISION RULE —
+   create a `LocalXWorld` (namespace `FS1.Backend.Local.World`, `Backend/Local/World/`,
+   `Lifetime.Singleton .AsSelf()`, injected into the relevant `LocalXBackend` ctor(s)) ONLY
+   when the go server has a `world/wX` package holding domain logic; if go keeps the logic
+   in route/genv, KEEP it on the `LocalXBackend` (no world — §2 world-tier table). Method
+   names must match the go `wX` package 1:1 so the localbackend authority greps against the same
+   vocabulary. The world owns validate / value / diff / model-mutate / refresh over the
+   shared `Secure*` models; the backend keeps tx/lock/publish/freshness/`BackupVerifiedAsync`.
+   Pre-tx validate/value methods are called inside the lock; model-mutating grant/consume
+   methods are called after the commit (the backend publishes). A method that exposes an
+   internal model type (`CargoSlot`, `FleetModelEntry`, `MailModelEntry`) is `internal`, not
+   public. Update the §2 world-tier table when adding a world.
+6. **Refresh the backup after the commit**: call `backend.BackupVerifiedAsync(steamId)`
    right after the transaction commits (as `LocalSaveBackend` does). Encryption +
    integrity are automatic, but the `.bak` is **write-driven** — **once per
    transaction, not per table** (a `Facility.Buy` call also covers the `items` rows it
    wrote). Skip it and the write is missing from the snapshot until the next open.
-6. **`Secure*` on the in-memory model (required, backend-only)**: wrap the model's
+7. **`Secure*` on the in-memory model (required, backend-only)**: wrap the model's
    cheat-relevant numeric fields (amounts, positions, states, levels) in
    `SecureInt`/`SecureLong`/`SecureFloat` so Layer 3 validates against obfuscated RAM
    (§4 Layer 2). Plain display fields need no wrapper. **Never on a Store.**
-7. **Migration**: when a domain table schema changes, add a new `ISaveMigration` to the
+8. **Migration**: when a domain table schema changes, add a new `ISaveMigration` to the
    `SaveMigrations` registry (ascending Id order) with the forward `Up` SQL — never edit a
    shipped migration's Id or Up. The runner applies it automatically and forward-only at
    open time; existing saves migrate in place (full workflow: `SQLITE_SCHEMA.md`
@@ -454,7 +494,7 @@ Paths relative to `FS1/Assets/Scripts/`:
 - `Backend/Local/SaveKeyDerivation.cs` — PBKDF2 key derivation
 - `Backend/Local/LocalSaveBackend.cs` — save-slot CRUD business
 - `Backend/Local/LocalSaveDatabase.cs` — save SQL; seed composite tx
-- `Backend/Local/LocalAuthBackend.cs` — offline Login synthesis
+- `Backend/Local/LocalAuthBackend.cs` — localbackend Login synthesis
 - `Backend/Local/LocalPostLoginGameStateLoader.cs` — status-loader orchestrator
 - `Backend/Local/ILocalStatusLoader.cs` — per-domain status-load port
 - `Backend/Local/LocalItemBackend.cs` / `LocalItemDatabase.cs` / `LocalItemModel.cs` — item load; shared items model
@@ -463,16 +503,39 @@ Paths relative to `FS1/Assets/Scripts/`:
 - `Backend/Local/LocalCrewBackend.cs` / `LocalCrewDatabase.cs` / `LocalCrewModel.cs` — crew load; assignment state
 - `Backend/Local/LocalAssignmentRebuilder.cs` — derived assignment-view rebuild
 - `Backend/Local/LocalMailBackend.cs` / `LocalMailDatabase.cs` / `LocalMailModel.cs` — mail authority
-- `Backend/Local/LocalTrackBackend.cs` / `LocalTrackDatabase.cs` / `LocalTrackModel.cs` — quest/track authority
-- `Backend/Local/LocalCheatBackend.cs` — dev-only offline cheats
+- `Backend/Local/LocalTrackBackend.cs` / `LocalTrackDatabase.cs` / `LocalTrackModel.cs` — quest/track route + store + model
+- `Backend/Local/World/LocalItemWorld.cs` — localbackend `witem` mirror; item-economy validate/diff/grant logic
+- `Backend/Local/World/LocalTrackWorld.cs` — localbackend `wtrack` mirror; completion judgment / value compute / accumulate / reward advance / refresh
+- `Backend/Local/World/LocalMailWorld.cs` — localbackend `wmail` mirror; attachment fold / expiry / read-receive-delete state flips
+- `Backend/Local/World/LocalFacilityWorld.cs` — localbackend `wfacility` mirror (thin); InitialOpt + derive-assigned-crew delegate
+- `Backend/Local/World/LocalFleetWorld.cs` — localbackend `wfleet` mirror (thin); FirstFleet + dock gate + ship-roster derive
+- `Backend/Local/LocalCheatBackend.cs` — dev-only localbackend cheats
 - `Backend/Local/LocalPrologueBackend.cs` — prologue-seen ACK
 - `Backend/Local/LocalStorageGuard.cs` — storage-capacity gate math
 - `Backend/Dev/*ResolverForDev.cs` — BuildMode-keyed Remote/Local resolvers
-- `Backend/` — ports + DTOs; `Backend/Remote/` — server adapters
+- `Backend/` — ports + DTOs; `Backend/Remote/` — go server adapters
 - `Core/Base/SecureNumeric.cs` — Layer-2 RAM-obfuscation primitive
 - `Core/Ocean/` — shared deterministic ocean math (`OCEAN_SYSTEM.md`)
 - `Models/Application/` — `BuildModeState`; `IReadOnlyActiveSaveContext`
-- `Game/HomesteadSceneEntryGuard.cs` — offline scene-entry guard
+- `Game/HomesteadSceneEntryGuard.cs` — localbackend scene-entry guard
 - `ProjectLifetimeScope.cs` — build-gated composition root
 - `Steam/` — Steamworks SDK glue (`STEAMWORKS.md`)
 - `Editor/Diagnostics/RunLocal*Tests.cs`, `RunBootDiSmoke.cs`, `LocalBackendTestSupport.cs` — test runners; pool-drain helpers
+
+## SERVER-PARITY anchor contract
+
+A `LocalXxx` file and its go twin must change together. Each side carries a co-located header
+anchor naming the other — `// SERVER-PARITY: <repo-rel-path>#<symbol> — change both sides` — and a
+deliberate difference is marked `// SERVER-PARITY (INTENTIONAL DIVERGENCE): <reason>`. The CI
+link-checker `go/cmd/serverparity` (run `cd go && go run fs1/cmd/serverparity`) greps both trees and
+fails on a dangling anchor (a renamed / moved / deleted twin). Pairing is FILE-LEVEL — a green run
+proves the two files are linked, NOT that the prose on each side is still accurate.
+
+Scope is the domain ROUTES (`Local*Backend`↔`route/*`), WORLDS (`Local*World`↔`world/w*`), and the
+cross-domain helpers (`LocalAssignmentRebuilder`, `LocalStorageGuard`, `TrackAccumulator`,
+`CargoCostBlend`). The **DB/Model tier is INTENTIONALLY un-anchored** (`Local*Database`↔`wdb/*`,
+`Local*Model`↔`genv/*`): those genv/wdb symbols are unverified, the tier is structurally divergent by
+design (`Secure*` + encrypted SQLite vs plain genv/MySQL), and a DB/Model change almost always rides
+an already-anchored route/world change. The compensating control for a DB/Model-only change is the
+`SQLITE_SCHEMA.md` migration workflow's grep-the-changed-column gate, not this checker. The full twin
+map + difference catalog live under `.omc/state/parity-p4-*.md`.

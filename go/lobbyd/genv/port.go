@@ -119,7 +119,7 @@ func (this *FPort) PeekInnCrews(portNo cms.FPortNo, nowSec int64) (innCrews []cm
 //   - inn still valid → (data, PortDirtyNone)
 //
 // owned(crewNo) reports whether the user already owns the crew (server: Crew
-// store membership; offline: LocalCrewModel) so owned crews are filtered out.
+// store membership; localbackend: LocalCrewModel) so owned crews are filtered out.
 // When dirty != PortDirtyNone the CALLER MUST persist the returned data via wdb
 // BEFORE responding — no early return may sit between this mutate and that
 // persist. ok=false means portNo is not a valid CMS port (caller rejects with a

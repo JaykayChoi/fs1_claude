@@ -14,6 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalTradeBackend.cs#GetPortStatusAsync — change both sides
 // handlePortStatus serves POST /secure/trade/port_status — a READ-ONLY 시세 list
 // for one port. It performs no DB write and no memory mutation; it derives the
 // goods set straight from CMS and reads price/percent/buyableCount through the

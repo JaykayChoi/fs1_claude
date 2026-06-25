@@ -33,8 +33,8 @@ namespace FS1.Models
             this.lobby = lobby;
             eventBus.Subscribe<CrewStatus>(HandleCrewStatus);
             // Per-port inn snapshot sink. crew/port_status is published by BOTH RemotePortBackend
-            // (via SendAsync → PublishL2CResponse) and the offline LocalPortBackend
-            // (eventBus.Publish<CrewPortStatus>), so this caches identically online and offline.
+            // (via SendAsync → PublishL2CResponse) and the localbackend LocalPortBackend
+            // (eventBus.Publish<CrewPortStatus>), so this caches identically online and localbackend.
             eventBus.Subscribe<CrewPortStatus>(HandleCrewPortStatus);
             // Both assignCrew responses carry every crew whose assigned_id changed
             // (assigned / displaced / unassigned) — upsert each by No so the cache

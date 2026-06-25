@@ -15,6 +15,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalSaveDatabase.cs#LocalSaveDatabase — change both sides
+// SERVER-PARITY (INTENTIONAL DIVERGENCE): localbackend places the equivalent new-save seed in its DB
+// layer as ONE composite transaction (LocalSaveDatabase.CreateNewSaveAsync fanning out to each
+// domain's SeedDefaults on one conn), NOT here in the route/business layer threading separate
+// per-domain wdb.Save* calls. Composer placement diverges; the per-domain primitive shape matches.
+//
 // giveDefaults seeds DefaultItem/DefaultFacility/DefaultFleet/DefaultShip
 // rows for a newly created account in lock order: items → facilities →
 // fleets → ships.

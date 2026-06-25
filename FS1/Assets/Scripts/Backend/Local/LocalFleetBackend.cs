@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Backend;
+using FS1.Backend.Local.World;
 using FS1.Cms;
 using FS1.Core.Ocean;
 using FS1.Models.Application;
@@ -14,9 +15,13 @@ using UnityEngine;
 
 namespace FS1.Backend.Local
 {
-    // Fleet domain offline backend (the "API/business" half of the domain's two-class
+    // SERVER-PARITY: go/lobbyd/route/fleet/fleet.go#handleStatus — change both sides
+    // SERVER-PARITY (INTENTIONAL DIVERGENCE): nav pathfinding reuses the client's own
+    // OceanPathfinder / FleetMovementCalculator over the cleaned tilemap instead of porting go's
+    // genv pathfinder (see the LOCALBACKEND OCEAN MATH REUSE note below); PathAsync is the site.
+    // Fleet domain localbackend (the "API/business" half of the domain's two-class
     // split: LocalFleetDatabase = DB queries, this = API processing). This class is the
-    // offline authority for the Fleet domain (LOCALBACKEND.md §4 Layer 3 / the go server's
+    // localbackend authority for the Fleet domain (LOCALBACKEND.md §4 Layer 3 / the go server's
     // route/fleet/fleet.go): it implements BOTH
     //   - ILocalStatusLoader (the LOAD half: assemble the L2C FleetStatus from the database
     //     and publish it) with Order => 2 (the Fleet slot, matching
@@ -32,7 +37,7 @@ namespace FS1.Backend.Local
     // FleetBackendResolverForDev as the concrete LocalFleetBackend). Two instances would let
     // Target validate a model the loader never filled → every mutation rejects InvalidState.
     //
-    // OFFLINE OCEAN MATH REUSE: the offline fleet path reuses the CLIENT'S OWN
+    // LOCALBACKEND OCEAN MATH REUSE: the localbackend fleet path reuses the CLIENT'S OWN
     // OceanPathfinder / FleetMovementCalculator (relocated to FS1.Core.Ocean) over the SAME
     // cleaned tilemap the Ocean scene renders/paths against (IWorldTilemapProvider) — there
     // is no server-style pathfinder. The provider runs OceanReachability.MarkInlandWaterAsLand,
@@ -43,7 +48,7 @@ namespace FS1.Backend.Local
     // target time; a FindPath-null on a far-but-reachable goal is a budget/snap false-negative
     // that would wrongly reject a legal target).
     //
-    // UNIT: the offline fleet path is Unix SECONDS end-to-end (move_start is seconds despite
+    // UNIT: the localbackend fleet path is Unix SECONDS end-to-end (move_start is seconds despite
     // the `move_start_us` column name; FleetMovementCalculator treats it as nowUnixSec). `now`
     // is read from IGameClock.GetUnixSec() so the elapsed-time math is server-aligned.
     public sealed class LocalFleetBackend : IFleetBackend, ILocalStatusLoader
@@ -66,6 +71,14 @@ namespace FS1.Backend.Local
 
         // CMS — Ship.MaxAssignableCrew cap + crew_assign_type partition checks.
         private readonly ICmsProvider cms;
+
+        // The localbackend wfleet mirror — the shared thin fleet-domain logic (the go world/wfleet
+        // twin): FirstFleet resolution, the dock gates, RoughPortDistance, and the ship-roster
+        // derive. A DI singleton over the SAME shared LocalFleetModel this backend loads, so
+        // FirstFleet/dock verdicts read the very Secure* state the loader fills. This backend
+        // keeps its OWN movement math (Target/Arrive/Path — go keeps voyage math in route/genv,
+        // NOT wfleet); it resolves the FirstFleet through the world for go grep-fidelity.
+        private readonly LocalFleetWorld fleetWorld;
 
         // The in-memory authoritative fleet model (the genv mirror; LOCALBACKEND.md §3/§4),
         // which ALSO owns the ship entries (ships ride the fleet domain — no standalone ship
@@ -91,7 +104,7 @@ namespace FS1.Backend.Local
         // validate against the in-memory model BEFORE their first await (the tx) and mutate
         // AFTER commit, so without this lock two overlapping calls (e.g. a rapid double-click
         // while the first awaits its tx) could both validate the same pre-mutation state and
-        // both commit. Online the go server serializes every request per session; offline
+        // both commit. Online the go server serializes every request per session; in localbackend
         // this lock plays that role. Path is a PURE READ (no model mutation, no persist), so
         // it does NOT take the lock — matching go handleFleetPath, which only reads.
         private readonly System.Threading.SemaphoreSlim mutationLock =
@@ -102,7 +115,8 @@ namespace FS1.Backend.Local
             IWorldTilemapProvider tilemapProvider, IGameClock clock,
             LocalFleetModel model, LocalTrackModel trackModel,
             LocalCrewModel crewModel, ILocalCrewDatabase crewDb,
-            LocalAssignmentRebuilder rebuilder, ICmsProvider cms)
+            LocalAssignmentRebuilder rebuilder, ICmsProvider cms,
+            LocalFleetWorld fleetWorld)
         {
             this.backend = backend;
             this.db = db;
@@ -115,6 +129,7 @@ namespace FS1.Backend.Local
             this.crewDb = crewDb;
             this.rebuilder = rebuilder;
             this.cms = cms;
+            this.fleetWorld = fleetWorld;
         }
 
         public int Order => 3;
@@ -129,6 +144,8 @@ namespace FS1.Backend.Local
         // injected here (the cheat-defense invariant: one model, two backends).
         public LocalCrewModel CrewModel => crewModel;
 
+        // SERVER-PARITY: go/lobbyd/route/fleet/fleet.go#handleStatus — change both sides
+        // (mirrors handleStatus's repairStuckPositionsIfNeeded on-load stuck-position snap+persist).
         public async UniTask LoadAndPublishAsync()
         {
             // Load the raw rows into the authoritative model (clear-then-replace), stamping
@@ -142,15 +159,51 @@ namespace FS1.Backend.Local
             List<FleetRow> rows = await db.GetActiveSaveFleetRowsAsync();
             model.LoadFrom(rows, backend.ActiveSaveId);
 
-            // The tilemap is only needed for a mid-leg fleet's eta/waypoint derivation —
-            // the common all-stationary save skips the await entirely (mirroring go's
-            // stationary short-circuit) so login latency never pays the cold ~300ms
-            // tilemap load for fleets that don't need it. A null provider result (missing
-            // addressable) degrades to the unreachable shape inside ToWireDto.
+            // The tilemap is needed for a mid-leg fleet's eta/waypoint derivation AND for the
+            // on-load stuck-position repair below (probing EVERY fleet's stored pos for on-land).
+            // go's handleStatus ALWAYS runs repairStuckPositionsIfNeeded, so localbackend loads the
+            // tilemap whenever any fleet exists — the all-stationary login no longer skips it (the
+            // deliberate ~300ms cost of save-integrity parity, Decision 1). A null provider result
+            // (missing addressable) degrades to the unreachable shape inside ToWireDto + skips repair.
             WorldTilemapData tilemap = null;
-            if (model.HasMovingEntry())
+            if (model.Entries.Count > 0)
             {
                 tilemap = await tilemapProvider.GetAsync();
+            }
+
+            // On-load stuck-position repair — the localbackend mirror of go repairStuckPositionsIfNeeded
+            // (route/fleet/fleet.go:120-167). Any fleet whose PERSISTED pos sits on land (CMS-seed
+            // drift, a tilemap update across versions, a legacy migration) is snapped to the nearest
+            // navigable sea tile within the repair radius and PERSISTED as stationary there
+            // (pos == target == snapped, via SetFleetArriveAsync = go SetFleetStationary), so the
+            // corruption self-heals once on load instead of leaving a fleet stuck on land until the
+            // user retargets through it. Runs BEFORE the ship load + status build so the published
+            // FleetStatus already reflects the repaired positions. A fleet that cannot be snapped (no
+            // sea within radius) is left as-is (best effort, like go). ApplyArrive mutates only the
+            // entry's fields (not the list), so iterating model.Entries here is safe.
+            if (tilemap != null)
+            {
+                long repairUserId = backend.ActiveSaveId.Value.Value;
+                long repairNowSec = clock.GetUnixSec();
+                foreach (FleetModelEntry entry in model.Entries)
+                {
+                    int px = (int)entry.PosX;
+                    int py = (int)entry.PosY;
+                    if (!tilemap.IsLand(px, py))
+                    {
+                        continue;
+                    }
+                    if (!OceanPathfinder.TrySnapToNavigable(
+                            new Vector2(px, py), tilemap, out Vector2 snapped,
+                            OceanConstants.NavigableTileSnapSearchRadiusForRepair))
+                    {
+                        continue;
+                    }
+                    int snapX = Mathf.RoundToInt(snapped.x);
+                    int snapY = Mathf.RoundToInt(snapped.y);
+                    await db.SetFleetArriveAsync(repairUserId, entry.FleetIdx, snapX, snapY, repairNowSec);
+                    model.ApplyArrive(entry, snapX, snapY, repairNowSec);
+                }
             }
 
             // Ships ride the fleet status surface (the go fleet/status mirror): load the
@@ -172,8 +225,8 @@ namespace FS1.Backend.Local
             eventBus.Publish<FleetStatus>(status);
         }
 
-        // The offline Fleet-Target authority — a faithful mirror of go's fleet.go
-        // handleTarget. The client sends only (targetX, targetY); the offline authority
+        // The localbackend Fleet-Target authority — a faithful mirror of go's fleet.go
+        // handleTarget. The client sends only (targetX, targetY); the localbackend authority
         // derives the new leg's START itself (OCEAN_SYSTEM.md server-authoritative flow).
         // All read/validate/decide runs BEFORE the persist await, against the in-memory
         // Secure* model (NEVER FleetStore); the DB tx is the first persisting await; the
@@ -184,9 +237,11 @@ namespace FS1.Backend.Local
         //
         // Reject codes mirror go: fleet-not-found / target-on-land(-or-unreachable) ->
         // InvalidParam (handleTarget rejects both with CodeInvalidParam); stale/never-loaded
-        // model / tx throw -> InvalidState (the offline freshness guard + the established
-        // offline tx-throw reject; go's fleet==nil session-corruption case is also
+        // model / tx throw -> InvalidState (the localbackend freshness guard + the established
+        // localbackend tx-throw reject; go's fleet==nil session-corruption case is also
         // CodeInvalidState).
+        //
+        // SERVER-PARITY: go/lobbyd/route/fleet/fleet.go#handleTarget — change both sides
         public async UniTask<NetworkResponse<FleetTarget>> TargetAsync(
             int targetPosX, int targetPosY,
             Action<FleetTarget> onSuccess = null,
@@ -206,11 +261,12 @@ namespace FS1.Backend.Local
                 long userId = backend.ActiveSaveId.Value.Value;
 
                 // (2) Resolve the SINGLE active fleet. The IFleetBackend.TargetAsync contract
-                // carries no fleet id (single active fleet offline), so target the first
+                // carries no fleet id (single active fleet in localbackend), so target the first
                 // loaded fleet — its FleetIdx is the natural key the DB write needs. No
                 // fleet loaded = session corruption (status never ran) -> InvalidParam
-                // (go handleTarget's MapByIdx miss is CodeInvalidParam).
-                if (!model.TryGetFirstEntry(out FleetModelEntry entry))
+                // (go handleTarget's MapByIdx miss is CodeInvalidParam). Resolved through the
+                // wfleet world (FirstFleet) — a thin delegate to the same shared model entry.
+                if (!fleetWorld.TryFirstFleet(out FleetModelEntry entry))
                 {
                     return RejectTarget(EErrorCode.InvalidParam, onError);
                 }
@@ -286,7 +342,7 @@ namespace FS1.Backend.Local
             }
         }
 
-        // The offline Fleet-Path authority — a faithful mirror of go's fleet.go
+        // The localbackend Fleet-Path authority — a faithful mirror of go's fleet.go
         // handleFleetPath. PURE READ: no lock, no persist, no model mutation. Returns the
         // server-authoritative waypoint list for the fleet's active leg, which FleetStore
         // overlays (OCEAN_SYSTEM.md /fleet/path overlay). The response is byte-shape
@@ -296,6 +352,11 @@ namespace FS1.Backend.Local
         // is CodeInvalidState); fleet-not-found -> InvalidParam (go's MapByIdx miss — a NOT
         // an empty success path). A stationary fleet (pos == target) returns SUCCESS with an
         // empty waypoint list (no leg to enumerate, go handleFleetPath's pos==target branch).
+        //
+        // SERVER-PARITY: go/lobbyd/route/fleet/fleet.go#handleFleetPath — change both sides
+        // SERVER-PARITY (INTENTIONAL DIVERGENCE): the waypoint list comes from the client
+        // OceanPathfinder.FindPath over the cleaned tilemap, NOT go's genv pathfinder (the class-header
+        // OCEAN MATH REUSE divergence — the localbackend has no server-style pathfinder to port).
         public UniTask<NetworkResponse<FleetPath>> PathAsync(
             DefaultFleetNo fleetIdx,
             Action<FleetPath> onSuccess = null,
@@ -372,9 +433,9 @@ namespace FS1.Backend.Local
             return new NetworkResponse<FleetPath> { IsSuccess = true, Data = path };
         }
 
-        // The offline Fleet-Arrive authority — a faithful FULL-PARITY mirror of go's
+        // The localbackend Fleet-Arrive authority — a faithful FULL-PARITY mirror of go's
         // fleet.go handleArrive. ArriveAsync carries no fleet id (single active fleet
-        // offline). All read/validate/decide runs BEFORE the persist await; the DB tx is the
+        // in localbackend). All read/validate/decide runs BEFORE the persist await; the DB tx is the
         // first persisting await; the model mutation + BackupVerified + Publish run AFTER the
         // tx commits.
         //
@@ -389,6 +450,8 @@ namespace FS1.Backend.Local
         // Reject codes mirror go: fleet-not-found -> InvalidParam; too-early ->
         // ArriveTooEarly; unreachable-and-unsnappable -> PathUnreachable; stale/never-loaded
         // model / tx throw -> InvalidState.
+        //
+        // SERVER-PARITY: go/lobbyd/route/fleet/fleet.go#handleArrive — change both sides
         public async UniTask<NetworkResponse<FleetArrive>> ArriveAsync(
             Action<FleetArrive> onSuccess = null,
             Action<Proto> onError = null)
@@ -404,8 +467,9 @@ namespace FS1.Backend.Local
 
                 long userId = backend.ActiveSaveId.Value.Value;
 
-                // (2) The single active fleet (no id in the contract).
-                if (!model.TryGetFirstEntry(out FleetModelEntry entry))
+                // (2) The single active fleet (no id in the contract) — resolved through the
+                // wfleet world (FirstFleet), a thin delegate to the same shared model entry.
+                if (!fleetWorld.TryFirstFleet(out FleetModelEntry entry))
                 {
                     return RejectArrive(EErrorCode.InvalidParam, onError);
                 }
@@ -484,7 +548,7 @@ namespace FS1.Backend.Local
                 //
                 // AUTHORITY READ (deliberate — do NOT swap for the display Store): the active
                 // MQ is read from the SHARED LocalTrackModel — the secure genv-mirror AUTHORITY
-                // (the Steam offline analog of the server's s.Store().Track.MainQuest.Row.No),
+                // (the localbackend analog of the server's s.Store().Track.MainQuest.Row.No),
                 // NOT the client ITrackStore display cache that OceanSceneManager uses for the
                 // cosmetic fleet SPEED. This gate is an anti-cheat decision, so it must read the
                 // authority, never a display cache (CLIENT_RULE / STEAM_BUILD_MODE). MainQuestNo
@@ -544,8 +608,8 @@ namespace FS1.Backend.Local
         // code's Handle and publishes the Proto on the bus so ServerErrorService toasts it,
         // matching the online HandleError path. The Fleet-specific None-mapped codes
         // (ArriveTooEarly / PathUnreachable) publish nothing — their callers handle them
-        // contextually via onError, same as online (offline Handle policy: see LocalReject).
-        // The offline Fleet-AssignCrew authority — a faithful mirror of go's fleet.go
+        // contextually via onError, same as online (localbackend Handle policy: see LocalReject).
+        // The localbackend Fleet-AssignCrew authority — a faithful mirror of go's fleet.go
         // handleAssignCrew. crewNos is the ship's NEW FULL ROSTER, order preserved:
         // crew_nos[i] is written with ship_cabin_idx = i+1 (cabins are 1-BASED; cabin 1 =
         // the CAPTAIN's cabin). Declarative last-write-wins: roster members absent from
@@ -558,7 +622,9 @@ namespace FS1.Backend.Local
         // Validations (same order + same reject codes as go): duplicate crew_no in the
         // roster; ship exists/owned; len(crew_nos) ≤ cms.Ship.MaxAssignableCrew; each crew
         // exists; each crew's crew_assign_type == Ship — each → InvalidParam. Freshness /
-        // tx-throw → InvalidState (the established offline convention).
+        // tx-throw → InvalidState (the established localbackend convention).
+        //
+        // SERVER-PARITY: go/lobbyd/route/fleet/fleet.go#handleAssignCrew — change both sides
         public async UniTask<NetworkResponse<FleetAssignCrew>> AssignCrewAsync(
             ShipId shipId, List<CrewNo> crewNos,
             Action<FleetAssignCrew> onSuccess = null,

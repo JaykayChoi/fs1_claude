@@ -183,7 +183,7 @@ namespace FS1.ViewModels.Login
                     AllStatusLoaded?.Invoke();
 
                     // ── Prologue gating — the SINGLE branch point (identical in
-                    // server and Steam offline modes; the flag arrives in the Login
+                    // go-server and Steam localbackend modes; the flag arrives in the Login
                     // packet either way). Flag 0 ⇒ the overlay plays the full
                     // cutscene over the still-loaded LoginScene and returns with its
                     // final black frame retained; BOTH branches then run the same

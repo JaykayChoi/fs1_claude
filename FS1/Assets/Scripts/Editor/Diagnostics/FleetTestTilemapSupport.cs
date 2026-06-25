@@ -6,13 +6,13 @@ using FS1.Network.Core;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Shared test fakes + fixtures for the Fleet offline runners. The real
+    // Shared test fakes + fixtures for the Fleet localbackend runners. The real
     // IWorldTilemapProvider loads worldTilemap.bytes via Addressables + runs the ~300ms
     // MarkInlandWaterAsLand clean — neither is wanted in a deterministic editor test, so
     // these helpers build an in-memory WorldTilemapData fixture and wrap it in a trivial
     // provider. The fixture is PRE-CLEANED (MarkInlandWaterAsLand already applied) so it
     // matches the production provider's contract: on the returned tilemap, `!IsLand(t)` ⟺
-    // t is in the single main reachable sea component (the offline Target reachability gate
+    // t is in the single main reachable sea component (the localbackend Target reachability gate
     // relies on exactly this equivalence).
     internal static class FleetTestTilemapSupport
     {

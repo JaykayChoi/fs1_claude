@@ -14,7 +14,7 @@ namespace FS1.Editor.Localization
     //   - CommonUI       : static UI labels (no-crew message, refresh countdown format, intimacy format).
     //   - ConstraintMessage : the CLIENT-guard toast (inn-expired pre-check blocks the request).
     //   - ServerError    : one entry per handle:toast EErrorCode (keyed by the code's ToString());
-    //                      ServerErrorService toasts these when the server/offline authority rejects.
+    //                      ServerErrorService toasts these when the go server/localbackend authority rejects.
     public static class AddInnHireLocEntries
     {
         private const string Ko = "ko";

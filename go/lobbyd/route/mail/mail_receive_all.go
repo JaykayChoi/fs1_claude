@@ -1,5 +1,7 @@
 package mail
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalMailBackend.cs#LocalMailBackend — change both sides
+
 import (
 	"cmp"
 	"fs1/cms"
@@ -24,6 +26,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalMailBackend.cs#LocalMailBackend — change both sides
 // handleReceiveAll claims attachments from ALL eligible mails in one call.
 // Eligible: state is UNREAD or READ, has attachment, not expired.
 //

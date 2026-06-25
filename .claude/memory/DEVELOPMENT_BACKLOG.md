@@ -19,7 +19,7 @@ from the UWO reference ("CashMarket") and adapted to lobbyd conventions.
   / redis scripts).
 - **Scope (v1):** register / query / buy / cancel / receiveProceeds / reregister; stackable +
   unique items; single in-game currency (Gold); Redis ZSET browse index; explicit-collect
-  settlement; online only (excluded from the Steam offline build).
+  settlement; online only (excluded from the Steam localbackend build).
 
 ### Prerequisites before implementation
 

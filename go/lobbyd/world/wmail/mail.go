@@ -1,5 +1,7 @@
 package wmail
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalMailWorld.cs#LocalMailWorld — change both sides
+
 import (
 	"encoding/json"
 	"fs1/cms"
@@ -97,6 +99,7 @@ func rawAttachment(mail *genv.FMail) []co.FStackDropItem {
 	return items
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalMailWorld.cs#LocalMailWorld — change both sides
 // ResolveAttachment resolves a mail's attachment items to genv.FItem with CMS row pointers.
 // Priority: mail.DbAttachment > cms.Mail[cmsId].Attachment
 // Returns empty slice if no attachment. Caches result in mail.ConfAttachment.
@@ -128,6 +131,7 @@ func ResolveAttachment(mail *genv.FMail) []*genv.FItem {
 	return items
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalMailWorld.cs#LocalMailWorld — change both sides
 // HasAttachment returns true if the mail has any attachment (DB or CMS).
 // Cheap check — does not parse CMS attachment JSON, only checks for non-empty string.
 func HasAttachment(mail *genv.FMail) bool {
@@ -213,6 +217,7 @@ func LoadMailbox(userId cms.FUserId) (*genv.FMailbox, error) {
 	return mailbox, nil
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalMailWorld.cs#LocalMailWorld — change both sides
 // ApplyRead updates in-memory mail states to READ.
 // Only transitions mails that are currently UNREAD; skips others.
 func ApplyRead(mailbox *genv.FMailbox, mailIds []cms.FMailId, readTime time.Time) {
@@ -229,6 +234,7 @@ func ApplyRead(mailbox *genv.FMailbox, mailIds []cms.FMailId, readTime time.Time
 	}
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalMailWorld.cs#LocalMailWorld — change both sides
 // ApplyReceive updates in-memory mail state to REWARD_RECEIVED.
 // If expireTime is non-zero, also sets the mail's expiry (for set_expiry_on_attachment).
 func ApplyReceive(mailbox *genv.FMailbox, mailId cms.FMailId, expireTime time.Time) {
@@ -242,6 +248,10 @@ func ApplyReceive(mailbox *genv.FMailbox, mailId cms.FMailId, expireTime time.Ti
 	}
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalMailWorld.cs#LocalMailWorld — change both sides
+// SERVER-PARITY (INTENTIONAL DIVERGENCE): go hard-deletes the entry (delete(mailbox.Mails, id))
+// while localbackend soft-deletes (state=Deleted, row kept, filtered in ToStatusDtos) — localbackend
+// keeps the row for model integrity; the localbackend mirror note is at LocalMailWorld.cs#ApplyDelete.
 // ApplyDelete removes mails from the in-memory mailbox.
 func ApplyDelete(mailbox *genv.FMailbox, mailIds []cms.FMailId) {
 	for _, id := range mailIds {

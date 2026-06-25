@@ -309,7 +309,7 @@ func TestFacilityAssignCrew(t *testing.T) {
 			dbCrew.AssignedId, dbCrew.ShipCabinIdx)
 	}
 
-	// (4) Rejects — same codes as the offline mirror asserts. An InvalidParam
+	// (4) Rejects — same codes as the localbackend mirror asserts. An InvalidParam
 	// reject CLOSES the session server-side (serr.ShouldClose →
 	// LockedLogout(LogoutReasonHandler) in safeAuthRequired), so every reject
 	// case runs on its own fresh clone session.

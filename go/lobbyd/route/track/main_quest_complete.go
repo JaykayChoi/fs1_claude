@@ -1,5 +1,6 @@
 package track
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalTrackBackend.cs#LocalTrackBackend — change both sides
 // 메인 퀘스트 완료(auto-finish): IsAutoFinishOnComplete 퀘스트가 questcount 도달 시 보상 없이
 // 다음 퀘스트로 전진한다 — /track/mainquest/reward 의 대체(보상 아이템 지급만 제거). reward 와
 // 동일한 완료 판정(IsMainQuestCompleted)·다음 퀘스트 계산·메모리 전진(RewardMainQuest)을 재사용한다.

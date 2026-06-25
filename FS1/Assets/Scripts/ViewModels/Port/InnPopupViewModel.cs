@@ -153,7 +153,7 @@ namespace FS1.ViewModels.Port
         {
             // Skip the expiry pre-check for the TUTORIAL inn: it carries inn_updated_sec == 0
             // (which always reads as "expired"), yet it is a valid forced inn — both the server
-            // and offline tutorial-hire branches bypass the expiry check, so the client must too.
+            // and localbackend tutorial-hire branches bypass the expiry check, so the client must too.
             // Without this guard the tutorial hire is wrongly blocked with an inn-expired toast.
             if (!IsTutorialInn && IsExpired())
             {

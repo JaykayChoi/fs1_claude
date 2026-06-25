@@ -6,6 +6,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Backend.Local;
+using FS1.Backend.Local.World;
 using FS1.Network;
 using FS1.Backend;
 using FS1.Network.Core;
@@ -23,7 +24,7 @@ using FS1.Network.Clients;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Facility offline load + Move — verifies (a) the facilities table create and the load
+    // Facility localbackend load + Move — verifies (a) the facilities table create and the load
     // path that LocalFacilityBackend publishes as a FacilityStatus event, and (b) the Move
     // mutation authority (the go facility.go handleMove mirror): validate against the
     // in-memory Secure* model -> persist in a tx -> mutate the model -> publish FacilityMove.
@@ -123,7 +124,7 @@ namespace FS1.Editor.Diagnostics
         // the reject fires regardless of Gold.
         private const int CapNo = 1;
 
-        // --- Production constants (real CMS rows, confirmed against the offline Production /
+        // --- Production constants (real CMS rows, confirmed against the localbackend Production /
         // Facility / Item / Crew / StorageLevel CSVs at write time) ---
 
         // FacilityNo 101 = a buyable PRODUCTION facility. Its production recipes No 1..7 are
@@ -161,16 +162,21 @@ namespace FS1.Editor.Diagnostics
         private const int MultiMaterialDurationSec = 108;
 
         // FacilityNo 30 = the only Storage-type facility (FacilityType=Storage), opt
-        // {"level":N}. Level 1 capacity = 100 Goods (CMS StorageLevel No 1). A Placed storage
-        // is REQUIRED for any Goods grant (getProducedItems products are Goods) to pass the
-        // LocalStorageGuard — every getProducedItems success case seeds one.
+        // {"level":N}. A Placed storage is REQUIRED for any Goods grant (getProducedItems products
+        // are Goods) to pass the LocalStorageGuard — every getProducedItems success case seeds one.
         private const int StorageFacilityNo = 30;
-        private const int StorageLevel1Capacity = 100;
+
+        // The level-1 storage Goods capacity, READ LIVE from CMS (CmsStorageLevel No 1) — never a
+        // hard-coded constant. This is the SAME authority the production gate reads
+        // (LocalFacilityModel.PlacedStorageCapacity → cms.GetStorageLevel(level).Capacity), so the
+        // overflow / headroom scenarios below stay cap-agnostic and track the data instead of a
+        // stale magic number. CmsManager.Initialize() runs in RunAllTestsAsync before any case.
+        private static int StorageLevel1Capacity => CmsManager.GetStorageLevel(1).Capacity;
 
         // A higher storage level for the harvest-all ResponseDelta case, which seeds a prior stack
-        // (100) PLUS a fresh harvest (3) — beyond level-1's 100 capacity. CMS StorageLevel 5 =
-        // capacity 300, ample headroom so the post-state (103) fits and the case exercises the
-        // delta-vs-post-state distinction rather than a storage reject.
+        // (100) PLUS a fresh harvest (3). A higher CMS StorageLevel gives ample headroom so the
+        // post-state (103) fits and the case exercises the delta-vs-post-state distinction rather
+        // than a storage reject.
         private const int HighStorageLevel = 5;
 
         // Facility-type crew No 2 (CrewAssignType=Facility — may work any facility) —
@@ -352,7 +358,7 @@ namespace FS1.Editor.Diagnostics
                 TestGetProducedItemsRejectStorageOverflow, v => passed += v, e => failed += e);
 
             // --- Harvest-all (getAllProducedItems) — the batch "모두 획득" collect; the go
-            // facility_get_all_test.go (TestFacilityGetAll_*) offline mirror. ---
+            // facility_get_all_test.go (TestFacilityGetAll_*) localbackend mirror. ---
 
             await Run("getAllProducedItems reject: 수확할 시설 없음 → FacilityNothingToCollect, 불변",
                 TestGetAllNothingToCollect, v => passed += v, e => failed += e);
@@ -387,7 +393,7 @@ namespace FS1.Editor.Diagnostics
             await Run("cheat facilityProducingStart reject: 없는 facility → InvalidParam",
                 TestCheatProducingStartRejectNotFound, v => passed += v, e => failed += e);
 
-            // --- facility/status BATCH settlement (the go settleAllFacilities offline mirror) ---
+            // --- facility/status BATCH settlement (the go settleAllFacilities localbackend mirror) ---
 
             await Run("status batch contested: wheat=10, mill A(낮은id)+B 각 ≥10cycle → A 우선 소진, " +
                 "총 10, ItemDiffEvent net -10",
@@ -409,7 +415,7 @@ namespace FS1.Editor.Diagnostics
                 TestStatusBatchIdempotentReload, v => passed += v, e => failed += e);
 
             // --- 선창 (cargo) fallback: docked facility consume draws the itemstore shortfall from
-            //     the FirstFleet's cargo (the go ConsumeWithCargoFallback offline mirror) ---
+            //     the FirstFleet's cargo (the go ConsumeWithCargoFallback localbackend mirror) ---
 
             await Run("cargo fallback Buy docked: Gold 부족 + 선창 보충 → 성공, items=invPart 차감, " +
                 "cargo 차감, ItemUnloadAllCargo(Fleet) 발행",
@@ -846,7 +852,7 @@ namespace FS1.Editor.Diagnostics
         // MoveAsync(id, 2, 2). Asserts IsSuccess, the event IS published carrying the UNCHANGED
         // facility (same Id + same state/pos), and the DB is unchanged (no write — go
         // facility.go:155-158, the Placed-only short-circuit). Online go returns the L2C
-        // FacilityMove and the client publishes it from the response, so the offline no-op
+        // FacilityMove and the client publishes it from the response, so the localbackend no-op
         // publishes it too (idempotent — FacilityStore upserts by Id); only the DB write is
         // skipped, not the publish.
         private static async UniTask TestMoveNoOpPlacedSameCoords()
@@ -1224,7 +1230,7 @@ namespace FS1.Editor.Diagnostics
             // ItemDiff on the FacilityBuy packet is a NEGATIVE DELTA (not a post-state balance).
             // This matches the server's witem.DiffToProtoDiffWithoutState output — consumed items
             // carry a negative Amount. The online bridge extracts this list → ItemDiffEvent;
-            // offline we emit both events from the same list.
+            // localbackend we emit both events from the same list.
             if (publishedBuy.ItemDiff == null || publishedBuy.ItemDiff.Count != 1)
             {
                 throw new Exception(
@@ -1247,12 +1253,12 @@ namespace FS1.Editor.Diagnostics
             // --- ItemDiffEvent assertions ---
             // The same negative delta must arrive on ItemDiffEvent so ItemStore.HandleItemDiff
             // applies it (existing.Amount + d.Amount = 5000 + (-100) = 4900). This is exactly
-            // what the online NetworkClientBase.DispatchResponseEffects bridge does — offline
+            // what the online NetworkClientBase.DispatchResponseEffects bridge does — localbackend
             // we emit it explicitly so the Store behaves identically in both modes.
             if (publishedDiff == null)
             {
                 throw new Exception(
-                    "ItemDiffEvent not published — inventory would stay stale offline " +
+                    "ItemDiffEvent not published — inventory would stay stale in localbackend " +
                     "(ItemStore ignores FacilityBuy; it needs a separate ItemDiffEvent)");
             }
             if (publishedDiff.Items == null || publishedDiff.Items.Count != 1)
@@ -1284,7 +1290,7 @@ namespace FS1.Editor.Diagnostics
             // --- ItemStore end-to-end assertion ---
             // Construct a real ItemStore wired to the same eventBus. Re-publish the load event
             // (ItemStatus with goldBefore=5000) then the ItemDiffEvent captured above, and assert
-            // the store reports Gold at 4900 — proving the offline Buy drives the inventory
+            // the store reports Gold at 4900 — proving the localbackend Buy drives the inventory
             // exactly like the online DispatchResponseEffects bridge does.
             var itemStore = new ItemStore(eventBus, new StubLobbyClient(), new CmsProvider());
             try
@@ -1317,7 +1323,7 @@ namespace FS1.Editor.Diagnostics
                 {
                     throw new Exception(
                         $"ItemStore Gold after Buy = {storeGold}, want {goldAfter} " +
-                        "(offline Buy must drive ItemStore exactly like the online bridge)");
+                        "(localbackend Buy must drive ItemStore exactly like the online bridge)");
                 }
             }
             finally
@@ -1358,7 +1364,7 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
-        // L-8 + L-9: facility/buy goes through the SHARED grant primitive (the offline mirror of
+        // L-8 + L-9: facility/buy goes through the SHARED grant primitive (the localbackend mirror of
         // the go buy→saveFacilitiesBatch unification — buy now mints + writes the facility row via
         // the same InsertFacilityForGrant the L1 router uses), so a bought facility lands in the
         // facilities table with a minted id that EQUALS the published FacilityBuy DTO id (L-8 id
@@ -1820,7 +1826,7 @@ namespace FS1.Editor.Diagnostics
         // --- Helpers ---
 
         // True when EVERY material of the facility resolves to a CMS item that lives in the
-        // offline `items` table (ItemTypeEx.BelongsInItemsTable — i.e. not a facility/crew-type
+        // localbackend `items` table (ItemTypeEx.BelongsInItemsTable — i.e. not a facility/crew-type
         // item). Buy's material spend (step 4) reads/deducts the items model, so a material that
         // is NOT an items-table item could never be seeded there and the test could not satisfy
         // sufficiency. A facility with NO materials is trivially seedable (the loop is vacuous).
@@ -1894,7 +1900,7 @@ namespace FS1.Editor.Diagnostics
         // on). Returns the SAME LocalItemModel via the backend so the cross-domain spend hits
         // the populated model, exactly as the DI singleton does in production.
         // Buy 의 GetItem 적립 훅: 시설 구매가 시설의 backing ItemNo(FacilityNo 아님)로
-        // 현재 GetItem 퀘스트에 same-tx 적립되는지 검증 (서버 D4 규칙의 오프라인 미러).
+        // 현재 GetItem 퀘스트에 same-tx 적립되는지 검증 (서버 D4 규칙의 localbackend 미러).
         // 이 러너의 다른 Buy 테스트들은 track 모델이 미로드인 LocalTrackBackend 를 와이어링만
         // 하므로 적립이 no-op — 여기서만 로드된 track backend + fake 퀘스트로 검증한다.
         private static async UniTask TestBuyAccumulatesBackingItemQuest()
@@ -1925,9 +1931,15 @@ namespace FS1.Editor.Diagnostics
             // Shared facility model — the facility backend loads it AND the track/storage gate
             // reads its placed-storage capacity, so both must reference the same instance.
             var facilityModel = new LocalFacilityModel();
+            var trackModel = new LocalTrackModel();
+            var trackDb = new LocalTrackDatabase(backend, itemDb);
+            var trackFleetModel = new LocalFleetModel();
+            var trackCrewModel = new LocalCrewModel();
             var trackBackend = new LocalTrackBackend(backend, eventBus,
-                new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel, new LocalFleetModel(), new LocalCrewModel());
+                trackDb, cms,
+                trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel,
+                    trackFleetModel, trackCrewModel));
             trackBackend.QuestRowsOverride = new List<CmsMainQuestRow>
             {
                 new CmsMainQuestRow
@@ -1948,7 +1960,7 @@ namespace FS1.Editor.Diagnostics
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
                 eventBus, cms, itemModel, facilityModel, trackBackend,
-                crewModel, crewDb, rebuilder, fleetModel, fleetDb);
+                crewModel, crewDb, rebuilder, fleetModel, fleetDb, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalFacilityWorld(rebuilder));
             await facilityBackend.LoadAndPublishAsync();
 
             // 적립 경로(ApplyAndPublish)는 온라인 패리티로 TrackDiffEvent 를 publish 한다.
@@ -2076,16 +2088,23 @@ namespace FS1.Editor.Diagnostics
             var sharedFleetModel = new LocalFleetModel();
             var sharedFleetDb = new LocalFleetDatabase(backend);
             var sharedRebuilder = new LocalAssignmentRebuilder(backend, sharedCrewDb, sharedCrewModel, sharedFacilityModel, sharedFleetModel, sharedCms);
+            var sharedTrackModel = new LocalTrackModel();
+            var sharedTrackDb = new LocalTrackDatabase(backend, new LocalItemDatabase(backend));
             return new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), sharedCrewDb, sharedFleetDb),
                 eventBus, sharedCms,
                 sharedItemModel, sharedFacilityModel,
                 new LocalTrackBackend(backend, eventBus,
-                    new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
-                    sharedCms, new LocalTrackModel(), sharedItemModel,
-                    sharedFacilityModel, sharedFleetModel, sharedCrewModel),
+                    sharedTrackDb,
+                    sharedCms, sharedTrackModel, sharedItemModel,
+                    sharedFacilityModel, new LocalItemWorld(sharedItemModel, sharedCms),
+                    new LocalTrackWorld(backend, sharedTrackDb, sharedCms, sharedTrackModel, sharedItemModel,
+                        sharedFacilityModel, sharedFleetModel, sharedCrewModel)),
                 sharedCrewModel, sharedCrewDb, sharedRebuilder,
-                sharedFleetModel, sharedFleetDb);
+                sharedFleetModel, sharedFleetDb,
+                new LocalItemWorld(sharedItemModel, sharedCms),
+                new LocalFleetWorld(sharedFleetModel, sharedCms, sharedRebuilder),
+                new LocalFacilityWorld(sharedRebuilder));
         }
 
         // Inserts one facility row via a raw keyed connection. `null` binds SQL NULL for the
@@ -3862,8 +3881,9 @@ namespace FS1.Editor.Diagnostics
         }
 
         // getProducedItems reject (storage-cap overflow): produced_count so large the Goods grant
-        // exceeds the placed storage's level-1 capacity (100). Grant would be amount(1)*produced =
-        // 200 > 100 → StorageCapacityExceeded, nothing granted, produced_count unchanged.
+        // exceeds the placed storage's level-1 capacity. Grant would be amount(1)*producedCount;
+        // seeding 2x the LIVE cap guarantees net > cap at ANY capacity → StorageCapacityExceeded,
+        // nothing granted, produced_count unchanged. Cap-agnostic: tracks CMS, not a magic 100.
         private static async UniTask TestGetProducedItemsRejectStorageOverflow()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -3871,7 +3891,8 @@ namespace FS1.Editor.Diagnostics
 
             const long prodId = 633L;
             const long storageId = 634L;
-            const int producedCount = 200; // 200 * 1 > 100 capacity.
+            // 2x the live cap → grant (amount 1 * producedCount) always exceeds capacity.
+            int producedCount = StorageLevel1Capacity * 2;
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
@@ -3895,14 +3916,14 @@ namespace FS1.Editor.Diagnostics
         }
 
         // =====================================================================================
-        // Harvest-all (getAllProducedItems) — the batch "모두 획득" collect. The offline mirror of
+        // Harvest-all (getAllProducedItems) — the batch "모두 획득" collect. The localbackend mirror of
         // go/lobbyd/facility_get_all_test.go (TestFacilityGetAll_*), exercising
         // GetAllProducedItemsAsync (NO facilityId — it collects EVERY eligible placed facility in
         // one call). Mirrors the economically-meaningful cases against the same crop-style
         // material-free Goods recipe the single-facility tests use (FacilityNo 101, recipe 1,
         // product 3000 = 1 Goods/cycle, so cycle granularity == item-count granularity).
         //
-        // Multi-facility setup is tractable offline: SeedFacilityFull seeds BOTH production_no and
+        // Multi-facility setup is tractable in localbackend: SeedFacilityFull seeds BOTH production_no and
         // produced_production_no, and harvest-all gates only on (Placed, produced_count > 0,
         // produced_production_no resolvable in CMS) — no crew or producing clock is required to
         // bank produced_count for the collect (the accrual is what addProducedCount does; here the
@@ -4011,7 +4032,7 @@ namespace FS1.Editor.Diagnostics
             AssertRawProducedProductionNo(userId, facBId, FreeRecipeNo);
             // Aggregated grant: product 3000 = 1/cycle * (cyclesA + cyclesB).
             await AssertRawItemAmount(userId, FreeRecipeProductNo, cyclesA + cyclesB);
-            // The grant bridge (offline path publishes ItemStatusEvent itself).
+            // The grant bridge (localbackend path publishes ItemStatusEvent itself).
             if (statusEvent == null)
             {
                 throw new Exception("FullFit getAllProducedItems must publish ItemStatusEvent (grant bridge)");
@@ -4023,14 +4044,15 @@ namespace FS1.Editor.Diagnostics
             AssertCoreInvariantRaw(userId, facBId);
         }
 
-        // (3) Frontier partial fill — combined Goods output exceeds a constrained level-1 headroom
-        // (cap 100, fresh bot holds 0 Goods → headroom 100). Three facilities seeded in ASCENDING
-        // facility_id order so the greedy facility_id-asc spend produces a clean mid-frontier split:
-        //   A = 99 cycles → fills fully, leaving 1 unit of room.
-        //   B = 3 cycles  → frontier: only 1 of its 3 cycles fits → produced_count decremented to
-        //                   the EXACT integer remainder (2), sticky recipe kept.
-        //   C = 2 cycles  → past the frontier (room already exhausted) → UNTOUCHED.
-        // Total granted == capacity (100); every fittable Goods unit, no more. Mirrors
+        // (3) Frontier partial fill — combined Goods output exceeds the level-1 headroom (LIVE cap
+        // from CMS, fresh bot holds 0 Goods → headroom == cap). Three facilities seeded in ASCENDING
+        // facility_id order so the greedy facility_id-asc spend produces a clean mid-frontier split,
+        // expressed RELATIVE to the live cap so the split holds at ANY capacity:
+        //   A = cap-1 cycles → fills fully, leaving exactly 1 unit of room.
+        //   B = 3 cycles     → frontier: only 1 of its 3 cycles fits → produced_count decremented to
+        //                      the EXACT integer remainder (2), sticky recipe kept.
+        //   C = 2 cycles     → past the frontier (room already exhausted) → UNTOUCHED.
+        // Total granted == capacity; every fittable Goods unit, no more. Mirrors
         // TestFacilityGetAll_Frontier_PartialFill.
         private static async UniTask TestGetAllFrontierPartialFill()
         {
@@ -4041,11 +4063,11 @@ namespace FS1.Editor.Diagnostics
             const long facBId = 671L;       // frontier (partial).
             const long facCId = 672L;       // past the frontier (untouched).
             const long storageId = 673L;
-            const int capacity = StorageLevel1Capacity; // 100.
-            const int cyclesA = capacity - 1;            // 99 → 1 unit of room left after A.
-            const int cyclesB = 3;                       // frontier: 1 fits, remainder 2.
-            const int cyclesC = 2;                       // untouched.
-            const int wantBRemainder = cyclesB - (capacity - cyclesA); // 3 - 1 = 2.
+            int capacity = StorageLevel1Capacity;   // LIVE level-1 cap from CMS.
+            int cyclesA = capacity - 1;             // cap-1 → exactly 1 unit of room left after A.
+            const int cyclesB = 3;                  // frontier: 1 fits, remainder 2.
+            const int cyclesC = 2;                  // untouched.
+            int wantBRemainder = cyclesB - (capacity - cyclesA); // 3 - 1 = 2, at any cap.
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
@@ -4092,7 +4114,7 @@ namespace FS1.Editor.Diagnostics
         // granted DELTA differs from the post-state stack total, harvest one facility's output, and
         // assert the published/returned ItemDiff carries the DELTA harvested by THIS action (so the
         // reward popup shows "+N"), while the model/DB total == prior + delta. Guards the
-        // online↔offline parity break a player who already holds a stack would otherwise expose.
+        // online↔localbackend parity break a player who already holds a stack would otherwise expose.
         // Mirrors TestFacilityGetAll_ResponseDiffIsHarvestedDelta.
         private static async UniTask TestGetAllResponseDiffIsHarvestedDelta()
         {
@@ -4109,8 +4131,8 @@ namespace FS1.Editor.Diagnostics
             {
                 SeedFacilityFull(raw, userId, facAId, ProductionFacilityNo, state: 1,
                     posX: 1, posY: 1, producedCount: cycles, productionNo: FreeRecipeNo);
-                // Storage level 1 (cap 100) is too small for prior(100) + 3, so use a higher level
-                // for ample headroom. Level 2+ capacities are larger; seed level 5 to be safe.
+                // Use a higher storage level for ample headroom so prior(100) + 3 always fits and
+                // the case exercises the delta-vs-post-state distinction, not a capacity reject.
                 SeedStorageFacility(raw, userId, storageId, level: HighStorageLevel, posX: 8, posY: 8);
                 // Seed the prior product stack directly (load does not validate capacity).
                 SeedGoodsItem(raw, userId, FreeRecipeProductNo, prior);
@@ -4163,7 +4185,7 @@ namespace FS1.Editor.Diagnostics
             const long facAId = 690L;
             const long storageId = 691L;
             const int cycles = 1;           // 1 banked cycle of produced output.
-            const long capacity = StorageLevel1Capacity; // 100; fill to it → headroom 0.
+            long capacity = StorageLevel1Capacity; // LIVE cap; fill inventory to it → headroom 0.
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
@@ -4357,7 +4379,7 @@ namespace FS1.Editor.Diagnostics
                 "not-found cheat backdate");
         }
 
-        // --- facility/status BATCH settlement (the go settleAllFacilities offline mirror) ---
+        // --- facility/status BATCH settlement (the go settleAllFacilities localbackend mirror) ---
 
         // A SECOND facility-type crew (CrewNo 14 — confirmed CrewAssignType=Facility,
         // may work any facility, like CrewNo 2) so the contested-material batch test can
@@ -4389,7 +4411,7 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
-        // status batch CONTESTED material (the go T-AC3 offline mirror, AC-3/AC-9): wheat = 10, two
+        // status batch CONTESTED material (the go T-AC3 localbackend mirror, AC-3/AC-9): wheat = 10, two
         // mills (FacilityNo 123, recipe 30 = 1 wheat/cycle) — a LOWER facility_id mill A and a
         // HIGHER facility_id mill B — both crewed and clock-backdated ≥10 cycles. After
         // LoadAndPublishAsync runs the batch settlement: A settles FIRST (facility_id-asc), consuming
@@ -4587,7 +4609,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // status batch MATERIAL-LIMITED STOP (the go TestFacilityStatusSettlement_MaterialLimitedStop
-        // offline mirror): ONE mill (FacilityNo 123, recipe 30 = 1 wheat/cycle), crewed, clock
+        // localbackend mirror): ONE mill (FacilityNo 123, recipe 30 = 1 wheat/cycle), crewed, clock
         // backdated 5 cycles, but only 2 wheat seeded. The batch settle (run by LoadAndPublishAsync)
         // produces materialCount(2) < timeCount(5): a material-limited STOP. Asserts the full stop
         // model on the published FacilityStatus AND the raw DB — produced_count == 2, production_no
@@ -4700,7 +4722,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // status batch SKIPS NON-SETTLEABLE (the go TestFacilityStatusSettlement_SkipsNonSettleable
-        // offline mirror): one SETTLEABLE mill (crew + recipe + elapsed time + materials) alongside
+        // localbackend mirror): one SETTLEABLE mill (crew + recipe + elapsed time + materials) alongside
         // non-settleable facilities — one with NO crew, one with NO recipe (production_no 0). After
         // the settling LoadAndPublishAsync the settleable one's produced_count advances while the
         // others stay 0, with NO exception/error (the pass completes — settle silently skips the rest,
@@ -4794,7 +4816,7 @@ namespace FS1.Editor.Diagnostics
             AssertCoreInvariantRaw(userId, noCrewId);
         }
 
-        // status batch IDEMPOTENT RELOAD (the go TestFacilityStatusSettlement_Idempotent offline
+        // status batch IDEMPOTENT RELOAD (the go TestFacilityStatusSettlement_Idempotent localbackend
         // mirror): after a settling LoadAndPublishAsync that produces N, a SECOND settling load —
         // built fresh over the now-settled DB (a clean reload, like a relogin) — settles nothing
         // further: produced_count is unchanged and the second pass publishes NO ItemDiffEvent (or an
@@ -4931,14 +4953,17 @@ namespace FS1.Editor.Diagnostics
 
             var rebuilder = new LocalAssignmentRebuilder(
                 backend, crewDb, crewModel, facilityModel, fleetModel, cms);
+            var trackModel = new LocalTrackModel();
+            var trackDb = new LocalTrackDatabase(backend, itemDb);
             var trackBackend = new LocalTrackBackend(
-                backend, eventBus, new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel, fleetModel, crewModel);
+                backend, eventBus, trackDb, cms,
+                trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel));
             var fleetDb = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
                 eventBus, cms, itemModel, facilityModel, trackBackend,
-                crewModel, crewDb, rebuilder, fleetModel, fleetDb);
+                crewModel, crewDb, rebuilder, fleetModel, fleetDb, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalFacilityWorld(rebuilder));
             return (eventBus, facilityBackend);
         }
 
@@ -4968,14 +4993,17 @@ namespace FS1.Editor.Diagnostics
 
             var rebuilder = new LocalAssignmentRebuilder(
                 backend, crewDb, crewModel, facilityModel, fleetModel, cms);
+            var trackModel = new LocalTrackModel();
+            var trackDb = new LocalTrackDatabase(backend, itemDb);
             var trackBackend = new LocalTrackBackend(
-                backend, eventBus, new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel, fleetModel, crewModel);
+                backend, eventBus, trackDb, cms,
+                trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel));
             var fleetDb = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
                 eventBus, cms, itemModel, facilityModel, trackBackend,
-                crewModel, crewDb, rebuilder, fleetModel, fleetDb);
+                crewModel, crewDb, rebuilder, fleetModel, fleetDb, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalFacilityWorld(rebuilder));
 
             // Load the facility model (stamps LoadedForSaveId for the mutation freshness guard)
             // WITHOUT running the batch settlement: these per-facility production tests seed a
@@ -4989,8 +5017,8 @@ namespace FS1.Editor.Diagnostics
 
         // ─────────────────────────────────────────────────────────────────────────────────────
         // 선창 (cargo) fallback tests — a docked facility consume draws its itemstore shortfall
-        // from the FirstFleet's cargo (the go ConsumeWithCargoFallback offline mirror). There is
-        // no offline cargo-ACQUISITION path, so these seed a non-NULL fleets.cargo row directly and
+        // from the FirstFleet's cargo (the go ConsumeWithCargoFallback localbackend mirror). There is
+        // no localbackend cargo-ACQUISITION path, so these seed a non-NULL fleets.cargo row directly and
         // dock the FirstFleet at the homestead port, then exercise each consume with the itemstore
         // short + cargo covering the rest.
         // ─────────────────────────────────────────────────────────────────────────────────────
@@ -5026,16 +5054,19 @@ namespace FS1.Editor.Diagnostics
             var fleetBackend = new LocalFleetBackend(
                 backend, fleetDb, eventBus,
                 FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
-                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms);
+                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms, new LocalFleetWorld(fleetModel, cms, rebuilder));
             await fleetBackend.LoadAndPublishAsync();
 
+            var trackModel = new LocalTrackModel();
+            var trackDb = new LocalTrackDatabase(backend, itemDb);
             var trackBackend = new LocalTrackBackend(
-                backend, eventBus, new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel, fleetModel, crewModel);
+                backend, eventBus, trackDb, cms,
+                trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel));
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
                 eventBus, cms, itemModel, facilityModel, trackBackend,
-                crewModel, crewDb, rebuilder, fleetModel, fleetDb);
+                crewModel, crewDb, rebuilder, fleetModel, fleetDb, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalFacilityWorld(rebuilder));
             await facilityBackend.LoadAndPublishWithoutSettleAsync();
             return (eventBus, facilityBackend, itemModel, fleetModel);
         }
@@ -5317,7 +5348,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // cargo fallback settle two-facility / one cargo slot (the consumedCargo double-spend guard,
-        // the offline mirror of the server settle's consumedCargo accounting): itemstore has NO wheat,
+        // the localbackend mirror of the go server settle's consumedCargo accounting): itemstore has NO wheat,
         // cargo holds 10 wheat, two mills (lower id A + higher id B) each backdated ≥10 cycles. On
         // LoadAndPublishAsync the batch settle runs: A draws its full 10 from cargo, then B sees the
         // cargo NET of A's draw (consumedCargo) = 0 → B settles nothing. Total cargo consumed = 10
@@ -5410,16 +5441,19 @@ namespace FS1.Editor.Diagnostics
             var fleetBackend = new LocalFleetBackend(
                 backend, fleetDb, eventBus,
                 FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
-                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms);
+                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms, new LocalFleetWorld(fleetModel, cms, rebuilder));
             await fleetBackend.LoadAndPublishAsync();
 
+            var trackModel = new LocalTrackModel();
+            var trackDb = new LocalTrackDatabase(backend, itemDb);
             var trackBackend = new LocalTrackBackend(
-                backend, eventBus, new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel, fleetModel, crewModel);
+                backend, eventBus, trackDb, cms,
+                trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel));
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
                 eventBus, cms, itemModel, facilityModel, trackBackend,
-                crewModel, crewDb, rebuilder, fleetModel, fleetDb);
+                crewModel, crewDb, rebuilder, fleetModel, fleetDb, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalFacilityWorld(rebuilder));
             return (eventBus, facilityBackend, itemModel, fleetModel);
         }
 
@@ -5472,9 +5506,9 @@ namespace FS1.Editor.Diagnostics
         }
 
         // Inserts a Placed Storage facility (FacilityNo 30) at the given level so its
-        // PlacedStorageCapacity is non-zero (level 1 → 100). opt MUST be {"level":N} or the
-        // capacity parses to 0. The getProducedItems success cases need a placed storage so the
-        // Goods product grant fits.
+        // PlacedStorageCapacity is non-zero (the CMS StorageLevel row's Capacity). opt MUST be
+        // {"level":N} or the capacity parses to 0. The getProducedItems success cases need a
+        // placed storage so the Goods product grant fits.
         private static void SeedStorageFacility(
             SQLite.SQLiteConnection raw, long userId, long facilityId, int level, int posX, int posY)
         {
@@ -5794,8 +5828,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb, fleetDb),
                 fleetDb,
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
 
     }

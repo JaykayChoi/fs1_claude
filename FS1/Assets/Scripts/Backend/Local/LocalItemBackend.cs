@@ -8,7 +8,7 @@ using FS1.Network.L2C;
 
 namespace FS1.Backend.Local
 {
-    // Item domain offline backend (the "API/business" half of the domain's two-class
+    // Item domain localbackend (the "API/business" half of the domain's two-class
     // split: LocalItemDatabase = DB queries, this = API processing). Item is load-only
     // (no gameplay mutations -> no IItemBackend), so its only API operation is the
     // status load: assemble the L2C ItemStatus from the database and publish it.
@@ -17,6 +17,8 @@ namespace FS1.Backend.Local
     // LocalFacilityBackend : IFacilityBackend, ILocalStatusLoader — load + Move/Keep/Buy
     // in ONE class over the same LocalFacilityDatabase. There is never a separate
     // status-loader class.
+    //
+    // SERVER-PARITY: go/lobbyd/route/item/status.go#handleStatus — change both sides
     public sealed class LocalItemBackend : ILocalStatusLoader
     {
         private readonly LocalBackend backend;
@@ -50,7 +52,7 @@ namespace FS1.Backend.Local
             // Load the raw rows into the authoritative model (clear-then-replace, amount
             // wrapped in SecureLong), then publish the PLAIN L2C status the model emits.
             // DpTransformedItems is always a non-null empty list — the server
-            // dp_transformed_items table is unused offline, and ItemStore.HandleItemStatus
+            // dp_transformed_items table is unused in localbackend, and ItemStore.HandleItemStatus
             // guards null on both lists. The published ItemStatus is identical to a server
             // response (no Secure*), so ItemStore is unchanged across modes.
             List<ItemRow> rows = await db.GetActiveSaveItemRowsAsync();

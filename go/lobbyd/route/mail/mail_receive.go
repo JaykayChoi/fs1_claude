@@ -1,5 +1,7 @@
 package mail
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalMailBackend.cs#LocalMailBackend — change both sides
+
 import (
 	"fs1/cms"
 	"fs1/common/timeop"
@@ -22,6 +24,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalMailBackend.cs#LocalMailBackend — change both sides
 // handleReceive claims the attachment of a single mail.
 // Valid from UNREAD or READ state (simplified state machine — no mandatory
 // read-first). Transitions mail to REWARD_RECEIVED and grants item rewards.

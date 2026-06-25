@@ -1,7 +1,7 @@
 #if FS1_INCLUDE_LOCALBACKEND
 namespace FS1.Backend.Local
 {
-    // Migration #5 — the crew-assignment re-homing (offline mirror of the server RDB
+    // Migration #5 — the crew-assignment re-homing (localbackend mirror of the server RDB
     // migration 20260607235416-create-ships-table.sql):
     //
     //   - crews.assigned_id: the INSTANCE id of the entity this crew is assigned to —

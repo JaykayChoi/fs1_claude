@@ -7,6 +7,7 @@ using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Backend;
 using FS1.Backend.Local;
+using FS1.Backend.Local.World;
 using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Errors;
@@ -20,8 +21,8 @@ using LocalBackendImpl = FS1.Backend.Local.LocalBackend;
 
 namespace FS1.Editor.Diagnostics
 {
-    // LocalPortBackend offline-authority test runner — focuses on the TUTORIAL exception and the
-    // tutorial ↔ normal transition, the offline mirror of the server's TestCrewHireTutorial.
+    // LocalPortBackend localbackend-authority test runner — focuses on the TUTORIAL exception and the
+    // tutorial ↔ normal transition, the localbackend mirror of the go server's TestCrewHireTutorial.
     // Unlike RunLocalPortTests (which unit-tests the pure LocalPortModel), this builds a REAL
     // backend over a freshly-seeded encrypted-in-editor-plaintext DB so the count==2 gate, the
     // forced inn, the rdb persistence, and the hire branch all run end to end.
@@ -176,7 +177,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // A tutorial hire accumulates GetItem for the crew's backing crew-type item (the server
-        // GetItem standing-rule offline mirror): with a fake GetItem quest keyed on CrewNoTutorial's
+        // GetItem standing-rule localbackend mirror): with a fake GetItem quest keyed on CrewNoTutorial's
         // backing ItemNo, the hire must advance it — surfacing as a published TrackDiffEvent (the
         // same online-parity bridge the Facility-buy GetItem test asserts).
         private static async UniTask TestTutorialHireAccumulatesGetItem()
@@ -205,7 +206,7 @@ namespace FS1.Editor.Diagnostics
             // crew/port_status first so the tutorial inn row exists (the real flow).
             await portBackend.ReqCrewPortStatusAsync(new PortNo(portNo));
 
-            // ApplyAndPublish surfaces the accumulation as a TrackDiffEvent (online/offline parity).
+            // ApplyAndPublish surfaces the accumulation as a TrackDiffEvent (online/localbackend parity).
             FS1.Network.TrackDiffEvent captured = null;
             Action<FS1.Network.TrackDiffEvent> handler = e => captured = e;
             bus.Subscribe(handler);
@@ -311,9 +312,16 @@ namespace FS1.Editor.Diagnostics
             // Track backend wired for the hire's GetItem accumulation; loaded so
             // PrepareGetItemAccumulation runs against a real (rowless, fresh-save) track model. A
             // fresh save has no GetItem quest matching the tutorial crew, so accumulation is a no-op.
+            var trackModel = new LocalTrackModel();
+            var trackDb = new LocalTrackDatabase(backend, itemDb);
+            var trackFacilityModel = new LocalFacilityModel();
+            var trackFleetModel = new LocalFleetModel();
             var trackBackend = new LocalTrackBackend(
-                backend, bus, new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, new LocalFacilityModel(), new LocalFleetModel(), crewModel);
+                backend, bus, trackDb, cms,
+                trackModel, itemModel, trackFacilityModel,
+                new LocalItemWorld(itemModel, cms),
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, trackFacilityModel,
+                    trackFleetModel, crewModel));
             if (questOverride != null)
             {
                 trackBackend.QuestRowsOverride = questOverride;
@@ -380,8 +388,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
     }
 }

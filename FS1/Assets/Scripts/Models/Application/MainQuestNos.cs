@@ -17,12 +17,12 @@ namespace FS1.Models.Application
         // This "3" is the SINGLE client-side home of the fast-travel speed. It is consumed
         // by OceanSceneManager.ApplyFleetMovement (the ship-movement consumer) — it is NOT
         // pushed into FleetMovementCalculator, which stays pure deterministic math taking
-        // speed as a parameter (shared with the offline LocalFleetBackend). Because the
+        // speed as a parameter (shared with the localbackend LocalFleetBackend). Because the
         // server still emits fleet.Speed == 1 and computes EtaArrivalUs at speed 1, the
         // consumer also SKIPS the eta-divergence /fleet/path fallback while this speed is
         // active (an intentional speed mismatch is not an A* corridor disagreement), and the
         // arrive-too-early validation is SKIPPED for these quests on BOTH the server
-        // (go fleet.go handleArrive) and the offline mirror (LocalFleetBackend.ArriveAsync)
+        // (go fleet.go handleArrive) and the localbackend mirror (LocalFleetBackend.ArriveAsync)
         // so the faster arrival is not rejected. See IsFastTravelQuest below.
         public const float FastTravelFleetSpeed = 3f;
 
@@ -93,7 +93,7 @@ namespace FS1.Models.Application
 
         // True when questNo is a fast-travel tutorial quest — the fleet sails at
         // FastTravelFleetSpeed (instead of OceanConstants.OceanFleetSpeed) and the
-        // arrive-too-early validation is skipped for it (server + offline). These are MQ3
+        // arrive-too-early validation is skipped for it (go server + localbackend). These are MQ3
         // (SailToPort, the first guided sail) and MQ7 (a future tutorial that also fast-
         // travels). The go server mirrors this set in wtrack.IsFastTravelQuest
         // (go/lobbyd/world/wtrack/main_quest_nos.go); keep the two in sync.

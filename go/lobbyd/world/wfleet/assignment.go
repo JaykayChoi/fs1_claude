@@ -7,6 +7,9 @@ import (
 	"sort"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalAssignmentRebuilder.cs#LocalAssignmentRebuilder — change both sides
+// (LocalAssignmentRebuilder is a 1:2 twin — it mirrors BOTH this DeriveShipRosters and
+// wfacility.DeriveAssignedCrew; its ship-roster clear + order pass is this func's twin.)
 // DeriveShipRosters populates each ship's derived, memory-only
 // FShipItem.AssignedCrewNos roster from the ALREADY-LOADED crew store, ordered by
 // ship_cabin_idx ASC. crews.assigned_id (+ ship_cabin_idx) is the only persisted

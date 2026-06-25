@@ -15,10 +15,14 @@ paths:
 
 ## Gotchas (can't be seen from any single file)
 - **Three mirrors**, keep consistent: server `wtrack/main_quest.go` + `route/track/*.go`, online
-  `Models/TrackStore.cs`, offline `Backend/Local/LocalTrackBackend.cs` (its `CheckCompletion` is
-  self-contained — not the value fn).
-- **`GetNonAccumulatingValue` is duplicated** server (`wtrack/main_quest.go`) + client
-  (`TrackStore.cs`); nothing links them — change a type's value in BOTH.
+  `Models/TrackStore.cs`, localbackend `Backend/Local/World/LocalTrackWorld.cs` (the localbackend `wtrack`
+  mirror; method names map 1:1 against go `wtrack`). The localbackend completion judgment is SPLIT into
+  the go pair `LocalTrackWorld.IsMainQuestCompleted` (outer dispatch) + `GetNonAccumulatingValue`
+  (per-type value), so one name greps across all three mirrors. `LocalTrackBackend` is the route
+  (tx/lock/publish/freshness); the domain logic lives in `LocalTrackWorld`.
+- **`GetNonAccumulatingValue` is mirrored across THREE files** — server `wtrack/main_quest.go`,
+  online `TrackStore.cs`, localbackend `LocalTrackWorld.cs` — with the same name + switch shape; nothing
+  links them, so change a type's value in ALL THREE.
 - **Reclassifying a tracking type** (`support_track.go` `IsAccumulatingTrackingType`) hits every
   caller — audit all its call sites + `support_track_test.go` + `TrackStore.ComputeActiveProgress`.
 - **UI-view open-state**: read the facade `UiViewVisibilityState` (→ `*HudState` /
@@ -29,7 +33,7 @@ paths:
 ## Pointers, per task
 - complete vs reward + guards (`quest_auto_finish_only` / `quest_not_auto_finish`):
   `route/track/main_quest_complete.go`, `main_quest_reward.go` `validateMainQuestReward`.
-- A tracking type's completion value: `GetNonAccumulatingValue` in `wtrack/main_quest.go` + `TrackStore.cs`.
+- A tracking type's completion value: `GetNonAccumulatingValue` in `wtrack/main_quest.go` + `TrackStore.cs` + `LocalTrackWorld.cs`.
 - Add a tracked view: `EUiView.cs`; HUD → `UiViewVisibilityState` `hudSources`; popup → `PopupViewBase.ViewKey`.
 - CMS auto-finish data rules: `cms/cms_test.go` `testMainQuest`.
 - New track packet: `codegen/protopro/desc/{c2l,l2c}.yml` + codegen; `botm/kaiju/track.go` for tests.

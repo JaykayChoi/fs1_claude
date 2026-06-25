@@ -7,7 +7,7 @@ using FS1.Network;
 
 namespace FS1.Backend.Local
 {
-    // Track 도메인의 in-memory 권위 모델 — lobbyd `genv.FTrack` 의 오프라인 미러
+    // Track 도메인의 in-memory 권위 모델 — lobbyd `genv.FTrack` 의 localbackend 미러
     // (LOCALBACKEND.md §3/§4 Layer 2). 치트 관련 수치(퀘스트 카운트, play track 누적값,
     // 보상 게이트)는 Secure* 로 감싼다; mainQuestNo 는 식별자라 plain.
     //

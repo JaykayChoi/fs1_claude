@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace FS1.Backend.Local
 {
-    // The Fleet domain's in-memory authoritative model — the offline mirror of lobbyd's
+    // The Fleet domain's in-memory authoritative model — the localbackend mirror of lobbyd's
     // `genv` fleet store (LOCALBACKEND.md §3/§4). Mirrors LocalItemModel: it HOLDS the
     // cheat-relevant numerics obfuscated and EMITS the PLAIN L2C FleetStatus DTO the
     // FleetStore already ingests, so the client Store is unchanged across Dev/Release/Steam
@@ -23,12 +23,12 @@ namespace FS1.Backend.Local
     //     coordinates are exactly what a RAM scanner would hunt for, so they are the
     //     model's cheat-relevant numerics (the same role item AMOUNT plays in LocalItemModel).
     //   - FleetIdx is PLAIN: it is the fleet identity/index, not an economy value.
-    //   - MoveStartUs is a SecureLong? — the move-start timestamp. Full-parity offline
+    //   - MoveStartUs is a SecureLong? — the move-start timestamp. Full-parity localbackend
     //     Arrive gates on `elapsed*speed >= pathLen - tol` where `elapsed = now - moveStart`,
     //     so a RAM editor that pushes move_start far into the past would force an instant
     //     arrival; wrapping it in SecureLong puts that anti-cheat-relevant value out of a
     //     naive scan. NULL is preserved for at-rest fleets (no recorded move-start). The
-    //     stored value is Unix SECONDS for the offline path (NOT microseconds despite the
+    //     stored value is Unix SECONDS for the localbackend path (NOT microseconds despite the
     //     `move_start_us` column name) — FleetMovementCalculator treats it as nowUnixSec.
     //
     // The Fleet movement mutations (Target/Arrive) flow through this model: TargetAsync
@@ -54,11 +54,11 @@ namespace FS1.Backend.Local
         // pointer/slot rationale, same as crews.assigned_id), and the roster is derived state.
         private readonly List<ShipModelEntry> shipEntries = new List<ShipModelEntry>();
 
-        // The save id this model was last loaded for — the offline freshness stamp
+        // The save id this model was last loaded for — the localbackend freshness stamp
         // (LOCALBACKEND.md G1). The Target/Arrive mutations reject InvalidState when it is
         // null (never loaded) or != backend.ActiveSaveId (a singleton model left over from a
-        // different save). go has no analogue (its genv is always the live session); offline
-        // a DI singleton can outlive a save switch, so this is the offline-specific guard.
+        // different save). go has no analogue (its genv is always the live session); in localbackend
+        // a DI singleton can outlive a save switch, so this is the localbackend-specific guard.
         // Mirrors LocalFacilityModel.LoadedForSaveId. SHARED with the ship entries: the
         // fleet LoadFrom and the ship LoadShipsFrom both stamp it (with the same value, in
         // the same load pass), so the model carries one freshness stamp for both surfaces.
@@ -67,6 +67,12 @@ namespace FS1.Backend.Local
         // Exposed read-only for LocalAssignmentRebuilder (clears + refills the derived ship
         // rosters) — internal, ShipModelEntry is an internal model-only type.
         internal IReadOnlyList<ShipModelEntry> ShipEntries => shipEntries;
+
+        // Exposed read-only for the on-load stuck-position repair (LocalFleetBackend.LoadAndPublishAsync
+        // probes each fleet's stored pos for on-land and snaps it) — internal, FleetModelEntry is an
+        // internal model-only type. ApplyArrive mutates an entry's fields, never the list, so iterating
+        // this while repairing is safe.
+        internal IReadOnlyList<FleetModelEntry> Entries => entries;
 
         // Replaces the model with the active save's rows — CLEAR-THEN-LOAD, never append,
         // so a reload (e.g. switching saves) cannot leave stale entries behind (full
@@ -156,7 +162,7 @@ namespace FS1.Backend.Local
         }
 
         // Returns the FIRST loaded fleet, or false when none is loaded. Target/Arrive carry
-        // no fleet id in the IFleetBackend contract (single active fleet offline), so they
+        // no fleet id in the IFleetBackend contract (single active fleet in localbackend), so they
         // operate on this single fleet; the backends translate a false return into the
         // not-found reject (InvalidParam), mirroring go's session-corruption MapByIdx miss.
         internal bool TryGetFirstEntry(out FleetModelEntry entry)
@@ -192,7 +198,7 @@ namespace FS1.Backend.Local
         // state (pos/target/move_start) and reuse the exact client motion math. ETA and
         // WaypointCount stay 0 here because the calculator derives them itself; this DTO
         // must NEVER go on the wire — wire emission goes through ToWireDto, which mirrors
-        // go toProtoFleet (fleet.go:496) so online and offline snapshots are identical.
+        // go toProtoFleet (fleet.go:496) so online and localbackend snapshots are identical.
         // MoveStartUs null coalesces to 0 (an at-rest fleet) — the calculator's stationary
         // fallback already guards moveStart <= 0.
         internal Fleet ToDto(FleetModelEntry entry)
@@ -213,13 +219,13 @@ namespace FS1.Backend.Local
         }
 
         // Parses the fleet's raw JSON cargo manifest into the wire Fleet DTO Cargos list,
-        // the offline mirror of the server's fleets.cargo JSON. The go server serializes
+        // the localbackend mirror of the server's fleets.cargo JSON. The go server serializes
         // each cargo's `item_no` as a QUOTED decimal string ("123"); Newtonsoft maps that
-        // quoted form back onto the int `ItemNo` of CargoJson tolerantly, so the offline
+        // quoted form back onto the int `ItemNo` of CargoJson tolerantly, so the localbackend
         // load round-trips the server shape. A NULL / empty / "[]" / "null" / unparseable
         // manifest yields an EMPTY list (never null) — the load/persist passthrough treats
         // "no cargo" uniformly. Unknown extra JSON keys are ignored by Newtonsoft, so a
-        // server manifest carrying future fields still parses. There is no offline cargo
+        // server manifest carrying future fields still parses. There is no localbackend cargo
         // mutation, so this is read-only emission only.
         private static List<FleetCargo> ParseCargos(string cargoJson)
         {
@@ -265,7 +271,7 @@ namespace FS1.Backend.Local
         // Reconstructs the fleet's CURRENT interpolated world position from its model entry,
         // delegating to the SAME FleetMovementCalculator the client renders with. TargetAsync
         // uses this to root a new leg's start at where the fleet actually IS right now (the
-        // offline analogue of go handleTarget's `ExpectedPosition(item, now, ...)`), so a
+        // localbackend analogue of go handleTarget's `ExpectedPosition(item, now, ...)`), so a
         // mid-flight retarget does not teleport the leg origin back to the prior leg's start.
         // `nowSec` is server-aligned Unix seconds; `tilemap` is the cleaned ocean tilemap.
         internal Vector2 CurrentInterpolatedPos(
@@ -281,7 +287,7 @@ namespace FS1.Backend.Local
         //
         // Everything LocalFleetBackend publishes (FleetStatus / FleetTarget / FleetArrive
         // replies) MUST be indistinguishable from a go lobbyd response — the wire contract
-        // is mode-agnostic, so eta consumers never need a "but offline emits 0" branch
+        // is mode-agnostic, so eta consumers never need a "but localbackend emits 0" branch
         // (the contract bifurcation that caused the OceanButton red-dot mid-voyage bug).
         // The three helpers below mirror go 1:1:
         //   GetOrComputePath  ↔ genv.FFleetItem.GetOrComputePath (fleet.go:61)
@@ -327,7 +333,7 @@ namespace FS1.Backend.Local
         // thing in both modes). Formula: move_start + ceil(fullPathLength / speed), where
         // the full length prepends the snapped start before measuring (ocean_movement.go:130-136)
         // — identical to FleetMovementCalculator's PathLength quantity, so client-side
-        // eta-diff checks see 0 divergence offline.
+        // eta-diff checks see 0 divergence in localbackend.
         internal long EtaArrivalUnix(FleetModelEntry entry, WorldTilemapData tilemap)
         {
             if ((int)entry.PosX == (int)entry.TargetPosX
@@ -368,7 +374,7 @@ namespace FS1.Backend.Local
             return moveStart + (long)Math.Ceiling(pathLen / speed);
         }
 
-        // Builds the WIRE Fleet DTO for ONE entry — the offline twin of go toProtoFleet
+        // Builds the WIRE Fleet DTO for ONE entry — the localbackend twin of go toProtoFleet
         // (fleet.go:496-542), field-for-field:
         //   - Stationary short-circuit (pos == target, or no move-start): emits
         //     MoveStartUs=0, EtaArrivalUs=0, WaypointCount=0 and SKIPS the A* entirely
@@ -463,9 +469,9 @@ namespace FS1.Backend.Local
             return false;
         }
 
-        // Offline dock judgment for the FirstFleet against an arbitrary port marker (portX/portY in
+        // Localbackend dock judgment for the FirstFleet against an arbitrary port marker (portX/portY in
         // ocean-tile coords). Delegates to the SAME client FleetDockStatus.IsDockedAtPort the online
-        // TrackStore mirror calls, so offline and online ArrivePort verdicts are identical. The
+        // TrackStore mirror calls, so localbackend and online ArrivePort verdicts are identical. The
         // transient Fleet DTO is built from this model's Secure* positions (SecureInt -> int implicit);
         // FleetDockStatus reads ONLY PosX/PosY/TargetPosX/TargetPosY, so those four fields fully exercise
         // its stationarity + dock-radius logic. Returns false when FirstFleet is unseeded. NOTE the
@@ -500,12 +506,12 @@ namespace FS1.Backend.Local
             return fleets;
         }
 
-        // ── Cargo (선창) access for the offline LocalCargoBackend ──────────────────────────
+        // ── Cargo (선창) access for the localbackend LocalCargoBackend ──────────────────────────
         //
         // The Cargo field on FleetModelEntry is a raw JSON passthrough for the load/wire path
         // (ParseCargos), but the cargo load/unload AUTHORITY mutates it, so these helpers give
         // the backend a parsed, mutable view that re-serializes back onto the entry. The slot
-        // list is the offline mirror of the server's []genv.FFleetCargo. average_cost stays
+        // list is the localbackend mirror of the server's []genv.FFleetCargo. average_cost stays
         // PLAIN here (a cargo slot is a transient manifest entry, not a persisted Secure* model
         // field — the persisted/validated authority is the items model + the fleets.cargo JSON;
         // a RAM edit of the parsed list changes nothing until it is re-serialized + committed,
@@ -530,7 +536,7 @@ namespace FS1.Backend.Local
             return slots;
         }
 
-        // Serializes a cargo slot list back to the entry's raw Cargo JSON string (the offline
+        // Serializes a cargo slot list back to the entry's raw Cargo JSON string (the localbackend
         // mirror of genv.MarshalCargo): an empty list marshals to NULL (cargo cleared), matching
         // the column's NULL-means-empty convention and the server's marshal. The keys are
         // snake_case ("item_no" quoted-string / "amount" / "average_cost") so the round-trip
@@ -556,7 +562,7 @@ namespace FS1.Backend.Local
             return JsonConvert.SerializeObject(jsonSlots);
         }
 
-        // True when the entry is mid-voyage (NOT docked) — the offline mirror of the server's
+        // True when the entry is mid-voyage (NOT docked) — the localbackend mirror of the server's
         // item.isFleetMoving: a move-start is recorded AND pos != target. Only a docked
         // (stationary) fleet may load/unload cargo; a moving fleet rejects PortTooFar. Reads the
         // Secure* positions + move-start (the deobfuscation hops run on plaintext a scanner
@@ -584,14 +590,14 @@ namespace FS1.Backend.Local
         // A facility material consume draws the itemstore FIRST, then any shortfall from the
         // FirstFleet's cargo (선창) — but only when the fleet is docked at the homestead (the
         // backend's docking gate). These helpers give that backend the parsed read + the
-        // in-place decrement, the offline mirror of the server's genv.CargoAmountByNo /
+        // in-place decrement, the localbackend mirror of the server's genv.CargoAmountByNo /
         // DecrementCargo (genv/fleet.go). They operate on the parsed CargoSlot list (the same
         // working type the cargo load/unload uses) so the consume backend folds every draw into
         // ONE slot list, marshals it once (MarshalCargoSlots), persists it in the consume tx, and
         // applies it post-commit (ApplyCargo) — exactly the load/unload discipline.
 
         // Returns the Amount held in the cargo slot for itemNo on this entry, or 0 when the fleet
-        // carries none of that item — the offline mirror of genv.CargoAmountByNo. Cargo holds at
+        // carries none of that item — the localbackend mirror of genv.CargoAmountByNo. Cargo holds at
         // most one slot per ItemNo, so this is a single-slot lookup, not a sum. Reads the parsed
         // manifest (ParseCargoSlots) fresh from the entry, so it reflects the persisted cargo.
         internal long CargoAmountByNo(FleetModelEntry entry, int itemNo)
@@ -606,7 +612,7 @@ namespace FS1.Backend.Local
             return 0;
         }
 
-        // Decrements `amount` units of `itemNo` from the slot list IN PLACE — the offline mirror
+        // Decrements `amount` units of `itemNo` from the slot list IN PLACE — the localbackend mirror
         // of genv.DecrementCargo. AverageCost is PRESERVED (a consume never reblends cost — the
         // remaining units keep their acquisition basis; only the cargo load/unload blend reblends),
         // and a slot reduced to exactly 0 is REMOVED so an emptied manifest marshals to NULL
@@ -650,7 +656,70 @@ namespace FS1.Backend.Local
             return false;
         }
 
-        // Records a new movement leg on the entry (the offline mirror of go handleTarget's
+        // ── Cargo-slot list ops for the localbackend cargo-MOVE authorities (LocalCargoBackend +
+        // LocalTradeBackend) ──────────────────────────────────────────────────────────────
+        //
+        // The localbackend mirrors of genv.MergeCargo / decrementCargoSlot / findCargoSlot. They
+        // operate on a parsed CargoSlot list (ParseCargoSlots' output) — no model state changes
+        // until ApplyCargo re-serializes the mutated list post-commit. Shared here (rather than
+        // duplicated per backend) because cargo rides the fleet manifest: this model already owns
+        // the sibling slot statics MarshalCargoSlots / DecrementCargoSlot and the CargoSlot type.
+        // Distinct from DecrementCargoSlot above (the facility-consume draw, which is fail-safe
+        // guarded and returns a bool): DecrementSlot here is the cargo-move decrement whose caller
+        // has ALREADY validated sufficiency (FindSlot + Amount check), so it has no guard return.
+
+        // Merges `addAmount` units of `itemNo` (acquired at `unitPrice`) into the slot list — an
+        // existing slot's amount grows and its AverageCost re-blends (CargoCostBlend), else a new
+        // slot is appended. The localbackend mirror of genv.MergeCargo. Caller guarantees addAmount > 0.
+        internal static void MergeCargoSlot(
+            List<CargoSlot> slots, int itemNo, long addAmount, int unitPrice)
+        {
+            foreach (CargoSlot s in slots)
+            {
+                if (s.ItemNo == itemNo)
+                {
+                    s.AverageCost = CargoCostBlend.Blend(s.Amount, s.AverageCost, addAmount, unitPrice);
+                    s.Amount += addAmount;
+                    return;
+                }
+            }
+            slots.Add(new CargoSlot { ItemNo = itemNo, Amount = addAmount, AverageCost = unitPrice });
+        }
+
+        // Removes `amount` units of `itemNo` from its slot, dropping the slot when it reaches 0
+        // (so an empty fleet marshals to NULL). AverageCost is PRESERVED on the remaining units (a
+        // sale/unload never reblends cost basis). The localbackend mirror of genv.DecrementCargo /
+        // decrementCargoSlot. Caller has validated the slot exists with >= amount.
+        internal static void DecrementSlot(List<CargoSlot> slots, int itemNo, long amount)
+        {
+            for (int i = 0; i < slots.Count; i++)
+            {
+                if (slots[i].ItemNo == itemNo)
+                {
+                    slots[i].Amount -= amount;
+                    if (slots[i].Amount <= 0)
+                    {
+                        slots.RemoveAt(i);
+                    }
+                    return;
+                }
+            }
+        }
+
+        // Returns the slot for itemNo, or null when the fleet holds none. Mirror of findCargoSlot.
+        internal static CargoSlot FindSlot(List<CargoSlot> slots, int itemNo)
+        {
+            foreach (CargoSlot s in slots)
+            {
+                if (s.ItemNo == itemNo)
+                {
+                    return s;
+                }
+            }
+            return null;
+        }
+
+        // Records a new movement leg on the entry (the localbackend mirror of go handleTarget's
         // in-memory write at fleet.go:229-233). The new leg's START position is the fleet's
         // expected position on the OLD leg (computed by the caller via CurrentInterpolatedPos
         // and rounded with Mathf.RoundToInt — bare truncation would accumulate ~0.5
@@ -672,7 +741,7 @@ namespace FS1.Backend.Local
             entry.InvalidatePathCache();
         }
 
-        // Records an arrival on the entry (the offline mirror of go handleArrive's in-memory
+        // Records an arrival on the entry (the localbackend mirror of go handleArrive's in-memory
         // write at fleet.go:365-367). Pos becomes the arrival tile (target, or the
         // self-repair snap the caller resolved), and since pos == target the fleet is now at
         // rest. move_start is stamped to `now` (Unix SECONDS) — matching go SetFleetArrive,
@@ -717,7 +786,7 @@ namespace FS1.Backend.Local
         public SecureLong? MoveStartUs { get; set; }
 
         // The raw JSON cargo manifest string from the row (NULL/empty = no cargo). PLAIN
-        // (not Secure*): there is no offline cargo mutation or consumer, so it is a pure
+        // (not Secure*): there is no localbackend cargo mutation or consumer, so it is a pure
         // load/persist passthrough — a RAM edit of it changes nothing authoritative. Parsed
         // into the wire DTO Cargos by LocalFleetModel.ParseCargos at emit time.
         public string Cargo { get; set; }
@@ -757,14 +826,14 @@ namespace FS1.Backend.Local
         public List<int> AssignedCrewNos { get; set; }
     }
 
-    // Newtonsoft target for one element of the fleet `cargo` JSON array — the offline
+    // Newtonsoft target for one element of the fleet `cargo` JSON array — the localbackend
     // mirror of the server's fleets.cargo manifest entry. The keys are snake_case
     // (`item_no` / `amount` / `average_cost`), so each is mapped via [JsonProperty]; the
     // server serializes `item_no` as a QUOTED decimal string ("123"), which Newtonsoft
     // parses tolerantly onto the int ItemNo. Unknown extra JSON keys are ignored
     // (Newtonsoft default), so a manifest carrying future server fields still parses.
     // Plain settable POCO (parameterless ctor + public setters) so JsonConvert can
-    // populate it. Read-only — there is no offline cargo write path yet.
+    // populate it. Read-only — there is no localbackend cargo write path yet.
     public sealed class CargoJson
     {
         [JsonProperty("item_no")]
@@ -777,7 +846,7 @@ namespace FS1.Backend.Local
         public int AverageCost { get; set; }
     }
 
-    // One parsed, mutable cargo slot — the offline mirror of the server's genv.FFleetCargo,
+    // One parsed, mutable cargo slot — the localbackend mirror of the server's genv.FFleetCargo,
     // and the in-memory shape the LocalCargoBackend validates/mutates a fleet's cargo against
     // (load merges into it, unload decrements/drops it). Distinct from CargoJson (the
     // Newtonsoft wire/persist DTO) and FleetCargo (the L2C wire DTO): this is the backend's

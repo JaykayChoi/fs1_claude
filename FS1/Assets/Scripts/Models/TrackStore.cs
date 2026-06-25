@@ -12,7 +12,7 @@ namespace FS1.Models
 {
     // Track(메인 퀘스트 + play track) 서버 상태의 캐시이자 클라이언트 추적 허브 — FleetStore 패턴.
     // post-login 체인의 ReqTrackStatus 응답(L2C.TrackStatus)을 NetworkEventBus 로
-    // 수신해 채워진다. Store 는 서버 응답 이외의 경로로 변형되지 않는다 (Steam 오프라인도
+    // 수신해 채워진다. Store 는 서버 응답 이외의 경로로 변형되지 않는다 (Steam localbackend도
     // LocalTrackBackend 가 같은 L2C 이벤트를 publish 하는 방식으로만 채운다).
     //
     // 추적 허브 역할: 메인 퀘스트 진행도는 두 종류다 — (a) 적립형(GetItem/PlayTrack)은
@@ -147,10 +147,10 @@ namespace FS1.Models
             ProgressChanged?.Invoke();
         }
 
-        // NOTE: accept/reward 의 Store 갱신 경로는 온라인/오프라인이 의도적으로 다르다.
-        // 온라인은 이 개별 핸들러들(서버 응답 패킷)로 MainQuest 만 갱신하고, 오프라인
+        // NOTE: accept/reward 의 Store 갱신 경로는 온라인/localbackend가 의도적으로 다르다.
+        // 온라인은 이 개별 핸들러들(서버 응답 패킷)로 MainQuest 만 갱신하고, localbackend
         // LocalTrackBackend 는 전체 TrackStatus 스냅샷을 publish 해 HandleTrackStatus 로
-        // 들어온다 (그래서 오프라인에서만 Loaded 가 추가 발화). 최종 MainQuest 상태는 양쪽이
+        // 들어온다 (그래서 localbackend에서만 Loaded 가 추가 발화). 최종 MainQuest 상태는 양쪽이
         // 수렴하므로 한쪽을 "통일"하려면 Loaded 의미론과 아래 null 가드를 함께 검토할 것.
         private void HandleMainQuestAccept(TrackMainQuestAccept data)
         {
@@ -190,7 +190,7 @@ namespace FS1.Models
         }
 
         // 서버 /track/mainquest/complete 미러 — reward 와 동일 전진(보상 아이템만 없음).
-        // 온라인 전용 경로: 오프라인은 reward/accept 와 같이 전체 TrackStatus 스냅샷으로
+        // 온라인 전용 경로: localbackend는 reward/accept 와 같이 전체 TrackStatus 스냅샷으로
         // 들어온다(HandleTrackStatus). rewarded=true 는 마지막 퀘스트 완료(머무름),
         // false 는 다음 퀘스트로 전진(카운트 리셋 + 응답 State = 새 퀘스트의 연출 게이트).
         private void HandleMainQuestComplete(TrackMainQuestComplete data)
@@ -221,7 +221,7 @@ namespace FS1.Models
 
         // Accumulating-progress delta that rides an acquisition response (facility buy /
         // produced-item collect / harvest-all / mail receive / cheat item). Published by
-        // NetworkClientBase.DispatchResponseEffects online and by the offline LocalBackends
+        // NetworkClientBase.DispatchResponseEffects online and by the localbackend LocalBackends
         // on the same NetworkEventBus, so this is the SINGLE merge path for both modes.
         //
         // Semantics (mirror the server's ApplyTrackDiff — japchae TrackStore::ApplyTrackDiff):
@@ -536,7 +536,7 @@ namespace FS1.Models
             }
             // Clone on append rather than adopting the event's PlayTrack reference into the
             // long-lived cache (symmetry with ItemStore.CloneItem). Harmless today — TrackDiffEvent
-            // has a single subscriber and both producers (online JSON deserialize, offline
+            // has a single subscriber and both producers (online JSON deserialize, localbackend
             // LocalTrackBackend.BuildDiff) hand over fresh objects — but a future second subscriber
             // that retained the same diff entry would otherwise share our in-place Value mutation.
             playTracks.Add(new PlayTrack { Key = incoming.Key, Value = incoming.Value });

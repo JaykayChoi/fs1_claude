@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalPrologueBackend.cs#LocalPrologueBackend — change both sides
 // handlePrologueCompleted marks the prologue cutscene as watched
 // (users.is_prologue_seen = 1). IDEMPOTENT: the client fires this fire-and-forget at
 // the cutscene's end, and a lost response makes it retry on the next login, so a

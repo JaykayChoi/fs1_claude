@@ -32,8 +32,10 @@ namespace FS1.Game.World.Homestead
     /// time, D is the departure leg start (MoveStartUs), N = ShipArrivalSeconds (slide window),
     /// and H = ShipDockHoldSeconds (the symmetric settle hold bridging the moving↔static swap).
     /// Arrival T is resolved EVENT-DRIVEN (on FleetTargetUpdated / on init) and memoized per
-    /// leg — never recomputed per frame — so Update stays cheap (no A*). Online T =
-    /// fleet.EtaArrivalUs; offline (EtaArrivalUs==0) it is computed once from MoveStartUs +
+    /// leg — never recomputed per frame — so Update stays cheap (no A*). T = fleet.EtaArrivalUs
+    /// when the authority reported one (BOTH the go server and the localbackend LocalFleetBackend
+    /// emit go-parity etas); when none is reported (EtaArrivalUs==0 — rare: the authority's A*
+    /// found no path, or a legacy snapshot) T is computed once client-side from MoveStartUs +
     /// path length via the shared ocean math (needs the tilemap, async). Departure needs no T
     /// (no ETA/tilemap) — it is driven directly off MoveStartUs.
     ///
@@ -84,11 +86,12 @@ namespace FS1.Game.World.Homestead
 
         // SceneReadinessGate token for the dock-ship state. Registered in BeginReadiness (the
         // build-callback window) and released ONCE the dock is resolved and its situation-correct
-        // at-rest state (docked / empty / online-arrival) has been applied — so a gated transition
-        // keeps the cover up until the ship is in its correct visible state (no docked-ship pop-in
-        // after reveal). The offline-arrival ETA (~300ms BFS) and the moving-ship sprite are NOT
-        // gated: they drive the transient slide-in animation, not the at-rest state, so blocking
-        // reveal on them would slow every entry for no visible benefit.
+        // at-rest state (docked / empty / eta-resolved arrival) has been applied — so a gated
+        // transition keeps the cover up until the ship is in its correct visible state (no
+        // docked-ship pop-in after reveal). The client-computed fallback arrival ETA (~300ms BFS,
+        // taken only when the authority reported no eta) and the moving-ship sprite are NOT gated:
+        // they drive the transient slide-in animation, not the at-rest state, so blocking reveal
+        // on them would slow every entry for no visible benefit.
         private object shipToken;
         private bool readinessMarked;
 
@@ -323,7 +326,7 @@ namespace FS1.Game.World.Homestead
             //      hold + slide-out. fleet.PosX/PosY is the LEG ORIGIN (the server sends
             //      leg-start since commit 8c6cf27), so NearHome(Pos) stays true for the whole
             //      outbound leg. The explicit !headingHome guard routes the heading-home-but-
-            //      T-not-yet-resolved offline window to SetEmpty below, not to a spurious slide.
+            //      T-not-yet-resolved window to SetEmpty below, not to a spurious slide.
             //   3. Otherwise (pure transit, both ends away) -> dock empty.
             bool headingHome = NearHome(fleet.TargetPosX, fleet.TargetPosY);
             if (headingHome && hasArrival)
@@ -514,8 +517,8 @@ namespace FS1.Game.World.Homestead
         }
 
         // Releases the readiness token exactly once, after the first frame the dock is resolved
-        // and ApplyShipState has run — see the shipToken field for why the offline arrival ETA
-        // and the moving-ship sprite are deliberately not waited on.
+        // and ApplyShipState has run — see the shipToken field for why the client-computed
+        // fallback arrival ETA and the moving-ship sprite are deliberately not waited on.
         private void MarkReadyOnce()
         {
             if (readinessMarked)
@@ -597,8 +600,8 @@ namespace FS1.Game.World.Homestead
                 subscribed = true;
                 RecomputeArrival();
 
-                // Pre-warm the ocean tilemap so the first offline arrival doesn't pay the
-                // one-time ~300ms BFS inside the approach window.
+                // Pre-warm the ocean tilemap so the first client-computed fallback arrival
+                // doesn't pay the one-time ~300ms BFS inside the approach window.
                 tilemapProvider.GetAsync().Forget();
 
                 // Load the moving-ship sprite and hand it to the already-created animator.
@@ -792,12 +795,12 @@ namespace FS1.Game.World.Homestead
             }
             // No reported eta (rare in both modes: the authority's A* found no path, or a
             // legacy snapshot): compute via the tilemap (async, ~300ms cold).
-            ComputeArrivalOfflineAsync(
+            ComputeArrivalFromTilemapAsync(
                 fleet.TargetPosX, fleet.TargetPosY, fleet.MoveStartUs.Value,
                 this.GetCancellationTokenOnDestroy()).Forget();
         }
 
-        private async UniTaskVoid ComputeArrivalOfflineAsync(
+        private async UniTaskVoid ComputeArrivalFromTilemapAsync(
             int targetX, int targetY, long moveStartSec, CancellationToken ct)
         {
             WorldTilemapData tilemap = await tilemapProvider.GetAsync();
@@ -820,8 +823,8 @@ namespace FS1.Game.World.Homestead
             {
                 return;
             }
-            // T = leg start + ceil(fullPathLength / speed) — matches the server's
-            // EtaArrivalUs math, so online and offline agree.
+            // T = leg start + ceil(fullPathLength / speed) — matches the EtaArrivalUs math the
+            // authority uses, so the client-computed fallback agrees with an authority-reported eta.
             arrivalUnixSec = moveStartSec
                 + Math.Ceiling(result.PathLength / OceanConstants.OceanFleetSpeed);
             hasArrival = true;

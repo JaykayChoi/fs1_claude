@@ -1,7 +1,7 @@
 #if FS1_INCLUDE_LOCALBACKEND
 namespace FS1.Backend.Local
 {
-    // Migration #2 — Track domain tables (main quest + play tracks), the offline mirror of
+    // Migration #2 — Track domain tables (main quest + play tracks), the localbackend mirror of
     // the server's `main_quests` / `play_tracks` MySQL tables (MYSQL_SCHEMA.md).
     //
     //   - main_quests: SINGLE row per user (PK = user_id, the server's PK shape) holding the
@@ -15,8 +15,8 @@ namespace FS1.Backend.Local
     //     non-track INSERT could omit it safely; in practice the row is created by the
     //     first accumulation upsert (same lazy rule).
     //
-    // Offline persists track changes in the SAME tx as the granting domain's own rows
-    // (R2 offline variant — no session flush loop exists offline), via
+    // Localbackend persists track changes in the SAME tx as the granting domain's own rows
+    // (R2 localbackend variant — no session flush loop exists in localbackend), via
     // LocalTrackDatabase.UpsertInTransaction on the domain tx's conn.
     public sealed class Migration_0002_TrackTables : ISaveMigration
     {

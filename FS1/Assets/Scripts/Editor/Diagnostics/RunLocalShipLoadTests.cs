@@ -6,6 +6,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Backend.Local;
+using FS1.Backend.Local.World;
 using FS1.Core.Ocean;
 using FS1.Network;
 using FS1.Network.Core;
@@ -20,7 +21,7 @@ using FS1.Backend.Dto;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Ship offline load — verifies that:
+    // Ship localbackend load — verifies that:
     //   1. CreateNewSaveAsync seeds ship rows from CMS DefaultShip (mirrors lobbyd
     //      giveDefaultShips), and the ships table exists after a new save.
     //   2. LocalFleetBackend.LoadAndPublishAsync publishes FleetStatus.Ships containing
@@ -225,7 +226,8 @@ namespace FS1.Editor.Diagnostics
                 var fleetBackend = new LocalFleetBackend(
                     backend, new LocalFleetDatabase(backend), eventBus,
                     FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
-                    fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms);
+                    fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms,
+                    new LocalFleetWorld(fleetModel, cms, rebuilder));
                 await fleetBackend.LoadAndPublishAsync();
             }
             finally
@@ -251,7 +253,7 @@ namespace FS1.Editor.Diagnostics
             // Each published ship must have an empty (not null) AssignedCrewNos list —
             // new saves have no crew assignments (the server does not pre-assign crews
             // at save creation, and the default_ship.assigned_crew_nos CMS column was
-            // removed to match that behaviour offline).
+            // removed to match that behaviour localbackend).
             foreach (Ship ship in captured.Ships)
             {
                 if (ship.AssignedCrewNos == null)
@@ -318,8 +320,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
     }
 }

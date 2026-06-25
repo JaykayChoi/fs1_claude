@@ -26,7 +26,7 @@ namespace FS1.ViewModels.Main
         private readonly IFacilityStore facilityStore;
         private readonly IItemStore itemStore;
         private readonly IMailHudService mailHudService;
-        // Server-mail cache (online + offline both populate it via NetworkEventBus). Read only
+        // Server-mail cache (online + localbackend both populate it via NetworkEventBus). Read only
         // for the mail-button RedDot below — the unread state is pure display, so it lives here
         // as a ReactiveProperty rather than in a dedicated checker (CLIENT_RULE: display-only
         // flags stay in the ViewModel).
@@ -313,7 +313,7 @@ namespace FS1.ViewModels.Main
         // Recompute the quest section from the TrackStore's cached ActiveQuestProgress + the
         // current MainQuest's CMS row and push the presentation ReactiveProperties. Idempotent:
         // always reads the live trackStore.MainQuest / ActiveQuestProgress and never accumulates,
-        // so a duplicate/double-fire ProgressChanged (e.g. dual ItemDiff+TrackDiff, or an offline
+        // so a duplicate/double-fire ProgressChanged (e.g. dual ItemDiff+TrackDiff, or a localbackend
         // reward publishing a full TrackStatus) is harmless.
         private void OnQuestProgressChanged()
         {
@@ -447,7 +447,7 @@ namespace FS1.ViewModels.Main
         public async UniTask<bool> ClaimMainQuestAsync()
         {
             // Set suppression BEFORE the await: the reward response publishes its status
-            // SYNCHRONOUSLY inside RewardMainQuestAsync (offline publishes a full
+            // SYNCHRONOUSLY inside RewardMainQuestAsync (localbackend publishes a full
             // TrackStatus → Loaded + MainQuestChanged), so the advance event fires during
             // the await. If the flag were set after, the next quest would snap in before
             // the claim animation, breaking the 0.5s sequencing.
@@ -587,7 +587,7 @@ namespace FS1.ViewModels.Main
 
         // True when at least one of the facility's build materials cannot be covered by the COMBINED
         // homestead pool (warehouse stock + the first fleet's docked 선창 hold) — the same fallback
-        // the server/offline authority itself draws from. Drives BOTH the bottom-tray build card's
+        // the go server/localbackend authority itself draws from. Drives BOTH the bottom-tray build card's
         // red cost cue AND the build purchase pre-check (so a cargo-covered build is not wrongly
         // blocked, and the red cue matches what is actually buildable). The authority stays
         // authoritative — this is a UX pre-flight, not a security gate.
@@ -618,7 +618,7 @@ namespace FS1.ViewModels.Main
         }
 
         // True when the player already owns the CMS-max number of this facility (placed +
-        // inventory) — the client mirror of the server/offline buy count-limit (CanIncItemAmount).
+        // inventory) — the client mirror of the go server/localbackend buy count-limit (CanIncItemAmount).
         // Checked BEFORE the material pre-check so a maxed facility shows the dedicated max-count
         // toast instead of a resource-shortfall message. MaxAmount <= 0 means "no limit". The
         // authority stays authoritative (it re-checks and is the source of truth on the wire).
@@ -662,7 +662,7 @@ namespace FS1.ViewModels.Main
 
         // "모두 획득" (harvest-all): collect EVERY eligible facility's settled output in one
         // call, then show the aggregate grant in the reward popup. Eligibility + what-actually-
-        // fit are authority (server / offline) decisions, so the client never pre-judges:
+        // fit are authority (go server / localbackend) decisions, so the client never pre-judges:
         // - On success it shows the server-granted response ItemDiff in the reward popup via
         //   the shared IRewardPresentationService (diff→entry mapping + open). An empty mapped
         //   grant opens nothing.

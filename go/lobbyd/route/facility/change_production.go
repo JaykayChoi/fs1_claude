@@ -1,3 +1,4 @@
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#LocalFacilityBackend — change both sides
 package facility
 
 import (
@@ -42,6 +43,8 @@ import (
 // invariant is on produced_production_no, NOT production_no: whenever produced_count > 0,
 // produced_production_no must stay non-zero — both the stop branch and the new-recipe
 // path preserve that.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#ChangeProductionAsync — change both sides
 func handleChangeProduction(c *gin.Context) {
 	packet := &c2l.FFacilityChangeProduction{}
 	if err := c.ShouldBindJSON(packet); err != nil {

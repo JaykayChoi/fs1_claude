@@ -8,7 +8,7 @@ using FS1.Backend.Dto;
 
 namespace FS1.Backend.Local
 {
-    // DB-query + DB-write layer for the offline save slots (`users` + `save_state`) —
+    // DB-query + DB-write layer for the localbackend save slots (`users` + `save_state`) —
     // the "DB" half of the Save domain's two-class split; LocalSaveBackend is the
     // API/business half. The ONLY place that knows the users SQL + row shape (UserRow /
     // SaveStateRow are private POCOs here) AND the place that OWNS the New-Game seed COMPOSITE
@@ -16,10 +16,10 @@ namespace FS1.Backend.Local
     // account_id, gather CMS rows, set active context, refresh the backup) and calls the
     // methods here to read/write; the backend owns no tx / no conn / no SQL.
     //
-    // Composer placement — a DELIBERATE offline divergence from go (NOT "the go wdb style"):
+    // Composer placement — a DELIBERATE localbackend divergence from go (NOT "the go wdb style"):
     // go composes the new-game seed in the ROUTE/business layer — `route/auth/defaults.go`'s
     // giveDefaults threads the seed through separate per-domain `wdb.Save*` calls
-    // (SaveInventory, SaveFacilities, SaveFleets, SaveMail), one per domain. Offline we instead
+    // (SaveInventory, SaveFacilities, SaveFleets, SaveMail), one per domain. In localbackend we instead
     // place the cross-domain composite transaction HERE in the DB layer, because having the
     // backend own a raw DB tx + cross-domain SQL was judged excessive. Only the conn-taking
     // PRIMITIVE pattern is go-faithful: each domain's SeedDefaults takes a caller-owned conn and
@@ -30,7 +30,7 @@ namespace FS1.Backend.Local
     // The interface lets the backend's business logic be tested against a fake database
     // (no SQLite) — sidestepping the shared static async-pool crash hazard in tests
     // (LOCALBACKEND.md Testing). The concrete impl is SQLite over the shared LocalBackend
-    // connection; storage is always SQLite offline, so the interface is for test-mockability,
+    // connection; storage is always SQLite in localbackend, so the interface is for test-mockability,
     // not runtime swapping.
     //
     // Row POCO note: sqlite-net maps query results to plain classes with a parameterless
@@ -71,7 +71,7 @@ namespace FS1.Backend.Local
         // `now`. NO blob write and NO .bak refresh (playtime is decoupled from the backup).
         UniTask UpdatePlaytimeAsync(SaveId saveId, long deltaSeconds, long now);
 
-        // Stamps users.last_login_dt (unix SECONDS) for the row — the offline mirror of the
+        // Stamps users.last_login_dt (unix SECONDS) for the row — the localbackend mirror of the
         // server recording a login on the users row. Called by LocalAuthBackend at auth time.
         // A single UPDATE needs no explicit transaction.
         UniTask UpdateLastLoginAsync(SaveId saveId, long now);
@@ -81,13 +81,13 @@ namespace FS1.Backend.Local
         // idempotent already-seen short-circuit, mirroring the server handler).
         UniTask<bool> GetIsPrologueSeenAsync(SaveId saveId);
 
-        // Sets users.is_prologue_seen = 1 for the row — the offline mirror of the server's
+        // Sets users.is_prologue_seen = 1 for the row — the localbackend mirror of the server's
         // UpdateUserIsPrologueSeen. A single UPDATE needs no explicit transaction; the
         // caller (LocalPrologueBackend) refreshes the write-driven .bak after this commits.
         UniTask SetPrologueSeenAsync(SaveId saveId);
 
-        // Sets users.character_name for the row — the offline mirror of the server's
-        // wdb.RegisterNickname (which writes the nicknames table). The offline nickname
+        // Sets users.character_name for the row — the localbackend mirror of the server's
+        // wdb.RegisterNickname (which writes the nicknames table). The localbackend nickname
         // lives on users.character_name because that is the column LocalAuthBackend reads
         // to synthesize the next Login's Nickname. A single UPDATE needs no explicit
         // transaction; the caller (LocalUserBackend) refreshes the .bak after it commits.
@@ -123,9 +123,16 @@ namespace FS1.Backend.Local
             List<CmsDefaultFleetRow> defaultFleetRows,
             List<CmsDefaultMailRow> defaultMailRows,
             List<CmsDefaultShipRow> defaultShipRows,
+            ICmsProvider cms,
             int maxSaves);
     }
 
+    // SERVER-PARITY: go/lobbyd/route/auth/defaults.go#giveDefaults — change both sides
+    // SERVER-PARITY (INTENTIONAL DIVERGENCE): the new-save seed COMPOSITE transaction is placed in
+    // this DB layer (CreateNewSaveAsync fans out to each domain's SeedDefaults on one conn) — go
+    // instead composes the seed in the route/business layer (route/auth/defaults.go#giveDefaults
+    // threads separate per-domain wdb.Save* calls). Only the conn-taking primitive shape is
+    // go-faithful; the composer PLACEMENT (DB layer vs go's route layer) is the deliberate divergence.
     public sealed class LocalSaveDatabase : ILocalSaveDatabase
     {
         // --------------------------------------------------------------------------
@@ -194,22 +201,19 @@ namespace FS1.Backend.Local
         private readonly ILocalFacilityDatabase facilityDb;
         private readonly ILocalFleetDatabase fleetDb;
         private readonly ILocalMailDatabase mailDb;
-        private readonly ILocalCrewDatabase crewDb;
 
         public LocalSaveDatabase(
             LocalBackend backend,
             ILocalItemDatabase itemDb,
             ILocalFacilityDatabase facilityDb,
             ILocalFleetDatabase fleetDb,
-            ILocalMailDatabase mailDb,
-            ILocalCrewDatabase crewDb)
+            ILocalMailDatabase mailDb)
         {
             this.backend = backend;
             this.itemDb = itemDb;
             this.facilityDb = facilityDb;
             this.fleetDb = fleetDb;
             this.mailDb = mailDb;
-            this.crewDb = crewDb;
         }
 
         public async UniTask<List<SaveFileInfo>> ListSavesAsync(ulong steamId)
@@ -350,6 +354,43 @@ namespace FS1.Backend.Local
                 saveId.Value);
         }
 
+        // Shared RNG for the New-Game auto-nickname — a SINGLE instance, NOT new'd per call:
+        // new System.Random() seeds from the system clock, so per-call construction would yield
+        // correlated names if GenAutoNickname were ever called in a tight loop (batch seed / retry).
+        // Locked at the use site because System.Random instance methods are not thread-safe.
+        private static readonly System.Random AutoNicknameRng = new System.Random();
+
+        // SERVER-PARITY: go/lobbyd/route/auth/auth.go#genNickname — change both sides
+        // The New-Game auto-nickname generator — the localbackend mirror of go
+        // createNicknameAuto/genNickname: cms.AutoNicknamePrefix ("Port") + a 5-char postfix
+        // (1 digit + 4 lowercase-alphanumeric, e.g. "Port5a3f9"). go's gameRule.genNicknameAuto
+        // is ON, so EVERY new user boots already named, which is why the manual
+        // user/registerNickname onboarding is a no-op in practice (it then rejects
+        // AlreadyHaveNickname — see LocalUserBackend). The prefix + postfix length mirror the
+        // server-only cms consts (cms/ex.go AutoNicknamePrefix="Port", AutoNicknamePostfixLen=5)
+        // as literals, since the client CMS does not expose them (the LocalMailWorld.MailboxCap
+        // literal-mirror precedent). RNG is independent (System.Random) — pattern-identical to
+        // go, not output-identical, which single-player does not require.
+        private static string GenAutoNickname()
+        {
+            const string prefix = "Port";
+            const int postfixLen = 5;
+            const string digits = "0123456789";
+            const string lowerAlnum = "abcdefghijklmnopqrstuvwxyz0123456789";
+            var sb = new System.Text.StringBuilder(prefix, prefix.Length + postfixLen);
+            // go random.GlobalNicknameAuto(n) = numericWith(_,1) + lowerAlphaNumericWith(_,n-1):
+            // the first postfix char is a digit, the rest lowercase-alphanumeric.
+            lock (AutoNicknameRng)
+            {
+                sb.Append(digits[AutoNicknameRng.Next(digits.Length)]);
+                for (int i = 0; i < postfixLen - 1; i++)
+                {
+                    sb.Append(lowerAlnum[AutoNicknameRng.Next(lowerAlnum.Length)]);
+                }
+            }
+            return sb.ToString();
+        }
+
         public async UniTask<NewSaveResult> CreateNewSaveAsync(
             ulong steamId,
             uint accountId,
@@ -360,6 +401,7 @@ namespace FS1.Backend.Local
             List<CmsDefaultFleetRow> defaultFleetRows,
             List<CmsDefaultMailRow> defaultMailRows,
             List<CmsDefaultShipRow> defaultShipRows,
+            ICmsProvider cms,
             int maxSaves)
         {
             // Capture the result from inside the synchronous transaction lambda.
@@ -375,7 +417,7 @@ namespace FS1.Backend.Local
             // transaction API in com.gilzoide.sqlite-net).
             //
             // Placement note (see the class doc): siting this cross-domain composite in the DB
-            // layer is a deliberate offline divergence from go — go composes the new-game seed in
+            // layer is a deliberate localbackend divergence from go — go composes the new-game seed in
             // its route layer (auth/defaults.go's giveDefaults) over separate per-domain wdb.Save*
             // calls. Only the conn-taking SeedDefaults primitives are go-faithful (conn
             // threading == go's batch threading); the composer's placement here is the divergence.
@@ -413,16 +455,24 @@ namespace FS1.Backend.Local
 
                 // MINT-TIMING INVERSION: user_id is assigned by AUTOINCREMENT at THIS insert —
                 // it cannot be minted by the caller. server_id / homestead_expansion_count /
-                // is_prologue_seen / last_login_dt take their column DEFAULTs (1 / 0 / 0 / 0);
-                // last_logout_dt stays NULL.
+                // is_prologue_seen take their column DEFAULTs (1 / 0 / 0); last_logout_dt stays
+                // NULL. last_login_dt is stamped to `now` (the create wall-clock) rather than its
+                // DEFAULT 0, mirroring go CreateUser's last_login_dt = CURRENT_TIMESTAMP, so a
+                // freshly created save carries the create time (not a transient 0) until the
+                // immediately-following auth re-stamps it. character_name is stamped to an
+                // auto-nickname (GenAutoNickname — the go createNicknameAuto mirror, run at
+                // account creation since gameRule.genNicknameAuto is ON); settlement_name stays
+                // NULL until the player names the settlement in-game.
                 conn.Execute(
                     "INSERT INTO users " +
                     "(account_id, steam_id, save_name, character_name, settlement_name, " +
-                    "created_at, last_played_at, playtime_seconds, save_status, thumbnail_path) " +
-                    "VALUES (?, ?, ?, NULL, NULL, ?, ?, 0, 'active', NULL)",
+                    "created_at, last_played_at, last_login_dt, playtime_seconds, save_status, thumbnail_path) " +
+                    "VALUES (?, ?, ?, ?, NULL, ?, ?, ?, 0, 'active', NULL)",
                     (long)accountId,
                     (long)steamId,
                     saveName,
+                    GenAutoNickname(),
+                    now,
                     now,
                     now);
 
@@ -440,24 +490,45 @@ namespace FS1.Backend.Local
                     initialBlob,
                     now);
 
-                // New-Game starter seeds — each domain's conn-taking SeedDefaults primitive,
-                // run on THIS tx's conn so the whole starter state is atomic with the save
-                // creation. Each mirrors the OUTCOME of lobbyd giveDefaults (auth/defaults.go).
-                // Crew is seeded from the ITEM default rows (the SAME list passed to the item
-                // seed): lobbyd routes a crew-type default item out of the items table into
-                // crews (wdb/item.go + wdb/crew.go), so the item seed skips crew-type and the
-                // crew seed picks them up. Ships ride the fleet domain (fleetDb.SeedDefaultShips,
+                // New-Game starter seeds — each domain's conn-taking primitive, run on THIS tx's
+                // conn so the whole starter state is atomic with the save creation. Each mirrors
+                // the OUTCOME of lobbyd giveDefaults (auth/defaults.go). itemDb.SeedDefaults seeds
+                // Goods/regular DefaultItem rows and SKIPS facility/crew-type (those route through
+                // the shared pipeline below). Ships ride the fleet domain (fleetDb.SeedDefaultShips,
                 // not a standalone ship DB) and mirror lobbyd giveDefaultShips (DefaultShip CMS
-                // rows; runs after fleets like the server's giveDefaults order; NO crew
-                // assignment at seed — new saves start with zero assigned crews). Seed order
-                // matches the original inline sequence (items, facilities, fleets, ships,
-                // mails, crews).
+                // rows; runs after fleets like the server's giveDefaults order; NO crew assignment
+                // at seed — new saves start with zero assigned crews).
                 itemDb.SeedDefaults(conn, userId, defaultItemRows);
                 facilityDb.SeedDefaults(conn, userId, defaultFacilityRows);
                 fleetDb.SeedDefaults(conn, userId, defaultFleetRows);
                 fleetDb.SeedDefaultShips(conn, userId, defaultShipRows);
-                mailDb.SeedDefaults(conn, userId, defaultMailRows);
-                crewDb.SeedDefaults(conn, userId, defaultItemRows);
+                mailDb.SeedDefaults(conn, userId, defaultMailRows, now);
+
+                // Crew/facility-TYPE DefaultItem grants: route through the SHARED item-grant
+                // pipeline (GrantAttachments ITEMTYPE router → crews / facilities), the MANDATORY
+                // rule — NEVER a direct crews/facilities insert. This mirrors go giveDefaultItems →
+                // witem.IncItemGroupToDiff, which routes crew/facility-type DefaultItem out of the
+                // items table into their own tables. The item seed above handles Goods and skips
+                // facility/crew-type, so this covers exactly the remainder with no double-insert.
+                // sink = null: New-Game has no loaded models to mirror (the login sweep loads them).
+                var facilityCrewGrants = new Dictionary<int, long>();
+                foreach (CmsDefaultItemRow d in defaultItemRows)
+                {
+                    CmsItemRow ir = d.ItemNoRow;
+                    if (ir == null)
+                    {
+                        continue;
+                    }
+                    if (ItemTypeEx.IsFacilityType(ir.ItemType) || ItemTypeEx.IsCrewType(ir.ItemType))
+                    {
+                        facilityCrewGrants.TryGetValue(ir.No, out long running);
+                        facilityCrewGrants[ir.No] = running + d.Amount;
+                    }
+                }
+                if (facilityCrewGrants.Count > 0)
+                {
+                    itemDb.GrantAttachments(conn, userId, facilityCrewGrants, cms, null);
+                }
 
                 txResult = new NewSaveResult
                 {

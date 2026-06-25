@@ -27,7 +27,7 @@ const (
 // MainQuestNos.FastTravelFleetSpeed (the server keeps fleet Speed at the normal
 // genv.OceanFleetSpeed for eta purposes), so the arrive-too-early validation in
 // route/fleet.handleArrive is SKIPPED for these quests — otherwise the legitimately faster
-// arrival would be rejected as CodeArriveTooEarly. The offline LocalFleetBackend mirrors this
+// arrival would be rejected as CodeArriveTooEarly. The localbackend LocalFleetBackend mirrors this
 // skip via the client-side MainQuestNos.IsFastTravelQuest; keep all three in sync.
 func IsFastTravelQuest(mainQuestNo cms.FMainQuestNo) bool {
 	return mainQuestNo == MainQuestNoSailToPort || mainQuestNo == MainQuestNoFastTravel7

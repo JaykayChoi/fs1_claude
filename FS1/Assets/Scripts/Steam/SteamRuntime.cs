@@ -1,6 +1,6 @@
 #if FS1_INCLUDE_LOCALBACKEND
-// Steamworks.NET is PC-only; its types do not exist on Android/iOS. The offline
-// LocalBackend still compiles on mobile, so the SDK reference must be platform-gated.
+// Steamworks.NET is PC-only; its types do not exist on Android/iOS. The localbackend
+// still compiles on mobile, so the SDK reference must be platform-gated.
 #if !UNITY_ANDROID && !UNITY_IOS
 using Steamworks;
 #endif
@@ -31,7 +31,7 @@ namespace FS1.Steam
 #if !UNITY_ANDROID && !UNITY_IOS
             IsInitialized = SteamAPI.Init();
 #else
-            // No Steamworks SDK on mobile — offline LocalBackend uses the
+            // No Steamworks SDK on mobile — the localbackend uses the
             // device-derived mock id from SteamIdProvider, so Init is a no-op here.
             IsInitialized = false;
 #endif

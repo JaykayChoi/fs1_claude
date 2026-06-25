@@ -30,7 +30,7 @@ namespace FS1.Models.Application
     ///
     /// Pure stationary check: HomesteadArrivalCommitter proactively commits the fleet's arrival
     /// (Pos == Target) even in the Homestead scene, so this no longer needs the eta timer /
-    /// clock-arrival / world-tilemap offline-arrival math — it just reacts to FleetStore events and
+    /// clock-arrival / world-tilemap arrival math — it just reacts to FleetStore events and
     /// tests "is the first fleet stationary within dock range of an enterable foreign port?".
     ///
     /// Stays a small entry-point singleton (Initialize-subscribe, IDisposable) rather than inlined

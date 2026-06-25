@@ -1,5 +1,6 @@
 package track
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalTrackBackend.cs#LocalTrackBackend — change both sides
 // 읽기 API — main_quests 행이 없어도 INSERT 하지 않는다 (lazy, R1):
 // 메모리 기본값(quest 1)으로 응답하고, 첫 진행/보상 upsert 가 최초 DB 기록이 된다.
 

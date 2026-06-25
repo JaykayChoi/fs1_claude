@@ -1,7 +1,7 @@
 #if FS1_INCLUDE_LOCALBACKEND
 namespace FS1.Backend.Local
 {
-    // Migration #8 — facilities.produced_production_no column, the offline mirror of the
+    // Migration #8 — facilities.produced_production_no column, the localbackend mirror of the
     // server's `facilities.produced_production_no` column (MYSQL_SCHEMA.md). It is a
     // production_no value (a CMS Production row key, NOT an item_no) that identifies the
     // recipe the accumulated produced_count output BELONGS to. It is STICKY: unlike

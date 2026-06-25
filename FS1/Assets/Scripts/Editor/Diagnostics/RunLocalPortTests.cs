@@ -7,15 +7,15 @@ using UnityEngine;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Editor diagnostics for the offline Port inn-generation algorithm (LocalPortModel) — the
-    // offline mirror of the server genv/port.go createPortInn, asserted ALGORITHM-IDENTICAL to
+    // Editor diagnostics for the localbackend Port inn-generation algorithm (LocalPortModel) — the
+    // localbackend mirror of the go server genv/port.go createPortInn, asserted ALGORITHM-IDENTICAL to
     // the server's port_inn_gen_test.go (the server's 8 genv tests). Pure (no DB), so it runs
     // synchronously from the menu without play mode and never touches the SQLite async pool.
     //
     // The crew/hire DB path + the DI wiring are verified separately: the migration
     // (Run SaveMigration Tests), the container build (Run Boot DI Smoke — asserts the port triad
     // resolves), and the equivalent server hire tx (lobbyd crew_hire_pipeline_test.go, 3 passing
-    // route tests on the real DB) which the offline tx reuses the same DeductStack /
+    // route tests on the real DB) which the localbackend tx reuses the same DeductStack /
     // InsertCrewForGrant primitives as.
     public static class RunLocalPortTests
     {
@@ -87,7 +87,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // ForceTutorialInn forces [CrewNoTutorial] with inn_updated 0, is idempotent on re-force,
-        // and overwrites a previously-populated inn (the offline mirror of the server tutorial path).
+        // and overwrites a previously-populated inn (the localbackend mirror of the go server tutorial path).
         private static void ForceTutorialInnForcesAndResets()
         {
             int tut = FS1.Cms.CrewNoTutorial.Value;

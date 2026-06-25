@@ -6,6 +6,9 @@ import (
 	"fs1/lobbyd/genv"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalAssignmentRebuilder.cs#LocalAssignmentRebuilder — change both sides
+// (LocalAssignmentRebuilder is a 1:2 twin — it mirrors BOTH this DeriveAssignedCrew and
+// wfleet.DeriveShipRosters; its facility clear+refill region is this func's twin.)
 // DeriveAssignedCrew populates the derived, memory-only FFacilityItem.AssignedCrewNo
 // view from the ALREADY-LOADED crew store. crews.assigned_id is the only persisted
 // assignment state; the facility-side AssignedCrewNo is a view rebuilt from the crew

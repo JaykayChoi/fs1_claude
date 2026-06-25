@@ -24,6 +24,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalCheatBackend.cs#LocalCheatBackend — change both sides
+// SERVER-PARITY (INTENTIONAL DIVERGENCE): cheat/setBoolVar (handleSetBoolVar — a transient genv dev
+// flag) and cheat/delUniqueItem (handleDelUniqueItem) have no localbackend twin asserted; the
+// localbackend mirrors handleItem / handleNewUniqueItem / handleMail only (storageLevel,
+// facilityProducingStart, mainQuestGoTo are delegated to the Facility / Track authorities).
+
 var gErrNoItem = errors.New("no item")
 
 func Route(secure *gin.RouterGroup) {
@@ -38,6 +44,7 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/cheat/facilityProducingStart", handleFacilityProducingStart)
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalCheatBackend.cs#CheatItemAsync — change both sides
 func handleItem(c *gin.Context) {
 	packet := &c2l.FCheatItem{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -110,6 +117,7 @@ func handleItem(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalCheatBackend.cs#CheatNewUniqueItemAsync — change both sides
 func handleNewUniqueItem(c *gin.Context) {
 	packet := &c2l.FCheatNewUniqueItem{}
 	if err := c.ShouldBindJSON(packet); err != nil {

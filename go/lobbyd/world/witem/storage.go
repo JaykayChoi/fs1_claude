@@ -27,7 +27,11 @@ import (
 //     thin wrapper that adds the loadedness guard (nil store/inven/facility →
 //     skip) so the gate never fires on a path where the facility store is not
 //     yet loaded (e.g. account creation, before facility/status).
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#LocalItemWorld — change both sides
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalStorageGuard.cs#LocalStorageGuard — change both sides
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalStorageGuard.cs#UsedGoods — change both sides
 // UsedCapacity returns the total amount of Goods-type items currently held in
 // the inventory. Only stack items whose CMS row ItemType == Goods are counted;
 // every other item type (vaults, facilities, crew, unique items, etc.) is
@@ -60,7 +64,7 @@ func UsedCapacity(inven *genv.FInven) int64 {
 // the storage stands on the map and its capacity is valid (only Inventory,
 // i.e. kept off-map, grants none); a future on-map state added after Placed
 // (e.g. upgrading) keeps capacity without touching this code. Matches the
-// client display (FacilityStore.PlacedStorageLevel) and the offline authority.
+// client display (FacilityStore.PlacedStorageLevel) and the localbackend authority.
 // The capacity is cms.StorageLevel[level].Capacity for that facility's current
 // level. Returns 0 when: store is nil, no storage is placed, or the level row
 // is missing (e.g. level 0 or a level beyond the table).
@@ -69,6 +73,7 @@ func UsedCapacity(inven *genv.FInven) int64 {
 // allows a single placeable storage; if multiple placed storages ever become
 // possible the selection rule must be made deterministic (map iteration order
 // is not) and defined by design.
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#StorageCapacity — change both sides
 func StorageCapacity(store *genv.FStore) int64 {
 	if store == nil || store.Facility == nil {
 		return 0
@@ -105,6 +110,7 @@ func StorageCapacity(store *genv.FStore) int64 {
 // A balanced exchange (e.g. −10 wood goods / +10 iron goods) nets to 0. A pure
 // consume nets negative. The result is the delta added to UsedCapacity to test
 // against StorageCapacity.
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#GoodsNetIncreaseOf — change both sides
 func GoodsNetIncreaseOf(diff *genv.FItemDiff) int64 {
 	if diff == nil {
 		return 0
@@ -143,9 +149,10 @@ func GoodsNetIncreaseOf(diff *genv.FItemDiff) int64 {
 // lives in the handler, NOT here. Non-Goods products never consume this room
 // (GoodsNetIncreaseOf counts only Goods), so the handler always grants them in full.
 //
-// The offline authority (LocalFacilityBackend) mirrors this as
+// The localbackend authority (LocalFacilityBackend) mirrors this as
 // PlacedStorageCapacity − LocalStorageGuard.UsedGoods, clamped at 0 — the same two
 // already-mirrored quantities, so parity is structural.
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#GoodsHeadroom — change both sides
 func GoodsHeadroom(store *genv.FStore, inven *genv.FInven) int64 {
 	return max(0, StorageCapacity(store)-UsedCapacity(inven))
 }
@@ -161,6 +168,7 @@ func GoodsHeadroom(store *genv.FStore, inven *genv.FInven) int64 {
 // inclusive: used+net == capacity passes. No session / logging dependency, so
 // this is the unit-tested core; the ValidateOptionalDiff hook layers the
 // loadedness guard on top.
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#CheckStorageCapacity — change both sides
 func CheckStorageCapacity(inven *genv.FInven, store *genv.FStore, diff *genv.FItemDiff) *serr.FError {
 	net := GoodsNetIncreaseOf(diff)
 	if net <= 0 {

@@ -229,7 +229,7 @@ namespace FS1.ViewModels.Main
         public int CurrentProducedProductionNo => FindFacility(facilityId)?.ProducedProductionNo.Value ?? 0;
 
         // Client-side pre-flight for 생산 (changeProduction): returns the ConstraintMessage key to
-        // toast when pressing `productionNo` would be rejected by the server/offline authority, or
+        // toast when pressing `productionNo` would be rejected by the go server/localbackend authority, or
         // null when the request is allowed. Mirrors the changeProduction guards so a doomed request
         // never leaves the client (the directive: block what the server would reject, don't round-
         // trip it into a server error toast). Two locally-decidable blocks:
@@ -241,7 +241,7 @@ namespace FS1.ViewModels.Main
         //     Re-selecting the SAME recipe the output belongs to is allowed — the D2 resume.
         // The elapsed-but-unsettled-cycle case (produced_count == 0 yet ≥1 cycle accrued) needs
         // crew+material+time the client does not fully model, so it is left to the authoritative
-        // server/offline guard (which now returns its own specific toast); this pre-flight covers
+        // go server/localbackend guard (which now returns its own specific toast); this pre-flight covers
         // the two common, locally-decidable cases.
         public string GetChangeProductionBlockKey(int productionNo)
         {
@@ -297,7 +297,7 @@ namespace FS1.ViewModels.Main
 
         // Client-side pre-flight for 획득하기 (getProducedItems): returns the ConstraintMessage key
         // to toast when collecting NOW would overflow settlement storage — the server's storage-
-        // capacity gate (witem.ValidateOptionalDiff, offline LocalStorageGuard) would reject the
+        // capacity gate (witem.ValidateOptionalDiff, localbackend LocalStorageGuard) would reject the
         // whole grant with the same effect, so block it here instead of round-tripping into a
         // server-error toast. Returns null when the collect fits (or there is nothing to collect).
         //

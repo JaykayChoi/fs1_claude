@@ -19,6 +19,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalPortBackend.cs#LocalPortBackend — change both sides
+// (method twin: LocalPortBackend.ReqCrewHireAsync.)
 // handleCrewHire hires a crew from a port's inn. Modeled on facility/buy: it
 // consumes the hire cost (HireItemNo × HireItemAmount) and grants the crew
 // through the SAME item pipeline (the crew-type ItemNo lands in the crews table),

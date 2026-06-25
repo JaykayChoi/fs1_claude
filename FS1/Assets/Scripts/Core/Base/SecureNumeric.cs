@@ -2,7 +2,7 @@ using System;
 
 namespace FS1.Core.Base
 {
-    // Obfuscated numeric value types for the Steam (offline) cheat-defense model.
+    // Obfuscated numeric value types for the Steam (localbackend) cheat-defense model.
     //
     // Threat: a memory scanner (Cheat Engine etc.) searches RAM for a known plaintext
     // value (a facility position, an item amount) and edits it. These types keep the
@@ -17,7 +17,7 @@ namespace FS1.Core.Base
     // and hashing MUST run on the deobfuscated value, never on the masked field — that
     // invariant is the whole reason the operators below deobfuscate before comparing.
     //
-    // These types are referenced by offline backend models in EVERY build, so the type
+    // These types are referenced by localbackend models in EVERY build, so the type
     // names must exist unconditionally. Only the IMPLEMENTATION is gated:
     //   #if FS1_INCLUDE_LOCALBACKEND  -> real obfuscation (editor + Steam builds)
     //   #else                         -> a plain pass-through wrapper, zero overhead

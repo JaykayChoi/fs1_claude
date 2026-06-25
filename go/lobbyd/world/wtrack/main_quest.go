@@ -1,5 +1,6 @@
 package wtrack
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalTrackWorld.cs#LocalTrackWorld — change both sides
 // FS1: japchae guide_quest.go 포팅 (guide quest → main quest).
 // japchae 는 TrackingType→QuestType 매핑을 거쳤으나 fs1 은 TrackingType 단일 enum 을 직접 사용한다.
 // TrackingType 의미:
@@ -80,6 +81,7 @@ func applyMainQuestDiff(s genv.ISession, diff *genv.FTrackDiff) {
 	s.Store().Track.MainQuest = diff.MainQuest
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalTrackWorld.cs#IsMainQuestCompleted — change both sides
 // 보상 가능 여부 판정. 타입별 진행도 소스가 다르다 (파일 상단 주석 참조).
 // s 는 genv.ISession — Store() 만 사용하므로 인터페이스로 받아 단위 테스트(fake session)가
 // 모든 타입별 완료 분기를 직접 검증할 수 있다. 실 호출부는 *session.FSession 을 넘긴다.
@@ -124,6 +126,7 @@ func IsMainQuestCompleted(s genv.ISession) *serr.FError {
 	return serr.New(serr.CodeQuestIncomplete, err)
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalTrackWorld.cs#GetNonAccumulatingValue — change both sides
 // GetNonAccumulatingValue — 비적립형 트래킹 타입의 현재 완료 값을 계산한다.
 // 적립형(GetItem)이 저장된 count 를 쓰는 것과 달리, 완료 시점의 실 상태(인벤/시설 등)에서 값을
 // 직접 읽는다. japchae UTrackStore::GetNonAccumulatingValue 포팅 — 서버(Go)와 클라(C#
@@ -262,6 +265,7 @@ func GetNonAccumulatingValue(s genv.ISession, trackingType cms.ETrackingType,
 	return 0
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalTrackWorld.cs#RewardMainQuest — change both sides
 // 보상 후 메모리 갱신: rewarded=true 는 마지막 퀘스트 완료(머무름),
 // false 는 다음 퀘스트로 진행(Row 교체 + Count 리셋 + 부여 규칙으로 state 파생)
 func RewardMainQuest(s genv.ISession, mainQuestNo cms.FMainQuestNo, rewarded bool) {
@@ -275,6 +279,7 @@ func RewardMainQuest(s genv.ISession, mainQuestNo cms.FMainQuestNo, rewarded boo
 	}
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalTrackWorld.cs#RefreshMainQuest — change both sides
 func RefreshMainQuest(userId cms.FUserId, store *genv.FStore) error {
 	if store.Track.MainQuest.Row == nil {
 		// lazy: DB 행 없음 — 메모리에서만 부여 (INSERT 하지 않는다, R1).

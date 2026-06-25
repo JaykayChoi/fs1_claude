@@ -31,6 +31,11 @@ func SetNowFn(fn func() time.Time) { nowFn = fn }
 // RestoreNowFn resets the clock to the real time.Now.
 func RestoreNowFn() { nowFn = time.Now }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalTradeBackend.cs#BuyAsync — change both sides
+// SERVER-PARITY (INTENTIONAL DIVERGENCE): localbackend LocalTradeBackend.BuyAsync drops this
+// handler's IsFleetDockedAtPort RoughPortDistance <= 4.0 dock-distance clause and uses the strict
+// client FleetDockStatus instead — an accepted single-player relaxation within the cheat ceiling.
+//
 // handleBuy serves POST /secure/trade/buy — a single-transaction purchase that
 // debits gold from the vault and credits the bought goods to the player's
 // FirstFleet cargo. It follows the canonical write-API flow (mirror of

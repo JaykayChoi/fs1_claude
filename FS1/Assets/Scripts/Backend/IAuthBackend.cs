@@ -8,7 +8,7 @@ namespace FS1.Backend
 {
     /// <summary>
     /// Abstraction over the authentication layer. Returns a <see cref="Login"/> —
-    /// from the server in network mode, or synthesized locally in Steam/offline mode —
+    /// from the go server in network mode, or synthesized locally in Steam/localbackend mode —
     /// wrapped in a <see cref="NetworkResponse{T}"/> for uniform transport-level handling.
     /// </summary>
     /// <remarks>
@@ -22,7 +22,7 @@ namespace FS1.Backend
     /// </description></item>
     /// <item><description>
     /// A future <c>LocalAuthBackend</c> does NOT populate <c>NetworkSession</c>, so
-    /// in Steam (offline-capable) mode the session's <c>IsValid</c> stays false.
+    /// in Steam (no-network-capable) mode the session's <c>IsValid</c> stays false.
     /// Any future session-required checks must therefore guard on
     /// <c>BuildMode.Steam</c> rather than assuming a valid session exists after auth.
     /// </description></item>

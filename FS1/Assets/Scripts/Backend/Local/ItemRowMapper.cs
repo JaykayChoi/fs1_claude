@@ -39,7 +39,7 @@ namespace FS1.Backend.Local
         public int Lv { get; set; }
 
         // The weighted-average acquisition cost of this stack (smallest currency unit), the
-        // offline mirror of the server's items.average_cost column. ABSOLUTE per-item value
+        // localbackend mirror of the server's items.average_cost column. ABSOLUTE per-item value
         // (NOT a delta): the cargo unload grant blends and writes it over the prior cost.
         // DEFAULT 0 ("no recorded cost") for every seeded/normal-grant row — only the cargo
         // load/unload path records a non-zero cost. sqlite-net maps the INTEGER column here.

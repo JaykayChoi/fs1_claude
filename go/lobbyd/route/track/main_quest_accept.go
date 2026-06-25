@@ -1,5 +1,6 @@
 package track
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalTrackBackend.cs#LocalTrackBackend — change both sides
 // 메인 퀘스트 수락: ready(시작 대화 미시청) → in_progress 전이.
 // 클라이언트는 PrevStartDialogueNo 연출을 모두 본 뒤(또는 ready && PrevStartDialogueNo==0
 // 가드에서 즉시) 이 API 를 호출한다. 멱등 — 이미 in_progress 면 DB 를 건드리지 않고

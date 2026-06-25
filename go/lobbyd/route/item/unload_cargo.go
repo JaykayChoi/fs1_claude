@@ -63,6 +63,7 @@ func findCargoSlot(cargo []genv.FFleetCargo, itemNo cms.FItemNo) *genv.FFleetCar
 // on the unloaded itemNo, snapshotted PRE-mutation (before ApplyToInventory/ApplyTrackDiff)
 // and committed in the SAME tx via saveTrackDiffBatch. The grant carries IncomingCost =
 // the cargo slot's AverageCost so finalizeItemActionInc blends it into the itemstore stack.
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalCargoBackend.cs#UnloadCargoAsync — change both sides
 func handleUnloadCargo(c *gin.Context) {
 	packet := &c2l.FItemUnloadCargo{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -159,6 +160,7 @@ func handleUnloadCargo(c *gin.Context) {
 // accumulates a PRE-mutation per-slot GetItem track into one merged trackDiff committed in the
 // single tx. An already-empty cargo is an idempotent no-op success; a full warehouse that can
 // admit nothing (room <= 0, so nothing moves) rejects CodeStorageCapacityExceeded with no write.
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalCargoBackend.cs#UnloadAllCargoAsync — change both sides
 func handleUnloadAllCargo(c *gin.Context) {
 	packet := &c2l.FItemUnloadAllCargo{}
 	if err := c.ShouldBindJSON(packet); err != nil {

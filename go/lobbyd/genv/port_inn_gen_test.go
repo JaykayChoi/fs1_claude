@@ -244,7 +244,7 @@ func TestHiredFlags_MarkConsumeAndReset(t *testing.T) {
 }
 
 // ForceTutorialInn forces [CrewNoTutorial] with a zeroed timestamp + cleared flags, is a no-op on
-// re-force, and overwrites a populated inn (resetting its crews/timestamp/flags). The offline
+// re-force, and overwrites a populated inn (resetting its crews/timestamp/flags). The localbackend
 // LocalPortModel.ForceTutorialInn mirrors this (RunLocalPortTests.ForceTutorialInnForcesAndResets).
 func TestForceTutorialInn(t *testing.T) {
 	region := newRegion(81, 82, 83)

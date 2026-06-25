@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Reserved for serverless / offline mode. Not referenced by production
+// Reserved for serverless / localbackend mode. Not referenced by production
 // runtime — fleet speed is sourced from co.fleet.speed off the wire and
 // applied via ShipController.SetSpeed in OceanSceneManager. See REVIEW
 // note in IOceanConfig.cs.

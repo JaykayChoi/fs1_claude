@@ -16,6 +16,13 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalUserBackend.cs#LocalUserBackend — change both sides
+// SERVER-PARITY (INTENTIONAL DIVERGENCE): localbackend LocalUserBackend drops this handler's
+// DuplicateNickname (unique-violation) branch and the forbidden-name / pushd branch, and writes
+// users.character_name instead of the nicknames table — all single-player-meaningless. Auto-nickname
+// IS mirrored: localbackend seeds users.character_name with a "Port"+5char auto-nickname at New-Game
+// (LocalSaveDatabase.GenAutoNickname, the createNicknameAuto/genNickname mirror), so this handler
+// likewise always rejects AlreadyHaveNickname for a fresh user — the genNicknameAuto-ON behavior.
 func handleRegisterNickname(c *gin.Context) {
 	packet := &c2l.FRegisterNickname{}
 	if err := c.ShouldBindJSON(packet); err != nil {

@@ -95,7 +95,7 @@ func settleProduction(producedCountBefore, timeCount, materialCount int32) fProd
 // would be counted as two independent constraints and over-count affordability — but the
 // consume diff is still gated by witem.ValidateDiff downstream, so the worst case is a
 // legitimate collect being rejected, never an over-grant. No current CMS recipe duplicates
-// a material; the offline localbackend folds by distinct item_no. If a duplicate-material
+// a material; the localbackend folds by distinct item_no. If a duplicate-material
 // recipe is ever authored, fold here (and in the add_produced_count consume loop) to match.
 func productionMaterialCount(prod *cms.FProductionRow, ownedByNo func(cms.FItemNo) int32) int32 {
 	const unbounded = int32(1<<31 - 1)

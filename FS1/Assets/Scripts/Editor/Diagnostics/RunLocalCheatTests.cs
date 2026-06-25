@@ -7,6 +7,7 @@ using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Backend.Dto;
 using FS1.Backend.Local;
+using FS1.Backend.Local.World;
 using FS1.Models;
 using FS1.Network;
 using FS1.Network.Clients;
@@ -22,12 +23,12 @@ using LocalBackendImpl = FS1.Backend.Local.LocalBackend;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Cheat offline backend tests — verifies the dev-only LocalCheatBackend (Phase 5; the offline
+    // Cheat localbackend tests — verifies the dev-only LocalCheatBackend (Phase 5; the localbackend
     // mirror of go route/cheat/cheat.go + mail.go). Mirrors RunLocalMailMutationTests for the
     // harness (a REAL LocalBackend keyed to a DEDICATED test SteamID, a New-Game save, raw-seed /
     // inspect via OwnRaw, the drain ordering), plus the cheat-specific surface:
     //   - cheat item grant/consume drives the SHARED LocalItemModel and publishes an
-    //     ItemStatusEvent (the offline ItemStore bridge — the runner subscribes the event to prove
+    //     ItemStatusEvent (the localbackend ItemStore bridge — the runner subscribes the event to prove
     //     ItemStore would update with NO Store change), and asserts the items table post-state;
     //   - amount==0 and unique-type item are rejected (mirror go makeStackItemDiff);
     //   - cheat newUniqueItem creates one unique row + publishes ItemStatusEvent;
@@ -81,8 +82,8 @@ namespace FS1.Editor.Diagnostics
         // assert appears in the CrewStore / crews table.
         private static int crewGrantNo;
 
-        // A real, Exp-type CMS item_no — the D2 "exp stays a vault currency" path. Offline there
-        // is no vaults table (ItemTypeEx folds vault items into `items`), so an exp grant must
+        // A real, Exp-type CMS item_no — the D2 "exp stays a vault currency" path. In the
+        // localbackend there is no vaults table (ItemTypeEx folds vault items into `items`), so an exp grant must
         // land in the items table, never facilities/crews. 0 when CMS has none.
         private static int expItemNo;
 
@@ -220,7 +221,7 @@ namespace FS1.Editor.Diagnostics
             await Run("L-3b CheatItem 크루 초과지급(H1): amount>MaxAmount → 통째 드롭(crews 0행, CrewHire 미발행, items 0행)",
                 TestCheatCrewOverCapDropsWhole, v => passed += v, e => failed += e);
 
-            await Run("L-4 CheatItem exp지급: items 테이블 증가(오프라인 vault 미러), facilities/crews 0행",
+            await Run("L-4 CheatItem exp지급: items 테이블 증가(localbackend vault 미러), facilities/crews 0행",
                 TestCheatExpGrant, v => passed += v, e => failed += e);
 
             await Run("L-5 CheatItem 음수 시설/크루(DD3): FacilityCrewDecUnsupported(이름확인), DB/모델 불변",
@@ -285,7 +286,7 @@ namespace FS1.Editor.Diagnostics
             }
             if (captured == null)
             {
-                throw new Exception("grant did not publish an ItemStatusEvent (the offline bridge)");
+                throw new Exception("grant did not publish an ItemStatusEvent (the localbackend bridge)");
             }
             Item ev = captured.Items.FirstOrDefault(i => (int)i.No == stackItemNo);
             if (ev == null)
@@ -474,7 +475,7 @@ namespace FS1.Editor.Diagnostics
             }
             if (captured == null)
             {
-                throw new Exception("delUniqueItem did not publish an ItemStatusEvent (the offline bridge)");
+                throw new Exception("delUniqueItem did not publish an ItemStatusEvent (the localbackend bridge)");
             }
             Item ev = captured.Items.FirstOrDefault(i => i.Id.Equals(mintedId));
             if (ev == null)
@@ -530,7 +531,7 @@ namespace FS1.Editor.Diagnostics
         // amount must be unchanged after the rejection.
         //
         // Go parity: handleDelUniqueItem line `uitem := item.ToUniqueItem(); if uitem == nil →
-        // CodeInvalidParamIgnored "not unique item"` — the offline guard is the symmetric check
+        // CodeInvalidParamIgnored "not unique item"` — the localbackend guard is the symmetric check
         // `!ItemTypeEx.IsUniqueType(ir.ItemType)` in LocalCheatBackend.CheatDelUniqueItemAsync.
         private static async UniTask TestCheatDelUniqueItemStackRejects()
         {
@@ -704,7 +705,7 @@ namespace FS1.Editor.Diagnostics
 
         // L-1: cheat a facility-type item (amount 1). The L1 router lands it in the facilities
         // table (a minted facility_id + InitialOpt), creates ZERO items rows, publishes one
-        // L2C.FacilityBuy (the offline DispatchResponseEffects bridge), and mirrors it into the
+        // L2C.FacilityBuy (the localbackend DispatchResponseEffects bridge), and mirrors it into the
         // facility model. G-8: the raw facilities.facility_id equals the published DTO's id and is
         // non-zero (the single-id source). G-13: a real FacilityStore subscribed to the bus has
         // PlacedStorageLevel == 1 after ingesting the FacilityBuy for a storage-type facility —
@@ -968,8 +969,8 @@ namespace FS1.Editor.Diagnostics
         // L-3b (H1): a crew grant whose amount EXCEEDS the crew's MaxAmount must DROP THE WHOLE
         // grant — no crews row, no CrewHire, no items row — mirroring the server, where
         // finalizeFacilityOrCrewActionInc runs cms.CanIncItemAmount(owned, amount, MaxAmount) for
-        // crew and rejects an over-cap grant. Before the H1 fix the offline GrantCrew ignored
-        // `amount` and granted one crew for ANY amount (an offline-only cap bypass). A typical crew
+        // crew and rejects an over-cap grant. Before the H1 fix the localbackend GrantCrew ignored
+        // `amount` and granted one crew for ANY amount (a localbackend-only cap bypass). A typical crew
         // is MaxAmount 1, so amount = MaxAmount+1 over an unowned crew over-caps; an UNLIMITED crew
         // (MaxAmount 0) has no cap so the over-cap premise does not apply — skip it loudly.
         private static async UniTask TestCheatCrewOverCapDropsWhole()
@@ -1007,7 +1008,7 @@ namespace FS1.Editor.Diagnostics
                     $"over-cap crew grant (amount {overAmount} > MaxAmount {maxAmount}) published a " +
                     "CrewHire; it must drop the whole grant (no event)");
             }
-            // No crews row, no items row — the offline path matches the server's reject by granting
+            // No crews row, no items row — the localbackend path matches the go server's reject by granting
             // nothing (the success ACK with no entity mirrors the facility over-cap convention).
             int crewRows = await CrewRowCountFromDb(userId, crewGrantNo);
             if (crewRows != 0)
@@ -1023,7 +1024,7 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
-        // L-4 (D2): cheat an Exp-type item. Exp stays a "vault currency" — offline there is no
+        // L-4 (D2): cheat an Exp-type item. Exp stays a "vault currency" — localbackend there is no
         // separate vaults table (ItemTypeEx folds vault items into `items`), so an exp grant must
         // increment the items table and create NO facility/crew rows. Asserts the items amount
         // rose by the grant and the facilities/crews tables are untouched by this item_no.
@@ -1094,7 +1095,7 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
-        // G-14 crew-retention (the offline analogue of the online C-4 guard): seed 2 crew rows
+        // G-14 crew-retention (the localbackend analogue of the online C-4 guard): seed 2 crew rows
         // (raw), grant a 3rd via cheat, drain, and assert ALL THREE are present both in the raw
         // crews table AND in a real CrewStore that ingested the load + the grant — proving the
         // grant does NOT INSERT-OR-REPLACE-wipe the previously-owned crew (the additive
@@ -1218,12 +1219,19 @@ namespace FS1.Editor.Diagnostics
             var crewDb = new LocalCrewDatabase(backend); // satisfies the new assignCrew ctor deps
             var facilityFleetDb = new LocalFleetDatabase(backend);
             var facilityDb = new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDb);
+            var trackModel = new LocalTrackModel();
+            var trackDb = new LocalTrackDatabase(backend, itemDb);
+            var trackFleetModel = new LocalFleetModel();
+            var trackCrewModel = new LocalCrewModel();
             var track = new LocalTrackBackend(
-                backend, bus, new LocalTrackDatabase(backend, itemDb), cms,
-                new LocalTrackModel(), itemModel, facilityModel, new LocalFleetModel(), new LocalCrewModel());
+                backend, bus, trackDb, cms,
+                trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel,
+                    trackFleetModel, trackCrewModel));
+            var mailModel = new LocalMailModel();
             var mail = new LocalMailBackend(
-                backend, bus, mailDb, cms, itemModel, facilityModel, new LocalCrewModel(),
-                itemDb, track);
+                backend, bus, mailDb, cms, mailModel, facilityModel, new LocalCrewModel(),
+                track, new LocalItemWorld(itemModel, cms), new LocalMailWorld(mailModel, cms));
             // Load the mail model so a republish has the full mailbox (cheat insert + reload re-run
             // the loader anyway, but loading now matches the production login order).
             await mail.LoadAndPublishAsync();
@@ -1233,10 +1241,10 @@ namespace FS1.Editor.Diagnostics
             var rebuilder = new LocalAssignmentRebuilder(backend, crewDb, crewModel, facilityModel, fleetModel, cms);
             var facilityBackend = new LocalFacilityBackend(
                 backend, facilityDb, bus, cms, itemModel, facilityModel, track,
-                crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb);
+                crewModel, crewDb, rebuilder, fleetModel, facilityFleetDb, new LocalItemWorld(itemModel, cms), new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalFacilityWorld(rebuilder));
             var cheat = new LocalCheatBackend(
                 backend, bus, cms, itemModel, facilityModel, crewModel, itemDb, mailDb, mail,
-                track, facilityBackend);
+                track, facilityBackend, new LocalItemWorld(itemModel, cms));
             return (backend, bus, cheat, itemModel, userId, mail);
         }
 
@@ -1268,12 +1276,19 @@ namespace FS1.Editor.Diagnostics
 
             var bus = new NetworkEventBus();
             var itemDb = new LocalItemDatabase(backend);
+            var mailModel = new LocalMailModel();
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb), new CmsProvider(),
-                new LocalItemModel(), new LocalFacilityModel(), new LocalCrewModel(), itemDb,
+                mailModel, new LocalFacilityModel(), new LocalCrewModel(),
                 new LocalTrackBackend(backend, bus, new LocalTrackDatabase(backend, itemDb),
                     new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
-                    new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel()));
+                    new LocalFacilityModel(),
+                    new LocalItemWorld(new LocalItemModel(), new CmsProvider()),
+                    new LocalTrackWorld(backend, new LocalTrackDatabase(backend, itemDb),
+                        new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
+                        new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel())),
+                    new LocalItemWorld(new LocalItemModel(), new CmsProvider()),
+                    new LocalMailWorld(mailModel, new CmsProvider()));
 
             MailStatus captured = null;
             Action<MailStatus> handler = s => captured = s;
@@ -1346,7 +1361,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // The shared items model's current deobfuscated amount for an item_no (the cheat grant /
-        // consume must mutate the SAME model the rest of the offline backend validates against).
+        // consume must mutate the SAME model the rest of the localbackend validates against).
         private static long ModelAmount(LocalItemModel model, int itemNo)
         {
             foreach (Item item in model.ToStatusDtos())
@@ -1455,7 +1470,7 @@ namespace FS1.Editor.Diagnostics
         // New-Game default-seeded crew (a seeded crew is already owned, so a cheat grant of it is
         // an idempotent no-op — InsertCrewForGrant returns false, no CrewHire, the L-3/G-6/G-14
         // assertions would see nothing). Returns the (item_no, crew_no) pair, or (0, 0) when none.
-        // Mirrors the go findCrewTypeItem helper, plus the default-exclusion the offline seed forces.
+        // Mirrors the go findCrewTypeItem helper, plus the default-exclusion the localbackend seed forces.
         private static (int, int) ResolveCrewItemNo()
         {
             var seeded = new HashSet<int>();
@@ -1853,8 +1868,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
     }
 }

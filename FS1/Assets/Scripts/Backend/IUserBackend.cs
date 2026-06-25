@@ -14,9 +14,9 @@ namespace FS1.Backend
     /// One operation today: first-time nickname registration. The server endpoint
     /// (<c>/secure/user/registerNickname</c>) is part of the login/onboarding flow — it
     /// is called BEFORE the status sweep, so it is exempt from the store-complete gate.
-    /// On success the nickname is persisted (server nicknames row / offline users row)
+    /// On success the nickname is persisted (go server nicknames row / localbackend users row)
     /// and surfaces as the next login's <c>Login.Nickname</c>. Bound at the composition
-    /// root to <c>RemoteUserBackend</c> (server) or <c>LocalUserBackend</c> (offline
+    /// root to <c>RemoteUserBackend</c> (go server) or <c>LocalUserBackend</c> (localbackend
     /// SQLite), exactly like the other domain ports.
     /// </remarks>
     public interface IUserBackend

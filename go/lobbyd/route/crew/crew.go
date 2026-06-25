@@ -12,6 +12,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalCrewBackend.cs#LocalCrewBackend — change both sides
+// (crew/status is load-only; LocalCrewBackend is its localbackend twin.)
 func Route(secure *gin.RouterGroup) {
 	secure.POST("/crew/status", handleStatus)
 	secure.POST("/crew/port_status", handleCrewPortStatus)

@@ -21,7 +21,7 @@ namespace FS1.Models
         public int HomesteadExpansionCount => LoginData?.HomesteadExpansionCount ?? 0;
 
         // True once the user has watched the prologue cutscene (login packet flag,
-        // identical in server and Steam offline modes). False before login — the
+        // identical in go-server and Steam localbackend modes). False before login — the
         // gating branch only reads this right after a successful login.
         public bool IsPrologueSeen => LoginData?.IsPrologueSeen ?? false;
 

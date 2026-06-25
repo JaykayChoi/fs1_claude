@@ -76,7 +76,7 @@ namespace FS1.Editor.Build
         /// *_DoNotShip / *_BackUpThisFolder symbol folders) and, when -downloadsPath is given,
         /// copies only that zip into the dated download archive. Adds FS1_STEAM_RELEASE to the
         /// Standalone defines (STEAMWORKS_NET; FS1_INCLUDE_LOCALBACKEND) for the build,
-        /// producing the designed Steam/offline ship configuration (LOCALBACKEND.md §2).
+        /// producing the designed Steam/localbackend ship configuration (LOCALBACKEND.md §2).
         /// </summary>
         public static void BuildWindows()
         {

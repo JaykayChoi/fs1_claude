@@ -10,9 +10,9 @@ namespace FS1.Backend
     // Domain port for fleet cargo (선창) moves: load goods from the itemstore (창고)
     // into the FirstFleet's cargo, unload one type back, or unload the entire hold.
     // Gameplay (StoragePopupViewModel) injects this instead of ILobbyClient so the
-    // transport (server) vs offline (Steam) implementation can vary without touching
+    // transport (go server) vs localbackend (Steam) implementation can vary without touching
     // call sites — RemoteCargoBackend wraps ILobbyClient online; LocalCargoBackend is
-    // the offline authority (+ CargoBackendResolverForDev). Signatures mirror
+    // the localbackend authority (+ CargoBackendResolverForDev). Signatures mirror
     // ILobbyClient 1:1 so migrating a call site is a pure dependency swap.
     public interface ICargoBackend
     {

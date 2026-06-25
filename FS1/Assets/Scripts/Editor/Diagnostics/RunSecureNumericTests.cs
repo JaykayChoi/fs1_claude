@@ -12,7 +12,7 @@ namespace FS1.Editor.Diagnostics
     // exercises the real obfuscation path; the #else plain wrapper has an identical
     // surface by construction).
     //
-    // Two traps this locks down for the whole offline build-out:
+    // Two traps this locks down for the whole localbackend build-out:
     //  - Lossy round-trip at edge values (long.MinValue/MaxValue). The Item load test
     //    only checks count + amount>0, so a lossy SecureLong would pass there but fail
     //    here — this is the real guard.

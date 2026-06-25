@@ -9,7 +9,7 @@ paths:
 World map naval scene, originally ported from `reference/github_uncharted-waters-2`. Grid-based top-down view with a screen-space per-pixel tile shader, click-to-navigate pathfinding, zoom-scaling port markers, and port-entry arrival events.
 
 The system spans two folders:
-- **`Core/Ocean/` (`FS1.Core.Ocean`)** — the pure deterministic ocean math: `OceanPathfinder`, `FleetMovementCalculator`, `WorldTilemapData`, `OceanReachability`, `OceanCoordConverter`, `OceanConstants`, plus the shared `IWorldTilemapProvider` / `WorldTilemapProvider`. No scene or render dependency — this subset is reused by the offline Fleet backend (`LocalFleetBackend`, `LOCALBACKEND.md`) for server-free pathfinding.
+- **`Core/Ocean/` (`FS1.Core.Ocean`)** — the pure deterministic ocean math: `OceanPathfinder`, `FleetMovementCalculator`, `WorldTilemapData`, `OceanReachability`, `OceanCoordConverter`, `OceanConstants`, plus the shared `IWorldTilemapProvider` / `WorldTilemapProvider`. No scene or render dependency — this subset is reused by the localbackend Fleet backend (`LocalFleetBackend`, `LOCALBACKEND.md`) for server-free pathfinding.
 - **`Game/Ocean/` (`FS1.Game.Ocean`)** — the scene/render layer: `OceanSceneManager`, `ShipController`, `ShipRenderer`, the renderers, `OceanCamera`, `OceanCollision`, `PortMarker*`, `WindCurrent*`, etc.
 
 ## Grid & Byte Semantics
@@ -22,7 +22,7 @@ The system spans two folders:
 
 ## Data Loading Pipeline (`OceanSceneManager.LoadAndInit`)
 
-The tilemap load + cleaning is owned by `IWorldTilemapProvider` (`FS1.Core.Ocean`, an un-gated DI singleton), so the same cleaned `WorldTilemapData` is shared by the Ocean scene and the offline Fleet backend. `OceanSceneManager` injects the provider and `await GetAsync()` rather than loading or cleaning the tilemap itself.
+The tilemap load + cleaning is owned by `IWorldTilemapProvider` (`FS1.Core.Ocean`, an un-gated DI singleton), so the same cleaned `WorldTilemapData` is shared by the Ocean scene and the localbackend Fleet backend. `OceanSceneManager` injects the provider and `await GetAsync()` rather than loading or cleaning the tilemap itself.
 
 1. Async-load wind/current bytes + tileset + ship sprite (scene-only assets)
 2. `await worldTilemapProvider.GetAsync()` — the provider lazily loads the raw `worldTilemap` bytes via `IAssetLoader`, runs `OceanReachability.MarkInlandWaterAsLand` (single-tile sea connectivity flood fill, 4-direction, X-axis wrap-aware — water cells outside the single largest connected ocean component become land, removing inland lakes/ponds the ship can never sail to; one-time ~300 ms), builds the cleaned `WorldTilemapData`, and caches it. Subsequent callers (including `LocalFleetBackend`) get the cached instance.
@@ -86,39 +86,39 @@ The tilemap load + cleaning is owned by `IWorldTilemapProvider` (`FS1.Core.Ocean
 
 ## Click-to-Navigate Flow (`OceanSceneManager`)
 
-Server is authoritative for both the leg's start (derived from the previous leg's `expected_pos`) and goal. The client sends `ReqFleetTarget(goalX, goalY)` only — no `cur` payload. The L2C.FleetTarget response drives `FleetStore.FleetTargetUpdated` → `ApplyFleetMovement` → `FleetMovementCalculator.Calculate` → `OceanPathfinder.FindPath` → `ShipController.SetPosition(r.CurrentPos)` + `SetPath(r.RemainingWaypoints)`.
+The go server is authoritative for both the leg's start (derived from the previous leg's `expected_pos`) and goal. The client sends `ReqFleetTarget(goalX, goalY)` only — no `cur` payload. The L2C.FleetTarget response drives `FleetStore.FleetTargetUpdated` → `ApplyFleetMovement` → `FleetMovementCalculator.Calculate` → `OceanPathfinder.FindPath` → `ShipController.SetPosition(r.CurrentPos)` + `SetPath(r.RemainingWaypoints)`.
 
 ### World click — `HandleWorldClick`
 
 1. Gated by `IsManualMoveUnlocked` (the `unlockmove` dev console toggle). In production this returns immediately.
 2. If `goal` tile is land or out of range, snap to the nearest navigable sea tile via `OceanPathfinder.TrySnapToNavigable`.
 3. Clear `pendingPort` (world clicks cancel any pending port-entry context).
-4. `lobby.ReqFleetTarget(goalX, goalY)`. Server-side reachability/land validation closes the gap.
+4. `lobby.ReqFleetTarget(goalX, goalY)`. Go-server-side reachability/land validation closes the gap.
 
 ### Port click — `HandlePortClicked(CmsPortRow, bool fromTray)`
 
 1. Gated by `IsManualMoveUnlocked`.
-2. Resolve the dock tile via `FindPortDockTile(port, shipController.Position)`. Port markers can sit on a tile the server would treat as the marker itself (Santiago's `port.PosX/Y` is sea by byte threshold but is the port tile — sending it leaves `TargetPos == PosX/Y` and the server creates no waypoints; Seville sits on land outright). The helper does a lexicographic search: minimize squared distance from the **port** (so straight-2 beats diagonal-2 at the same Chebyshev ring), break ties by squared distance from the **fleet** (so the picked tile is on the ship's side). Port tile itself is excluded. Wrap-aware on X.
+2. Resolve the dock tile via `FindPortDockTile(port, shipController.Position)`. Port markers can sit on a tile the go server would treat as the marker itself (Santiago's `port.PosX/Y` is sea by byte threshold but is the port tile — sending it leaves `TargetPos == PosX/Y` and the go server creates no waypoints; Seville sits on land outright). The helper does a lexicographic search: minimize squared distance from the **port** (so straight-2 beats diagonal-2 at the same Chebyshev ring), break ties by squared distance from the **fleet** (so the picked tile is on the ship's side). Port tile itself is excluded. Wrap-aware on X.
 3. The Enter/Move decision compares `shipController.Position` against the resolved dock tile (not `port.PosX/Y`), so a fleet parked at the dock always shows `입장`. Threshold is 2.0 tiles wrap-aware Euclidean.
 4. `pendingPort = port` so `HandleShipArrived` can fire port-entry logic on arrival.
 5. Open `PortPopupView` via `PortPopupFactory.Open(port, eta, mode, navX, navY)`. The popup chain (`PortPopupFactory` → `PortPopupView.OpenPopup` → `PortPopupViewModelFactory.Create` → `PortPopupViewModel.Initialize`) threads `navX/navY` through and stores them on the ViewModel as `NavigableTargetX/Y`.
 6. On the user's Move button press, `PortPopupViewModel.MoveCommand` sends `lobby.ReqFleetTarget(NavigableTargetX, NavigableTargetY)` — never `Port.PosX/Y`.
 
-In both flows: the server response drives all subsequent visual state; the click handler itself never calls `FindPath` or `SetPath`.
+In both flows: the go server response drives all subsequent visual state; the click handler itself never calls `FindPath` or `SetPath`.
 
 ## Server-Authoritative Position Sync (`ApplyFleetMovement`)
 
-`fleet.PosX/Y` on the wire is the **leg-start** — the fixed origin of the current movement leg — paired with `MoveStartUs` (the leg's start time). The server emits the stored leg-start, **not** an interpolated "current" position (see `go/lobbyd/route/fleet/fleet.go` `toProtoFleet`), so the snapshot is self-consistent and stays valid no matter how late it is consumed: the live position is always recoverable as leg-start advanced by the elapsed time since `MoveStartUs`. The offline `LocalFleetBackend` emits the same leg-start — and the rest of the wire snapshot is `toProtoFleet`-identical too (`LocalFleetModel.ToWireDto`): a moving fleet carries `EtaArrivalUs = move_start + ceil(pathLen/speed)` and `WaypointCount = len(path)` from a per-leg cached A* (the `genv.FFleetItem.GetOrComputePath` mirror), a stationary fleet the all-zero short-circuit (`MoveStartUs`/`EtaArrivalUs`/`WaypointCount` all 0, no A*), and an unreachable leg `eta=0/wc=0`. `EtaArrivalUs == 0` therefore means "no eta to report" in BOTH modes — never "offline". (Sending the interpolated current position while still pairing it with the leg-start `MoveStartUs` would make the client apply the elapsed offset twice and double-count the distance on any snapshot consumed after a relogin / scene re-entry — the bug this contract avoids.)
+`fleet.PosX/Y` on the wire is the **leg-start** — the fixed origin of the current movement leg — paired with `MoveStartUs` (the leg's start time). The go server emits the stored leg-start, **not** an interpolated "current" position (see `go/lobbyd/route/fleet/fleet.go` `toProtoFleet`), so the snapshot is self-consistent and stays valid no matter how late it is consumed: the live position is always recoverable as leg-start advanced by the elapsed time since `MoveStartUs`. The localbackend `LocalFleetBackend` emits the same leg-start — and the rest of the wire snapshot is `toProtoFleet`-identical too (`LocalFleetModel.ToWireDto`): a moving fleet carries `EtaArrivalUs = move_start + ceil(pathLen/speed)` and `WaypointCount = len(path)` from a per-leg cached A* (the `genv.FFleetItem.GetOrComputePath` mirror), a stationary fleet the all-zero short-circuit (`MoveStartUs`/`EtaArrivalUs`/`WaypointCount` all 0, no A*), and an unreachable leg `eta=0/wc=0`. `EtaArrivalUs == 0` therefore means "no eta to report" in BOTH modes — never "offline". (Sending the interpolated current position while still pairing it with the leg-start `MoveStartUs` would make the client apply the elapsed offset twice and double-count the distance on any snapshot consumed after a relogin / scene re-entry — the bug this contract avoids.)
 
-`ApplyFleetMovement` drives both `SetPosition` and `SetPath` from the same `FleetMovementResult`, whose `CurrentPos` is `leg-start advanced by (gameClock.now − MoveStartUs) × speed` along the A* path (`gameClock` is server-aligned). That mirrors the server-side `ExpectedPosition` math exactly, so a fresh `/fleet/target` sync produces sub-pixel corrections while resume / cold-boot / mid-voyage scene re-entry no longer rubber-band or double-count. Calling `SetPosition(fleet.PosX/Y)` directly would instead pin the ship at the leg origin (behind its true position).
+`ApplyFleetMovement` drives both `SetPosition` and `SetPath` from the same `FleetMovementResult`, whose `CurrentPos` is `leg-start advanced by (gameClock.now − MoveStartUs) × speed` along the A* path (`gameClock` is server-aligned). That mirrors the go go-server-side `ExpectedPosition` math exactly, so a fresh `/fleet/target` sync produces sub-pixel corrections while resume / cold-boot / mid-voyage scene re-entry no longer rubber-band or double-count. Calling `SetPosition(fleet.PosX/Y)` directly would instead pin the ship at the leg origin (behind its true position).
 
 ## Divergence Fallback (`/fleet/path` Overlay)
 
-`CheckEtaDiffAndMaybeFallback` runs after every `ApplyFleetMovement`. The check compares the predicted absolute arrival time using the **same formula and inputs as the server**: client computes `localEta = MoveStartUs + ceil(PathLength/speed)`, server reports `EtaArrivalUs = MoveStart + ceil(fullLeg/speed)`. `r.PathLength` is the FULL leg length (leg-origin → goal — see `FleetMovementResult.PathLength`), and both sides anchor to the same server-issued `MoveStartUs`, so `etaDiff = localEta − serverEta` is a **pure comparison of the two A* full-path lengths** — it is 0 whenever client and server agree on the corridor, independent of how long the leg has been in flight or whether the client clock is aligned with the server. Do NOT anchor `localEta` to a `now` timestamp: `now + PathLength/speed` only equals the server eta if `PathLength` were the *remaining* distance, but the calculator produces the *full* leg, so a `now`-based formula yields `etaDiff = now − MoveStart = elapsed-since-leg-start` and false-fires `/fleet/path` on every mid-voyage Ocean re-entry. If `|etaDiff| > 5s`, the client logs at **`Debug.LogError`** severity (`[Ocean] /fleet/path fallback triggered (server↔client A* diverged): …`) and calls `lobby.ReqFleetPath(fleet.No)` to request the server's canonical waypoint list. `Debug.LogError` (not Warning) because deterministic A* should never diverge in steady state — the log is a regression signal for QA / operational dashboards.
+`CheckEtaDiffAndMaybeFallback` runs after every `ApplyFleetMovement`. The check compares the predicted absolute arrival time using the **same formula and inputs as the go server**: client computes `localEta = MoveStartUs + ceil(PathLength/speed)`, go server reports `EtaArrivalUs = MoveStart + ceil(fullLeg/speed)`. `r.PathLength` is the FULL leg length (leg-origin → goal — see `FleetMovementResult.PathLength`), and both sides anchor to the same server-issued `MoveStartUs`, so `etaDiff = localEta − serverEta` is a **pure comparison of the two A* full-path lengths** — it is 0 whenever client and server agree on the corridor, independent of how long the leg has been in flight or whether the client clock is aligned with the go server. Do NOT anchor `localEta` to a `now` timestamp: `now + PathLength/speed` only equals the go server eta if `PathLength` were the *remaining* distance, but the calculator produces the *full* leg, so a `now`-based formula yields `etaDiff = now − MoveStart = elapsed-since-leg-start` and false-fires `/fleet/path` on every mid-voyage Ocean re-entry. If `|etaDiff| > 5s`, the client logs at **`Debug.LogError`** severity (`[Ocean] /fleet/path fallback triggered (server↔client A* diverged): …`) and calls `lobby.ReqFleetPath(fleet.No)` to request the go server's canonical waypoint list. `Debug.LogError` (not Warning) because deterministic A* should never diverge in steady state — the log is a regression signal for QA / operational dashboards.
 
-Waypoint-count is **not** compared in the decision. The server's `Fleet.WaypointCount` is frozen at `len(path)` for `leg-origin → goal`, while the client's `FullPathWaypointCount` is computed from `current expected_pos → goal`. Those quantities are inherently asymmetric mid-leg, so a comparison would systematically false-fire proportional to elapsed leg time. The count values are still emitted in the divergence log for diagnostic context.
+Waypoint-count is **not** compared in the decision. The go server's `Fleet.WaypointCount` is frozen at `len(path)` for `leg-origin → goal`, while the client's `FullPathWaypointCount` is computed from `current expected_pos → goal`. Those quantities are inherently asymmetric mid-leg, so a comparison would systematically false-fire proportional to elapsed leg time. The count values are still emitted in the divergence log for diagnostic context.
 
-`HandleFleetPathReceived` receives the server's full leg path (from the leg's original start to its goal) and overlays it on the ShipController. Because the ship is mid-leg at `r.CurrentPos` and the wire path's first waypoint is the leg-start tile, the handler **trims** the path to the segment ahead of the ship: it finds the path index closest to `shipController.Position` and submits waypoints from `(nearest + 1) .. end` via `SetPath`. Without this trim, the ship would teleport-walk back to the leg-start waypoint and re-walk the entire leg — visible as "ship spawns at leg-end and walks back toward leg-start" on cold-boot / focus-resume.
+`HandleFleetPathReceived` receives the go server's full leg path (from the leg's original start to its goal) and overlays it on the ShipController. Because the ship is mid-leg at `r.CurrentPos` and the wire path's first waypoint is the leg-start tile, the handler **trims** the path to the segment ahead of the ship: it finds the path index closest to `shipController.Position` and submits waypoints from `(nearest + 1) .. end` via `SetPath`. Without this trim, the ship would teleport-walk back to the leg-start waypoint and re-walk the entire leg — visible as "ship spawns at leg-end and walks back toward leg-start" on cold-boot / focus-resume.
 
 `ShouldFallback` is a pure static helper (Editor tests call it directly with hand-built fleet snapshots). Stationary fleets (`PosXY == TargetXY` or `EtaArrivalUs == 0`) and zero-PathLength locals short-circuit to false to avoid useless round-trips.
 
@@ -142,17 +142,17 @@ draw its shortfall from the FirstFleet's 선창 (cargo). It lives in THREE per-s
 documented in its own header comment — read the header before editing one, and keep the other two
 in sync:
 
-- **Server (authority, ROUGH):** `wfleet.IsFirstFleetDockedAtHomestead` — `go/lobbyd/world/wfleet/first_fleet.go`.
+- **Go server (authority, ROUGH):** `wfleet.IsFirstFleetDockedAtHomestead` — `go/lobbyd/world/wfleet/first_fleet.go`.
   `RoughPortDistance` over the fleet's leg-start `PosX/PosY` (`FLEET_PORT_ENTER_MAX_TILES = 4.0`) + a stationary check.
 - **Client (display, PRECISE):** `FleetDockStatus.IsDockedAtPort` — `FS1/Assets/Scripts/Models/FleetDockStatus.cs`
   (stationary + `OceanPortProximity.IsWithinDockRadius`, dock radius `Cms.DockRadius`). Combined-availability
   wrapper for the red-coloring + storage popup: `HomesteadCargoAvailability` (`FS1/Assets/Scripts/Models/`).
-- **Steam offline (PRECISE, mirrors client):** `LocalFacilityBackend.IsFirstFleetDockedAtHomestead` —
+- **Steam localbackend (PRECISE, mirrors client):** `LocalFacilityBackend.IsFirstFleetDockedAtHomestead` —
   `FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs`, against the `Secure*` `FleetModelEntry` TargetPos.
 
-Server uses TargetPos's frozen leg-start `PosX/PosY` and is intentionally LOOSER than the client/offline
-TargetPos formula — just after a fleet arrives home the client may show 선창 while the server briefly
-rejects the consume. That divergence is by design (the server is the looser authority).
+The go server uses TargetPos's frozen leg-start `PosX/PosY` and is intentionally LOOSER than the client/localbackend
+TargetPos formula — just after a fleet arrives home the client may show 선창 while the go server briefly
+rejects the consume. That divergence is by design (the go server is the looser authority).
 
 ## Asset Paths
 

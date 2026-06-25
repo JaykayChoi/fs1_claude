@@ -3,16 +3,19 @@ using FS1.Cms;
 
 namespace FS1.Backend.Local
 {
-    // The placeholder IOfflineTradeEconomy impl — byte-identical to the go server's
+    // The placeholder ILocalBackendTradeEconomy impl — byte-identical to the go server's
     // genv.TradeStore (genv/trade.go), stateless this pass. Every accessor returns a CMS-derived
     // or literal placeholder; it holds no per-user or per-port state. Injects ICmsProvider only
     // for BasePrice (GetPrice). This is the future-swap point: a real Secure* 시세 economy model
     // replaces this binding in the composition root with no change to LocalTradeBackend.
-    public sealed class OfflineTradeEconomy : IOfflineTradeEconomy
+    //
+    // SERVER-PARITY (INTENTIONAL DIVERGENCE): placeholder byte-mirror of go/lobbyd/genv/trade.go#TradeStore;
+    // one-line swap when the real economy lands. No forward/reverse pair (no faithful 1:1 twin yet).
+    public sealed class LocalBackendTradeEconomy : ILocalBackendTradeEconomy
     {
         private readonly ICmsProvider cms;
 
-        public OfflineTradeEconomy(ICmsProvider cms)
+        public LocalBackendTradeEconomy(ICmsProvider cms)
         {
             this.cms = cms;
         }

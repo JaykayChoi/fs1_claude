@@ -6,30 +6,34 @@ paths:
 
 # Steam Build Mode — Feature Gating
 
-Steam build mode is fully local / offline (no lobby server). Some server-dependent
+Steam build mode is fully localbackend (no lobby server). Some server-dependent
 features are HIDDEN and must NOT be developed for the Steam build. This is a
 **cross-cutting policy**: it applies to **any** new feature, server (`go/`) or
 client (`FS1/`) — which is why this rule attaches broadly to all feature code.
 
 ## Excluded features (authoritative list)
 
-Features hidden from / not built for the Steam (local/offline) build. The user
+Features hidden from / not built for the Steam (localbackend) build. The user
 appends to this list as more are designated:
 
 - `gatewayd` (entire service)
 - `pushd` (entire service)
 - chat (채팅)
 
+For the full file/route-level go↔localbackend no-counterpart catalog — including route-level
+non-implementations such as `cheat/setBoolVar` and `cheat/pendingMail` — see
+[`LOCALBACKEND_NO_COUNTERPART.md`](../memory/LOCALBACKEND_NO_COUNTERPART.md).
+
 ## Rule
 
 When adding any feature (server `go/` **or** client `FS1/`), if the user has NOT
-specified, **ALWAYS ask whether it must also work in Steam (local/offline) mode
+specified, **ALWAYS ask whether it must also work in Steam (localbackend) mode
 before implementing** — e.g. "이 기능은 스팀모드에서도 동작해야 되나요?".
 
 ## Client mode-agnosticism (and its sanctioned exceptions)
 
 Gameplay / UI / ViewModel / Service / Store code MUST NOT know or branch on
-whether the client is the Steam (offline) build or server-backed (Dev/Release).
+whether the client is the Steam (localbackend) build or server-backed (Dev/Release).
 The only place build-mode variance is allowed to live is the **composition root**
 (`ProjectLifetimeScope`), which binds the `Remote*` vs `Local*` backend per domain;
 every call site then injects the interface and behaves identically across modes
@@ -42,23 +46,23 @@ composition root. Annotate each such site with a comment linking back to this
 section:
 
 1. **Excluded-feature gating.** A feature on the Excluded-features list above
-   (e.g. chat) genuinely does not exist offline, so the HUD composition compiles it
+   (e.g. chat) genuinely does not exist in localbackend mode, so the HUD composition compiles it
    out with `#if !FS1_STEAM_RELEASE` (the `HudChromeSet.Chat` flag in each HUD's
    `OnEnterHud` / `PortHudService`). Allowed because the feature is wholly absent
-   offline, not because gameplay is reacting to mode.
-2. **Session / save lifecycle guards.** Offline genuinely has no server session, so
+   in localbackend mode, not because gameplay is reacting to mode.
+2. **Session / save lifecycle guards.** The localbackend build genuinely has no server session, so
    the recovery / scene-entry guards branch on `BuildMode.Steam`
    (`SessionRecoveryManager`, `HomesteadSceneEntryGuard`). These guard a real
    absence (no session to recover / no save loaded), not a feature.
 
-Anything NOT on this list — e.g. hiding 교역소/trade because its offline backend was
-not yet written — is a VIOLATION: implement the offline `Local*` backend so the port
+Anything NOT on this list — e.g. hiding 교역소/trade because its localbackend was
+not yet written — is a VIOLATION: implement the localbackend `Local*` backend so the port
 works in both modes instead of gating the UI.
 
 ## Cheat-Defense Policy
 
-Applies to the **Steam (local/offline) build only**. Dev/Release are
-server-authoritative — the client cannot cheat the server — so no client-side
+Applies to the **Steam (localbackend) build only**. Dev/Release are
+server-authoritative — the client cannot cheat the go server — so no client-side
 cheat defense is needed there.
 
 ### Hard rule — the Steam build NEVER changes existing client code
@@ -72,7 +76,7 @@ implementation.** Concretely:
   Store field**. The exact same Store code runs in every mode.
 - **Gameplay calls the per-domain backend interface** (`IXxxBackend`) unchanged —
   never `ILobbyClient` directly (ports-always). The only variance is which
-  implementation is bound (`Remote*` server vs `Local*` offline) 
+  implementation is bound (`Remote*` server vs `Local*` localbackend) 
 
 If a change would touch a Store (or any shared client class) for the sake of the
 Steam build, that is the wrong design — push it into the `LocalXBackend` instead.
@@ -93,13 +97,13 @@ locally:
    relevant checks.
 2. **Persist** the mutation to the encrypted DB (transaction).
 3. **Publish** the resulting L2C event(s) — the same `L2C.*` status/delta types
-   the server returns — on `NetworkEventBus`. The existing Store ingests them
+   the go server returns — on `NetworkEventBus`. The existing Store ingests them
    through its existing handler, exactly as it ingests a server response. **The
-   Store is never mutated directly and never knows it is offline.**
+   Store is never mutated directly and never knows it is localbackend.**
 
-**Validation scope.** Offline is single-player, so a perfect port of every go rule
-is NOT required (the server validates partly for multiplayer integrity, which is
-moot offline). Port the **cheat-relevant invariants** — can't spend resources you
+**Validation scope.** The localbackend build is single-player, so a perfect port of every go rule
+is NOT required (the go server validates partly for multiplayer integrity, which is
+moot in localbackend mode). Port the **cheat-relevant invariants** — can't spend resources you
 don't have, can't exceed caps, no negative counts — enough that casual cheats
 don't trivially work. Full go parity is the ideal, not a requirement. Accept some
 **rule duplication / drift with the go server**; keep the ported checks minimal
@@ -107,7 +111,7 @@ and obvious.
 
 ### The three layers under this model
 
-Threat model = **casual-cheat deterrence** for offline single-player (save-file
+Threat model = **casual-cheat deterrence** for localbackend single-player (save-file
 editor / RAM scanner). Honest ceiling: client-side, so a determined attacker with
 the binary can bypass it — we raise the bar, not unbreakable.
 
@@ -115,7 +119,7 @@ the binary can bypass it — we raise the bar, not unbreakable.
 |---|---|---|---|
 | **1. Save file (disk)** | Editing `LocalBackend_*.db` | **Encrypt** the per-user DB (SQLite3MultipleCiphers, PBKDF2 key) + integrity + `.bak`/restore. Persistence-at-rest. | **Implemented** |
 | **2. RAM (runtime)** | Memory scanner edits an in-RAM value | Each `LocalXBackend` holds its domain's user data in an **in-memory authoritative model** (like the go server's `genv`), and its cheat-sensitive numeric fields are **`Secure*`-wrapped** (XOR/offset obfuscation). Layer 3 validates against these `Secure*` values, so editing plaintext RAM fails validation. **`Secure*` is NEVER on a Store** — the Store stays a pure display cache with no defense (hard rule); only the backend model is protected. | **Required on each backend model** |
-| **3. Logic / economy** | Spending without resources, exceeding caps | The **`LocalXBackend` validates authoritatively** against its in-memory `Secure*` model (like the go server validates against `genv`), then persists + publishes. **This is the primary runtime defense** — built into every offline mutation. | **Built into each backend** |
+| **3. Logic / economy** | Spending without resources, exceeding caps | The **`LocalXBackend` validates authoritatively** against its in-memory `Secure*` model (like the go server validates against `genv`), then persists + publishes. **This is the primary runtime defense** — built into every localbackend mutation. | **Built into each backend** |
 
 (Listed 1 → 2 → 3: Layer 1 persists at rest, Layer 2 is the protected in-memory
 authority a memory scanner would target, and Layer 3 is the validation that runs
@@ -131,10 +135,10 @@ hole on the editor machine only; it never ships. The encrypted-path parity suite
 via `LocalBackend.CreateEncryptingWithKeyForTest(_ => fixedKey)` (a fixed 32-byte raw key,
 no PBKDF2) so the real SQLCipher path stays under test.
 
-### Binding rules — apply when building any offline domain
+### Binding rules — apply when building any localbackend domain
 
-1. **Never change a Store (or any shared client class) for Steam.** Offline state reaches the Store only via published L2C events.
-2. **The `LocalXBackend` is the offline authority.** It validates against its in-memory `Secure*` model (loaded from the encrypted DB; never the Store), persists, then publishes the resulting L2C event(s) — mirroring the go server's `genv`-backed flow.
-3. **Validate the cheat-relevant invariants** (resource sufficiency, caps, non-negative); mirror the go server's checks for those, scoped to what matters offline.
+1. **Never change a Store (or any shared client class) for Steam.** Localbackend state reaches the Store only via published L2C events.
+2. **The `LocalXBackend` is the localbackend authority.** It validates against its in-memory `Secure*` model (loaded from the encrypted DB; never the Store), persists, then publishes the resulting L2C event(s) — mirroring the go server's `genv`-backed flow.
+3. **Validate the cheat-relevant invariants** (resource sufficiency, caps, non-negative); mirror the go server's checks for those, scoped to what matters in localbackend mode.
 4. **`Secure*` is required and backend-only** — wrap the in-memory model's cheat-relevant numeric fields (amounts, positions, states, levels); never on a Store, and never on plain display fields.
 5. All defense code is gated to the Steam / LocalBackend build (`#if FS1_INCLUDE_LOCALBACKEND`); `Secure*` compiles to a plain wrapper (zero overhead) in non-Steam builds.

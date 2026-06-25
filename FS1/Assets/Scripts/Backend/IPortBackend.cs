@@ -11,11 +11,11 @@ namespace FS1.Backend
     // (port/status), the per-port inn snapshot (crew/port_status), and the hire
     // mutation (crew/hire). Gameplay (PortHud / InnPopup) injects THIS, never
     // ILobbyClient directly (ports-always — CLIENT_RULE §3). RemotePortBackend
-    // wraps ILobbyClient online; LocalPortBackend is the offline authority.
+    // wraps ILobbyClient online; LocalPortBackend is the localbackend authority.
     // Signatures mirror ILobbyClient 1:1 (carry NetworkResponse / Proto).
     public interface IPortBackend
     {
-        // port/status — boot loader; warms the server (or offline) port store. Empty
+        // port/status — boot loader; warms the go server (or localbackend) port store. Empty
         // response. Called in the post-login status sweep before track/status.
         UniTask<NetworkResponse<PortStatus>> ReqPortStatusAsync(
             Action<PortStatus> onSuccess = null,

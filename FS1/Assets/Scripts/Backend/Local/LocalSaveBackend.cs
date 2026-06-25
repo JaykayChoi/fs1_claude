@@ -12,8 +12,13 @@ using FS1.Backend.Dto;
 
 namespace FS1.Backend.Local
 {
+    // SERVER-PARITY: go/lobbyd/route/auth/auth.go#getOrCreateUser — change both sides
+    // (Thin create-path contact only: go's getOrCreateUser / setupNewUser fan a new user into the
+    // RDB at login. Most of LocalSaveBackend — save-slot/version/backup machinery — is
+    // localbackend-only with no go twin.)
+    //
     // API/business half of the Save domain's two-class split — the ISaveBackend impl used by
-    // the Steam (offline) build. Owns ZERO conn / tx / SQL: every read, write, and the
+    // the Steam (localbackend) build. Owns ZERO conn / tx / SQL: every read, write, and the
     // New-Game seed composite live in LocalSaveDatabase (the "DB" half). This class does the
     // pure business that surrounds those DB calls:
     //   - opens (and keys) the per-user encrypted DB via LocalBackend before any DB call,
@@ -192,6 +197,7 @@ namespace FS1.Backend.Local
                 defaultFleetRows,
                 defaultMailRows,
                 defaultShipRows,
+                cms,
                 maxSaves: MaxSavesPerAccount);
 
             if (txResult.IsSuccess)

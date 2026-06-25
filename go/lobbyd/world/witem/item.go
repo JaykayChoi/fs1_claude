@@ -20,6 +20,9 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#LocalItemWorld — change both sides
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/CargoCostBlend.cs#CargoCostBlend — change both sides
+
 type IApplyListener interface {
 	OnAction(action genv.IItemAction) error
 	OnComplete() error
@@ -212,6 +215,7 @@ func DiffToProtoDiffWithoutState(src *genv.FItemDiff) []co.FItem {
 	return protoItemArr
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#CheckCost — change both sides
 func CheckCost(myInven *genv.FInven, itemNo cms.FItemNo, cost int) (genv.IItemGroup, error) {
 	ig := myInven.MapByItemNo[itemNo]
 	if ig == nil {
@@ -238,6 +242,7 @@ func ValidateDiff(c *gin.Context, s *session.FSession, diff *genv.FItemDiff) *se
 	return nil
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#ValidateOptionalDiff — change both sides
 func ValidateOptionalDiff(c *gin.Context, s *session.FSession, diff *genv.FItemDiff) *serr.FError {
 	if len(diff.MultiFailedItems) > 0 {
 		rtutil.Log(c, zapper.String("MultiFailedItems", fmt.Sprintf("%v", diff.MultiFailedItems)))
@@ -285,6 +290,7 @@ func ValidateOptionalDiff(c *gin.Context, s *session.FSession, diff *genv.FItemD
 	return nil
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#ConsumeUniqueItemToDiff — change both sides
 func ConsumeUniqueItemToDiff(item *genv.FUniqueItem, diff *genv.FItemDiff) {
 	for _, action := range diff.Actions {
 		if action.No() != item.GetRow().No {
@@ -315,6 +321,7 @@ func ConsumeUniqueItemToDiff(item *genv.FUniqueItem, diff *genv.FItemDiff) {
 	diff.OkCount++
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#ConsumeStackItemToDiff — change both sides
 func ConsumeStackItemToDiff(item *genv.FStackItem, amount int, diff *genv.FItemDiff) {
 	itemNo := item.GetRow().No
 
@@ -378,6 +385,7 @@ func ConsumeStackItemToDiff(item *genv.FStackItem, amount int, diff *genv.FItemD
 // produced IncStack action gets its item Id resolved, vault-vs-items routing, and
 // average_cost blend handled identically to a normal acquisition. A gold credit is
 // a vault stack with no acquisition cost, so IncomingCost is left 0 (no blend).
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#AddStackItemToDiff — change both sides
 func AddStackItemToDiff(s genv.ISession, item *genv.FStackItem, amount int, diff *genv.FItemDiff) {
 	if amount < 0 {
 		panic("negative amount to add")

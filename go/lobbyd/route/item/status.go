@@ -14,6 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalItemBackend.cs#LocalItemBackend — change both sides
 func handleStatus(c *gin.Context) {
 	s := session.Default(c)
 

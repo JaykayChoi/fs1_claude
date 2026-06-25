@@ -1,7 +1,7 @@
 #if FS1_INCLUDE_LOCALBACKEND
 namespace FS1.Backend.Local
 {
-    // Migration #9 — items.average_cost column, the offline mirror of the server's
+    // Migration #9 — items.average_cost column, the localbackend mirror of the server's
     // `items.average_cost` column (MYSQL_SCHEMA.md § items). It is the weighted-average
     // ACQUISITION cost of a stack (the smallest currency unit), the value the cargo
     // load/unload blend reads and writes. It is an ABSOLUTE per-item value (NOT a delta):

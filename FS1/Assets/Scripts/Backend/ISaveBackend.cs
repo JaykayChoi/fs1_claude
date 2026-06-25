@@ -22,7 +22,7 @@ namespace FS1.Backend
         /// untouched (refuse-and-preserve). <see cref="ListSavesAsync"/> returns an empty
         /// list in that case (it cannot carry an error), so the UI reads this to show an
         /// "update / repair" prompt instead of a misleading "no saves". False in every
-        /// normal case (and trivially false in non-offline builds).
+        /// normal case (and trivially false in non-localbackend builds).
         /// </summary>
         bool IsOpenedDbUnreadableForVersion { get; }
 
@@ -67,7 +67,7 @@ namespace FS1.Backend
         /// Accumulates active-gameplay playtime onto the currently active save.
         /// </summary>
         /// <remarks>
-        /// Offline (Steam) only — there is no Remote counterpart. The implementation does a
+        /// Localbackend (Steam) only — there is no Remote counterpart. The implementation does a
         /// single lightweight <c>users</c> UPDATE
         /// (<c>playtime_seconds += deltaSeconds</c>, <c>last_played_at = now</c>) with NO
         /// save-blob write and NO rolling-backup (<c>.bak</c>) refresh: playtime persistence

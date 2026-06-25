@@ -10,7 +10,7 @@ Steam **platform** reference: the third-party libraries and their licenses, the
 Steam App ID configuration, the Steamworks SDK runtime, and the list of features
 excluded from the Steam build.
 
-For the **LocalBackend offline architecture** — build modes, backend abstraction,
+For the **LocalBackend architecture** — build modes, backend abstraction,
 persistence model, and the cheat-defense design — see `LOCALBACKEND.md`.
 
 ## Third-Party Attributions
@@ -60,8 +60,8 @@ above are the authoritative attribution record.
 
 The build-mode model (`Dev` / `Release` / `Steam`), the backend abstraction
 (`IAuthBackend` / `ISaveBackend` / `IPostLoginGameStateLoader` with `Remote*` vs
-`Local*` impls + the build-gated composition-root branch), the offline
-persistence model, the offline identity (`LocalAuthBackend`), and the save-file /
+`Local*` impls + the build-gated composition-root branch), the localbackend
+persistence model, the localbackend identity (`LocalAuthBackend`), and the save-file /
 RAM cheat-defense design all live in **`LOCALBACKEND.md`**. The scripting defines
 `FS1_INCLUDE_LOCALBACKEND` and `FS1_STEAM_RELEASE` are documented there too.
 

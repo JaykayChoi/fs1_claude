@@ -20,7 +20,7 @@ using FS1.Backend.Dto;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Items offline load (iteration 1) — verifies the items table create, the New
+    // Items localbackend load (iteration 1) — verifies the items table create, the New
     // Game starter-item seed (mirroring lobbyd giveDefaultItems), and the load path
     // that LocalPostLoginGameStateLoader publishes as an ItemStatus event.
     //
@@ -147,7 +147,7 @@ namespace FS1.Editor.Diagnostics
                     "default-item table has no rows; the seed assertion would pass vacuously");
             }
 
-            // Filter to what the offline items table holds (exclude facility/crew).
+            // Filter to what the localbackend items table holds (exclude facility/crew).
             var seedable = defaults
                 .Where(d => d.ItemNoRow != null && ItemTypeEx.BelongsInItemsTable(d.ItemNoRow.ItemType))
                 .ToList();
@@ -404,8 +404,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
 
     }

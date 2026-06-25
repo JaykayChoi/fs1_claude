@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Backend;
+using FS1.Backend.Local.World;
 using FS1.Cms;
 using FS1.Network;
 using FS1.Network.Core;
@@ -11,25 +12,34 @@ using FS1.Network.L2C;
 
 namespace FS1.Backend.Local
 {
-    // Cheat domain offline backend — the dev-only ICheatBackend authority for the Steam /
-    // LocalBackend build (the offline mirror of go route/cheat/cheat.go + mail.go). Gated
+    // SERVER-PARITY: go/lobbyd/route/cheat/cheat.go#handleItem — change both sides
+    // SERVER-PARITY: go/lobbyd/route/cheat/mail.go#handleMail — change both sides
+    // SERVER-PARITY (INTENTIONAL DIVERGENCE): two go cheats are NOT mirrored in localbackend —
+    // cheat/setBoolVar (a transient genv dev flag with no persisted localbackend analog) and
+    // cheat/pendingMail (a server delivery-queue mechanism; localbackend has no pending pipeline, so
+    // CheatPendingMailAsync materializes a real mail row instead). cheat/delUniqueItem IS mirrored
+    // (handleDelUniqueItem <-> CheatDelUniqueItemAsync); chat/registerChat is an excluded Steam
+    // feature, not a cheat (STEAM_BUILD_MODE.md), so neither is a divergence here.
+    //
+    // Cheat domain localbackend — the dev-only ICheatBackend authority for the Steam /
+    // LocalBackend build (the localbackend mirror of go route/cheat/cheat.go + mail.go). Gated
     // FS1_INCLUDE_LOCALBACKEND && (UNITY_EDITOR || DEVELOPMENT_BUILD): the LocalBackend
     // intersection with ICheatBackend's own (UNITY_EDITOR || DEVELOPMENT_BUILD) gate, so no
     // cheat code ships in FS1_STEAM_RELEASE.
     //
     // Unlike the Facility/Mail/Fleet backends this is NOT a status loader — cheats have no
-    // login-time load; they only mutate. It is therefore registered AsSelf as the offline
+    // login-time load; they only mutate. It is therefore registered AsSelf as the localbackend
     // ICheatBackend (mirroring how RemoteCheatBackend is bound in RegisterDebugConsole), and
     // it does NOT own its own in-memory models: it reuses the SHARED LocalItemModel (filled
     // by the Item loader) for item grants/consumes and drives the SINGLE LocalMailBackend (the
     // mail loader + mutation authority) to surface a cheated mail. Both are DI singletons, so
-    // the cheated state lands in the very models the rest of the offline backend validates
+    // the cheated state lands in the very models the rest of the localbackend validates
     // against — no second copy.
     //
     // Item bridge (the GOTCHA, LOCALBACKEND.md §6): cheat/item and cheat/newUniqueItem return
     // an ItemStatus POST-STATE snapshot, so this publishes an ItemStatusEvent (upsert by id) —
     // NOT an ItemDiffEvent (delta is reserved for spends like Facility.Buy). The online
-    // NetworkClientBase.DispatchResponseEffects bridge does not run offline, so this backend
+    // NetworkClientBase.DispatchResponseEffects bridge does not run in localbackend, so this backend
     // must publish the matching item event itself for ItemStore to update.
     //
     // Mail surfacing (Critic #8): MailStore does NOT subscribe to CheatMail, so after inserting
@@ -50,8 +60,8 @@ namespace FS1.Backend.Local
 
         // The SHARED in-memory facility model (DI singleton — the SAME instance the Facility
         // loader/mutations maintain). cheat/item READS its placed-storage capacity for the
-        // offline storage-capacity gate (LocalStorageGuard) on a positive Goods grant — the
-        // offline mirror of go's pre-tx CheckStorageCapacity (cheat/item routes through the same
+        // localbackend storage-capacity gate (LocalStorageGuard) on a positive Goods grant — the
+        // localbackend mirror of go's pre-tx CheckStorageCapacity (cheat/item routes through the same
         // ValidateOptionalDiff gate online). It is ALSO mutated (AddBought) when cheat/item grants
         // a facility-type item — the post-commit mirror of the facilities-table row the L1 router
         // inserted, so model == DB (the Facility backend is the loader, but a cheat grant is a
@@ -90,7 +100,7 @@ namespace FS1.Backend.Local
             new System.Threading.SemaphoreSlim(1, 1);
 
         // 단일 LocalTrackBackend — 두 용도: (1) cheat item 양수 지급의 GetItem 적립
-        // (GO_RULE 훅 규칙의 오프라인 미러; 음수 소비는 적립 없음 — fs1 에 SpendItem
+        // (GO_RULE 훅 규칙의 localbackend 미러; 음수 소비는 적립 없음 — fs1 에 SpendItem
         // 타입이 없다), (2) cheat goto 위임 (track 모델/DB 의 권위는 track backend —
         // cheat mail 이 LocalMailBackend 로 위임하는 것과 같은 구도).
         private readonly LocalTrackBackend trackBackend;
@@ -100,13 +110,19 @@ namespace FS1.Backend.Local
         // LocalTrackBackend 로, cheat mail 이 LocalMailBackend 로 위임하는 것과 같은 구도).
         private readonly LocalFacilityBackend facilityBackend;
 
+        // The localbackend witem mirror — the shared item-economy math/model-op layer (the same DI
+        // singleton Mail/Track/Cargo/Trade inject). The cheat item paths delegate their cost /
+        // storage / grant / unique-consume math to it (against the same Secure* LocalItemModel)
+        // rather than re-deriving the arithmetic inline.
+        private readonly LocalItemWorld itemWorld;
+
         public LocalCheatBackend(
             LocalBackend backend, NetworkEventBus eventBus, ICmsProvider cms,
             LocalItemModel itemModel, LocalFacilityModel facilityModel,
             LocalCrewModel crewModel,
             ILocalItemDatabase itemDb, ILocalMailDatabase mailDb,
             LocalMailBackend mailBackend, LocalTrackBackend trackBackend,
-            LocalFacilityBackend facilityBackend)
+            LocalFacilityBackend facilityBackend, LocalItemWorld itemWorld)
         {
             this.backend = backend;
             this.eventBus = eventBus;
@@ -119,9 +135,11 @@ namespace FS1.Backend.Local
             this.mailBackend = mailBackend;
             this.trackBackend = trackBackend;
             this.facilityBackend = facilityBackend;
+            this.itemWorld = itemWorld;
         }
 
-        // CheatItemAsync — the offline mirror of go cheat.go handleItem + makeStackItemDiff:
+        // SERVER-PARITY: go/lobbyd/route/cheat/cheat.go#handleItem — change both sides
+        // CheatItemAsync — the localbackend mirror of go cheat.go handleItem + makeStackItemDiff:
         // grant (amount > 0) or consume (amount < 0) a STACKABLE item. Validation mirrors go:
         //   - amount == 0 -> InvalidParam ("amount is 0");
         //   - item_no absent from CMS -> ItemNotFound;
@@ -129,8 +147,8 @@ namespace FS1.Backend.Local
         //   - consume more than owned -> InsufficientItem.
         // On success the DB grants/consumes the one stack row in a tx and returns its post-state;
         // the model is mirrored, the backup refreshed, and BOTH the CheatItem ACK and an
-        // ItemStatusEvent (the offline bridge) are published. `lv` mirrors the go packet but the
-        // offline stack grant carries no per-row lv distinction (stack items fold by item_no),
+        // ItemStatusEvent (the localbackend bridge) are published. `lv` mirrors the go packet but the
+        // localbackend stack grant carries no per-row lv distinction (stack items fold by item_no),
         // so it is accepted for signature parity and not persisted beyond the row's lv.
         public async UniTask<NetworkResponse<CheatItem>> CheatItemAsync(
             ItemNo no, long amount, int lv = 0,
@@ -164,7 +182,7 @@ namespace FS1.Backend.Local
                     return RejectItem(EErrorCode.InvalidParamIgnored, onError);
                 }
 
-                // Facility/crew-type cheat grant (the offline mirror of the go cheat pipeline
+                // Facility/crew-type cheat grant (the localbackend mirror of the go cheat pipeline
                 // routing facility/crew through saveInventoryBatch). These are NOT stack items —
                 // they land in the facilities / crews tables, not items — so they take a dedicated
                 // grant path (the L1 router) rather than the stack path below. A NEGATIVE amount is
@@ -185,7 +203,8 @@ namespace FS1.Backend.Local
 
                 // Consume guard: validate sufficiency against the in-memory Secure* model (never
                 // the display-cache ItemStore), mirroring go ig.CanDecAmount -> InsufficientItem.
-                if (amount < 0 && !itemModel.HasStack(itemNo, -amount))
+                // itemWorld.CheckCost wraps the model's HasStack (the shared witem affordability).
+                if (amount < 0 && !itemWorld.CheckCost(itemNo, -amount))
                 {
                     return RejectItem(EErrorCode.InsufficientItem, onError);
                 }
@@ -198,17 +217,14 @@ namespace FS1.Backend.Local
                 if (amount > 0)
                 {
                     var goodsCheck = new Dictionary<int, long> { { itemNo, amount } };
-                    long net = LocalStorageGuard.NetGoodsDelta(goodsCheck, cms);
-                    long used = LocalStorageGuard.UsedGoods(itemModel, cms);
-                    long capacity = facilityModel.PlacedStorageCapacity(cms);
-                    if (!LocalStorageGuard.Check(used, net, capacity))
+                    if (!itemWorld.CheckStorageCapacity(goodsCheck, facilityModel))
                     {
                         return RejectItem(EErrorCode.StorageCapacityExceeded, onError);
                     }
                 }
 
-                // GetItem 적립 (양수 지급만 — GO_RULE 훅 규칙의 오프라인 미러). 적립 변경분을
-                // cheat tx 에 same-tx 로 끼워 넣는다 (R2 오프라인).
+                // GetItem 적립 (양수 지급만 — GO_RULE 훅 규칙의 localbackend 미러). 적립 변경분을
+                // cheat tx 에 same-tx 로 끼워 넣는다 (R2 localbackend).
                 TrackUpsertData trackUpsert = null;
                 TrackAccumulationResult trackResult = null;
                 if (amount > 0)
@@ -231,14 +247,11 @@ namespace FS1.Backend.Local
 
                 // After commit: mirror the post-state into the shared items model (upsert by id),
                 // refresh the write-driven backup, then publish the CheatItem ACK + the
-                // ItemStatusEvent (the offline ItemStore bridge).
-                var itemStatus = new List<Item>(1);
-                if (post != null)
-                {
-                    ItemModelEntry entry = itemModel.ApplyGrant(
-                        post.ItemId, post.ItemNo, post.Amount, post.Lv, post.Opt);
-                    itemStatus.Add(itemModel.ToDto(entry));
-                }
+                // ItemStatusEvent (the localbackend ItemStore bridge). itemWorld.ApplyGrantedRows is the
+                // shared cost-0 grant mirror (ApplyGrant -> ToDto); a null post yields an empty list
+                // exactly as the inline guard did.
+                List<Item> itemStatus = itemWorld.ApplyGrantedRows(
+                    post != null ? new List<ItemRow>(1) { post } : null);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
                 var ack = new CheatItem { ItemStatus = itemStatus };
@@ -258,7 +271,7 @@ namespace FS1.Backend.Local
         }
 
         // Grants a facility/crew-type cheat item through the L1 ItemType router and publishes the
-        // facility/crew L2C events — the offline mirror of the go cheat pipeline persisting
+        // facility/crew L2C events — the localbackend mirror of the go cheat pipeline persisting
         // facility/crew via saveInventoryBatch then the response carrying FFacility/FCrew. Called
         // from CheatItemAsync (the mutationLock is already held; the freshness + non-negative
         // guards already ran). The flow mirrors the cheat stack path:
@@ -272,8 +285,8 @@ namespace FS1.Backend.Local
         //     SAME minted id → model == DB) and each newly-granted crew_no into the crew model
         //     (AddGranted), refresh the backup, then publish ONE L2C.FacilityBuy per facility +
         //     ONE L2C.CrewHire per crew (the DD1 fan-out — FacilityStore.HandleFacilityBuy /
-        //     CrewStore.HandleCrewHire upsert each). These are the offline bridge the online
-        //     NetworkClientBase synthesizes from the response's Facility/Crew fields; offline we
+        //     CrewStore.HandleCrewHire upsert each). These are the localbackend bridge the online
+        //     NetworkClientBase synthesizes from the response's Facility/Crew fields; in localbackend we
         //     publish them directly so FacilityStore/CrewStore update in-session.
         // GetItem track accumulation is intentionally NOT run for a facility/crew cheat grant
         // (the existing cheat stack path accumulates Goods; a facility/crew item is not a Goods
@@ -312,12 +325,13 @@ namespace FS1.Backend.Local
             return new NetworkResponse<CheatItem> { IsSuccess = true, Data = ack };
         }
 
-        // CheatNewUniqueItemAsync — the offline mirror of go cheat.go handleNewUniqueItem:
+        // SERVER-PARITY: go/lobbyd/route/cheat/cheat.go#handleNewUniqueItem — change both sides
+        // CheatNewUniqueItemAsync — the localbackend mirror of go cheat.go handleNewUniqueItem:
         // create ONE unique item instance. Validation mirrors go:
         //   - item_no absent from CMS -> ItemNotFound;
         //   - not a unique-type item -> InvalidParamIgnored ("not unique item").
         // (go additionally gates IsSimpleUniqueItemOpt, but that classifier is not ported to the
-        // client CMS — the offline build creates a simple unique instance for any unique-type
+        // client CMS — the localbackend creates a simple unique instance for any unique-type
         // item, the casual-cheat scope.) On success the DB inserts one unique row (amount 1, its
         // own minted item_id) and returns its post-state; the model is mirrored and BOTH the
         // CheatNewUniqueItem ACK and an ItemStatusEvent are published.
@@ -361,17 +375,9 @@ namespace FS1.Backend.Local
                 }
 
                 // After commit: mirror each granted unique row into the model, refresh the
-                // backup, publish the ACK + ItemStatusEvent.
-                var itemStatus = new List<Item>(granted != null ? granted.Count : 0);
-                if (granted != null)
-                {
-                    foreach (ItemRow row in granted)
-                    {
-                        ItemModelEntry entry = itemModel.ApplyGrant(
-                            row.ItemId, row.ItemNo, row.Amount, row.Lv, row.Opt);
-                        itemStatus.Add(itemModel.ToDto(entry));
-                    }
-                }
+                // backup, publish the ACK + ItemStatusEvent. itemWorld.ApplyGrantedRows is the
+                // shared cost-0 grant mirror (ApplyGrant -> ToDto per row).
+                List<Item> itemStatus = itemWorld.ApplyGrantedRows(granted);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
                 var ack = new CheatNewUniqueItem { ItemStatus = itemStatus };
@@ -388,19 +394,19 @@ namespace FS1.Backend.Local
             }
         }
 
-        // CheatDelUniqueItemAsync — the offline mirror of go cheat.go handleDelUniqueItem: delete
+        // CheatDelUniqueItemAsync — the localbackend mirror of go cheat.go handleDelUniqueItem: delete
         // ONE unique item instance by its item_id (the inverse of CheatNewUniqueItemAsync). Validation
         // mirrors go:
         //   - the item_id is absent from the inventory -> ItemNotFound (go's
         //     `myInven.MapByItemId[packet.Id] == nil`);
         //   - the row exists but is a STACK (non-unique) item -> InvalidParamIgnored ("not unique
         //     item", go's `item.ToUniqueItem() == nil`).
-        // (go additionally re-validates the consume diff; offline the delete is unconditional once
+        // (go additionally re-validates the consume diff; in localbackend the delete is unconditional once
         // the row is confirmed to exist and be unique, the casual-cheat scope.) Validated against
         // the in-memory Secure* model (never the display-cache ItemStore), so a delete of an id the
         // model doesn't hold rejects before any DB write. On success the DB DELETEs the one items
         // row in a tx, the model drops the entry, the backup is refreshed, and BOTH the
-        // CheatDelUniqueItem ACK and an ItemStatusEvent (the offline bridge) carry the removed item's
+        // CheatDelUniqueItem ACK and an ItemStatusEvent (the localbackend bridge) carry the removed item's
         // POST-STATE — amount 0, the go DiffToProtoStatus of a consumed unique — so ItemStore drops
         // it (UpsertItems removes an entry whose post-state amount is <= 0).
         public async UniTask<NetworkResponse<CheatDelUniqueItem>> CheatDelUniqueItemAsync(
@@ -449,19 +455,13 @@ namespace FS1.Backend.Local
                 // After commit: drop the entry from the shared items model (model == DB), refresh
                 // the write-driven backup, then publish the ACK + the ItemStatusEvent. Both carry the
                 // removed item's post-state with amount 0 (the go DiffToProtoStatus of a consumed
-                // unique) so ItemStore removes the cache entry by id. The post-state id/no/lv/opt are
-                // read from the entry resolved above (it is the same instance being removed).
-                itemModel.RemoveById(itemId);
+                // unique) so ItemStore removes the cache entry by id. itemWorld.ConsumeUniqueItemToDiff
+                // is the shared mirror (RemoveById -> amount-0 post-state Item); the pre-validation
+                // above (FindById exists-check + unique-type check) precludes its null return, so the
+                // built Item is always present here.
+                Item post = itemWorld.ConsumeUniqueItemToDiff(itemId);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
-                var post = new Item
-                {
-                    Id = id,
-                    No = (ItemNo)entry.No,
-                    Amount = (I64Id)0,
-                    Lv = entry.Lv,
-                    Opt = entry.Opt,
-                };
                 var itemStatus = new List<Item>(1) { post };
 
                 var ack = new CheatDelUniqueItem { ItemStatus = itemStatus };
@@ -475,12 +475,13 @@ namespace FS1.Backend.Local
             }
         }
 
-        // CheatMailAsync — the offline mirror of go cheat/mail handleMail: insert a REAL mail row
+        // SERVER-PARITY: go/lobbyd/route/cheat/mail.go#handleMail — change both sides
+        // CheatMailAsync — the localbackend mirror of go cheat/mail handleMail: insert a REAL mail row
         // (state Unread) into the mails table with the cheat's title/body/attachment + the
         // ExpirationSec expiry rule, then surface it to MailStore via the mail loader's
         // LoadAndPublishAsync() (republishes MailStatus — MailStore does not subscribe to
         // CheatMail). Validation mirrors go: cms_id absent from CMS -> InvalidParam. The inserted
-        // attachment is MATERIALIZED into the row (the offline mail load has no CMS-attachment
+        // attachment is MATERIALIZED into the row (the localbackend mail load has no CMS-attachment
         // fallback), so the reward is non-empty after reload.
         public UniTask<NetworkResponse<CheatMail>> CheatMailAsync(
             MailNo cmsId, string title, string body, string attachment, int expirationSec,
@@ -491,10 +492,10 @@ namespace FS1.Backend.Local
                 onSuccess, onError);
         }
 
-        // CheatPendingMailAsync — the offline mirror of go cheat/pendingMail handlePendingMail.
+        // CheatPendingMailAsync — the localbackend mirror of go cheat/pendingMail handlePendingMail.
         // Online a pending row lands in mail_pendings and resolves into a real mail on the next
-        // status load. Offline there is no separate pending pipeline AND no CMS-attachment
-        // fallback on load, so the offline-faithful behavior (and the only way to guarantee the
+        // status load. In localbackend there is no separate pending pipeline AND no CMS-attachment
+        // fallback on load, so the localbackend-faithful behavior (and the only way to guarantee the
         // reward is NON-EMPTY after the player next loads) is to MATERIALIZE the pending as a
         // real mail row at insert time, exactly like cheat/mail does (mirroring the New-Game seed
         // path that also materializes the CMS attachment into the row). The "resolves on the next
@@ -510,7 +511,7 @@ namespace FS1.Backend.Local
         }
 
         // Shared insert+surface path for cheat/mail and cheat/pendingMail (both materialize a
-        // real mail row offline — see CheatPendingMailAsync). Validates the cms_id against CMS,
+        // real mail row in localbackend — see CheatPendingMailAsync). Validates the cms_id against CMS,
         // computes the expiry per the ExpirationSec rule, inserts the row in a tx, refreshes the
         // backup, then republishes MailStatus via the mail loader so MailStore surfaces it.
         private async UniTask<NetworkResponse<CheatMail>> InsertCheatMailAsync(
@@ -536,7 +537,7 @@ namespace FS1.Backend.Local
                 // ExpirationSec expiry rule (go handleMail):
                 //   -1 -> set_expiry_on_attachment mode (no initial expiry; expire_us = 0,
                 //         set_expiry_on_attachment = 1; the expiry starts when the reward is
-                //         received, handled by the offline ReceiveAsync's ComputeExpiry);
+                //         received, handled by the localbackend ReceiveAsync's ComputeExpiry);
                 //    0 -> no expiry (expire_us = 0, set_expiry_on_attachment = 0);
                 //   >0 -> explicit expiry now + N seconds (the *_us columns store unix seconds).
                 bool setExpiryOnAttachment = expirationSec == -1;
@@ -666,7 +667,7 @@ namespace FS1.Backend.Local
 
         // Context-fresh guard: cheats require an active save (the encrypted DB open + a loaded
         // save). null = no active save → InvalidState (go's validateCheatInProgress +
-        // ValidateStoreComplete equivalent: no offline session to cheat against).
+        // ValidateStoreComplete equivalent: no localbackend session to cheat against).
         //
         // The shared LocalItemModel must ALSO be loaded for the active save: the item cheats
         // (CheatItem / CheatNewUniqueItem) validate sufficiency and apply grants against that
@@ -693,7 +694,7 @@ namespace FS1.Backend.Local
         // Typed reject helpers — thin wrappers over the shared LocalReject.Create, one per
         // L2C payload (NetworkResponse is generic on the payload). LocalReject resolves the
         // code's Handle and publishes the Proto on the bus so ServerErrorService toasts it,
-        // matching the online HandleError path (offline Handle policy: see LocalReject).
+        // matching the online HandleError path (localbackend Handle policy: see LocalReject).
         private NetworkResponse<CheatItem> RejectItem(EErrorCode code, Action<Proto> onError)
         {
             return LocalReject.Create<CheatItem>(eventBus, code, onError);

@@ -4,9 +4,9 @@ using SQLite;
 
 namespace FS1.Backend.Local
 {
-    // DB-query/write layer for the offline trade (교역소) move — the "DB queries" half of the
+    // DB-query/write layer for the localbackend trade (교역소) move — the "DB queries" half of the
     // domain's two-class split (LocalTradeBackend is the API/business half). It owns the ONE
-    // composite transaction a trade buy/sell commits, the offline mirror of the go server's
+    // composite transaction a trade buy/sell commits, the localbackend mirror of the go server's
     // wdb.SaveTradeCargo (buy/sell share it): the gold items change (a debit for buy, a credit
     // for sell) AND the fleet's new cargo column commit together, atomically.
     //
@@ -25,11 +25,11 @@ namespace FS1.Backend.Local
     //
     // The interface lets the trade backend be tested against a fake database (no SQLite) —
     // the shared static async-pool crash hazard in tests (LOCALBACKEND.md Testing). The concrete
-    // impl is SQLite over the shared LocalBackend connection; storage is always SQLite offline,
+    // impl is SQLite over the shared LocalBackend connection; storage is always SQLite in localbackend,
     // so the interface is for test-mockability, not runtime swapping (mirrors ILocalCargoDatabase).
     public interface ILocalTradeDatabase
     {
-        // BUY persist (the offline mirror of SaveTradeCargo for a buy): debit `goldCost` from the
+        // BUY persist (the localbackend mirror of SaveTradeCargo for a buy): debit `goldCost` from the
         // gold stack (item_no = goldItemNo) AND UPDATE the fleet's cargo column to `newCargoJson`
         // (NULL when empty). ONE atomic tx (items → fleets). Amount-only on the gold row (no
         // average_cost write — gold is currency). The caller has validated sufficiency (the gold
@@ -37,7 +37,7 @@ namespace FS1.Backend.Local
         UniTask SaveBuyAsync(
             long userId, int fleetIdx, int goldItemNo, long goldCost, string newCargoJson);
 
-        // SELL persist (the offline mirror of SaveTradeCargo for a sell): credit `goldCredit` to
+        // SELL persist (the localbackend mirror of SaveTradeCargo for a sell): credit `goldCredit` to
         // the gold stack (item_no = goldItemNo) by AMOUNT ONLY — NO average_cost write, because
         // gold is currency with no cost basis (stamping it would corrupt the gold row) — AND
         // UPDATE the fleet's cargo column to `newCargoJson` (NULL when empty). ONE atomic tx

@@ -6,7 +6,7 @@ using FS1.Network;
 namespace FS1.Models
 {
     // One port's cached 여관(inn) snapshot: the hireable-crew list + the unix-seconds timestamp
-    // the server (or offline authority) last (re)generated it. Held by CrewStore keyed by
+    // the go server (or localbackend authority) last (re)generated it. Held by CrewStore keyed by
     // port_no, fed by the crew/port_status and crew/hire L2C events. Read-only to callers — the
     // backing dictionary is never leaked.
     public sealed class PortInn

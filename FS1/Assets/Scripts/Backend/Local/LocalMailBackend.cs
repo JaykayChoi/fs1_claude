@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Backend;
+using FS1.Backend.Local.World;
 using FS1.Cms;
 using FS1.Network;
 using FS1.Network.Core;
@@ -11,9 +12,14 @@ using FS1.Network.L2C;
 
 namespace FS1.Backend.Local
 {
-    // Mail domain offline backend (the "API/business" half of the domain's two-class
+    // SERVER-PARITY: go/lobbyd/route/mail/mail_status.go#handleStatus — change both sides
+    // SERVER-PARITY: go/lobbyd/route/mail/mail_read.go#handleRead — change both sides
+    // SERVER-PARITY: go/lobbyd/route/mail/mail_receive.go#handleReceive — change both sides
+    // SERVER-PARITY: go/lobbyd/route/mail/mail_receive_all.go#handleReceiveAll — change both sides
+    // SERVER-PARITY: go/lobbyd/route/mail/mail_delete.go#handleDelete — change both sides
+    // Mail domain localbackend (the "API/business" half of the domain's two-class
     // split: LocalMailDatabase = DB queries/writes, this = API processing). This class is the
-    // offline authority for the Mail domain (LOCALBACKEND.md §4 Layer 3 / the go server's
+    // localbackend authority for the Mail domain (LOCALBACKEND.md §4 Layer 3 / the go server's
     // route/mail/*.go): it implements BOTH
     //   - ILocalStatusLoader (the LOAD half: assemble the L2C MailStatus from the database +
     //     CMS and publish it) with Order => 4 (the Mail slot, matching
@@ -36,7 +42,7 @@ namespace FS1.Backend.Local
     // the items rows (LOCALBACKEND.md §6). Mail receive returns the granted items as a SIGNED
     // DELTA (ItemDiff) — the same shape as every other grant (Facility.Buy / harvest / quest
     // reward), so it publishes an ItemDiffEvent (additive by id). The GOTCHA: the online
-    // NetworkClientBase.DispatchResponseEffects bridge does not run offline, so this backend
+    // NetworkClientBase.DispatchResponseEffects bridge does not run in localbackend, so this backend
     // must publish the matching item event ITSELF for ItemStore to update. The reward (보상 획득)
     // popup opens from that same ItemDiff (RewardPopupClassification) — a delta, not post-state,
     // so it shows the acquired amount rather than the player's total holding.
@@ -47,16 +53,10 @@ namespace FS1.Backend.Local
         private readonly ILocalMailDatabase db;
         private readonly ICmsProvider cms;
 
-        // The SHARED in-memory items model (DI singleton — the SAME instance LocalItemBackend
-        // loads, and LocalFacilityBackend.Buy spends against). Receive grants attachment items
-        // into THIS model after its tx commits (ApplyGrant), mirroring the items-TABLE grant
-        // the DB tx already applied, so model and DB stay in lockstep.
-        private readonly LocalItemModel itemModel;
-
         // The SHARED in-memory facility model (DI singleton — the SAME instance the Facility
         // loader/mutations maintain). Receive/ReceiveAll READ its placed-storage capacity for
-        // the offline storage-capacity gate (LocalStorageGuard), validating a Goods grant
-        // against the placed storage BEFORE persisting — the offline mirror of go's pre-tx
+        // the localbackend storage-capacity gate (LocalStorageGuard), validating a Goods grant
+        // against the placed storage BEFORE persisting — the localbackend mirror of go's pre-tx
         // CheckStorageCapacity. It is ALSO mutated (AddBought) when a mail attachment grants a
         // facility-type item — the post-commit mirror of the facilities-table row the L1 router
         // inserted in the receive tx (model == DB), exactly like the cheat facility grant.
@@ -69,23 +69,20 @@ namespace FS1.Backend.Local
         // the granting backend (the LocalItemModel/Buy precedent).
         private readonly LocalCrewModel crewModel;
 
-        // The items DB layer — threaded into the mail receive tx so the attachment grant runs
-        // in the SAME tx as the mail-state flip (LocalMailDatabase.SetMailReceivedAsync calls
-        // itemDb.GrantAttachments on its conn). The backend itself owns no SQL / no conn.
-        private readonly ILocalItemDatabase itemDb;
-
-        // The in-memory authoritative mail model (the genv mirror; LOCALBACKEND.md §3/§4).
-        // Owned and `new`d here, NOT DI-registered: it is per-save state private to this
-        // backend, and the backend is the only thing that loads/reads it. (Mail wraps state in
-        // SecureInt — it gates reward claiming — and attachment amounts in SecureLong, and
-        // stamps the loaded save id for the mutation freshness guard.)
-        private readonly LocalMailModel model = new LocalMailModel();
+        // The in-memory authoritative mail model (the genv mirror; LOCALBACKEND.md §3/§4) — a
+        // SHARED DI singleton, ctor-injected (NOT `new`d here). Behavior is unchanged because
+        // there is exactly one LocalMailBackend singleton, and the model is still loaded per-save
+        // via LoadFrom + LoadedForSaveId; promoting it to DI lets LocalMailWorld inject the SAME
+        // instance so the route and the world's state-flip helpers mutate one model. (Mail wraps
+        // state in SecureInt — it gates reward claiming — and attachment amounts in SecureLong,
+        // and stamps the loaded save id for the mutation freshness guard.)
+        private readonly LocalMailModel model;
 
         // Serializes the WHOLE of every mutation (validate -> tx -> mutate -> publish) on this
         // instance — mirrors LocalFacilityBackend.mutationLock. Without it, two overlapping
         // calls (a rapid double-click) could both validate pre-mutation against the same model
         // and both commit (double-claiming a reward, or granting items twice). Online the go
-        // server serializes per session; offline there is no server, so this lock plays that
+        // server serializes per session; in localbackend there is no server, so this lock plays that
         // role. ONE lock shared by all four mutations because they share the same mail + items
         // models. Held across the tx await and the post-commit mutate+publish.
         private readonly System.Threading.SemaphoreSlim mutationLock =
@@ -93,24 +90,41 @@ namespace FS1.Backend.Local
 
         // Track 적립 진입점 (단일 LocalTrackBackend — 로더이자 적립 권위). receive 가 지급한
         // 첨부 아이템의 GetItem 적립을 mail tx 에 끼워 넣고(Prepare), 커밋 후 모델 미러 +
-        // TrackStatus publish(ApplyAndPublish) 한다. GO_RULE GetItem 훅 규칙의 오프라인 미러.
+        // TrackStatus publish(ApplyAndPublish) 한다. GO_RULE GetItem 훅 규칙의 localbackend 미러.
         private readonly LocalTrackBackend trackBackend;
+
+        // The localbackend item-economy world (the witem mirror) — the consolidation point for the
+        // item-cap / storage-gate / grant-apply / grant-diff logic. Mail's receive grants validate
+        // (ValidateOptionalDiff) and apply (ApplyGrantedRows / BuildGrantedItemDiff) through this
+        // shared instance against the same Secure* LocalItemModel the rest of the localbackend
+        // spends/grants against, rather than re-deriving the arithmetic inline.
+        private readonly LocalItemWorld itemWorld;
+
+        // The localbackend mail-domain world (the wmail mirror) — the consolidation point for the
+        // mail-DOMAIN helpers (ResolveAttachment/HasAttachment, the attachment fold, ComputeExpiry,
+        // NowSec/MailboxCap, and the ApplyRead/ApplyReceive/ApplyDelete model state-flips). The
+        // Read/Receive/ReceiveAll/Delete handlers route these mail-domain ops through this shared
+        // instance (over the same Secure* LocalMailModel this backend's `model` points at), rather
+        // than re-deriving them inline.
+        private readonly LocalMailWorld mailWorld;
 
         public LocalMailBackend(
             LocalBackend backend, NetworkEventBus eventBus, ILocalMailDatabase db,
-            ICmsProvider cms, LocalItemModel itemModel, LocalFacilityModel facilityModel,
-            LocalCrewModel crewModel,
-            ILocalItemDatabase itemDb, LocalTrackBackend trackBackend)
+            ICmsProvider cms, LocalMailModel model,
+            LocalFacilityModel facilityModel, LocalCrewModel crewModel,
+            LocalTrackBackend trackBackend, LocalItemWorld itemWorld,
+            LocalMailWorld mailWorld)
         {
             this.backend = backend;
             this.eventBus = eventBus;
             this.db = db;
             this.cms = cms;
-            this.itemModel = itemModel;
+            this.model = model;
             this.facilityModel = facilityModel;
             this.crewModel = crewModel;
-            this.itemDb = itemDb;
             this.trackBackend = trackBackend;
+            this.itemWorld = itemWorld;
+            this.mailWorld = mailWorld;
         }
 
         public int Order => 4;
@@ -127,18 +141,26 @@ namespace FS1.Backend.Local
             // status the model emits (resolving sender/title from CMS). The published
             // MailStatus is identical to a server response, so MailStore is unchanged across
             // modes.
+            //
+            // Deliberately NOT taken under `mutationLock` (Decision 2): this reload — and
+            // RefreshStatusAsync — is only ever invoked from single-threaded main-loop call sites
+            // (the login status sweep + the MailStore re-fetch after a mutation ACK), and UniTask
+            // resumes continuations on the captured main-thread SyncContext, so a LoadFrom can never
+            // actually overlap an in-flight mutation's post-commit model apply. `mutationLock` guards
+            // the mutation paths against rapid double-action; the load/refresh has no concurrent
+            // writer to serialize against.
             List<MailRow> rows = await db.GetActiveSaveMailRowsAsync();
             model.LoadFrom(rows, backend.ActiveSaveId.GetValueOrDefault());
 
             var status = new MailStatus
             {
-                Mails = model.ToStatusDtos(cms),
+                Mails = model.ToStatusDtos(cms, mailWorld.NowSec()),
             };
             eventBus.Publish<MailStatus>(status);
         }
 
         // RefreshStatusAsync is the IMailBackend status re-fetch. (online: lobby.ReqMailStatus).
-        // Offline it simply re-runs the load: re-read the mails table -> rebuild the model ->
+        // The localbackend simply re-runs the load: re-read the mails table -> rebuild the model ->
         // publish MailStatus. This is the seam MailStore.Handle{Read,Receive,ReceiveAll,Delete}
         // calls after each mutation ACK (the Store re-fetches the post-mutation snapshot — the
         // exact online flow). Returns a success NetworkResponse carrying the freshly built
@@ -152,14 +174,15 @@ namespace FS1.Backend.Local
 
             var status = new MailStatus
             {
-                Mails = model.ToStatusDtos(cms),
+                Mails = model.ToStatusDtos(cms, mailWorld.NowSec()),
             };
             eventBus.Publish<MailStatus>(status);
             onSuccess?.Invoke(status);
             return new NetworkResponse<MailStatus> { IsSuccess = true, Data = status };
         }
 
-        // ReadAsync — the offline mirror of go handleRead: flip eligible Unread mails to Read,
+        // SERVER-PARITY: go/lobbyd/route/mail/mail_read.go#handleRead — change both sides
+        // ReadAsync — the localbackend mirror of go handleRead: flip eligible Unread mails to Read,
         // idempotently skipping mails already Read/RewardReceived/Deleted or absent (go's
         // silent skip). Batch (List<MailId>), looped in ONE tx. After commit it publishes the
         // MailRead ACK so MailStore re-fetches via RefreshStatusAsync (the online flow). An
@@ -197,7 +220,7 @@ namespace FS1.Backend.Local
                     }
                 }
 
-                long readUs = NowSec();
+                long readUs = mailWorld.NowSec();
 
                 // Persist (the first await). An empty eligible set still commits an empty tx
                 // for symmetry; the model mutation below is then also empty.
@@ -218,7 +241,7 @@ namespace FS1.Backend.Local
                     {
                         if (model.TryGetEntry(key, out MailModelEntry entry))
                         {
-                            model.MarkRead(entry, readUs);
+                            mailWorld.ApplyRead(entry, readUs);
                         }
                     }
                     await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
@@ -235,10 +258,11 @@ namespace FS1.Backend.Local
             }
         }
 
-        // ReceiveAsync — the offline mirror of go handleReceive: validate one mail, grant its
+        // SERVER-PARITY: go/lobbyd/route/mail/mail_receive.go#handleReceive — change both sides
+        // ReceiveAsync — the localbackend mirror of go handleReceive: validate one mail, grant its
         // attachment rewards into the shared items model + items rows IN THE SAME TX as the
         // mail-state flip to RewardReceived, then publish MailReceive (so MailStore re-fetches)
-        // AND ItemStatusEvent (the GOTCHA — so ItemStore updates offline). Reject codes mirror
+        // AND ItemStatusEvent (the GOTCHA — so ItemStore updates in localbackend). Reject codes mirror
         // go: not-found/deleted -> MailNotFound; already received -> MailAlreadyReceived;
         // expired -> MailExpired; no attachment -> MailNoAttachment.
         public async UniTask<NetworkResponse<MailReceive>> ReceiveAsync(
@@ -256,7 +280,7 @@ namespace FS1.Backend.Local
 
                 long userId = backend.ActiveSaveId.Value.Value;
                 long key = (long)(ulong)mailId;
-                long nowSec = NowSec();
+                long nowSec = mailWorld.NowSec();
 
                 // Validate against the in-memory model (never MailStore).
                 if (!model.TryGetEntry(key, out MailModelEntry entry))
@@ -279,45 +303,39 @@ namespace FS1.Backend.Local
                 {
                     return RejectReceive(EErrorCode.MailExpired, onError);
                 }
-                if (entry.Attachments.Count == 0)
+                if (!mailWorld.HasAttachment(entry))
                 {
                     return RejectReceive(EErrorCode.MailNoAttachment, onError);
                 }
 
-                // Fold the attachment rewards into per-item_no totals (a mail listing the same
+                // Resolve the attachment rewards into per-item_no totals (a mail listing the same
                 // item_no twice grants the summed amount once — matches the items-table
                 // one-row-per-stack invariant + go's IncItemGroupToDiff accumulation).
-                Dictionary<int, long> grants = FoldAttachments(entry);
+                Dictionary<int, long> grants = mailWorld.ResolveAttachment(entry);
 
-                // Cap/overflow gate (go's pre-tx witem.ValidateDiff at mail_receive.go:91):
-                // reject BEFORE persisting if any granted item_no would breach its CMS MaxAmount
-                // per go's CanIncItemAmount. Mirrors the server's ItemLimitExceeded reject —
-                // nothing is granted and no state changes.
-                if (!ValidateGrantWithinCaps(grants, out int _))
+                // Pre-tx item-economy gate (go's witem.ValidateOptionalDiff at mail_receive.go:91):
+                // reject BEFORE persisting if the grant breaches a CMS MaxAmount cap OR pushes total
+                // Goods over the placed storage's capacity. The ORDER is load-bearing — the per-no
+                // MaxAmount cap clause runs FIRST (an over-cap grant fails ItemLimitExceeded, NOT
+                // StorageCapacityExceeded), then the storage clause — preserving Mail's exact codes
+                // and ordering. Nothing is granted and no state changes on reject.
+                EErrorCode? gateErr = itemWorld.ValidateOptionalDiff(grants, facilityModel);
+                if (gateErr != null)
                 {
-                    return RejectReceive(EErrorCode.ItemLimitExceeded, onError);
+                    return RejectReceive(gateErr.Value, onError);
                 }
 
-                // Storage-capacity gate (go's pre-tx CheckStorageCapacity, the storage clause of
-                // ValidateOptionalDiff): reject BEFORE persisting if this Goods grant would push
-                // total Goods over the placed storage's capacity. Runs after the MaxAmount cap so
-                // an over-MaxAmount diff fails with its own code first (go ordering).
-                if (!ValidateStorageCapacity(grants))
-                {
-                    return RejectReceive(EErrorCode.StorageCapacityExceeded, onError);
-                }
+                long? expireUs = mailWorld.ComputeExpiry(entry, nowSec);
 
-                long expireUs = ComputeExpiry(entry, nowSec);
-
-                // GetItem 적립 (GO_RULE 훅 규칙의 오프라인 미러): 지급될 첨부 아이템으로
-                // 적립 변경분을 계산해 mail tx 에 same-tx 로 끼워 넣는다 (R2 오프라인).
+                // GetItem 적립 (GO_RULE 훅 규칙의 localbackend 미러): 지급될 첨부 아이템으로
+                // 적립 변경분을 계산해 mail tx 에 same-tx 로 끼워 넣는다 (R2 localbackend).
                 TrackUpsertData trackUpsert =
                     trackBackend.PrepareGetItemAccumulation(grants, out TrackAccumulationResult trackResult);
 
                 // A mail attachment may carry a facility/crew-type item — the L1 ItemType router
                 // inside GrantAttachments routes those into the facilities/crews table (NOT items)
                 // within the receive tx, recording the minted facility_ids + granted crew_nos here
-                // for the post-commit publish (the offline FacilityBuy/CrewHire bridge).
+                // for the post-commit publish (the localbackend FacilityBuy/CrewHire bridge).
                 var sink = new GrantSideEffects();
 
                 // Persist (the first await): the DB grants the items + flips the mail state in
@@ -335,20 +353,20 @@ namespace FS1.Backend.Local
 
                 // After commit (main thread via resumed SyncContext): mirror the grant + the
                 // mail flip into the models, refresh the backup once, then publish both events.
-                ApplyGrantToModel(granted);
-                model.MarkRewardReceived(entry, expireUs);
+                itemWorld.ApplyGrantedRows(granted);
+                mailWorld.ApplyReceive(entry, expireUs);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
                 // Granted items as a SIGNED DELTA (positive grants) — the shape the online
                 // mail_receive.go now sends (ItemDiff). ItemStore applies it additively and the
                 // reward popup opens from it; NOT post-state (that would show the total holding).
-                List<Item> itemDiff = BuildGrantedItemDiff(granted, grants);
+                List<Item> itemDiff = itemWorld.BuildGrantedItemDiff(granted, grants);
 
                 var receive = new MailReceive { ItemDiff = itemDiff };
                 // (a) MailStore ingests the ACK and re-fetches the mail status.
                 eventBus.Publish<MailReceive>(receive);
-                // (b) ItemStore applies the granted delta — the manual bridge the offline path
-                // needs (the online NetworkClientBase ItemDiff→ItemDiffEvent does not run offline).
+                // (b) ItemStore applies the granted delta — the manual bridge the localbackend path
+                // needs (the online NetworkClientBase ItemDiff→ItemDiffEvent does not run in localbackend).
                 if (itemDiff.Count > 0)
                 {
                     eventBus.Publish(new ItemDiffEvent(itemDiff));
@@ -356,7 +374,7 @@ namespace FS1.Backend.Local
                 // (b2) FacilityBuy/CrewHire bridge: a facility/crew attachment landed in the
                 // facilities/crews table — mirror it into the facility/crew models + publish one
                 // event per entity so FacilityStore/CrewStore update in-session (DD1 fan-out;
-                // the offline analogue of NetworkClientBase synthesizing them from the response).
+                // the localbackend analogue of NetworkClientBase synthesizing them from the response).
                 LocalGrantSideEffectPublisher.ApplyAndPublish(sink, facilityModel, crewModel, eventBus);
                 // (c) GetItem 적립 반영: track 모델 미러 + TrackStatus publish (커밋 후).
                 trackBackend.ApplyAndPublish(trackResult);
@@ -369,7 +387,8 @@ namespace FS1.Backend.Local
             }
         }
 
-        // ReceiveAllAsync — the offline mirror of go handleReceiveAll's PER-MAIL transaction
+        // SERVER-PARITY: go/lobbyd/route/mail/mail_receive_all.go#handleReceiveAll — change both sides
+        // ReceiveAllAsync — the localbackend mirror of go handleReceiveAll's PER-MAIL transaction
         // model (mail_receive_all.go). Each eligible mail (Unread|Read, has attachment, not
         // expired) is received INDEPENDENTLY: build its own fresh per-item_no grant -> validate
         // (MaxAmount cap + storage capacity) against the LIVE in-memory model -> per-mail DB tx
@@ -384,7 +403,7 @@ namespace FS1.Backend.Local
         // attachment so a failed mail never poisons a later mail's grant.
         //
         // GetItem accumulation runs over the SUCCESS SET ONLY: each successful mail's grant is
-        // accumulated in its OWN tx (the R2 offline same-tx rule — Prepare before the per-mail tx,
+        // accumulated in its OWN tx (the R2 localbackend same-tx rule — Prepare before the per-mail tx,
         // ApplyAndPublish after its commit), so a skipped mail never feeds track progress. This
         // mirrors go's wtrack.AccumulateGetItems being fed only allItems (the successful mails'
         // granted items). Empty-eligible -> success with empty item status (go's empty path).
@@ -402,7 +421,7 @@ namespace FS1.Backend.Local
                 }
 
                 long userId = backend.ActiveSaveId.Value.Value;
-                long nowSec = NowSec();
+                long nowSec = mailWorld.NowSec();
 
                 // Collect eligible mails (model.EnumerateReceivable already filters Unread|Read
                 // + has-attachment); additionally skip expired ones (the caller knows `now`).
@@ -417,8 +436,20 @@ namespace FS1.Backend.Local
                     eligible.Add(entry);
                 }
 
+                // Sort eligible by mail_id ascending BEFORE the cap cut, mirroring go
+                // route/mail/mail_receive_all.go:91-97 (uint64 mail-id compare). The order is
+                // doubly load-bearing: (1) it makes the mailbox-cap selection deterministic and
+                // server-identical when eligible exceeds the cap (go's note: without the sort the
+                // surviving set differs run-to-run), and (2) it fixes the SEQUENTIAL cumulative-
+                // capacity processing order — each grant mutates the shared items model, so a
+                // later mail's storage check sees earlier grants (see the header note above).
+                // EnumerateReceivable yields model/insertion order, not guaranteed mail_id order.
+                // mail_id is minted MAX+1 (always positive), so the ulong compare mirrors go's
+                // uint64 exactly.
+                eligible.Sort((a, b) => ((ulong)a.MailId).CompareTo((ulong)b.MailId));
+
                 // Cap to mailbox size (bound the batch). MailboxSize is a CMS const; cap defensively.
-                int cap = MailboxCap();
+                int cap = mailWorld.MailboxCap();
                 if (cap > 0 && eligible.Count > cap)
                 {
                     eligible = eligible.GetRange(0, cap);
@@ -446,27 +477,24 @@ namespace FS1.Backend.Local
                 foreach (MailModelEntry entry in eligible)
                 {
                     // Build a FRESH grant per mail so a failed mail cannot poison later state.
-                    Dictionary<int, long> grants = FoldAttachments(entry);
+                    Dictionary<int, long> grants = mailWorld.ResolveAttachment(entry);
                     if (grants.Count == 0)
                     {
                         continue;
                     }
 
                     // Validate this mail's grant ALONE against the LIVE model (MaxAmount cap +
-                    // storage capacity). On failure: skip this mail, leave it UNRECEIVED, continue.
-                    if (!ValidateGrantWithinCaps(grants, out int _))
-                    {
-                        continue;
-                    }
-                    if (!ValidateStorageCapacity(grants))
+                    // storage capacity, in that order). On failure: skip this mail, leave it
+                    // UNRECEIVED, continue (a single over-capacity mail must not block the batch).
+                    if (itemWorld.ValidateOptionalDiff(grants, facilityModel) != null)
                     {
                         continue;
                     }
 
-                    long expireUs = ComputeExpiry(entry, nowSec);
+                    long? expireUs = mailWorld.ComputeExpiry(entry, nowSec);
 
                     // GetItem 적립 (이 메일분만 — 성공-셋 적립): Prepare 는 현재 모델 스냅샷에서
-                    // 델타를 계산하고, 같은 메일 tx 에 same-tx 로 들어간다 (R2 오프라인).
+                    // 델타를 계산하고, 같은 메일 tx 에 same-tx 로 들어간다 (R2 localbackend).
                     TrackUpsertData trackUpsert =
                         trackBackend.PrepareGetItemAccumulation(
                             grants, out TrackAccumulationResult trackResult);
@@ -494,15 +522,15 @@ namespace FS1.Backend.Local
                     // (so the NEXT mail's capacity check sees the goods just granted), and reflect
                     // the track accumulation. Aggregate this mail's granted DELTA into the combined
                     // item diff (sum by item_id).
-                    ApplyGrantToModel(granted);
-                    model.MarkRewardReceived(entry, expireUs);
+                    itemWorld.ApplyGrantedRows(granted);
+                    mailWorld.ApplyReceive(entry, expireUs);
                     // FacilityBuy/CrewHire bridge for THIS mail's facility/crew attachments —
                     // published per-mail (post its own commit), mirroring the per-mail tx model.
                     LocalGrantSideEffectPublisher.ApplyAndPublish(sink, facilityModel, crewModel, eventBus);
                     trackBackend.ApplyAndPublish(trackResult);
                     anyGranted = true;
 
-                    foreach (Item it in BuildGrantedItemDiff(granted, grants))
+                    foreach (Item it in itemWorld.BuildGrantedItemDiff(granted, grants))
                     {
                         long id = (long)(ulong)it.Id;
                         if (itemDiffById.TryGetValue(id, out Item existing))
@@ -546,7 +574,8 @@ namespace FS1.Backend.Local
             }
         }
 
-        // DeleteAsync — the offline mirror of go handleDelete: validate every mail first
+        // SERVER-PARITY: go/lobbyd/route/mail/mail_delete.go#handleDelete — change both sides
+        // DeleteAsync — the localbackend mirror of go handleDelete: validate every mail first
         // (fail-fast), then soft-delete the batch in ONE tx. Reject codes mirror go: a missing
         // or already-Deleted mail -> MailNotFound; a non-RewardReceived mail that still carries
         // an attachment -> MailHasAttachment (the user must receive first). No item grant.
@@ -583,7 +612,7 @@ namespace FS1.Backend.Local
                         }
                         // Unreceived mail with an attachment cannot be deleted (only
                         // RewardReceived means the attachment is already claimed).
-                        if (state != EMailState.RewardReceived && entry.Attachments.Count > 0)
+                        if (state != EMailState.RewardReceived && mailWorld.HasAttachment(entry))
                         {
                             return RejectDelete(EErrorCode.MailHasAttachment, onError);
                         }
@@ -606,7 +635,7 @@ namespace FS1.Backend.Local
                     {
                         if (model.TryGetEntry(key, out MailModelEntry entry))
                         {
-                            model.MarkDeleted(entry);
+                            mailWorld.ApplyDelete(entry);
                         }
                     }
                     await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
@@ -625,209 +654,18 @@ namespace FS1.Backend.Local
 
         // Freshness guard (LOCALBACKEND.md G1): the model must have been loaded for the
         // CURRENTLY active save (null = never loaded; a mismatch = a stale model from a
-        // different save). go has no analogue — its genv is always live — but offline a
-        // singleton can outlive a save switch.
+        // different save). go has no analogue — its genv is always live — but in the localbackend
+        // a singleton can outlive a save switch.
         private bool IsModelFresh()
         {
             return model.LoadedForSaveId != null
                 && model.LoadedForSaveId == backend.ActiveSaveId;
         }
 
-        // Folds one mail's attachments into per-item_no totals (a mail may list the same
-        // item_no twice; the items table holds one row per stack item_no, so they must sum).
-        private static Dictionary<int, long> FoldAttachments(MailModelEntry entry)
-        {
-            var grants = new Dictionary<int, long>();
-            AccumulateAttachments(entry, grants);
-            return grants;
-        }
-
-        // Adds one mail's attachments to a running per-item_no grant dict (used by both single
-        // receive's fold and receiveAll's combined fold across many mails).
-        private static void AccumulateAttachments(
-            MailModelEntry entry, Dictionary<int, long> grants)
-        {
-            foreach (MailAttachmentEntry a in entry.Attachments)
-            {
-                grants.TryGetValue(a.No, out long running);
-                grants[a.No] = running + (long)a.Amount;
-            }
-        }
-
-        // Validates a combined per-item_no grant against the items model's current ownership —
-        // the offline mirror of go's pre-tx witem.ValidateDiff -> OverflowItems -> CodeItemLimit
-        // Exceeded (route/mail/mail_receive.go:91 + mail_receive_all.go:101, the cap branch of
-        // finalizeItemActionInc -> cms.CanIncItemAmount(totalOwned, amount, GetItemMaxAmount)).
-        // Returns true when EVERY granted item_no can be incremented; on the first one that
-        // cannot, sets `failItemNo` and returns false so the caller rejects ItemLimitExceeded
-        // BEFORE persisting (go validates before the tx).
-        //
-        // Per-item_no semantics, mirrored from go cms.CanIncItemAmount / GetItemMaxAmount
-        // (go/cms/support_item.go) — STRICT cap (the fixed go semantics):
-        //   - MaxAmount == 0 means UNLIMITED (go returns math.MaxInt), so the item is uncapped.
-        //   - reject when `owned + amount > max` — the boundary `owned + amount == max` PASSES
-        //     (it lands exactly at the cap). This is the CORRECTED go behaviour: the old lenient
-        //     rule (reject only when `owned > max`) let a MaxAmount=1 item be acquired twice (the
-        //     storage AC1 bug); the strict rule rejects the second grant. `owned + amount`
-        //     overflowing (candi <= owned) is also a reject (the int64 overflow guard).
-        // The owned total comes from the in-memory Secure* model (OwnedAmount), never ItemStore.
-        private bool ValidateGrantWithinCaps(Dictionary<int, long> grants, out int failItemNo)
-        {
-            foreach (KeyValuePair<int, long> g in grants)
-            {
-                int itemNo = g.Key;
-                long amount = g.Value;
-                CmsItemRow row = cms.GetItem(itemNo);
-                // MaxAmount == 0 (or a missing/uncapped CMS row) is treated as unlimited,
-                // matching go GetItemMaxAmount's `row.MaxAmount == 0 -> math.MaxInt`.
-                long max = row != null ? row.MaxAmount : 0L;
-                if (max == 0L)
-                {
-                    continue;
-                }
-                long owned = itemModel.OwnedAmount(itemNo);
-                // STRICT go CanIncItemAmount: reject when owned + amount > max, or on overflow.
-                if (owned + amount <= owned || owned + amount > max)
-                {
-                    failItemNo = itemNo;
-                    return false;
-                }
-            }
-            failItemNo = 0;
-            return true;
-        }
-
-        // The offline storage-capacity gate (the go pre-tx CheckStorageCapacity mirror) for a
-        // pending Goods grant — returns true when the grant is allowed. Validates the COMBINED
-        // per-item_no grant against the in-memory Secure* models (items-Goods used + placed-
-        // storage capacity), NEVER a DB read or the Store: net Goods delta <= 0 grandfathers
-        // (a user over capacity may still receive non-Goods or balanced grants), and the
-        // boundary is inclusive (used+net == capacity passes). Runs AFTER ValidateGrantWithinCaps
-        // (the MaxAmount cap) so an over-MaxAmount diff fails with its specific code first,
-        // mirroring go's ValidateOptionalDiff ordering (overflow check, then storage gate).
-        private bool ValidateStorageCapacity(Dictionary<int, long> grants)
-        {
-            long net = LocalStorageGuard.NetGoodsDelta(grants, cms);
-            long used = LocalStorageGuard.UsedGoods(itemModel, cms);
-            long capacity = facilityModel.PlacedStorageCapacity(cms);
-            return LocalStorageGuard.Check(used, net, capacity);
-        }
-
-        // Mirrors the DB-returned granted post-state into the shared items model (upsert by
-        // item_id). The DB is the id authority; the model copies its post-state, so model == DB.
-        // Returns the post-state Item DTOs (one per granted row) — retained as a general helper,
-        // though mail receive drives the wire/ItemStore from the SIGNED DELTA
-        // (BuildGrantedItemDiff), not this post-state list. Callers that only need the model
-        // mirror discard the return.
-        private List<Item> ApplyGrantToModel(List<ItemRow> granted)
-        {
-            var itemStatus = new List<Item>(granted != null ? granted.Count : 0);
-            if (granted == null)
-            {
-                return itemStatus;
-            }
-            foreach (ItemRow row in granted)
-            {
-                ItemModelEntry entry = itemModel.ApplyGrant(
-                    row.ItemId, row.ItemNo, row.Amount, row.Lv, row.Opt);
-                itemStatus.Add(itemModel.ToDto(entry));
-            }
-            return itemStatus;
-        }
-
-        // Builds the granted items as a SIGNED DELTA (positive amounts) — the offline mirror of
-        // go witem.ItemDiffToProtoItems, and the payload both the wire ItemDiff and the
-        // ItemDiffEvent carry (the 보상 획득 reward popup renders it). The DELTA differs from the
-        // granted ROW amount, which is why this is NOT just ApplyGrantToModel's post-state list:
-        //   - Stack: GrantAttachments folds a whole item_no grant into ONE row whose Amount is the
-        //     POST-STATE (owned + granted), so the delta is grants[item_no] (the acquired amount).
-        //   - Unique: one row per unit (row.Amount == 1), each a +1 delta.
-        // Facility/crew-type attachments are routed OUT of `granted` (into the facilities/crews
-        // tables), so iterating `granted` naturally excludes them — matching the online ItemDiff,
-        // which also excludes facility/crew. The Id is the real items-table id, so ItemStore's
-        // additive ItemDiff lands on the right stack.
-        private List<Item> BuildGrantedItemDiff(List<ItemRow> granted, Dictionary<int, long> grants)
-        {
-            var diff = new List<Item>(granted != null ? granted.Count : 0);
-            if (granted == null)
-            {
-                return diff;
-            }
-            foreach (ItemRow row in granted)
-            {
-                CmsItemRow ir = cms.GetItem(row.ItemNo);
-                long delta;
-                if (ir != null && ItemTypeEx.IsUniqueType(ir.ItemType))
-                {
-                    delta = 1L;
-                }
-                else
-                {
-                    grants.TryGetValue(row.ItemNo, out delta);
-                }
-                if (delta <= 0)
-                {
-                    continue;
-                }
-                // Reuse the row→Item mapper (wrapper-struct conversions), then override its
-                // post-state amount with the acquired delta.
-                Item item = ItemRowMapper.Map(row);
-                item.Amount = (I64Id)delta;
-                diff.Add(item);
-            }
-            return diff;
-        }
-
-        // Mirrors a GrantSideEffects (the facility/crew grants the L1 router routed out of the
-        // Computes the set_expiry_on_attachment expiry (the offline mirror of go's
-        // expireTime calc): if the mail has the flag AND its CMS row has RetensionSec > 0, the
-        // expiry starts NOW (nowSec) + RetensionSec; otherwise 0 (no expiry change). RetensionSec
-        // is CMS seconds and the column stores unix seconds, so it is added directly (no *1e6).
-        private long ComputeExpiry(MailModelEntry entry, long nowSec)
-        {
-            if (!entry.SetExpiryOnAttachment)
-            {
-                return entry.ExpireUs;
-            }
-            CmsMailRow cmsRow = cms.GetMail((MailNo)entry.CmsId);
-            if (cmsRow != null && cmsRow.RetensionSec > 0)
-            {
-                return nowSec + cmsRow.RetensionSec;
-            }
-            return entry.ExpireUs;
-        }
-
-        // The current time in unix SECONDS — the unit the mails *_us columns + the model
-        // timestamps use, matching go (wmail/mail.go stamps mail.X Time.Unix() = unix seconds;
-        // proto _us = "unix epoch seconds"). The offline L2C DTO must emit the same unit as go.
-        //
-        // WALL-CLOCK by design, NOT the server-aligned IGameClock: offline mail (and the dev
-        // Cheat backend) stamp expiry from DateTimeOffset.UtcNow because there is no server
-        // time offline — wall-clock is the only source. A system-clock rollback defeating
-        // mail expiry is an accepted casual-cheat hole within the documented ceiling
-        // (STEAM_BUILD_MODE.md), not a defect. (Fleet uses IGameClock for server-aligned
-        // fleet MOTION — a different concern from expiry.)
-        private static long NowSec()
-        {
-            return DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        }
-
-        // The mailbox capacity cap for receiveAll — bounds the tx size. Mirrors the go server's
-        // cms.MailboxSize (= 100, go/cms/const_gen.go); that const is server-only (not in the
-        // client-side Cms.Const), so the value is mirrored here as a literal. Offline
-        // single-player mailboxes are far below this, so the cap effectively never trims, but
-        // it keeps the receiveAll tx bounded for parity with go handleReceiveAll.
-        private const int MailboxSizeCap = 100;
-
-        private static int MailboxCap()
-        {
-            return MailboxSizeCap;
-        }
-
         // Typed reject helpers — thin wrappers over the shared LocalReject.Create, one per
         // L2C payload (NetworkResponse is generic on the payload). LocalReject resolves the
         // code's Handle and publishes the Proto on the bus so ServerErrorService toasts it,
-        // matching the online HandleError path (offline Handle policy: see LocalReject).
+        // matching the online HandleError path (localbackend Handle policy: see LocalReject).
         private NetworkResponse<MailRead> RejectRead(EErrorCode code, Action<Proto> onError)
         {
             return LocalReject.Create<MailRead>(eventBus, code, onError);

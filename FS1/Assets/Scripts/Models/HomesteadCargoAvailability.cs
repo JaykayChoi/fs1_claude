@@ -7,7 +7,7 @@ namespace FS1.Models
     /// THE single client-side judgment for "how much of an item the player can spend at the
     /// homestead right now" — the warehouse stock PLUS, when the first fleet is moored at the
     /// homestead port, that fleet's hold (선창) cargo. The server (online) / LocalFacilityBackend
-    /// (offline) actually performs the 선창 fallback draw when settlement stock is short; this
+    /// (localbackend) actually performs the 선창 fallback draw when settlement stock is short; this
     /// helper exists ONLY so the client can DISPLAY that combined availability (e.g. red-coloring
     /// a cost that the player cannot afford from warehouse stock alone but CAN afford once the
     /// docked hold is counted). It is display-only and never mutates a store or sends a request —

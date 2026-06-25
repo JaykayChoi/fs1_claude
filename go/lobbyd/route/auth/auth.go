@@ -31,6 +31,9 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalAuthBackend.cs#LocalAuthBackend — change both sides
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalSaveBackend.cs#LocalSaveBackend — change both sides
+
 var (
 	gErrAidShutdown         = errors.New("aid shutdown")
 	gErrLinkToBannedAccount = errors.New("linking to a banned account is not allowed")
@@ -230,6 +233,7 @@ func checkIfEntranceIsAllowed(dbAccount *wdb.FAccount) serr.ECodeType {
 	return serr.CodeNoError
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalSaveBackend.cs#CreateNewSaveAsync — change both sides
 func getOrCreateUser(account *wdb.FAccount) (*wdb.FUser, bool, error) {
 	accountId := account.Id
 	lastLoginServerId := account.LastLoginServerId
@@ -296,6 +300,7 @@ func setupNewUser(c *gin.Context, s *session.FSession) error {
 	return giveDefaults(c, s)
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalAuthBackend.cs#AuthenticateAsync — change both sides
 func newLoginPacket(s *session.FSession, created bool, accessToken string) *l2c.FLogin {
 	cvar := gconf.Var()
 
@@ -371,6 +376,7 @@ func createNicknameAuto(user *wdb.FUser) error {
 	return nil
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalSaveDatabase.cs#GenAutoNickname — change both sides
 // genNickname — cms.AutoNicknamePrefix("Port") + random.GlobalNicknameAuto 로 만든 접미부의
 // 결합. 접미부는 [숫자 1자 + 영소문자/숫자 (AutoNicknamePostfixLen-1)자] 패턴이라
 // "Port5a3f9" 같은 결과가 나온다. 레거시의 Ko/Global 이원 정책은 FS1 에서 필요 없으므로

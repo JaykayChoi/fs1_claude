@@ -14,7 +14,7 @@ namespace FS1.Models.Application
     // Homestead↔Port transitions no longer re-fetch an inn the client already has.
     //
     // The inn snapshot itself lives in CrewStore (fed by the crew/port_status + crew/hire L2C
-    // events, online and offline alike); this service only READS it and decides whether to fetch.
+    // events, online and localbackend alike); this service only READS it and decides whether to fetch.
     // A Store must never call a backend (CLIENT_RULE §6), which is exactly why the gated fetch
     // lives here — the single shared freshness seam — and not on CrewStore or duplicated in two
     // ViewModels.
@@ -46,7 +46,7 @@ namespace FS1.Models.Application
         // Expired when now has passed InnUpdatedSec + the reset cycle. Uses IGameClock on purpose:
         // ONLINE GetUnixSec() is server-aligned (UtcNow + diffSec seeded from Login/Pong), so it
         // compares a server-aligned "now" against the InnUpdatedSec the server stamped against its
-        // own clock. OFFLINE (Steam) there is no Pong, so diffSec == 0 and it falls back to raw
+        // own clock. In the localbackend (Steam) there is no Pong, so diffSec == 0 and it falls back to raw
         // local UtcNow, which matches LocalPortBackend's wall-clock InnUpdatedSec stamp (a
         // clock-rollback hole is the same accepted casual cheat as Mail expiry — LOCALBACKEND §4).
         // Do NOT swap to DateTimeOffset.UtcNow: that would regress the online server-alignment.

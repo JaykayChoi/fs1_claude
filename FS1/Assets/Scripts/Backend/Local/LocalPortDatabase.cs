@@ -1,13 +1,14 @@
 #if FS1_INCLUDE_LOCALBACKEND
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
+using FS1.Cms;
 using SQLite;
 
 namespace FS1.Backend.Local
 {
     // sqlite-net maps a query row onto this plain settable POCO (primitive columns only —
     // PortNo etc. are plain ints, not the CMS wrapper structs sqlite-net cannot map). Mirrors
-    // CrewRow / ItemRow. inn_updated_us is unix SECONDS (the offline _us convention).
+    // CrewRow / ItemRow. inn_updated_us is unix SECONDS (the localbackend _us convention).
     public sealed class PortRow
     {
         [Column("user_id")]
@@ -32,7 +33,7 @@ namespace FS1.Backend.Local
         public int InnHiredFlags { get; set; }
     }
 
-    // DB-query layer for the offline `ports` + `crew_unhired_records` tables (the "DB queries"
+    // DB-query layer for the localbackend `ports` + `crew_unhired_records` tables (the "DB queries"
     // half; LocalPortBackend is the API/business half). The ONLY place that knows the ports SQL.
     // Interface for test-mockability (mirrors ILocalCrewDatabase / ILocalItemDatabase).
     public interface ILocalPortDatabase
@@ -47,14 +48,14 @@ namespace FS1.Backend.Local
         UniTask SavePortInnAsync(
             long userId, int portNo, long innUpdatedSec, int crew1, int crew2, int crew3, int hiredFlags);
 
-        // The atomic offline hire tx (the wdb.SaveCrewHire mirror): deduct the hire cost stack
+        // The atomic localbackend hire tx (the wdb.SaveCrewHire mirror): deduct the hire cost stack
         // (skipped when hireItemNo == 0), INSERT the granted crew row, upsert the GetItem track row
         // (trackUpsert; null = no-op), DELETE the crew_unhired_records row, and upsert the ports
         // inn_hired_flags marking the hired crew's slot consumed — all on ONE connection. Lock order
         // items → crews → main_quests/play_tracks → crew_unhired_records → ports. The caller
         // validates the port row exists before calling.
         UniTask SaveCrewHireAsync(
-            long userId, int hireItemNo, long hireItemAmount, int crewNo,
+            long userId, int hireItemNo, long hireItemAmount, int crewNo, int backingItemNo, ICmsProvider cms,
             int portNo, long innUpdatedSec, int innCrew1, int innCrew2, int innCrew3, int innHiredFlags,
             TrackUpsertData trackUpsert);
     }
@@ -78,7 +79,7 @@ namespace FS1.Backend.Local
             }
             return await backend.Db.QueryAsync<PortRow>(
                 "SELECT user_id, port_no, inn_updated_us, inn_crew_no_1, inn_crew_no_2, inn_crew_no_3, inn_hired_flags " +
-                "FROM ports WHERE user_id = ?",
+                "FROM ports WHERE user_id = ? ORDER BY port_no",
                 backend.ActiveSaveId.Value.Value);
         }
 
@@ -112,7 +113,7 @@ namespace FS1.Backend.Local
         }
 
         public async UniTask SaveCrewHireAsync(
-            long userId, int hireItemNo, long hireItemAmount, int crewNo,
+            long userId, int hireItemNo, long hireItemAmount, int crewNo, int backingItemNo, ICmsProvider cms,
             int portNo, long innUpdatedSec, int innCrew1, int innCrew2, int innCrew3, int innHiredFlags,
             TrackUpsertData trackUpsert)
         {
@@ -126,9 +127,14 @@ namespace FS1.Backend.Local
                     itemDb.DeductStack(conn, userId, hireItemNo, hireItemAmount);
                 }
 
-                // crews (lock 12): INSERT OR IGNORE the granted crew (the cheat/mail grant
-                // primitive; idempotent crew_no upsert).
-                LocalCrewDatabase.InsertCrewForGrant(conn, userId, crewNo);
+                // crews (lock 12): route the crew-type backing item through the SHARED item-grant
+                // pipeline (GrantAttachments ITEMTYPE router → GrantCrew → idempotent crews upsert),
+                // NEVER a direct InsertCrewForGrant — the mandatory rule (see GrantAttachments header /
+                // go witem.IncItemGroupToDiff). The router type-routes + per-item caps identically to
+                // go. sink = null: the crew row is still routed correctly to the crews table; the
+                // caller mirrors the crew model by the known crew_no post-commit (model == DB).
+                itemDb.GrantAttachments(
+                    conn, userId, new Dictionary<int, long> { { backingItemNo, 1L } }, cms, null);
 
                 // main_quests (lock 15) + play_tracks (lock 16): GetItem accumulation upsert for the
                 // granted crew's backing item (null = no-op). BEFORE crew_unhired/ports to keep the
@@ -142,7 +148,7 @@ namespace FS1.Backend.Local
                     userId, crewNo);
 
                 // ports inn_hired_flags upsert (lock 18, last) — mark the hired crew's inn slot
-                // consumed in the SAME tx as the grant (the offline mirror of wdb.SaveCrewHire).
+                // consumed in the SAME tx as the grant (the localbackend mirror of wdb.SaveCrewHire).
                 UpsertPortInn(conn, userId, portNo, innUpdatedSec, innCrew1, innCrew2, innCrew3, innHiredFlags);
             });
         }

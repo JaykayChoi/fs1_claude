@@ -30,7 +30,7 @@ namespace FS1.Backend.Dev
     /// <see cref="RemoteTradeBackend"/> (server-backed, wraps ILobbyClient).
     /// </description></item>
     /// <item><description>
-    /// <see cref="BuildMode.Steam"/>: delegates to <see cref="LocalTradeBackend"/> (the offline
+    /// <see cref="BuildMode.Steam"/>: delegates to <see cref="LocalTradeBackend"/> (the localbackend
     /// authority — validates against the shared in-memory Secure* item/fleet models, persists,
     /// publishes).
     /// </description></item>

@@ -125,7 +125,7 @@ namespace FS1.Backend.Local
         // SQLite. Decided ONCE at construction:
         //   * Player builds (Windows standalone, INCLUDING development builds — any
         //     build that is NOT the Unity Editor) ALWAYS encrypt. This is the
-        //     cheat-defense Layer 1 invariant for the shipped/offline build
+        //     cheat-defense Layer 1 invariant for the shipped/localbackend build
         //     (STEAM_BUILD_MODE.md) and must never be relaxed for a player build.
         //   * The Unity Editor (which is also where CLI/batchmode test runs execute —
         //     UNITY_EDITOR is defined there) defaults to PLAINTEXT, on purpose: a plain

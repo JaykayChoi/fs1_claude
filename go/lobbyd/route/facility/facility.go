@@ -1,3 +1,4 @@
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#LocalFacilityBackend — change both sides
 package facility
 
 import (
@@ -47,6 +48,8 @@ func Route(secure *gin.RouterGroup) {
 // the Inven store (to consume materials) and the derived AssignedCrewNo (from the loaded crew store).
 // The client login sweep (RemotePostLoginGameStateLoader) guarantees this; if either store is nil we
 // reject with CodeInvalidState — the sanctioned store-not-loaded use per GO_RULE error convention.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#LoadAndPublishAsync — change both sides
 func handleStatus(c *gin.Context) {
 	s := session.Default(c)
 
@@ -124,7 +127,7 @@ func handleStatus(c *gin.Context) {
 
 	// Response carries the cumulative consumed-material itemDiff (empty when nothing settled). The
 	// ONLINE client applies it to its item store automatically via DispatchResponseEffects reflection
-	// (no extra wiring); the offline backend publishes its own ItemDiffEvent. NO GetItem hook here.
+	// (no extra wiring); the localbackend backend publishes its own ItemDiffEvent. NO GetItem hook here.
 	// The updated Fleet rides along ONLY when cargo changed (optional field).
 	out := &l2c.FFacilityStatus{
 		Facilities: wfacility.ToProtoFacilities(facility),
@@ -142,7 +145,7 @@ func handleStatus(c *gin.Context) {
 //
 // Determinism: facilities are settled in facility_id ASCENDING order. Go map iteration is random and
 // materials are contested, so a fixed order makes "which facility wins the scarce material"
-// reproducible and identical to the offline LocalFacilityBackend.
+// reproducible and identical to the localbackend LocalFacilityBackend.
 //
 // No double-spend (the cumulative invariant): `consumed` is the ONLY running state. ownedByNo(no)
 // returns the LIVE stack amount MINUS what earlier (lower facility_id) facilities already consumed
@@ -157,7 +160,7 @@ func handleStatus(c *gin.Context) {
 // The index-by-index spends would over-count a duplicated material's affordability, but
 // ConsumeStackItemToDiff folds the consume by item_no and witem.ValidateDiff would then reject — so
 // the worst case is a legitimate settle rejected, never an over-spend. No current recipe duplicates a
-// material; the offline backend folds by distinct item_no (a documented, pre-existing divergence).
+// material; the localbackend backend folds by distinct item_no (a documented, pre-existing divergence).
 // The cargo-fallback extension (선창): when the FirstFleet is docked at the homestead,
 // ownedByNo also counts the fleet's cargo (net of what earlier facilities already drew
 // from it, tracked by the SECOND cumulative map `consumedCargo` — the mirror of
@@ -254,6 +257,7 @@ func settleAllFacilities(s *session.FSession, now int64,
 	return settled, mergedDiff, newCargo, cargoChanged
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#KeepAsync — change both sides
 func handleKeep(c *gin.Context) {
 	packet := &c2l.FFacilityKeep{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -343,6 +347,8 @@ func handleKeep(c *gin.Context) {
 // Response carries EVERY facility whose derived assigned_crew_no changed and
 // EVERY crew whose assigned_id changed (assigned / displaced / unassigned) —
 // duplicated info accepted deliberately for client convenience.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#AssignCrewAsync — change both sides
 func handleAssignCrew(c *gin.Context) {
 	packet := &c2l.FFacilityAssignCrew{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -484,6 +490,7 @@ func handleAssignCrew(c *gin.Context) {
 	c.JSON(http.StatusOK, out)
 }
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#MoveAsync — change both sides
 func handleMove(c *gin.Context) {
 	packet := &c2l.FFacilityMove{}
 	if err := c.ShouldBindJSON(packet); err != nil {

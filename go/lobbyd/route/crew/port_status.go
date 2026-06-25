@@ -17,6 +17,8 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalPortBackend.cs#LocalPortBackend — change both sides
+// (method twin: LocalPortBackend.ReqCrewPortStatusAsync.)
 // handleCrewPortStatus returns the hireable-crew (inn) snapshot for one port.
 // It is the ONLY caller of FPort.RefreshInnCrews (the mutating inn path): a
 // missing port is created, an expired inn is regenerated, a valid inn is reused.

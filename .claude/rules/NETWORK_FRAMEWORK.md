@@ -186,8 +186,8 @@ instead. The full merge mechanics (PlayTracks key/value merge, MainQuest Count-o
 the No-match guard, the empty-diff no-op, and why a diff fires only `ProgressChanged`) live in the
 method-header comment on `TrackStore.HandleTrackDiff` in `Models/TrackStore.cs`; the extraction +
 empty-skip on the publishing side is in `NetworkClientBase.DispatchResponseEffects` /
-`IsTrackDiffEmpty` (`Network/Core/NetworkClientBase.cs`). Online + offline share this one sink: the
-server attaches `TrackDiff` (`genv.ToProtoTrackDiff`) and offline `LocalTrackBackend` publishes the
+`IsTrackDiffEmpty` (`Network/Core/NetworkClientBase.cs`). Online + localbackend share this one sink: the
+server attaches `TrackDiff` (`genv.ToProtoTrackDiff`) and localbackend `LocalTrackBackend` publishes the
 SAME `TrackDiffEvent` — see the class-header comment on `TrackDiffEvent.cs`. The current-state
 derivation and the two-signal model live in `CLIENT_RULE.md` Stores (TrackStore aggregator).
 

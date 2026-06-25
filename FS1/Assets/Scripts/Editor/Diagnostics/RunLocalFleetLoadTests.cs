@@ -6,6 +6,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
 using FS1.Backend.Local;
+using FS1.Backend.Local.World;
 using FS1.Core.Ocean;
 using FS1.Network;
 using FS1.Backend;
@@ -22,7 +23,7 @@ using FS1.Backend.Dto;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Fleet offline load — verifies the fleets table create and the load path that
+    // Fleet localbackend load — verifies the fleets table create and the load path that
     // LocalFleetBackend publishes as a FleetStatus event. Mirrors RunLocalCrewLoadTests.
     //
     // Subject under test: LocalBackend.EnsureSchemaAsync (fleets table) and
@@ -38,7 +39,7 @@ namespace FS1.Editor.Diagnostics
     // the published FleetStatus event — by running the actual backend.
     //
     // No CMS init: the fleet load path never touches CMS (Speed comes from the client
-    // constant FleetStore.OceanFleetSpeedDefault, ETA/WaypointCount are 0 because offline
+    // constant FleetStore.OceanFleetSpeedDefault, ETA/WaypointCount are 0 because localbackend
     // fleets are stationary), so Test 2 seeds its own row via OpenRaw to exercise the load.
     //
     // The Secure* round-trip IS the point of Test 2: the seeded plain pos/target values
@@ -222,7 +223,8 @@ namespace FS1.Editor.Diagnostics
                 var fleetBackend = new LocalFleetBackend(
                     backend, new LocalFleetDatabase(backend), eventBus,
                     FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
-                    fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms);
+                    fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms,
+                    new LocalFleetWorld(fleetModel, cms, rebuilder));
                 await fleetBackend.LoadAndPublishAsync();
             }
             finally
@@ -384,7 +386,8 @@ namespace FS1.Editor.Diagnostics
                 var fleetBackend = new LocalFleetBackend(
                     backend, new LocalFleetDatabase(backend), eventBus,
                     FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
-                    fleetModel2, new LocalTrackModel(), crewModel2, crewDb2, rebuilder2, cms2);
+                    fleetModel2, new LocalTrackModel(), crewModel2, crewDb2, rebuilder2, cms2,
+                    new LocalFleetWorld(fleetModel2, cms2, rebuilder2));
                 await fleetBackend.LoadAndPublishAsync();
             }
             finally
@@ -477,8 +480,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
 
     }

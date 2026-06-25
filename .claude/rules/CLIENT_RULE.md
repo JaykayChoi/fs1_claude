@@ -13,7 +13,7 @@ paths:
 * **DI**: VContainer (BootstrapScene + DontDestroyOnLoad pattern)
 * **UI**: UI Toolkit (UXML/USS) + UGUI (world-space only)
 * **Server**: HTTP/REST through `ILobbyClient` (DI'd, extends `NetworkClientBase`). `HttpTransport` for low-level requests (`UnityWebRequest` + Newtonsoft.Json)
-* **Backend ports (ports-always)**: gameplay talks to the server through domain `IXBackend` ports (`FS1.Backend`), bound at the composition root to thin `RemoteXBackend` adapters online or `LocalXBackend` (offline SQLite) in the Steam build — never `ILobbyClient` directly (§3; `LOCALBACKEND.md`)
+* **Backend ports (ports-always)**: gameplay talks to the server through domain `IXBackend` ports (`FS1.Backend`), bound at the composition root to thin `RemoteXBackend` adapters online or `LocalXBackend` (localbackend SQLite) in the Steam build — never `ILobbyClient` directly (§3; `LOCALBACKEND.md`)
 * **Async**: UniTask (`Cysharp.Threading.Tasks.UniTask`) — `Task` not used in new code
 * **Static data**: CMS pipeline (Excel → generated `FS1.Cms.*`)
 * **Reactive primitive**: in-house lightweight `ReactiveProperty<T>` (`FS1.Core.Base`). Not a real Rx. Migrate to R3 only when stream operators or composition become necessary.
@@ -29,7 +29,7 @@ paths:
 ```
 Assets/Scripts/
 ├── Core/             # ViewModelBase, ReactiveProperty, DI scopes + PersistentHudCoordinator, HudManager, PopupManager, ToastMsg, IAssetLoader, IGameSceneService + SceneNames
-│   ├── Ocean/        # FS1.Core.Ocean — pure deterministic ocean math (OceanPathfinder, FleetMovementCalculator, WorldTilemapData, OceanReachability, OceanCoordConverter, OceanConstants, IWorldTilemapProvider); shared by the Ocean scene and the offline Fleet backend
+│   ├── Ocean/        # FS1.Core.Ocean — pure deterministic ocean math (OceanPathfinder, FleetMovementCalculator, WorldTilemapData, OceanReachability, OceanCoordConverter, OceanConstants, IWorldTilemapProvider); shared by the Ocean scene and the localbackend Fleet backend
 │   BootstrapController.cs
 ├── Models/           # Stores (AccountStore, FacilityStore, ItemStore, CrewStore) + Application/ (state + services)
 ├── ViewModels/       # Per-feature ViewModels (pure C#) + ViewModelFactories
@@ -40,7 +40,8 @@ Assets/Scripts/
 ├── Cms/              # Generated tables + hand-written CmsProvider/CmsEx
 ├── Network/          # Transport: ILobbyClient, NetworkClientBase, HttpTransport, NetworkEventBus, protocol DTOs
 ├── Backend/          # Domain backend ports (IXBackend) + Remote*/Local* adapters, Dev resolvers, DTOs — ports-always (§3)
-├── Steam/            # Steamworks SDK glue (SteamRuntime, ISteamIdProvider, callbacks); Steam/offline build
+│   └── Local/World/  # FS1.Backend.Local.World — localbackend world layer (LocalXWorld), the go server world/wX mirror; domain validate/value/diff/model-mutate logic the LocalXBackend route calls
+├── Steam/            # Steamworks SDK glue (SteamRuntime, ISteamIdProvider, callbacks); Steam/localbackend build
 └── Editor/           # Editor tools, importers, Diagnostics
 ```
 
@@ -147,11 +148,11 @@ Lightweight implementation in `Core/Base/`. The `Value` setter only raises `Valu
 
 ### Network access — backend ports (ports-always)
 
-Gameplay code — ViewModels, Application Services, console commands — calls the server through a **domain backend port**, never `ILobbyClient` directly. Each domain has an `IXBackend` interface in `FS1.Backend` (`IAuthBackend`, `ISaveBackend`, `IPostLoginGameStateLoader`, `IFacilityBackend`, `IMailBackend`, `IFleetBackend`, dev-gated `ICheatBackend`). The composition root binds each to a thin `RemoteXBackend` adapter (`FS1.Backend.Remote`, wraps `ILobbyClient`) online, or to a `LocalXBackend` (`FS1.Backend.Local`, offline authority over the encrypted SQLite DB) in the Steam build. Which impl is bound is the only cross-mode variance — call sites are identical in Dev / Release / Steam. See `.claude/rules/LOCALBACKEND.md` (§2 namespace layout, §6 per-domain recipe) and `STEAM_BUILD_MODE.md`.
+Gameplay code — ViewModels, Application Services, console commands — calls the server through a **domain backend port**, never `ILobbyClient` directly. Each domain has an `IXBackend` interface in `FS1.Backend` (`IAuthBackend`, `ISaveBackend`, `IPostLoginGameStateLoader`, `IFacilityBackend`, `IMailBackend`, `IFleetBackend`, dev-gated `ICheatBackend`). The composition root binds each to a thin `RemoteXBackend` adapter (`FS1.Backend.Remote`, wraps `ILobbyClient`) online, or to a `LocalXBackend` (`FS1.Backend.Local`, localbackend authority over the encrypted SQLite DB) in the Steam build. Which impl is bound is the only cross-mode variance — call sites are identical in Dev / Release / Steam. See `.claude/rules/LOCALBACKEND.md` (§2 namespace layout, §6 per-domain recipe) and `STEAM_BUILD_MODE.md`.
 
-`ILobbyClient` (extends `NetworkClientBase` — `SendAsync`, `PublishL2CResponse`, error events) is injected **only** by the `Remote*` adapters and transport infra (ping, session recovery, chat). The domain mutation ports (`IFacilityBackend` / `IMailBackend` / `IFleetBackend`, plus the dev-only `ICheatBackend`) each ship a `Local*` impl + resolver triad, so their mutations work in `BuildMode.Steam` offline (Facility Move/Buy/Keep, Fleet target/path/arrive, Mail read/receive/receiveAll/delete, dev Cheat).
+`ILobbyClient` (extends `NetworkClientBase` — `SendAsync`, `PublishL2CResponse`, error events) is injected **only** by the `Remote*` adapters and transport infra (ping, session recovery, chat). The domain mutation ports (`IFacilityBackend` / `IMailBackend` / `IFleetBackend`, plus the dev-only `ICheatBackend`) each ship a `Local*` impl + resolver triad, so their mutations work in `BuildMode.Steam` via localbackend (Facility Move/Buy/Keep, Fleet target/path/arrive, Mail read/receive/receiveAll/delete, dev Cheat).
 
-Responses are also published via `NetworkEventBus` (DI'd singleton) for Store subscriptions. Stores implement `IDisposable` and must `Unsubscribe` in `Dispose`. Signed deltas a response carries (`ItemDiff`, `TrackDiff`) are republished by `NetworkClientBase` as endpoint-agnostic client events (`ItemDiffEvent`, `TrackDiffEvent`) consumed by `ItemStore` / `TrackStore.HandleTrackDiff` — online and offline share that one sink. The reward (보상 획득) popup opens only from a server-granted `ItemDiff` via `IRewardPresentationService.ShowFromDiff`, gated by the single `RewardPopupClassification` set + its guard test. See `.claude/rules/NETWORK_FRAMEWORK.md` (Diff Events + Reward Popup standing rule).
+Responses are also published via `NetworkEventBus` (DI'd singleton) for Store subscriptions. Stores implement `IDisposable` and must `Unsubscribe` in `Dispose`. Signed deltas a response carries (`ItemDiff`, `TrackDiff`) are republished by `NetworkClientBase` as endpoint-agnostic client events (`ItemDiffEvent`, `TrackDiffEvent`) consumed by `ItemStore` / `TrackStore.HandleTrackDiff` — online and localbackend share that one sink. The reward (보상 획득) popup opens only from a server-granted `ItemDiff` via `IRewardPresentationService.ShowFromDiff`, gated by the single `RewardPopupClassification` set + its guard test. See `.claude/rules/NETWORK_FRAMEWORK.md` (Diff Events + Reward Popup standing rule).
 
 ### CMS access
 

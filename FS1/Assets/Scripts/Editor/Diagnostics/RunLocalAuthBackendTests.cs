@@ -21,7 +21,7 @@ namespace FS1.Editor.Diagnostics
 {
     // Phase 7 Tier A — LocalAuthBackend (IAuthBackend) contract verification.
     //
-    // Subject under test: FS1.Backend.Local.LocalAuthBackend, the offline Steam
+    // Subject under test: FS1.Backend.Local.LocalAuthBackend, the localbackend Steam
     // auth backend that synthesizes a Login locally from the active save context
     // instead of contacting a lobby server. A fake ISteamIdProvider returns the
     // dedicated TEST SteamID; a real LocalBackend + LocalSaveBackend create a save
@@ -30,7 +30,8 @@ namespace FS1.Editor.Diagnostics
     // Coverage:
     //   - SteamAuthRequest success: IsSuccess, SessionId == "local:{activeSaveId}",
     //     SessionTimeoutSec == int.MaxValue, AccountId/UserId derived from
-    //     ActiveOwnerId, Nickname == save's character_name or "Player".
+    //     ActiveOwnerId, Nickname == save's character_name (a "Port"+5char auto-nickname for a
+    //     fresh save; the "Player" NULL-fallback only covers a legacy NULL-name save).
     //   - The synthesized Login is published on NetworkEventBus (a subscriber set
     //     up before the call must fire with the same SessionId).
     //   - NetworkSession is NOT made valid by Steam auth. LocalAuthBackend takes no
@@ -81,6 +82,9 @@ namespace FS1.Editor.Diagnostics
 
             await Run("IsPrologueSeen: 신규 save=false → 완료 기록 후 재인증=true",
                 TestPrologueSeenSynthesis, v => passed += v, e => failed += e);
+
+            await Run("Prologue: store 미완성 → reject(InvalidState), 완료 latch 후 → 성공",
+                TestPrologueRejectsWhenStoreIncomplete, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -165,14 +169,18 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"UserId={login.UserId.Value}, want {expectedSaveId.Value} (from ActiveSaveId / users.user_id)");
             }
-            // A freshly created save has character_name == NULL, so the backend
-            // falls back to "Player".
-            if (login.Nickname != "Player")
+            // A freshly created save is stamped with an auto-nickname at New-Game seed
+            // ("Port"+5char — the go createNicknameAuto mirror), so the synthesized Login carries
+            // it, NOT the "Player" NULL-fallback (which now only covers a legacy NULL-name save).
+            // Mirror of go lobbyd_test's auto-nickname check: prefix "Port", total length =
+            // 4 + AutoNicknamePostfixLen(5) = 9.
+            if (string.IsNullOrEmpty(login.Nickname) ||
+                !login.Nickname.StartsWith("Port") || login.Nickname.Length != 9)
             {
-                throw new Exception($"Nickname='{login.Nickname}', want 'Player' (null character_name fallback)");
+                throw new Exception($"Nickname='{login.Nickname}', want a 'Port'+5char auto-nickname (len 9)");
             }
 
-            // The auth path stamps users.last_login_dt (the offline mirror of the server
+            // The auth path stamps users.last_login_dt (the localbackend mirror of the go server
             // recording a login). The fresh row seeds it 0 (column DEFAULT), so any value
             // >= the driven clock base proves the UPDATE landed. (Exact equality is not
             // asserted — GameClock advances with real elapsed time past the driven base.)
@@ -342,8 +350,13 @@ namespace FS1.Editor.Diagnostics
 
             // Record completion (the LocalPrologueBackend write path) and re-auth —
             // the flag must round-trip into the next synthesized Login (= the next
-            // login skips the prologue).
-            var prologueBackend = new LocalPrologueBackend(backend, saveDb, eventBus);
+            // login skips the prologue). The ACK is gated on store-completeness
+            // (LocalStoreCompletion, the localbackend ValidateStoreComplete mirror); this test
+            // does not run the status sweep, so latch completion manually to reproduce the
+            // post-sweep state the real prologue cutscene runs in.
+            var storeCompletion = new LocalStoreCompletion();
+            storeCompletion.MarkComplete(backend.ActiveSaveId.Value);
+            var prologueBackend = new LocalPrologueBackend(backend, saveDb, eventBus, storeCompletion);
             NetworkResponse<PrologueCompleted> done = await prologueBackend.CompleteAsync();
             if (!done.IsSuccess)
             {
@@ -365,6 +378,53 @@ namespace FS1.Editor.Diagnostics
             if (!second.Data.IsPrologueSeen)
             {
                 throw new Exception("completed save synthesized IsPrologueSeen=false, want true");
+            }
+        }
+
+        // The localbackend ValidateStoreComplete gate (LocalStoreCompletion): the prologue ACK
+        // must reject while the login status sweep has not latched completion for the active
+        // save, and succeed once it has. Mirrors go handlePrologueCompleted's
+        // rtutil.ValidateStoreComplete(s.Store()) call.
+        private static async UniTask TestPrologueRejectsWhenStoreIncomplete()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+
+            var backend = new LocalBackendImpl();
+            var clock = new GameClock();
+            var saveDb = NewSaveDb(backend);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), saveDb);
+            var eventBus = new NetworkEventBus();
+
+            clock.UpdateFromServerSec(1_700_000_000L);
+            NewSaveResult created = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
+            if (!created.IsSuccess)
+            {
+                throw new Exception($"precondition create failed: {created.Error}");
+            }
+
+            // Active context is set (Create succeeded) but the status sweep never ran, so
+            // the completion latch is unmarked → the ACK must reject with InvalidState (the
+            // localbackend store-complete gate, not the active-context guard above it).
+            var storeCompletion = new LocalStoreCompletion();
+            var prologueBackend = new LocalPrologueBackend(backend, saveDb, eventBus, storeCompletion);
+            NetworkResponse<PrologueCompleted> rejected = await prologueBackend.CompleteAsync();
+            if (rejected.IsSuccess)
+            {
+                throw new Exception("prologue ACK succeeded with incomplete store, want reject");
+            }
+            EErrorCode code = rejected.ErrorData?.Info?.Code ?? EErrorCode.NoError;
+            if (code != EErrorCode.InvalidState)
+            {
+                throw new Exception($"incomplete-store reject code={code}, want InvalidState");
+            }
+
+            // Latch completion for this save (what the sweep does) → the same ACK succeeds:
+            // the gate opens exactly when the sweep has finished.
+            storeCompletion.MarkComplete(backend.ActiveSaveId.Value);
+            NetworkResponse<PrologueCompleted> ok = await prologueBackend.CompleteAsync();
+            if (!ok.IsSuccess)
+            {
+                throw new Exception("prologue ACK rejected after store marked complete, want success");
             }
         }
 
@@ -414,8 +474,7 @@ namespace FS1.Editor.Diagnostics
                 new LocalItemDatabase(backend),
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
-                new LocalMailDatabase(backend, new LocalItemDatabase(backend)),
-                crewDb);
+                new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
         }
 
     }
