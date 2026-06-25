@@ -20,7 +20,7 @@ namespace FS1.Backend.Local
     //     AMOUNT plays in LocalItemModel and the 4 positions play in LocalFleetModel).
     //   - FacilityId / FacilityNo / ProductionNo / AssignedCrewNo are PLAIN: identity,
     //     CMS type, the running production-no, and the assigned crew-no — not economy values.
-    //   - ProducingStartUs is PLAIN (and nullable): a unix-seconds timestamp, not a value a
+    //   - ProducingStartUnixSec is PLAIN (and nullable): a unix-seconds timestamp, not a value a
     //     casual cheat targets, and NULL is meaningful (not producing).
     //   - Opt is PLAIN string: the server's JSON options blob, DB-only display/persistence
     //     data (the Facility DTO has no Opt field, so it is never emitted to the client).
@@ -99,8 +99,8 @@ namespace FS1.Backend.Local
         //   - Direction: plain int -> plain int, emitted verbatim (it is a cosmetic 0/1
         //     flipX flag, never Secure*-wrapped, so there is no deobfuscation hop).
         //   - ProductionNo: plain int -> ProductionNo wrapper, one cast.
-        //   - ProducingStartUs: null coalesces to 0L (a not-producing facility emits 0),
-        //     then one (I64Id) cast (the DTO field is I64Id, like Fleet's MoveStartUs).
+        //   - ProducingStartUnixSec: null coalesces to 0L (a not-producing facility emits 0),
+        //     then one (I64Id) cast (the DTO field is I64Id, like Fleet's MoveStartUnixSec).
         //   - AssignedCrewNo: plain int -> CrewNo wrapper, one cast.
         //   - Opt: plain string, emitted verbatim — the Facility DTO HAS an Opt field
         //     (Co_gen.cs), and FacilityStore.PlacedStorageLevel parses {"level":N} from it
@@ -142,7 +142,7 @@ namespace FS1.Backend.Local
                 // collect the stopped recipe's output.
                 ProducedProductionNo = (ProductionNo)entry.ProducedProductionNo,
                 ProducedCount = (int)entry.ProducedCount,
-                ProducingStartUs = (I64Id)(entry.ProducingStartUs ?? 0L),
+                ProducingStartUnixSec = (I64Id)(entry.ProducingStartUnixSec ?? 0L),
                 AssignedCrewNo = (CrewNo)entry.AssignedCrewNo,
                 // Opt IS emitted — the Facility DTO HAS an Opt field (Co_gen.cs), and
                 // FacilityStore.PlacedStorageLevel parses {"level":N} from it to drive the
@@ -255,7 +255,7 @@ namespace FS1.Backend.Local
                 // produced-output recipe is 0 (matching the DB INSERT's produced_production_no 0).
                 ProducedProductionNo = 0,
                 ProducedCount = (SecureInt)0,
-                ProducingStartUs = null,
+                ProducingStartUnixSec = null,
                 AssignedCrewNo = 0,
                 Opt = opt,
                 StorageLevel = (SecureInt)ParseStorageLevel(opt),
@@ -374,10 +374,10 @@ namespace FS1.Backend.Local
         // a changeProduction. Normally it is already 0 (a recipe switch is gated on no pending
         // output), but the D2 same-recipe-resume case re-selects the recipe the pending output
         // belongs to WITH produced_count>0, and that output must survive the resume. ProductionNo
-        // is a plain identity int; ProducingStartUs is a plain nullable timestamp — no Secure*
+        // is a plain identity int; ProducingStartUnixSec is a plain nullable timestamp — no Secure*
         // re-wrap needed.
         internal void ApplyChangeProduction(
-            FacilityModelEntry entry, int productionNo, long? producingStartUs)
+            FacilityModelEntry entry, int productionNo, long? producingStartUnixSec)
         {
             entry.ProductionNo = productionNo;
             // changeProduction sets BOTH the active recipe AND the produced-output recipe to
@@ -385,7 +385,7 @@ namespace FS1.Backend.Local
             // OLD output is stranded, and the new recipe owns whatever this facility produces
             // next (the go handleChangeProduction sets produced_production_no = production_no).
             entry.ProducedProductionNo = productionNo;
-            entry.ProducingStartUs = producingStartUs;
+            entry.ProducingStartUnixSec = producingStartUnixSec;
         }
 
         // Applies a committed addProducedCount settlement to the in-memory authoritative model
@@ -401,11 +401,11 @@ namespace FS1.Backend.Local
         // the whole point of the field.
         internal void ApplyAddProducedCount(
             FacilityModelEntry entry, int newProducedCount, int newProductionNo,
-            long? producingStartUs)
+            long? producingStartUnixSec)
         {
             entry.ProducedCount = (SecureInt)newProducedCount;
             entry.ProductionNo = newProductionNo;
-            entry.ProducingStartUs = producingStartUs;
+            entry.ProducingStartUnixSec = producingStartUnixSec;
         }
 
         // Applies a committed getProducedItems collection to the in-memory authoritative model
@@ -449,16 +449,16 @@ namespace FS1.Backend.Local
         // model — called ONLY after the assignCrew DB tx commits (mutate-after-commit). The go
         // handleAssignCrew facility-clock mirror: an assign-to-crewless stamps the clock (now);
         // an unassign-from-a-producing-facility sets production_no = 0 (the stop signal) while
-        // leaving producing_start_us UNTOUCHED (the caller passes the current value). Both
+        // leaving producing_start_unix_sec UNTOUCHED (the caller passes the current value). Both
         // fields are plain (production_no identity int / clock nullable timestamp).
         // produced_production_no is NOT touched here — it is STICKY (any accumulated output
         // still belongs to its recipe), so the unassign-stop preserves it exactly as the
         // material-exhaust stop does.
         internal void ApplyProductionClock(
-            FacilityModelEntry entry, int newProductionNo, long? producingStartUs)
+            FacilityModelEntry entry, int newProductionNo, long? producingStartUnixSec)
         {
             entry.ProductionNo = newProductionNo;
-            entry.ProducingStartUs = producingStartUs;
+            entry.ProducingStartUnixSec = producingStartUnixSec;
         }
 
         // Parses a facility opt JSON blob's `level` field ({"level":N}), the localbackend mirror of
@@ -502,7 +502,7 @@ namespace FS1.Backend.Local
     // State / PosX / PosY / ProducedCount are Secure*-wrapped — the production state, map
     // placement, and produced amount a RAM scanner targets. FacilityId / FacilityNo /
     // ProductionNo / AssignedCrewNo are plain identity/type ints; Direction is a plain
-    // 0/1 cosmetic flipX flag (not cheat-relevant, so not Secure*); ProducingStartUs is a
+    // 0/1 cosmetic flipX flag (not cheat-relevant, so not Secure*); ProducingStartUnixSec is a
     // plain nullable long timestamp (NULL = not producing); Opt is a plain JSON string
     // (DB-only, never emitted).
     internal sealed class FacilityModelEntry
@@ -536,7 +536,7 @@ namespace FS1.Backend.Local
 
         public SecureInt ProducedCount { get; set; }
 
-        public long? ProducingStartUs { get; set; }
+        public long? ProducingStartUnixSec { get; set; }
 
         public int AssignedCrewNo { get; set; }
 

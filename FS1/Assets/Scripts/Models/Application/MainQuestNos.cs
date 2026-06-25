@@ -18,7 +18,7 @@ namespace FS1.Models.Application
         // by OceanSceneManager.ApplyFleetMovement (the ship-movement consumer) — it is NOT
         // pushed into FleetMovementCalculator, which stays pure deterministic math taking
         // speed as a parameter (shared with the localbackend LocalFleetBackend). Because the
-        // server still emits fleet.Speed == 1 and computes EtaArrivalUs at speed 1, the
+        // server still emits fleet.Speed == 1 and computes EtaArrivalUnixSec at speed 1, the
         // consumer also SKIPS the eta-divergence /fleet/path fallback while this speed is
         // active (an intentional speed mismatch is not an A* corridor disagreement), and the
         // arrive-too-early validation is SKIPPED for these quests on BOTH the server

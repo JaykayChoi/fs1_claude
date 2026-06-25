@@ -165,8 +165,8 @@ namespace FS1.Editor.Diagnostics
         //   - SenderName == the CMS row's SenderName (proves CMS resolution actually ran, not
         //     just "didn't throw").
         //
-        // Columns without a default (user_id, mail_id, cms_id, state, created_us) are all
-        // supplied by the raw INSERT; read_us/expire_us/set_expiry_on_attachment/
+        // Columns without a default (user_id, mail_id, cms_id, state, created_unix_sec) are all
+        // supplied by the raw INSERT; read_unix_sec/expire_unix_sec/set_expiry_on_attachment/
         // body_format_value have table defaults and title/body are left out (nullable). The
         // live schema has no save_version column (Migration #2), so the INSERT omits it.
         private static async UniTask TestLoadMapsToMailStatus()
@@ -205,7 +205,7 @@ namespace FS1.Editor.Diagnostics
             const int state = 2; // EMailState.RewardReceived
             const int attachmentNo = 101;
             const long attachmentAmount = 5;
-            const long createdUs = 1700000000L; // unix seconds (the *_us column unit)
+            const long createdUnixSec = 1700000000L; // unix seconds (the *_unix_sec column unit)
             string attachmentJson = "[{\"No\":101,\"Amount\":5}]";
 
             // Raw-seed the mail row. DrainAndResetPoolAsync() FIRST: the just-completed
@@ -215,9 +215,9 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 raw.Execute(
-                    "INSERT INTO mails (user_id, mail_id, cms_id, state, created_us, " +
+                    "INSERT INTO mails (user_id, mail_id, cms_id, state, created_unix_sec, " +
                     "attachment) VALUES (?, ?, ?, ?, ?, ?)",
-                    userId, mailId, cmsId, state, createdUs, attachmentJson);
+                    userId, mailId, cmsId, state, createdUnixSec, attachmentJson);
             }
 
             // SECOND drain: the raw connection just closed; quiesce its native handle before
@@ -313,9 +313,9 @@ namespace FS1.Editor.Diagnostics
             }
 
             // Timestamps: plain long copied straight through (no I64Id wrapper).
-            if (m.CreatedUs != createdUs)
+            if (m.CreatedUnixSec != createdUnixSec)
             {
-                throw new Exception($"Mail.CreatedUs={m.CreatedUs}, want {createdUs}");
+                throw new Exception($"Mail.CreatedUnixSec={m.CreatedUnixSec}, want {createdUnixSec}");
             }
 
             // SenderName: resolved from the CMS row (never stored). Asserting it equals the
@@ -542,7 +542,7 @@ namespace FS1.Editor.Diagnostics
 
             const long mailId = 43;
             const int state = 0; // EMailState.Unread
-            const long createdUs = 1700000000L; // unix seconds (the *_us column unit)
+            const long createdUnixSec = 1700000000L; // unix seconds (the *_unix_sec column unit)
             // Malformed (non-empty invalid) JSON: JsonConvert.DeserializeObject throws on this,
             // which the MapToModel try/catch must isolate (empty attachments, no abort).
             const string badAttachment = "{not valid json";
@@ -553,9 +553,9 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 raw.Execute(
-                    "INSERT INTO mails (user_id, mail_id, cms_id, state, created_us, " +
+                    "INSERT INTO mails (user_id, mail_id, cms_id, state, created_unix_sec, " +
                     "attachment) VALUES (?, ?, ?, ?, ?, ?)",
-                    userId, mailId, cmsId, state, createdUs, badAttachment);
+                    userId, mailId, cmsId, state, createdUnixSec, badAttachment);
             }
 
             // SECOND drain: quiesce the just-closed raw handle before the async backend re-opens

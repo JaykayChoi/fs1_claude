@@ -579,7 +579,7 @@ namespace FS1.ViewModels.Main
             {
                 return new ProductionDisplay(false, 0f, 0);
             }
-            long start = facility.ProducingStartUs.Value;
+            long start = facility.ProducingStartUnixSec.Value;
             if (start == 0)
             {
                 return new ProductionDisplay(false, 0f, 0);

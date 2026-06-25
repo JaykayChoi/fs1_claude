@@ -204,7 +204,7 @@ protocols:
     fields:
   - name: ping
     fields:
-      - name: current_us
+      - name: current_unix_sec
         type: cms.i64_id
   - name: port_status # 부트 상태 로드: 유저의 모든 ports rdb 행을 서버 메모리에 적재(클라 반환 없음). track_status 바로 앞 순서.
     fields:

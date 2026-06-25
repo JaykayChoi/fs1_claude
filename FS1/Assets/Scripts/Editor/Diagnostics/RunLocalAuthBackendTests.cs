@@ -184,7 +184,7 @@ namespace FS1.Editor.Diagnostics
             // recording a login). The fresh row seeds it 0 (column DEFAULT), so any value
             // >= the driven clock base proves the UPDATE landed. (Exact equality is not
             // asserted — GameClock advances with real elapsed time past the driven base.)
-            // NOTE: the stamp is independent of the synthesized Login's fields (ServerUs
+            // NOTE: the stamp is independent of the synthesized Login's fields (ServerUnixSec
             // reads the clock directly) — this asserts the DB write only.
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())

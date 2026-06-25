@@ -54,7 +54,7 @@ namespace FS1.Backend
             Action<CheatStorageLevel> onSuccess = null,
             Action<Proto> onError = null);
 
-        // 생산 중인 시설의 producing_start_us 를 elapsedSec 만큼 과거로 당겨 그만큼의 생산
+        // 생산 중인 시설의 producing_start_unix_sec 를 elapsedSec 만큼 과거로 당겨 그만큼의 생산
         // 시간이 이미 경과한 것처럼 만든다 (서버 /cheat/facilityProducingStart 미러). 실시간
         // 대기 없이 addProducedCount / getProducedItems 플로우를 테스트하는 enabler.
         UniTask<NetworkResponse<CheatFacilityProducingStart>> CheatFacilityProducingStartAsync(

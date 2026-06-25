@@ -63,9 +63,9 @@ namespace FS1.Backend.Local.World
         // SERVER-PARITY (INTENTIONAL DIVERGENCE): wall-clock (DateTimeOffset.UtcNow) instead of
         // timeop.UnixSecNow() — localbackend has no server time source; a clock rollback defeating
         // mail expiry is an accepted casual-cheat hole (STEAM_BUILD_MODE.md §Cheat-Defense Policy).
-        // The current time in unix SECONDS — the unit the mails *_us columns + the model
+        // The current time in unix SECONDS — the unit the mails *_unix_sec columns + the model
         // timestamps use, matching go (wmail/mail.go stamps mail.X Time.Unix() = unix seconds;
-        // proto _us = "unix epoch seconds"). The localbackend L2C DTO must emit the same unit as go.
+        // proto _unix_sec = "unix epoch seconds"). The localbackend L2C DTO must emit the same unit as go.
         //
         // WALL-CLOCK by design, NOT the server-aligned IGameClock: localbackend mail (and the dev
         // Cheat backend) stamp expiry from DateTimeOffset.UtcNow because there is no server
@@ -126,12 +126,12 @@ namespace FS1.Backend.Local.World
             }
         }
 
-        // Returns the NEW expiry to write on receive, or null = leave the mail's expire_us UNTOUCHED.
+        // Returns the NEW expiry to write on receive, or null = leave the mail's expire_unix_sec UNTOUCHED.
         // Mirrors go: handleReceive computes a non-zero expireTime ONLY for a set_expiry mail whose CMS
         // row has RetensionSec > 0 (expiry = nowSec + RetensionSec, unix seconds — added directly, no
         // *1e6), and ApplyReceive writes it `if !expireTime.IsZero()`. A non-set_expiry mail (or a
         // set_expiry mail with no retention) has no new expiry, so go touches nothing — we return null
-        // and the receive path skips both the DB and the model expire_us write (B2).
+        // and the receive path skips both the DB and the model expire_unix_sec write (B2).
         internal long? ComputeExpiry(MailModelEntry entry, long nowSec)
         {
             if (!entry.SetExpiryOnAttachment)
@@ -151,18 +151,18 @@ namespace FS1.Backend.Local.World
         // Wraps the model's MarkRead. The route has already filtered to eligible Unread mails
         // (idempotent skip), so this is a pure apply with no re-check. MUST be called post-commit
         // by the route (mutate-after-commit); the route owns the tx + publish.
-        internal void ApplyRead(MailModelEntry entry, long readUs)
+        internal void ApplyRead(MailModelEntry entry, long readUnixSec)
         {
-            model.MarkRead(entry, readUs);
+            model.MarkRead(entry, readUnixSec);
         }
 
         // SERVER-PARITY: go/lobbyd/world/wmail/mail.go#ApplyReceive — change both sides
         // Memory-apply -> REWARD_RECEIVED (+ expiry) (go wmail.ApplyReceive) — the post-commit
         // half of ReceiveAsync/ReceiveAllAsync. Wraps the model's MarkRewardReceived. MUST be
         // called post-commit by the route (mutate-after-commit); the route owns the tx + publish.
-        internal void ApplyReceive(MailModelEntry entry, long? expireUs)
+        internal void ApplyReceive(MailModelEntry entry, long? expireUnixSec)
         {
-            model.MarkRewardReceived(entry, expireUs);
+            model.MarkRewardReceived(entry, expireUnixSec);
         }
 
         // SERVER-PARITY: go/lobbyd/world/wmail/mail.go#ApplyDelete — change both sides

@@ -668,7 +668,7 @@ namespace FS1.Editor.Diagnostics
                     ProductionNo = 0,
                     ProducedProductionNo = 0,
                     ProducedCount = 0,
-                    ProducingStartUs = null,
+                    ProducingStartUnixSec = null,
                     Opt = $"{{\"level\":{level}}}",
                 },
             }, default);

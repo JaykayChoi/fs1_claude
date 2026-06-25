@@ -1698,7 +1698,7 @@ namespace FS1.Editor.Diagnostics
             var rebuilder4 = new LocalAssignmentRebuilder(backend, crewDb4, crewModel4, new LocalFacilityModel(), fleetModel4, cms4);
             var fleet = new LocalFleetBackend(
                 backend, new LocalFleetDatabase(backend), bus,
-                new WorldTilemapProvider(null), new GameClock(),
+                new NullTilemapProvider(), new GameClock(),
                 fleetModel4, new LocalTrackModel(), crewModel4, crewDb4, rebuilder4, cms4,
                 new LocalFleetWorld(fleetModel4, cms4, rebuilder4));
             FleetStatus captured = null;
@@ -1713,6 +1713,19 @@ namespace FS1.Editor.Diagnostics
                 bus.Unsubscribe(handler);
             }
             return (bus, captured);
+        }
+
+        // A null-safe IWorldTilemapProvider for the test harness. LocalFleetBackend.LoadAndPublishAsync
+        // ALWAYS calls tilemapProvider.GetAsync() when a fleet exists (Decision 1 — on-load
+        // stuck-position repair parity with the go server). The real WorldTilemapProvider requires a
+        // non-null IAssetLoader and would NPE with a null one; this stub returns null (the same value a
+        // real provider returns when the Addressable is missing) so the load degrades gracefully
+        // (ToWireDto emits the unreachable shape / skips repair) instead of throwing. Mirrors the
+        // identical stub in RunLocalCargoTests.
+        private sealed class NullTilemapProvider : IWorldTilemapProvider
+        {
+            public UniTask<WorldTilemapData> GetAsync() =>
+                UniTask.FromResult<WorldTilemapData>(null);
         }
 
         // --- Material / item seeding ---
@@ -1826,14 +1839,14 @@ namespace FS1.Editor.Diagnostics
         }
 
         // Inserts one facility row with an explicit opt JSON (the storage tests need the opt to
-        // carry {"level":N}). `null` binds SQL NULL for producing_start_us; direction defaults 0.
+        // carry {"level":N}). `null` binds SQL NULL for producing_start_unix_sec; direction defaults 0.
         private static void SeedFacilityOpt(
             SQLite.SQLiteConnection raw, long userId, long facilityId, int facilityNo,
             int state, int posX, int posY, string opt)
         {
             raw.Execute(
                 "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
-                "pos_y, production_no, produced_count, producing_start_us, opt) " +
+                "pos_y, production_no, produced_count, producing_start_unix_sec, opt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 userId, facilityId, facilityNo, state, posX, posY,
                 0, 0, null, opt);
@@ -1848,15 +1861,15 @@ namespace FS1.Editor.Diagnostics
 
         // Raw-seeds one mail row (DrainAndResetPoolAsync before/after, the editor-crash guard).
         private static async UniTask SeedMail(
-            long userId, long mailId, int cmsId, int state, long expireUs, string attachment)
+            long userId, long mailId, int cmsId, int state, long expireUnixSec, string attachment)
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 raw.Execute(
-                    "INSERT INTO mails (user_id, mail_id, cms_id, state, created_us, expire_us, " +
+                    "INSERT INTO mails (user_id, mail_id, cms_id, state, created_unix_sec, expire_unix_sec, " +
                     "attachment) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    userId, mailId, cmsId, state, 1700000000L, expireUs, attachment);
+                    userId, mailId, cmsId, state, 1700000000L, expireUnixSec, attachment);
             }
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
         }

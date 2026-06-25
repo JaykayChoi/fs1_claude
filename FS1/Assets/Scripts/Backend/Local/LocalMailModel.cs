@@ -20,7 +20,7 @@ namespace FS1.Backend.Local
     //   - Each attachment AMOUNT is SecureLong: the item-reward quantities a mail grants
     //     (the same role item AMOUNT plays in LocalItemModel).
     //   - MailId / CmsId are PLAIN: identity (the mail's id and its CMS mail-no), not economy.
-    //   - CreatedUs / ReadUs / ExpireUs are PLAIN long: unix-seconds timestamps, not values a
+    //   - CreatedUnixSec / ReadUnixSec / ExpireUnixSec are PLAIN long: unix-seconds timestamps, not values a
     //     casual cheat targets (and the Mail DTO declares them plain `long`, unlike
     //     Facility/Fleet's I64Id *Us — so they pass straight through with no wrapper hop).
     //   - Title / Body / BodyFormatValue / SetExpiryOnAttachment are PLAIN display data.
@@ -95,27 +95,27 @@ namespace FS1.Backend.Local
             return false;
         }
 
-        // Flips an Unread mail to Read and stamps read_us — the post-commit half of ReadAsync
+        // Flips an Unread mail to Read and stamps read_unix_sec — the post-commit half of ReadAsync
         // (mutate-after-commit). State is re-wrapped through (SecureInt) so the Secure* field
         // is never left `default`. The caller has already filtered to eligible Unread mails
         // (idempotent skip of already-Read), so this is a pure apply with no re-check.
-        internal void MarkRead(MailModelEntry entry, long readUs)
+        internal void MarkRead(MailModelEntry entry, long readUnixSec)
         {
             entry.State = (SecureInt)(int)EMailState.Read;
-            entry.ReadUs = readUs;
+            entry.ReadUnixSec = readUnixSec;
         }
 
         // Flips a receivable mail to RewardReceived and stamps a computed expiry ONLY when one was
-        // produced — the post-commit half of ReceiveAsync/ReceiveAllAsync. expireUs == null means a
-        // non-set_expiry mail (no new expiry), so the existing ExpireUs is LEFT UNTOUCHED, mirroring go
+        // produced — the post-commit half of ReceiveAsync/ReceiveAllAsync. expireUnixSec == null means a
+        // non-set_expiry mail (no new expiry), so the existing ExpireUnixSec is LEFT UNTOUCHED, mirroring go
         // ApplyReceive's `if !expireTime.IsZero()` (B2). A non-null value (set_expiry with retention) is
         // written. State re-wrapped through (SecureInt).
-        internal void MarkRewardReceived(MailModelEntry entry, long? expireUs)
+        internal void MarkRewardReceived(MailModelEntry entry, long? expireUnixSec)
         {
             entry.State = (SecureInt)(int)EMailState.RewardReceived;
-            if (expireUs.HasValue)
+            if (expireUnixSec.HasValue)
             {
-                entry.ExpireUs = expireUs.Value;
+                entry.ExpireUnixSec = expireUnixSec.Value;
             }
         }
 
@@ -157,7 +157,7 @@ namespace FS1.Backend.Local
         //     double cast (EMailState)(int) — C# does not chain the SecureInt->int implicit
         //     conversion into the int->enum conversion, so both casts are written out (the M2
         //     Secure-to-target rule).
-        //   - CreatedUs / ReadUs / ExpireUs: plain long copied directly (the DTO fields are
+        //   - CreatedUnixSec / ReadUnixSec / ExpireUnixSec: plain long copied directly (the DTO fields are
         //     plain long — no I64Id wrapper, no cast).
         //   - AttachedItems: each model attachment -> StackDropItem with No restored to the
         //     ItemNo wrapper and Amount via the explicit double cast (I64Id)(long) (SecureLong
@@ -179,12 +179,12 @@ namespace FS1.Backend.Local
                 // whose expiry passed since it was loaded (an expired-unread one would otherwise
                 // keep raising the unread badge). Offline expiry basis is wall-clock seconds
                 // (nowSec = LocalMailWorld.NowSec), the designed localbackend divergence
-                // (LOCALBACKEND.md §4); ExpireUs == 0 means no expiry (go's ExpireTime.IsZero()).
+                // (LOCALBACKEND.md §4); ExpireUnixSec == 0 means no expiry (go's ExpireTime.IsZero()).
                 if ((EMailState)(int)entry.State == EMailState.Deleted)
                 {
                     continue;
                 }
-                if (entry.ExpireUs != 0 && entry.ExpireUs < nowSec)
+                if (entry.ExpireUnixSec != 0 && entry.ExpireUnixSec < nowSec)
                 {
                     continue;
                 }
@@ -209,9 +209,9 @@ namespace FS1.Backend.Local
                     MailId = (MailId)(ulong)entry.MailId,
                     CmsId = (MailNo)entry.CmsId,
                     State = (EMailState)(int)entry.State,
-                    CreatedUs = entry.CreatedUs,
-                    ReadUs = entry.ReadUs,
-                    ExpireUs = entry.ExpireUs,
+                    CreatedUnixSec = entry.CreatedUnixSec,
+                    ReadUnixSec = entry.ReadUnixSec,
+                    ExpireUnixSec = entry.ExpireUnixSec,
                     SetExpiryOnAttachment = entry.SetExpiryOnAttachment,
                     Title = ResolveTitle(entry, cmsRow),
                     Body = ResolveBody(entry, cmsRow),
@@ -253,7 +253,7 @@ namespace FS1.Backend.Local
     // it; it is not part of the public model surface.
     //
     // State is SecureInt (gates reward claiming); MailId/CmsId are plain identity; the three
-    // *_us fields are plain long unix-seconds timestamps; Title/Body/BodyFormatValue/SetExpiryOnAttachment
+    // *_unix_sec fields are plain long unix-seconds timestamps; Title/Body/BodyFormatValue/SetExpiryOnAttachment
     // are plain display data; Attachments holds per-item entries whose Amount is SecureLong.
     internal sealed class MailModelEntry
     {
@@ -263,11 +263,11 @@ namespace FS1.Backend.Local
 
         public SecureInt State { get; set; }
 
-        public long CreatedUs { get; set; }
+        public long CreatedUnixSec { get; set; }
 
-        public long ReadUs { get; set; }
+        public long ReadUnixSec { get; set; }
 
-        public long ExpireUs { get; set; }
+        public long ExpireUnixSec { get; set; }
 
         public bool SetExpiryOnAttachment { get; set; }
 

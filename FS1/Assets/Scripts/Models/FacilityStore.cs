@@ -87,7 +87,7 @@ namespace FS1.Models
             // whose derived AssignedCrewNo changed — every entry upserts into the map.
             eventBus.Subscribe<FacilityAssignCrew>(HandleFacilityAssignCrew);
             // The four production-flow L2C events each carry the post-mutation Facility (with
-            // its new production_no / produced_count / producing_start_us), exactly like
+            // its new production_no / produced_count / producing_start_unix_sec), exactly like
             // FacilityBuy carries the post-buy facility — so they are ingested the SAME way
             // (UpsertFacility by Id + FacilityUpdated). Without these subscriptions the client
             // cache never reflects the production state change (the recipe set, the produced
@@ -172,7 +172,7 @@ namespace FS1.Models
         }
 
         // changeProduction response: the facility's running production_no (and, when a crew
-        // is assigned, its producing_start_us clock) changed — upsert by Id so the cached
+        // is assigned, its producing_start_unix_sec clock) changed — upsert by Id so the cached
         // entry carries the new recipe, then notify so IsProducing re-evaluates (the spawner
         // re-derives the producing-vs-idle animation) and the production popup rebinds. Upsert
         // (not Update) tolerates the rare case where the cache has not yet seen this facility.
@@ -187,8 +187,8 @@ namespace FS1.Models
         }
 
         // addProducedCount response (stop model): the facility's produced_count advanced (+= the
-        // settled count) and, when time-limited, its producing_start_us advanced. When
-        // material-limited, production_no is set to 0 (the stop) while producing_start_us and
+        // settled count) and, when time-limited, its producing_start_unix_sec advanced. When
+        // material-limited, production_no is set to 0 (the stop) while producing_start_unix_sec and
         // produced_production_no are PRESERVED and the crew stays assigned (the carried Facility
         // reflects this). Upsert the returned Facility by Id and notify (the consumed-material
         // item delta rides a SEPARATE ItemDiffEvent; addProducedCount no longer frees a crew, so
@@ -204,7 +204,7 @@ namespace FS1.Models
         }
 
         // getProducedItems response: the facility's produced_count was zeroed (its output was
-        // collected) while production_no / producing_start_us are preserved (the recipe keeps
+        // collected) while production_no / producing_start_unix_sec are preserved (the recipe keeps
         // running) — upsert the returned Facility by Id so the cache reflects the drained
         // produced_count, then notify. The granted product items ride a SEPARATE ItemStatusEvent
         // (ItemStore's concern), so this handler only refreshes the facility cache.
@@ -220,7 +220,7 @@ namespace FS1.Models
 
         // getAllProducedItems (harvest-all) response: EVERY carried facility's produced_count was
         // drained (fully collected → 0, or the frontier facility → its whole-cycle leftover) while
-        // production_no / producing_start_us are preserved (the recipes keep running) — upsert each
+        // production_no / producing_start_unix_sec are preserved (the recipes keep running) — upsert each
         // into the map, rebuild the view once, notify once (the assignCrew array-handler shape). The
         // aggregated granted product items ride a SEPARATE ItemStatusEvent (ItemStore's concern), so
         // this handler only refreshes the facility cache.
@@ -238,7 +238,7 @@ namespace FS1.Models
             FacilityUpdated?.Invoke();
         }
 
-        // producingStart cheat (dev only): the facility's producing_start_us was backdated so a
+        // producingStart cheat (dev only): the facility's producing_start_unix_sec was backdated so a
         // collectable amount of time has elapsed — production_no is unchanged but the clock
         // moved, so upsert the returned Facility by Id and notify (same ingestion as the storage
         // cheat: carries only the Facility, no item diff).
@@ -337,7 +337,7 @@ namespace FS1.Models
         //   2. a crew is assigned AND a production recipe is selected (the
         //      0-valued No is the protocol's "unset" — both are derived server
         //      fields carried on the Facility DTO),
-        //   3. the producing clock is set (ProducingStartUs != 0) — a cycle is live.
+        //   3. the producing clock is set (ProducingStartUnixSec != 0) — a cycle is live.
         // Materials are deliberately NOT checked: the server keeps a facility producing
         // (production_no set, clock advancing) as long as each ELAPSED cycle was
         // affordable and only stops it (production_no -> 0) when a cycle cannot be paid —
@@ -356,7 +356,7 @@ namespace FS1.Models
             {
                 return false;
             }
-            return facility.ProducingStartUs.Value != 0;
+            return facility.ProducingStartUnixSec.Value != 0;
         }
 
         // Owned facilities (ANY state — placed + inventory) of `no`, mirroring the server's

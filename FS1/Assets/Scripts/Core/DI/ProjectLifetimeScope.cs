@@ -413,7 +413,7 @@ namespace FS1.Core.DI
                 .As<ISessionRecoveryDelayPolicy>();
             builder.RegisterEntryPoint<SessionRecoveryManager>(Lifetime.Singleton).AsSelf();
             // Server-time-synchronized clock. LobbyClient feeds it from Login
-            // + Pong responses; business logic comparing against server _us
+            // + Pong responses; business logic comparing against server _unix_sec
             // fields reads through GetUnixSec / GetDateTimeOffset.
             builder.Register<GameClock>(Lifetime.Singleton).As<IGameClock>().AsSelf();
             builder.Register<LobbyClient>(Lifetime.Singleton).As<ILobbyClient>().AsSelf();

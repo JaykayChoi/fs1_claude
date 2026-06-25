@@ -101,6 +101,12 @@ namespace FS1.Cms
         public bool ContainsMainQuest(MainQuestNo id);
         public bool ContainsMainQuest(int id);
 
+        public CmsMarketRow GetMarket(MarketNo id);
+        public CmsMarketRow GetMarket(int id);
+        public IEnumerable<CmsMarketRow> GetAllMarketRows();
+        public bool ContainsMarket(MarketNo id);
+        public bool ContainsMarket(int id);
+
         public CmsPortRow GetPort(PortNo id);
         public CmsPortRow GetPort(int id);
         public IEnumerable<CmsPortRow> GetAllPortRows();
@@ -520,6 +526,31 @@ namespace FS1.Cms
         public bool ContainsMainQuest(int id)
         {
             return CmsManager.ContainsMainQuest(id);
+        }
+
+        public CmsMarketRow GetMarket(MarketNo id)
+        {
+            return CmsManager.GetMarket(id);
+        }
+
+        public CmsMarketRow GetMarket(int id)
+        {
+            return CmsManager.GetMarket(id);
+        }
+
+        public IEnumerable<CmsMarketRow> GetAllMarketRows()
+        {
+            return CmsManager.GetAllMarketRows();
+        }
+
+        public bool ContainsMarket(MarketNo id)
+        {
+            return CmsManager.ContainsMarket(id.Value);
+        }
+
+        public bool ContainsMarket(int id)
+        {
+            return CmsManager.ContainsMarket(id);
         }
 
         public CmsPortRow GetPort(PortNo id)

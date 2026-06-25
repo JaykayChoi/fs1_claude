@@ -454,8 +454,8 @@ namespace FS1.Network.L2C
         public int NicknameChangeCount { get; set; }
         public int HomesteadExpansionCount { get; set; }
         public bool IsPrologueSeen { get; set; }
-        public I64Id AccountCreatedUs { get; set; }
-        public I64Id ServerUs { get; set; }
+        public I64Id AccountCreatedUnixSec { get; set; }
+        public I64Id ServerUnixSec { get; set; }
         public UserId InvitorUserId { get; set; }
         public bool Cached { get; set; }
         public int SessionTimeoutSec { get; set; }
@@ -539,7 +539,7 @@ namespace FS1.Network.L2C
     [Serializable]
     public class Pong : IL2cPacket
     {
-        public I64Id ServerUs { get; set; }
+        public I64Id ServerUnixSec { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.Pong;

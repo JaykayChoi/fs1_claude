@@ -15,7 +15,7 @@ namespace FS1.Models.Application
     /// <summary>
     /// Proactively commits the single active fleet's arrival by calling
     /// <see cref="IFleetBackend.ArriveAsync"/> when its CURRENT leg's eta has been reached
-    /// (<c>now &gt;= EtaArrivalUs</c>) — even while the player sits in the Homestead scene.
+    /// (<c>now &gt;= EtaArrivalUnixSec</c>) — even while the player sits in the Homestead scene.
     ///
     /// Why this exists: the server keeps a fleet's wire <c>PosX/PosY</c> frozen at the leg-start
     /// until <c>/fleet/arrive</c> commits <c>Pos = Target</c>. That arrive is only ever issued from
@@ -133,17 +133,17 @@ namespace FS1.Models.Application
                 return;
             }
 
-            long eta = fleet.EtaArrivalUs.Value;
+            long eta = fleet.EtaArrivalUnixSec.Value;
             if (eta <= 0)
             {
-                // No resolved arrival time (unreachable path / nothing to report). EtaArrivalUs == 0
+                // No resolved arrival time (unreachable path / nothing to report). EtaArrivalUnixSec == 0
                 // is "no eta", never "arrived" (OCEAN_SYSTEM.md).
                 return;
             }
 
             // A new leg gets a fresh retry budget.
             if (fleet.TargetPosX != legTargetX || fleet.TargetPosY != legTargetY
-                || fleet.MoveStartUs.Value != legMoveStart)
+                || fleet.MoveStartUnixSec.Value != legMoveStart)
             {
                 ResetLeg(fleet);
             }
@@ -248,7 +248,7 @@ namespace FS1.Models.Application
         {
             legTargetX = fleet.TargetPosX;
             legTargetY = fleet.TargetPosY;
-            legMoveStart = fleet.MoveStartUs.Value;
+            legMoveStart = fleet.MoveStartUnixSec.Value;
             arriveRejectCount = 0;
         }
 

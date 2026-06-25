@@ -535,16 +535,16 @@ namespace FS1.Backend.Local
                 long userId = backend.ActiveSaveId.Value.Value;
 
                 // ExpirationSec expiry rule (go handleMail):
-                //   -1 -> set_expiry_on_attachment mode (no initial expiry; expire_us = 0,
+                //   -1 -> set_expiry_on_attachment mode (no initial expiry; expire_unix_sec = 0,
                 //         set_expiry_on_attachment = 1; the expiry starts when the reward is
                 //         received, handled by the localbackend ReceiveAsync's ComputeExpiry);
-                //    0 -> no expiry (expire_us = 0, set_expiry_on_attachment = 0);
-                //   >0 -> explicit expiry now + N seconds (the *_us columns store unix seconds).
+                //    0 -> no expiry (expire_unix_sec = 0, set_expiry_on_attachment = 0);
+                //   >0 -> explicit expiry now + N seconds (the *_unix_sec columns store unix seconds).
                 bool setExpiryOnAttachment = expirationSec == -1;
-                long expireUs = 0;
+                long expireUnixSec = 0;
                 if (expirationSec > 0)
                 {
-                    expireUs = NowSec() + expirationSec;
+                    expireUnixSec = NowSec() + expirationSec;
                 }
 
                 // Persist (the first await): insert the materialized mail row and read it back as
@@ -554,7 +554,7 @@ namespace FS1.Backend.Local
                 {
                     inserted = await mailDb.InsertCheatMailAsync(
                         userId, (int)cmsId, title, body, attachment,
-                        setExpiryOnAttachment, expireUs);
+                        setExpiryOnAttachment, expireUnixSec);
                 }
                 catch
                 {
@@ -652,9 +652,9 @@ namespace FS1.Backend.Local
                 MailId = (MailId)(ulong)row.MailId,
                 CmsId = (MailNo)row.CmsId,
                 State = (EMailState)row.State,
-                CreatedUs = row.CreatedUs,
-                ReadUs = row.ReadUs,
-                ExpireUs = row.ExpireUs,
+                CreatedUnixSec = row.CreatedUnixSec,
+                ReadUnixSec = row.ReadUnixSec,
+                ExpireUnixSec = row.ExpireUnixSec,
                 SetExpiryOnAttachment = row.SetExpiryOnAttachment != 0,
                 Title = !string.IsNullOrEmpty(row.Title) ? row.Title : (cmsRow?.Title ?? string.Empty),
                 Body = !string.IsNullOrEmpty(row.Body) ? row.Body : (cmsRow?.Body ?? string.Empty),
@@ -684,7 +684,7 @@ namespace FS1.Backend.Local
                 && itemModel.LoadedForSaveId == backend.ActiveSaveId;
         }
 
-        // The current time in unix SECONDS — the unit the mails *_us columns use (matching go's
+        // The current time in unix SECONDS — the unit the mails *_unix_sec columns use (matching go's
         // timeop.UnixSecNow()). Mirrors LocalMailBackend.NowSec.
         private static long NowSec()
         {

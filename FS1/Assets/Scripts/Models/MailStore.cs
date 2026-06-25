@@ -77,7 +77,7 @@ namespace FS1.Models
         }
 
         // MailStatus: full snapshot from server. Replace the whole list and
-        // sort by CreatedUs descending (newest first).
+        // sort by CreatedUnixSec descending (newest first).
         private void HandleMailStatus(MailStatus data)
         {
             mails = data.Mails != null ? new List<Mail>(data.Mails) : new List<Mail>();
@@ -118,7 +118,7 @@ namespace FS1.Models
 
         private void SortByCreatedDesc()
         {
-            mails.Sort((a, b) => b.CreatedUs.CompareTo(a.CreatedUs));
+            mails.Sort((a, b) => b.CreatedUnixSec.CompareTo(a.CreatedUnixSec));
         }
 
         // Pushd game event: when server notifies NewMail, re-fetch the

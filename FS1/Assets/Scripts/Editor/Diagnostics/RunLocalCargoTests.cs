@@ -1523,11 +1523,11 @@ namespace FS1.Editor.Diagnostics
         // Makes the fleet MOVING (LocalFleetModel.IsMoving == true): pos != target AND a recorded
         // move_start. The New-Game seed leaves pos==target, move_start NULL (docked), so push the
         // target one tile away and stamp a positive move_start (Unix seconds, written verbatim —
-        // the localbackend path is seconds despite the move_start_us column name).
+        // the localbackend path is seconds despite the move_start_unix_sec column name).
         private static void MakeFleetMoving(SQLite.SQLiteConnection raw, long userId, int fleetIdx)
         {
             raw.Execute(
-                "UPDATE fleets SET target_pos_x = pos_x + 5, move_start_us = 1700000000 " +
+                "UPDATE fleets SET target_pos_x = pos_x + 5, move_start_unix_sec = 1700000000 " +
                 "WHERE user_id = ? AND fleet_idx = ?",
                 userId, fleetIdx);
         }
@@ -1540,7 +1540,7 @@ namespace FS1.Editor.Diagnostics
         {
             raw.Execute(
                 "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
-                "pos_y, production_no, produced_count, producing_start_us, opt) " +
+                "pos_y, production_no, produced_count, producing_start_unix_sec, opt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 userId, facilityId, facilityNo, state, posX, posY,
                 0, 0, null, opt);

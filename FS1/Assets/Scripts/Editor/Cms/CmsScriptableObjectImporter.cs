@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 22 tables
+    /// AUTO-GENERATED from schema: 23 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,7 +42,7 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 22f; // 22 tables
+                float step = 1f / 23f; // 23 tables
                 
                 
                 // Import chat_category table
@@ -135,6 +135,12 @@ namespace FS1.Editor.Cms
                 progress += step;
                 
                 
+                // Import market table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing market table...", progress);
+                ImportCsvToScriptableObject<CmsMarketTable, CmsMarketRow>("Market", ParseMarketRow);
+                progress += step;
+                
+                
                 // Import port table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing port table...", progress);
                 ImportCsvToScriptableObject<CmsPortTable, CmsPortRow>("Port", ParsePortRow);
@@ -182,7 +188,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 22));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 23));
             }
             catch (Exception ex)
             {
@@ -322,6 +328,14 @@ namespace FS1.Editor.Cms
                         EditorUtility.SetDirty(mainQuestTable);
                     }
                     
+                    // Clear market table
+                    var marketTable = AssetDatabase.LoadAssetAtPath<CmsMarketTable>(ResourcesCmsPath + "CmsMarketTable.asset");
+                    if (marketTable != null)
+                    {
+                        marketTable.ClearRows();
+                        EditorUtility.SetDirty(marketTable);
+                    }
+                    
                     // Clear port table
                     var portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(ResourcesCmsPath + "CmsPortTable.asset");
                     if (portTable != null)
@@ -382,7 +396,7 @@ namespace FS1.Editor.Cms
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 22));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 23));
                 }
                 catch (Exception ex)
                 {
@@ -548,6 +562,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ MainQuest.csv found: {0}", mainQuestCsvPath));
+                }
+                
+                var marketCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Market.csv"));
+                if (!File.Exists(marketCsvPath))
+                {
+                    Debug.LogError(string.Format("Market.csv not found at: {0}", marketCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ Market.csv found: {0}", marketCsvPath));
                 }
                 
                 var portCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Port.csv"));
@@ -773,6 +797,16 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ MainQuestTable.asset found with {0} rows", mainQuestTable.GetAllRows().Count()));
                 }
                 
+                var marketTable = AssetDatabase.LoadAssetAtPath<CmsMarketTable>(ResourcesCmsPath + "CmsMarketTable.asset");
+                if (marketTable == null)
+                {
+                    Debug.LogError(string.Format("MarketTable.asset not found at: {0}CmsMarketTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ MarketTable.asset found with {0} rows", marketTable.GetAllRows().Count()));
+                }
+                
                 var portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(ResourcesCmsPath + "CmsPortTable.asset");
                 if (portTable == null)
                 {
@@ -922,6 +956,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing main_quest table...");
                 ImportCsvToScriptableObjectBatchMode<CmsMainQuestTable, CmsMainQuestRow>("MainQuest", ParseMainQuestRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing market table...");
+                ImportCsvToScriptableObjectBatchMode<CmsMarketTable, CmsMarketRow>("Market", ParseMarketRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing port table...");
                 ImportCsvToScriptableObjectBatchMode<CmsPortTable, CmsPortRow>("Port", ParsePortRow);
                 
@@ -947,7 +984,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 22 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 23 tables.");
             }
             catch (Exception ex)
             {
@@ -1288,6 +1325,27 @@ namespace FS1.Editor.Cms
                     }
                 }
                 
+                // Fix script references for market table
+                var marketTablePath = ResourcesCmsPath + "CmsMarketTable.asset";
+                var marketTable = AssetDatabase.LoadAssetAtPath<CmsMarketTable>(marketTablePath);
+                
+                if (marketTable != null)
+                {
+                    var serializedObject = new SerializedObject(marketTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(marketTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(marketTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsMarketTable");
+                        }
+                    }
+                }
+                
                 // Fix script references for port table
                 var portTablePath = ResourcesCmsPath + "CmsPortTable.asset";
                 var portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(portTablePath);
@@ -1439,7 +1497,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 22 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 23 tables.");
             }
             catch (Exception ex)
             {
@@ -1906,6 +1964,30 @@ namespace FS1.Editor.Cms
                 
                 
                 UsePlayTrack = ParseBool(values[12]),
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsMarketRow ParseMarketRow(string[] values)
+        {
+            // market.csv format: no,port_no,item_no,buy_price_percent
+            var row = new CmsMarketRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                PortNo = ParseInt(values[2]),
+                
+                
+                ItemNo = ParseInt(values[3]),
+                
+                
+                BuyPricePercent = ParseInt(values[4]),
                 
                 
             };

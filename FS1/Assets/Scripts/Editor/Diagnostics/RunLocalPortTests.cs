@@ -131,7 +131,7 @@ namespace FS1.Editor.Diagnostics
             {
                 new PortRow
                 {
-                    PortNo = 1, InnUpdatedUs = 1000,
+                    PortNo = 1, InnUpdatedUnixSec = 1000,
                     InnCrewNo1 = 51, InnCrewNo2 = 52, InnCrewNo3 = 53,
                 },
             }, null);
@@ -153,7 +153,7 @@ namespace FS1.Editor.Diagnostics
             var m = new LocalPortModel();
             m.LoadFrom(new[]
             {
-                new PortRow { PortNo = 1, InnUpdatedUs = 1000, InnCrewNo1 = 61 },
+                new PortRow { PortNo = 1, InnUpdatedUnixSec = 1000, InnCrewNo1 = 61 },
             }, null);
 
             m.RefreshInnCrewsForTest(1, 1000 + Reset - 1, new[] { 61, 62, 63 }, NoneOwned(), out int d1);
@@ -168,7 +168,7 @@ namespace FS1.Editor.Diagnostics
             var m = new LocalPortModel();
             m.LoadFrom(new[]
             {
-                new PortRow { PortNo = 1, InnUpdatedUs = 1000, InnCrewNo1 = 71, InnCrewNo2 = 72 },
+                new PortRow { PortNo = 1, InnUpdatedUnixSec = 1000, InnCrewNo1 = 71, InnCrewNo2 = 72 },
             }, null);
 
             bool valid = m.PeekInnCrews(1, 1000 + Reset - 1, out IReadOnlyList<int> crews, out long sec);

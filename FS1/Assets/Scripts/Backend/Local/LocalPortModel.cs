@@ -87,7 +87,7 @@ namespace FS1.Backend.Local
         public SaveId? LoadedForSaveId { get; private set; }
 
         // CLEAR-THEN-LOAD the active save's port rows (never append, so a save switch cannot
-        // leave stale entries). Each row carries port_no, inn_updated_us, and the 3 inn_crew_no
+        // leave stale entries). Each row carries port_no, inn_updated_unix_sec, and the 3 inn_crew_no
         // columns (zeros dropped).
         public void LoadFrom(IEnumerable<PortRow> rows, SaveId? loadedForSaveId)
         {
@@ -96,7 +96,7 @@ namespace FS1.Backend.Local
             {
                 var entry = new PortDataEntry
                 {
-                    InnUpdatedSec = row.InnUpdatedUs,
+                    InnUpdatedSec = row.InnUpdatedUnixSec,
                     HiredFlags = row.InnHiredFlags,
                 };
                 AddCrewIfValid(entry.InnCrews, row.InnCrewNo1);

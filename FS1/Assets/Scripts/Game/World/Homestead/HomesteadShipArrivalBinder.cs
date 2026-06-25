@@ -29,15 +29,15 @@ namespace FS1.Game.World.Homestead
     ///                                                     -> departure: hold + slide-out
     ///   - after the window end (T+H arrival / D+H+N departure) -> docked / empty
     /// where Port 1 is the homestead settlement (정착지) on the Ocean map, T is the arrival
-    /// time, D is the departure leg start (MoveStartUs), N = ShipArrivalSeconds (slide window),
+    /// time, D is the departure leg start (MoveStartUnixSec), N = ShipArrivalSeconds (slide window),
     /// and H = ShipDockHoldSeconds (the symmetric settle hold bridging the moving↔static swap).
     /// Arrival T is resolved EVENT-DRIVEN (on FleetTargetUpdated / on init) and memoized per
-    /// leg — never recomputed per frame — so Update stays cheap (no A*). T = fleet.EtaArrivalUs
+    /// leg — never recomputed per frame — so Update stays cheap (no A*). T = fleet.EtaArrivalUnixSec
     /// when the authority reported one (BOTH the go server and the localbackend LocalFleetBackend
-    /// emit go-parity etas); when none is reported (EtaArrivalUs==0 — rare: the authority's A*
-    /// found no path, or a legacy snapshot) T is computed once client-side from MoveStartUs +
+    /// emit go-parity etas); when none is reported (EtaArrivalUnixSec==0 — rare: the authority's A*
+    /// found no path, or a legacy snapshot) T is computed once client-side from MoveStartUnixSec +
     /// path length via the shared ocean math (needs the tilemap, async). Departure needs no T
-    /// (no ETA/tilemap) — it is driven directly off MoveStartUs.
+    /// (no ETA/tilemap) — it is driven directly off MoveStartUnixSec.
     ///
     /// Visual-only: it reads FleetStore + clock + config and writes the dock ship; it
     /// never mutates fleet state and never calls ArriveAsync (the fleet system owns
@@ -140,7 +140,7 @@ namespace FS1.Game.World.Homestead
 
         // Binder-LOCAL fake arrival time + slide/hold windows for the cinematic. INVARIANT:
         // cinematicArrivalUnixSec is NEVER written to arrivalUnixSec/hasArrival/fleet state/
-        // MoveStartUs/store/network — it drives ONLY the override TickArrival. The real-fleet
+        // MoveStartUnixSec/store/network — it drives ONLY the override TickArrival. The real-fleet
         // path resumes untouched once the cinematic ends (the fleet IS home, so it docks).
         private double cinematicArrivalUnixSec;
         private float cinematicApproachSeconds;
@@ -340,15 +340,15 @@ namespace FS1.Game.World.Homestead
             }
             if (!headingHome && NearHome(fleet.PosX, fleet.PosY))
             {
-                // Departure is keyed purely on MoveStartUs (leg start, Unix sec) — no ETA or
-                // tilemap needed. A stale row with MoveStartUs==0 makes the window [0, hold)
+                // Departure is keyed purely on MoveStartUnixSec (leg start, Unix sec) — no ETA or
+                // tilemap needed. A stale row with MoveStartUnixSec==0 makes the window [0, hold)
                 // decades past, so TickDeparture returns Empty at once — visually identical to
                 // transit, harmless. ShipDecelerationSeconds doubles as the mirrored ACCEL ramp
                 // (0→cruise leaving the dock), so with the speed-derived exitWorldPos the
                 // departure runs at the same fixed ShipSpeed as the arrival.
                 animator.TickDeparture(
                     dockRenderer, destWorldPos, exitWorldPos,
-                    clock.GetUnixSecondsPrecise(), fleet.MoveStartUs.Value,
+                    clock.GetUnixSecondsPrecise(), fleet.MoveStartUnixSec.Value,
                     config.ShipArrivalSeconds, config.ShipDockHoldSeconds,
                     config.ShipDecelerationSeconds);
                 return;
@@ -759,7 +759,7 @@ namespace FS1.Game.World.Homestead
         private void OnFleetDataChanged()
         {
             // Fires on FleetTargetUpdated (every single-fleet reply incl. FleetArrive — where
-            // pos==target, EtaArrivalUs==0 -> classified as home -> clears arrival -> docks)
+            // pos==target, EtaArrivalUnixSec==0 -> classified as home -> clears arrival -> docks)
             // and on Loaded (FleetStatus). Recompute T from the latest fleet snapshot.
             RecomputeArrival();
         }
@@ -784,7 +784,7 @@ namespace FS1.Game.World.Homestead
                 return;
             }
 
-            long eta = fleet.EtaArrivalUs.Value;
+            long eta = fleet.EtaArrivalUnixSec.Value;
             if (eta > 0)
             {
                 // The authority reported an absolute arrival timestamp (both modes —
@@ -796,7 +796,7 @@ namespace FS1.Game.World.Homestead
             // No reported eta (rare in both modes: the authority's A* found no path, or a
             // legacy snapshot): compute via the tilemap (async, ~300ms cold).
             ComputeArrivalFromTilemapAsync(
-                fleet.TargetPosX, fleet.TargetPosY, fleet.MoveStartUs.Value,
+                fleet.TargetPosX, fleet.TargetPosY, fleet.MoveStartUnixSec.Value,
                 this.GetCancellationTokenOnDestroy()).Forget();
         }
 
@@ -813,7 +813,7 @@ namespace FS1.Game.World.Homestead
             Fleet fleet = GetPrimaryFleet();
             if (fleet == null
                 || fleet.TargetPosX != targetX || fleet.TargetPosY != targetY
-                || fleet.MoveStartUs.Value != moveStartSec)
+                || fleet.MoveStartUnixSec.Value != moveStartSec)
             {
                 return;
             }
@@ -823,7 +823,7 @@ namespace FS1.Game.World.Homestead
             {
                 return;
             }
-            // T = leg start + ceil(fullPathLength / speed) — matches the EtaArrivalUs math the
+            // T = leg start + ceil(fullPathLength / speed) — matches the EtaArrivalUnixSec math the
             // authority uses, so the client-computed fallback agrees with an authority-reported eta.
             arrivalUnixSec = moveStartSec
                 + Math.Ceiling(result.PathLength / OceanConstants.OceanFleetSpeed);

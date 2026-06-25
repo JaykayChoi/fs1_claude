@@ -359,6 +359,27 @@ func (this FMainQuestTable) KeyName() string {
 
 type FMainQuestArr []*FMainQuestRow
 
+type FMarketRow struct {
+	No              FMarketNo
+	PortNo          FPortNo
+	ItemNo          FItemNo
+	BuyPricePercent int32
+	PortNoRow       *FPortRow
+	ItemNoRow       *FItemRow
+}
+
+func (this *FMarketRow) IsInvalid() bool {
+	return this.No == MarketNoInvalid
+}
+
+type FMarketTable map[FMarketNo]*FMarketRow
+
+func (this FMarketTable) KeyName() string {
+	return "No"
+}
+
+type FMarketArr []*FMarketRow
+
 type FPortRow struct {
 	No                FPortNo
 	Name              string
@@ -540,6 +561,8 @@ var Mail = make(FMailTable)
 var MailArr = make(FMailArr, 0)
 var MainQuest = make(FMainQuestTable)
 var MainQuestArr = make(FMainQuestArr, 0)
+var Market = make(FMarketTable)
+var MarketArr = make(FMarketArr, 0)
 var Port = make(FPortTable)
 var PortArr = make(FPortArr, 0)
 var Production = make(FProductionTable)
@@ -575,6 +598,7 @@ func loadCms() error {
 		ItemBox,
 		Mail,
 		MainQuest,
+		Market,
 		Port,
 		Production,
 		Region,
@@ -600,6 +624,7 @@ func loadCms() error {
 		&ItemBoxArr,
 		&MailArr,
 		&MainQuestArr,
+		&MarketArr,
 		&PortArr,
 		&ProductionArr,
 		&RegionArr,
@@ -775,6 +800,22 @@ func loadCms() error {
 				row.RewardItemNosRows = append(row.RewardItemNosRows, dst)
 			} else {
 				return fmt.Errorf("MainQuest %d has invalid RewardItemNos %d", row.No, target)
+			}
+		}
+	}
+	for _, row := range MarketArr {
+		{
+			if dst, ok := Port[row.PortNo]; ok {
+				row.PortNoRow = dst
+			} else {
+				return fmt.Errorf("Market %d has invalid PortNo %d", row.No, row.PortNo)
+			}
+		}
+		{
+			if dst, ok := Item[row.ItemNo]; ok {
+				row.ItemNoRow = dst
+			} else {
+				return fmt.Errorf("Market %d has invalid ItemNo %d", row.No, row.ItemNo)
 			}
 		}
 	}

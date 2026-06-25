@@ -61,7 +61,7 @@ const (
 
 // Int64
 const (
-	DateTimeZeroUs int64 = -62135596800
+	DateTimeZeroUnixSec int64 = -62135596800
 )
 
 // Item

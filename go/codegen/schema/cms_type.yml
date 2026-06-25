@@ -251,6 +251,18 @@ main_quest:
     - name: use_play_track
       type: bool
 
+market:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: port_no
+      type: ref.id.port
+    - name: item_no
+      type: ref.id.item
+    - name: buy_price_percent
+      type: int32
+
 port:
   export: all
   fields:
@@ -264,6 +276,8 @@ port:
       type: int32
     - name: pos_y
       type: int32
+    - name: sell_price_percents
+      type: int32.array
     - name: market_item_nos
       type: ref.id.item.array
 

@@ -7,7 +7,7 @@ import (
 )
 
 // FMail represents a single mail in the user's mailbox.
-// Three-layer naming: DB column = _dt, Go struct = XxxTime, Proto = _us
+// Three-layer naming: DB column = _dt, Go struct = XxxTime, Proto = _unix_sec
 type FMail struct {
 	Id                cms.FMailId
 	CmsId             cms.FMailNo

@@ -424,14 +424,14 @@ namespace FS1.Editor.Diagnostics
             AssertReject(res.IsSuccess, code, EErrorCode.MailAlreadyReceived);
         }
 
-        // Receiving an expired mail (non-zero expire_us in the past) rejects MailExpired.
+        // Receiving an expired mail (non-zero expire_unix_sec in the past) rejects MailExpired.
         private static async UniTask TestReceiveExpiredRejects()
         {
             (LocalBackendImpl backend, NetworkEventBus bus, LocalMailBackend mail, long userId) =
                 await NewBackendWithSave();
 
             const long mailId = 103;
-            // expire_us = 1 (one second after epoch) — guaranteed in the past.
+            // expire_unix_sec = 1 (one second after epoch) — guaranteed in the past.
             await SeedMail(userId, mailId, cmsMailNo, (int)EMailState.Unread, 1,
                 Attachment(stackItemNo, 2));
 
@@ -1213,15 +1213,15 @@ namespace FS1.Editor.Diagnostics
 
         // Raw-seeds one mail row (DrainAndResetPoolAsync before/after, the editor-crash guard).
         private static async UniTask SeedMail(
-            long userId, long mailId, int cmsId, int state, long expireUs, string attachment)
+            long userId, long mailId, int cmsId, int state, long expireUnixSec, string attachment)
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 raw.Execute(
-                    "INSERT INTO mails (user_id, mail_id, cms_id, state, created_us, expire_us, " +
+                    "INSERT INTO mails (user_id, mail_id, cms_id, state, created_unix_sec, expire_unix_sec, " +
                     "attachment) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    userId, mailId, cmsId, state, 1700000000L, expireUs, attachment);
+                    userId, mailId, cmsId, state, 1700000000L, expireUnixSec, attachment);
             }
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
         }

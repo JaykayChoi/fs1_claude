@@ -107,7 +107,7 @@ namespace FS1.Game.World.Homestead
             // Mirror the server gate: a recipe running, a crew assigned, the clock set.
             if (facility.ProductionNo.Value == 0
                 || facility.AssignedCrewNo.Value == 0
-                || facility.ProducingStartUs.Value == 0)
+                || facility.ProducingStartUnixSec.Value == 0)
             {
                 return;
             }
@@ -120,7 +120,7 @@ namespace FS1.Game.World.Homestead
             }
 
             // At least one full cycle elapsed? (floor((now - start) / duration) >= 1.)
-            long elapsedSec = clock.GetUnixSec() - facility.ProducingStartUs.Value;
+            long elapsedSec = clock.GetUnixSec() - facility.ProducingStartUnixSec.Value;
             if (elapsedSec < production.DurationSec)
             {
                 return;

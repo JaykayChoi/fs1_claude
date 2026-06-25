@@ -72,16 +72,18 @@ func ToProtoFleets(fleet *genv.FFleet, now time.Time) []co.FFleet {
 // elapsed-interpolated "current" position. This is deliberate and is the
 // contract the client's FleetMovementCalculator depends on: the client
 // reconstructs the live position itself as
-//   currentPos = legStart + (now - MoveStartUs) * speed   (walked along A*)
-// so it MUST receive the leg-start paired with the leg-start MoveStartUs.
+//
+//	currentPos = legStart + (now - MoveStartUnixSec) * speed   (walked along A*)
+//
+// so it MUST receive the leg-start paired with the leg-start MoveStartUnixSec.
 // Sending the interpolated current position while still sending the
-// leg-start MoveStartUs is internally inconsistent — the client would apply
+// leg-start MoveStartUnixSec is internally inconsistent — the client would apply
 // the elapsed offset a second time and double-count the distance (the ship
 // renders far ahead of its true position on any status snapshot consumed
 // after a relogin / scene re-entry), and its A* from the current position
 // yields a shorter waypoint list than this leg-origin WaypointCount, so the
 // divergence check (ShouldFallback) false-fires every time. Emitting the
-// leg-start keeps PosX, MoveStartUs and EtaArrivalUs all anchored to the
+// leg-start keeps PosX, MoveStartUnixSec and EtaArrivalUnixSec all anchored to the
 // same instant; the client (and the localbackend LocalFleetBackend, which
 // already emits the leg-start) then derive an identical current position.
 // EtaArrivalUnix and WaypointCount are themselves leg-origin quantities, so
@@ -100,7 +102,7 @@ func ToProtoFleets(fleet *genv.FFleet, now time.Time) []co.FFleet {
 //
 // WaypointCount carries len(path) from the server's A* full leg result.
 // Clients compare it against their local A* len(path) as a corridor-
-// divergence signal — two paths with identical eta_arrival_us can still
+// divergence signal — two paths with identical eta_arrival_unix_sec can still
 // have different waypoint counts when the cardinal/diagonal step ratio
 // differs (e.g., 100 cardinal steps vs 71 diagonal steps both produce
 // ≈100 tiles of distance). Any mismatch triggers a client-side
@@ -110,23 +112,23 @@ func ToProtoFleet(f *genv.FFleetItem, now time.Time) co.FFleet {
 	// path is empty for a stationary fleet.
 	if (f.PosX == f.TargetPosX && f.PosY == f.TargetPosY) || f.MoveStartTime.IsZero() {
 		return co.FFleet{
-			No:            f.Idx,
-			PosX:          f.PosX,
-			PosY:          f.PosY,
-			TargetPosX:    f.TargetPosX,
-			TargetPosY:    f.TargetPosY,
-			MoveStartUs:   cms.FI64Id(0),
-			EtaArrivalUs:  cms.FI64Id(0),
-			Speed:         f.Speed(),
-			WaypointCount: 0,
-			Cargos:        toProtoFleetCargos(f.Cargo),
+			No:                f.Idx,
+			PosX:              f.PosX,
+			PosY:              f.PosY,
+			TargetPosX:        f.TargetPosX,
+			TargetPosY:        f.TargetPosY,
+			MoveStartUnixSec:  cms.FI64Id(0),
+			EtaArrivalUnixSec: cms.FI64Id(0),
+			Speed:             f.Speed(),
+			WaypointCount:     0,
+			Cargos:            toProtoFleetCargos(f.Cargo),
 		}
 	}
 
 	tilemap := genv.GOceanTilemap
 	speed := f.Speed()
 
-	etaUs := genv.EtaArrivalUnix(f, now, speed, tilemap)
+	etaUnixSec := genv.EtaArrivalUnix(f, now, speed, tilemap)
 
 	// Waypoint count for the cross-validation discrimination signal.
 	// GetOrComputePath returns the same A* result EtaArrivalUnix just
@@ -141,16 +143,16 @@ func ToProtoFleet(f *genv.FFleetItem, now time.Time) co.FFleet {
 		No: f.Idx,
 		// Leg-start, NOT the interpolated current position — see the
 		// function doc. The client derives the live position from this +
-		// MoveStartUs + elapsed.
-		PosX:          f.PosX,
-		PosY:          f.PosY,
-		TargetPosX:    f.TargetPosX,
-		TargetPosY:    f.TargetPosY,
-		MoveStartUs:   cms.FI64Id(f.MoveStartTime.Unix()),
-		EtaArrivalUs:  cms.FI64Id(etaUs),
-		Speed:         speed,
-		WaypointCount: waypointCount,
-		Cargos:        toProtoFleetCargos(f.Cargo),
+		// MoveStartUnixSec + elapsed.
+		PosX:              f.PosX,
+		PosY:              f.PosY,
+		TargetPosX:        f.TargetPosX,
+		TargetPosY:        f.TargetPosY,
+		MoveStartUnixSec:  cms.FI64Id(f.MoveStartTime.Unix()),
+		EtaArrivalUnixSec: cms.FI64Id(etaUnixSec),
+		Speed:             speed,
+		WaypointCount:     waypointCount,
+		Cargos:            toProtoFleetCargos(f.Cargo),
 	}
 }
 

@@ -57,31 +57,31 @@ type FError struct {
 }
 
 type FFacility struct {
-	Id                   cms.FFacilityId
-	No                   cms.FFacilityNo
-	State                cms.EFacilityState
-	PosX                 int32
-	PosY                 int32
-	Direction            int32
-	ProductionNo         cms.FProductionNo
-	ProducedProductionNo cms.FProductionNo
-	ProducedCount        int32
-	ProducingStartUs     cms.FI64Id
-	AssignedCrewNo       cms.FCrewNo
-	Opt                  string
+	Id                    cms.FFacilityId
+	No                    cms.FFacilityNo
+	State                 cms.EFacilityState
+	PosX                  int32
+	PosY                  int32
+	Direction             int32
+	ProductionNo          cms.FProductionNo
+	ProducedProductionNo  cms.FProductionNo
+	ProducedCount         int32
+	ProducingStartUnixSec cms.FI64Id
+	AssignedCrewNo        cms.FCrewNo
+	Opt                   string
 }
 
 type FFleet struct {
-	No            cms.FDefaultFleetNo
-	PosX          int32
-	PosY          int32
-	TargetPosX    int32
-	TargetPosY    int32
-	MoveStartUs   cms.FI64Id
-	EtaArrivalUs  cms.FI64Id
-	Speed         float64
-	WaypointCount int32
-	Cargos        []FFleetCargo
+	No                cms.FDefaultFleetNo
+	PosX              int32
+	PosY              int32
+	TargetPosX        int32
+	TargetPosY        int32
+	MoveStartUnixSec  cms.FI64Id
+	EtaArrivalUnixSec cms.FI64Id
+	Speed             float64
+	WaypointCount     int32
+	Cargos            []FFleetCargo
 }
 
 type FFleetCargo struct {
@@ -136,9 +136,9 @@ type FMail struct {
 	MailId                cms.FMailId
 	CmsId                 cms.FMailNo
 	State                 cms.EMailState
-	CreatedUs             int64
-	ReadUs                int64
-	ExpireUs              int64
+	CreatedUnixSec        int64
+	ReadUnixSec           int64
+	ExpireUnixSec         int64
 	SetExpiryOnAttachment bool
 	Title                 string
 	Body                  string
@@ -240,8 +240,8 @@ type FUniqueItemOptMs struct {
 }
 
 type FUniqueItemOptTc struct {
-	StartUs cms.FI64Id
-	EndUs   cms.FI64Id
+	StartUnixSec cms.FI64Id
+	EndUnixSec   cms.FI64Id
 }
 
 type FVersionInfo struct {

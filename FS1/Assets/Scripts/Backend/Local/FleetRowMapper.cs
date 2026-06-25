@@ -11,7 +11,7 @@ namespace FS1.Backend.Local
     // FleetModelEntry/the model convert to the wrappers. Same approach as ItemRow /
     // CrewRow / SaveFileRow.
     //
-    // move_start_us is `long?` (nullable): it is a unix-SECONDS timestamp (the `_us`
+    // move_start_unix_sec is `long?` (nullable): it is a unix-SECONDS timestamp (the `_unix_sec`
     // suffix means u(nix) s(econds), per SQLITE_SCHEMA.md Conventions — never
     // microseconds), and a localbackend fleet is a stationary at-rest snapshot whose row
     // carries SQL NULL for it (a new save never stamps a move-start). sqlite-net maps a
@@ -80,8 +80,8 @@ namespace FS1.Backend.Local
         // Nullable: sqlite-net maps a nullable INTEGER column to long?. NULL means the
         // localbackend fleet has no recorded move-start (it is at rest); the model carries the
         // null through and ToStatusDtos emits 0 for it.
-        [Column("move_start_us")]
-        public long? MoveStartUs { get; set; }
+        [Column("move_start_unix_sec")]
+        public long? MoveStartUnixSec { get; set; }
 
         // The JSON cargo manifest, or NULL/empty for a fleet with no cargo. Carried
         // verbatim onto the model entry (Cargo) and parsed into the Fleet DTO Cargos at
@@ -95,7 +95,7 @@ namespace FS1.Backend.Local
     // the 4 positions (pos_x/pos_y/target_pos_x/target_pos_y) are a RAM scanner's target
     // (a fleet's map coordinates), so each is cast IN through (SecureInt) — which also
     // guarantees the Secure* fields are never left `default` (default(SecureInt)
-    // deobfuscates to a plaintext 0). move_start_us is wrapped in SecureLong (the
+    // deobfuscates to a plaintext 0). move_start_unix_sec is wrapped in SecureLong (the
     // anti-cheat-relevant move-start the full-parity localbackend Arrive gates on), preserving
     // NULL for at-rest fleets. fleet_idx is the fleet identity (not an economy value), so
     // it carries over PLAIN.
@@ -107,7 +107,7 @@ namespace FS1.Backend.Local
     internal static class FleetRowMapper
     {
         // Restores a row into the in-memory authoritative model entry (LocalFleetModel).
-        // The 4 positions are obfuscated (cast IN through (SecureInt)); move_start_us is
+        // The 4 positions are obfuscated (cast IN through (SecureInt)); move_start_unix_sec is
         // wrapped in SecureLong only when non-NULL (a NULL row value stays a null
         // SecureLong? — never `(SecureLong)default`, which would deobfuscate to plaintext 0
         // and falsely read as a real move-start). fleet_idx stays plain. Only the
@@ -122,8 +122,8 @@ namespace FS1.Backend.Local
                 PosY = (SecureInt)row.PosY,
                 TargetPosX = (SecureInt)row.TargetPosX,
                 TargetPosY = (SecureInt)row.TargetPosY,
-                MoveStartUs = row.MoveStartUs.HasValue
-                    ? (SecureLong)row.MoveStartUs.Value
+                MoveStartUnixSec = row.MoveStartUnixSec.HasValue
+                    ? (SecureLong)row.MoveStartUnixSec.Value
                     : (SecureLong?)null,
                 // Cargo is a plain JSON passthrough (no cheat-relevant economy value is
                 // mutated in localbackend), carried verbatim and parsed at wire-build time.

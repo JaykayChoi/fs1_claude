@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     /// <summary>
     /// CmsScriptableObjectImporter 에디터 도구 테스트
     /// Unity 에디터에서 실행해야 실제 테스트가 가능합니다.
-    /// AUTO-GENERATED from schema: 22 tables
+    /// AUTO-GENERATED from schema: 23 tables
     /// </summary>
     public static class CmsScriptableObjectImporterTest
     {
@@ -102,6 +102,11 @@ namespace FS1.Editor.Cms
             var mainQuestCsvPath = Path.Combine(csvDataPath, "MainQuest.csv");
             var mainQuestCsvExists = File.Exists(mainQuestCsvPath);
             Debug.Log("MainQuest.csv 존재: " + mainQuestCsvExists + " (" + mainQuestCsvPath + ")");
+            
+            // Market.csv 파일 존재 확인
+            var marketCsvPath = Path.Combine(csvDataPath, "Market.csv");
+            var marketCsvExists = File.Exists(marketCsvPath);
+            Debug.Log("Market.csv 존재: " + marketCsvExists + " (" + marketCsvPath + ")");
             
             // Port.csv 파일 존재 확인
             var portCsvPath = Path.Combine(csvDataPath, "Port.csv");
@@ -219,6 +224,11 @@ namespace FS1.Editor.Cms
             var mainQuestTablePath = resourcesCmsPath + "CmsMainQuestTable.asset";
             var mainQuestTableExists = File.Exists(mainQuestTablePath);
             Debug.Log("CmsMainQuestTable.asset 존재: " + mainQuestTableExists + " (" + mainQuestTablePath + ")");
+            
+            // MarketTable.asset 파일 확인
+            var marketTablePath = resourcesCmsPath + "CmsMarketTable.asset";
+            var marketTableExists = File.Exists(marketTablePath);
+            Debug.Log("CmsMarketTable.asset 존재: " + marketTableExists + " (" + marketTablePath + ")");
             
             // PortTable.asset 파일 확인
             var portTablePath = resourcesCmsPath + "CmsPortTable.asset";
@@ -350,7 +360,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (!chatCategoryCsvExists && crewCsvExists && defaultFacilityCsvExists && defaultFleetCsvExists && defaultItemCsvExists && defaultMailCsvExists && defaultShipCsvExists && dialogueCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists && mailCsvExists && mainQuestCsvExists && portCsvExists && productionCsvExists && regionCsvExists && shipCsvExists && storageLevelCsvExists && unlockCsvExists && userLevelCsvExists)
+            
+            
+            
+            
+            if (!chatCategoryCsvExists && crewCsvExists && defaultFacilityCsvExists && defaultFleetCsvExists && defaultItemCsvExists && defaultMailCsvExists && defaultShipCsvExists && dialogueCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists && mailCsvExists && mainQuestCsvExists && marketCsvExists && portCsvExists && productionCsvExists && regionCsvExists && shipCsvExists && storageLevelCsvExists && unlockCsvExists && userLevelCsvExists)
             {
                 EditorUtility.DisplayDialog("테스트 경고", 
                     "CSV 파일이 존재하지 않습니다. 먼저 cmstool을 실행하여 CSV 파일을 생성하세요.", 
@@ -780,6 +794,31 @@ namespace FS1.Editor.Cms
                 {
                     var lines = File.ReadAllLines(mainQuestCsvPath);
                     Debug.Log("MainQuest.csv 파일 읽기 성공: " + lines.Length + " 줄");
+                    
+                    if (lines.Length > 0)
+                    {
+                        Debug.Log("  첫 번째 줄 (헤더): " + lines[0]);
+                        
+                        if (lines.Length > 1)
+                        {
+                            Debug.Log("  두 번째 줄 (데이터): " + lines[1]);
+                        }
+                    }
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError("CSV 파일 읽기 실패: " + e.Message);
+                }
+            }
+            
+            var marketCsvPath = Path.Combine(csvDataPath, "Market.csv");
+            
+            if (File.Exists(marketCsvPath))
+            {
+                try
+                {
+                    var lines = File.ReadAllLines(marketCsvPath);
+                    Debug.Log("Market.csv 파일 읽기 성공: " + lines.Length + " 줄");
                     
                     if (lines.Length > 0)
                     {
@@ -1326,6 +1365,29 @@ namespace FS1.Editor.Cms
             
             try
             {
+                // ParseMarketRow 함수 테스트 (리플렉션으로 호출)
+                var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseMarketRow", 
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                
+                if (parseMethod != null)
+                {
+                    // 샘플 데이터 (ID 1로 가정)
+                    var sampleData = new string[] { "1" };
+                    var result = parseMethod.Invoke(null, new object[] { sampleData });
+                    Debug.Log("  ParseMarketRow 함수 호출 성공: " + (result != null));
+                }
+                else
+                {
+                    Debug.LogWarning("  ParseMarketRow 함수를 찾을 수 없음");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("  파싱 함수 테스트 실패: " + e.Message);
+            }
+            
+            try
+            {
                 // ParsePortRow 함수 테스트 (리플렉션으로 호출)
                 var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParsePortRow", 
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -1731,6 +1793,22 @@ namespace FS1.Editor.Cms
             // GetAllRows 메서드 확인
             var mainQuestGetAllMethod = mainQuestTableType.GetMethod("GetAllRows");
             Debug.Log("  GetAllRows 메서드: " + (mainQuestGetAllMethod != null));
+            
+            // CmsMarketTable 타입 확인
+            var marketTableType = typeof(CmsMarketTable);
+            Debug.Log("  CmsMarketTable 타입: " + marketTableType.FullName);
+            
+            // ClearRows 메서드 확인
+            var marketClearMethod = marketTableType.GetMethod("ClearRows");
+            Debug.Log("  ClearRows 메서드: " + (marketClearMethod != null));
+            
+            // AddRow 메서드 확인
+            var marketAddMethod = marketTableType.GetMethod("AddRow", new[] { typeof(CmsMarketRow) });
+            Debug.Log("  AddRow 메서드: " + (marketAddMethod != null));
+            
+            // GetAllRows 메서드 확인
+            var marketGetAllMethod = marketTableType.GetMethod("GetAllRows");
+            Debug.Log("  GetAllRows 메서드: " + (marketGetAllMethod != null));
             
             // CmsPortTable 타입 확인
             var portTableType = typeof(CmsPortTable);

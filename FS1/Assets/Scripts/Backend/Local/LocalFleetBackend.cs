@@ -49,7 +49,7 @@ namespace FS1.Backend.Local
     // that would wrongly reject a legal target).
     //
     // UNIT: the localbackend fleet path is Unix SECONDS end-to-end (move_start is seconds despite
-    // the `move_start_us` column name; FleetMovementCalculator treats it as nowUnixSec). `now`
+    // the `move_start_unix_sec` column name; FleetMovementCalculator treats it as nowUnixSec). `now`
     // is read from IGameClock.GetUnixSec() so the elapsed-time math is server-aligned.
     public sealed class LocalFleetBackend : IFleetBackend, ILocalStatusLoader
     {
@@ -151,7 +151,7 @@ namespace FS1.Backend.Local
             // Load the raw rows into the authoritative model (clear-then-replace), stamping
             // the active save id for the mutation freshness guard, then publish the WIRE
             // L2C status (ToWireDto = go toProtoFleet parity: moving fleets carry real
-            // EtaArrivalUs + WaypointCount, stationary fleets the all-zero short-circuit).
+            // EtaArrivalUnixSec + WaypointCount, stationary fleets the all-zero short-circuit).
             // LoadAndPublishAsync only runs with an active save context (the post-login
             // orchestrator runs after a save is loaded). The published FleetStatus is
             // indistinguishable from a server response, so FleetStore AND every eta
@@ -533,7 +533,7 @@ namespace FS1.Backend.Local
                 FleetMovementResult result = FleetMovementCalculator.Calculate(
                     dto, speed, tilemap, nowSec);
                 float pathLen = result.PathLength;
-                long moveStart = entry.MoveStartUs.HasValue ? (long)entry.MoveStartUs.Value : 0L;
+                long moveStart = entry.MoveStartUnixSec.HasValue ? (long)entry.MoveStartUnixSec.Value : 0L;
                 long elapsedSec = Math.Max(0L, nowSec - moveStart);
                 float tol = Mathf.Max(2f, 0.5f * speed);
 
@@ -592,7 +592,7 @@ namespace FS1.Backend.Local
             await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
             // The fleet is now stationary (pos == target), so the wire DTO takes the
-            // all-zero short-circuit — including MoveStartUs=0, exactly like go's arrive
+            // all-zero short-circuit — including MoveStartUnixSec=0, exactly like go's arrive
             // reply (toProtoFleet on a just-arrived item). The tilemap is threaded only
             // for shape-consistency; the stationary branch never touches it.
             Fleet dto = model.ToWireDto(entry, tilemap);

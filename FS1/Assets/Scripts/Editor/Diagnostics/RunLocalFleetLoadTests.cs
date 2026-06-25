@@ -46,8 +46,8 @@ namespace FS1.Editor.Diagnostics
     // are wrapped (SecureInt) on load into the model and unwrapped back to plain ints in
     // the published DTO, so asserting the published PosX/PosY/TargetPosX/TargetPosY equal
     // the seeded values confirms the wrap/unwrap is lossless. The seeded row has
-    // move_start_us = NULL (a stationary at-rest fleet), so asserting the published
-    // MoveStartUs == 0 proves the model's `?? 0L` null handling.
+    // move_start_unix_sec = NULL (a stationary at-rest fleet), so asserting the published
+    // MoveStartUnixSec == 0 proves the model's `?? 0L` null handling.
     //
     // Connection ordering (mirrors the crew runner): Test 2 does a raw WRITE and then an
     // async LOAD in the same test. DrainAndResetPoolAsync() MUST run before OpenRaw() (a
@@ -150,17 +150,17 @@ namespace FS1.Editor.Diagnostics
 
         // Test 2 — the load path maps a fleet row to a FleetStatus and publishes it on the
         // bus. Seeds ONE EXTRA stationary fleet row via OpenRaw (fleet_idx=99, pos == target
-        // == (10, 20), move_start_us = NULL) on top of whatever the New Game already seeded,
+        // == (10, 20), move_start_unix_sec = NULL) on top of whatever the New Game already seeded,
         // runs the real LocalFleetBackend, and asserts that EXTRA fleet (located by its No)
-        // has the seeded positions (proving the SecureInt round-trip), MoveStartUs == 0
-        // (proving the `?? 0L` NULL handling), EtaArrivalUs == 0, WaypointCount == 0, and
+        // has the seeded positions (proving the SecureInt round-trip), MoveStartUnixSec == 0
+        // (proving the `?? 0L` NULL handling), EtaArrivalUnixSec == 0, WaypointCount == 0, and
         // Speed == the client fleet-speed constant. The total count is asserted as
         // (default-seeded fleets + 1).
         //
         // fleet_idx=99 is deliberately OUTSIDE the CMS default-fleet set (No=1), so the extra
         // row does not collide with the default the New Game seeds (a UNIQUE (user_id,
         // fleet_idx) violation otherwise). The live schema has no save_version column
-        // (Migration #2), so the raw INSERT does not name it. move_start_us is the only
+        // (Migration #2), so the raw INSERT does not name it. move_start_unix_sec is the only
         // nullable column — passed `(object)null` to bind SQL NULL (cast so the final params
         // argument is a null element, not a null array), the exact at-rest path under test.
         private static async UniTask TestLoadMapsToFleetStatus()
@@ -195,11 +195,11 @@ namespace FS1.Editor.Diagnostics
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
-                // pos == target and move_start_us = NULL → a stationary at-rest fleet.
-                // `null` binds SQL NULL for the nullable move_start_us column.
+                // pos == target and move_start_unix_sec = NULL → a stationary at-rest fleet.
+                // `null` binds SQL NULL for the nullable move_start_unix_sec column.
                 raw.Execute(
                     "INSERT INTO fleets (user_id, fleet_idx, pos_x, pos_y, target_pos_x, " +
-                    "target_pos_y, move_start_us) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    "target_pos_y, move_start_unix_sec) VALUES (?, ?, ?, ?, ?, ?, ?)",
                     userId, fleetIdx, posX, posY, posX, posY, (object)null);
             }
 
@@ -268,17 +268,17 @@ namespace FS1.Editor.Diagnostics
                     $"Fleet target=({(int)f.TargetPosX},{(int)f.TargetPosY}), want ({posX},{posY})");
             }
 
-            // MoveStartUs: NULL row value -> model null -> `?? 0L` -> published 0.
-            if ((long)f.MoveStartUs != 0L)
+            // MoveStartUnixSec: NULL row value -> model null -> `?? 0L` -> published 0.
+            if ((long)f.MoveStartUnixSec != 0L)
             {
-                throw new Exception($"Fleet.MoveStartUs={(long)f.MoveStartUs}, want 0 (NULL row)");
+                throw new Exception($"Fleet.MoveStartUnixSec={(long)f.MoveStartUnixSec}, want 0 (NULL row)");
             }
 
             // Stationary-snapshot invariants: go toProtoFleet's stationary short-circuit
             // emits ETA and WaypointCount as 0, and the wire-parity load mirrors it.
-            if ((long)f.EtaArrivalUs != 0L)
+            if ((long)f.EtaArrivalUnixSec != 0L)
             {
-                throw new Exception($"Fleet.EtaArrivalUs={(long)f.EtaArrivalUs}, want 0");
+                throw new Exception($"Fleet.EtaArrivalUnixSec={(long)f.EtaArrivalUnixSec}, want 0");
             }
             if (f.WaypointCount != 0)
             {
@@ -300,8 +300,8 @@ namespace FS1.Editor.Diagnostics
         // the real data. The current CMS data has exactly one default fleet (No=1 at
         // (415,417)), so this asserts >= 1 fleet. Asserts (a) the fleets table holds the
         // expected fleet_idx set after CreateNewSaveAsync with pos == target == CMS pos and
-        // move_start_us NULL, and (b) LoadAndPublishAsync publishes the same fleets via
-        // FleetStatus with MoveStartUs == 0 (the NULL -> `?? 0L` path) — proving the seed
+        // move_start_unix_sec NULL, and (b) LoadAndPublishAsync publishes the same fleets via
+        // FleetStatus with MoveStartUnixSec == 0 (the NULL -> `?? 0L` path) — proving the seed
         // reaches the Store.
         private static async UniTask TestNewGameSeedsDefaultFleets()
         {
@@ -328,7 +328,7 @@ namespace FS1.Editor.Diagnostics
             }
             long userId = result.SaveId.Value.Value;
 
-            // (a) Raw-assert each expected fleet row: pos == target == CMS pos, move_start_us
+            // (a) Raw-assert each expected fleet row: pos == target == CMS pos, move_start_unix_sec
             // NULL. Drain first (CreateNew's fire-and-forget writes must quiesce).
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
@@ -344,7 +344,7 @@ namespace FS1.Editor.Diagnostics
                 foreach (KeyValuePair<int, (int PosX, int PosY)> kv in expected)
                 {
                     List<FleetSeedRow> rows = raw.Query<FleetSeedRow>(
-                        "SELECT pos_x, pos_y, target_pos_x, target_pos_y, move_start_us " +
+                        "SELECT pos_x, pos_y, target_pos_x, target_pos_y, move_start_unix_sec " +
                         "FROM fleets WHERE user_id = ? AND fleet_idx = ?",
                         userId, kv.Key);
                     if (rows.Count != 1)
@@ -361,10 +361,10 @@ namespace FS1.Editor.Diagnostics
                             $"target=({r.TargetPosX},{r.TargetPosY}), want pos==target==" +
                             $"({kv.Value.PosX},{kv.Value.PosY})");
                     }
-                    if (r.MoveStartUs.HasValue)
+                    if (r.MoveStartUnixSec.HasValue)
                     {
                         throw new Exception(
-                            $"fleet_idx {kv.Key}: move_start_us={r.MoveStartUs}, want NULL (at rest)");
+                            $"fleet_idx {kv.Key}: move_start_unix_sec={r.MoveStartUnixSec}, want NULL (at rest)");
                     }
                 }
             }
@@ -416,11 +416,11 @@ namespace FS1.Editor.Diagnostics
                     throw new Exception(
                         $"published fleet No={(int)f.No} pos/target mismatch vs CMS ({want.PosX},{want.PosY})");
                 }
-                // Seeded move_start_us NULL -> model null -> `?? 0L` -> published 0.
-                if ((long)f.MoveStartUs != 0L)
+                // Seeded move_start_unix_sec NULL -> model null -> `?? 0L` -> published 0.
+                if ((long)f.MoveStartUnixSec != 0L)
                 {
                     throw new Exception(
-                        $"published fleet No={(int)f.No} MoveStartUs={(long)f.MoveStartUs}, want 0 (at rest)");
+                        $"published fleet No={(int)f.No} MoveStartUnixSec={(long)f.MoveStartUnixSec}, want 0 (at rest)");
                 }
             }
         }
@@ -429,7 +429,7 @@ namespace FS1.Editor.Diagnostics
 
         // Row POCO for the raw fleet-seed read in Test 3. sqlite-net maps the columns onto
         // these settable properties (the production FleetRow lives in Assembly-CSharp and is
-        // not reachable from this editor assembly). move_start_us is long? so a NULL row value
+        // not reachable from this editor assembly). move_start_unix_sec is long? so a NULL row value
         // round-trips as null (the at-rest assertion).
         private sealed class FleetSeedRow
         {
@@ -445,8 +445,8 @@ namespace FS1.Editor.Diagnostics
             [SQLite.Column("target_pos_y")]
             public int TargetPosY { get; set; }
 
-            [SQLite.Column("move_start_us")]
-            public long? MoveStartUs { get; set; }
+            [SQLite.Column("move_start_unix_sec")]
+            public long? MoveStartUnixSec { get; set; }
         }
 
         // Opens our OWN raw (synchronous) connection to the test DB for white-box row seeding/inspection;

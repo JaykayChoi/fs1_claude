@@ -209,7 +209,7 @@ namespace FS1.Game.World.Homestead
         /// <summary>
         /// Drive an outbound (just-departed-home) leg by absolute time and return the current
         /// phase. Sequence: static docked hold → slide-out (ease-in) → empty.
-        /// <paramref name="departUnixSeconds"/> is the leg start (the fleet's MoveStartUs,
+        /// <paramref name="departUnixSeconds"/> is the leg start (the fleet's MoveStartUnixSec,
         /// server-aligned Unix seconds); <paramref name="holdSeconds"/> is the pre-exit
         /// settle that mirrors the arrival hold; <paramref name="exitSeconds"/> is the
         /// slide-out window. Idempotent — safe to call every frame.

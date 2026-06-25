@@ -730,6 +730,54 @@ namespace FS1.Cms
     }
     
     
+    public struct MarketNo : IEquatable<MarketNo>
+    {
+        public int Value { get; }
+        
+        public MarketNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(MarketNo id) => id.Value;
+        public static implicit operator MarketNo(int value) => new MarketNo(value);
+
+        public static MarketNo Invalid => new MarketNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(MarketNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is MarketNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(MarketNo left, MarketNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(MarketNo left, MarketNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
     public struct PortNo : IEquatable<PortNo>
     {
         public int Value { get; }

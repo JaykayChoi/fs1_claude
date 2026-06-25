@@ -53,7 +53,7 @@ namespace FS1.ViewModels.Mail
             new ReactiveProperty<bool>(false);
 
         /// <summary>
-        /// Mail list sorted by CreatedUs descending (newest first). Delegates
+        /// Mail list sorted by CreatedUnixSec descending (newest first). Delegates
         /// directly to the store — the store already sorts on every mutation.
         /// </summary>
         public IReadOnlyList<MailData> Mails => store.Mails;
@@ -316,14 +316,14 @@ namespace FS1.ViewModels.Mail
         /// </summary>
         public string GetFormattedExpiry(MailData mail)
         {
-            if (mail.ExpireUs <= 0)
+            if (mail.ExpireUnixSec <= 0)
             {
                 return "";
             }
 
-            // ExpireUs is Unix epoch seconds (server sends time.Time.Unix()).
+            // ExpireUnixSec is Unix epoch seconds (server sends time.Time.Unix()).
             long nowSec = gameClock.GetUnixSec();
-            long expireSec = mail.ExpireUs;
+            long expireSec = mail.ExpireUnixSec;
             long remainSec = expireSec - nowSec;
 
             if (remainSec <= 0)
@@ -348,11 +348,11 @@ namespace FS1.ViewModels.Mail
         }
 
         /// <summary>
-        /// Format CreatedUs (Unix epoch seconds) as "yyyy/MM/dd  HH:mm".
+        /// Format CreatedUnixSec (Unix epoch seconds) as "yyyy/MM/dd  HH:mm".
         /// </summary>
         public string GetFormattedDate(MailData mail)
         {
-            long sec = mail.CreatedUs;
+            long sec = mail.CreatedUnixSec;
             DateTimeOffset dto = DateTimeOffset.FromUnixTimeSeconds(sec);
             // Display in local time zone for the player.
             return dto.ToLocalTime().ToString("yyyy/MM/dd  HH:mm");

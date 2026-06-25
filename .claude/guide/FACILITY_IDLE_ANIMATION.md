@@ -18,7 +18,7 @@ system and per-facility unique animations on top of it.
 - A facility is **producing** when ALL of:
   1. `State >= EFacilityState.Placed`
   2. `AssignedCrewNo != 0` AND `ProductionNo != 0` (0 = protocol "unset")
-  3. The producing clock is set (`ProducingStartUs != 0`) — a cycle is live.
+  3. The producing clock is set (`ProducingStartUnixSec != 0`) — a cycle is live.
   - This mirrors the server's own producing state (`production_no` set + clock
     running) and the crop-grow overlay's gate. Materials are deliberately NOT
     checked: the server keeps a facility producing as long as each ELAPSED cycle
@@ -49,7 +49,7 @@ system and per-facility unique animations on top of it.
 ## 2. Runtime architecture
 
 ```
-Facility DTO: AssignedCrewNo + ProductionNo + ProducingStartUs (the producing clock)
+Facility DTO: AssignedCrewNo + ProductionNo + ProducingStartUnixSec (the producing clock)
             ▲
 FacilityStore.IsProducing(Facility)              ← THE predicate (IFacilityStore), clock-keyed
             ▲
@@ -64,7 +64,7 @@ FacilitySpawner ── attaches to owned spawns ──► FacilityProductionVisu
 
 | File | Role |
 |------|------|
-| `Models/FacilityStore.cs` | `IsProducing(Facility)` — clock-keyed (crew + recipe + `ProducingStartUs != 0`), no item dependency |
+| `Models/FacilityStore.cs` | `IsProducing(Facility)` — clock-keyed (crew + recipe + `ProducingStartUnixSec != 0`), no item dependency |
 | `Game/World/Homestead/FacilityProductionVisual.cs` | The visual sink. Holds smoke child + root Animator; state-name constants `IdleStateName`/`ProductionIdleStateName`; dev-only static `DevSetForceProducingAll` override (the `producingani` hook) |
 | `Game/World/Homestead/FacilitySpawner.cs` | Smoke attach (owned only, born INACTIVE), visual attach, initial apply in `SpawnOwnedFacility`, `RefreshProductionVisuals` + subscriptions in `SpawnAllOnce`, unsubscribe in `OnDestroy` |
 | `Editor/Menus/FacilityProductionIdleAssetBuilder.cs` | **Generator** — `FS1 > Build Facility Production Idle Assets`; per-facility `Targets` table; builds clips + 2-state controller + Addressables resync |

@@ -87,7 +87,7 @@ namespace FS1.Network
         public ProductionNo ProductionNo { get; set; }
         public ProductionNo ProducedProductionNo { get; set; }
         public int ProducedCount { get; set; }
-        public I64Id ProducingStartUs { get; set; }
+        public I64Id ProducingStartUnixSec { get; set; }
         public CrewNo AssignedCrewNo { get; set; }
         public string Opt { get; set; }
     }
@@ -100,8 +100,8 @@ namespace FS1.Network
         public int PosY { get; set; }
         public int TargetPosX { get; set; }
         public int TargetPosY { get; set; }
-        public I64Id MoveStartUs { get; set; }
-        public I64Id EtaArrivalUs { get; set; }
+        public I64Id MoveStartUnixSec { get; set; }
+        public I64Id EtaArrivalUnixSec { get; set; }
         public double Speed { get; set; }
         public int WaypointCount { get; set; }
         public List<FleetCargo> Cargos { get; set; }
@@ -177,9 +177,9 @@ namespace FS1.Network
         public MailId MailId { get; set; }
         public MailNo CmsId { get; set; }
         public EMailState State { get; set; }
-        public long CreatedUs { get; set; }
-        public long ReadUs { get; set; }
-        public long ExpireUs { get; set; }
+        public long CreatedUnixSec { get; set; }
+        public long ReadUnixSec { get; set; }
+        public long ExpireUnixSec { get; set; }
         public bool SetExpiryOnAttachment { get; set; }
         public string Title { get; set; }
         public string Body { get; set; }
@@ -313,8 +313,8 @@ namespace FS1.Network
     [Serializable]
     public class UniqueItemOptTc
     {
-        public I64Id StartUs { get; set; }
-        public I64Id EndUs { get; set; }
+        public I64Id StartUnixSec { get; set; }
+        public I64Id EndUnixSec { get; set; }
     }
 
     [Serializable]

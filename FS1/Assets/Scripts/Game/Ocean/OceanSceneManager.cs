@@ -62,7 +62,7 @@ namespace FS1.Game.Ocean
         // in ApplyFleetMovement (the fleet then sails at MainQuestNos.FastTravelFleetSpeed).
         private ITrackStore trackStore;
         // Server-time-aligned clock; replaces direct DateTimeOffset.UtcNow
-        // when comparing against server-issued _us timestamps.
+        // when comparing against server-issued _unix_sec timestamps.
         private IGameClock gameClock;
         private PortPopupFactory portPopupFactory;
         // Shared 귀항-style confirm popup (ungated singleton). Used for the homestead
@@ -435,9 +435,9 @@ namespace FS1.Game.Ocean
             // fleet.PosX/Y is the LEG-START — the fixed origin of the current
             // movement leg. The server emits the stored leg-start, NOT an
             // interpolated "current" position (see go fleet.go toProtoFleet),
-            // paired with MoveStartUs (the leg's start time). So the live
+            // paired with MoveStartUnixSec (the leg's start time). So the live
             // position is the leg-start advanced by the elapsed time since
-            // MoveStartUs, and that holds no matter how late the snapshot is
+            // MoveStartUnixSec, and that holds no matter how late the snapshot is
             // consumed:
             //   - Editor focus loss / pause-resume cycles (`OnApplicationFocus`
             //     / `OnApplicationPause`) reuse the cached snapshot many seconds
@@ -455,7 +455,7 @@ namespace FS1.Game.Ocean
             //
             // Fix: drive both SetPosition and SetPath from the same
             // FleetMovementResult, whose CurrentPos is the leg-start advanced
-            // by (gameClock.now − MoveStartUs) × speed along the A* path
+            // by (gameClock.now − MoveStartUnixSec) × speed along the A* path
             // (gameClock is server-aligned). That mirrors the server-side
             // ExpectedPosition math exactly, so a fresh /fleet/target sync
             // still produces sub-pixel corrections while resume / cold-boot /
@@ -493,7 +493,7 @@ namespace FS1.Game.Ocean
 
             shipController.SetSpeed(speed);
 
-            // Server-anchored "now" so the elapsed-since-MoveStartUs math in
+            // Server-anchored "now" so the elapsed-since-MoveStartUnixSec math in
             // FleetMovementCalculator stays correct even if the local device
             // clock is wrong.
             long now = gameClock.GetUnixSec();
@@ -514,7 +514,7 @@ namespace FS1.Game.Ocean
             }
 
             // The eta-divergence /fleet/path fallback compares the client localEta
-            // (computed at `speed`) against the server's fleet.EtaArrivalUs (always computed
+            // (computed at `speed`) against the server's fleet.EtaArrivalUnixSec (always computed
             // at the server's speed 1). When fast-travel overrode the local speed to 3, that
             // comparison diverges by design — it is an intentional speed mismatch, NOT an A*
             // corridor disagreement — so running the check would false-fire /fleet/path every
@@ -527,7 +527,7 @@ namespace FS1.Game.Ocean
         }
 
         // Apples-to-apples eta-diff check: both sides compute the absolute
-        // Unix-second arrival timestamp as `MoveStartUs + ceil(PathLength /
+        // Unix-second arrival timestamp as `MoveStartUnixSec + ceil(PathLength /
         // Speed)`. A divergence over 5s means the client A* found a
         // materially different path than the server's — fetch the server's
         // canonical waypoints via /fleet/path and overlay them on top of
@@ -535,7 +535,7 @@ namespace FS1.Game.Ocean
         // eta arithmetic collapses to 0 and there's no divergence to detect.
         private void CheckEtaDiffAndMaybeFallback(Fleet fleet, FleetMovementResult r, float speed)
         {
-            if (!ShouldFallback(fleet, r, speed, out long localEtaArrivalUs,
+            if (!ShouldFallback(fleet, r, speed, out long localEtaArrivalUnixSec,
                 out long etaDiff, out int localWaypointCount,
                 out int serverWaypointCount, out int countDiff))
             {
@@ -549,7 +549,7 @@ namespace FS1.Game.Ocean
             // 잡을 수 있다.
             Debug.LogError(
                 $"[Ocean] /fleet/path fallback triggered (server↔client A* diverged): fleet={fleet.No.Value}, " +
-                $"localEta={localEtaArrivalUs}, serverEta={fleet.EtaArrivalUs.Value}, etaDiff={etaDiff}s, " +
+                $"localEta={localEtaArrivalUnixSec}, serverEta={fleet.EtaArrivalUnixSec.Value}, etaDiff={etaDiff}s, " +
                 $"localCount={localWaypointCount}, serverCount={serverWaypointCount}, countDiff={countDiff}");
             fleetBackend.PathAsync(fleet.No).Forget();
         }
@@ -560,13 +560,13 @@ namespace FS1.Game.Ocean
         // disagrees with the server view by more than 5 seconds of
         // predicted absolute arrival time.
         //
-        // localEta uses `MoveStartUs + ceil(PathLength/speed)` — the SAME
+        // localEta uses `MoveStartUnixSec + ceil(PathLength/speed)` — the SAME
         // inputs the server uses for EtaArrivalUnix(item) = MoveStart +
         // ceil(fullLeg/speed). r.PathLength is the FULL leg length (leg
         // origin → goal), NOT the remaining tail — see
         // FleetMovementResult.PathLength's contract and the
         // TestPathLengthFieldComputedOverFullPath regression guard. Anchoring
-        // localEta to MoveStartUs therefore makes etaDiff a PURE comparison of
+        // localEta to MoveStartUnixSec therefore makes etaDiff a PURE comparison of
         // the two A* full-path lengths: it is 0 whenever client and server
         // agree on the corridor, regardless of how long the leg has been in
         // flight or whether the client clock is aligned with the server.
@@ -589,7 +589,7 @@ namespace FS1.Game.Ocean
         //
         // Out parameters echo intermediate values so callers can include
         // them in diagnostic logs without recomputing. Stationary fleets
-        // (PosXY==TargetXY or EtaArrivalUs==0) and zero-PathLength results
+        // (PosXY==TargetXY or EtaArrivalUnixSec==0) and zero-PathLength results
         // (pathfinder failed locally) short-circuit to false — the server's
         // own eta math collapses to 0 in those cases, so any divergence
         // would be spurious and trigger a useless /fleet/path round-trip.
@@ -599,18 +599,18 @@ namespace FS1.Game.Ocean
         // code; CheckEtaDiffAndMaybeFallback is the only intended caller.
         public static bool ShouldFallback(
             Fleet fleet, FleetMovementResult r, float speed,
-            out long localEtaArrivalUs, out long etaDiff,
+            out long localEtaArrivalUnixSec, out long etaDiff,
             out int localWaypointCount, out int serverWaypointCount, out int countDiff)
         {
-            localEtaArrivalUs = 0;
+            localEtaArrivalUnixSec = 0;
             etaDiff = 0;
             localWaypointCount = r.FullPathWaypointCount;
             serverWaypointCount = fleet.WaypointCount;
             countDiff = localWaypointCount - serverWaypointCount;
 
-            long etaArrivalUs = fleet.EtaArrivalUs.Value;
+            long etaArrivalUnixSec = fleet.EtaArrivalUnixSec.Value;
             bool stationary =
-                etaArrivalUs == 0 ||
+                etaArrivalUnixSec == 0 ||
                 (fleet.PosX == fleet.TargetPosX && fleet.PosY == fleet.TargetPosY);
             if (stationary) return false;
 
@@ -618,12 +618,12 @@ namespace FS1.Game.Ocean
 
             // Mirror the server's EtaArrivalUnix exactly: MoveStart +
             // ceil(fullLeg/speed). Both sides anchor to the same server-issued
-            // MoveStartUs and the same full-leg PathLength, so etaDiff is a
+            // MoveStartUnixSec and the same full-leg PathLength, so etaDiff is a
             // pure A* path-length comparison — independent of elapsed time and
             // client/server clock alignment.
-            long moveStartUs = fleet.MoveStartUs.Value;
-            localEtaArrivalUs = moveStartUs + (long)Math.Ceiling(r.PathLength / speed);
-            etaDiff = localEtaArrivalUs - etaArrivalUs;
+            long moveStartUnixSec = fleet.MoveStartUnixSec.Value;
+            localEtaArrivalUnixSec = moveStartUnixSec + (long)Math.Ceiling(r.PathLength / speed);
+            etaDiff = localEtaArrivalUnixSec - etaArrivalUnixSec;
 
             return Math.Abs(etaDiff) > 5L;
         }
@@ -764,17 +764,17 @@ namespace FS1.Game.Ocean
 
                 // ETA is only meaningful for Move. Enter mode means "you are
                 // here" — ETA is 0 by definition and the popup hides the
-                // label. The server's fleet.EtaArrivalUs is the absolute
+                // label. The server's fleet.EtaArrivalUnixSec is the absolute
                 // arrival timestamp for the current leg; subtract gameClock
                 // (server-aligned) to get the user-visible remaining seconds.
                 // Math.Max(0L, ...) clamp prevents a tick of negative ETA when
                 // gameClock briefly runs ahead of the server snapshot.
                 if (mode == PortPopupButtonMode.Move)
                 {
-                    long etaUs = firstFleet.EtaArrivalUs.Value;
-                    if (etaUs > 0)
+                    long etaUnixSec = firstFleet.EtaArrivalUnixSec.Value;
+                    if (etaUnixSec > 0)
                     {
-                        etaSeconds = (int)Math.Max(0L, etaUs - gameClock.GetUnixSec());
+                        etaSeconds = (int)Math.Max(0L, etaUnixSec - gameClock.GetUnixSec());
                     }
                 }
             }

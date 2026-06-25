@@ -91,7 +91,7 @@ type FKaiju struct {
 	loginTime         time.Time
 	// lastPingSentTime is stamped right before each /ping POST and consumed
 	// by onPong to compute round-trip latency. Previously kaiju echoed the
-	// timestamp through Pong.ClientUs, but that field was removed from the
+	// timestamp through Pong.ClientUnixSec, but that field was removed from the
 	// protocol because the production client doesn't need server-side echo
 	// for its GameClock diff calculation.
 	lastPingSentTime time.Time
@@ -357,7 +357,7 @@ func (this *FKaiju) DeleteAccount() {
 
 func (this *FKaiju) Ping() {
 	packet := &c2l.FPing{
-		CurrentUs: cms.FI64Id(time.Now().Unix()),
+		CurrentUnixSec: cms.FI64Id(time.Now().Unix()),
 	}
 
 	// Stamp send time locally so onPong can compute RTT without relying on

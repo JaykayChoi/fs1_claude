@@ -430,6 +430,31 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsMarketRow
+    {
+        public int No;
+        public int PortNo;
+        public int ItemNo;
+        public int BuyPricePercent;
+        
+        // Foreign Key References
+        [System.NonSerialized]
+        public CmsPortRow PortNoRow;
+        [System.NonSerialized]
+        public CmsItemRow ItemNoRow;
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public MarketNo GetCmsType()
+        {
+            return new MarketNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsPortRow
     {
         public int No;
@@ -645,6 +670,9 @@ namespace FS1.Cms
         private static CmsMainQuestTable mainQuestTable;
         public static CmsMainQuestTable MainQuestTable => mainQuestTable;
         
+        private static CmsMarketTable marketTable;
+        public static CmsMarketTable MarketTable => marketTable;
+        
         private static CmsPortTable portTable;
         public static CmsPortTable PortTable => portTable;
         
@@ -708,6 +736,7 @@ namespace FS1.Cms
                 async UniTask LoadItemBox() { itemBoxTable = await LoadTableAsync<CmsItemBoxTable>(loader, "CmsItemBoxTable", ct); }
                 async UniTask LoadMail() { mailTable = await LoadTableAsync<CmsMailTable>(loader, "CmsMailTable", ct); }
                 async UniTask LoadMainQuest() { mainQuestTable = await LoadTableAsync<CmsMainQuestTable>(loader, "CmsMainQuestTable", ct); }
+                async UniTask LoadMarket() { marketTable = await LoadTableAsync<CmsMarketTable>(loader, "CmsMarketTable", ct); }
                 async UniTask LoadPort() { portTable = await LoadTableAsync<CmsPortTable>(loader, "CmsPortTable", ct); }
                 async UniTask LoadProduction() { productionTable = await LoadTableAsync<CmsProductionTable>(loader, "CmsProductionTable", ct); }
                 async UniTask LoadRegion() { regionTable = await LoadTableAsync<CmsRegionTable>(loader, "CmsRegionTable", ct); }
@@ -733,6 +762,7 @@ namespace FS1.Cms
                     LoadItemBox(),
                     LoadMail(),
                     LoadMainQuest(),
+                    LoadMarket(),
                     LoadPort(),
                     LoadProduction(),
                     LoadRegion(),
@@ -788,6 +818,9 @@ namespace FS1.Cms
                 
                 mainQuestTable.Initialize();
                 Debug.Log($"Loaded MainQuestTable with {mainQuestTable.GetAllRows().Count()} rows");
+                
+                marketTable.Initialize();
+                Debug.Log($"Loaded MarketTable with {marketTable.GetAllRows().Count()} rows");
                 
                 portTable.Initialize();
                 Debug.Log($"Loaded PortTable with {portTable.GetAllRows().Count()} rows");
@@ -974,6 +1007,14 @@ namespace FS1.Cms
                 }
                 mainQuestTable.Initialize();
                 Debug.Log($"Loaded MainQuestTable with {mainQuestTable.GetAllRows().Count()} rows");
+                
+                marketTable = AssetDatabase.LoadAssetAtPath<CmsMarketTable>(TablesAssetFolder + "CmsMarketTable.asset");
+                if (marketTable == null)
+                {
+                    throw new Exception($"Failed to load MarketTable at {TablesAssetFolder}CmsMarketTable.asset");
+                }
+                marketTable.Initialize();
+                Debug.Log($"Loaded MarketTable with {marketTable.GetAllRows().Count()} rows");
                 
                 portTable = AssetDatabase.LoadAssetAtPath<CmsPortTable>(TablesAssetFolder + "CmsPortTable.asset");
                 if (portTable == null)
@@ -1481,6 +1522,35 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsMarketTable GetMarketTable()
+        {
+            EnsureInitialized();
+            return marketTable;
+        }
+
+        public static CmsMarketRow GetMarket(int id)
+        {
+            var table = GetMarketTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsMarketRow GetMarket(MarketNo id)
+        {
+            return GetMarket(id.Value);
+        }
+
+        public static IEnumerable<CmsMarketRow> GetAllMarketRows()
+        {
+            var table = GetMarketTable();
+            return table?.GetAllRows() ?? new List<CmsMarketRow>();
+        }
+
+        public static bool ContainsMarket(int id)
+        {
+            var table = GetMarketTable();
+            return table?.Contains(id) ?? false;
+        }
+        
         public static CmsPortTable GetPortTable()
         {
             EnsureInitialized();
@@ -1812,6 +1882,15 @@ namespace FS1.Cms
                     }
                 }
             }
+            foreach (var row in marketTable.GetAllRows())
+            {
+                {
+                    row.PortNoRow = portTable.GetRow(row.PortNo);
+                }
+                {
+                    row.ItemNoRow = itemTable.GetRow(row.ItemNo);
+                }
+            }
             foreach (var row in portTable.GetAllRows())
             {
                 {
@@ -1913,6 +1992,8 @@ namespace FS1.Cms
             mailTable = null;
             
             mainQuestTable = null;
+            
+            marketTable = null;
             
             portTable = null;
             

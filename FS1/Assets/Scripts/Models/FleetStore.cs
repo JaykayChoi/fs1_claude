@@ -170,7 +170,7 @@ namespace FS1.Models
         }
 
         // FleetArrive responses also carry a single updated fleet (PosXY now
-        // equals TargetXY; the wire MoveStartUs is 0 — the authority's
+        // equals TargetXY; the wire MoveStartUnixSec is 0 — the authority's
         // stationary short-circuit zeroes it even though the stored row keeps
         // the arrival time). Same cache-update + notification path as
         // FleetTarget.

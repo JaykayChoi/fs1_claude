@@ -108,7 +108,7 @@ namespace FS1.Game.World.Homestead
         // Show condition (the "producing" 2-AND): the facility is placed, a recipe is selected
         // (ProductionNo != 0) AND a crew is assigned (AssignedCrewNo != 0) — a facility with a
         // recipe but no worker is NOT producing, so its crops must not animate. The clock must
-        // also be set (ProducingStartUs != 0) since the stage math needs the start time; crops
+        // also be set (ProducingStartUnixSec != 0) since the stage math needs the start time; crops
         // carry no materials, so crew + recipe + clock is the full producing predicate for them.
         // That production's CMS row must also have a GrowImage.
         private void Refresh()
@@ -118,7 +118,7 @@ namespace FS1.Game.World.Homestead
                 || facility.State < EFacilityState.Placed
                 || facility.ProductionNo.Value == 0
                 || facility.AssignedCrewNo.Value == 0
-                || facility.ProducingStartUs.Value == 0)
+                || facility.ProducingStartUnixSec.Value == 0)
             {
                 Hide();
                 return;
@@ -133,7 +133,7 @@ namespace FS1.Game.World.Homestead
                 return;
             }
 
-            int stage = ComputeStage(facility.ProducingStartUs.Value, production.DurationSec);
+            int stage = ComputeStage(facility.ProducingStartUnixSec.Value, production.DurationSec);
             ShowStage(facility.ProductionNo.Value, production.GrowImage, stage);
         }
 

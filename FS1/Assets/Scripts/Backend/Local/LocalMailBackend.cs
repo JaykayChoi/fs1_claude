@@ -220,7 +220,7 @@ namespace FS1.Backend.Local
                     }
                 }
 
-                long readUs = mailWorld.NowSec();
+                long readUnixSec = mailWorld.NowSec();
 
                 // Persist (the first await). An empty eligible set still commits an empty tx
                 // for symmetry; the model mutation below is then also empty.
@@ -228,7 +228,7 @@ namespace FS1.Backend.Local
                 {
                     try
                     {
-                        await db.SetMailsReadAsync(userId, eligible, readUs);
+                        await db.SetMailsReadAsync(userId, eligible, readUnixSec);
                     }
                     catch
                     {
@@ -241,7 +241,7 @@ namespace FS1.Backend.Local
                     {
                         if (model.TryGetEntry(key, out MailModelEntry entry))
                         {
-                            mailWorld.ApplyRead(entry, readUs);
+                            mailWorld.ApplyRead(entry, readUnixSec);
                         }
                     }
                     await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
@@ -297,9 +297,9 @@ namespace FS1.Backend.Local
                 {
                     return RejectReceive(EErrorCode.MailAlreadyReceived, onError);
                 }
-                // Expiry: a non-zero ExpireUs in the past rejects (go's
-                // ExpireTime.Before(now)). ExpireUs == 0 means no expiry (never expires).
-                if (entry.ExpireUs != 0 && entry.ExpireUs < nowSec)
+                // Expiry: a non-zero ExpireUnixSec in the past rejects (go's
+                // ExpireTime.Before(now)). ExpireUnixSec == 0 means no expiry (never expires).
+                if (entry.ExpireUnixSec != 0 && entry.ExpireUnixSec < nowSec)
                 {
                     return RejectReceive(EErrorCode.MailExpired, onError);
                 }
@@ -325,7 +325,7 @@ namespace FS1.Backend.Local
                     return RejectReceive(gateErr.Value, onError);
                 }
 
-                long? expireUs = mailWorld.ComputeExpiry(entry, nowSec);
+                long? expireUnixSec = mailWorld.ComputeExpiry(entry, nowSec);
 
                 // GetItem 적립 (GO_RULE 훅 규칙의 localbackend 미러): 지급될 첨부 아이템으로
                 // 적립 변경분을 계산해 mail tx 에 same-tx 로 끼워 넣는다 (R2 localbackend).
@@ -344,7 +344,7 @@ namespace FS1.Backend.Local
                 try
                 {
                     granted = await db.SetMailReceivedAsync(
-                        userId, key, expireUs, grants, cms, trackUpsert, sink);
+                        userId, key, expireUnixSec, grants, cms, trackUpsert, sink);
                 }
                 catch
                 {
@@ -354,7 +354,7 @@ namespace FS1.Backend.Local
                 // After commit (main thread via resumed SyncContext): mirror the grant + the
                 // mail flip into the models, refresh the backup once, then publish both events.
                 itemWorld.ApplyGrantedRows(granted);
-                mailWorld.ApplyReceive(entry, expireUs);
+                mailWorld.ApplyReceive(entry, expireUnixSec);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
                 // Granted items as a SIGNED DELTA (positive grants) — the shape the online
@@ -429,7 +429,7 @@ namespace FS1.Backend.Local
                 var eligible = new List<MailModelEntry>();
                 foreach (MailModelEntry entry in receivable)
                 {
-                    if (entry.ExpireUs != 0 && entry.ExpireUs < nowSec)
+                    if (entry.ExpireUnixSec != 0 && entry.ExpireUnixSec < nowSec)
                     {
                         continue;
                     }
@@ -491,7 +491,7 @@ namespace FS1.Backend.Local
                         continue;
                     }
 
-                    long? expireUs = mailWorld.ComputeExpiry(entry, nowSec);
+                    long? expireUnixSec = mailWorld.ComputeExpiry(entry, nowSec);
 
                     // GetItem 적립 (이 메일분만 — 성공-셋 적립): Prepare 는 현재 모델 스냅샷에서
                     // 델타를 계산하고, 같은 메일 tx 에 same-tx 로 들어간다 (R2 localbackend).
@@ -511,7 +511,7 @@ namespace FS1.Backend.Local
                     try
                     {
                         granted = await db.SetMailReceivedAsync(
-                            userId, entry.MailId, expireUs, grants, cms, trackUpsert, sink);
+                            userId, entry.MailId, expireUnixSec, grants, cms, trackUpsert, sink);
                     }
                     catch
                     {
@@ -523,7 +523,7 @@ namespace FS1.Backend.Local
                     // the track accumulation. Aggregate this mail's granted DELTA into the combined
                     // item diff (sum by item_id).
                     itemWorld.ApplyGrantedRows(granted);
-                    mailWorld.ApplyReceive(entry, expireUs);
+                    mailWorld.ApplyReceive(entry, expireUnixSec);
                     // FacilityBuy/CrewHire bridge for THIS mail's facility/crew attachments —
                     // published per-mail (post its own commit), mirroring the per-mail tx model.
                     LocalGrantSideEffectPublisher.ApplyAndPublish(sink, facilityModel, crewModel, eventBus);

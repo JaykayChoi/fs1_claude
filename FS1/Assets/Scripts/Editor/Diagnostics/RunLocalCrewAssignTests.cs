@@ -269,8 +269,8 @@ namespace FS1.Editor.Diagnostics
 
             (LocalBackendImpl backend, long userId) = await CreateNewSaveAsync();
             const int productionNo = 1;
-            const long producingStartUs = 1_000_000_000L;
-            long facilityIdA = await SeedProducingFacilityAsync(userId, productionNo, producingStartUs);
+            const long producingStartUnixSec = 1_000_000_000L;
+            long facilityIdA = await SeedProducingFacilityAsync(userId, productionNo, producingStartUnixSec);
             long facilityIdB = await SeedFacilityAsync(userId);
             // The crew starts ON facility A (so the move pulls it off A).
             await SeedCrewAssignedToFacilityAsync(userId, FacilityTypeCrewNo, facilityIdA);
@@ -856,7 +856,7 @@ namespace FS1.Editor.Diagnostics
         // Raw-inserts a facility row into the facilities table. The post-Migration-#6 schema
         // has no assigned_crew_no or level column — the exact columns are:
         //   user_id, facility_id, facility_no, state, pos_x, pos_y, direction,
-        //   production_no, produced_count, producing_start_us, opt
+        //   production_no, produced_count, producing_start_unix_sec, opt
         // State=1 means Placed; all other fields default to 0 / '{}'. Returns the minted
         // facility_id.
         private static async UniTask<long> SeedFacilityAsync(long userId)
@@ -877,10 +877,10 @@ namespace FS1.Editor.Diagnostics
         }
 
         // Raw-inserts a PRODUCING placed facility (state=Placed, production_no + a non-zero
-        // producing_start_us set) so the auto-move test can assert production STOPS on the
+        // producing_start_unix_sec set) so the auto-move test can assert production STOPS on the
         // facility a crew is pulled off of. Returns the minted facility_id.
         private static async UniTask<long> SeedProducingFacilityAsync(
-            long userId, int productionNo, long producingStartUs)
+            long userId, int productionNo, long producingStartUnixSec)
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
@@ -891,9 +891,9 @@ namespace FS1.Editor.Diagnostics
                 raw.Execute(
                     "INSERT INTO facilities " +
                     "(user_id, facility_id, facility_no, state, pos_x, pos_y, " +
-                    "production_no, producing_start_us) " +
+                    "production_no, producing_start_unix_sec) " +
                     "VALUES (?, ?, 1, 1, 0, 0, ?, ?)",
-                    userId, nextId, productionNo, producingStartUs);
+                    userId, nextId, productionNo, producingStartUnixSec);
                 return nextId;
             }
         }

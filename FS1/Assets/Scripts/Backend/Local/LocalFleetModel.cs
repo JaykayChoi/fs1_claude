@@ -23,13 +23,13 @@ namespace FS1.Backend.Local
     //     coordinates are exactly what a RAM scanner would hunt for, so they are the
     //     model's cheat-relevant numerics (the same role item AMOUNT plays in LocalItemModel).
     //   - FleetIdx is PLAIN: it is the fleet identity/index, not an economy value.
-    //   - MoveStartUs is a SecureLong? — the move-start timestamp. Full-parity localbackend
+    //   - MoveStartUnixSec is a SecureLong? — the move-start timestamp. Full-parity localbackend
     //     Arrive gates on `elapsed*speed >= pathLen - tol` where `elapsed = now - moveStart`,
     //     so a RAM editor that pushes move_start far into the past would force an instant
     //     arrival; wrapping it in SecureLong puts that anti-cheat-relevant value out of a
     //     naive scan. NULL is preserved for at-rest fleets (no recorded move-start). The
     //     stored value is Unix SECONDS for the localbackend path (NOT microseconds despite the
-    //     `move_start_us` column name) — FleetMovementCalculator treats it as nowUnixSec.
+    //     `move_start_unix_sec` column name) — FleetMovementCalculator treats it as nowUnixSec.
     //
     // The Fleet movement mutations (Target/Arrive) flow through this model: TargetAsync
     // records a new leg (ApplyTarget), ArriveAsync snaps pos to target (ApplyArrive). The
@@ -199,7 +199,7 @@ namespace FS1.Backend.Local
         // WaypointCount stay 0 here because the calculator derives them itself; this DTO
         // must NEVER go on the wire — wire emission goes through ToWireDto, which mirrors
         // go toProtoFleet (fleet.go:496) so online and localbackend snapshots are identical.
-        // MoveStartUs null coalesces to 0 (an at-rest fleet) — the calculator's stationary
+        // MoveStartUnixSec null coalesces to 0 (an at-rest fleet) — the calculator's stationary
         // fallback already guards moveStart <= 0.
         internal Fleet ToDto(FleetModelEntry entry)
         {
@@ -210,8 +210,8 @@ namespace FS1.Backend.Local
                 PosY = (int)entry.PosY,
                 TargetPosX = (int)entry.TargetPosX,
                 TargetPosY = (int)entry.TargetPosY,
-                MoveStartUs = (I64Id)(entry.MoveStartUs.HasValue ? (long)entry.MoveStartUs.Value : 0L),
-                EtaArrivalUs = (I64Id)0L,
+                MoveStartUnixSec = (I64Id)(entry.MoveStartUnixSec.HasValue ? (long)entry.MoveStartUnixSec.Value : 0L),
+                EtaArrivalUnixSec = (I64Id)0L,
                 Speed = OceanConstants.OceanFleetSpeed,
                 WaypointCount = 0,
                 Cargos = ParseCargos(entry.Cargo),
@@ -341,7 +341,7 @@ namespace FS1.Backend.Local
             {
                 return 0;
             }
-            long moveStart = entry.MoveStartUs.HasValue ? (long)entry.MoveStartUs.Value : 0L;
+            long moveStart = entry.MoveStartUnixSec.HasValue ? (long)entry.MoveStartUnixSec.Value : 0L;
             if (moveStart <= 0)
             {
                 return 0;
@@ -377,13 +377,13 @@ namespace FS1.Backend.Local
         // Builds the WIRE Fleet DTO for ONE entry — the localbackend twin of go toProtoFleet
         // (fleet.go:496-542), field-for-field:
         //   - Stationary short-circuit (pos == target, or no move-start): emits
-        //     MoveStartUs=0, EtaArrivalUs=0, WaypointCount=0 and SKIPS the A* entirely
-        //     (go's login-burst CPU defense, AC #17). Note MoveStartUs is 0 on the wire
+        //     MoveStartUnixSec=0, EtaArrivalUnixSec=0, WaypointCount=0 and SKIPS the A* entirely
+        //     (go's login-burst CPU defense, AC #17). Note MoveStartUnixSec is 0 on the wire
         //     even though the model/DB keep the stored value — exactly like go, whose
         //     stationary branch ignores the stored MoveStartTime.
         //   - Moving: PosX/Y carry the LEG-START (never an interpolated position — the
-        //     client reconstructs the live position from leg-start + MoveStartUs +
-        //     elapsed), EtaArrivalUs = EtaArrivalUnix (0 when unreachable), and
+        //     client reconstructs the live position from leg-start + MoveStartUnixSec +
+        //     elapsed), EtaArrivalUnixSec = EtaArrivalUnix (0 when unreachable), and
         //     WaypointCount = len(path) from the SAME cached A* result (a nil path emits
         //     0, which the client treats as "no count to compare against").
         //   - Speed = OceanConstants.OceanFleetSpeed == genv.OceanFleetSpeed (asserted
@@ -398,7 +398,7 @@ namespace FS1.Backend.Local
             int posY = (int)entry.PosY;
             int targetX = (int)entry.TargetPosX;
             int targetY = (int)entry.TargetPosY;
-            long moveStart = entry.MoveStartUs.HasValue ? (long)entry.MoveStartUs.Value : 0L;
+            long moveStart = entry.MoveStartUnixSec.HasValue ? (long)entry.MoveStartUnixSec.Value : 0L;
 
             // Stationary short-circuit per go toProtoFleet (fleet.go:497-510).
             if ((posX == targetX && posY == targetY) || moveStart <= 0)
@@ -410,19 +410,19 @@ namespace FS1.Backend.Local
                     PosY = posY,
                     TargetPosX = targetX,
                     TargetPosY = targetY,
-                    MoveStartUs = (I64Id)0L,
-                    EtaArrivalUs = (I64Id)0L,
+                    MoveStartUnixSec = (I64Id)0L,
+                    EtaArrivalUnixSec = (I64Id)0L,
                     Speed = OceanConstants.OceanFleetSpeed,
                     WaypointCount = 0,
                     Cargos = ParseCargos(entry.Cargo),
                 };
             }
 
-            long etaUs = 0L;
+            long etaUnixSec = 0L;
             int waypointCount = 0;
             if (tilemap != null)
             {
-                etaUs = EtaArrivalUnix(entry, tilemap);
+                etaUnixSec = EtaArrivalUnix(entry, tilemap);
                 // Same cached A* result EtaArrivalUnix just consumed — no extra A* on this
                 // read path (go fleet.go:519-526). A nil path (unreachable) yields 0.
                 List<Vector2> path = GetOrComputePath(entry, tilemap, out _);
@@ -441,8 +441,8 @@ namespace FS1.Backend.Local
                 PosY = posY,
                 TargetPosX = targetX,
                 TargetPosY = targetY,
-                MoveStartUs = (I64Id)moveStart,
-                EtaArrivalUs = (I64Id)etaUs,
+                MoveStartUnixSec = (I64Id)moveStart,
+                EtaArrivalUnixSec = (I64Id)etaUnixSec,
                 Speed = OceanConstants.OceanFleetSpeed,
                 WaypointCount = waypointCount,
                 Cargos = ParseCargos(entry.Cargo),
@@ -460,7 +460,7 @@ namespace FS1.Backend.Local
                 bool stationary =
                     (int)entry.PosX == (int)entry.TargetPosX
                     && (int)entry.PosY == (int)entry.TargetPosY;
-                long moveStart = entry.MoveStartUs.HasValue ? (long)entry.MoveStartUs.Value : 0L;
+                long moveStart = entry.MoveStartUnixSec.HasValue ? (long)entry.MoveStartUnixSec.Value : 0L;
                 if (!stationary && moveStart > 0)
                 {
                     return true;
@@ -569,7 +569,7 @@ namespace FS1.Backend.Local
         // cannot locate). Mirrors the stationary short-circuit in ToWireDto.
         internal bool IsMoving(FleetModelEntry entry)
         {
-            long moveStart = entry.MoveStartUs.HasValue ? (long)entry.MoveStartUs.Value : 0L;
+            long moveStart = entry.MoveStartUnixSec.HasValue ? (long)entry.MoveStartUnixSec.Value : 0L;
             bool stationary =
                 (int)entry.PosX == (int)entry.TargetPosX
                 && (int)entry.PosY == (int)entry.TargetPosY;
@@ -735,7 +735,7 @@ namespace FS1.Backend.Local
             entry.PosY = (SecureInt)newPosY;
             entry.TargetPosX = (SecureInt)newTargetX;
             entry.TargetPosY = (SecureInt)newTargetY;
-            entry.MoveStartUs = (SecureLong)moveStartSec;
+            entry.MoveStartUnixSec = (SecureLong)moveStartSec;
             // Pos AND Target both moved — any cached A* describes the PRIOR leg
             // (go fleet.go:234 InvalidatePathCache before toProtoFleet reads it).
             entry.InvalidatePathCache();
@@ -755,7 +755,7 @@ namespace FS1.Backend.Local
             entry.PosY = (SecureInt)targetY;
             entry.TargetPosX = (SecureInt)targetX;
             entry.TargetPosY = (SecureInt)targetY;
-            entry.MoveStartUs = (SecureLong)nowSec;
+            entry.MoveStartUnixSec = (SecureLong)nowSec;
             // The leg ended — the cached path is stale (go handleArrive invalidates on
             // both the normal and self-repair arrival writes).
             entry.InvalidatePathCache();
@@ -768,7 +768,7 @@ namespace FS1.Backend.Local
     // constructs it; it is not part of the public model surface.
     //
     // The 4 positions are SecureInt-wrapped (the map coordinates a RAM scanner targets) and
-    // MoveStartUs is a SecureLong? (the anti-cheat-relevant move-start timestamp; NULL = no
+    // MoveStartUnixSec is a SecureLong? (the anti-cheat-relevant move-start timestamp; NULL = no
     // recorded move-start, i.e. an at-rest seeded fleet). FleetIdx is a plain int
     // (identity/index, not cheat-relevant).
     internal sealed class FleetModelEntry
@@ -783,7 +783,7 @@ namespace FS1.Backend.Local
 
         public SecureInt TargetPosY { get; set; }
 
-        public SecureLong? MoveStartUs { get; set; }
+        public SecureLong? MoveStartUnixSec { get; set; }
 
         // The raw JSON cargo manifest string from the row (NULL/empty = no cargo). PLAIN
         // (not Secure*): there is no localbackend cargo mutation or consumer, so it is a pure

@@ -220,9 +220,9 @@ protocols:
         type: int32
       - name: is_prologue_seen
         type: bool
-      - name: account_created_us
+      - name: account_created_unix_sec
         type: cms.i64_id
-      - name: server_us
+      - name: server_unix_sec
         type: cms.i64_id
       - name: invitor_user_id
         type: cms.user_id
@@ -282,7 +282,7 @@ protocols:
         type: array.co.mail
   - name: pong
     fields:
-      - name: server_us
+      - name: server_unix_sec
         type: cms.i64_id
   - name: port_status # 부트 상태 로드 응답 (서버 메모리만 데움, 반환 데이터 없음).
     fields:

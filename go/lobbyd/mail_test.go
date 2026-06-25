@@ -107,8 +107,8 @@ func TestMailRead(t *testing.T) {
 	for _, m := range statusPacket.Mails {
 		if cms.FMailId(m.MailId) == mailId {
 			found = true
-			if m.ReadUs == 0 {
-				t.Fatal(color.Red("mail ReadUs should be non-zero after read"))
+			if m.ReadUnixSec == 0 {
+				t.Fatal(color.Red("mail ReadUnixSec should be non-zero after read"))
 			}
 			break
 		}
@@ -400,9 +400,9 @@ func TestMailSetExpiryOnAttachment(t *testing.T) {
 	cheatPacket := k.LastL2cPacket().(*l2c.FCheatMail)
 	mailId := cms.FMailId(cheatPacket.Mail.MailId)
 
-	// Before receive: ExpireUs should be 0 (no initial expiry).
-	if cheatPacket.Mail.ExpireUs != 0 {
-		t.Fatalf(color.Red("expected ExpireUs=0 before receive, got %d"), cheatPacket.Mail.ExpireUs)
+	// Before receive: ExpireUnixSec should be 0 (no initial expiry).
+	if cheatPacket.Mail.ExpireUnixSec != 0 {
+		t.Fatalf(color.Red("expected ExpireUnixSec=0 before receive, got %d"), cheatPacket.Mail.ExpireUnixSec)
 	}
 
 	// Skip test if the CMS mail has no attachment (can't test receive).
@@ -416,7 +416,7 @@ func TestMailSetExpiryOnAttachment(t *testing.T) {
 		t.Fatalf(color.Red("mail/receive failed: %v"), k.GetLastErr())
 	}
 
-	// Check status — the received mail should now have a non-zero ExpireUs.
+	// Check status — the received mail should now have a non-zero ExpireUnixSec.
 	k.ReqMailStatus()
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("status after receive failed: %v"), k.GetLastErr())
@@ -426,11 +426,11 @@ func TestMailSetExpiryOnAttachment(t *testing.T) {
 	found := false
 	for _, m := range statusPacket.Mails {
 		if m.MailId == cheatPacket.Mail.MailId {
-			if m.ExpireUs == 0 {
-				t.Fatalf("%s", color.Red("expected non-zero ExpireUs after receive with setExpiryOnAttach"))
+			if m.ExpireUnixSec == 0 {
+				t.Fatalf("%s", color.Red("expected non-zero ExpireUnixSec after receive with setExpiryOnAttach"))
 			}
 			found = true
-			t.Logf("setExpiryOnAttach: ExpireUs set to %d after receive", m.ExpireUs)
+			t.Logf("setExpiryOnAttach: ExpireUnixSec set to %d after receive", m.ExpireUnixSec)
 			break
 		}
 	}

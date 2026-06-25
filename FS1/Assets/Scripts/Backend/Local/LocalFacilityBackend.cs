@@ -342,8 +342,8 @@ namespace FS1.Backend.Local
         // or CMS recipe missing → skip; AssignedCrewNo == 0 → skip; timeCount <= 0 → skip;
         // materialCount < 1 (against the cumulative ownedByNo) → skip. A skipped facility settles
         // nothing and the pass continues (AC-4). produced = min(timeCount, materialCount); the
-        // stop model is time-limited (advance producing_start_us by durationSec*produced, keep
-        // production_no) vs material-limited (production_no = 0, producing_start_us PRESERVED,
+        // stop model is time-limited (advance producing_start_unix_sec by durationSec*produced, keep
+        // production_no) vs material-limited (production_no = 0, producing_start_unix_sec PRESERVED,
         // produced_production_no STICKY). A facility that settles nothing leaves no row.
         private async UniTask<List<Item>> SettleAllFacilities()
         {
@@ -406,7 +406,7 @@ namespace FS1.Backend.Local
                 }
 
                 // (6) At least one full duration must have elapsed — else nothing to settle.
-                int timeCount = ComputeTimeCount(entry.ProducingStartUs, prod.DurationSec, nowSec);
+                int timeCount = ComputeTimeCount(entry.ProducingStartUnixSec, prod.DurationSec, nowSec);
                 if (timeCount <= 0)
                 {
                     continue;
@@ -491,19 +491,19 @@ namespace FS1.Backend.Local
                 //     ORIGINAL start by durationSec * produced (leftover sub-cycle preserved), keep
                 //     production_no — production keeps running.
                 //   - material-limited (materialCount < timeCount): production_no = 0 (the STOP),
-                //     producing_start_us PRESERVED (NOT advanced, NOT nulled), crew left assigned.
+                //     producing_start_unix_sec PRESERVED (NOT advanced, NOT nulled), crew left assigned.
                 int newProducedCount = (int)entry.ProducedCount + produced;
-                long? newStartUs;
+                long? newStartUnixSec;
                 int newProductionNo;
                 if (materialCount >= timeCount)
                 {
-                    // ProducingStartUs is non-null here (timeCount > 0 required it).
-                    newStartUs = entry.ProducingStartUs.Value + (long)prod.DurationSec * produced;
+                    // ProducingStartUnixSec is non-null here (timeCount > 0 required it).
+                    newStartUnixSec = entry.ProducingStartUnixSec.Value + (long)prod.DurationSec * produced;
                     newProductionNo = entry.ProductionNo;
                 }
                 else
                 {
-                    newStartUs = entry.ProducingStartUs;
+                    newStartUnixSec = entry.ProducingStartUnixSec;
                     newProductionNo = 0;
                 }
 
@@ -512,7 +512,7 @@ namespace FS1.Backend.Local
                     FacilityId = entry.FacilityId,
                     NewProducedCount = newProducedCount,
                     NewProductionNo = newProductionNo,
-                    NewProducingStartUs = newStartUs,
+                    NewProducingStartUnixSec = newStartUnixSec,
                 };
                 settlementRows.Add(row);
                 settledEntries.Add((entry, row));
@@ -561,7 +561,7 @@ namespace FS1.Backend.Local
             foreach ((FacilityModelEntry entry, FacilitySettlementRow row) in settledEntries)
             {
                 model.ApplyAddProducedCount(
-                    entry, row.NewProducedCount, row.NewProductionNo, row.NewProducingStartUs);
+                    entry, row.NewProducedCount, row.NewProductionNo, row.NewProducingStartUnixSec);
             }
 
             List<Item> itemDiff = itemWorld.ConsumeStackItemToDiff(mergedSpends);
@@ -762,7 +762,7 @@ namespace FS1.Backend.Local
 
                 // Snapshot the target's CURRENT crew presence BEFORE the change-set rewrites it —
                 // the producing-clock branch (step 5b) keys on it for BOTH transitions: an
-                // assign-to-crewless stamps the clock (producing_start_us = now), and an
+                // assign-to-crewless stamps the clock (producing_start_unix_sec = now), and an
                 // unassign-from-a-crewed-producing-facility STOPS production (production_no = 0,
                 // clock left untouched). entry.AssignedCrewNo is the derived view freshly rebuilt
                 // at step 2.
@@ -836,7 +836,7 @@ namespace FS1.Backend.Local
                 // (5b) Producing-clock change (the go handleAssignCrew facility-clock mirror;
                 // Option A — combined tx). Only ONE transition touches the facility:
                 //   - assign branch (request crew != 0, was crewless, a recipe is set): STAMP
-                //     producing_start_us = now — the facility starts ticking. production_no
+                //     producing_start_unix_sec = now — the facility starts ticking. production_no
                 //     unchanged.
                 //   - else: NO facility change. Removing a crew (explicit unassign OR auto-move
                 //     pull) deliberately does NOT clear production_no — the recipe stays SELECTED
@@ -854,7 +854,7 @@ namespace FS1.Backend.Local
                     {
                         FacilityId = target.FacilityId,
                         ProductionNo = target.ProductionNo,
-                        ProducingStartUs = nowSec,
+                        ProducingStartUnixSec = nowSec,
                     };
                 }
 
@@ -888,7 +888,7 @@ namespace FS1.Backend.Local
                 if (facilityClock != null)
                 {
                     model.ApplyProductionClock(
-                        target, facilityClock.ProductionNo, facilityClock.ProducingStartUs);
+                        target, facilityClock.ProductionNo, facilityClock.ProducingStartUnixSec);
                 }
                 rebuilder.Rebuild();
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
@@ -998,7 +998,7 @@ namespace FS1.Backend.Local
                     {
                         return RejectChangeProduction(EErrorCode.InvalidState, onError);
                     }
-                    // ApplyProductionClock sets production_no + producing_start_us only —
+                    // ApplyProductionClock sets production_no + producing_start_unix_sec only —
                     // produced_production_no is untouched (sticky), matching the DB write.
                     model.ApplyProductionClock(entry, 0, null);
                     await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
@@ -1053,14 +1053,14 @@ namespace FS1.Backend.Local
                 // (8) Compute the new producing clock (AC-CP4): the clock is stamped (now)
                 // ONLY when a crew is assigned, else NULL (a crewless facility holds a recipe
                 // but does not tick).
-                long? newStartUs = entry.AssignedCrewNo != 0 ? nowSec : (long?)null;
+                long? newStartUnixSec = entry.AssignedCrewNo != 0 ? nowSec : (long?)null;
 
-                // (9) Persist (the FIRST await) — production_no + producing_start_us UPDATE only
+                // (9) Persist (the FIRST await) — production_no + producing_start_unix_sec UPDATE only
                 // (no material consumption). On a DB throw, reject InvalidState (model untouched).
                 try
                 {
                     await db.SaveChangeProductionAsync(
-                        userId, entry.FacilityId, requestedNo, newStartUs);
+                        userId, entry.FacilityId, requestedNo, newStartUnixSec);
                 }
                 catch
                 {
@@ -1069,7 +1069,7 @@ namespace FS1.Backend.Local
 
                 // (10) After commit: mutate the model, refresh the backup, publish
                 // FacilityChangeProduction { Facility } so FacilityStore ingests the new recipe.
-                model.ApplyChangeProduction(entry, requestedNo, newStartUs);
+                model.ApplyChangeProduction(entry, requestedNo, newStartUnixSec);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
                 Facility dto = model.ToDto(entry);
@@ -1098,11 +1098,11 @@ namespace FS1.Backend.Local
         // publish AFTER commit.
         //
         // Stop model (the two outcomes):
-        //   - time-limited (materialCount >= timeCount): advance producing_start_us by
+        //   - time-limited (materialCount >= timeCount): advance producing_start_unix_sec by
         //     durationSec * produced; production_no unchanged; crew unchanged.
         //   - material-limited (materialCount < timeCount): produced_count += produced;
         //     production_no = 0 (the STOP — a stopped facility holds no active recipe);
-        //     producing_start_us PRESERVED (NOT advanced, NOT nulled); produced_production_no
+        //     producing_start_unix_sec PRESERVED (NOT advanced, NOT nulled); produced_production_no
         //     PRESERVED (STICKY — the accumulated output still belongs to its recipe, so
         //     getProducedItems can later grant it); crew UNCHANGED (the crew stays assigned —
         //     the stop signal is production_no = 0, NOT a crew unassign).
@@ -1173,7 +1173,7 @@ namespace FS1.Backend.Local
                 // null clock or < one cycle, so timeCount == 0 rejects FacilityNotReady.
                 int durationSec = prod.DurationSec;
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-                int timeCount = ComputeTimeCount(entry.ProducingStartUs, durationSec, nowSec);
+                int timeCount = ComputeTimeCount(entry.ProducingStartUnixSec, durationSec, nowSec);
                 if (timeCount <= 0)
                 {
                     return RejectAddProducedCount(EErrorCode.FacilityNotReady, onError);
@@ -1268,19 +1268,19 @@ namespace FS1.Backend.Local
                 //     Production keeps running.
                 //   - material-limited (materialCount < timeCount): materials exhausted — produce
                 //     materialCount, set production_no = 0 (the STOP — no active recipe), PRESERVE
-                //     producing_start_us (NOT advanced, NOT nulled) and produced_production_no
+                //     producing_start_unix_sec (NOT advanced, NOT nulled) and produced_production_no
                 //     (STICKY), and leave the crew ASSIGNED (the stop signal is production_no = 0,
                 //     not a crew unassign). getProducedItems later grants the output from
                 //     produced_production_no even though production_no is now 0.
                 int newProducedCount = (int)entry.ProducedCount + produced;
-                long? newStartUs;
+                long? newStartUnixSec;
                 int newProductionNo;
                 if (materialCount >= timeCount)
                 {
                     // Carry from the ORIGINAL start (not now) so leftover sub-cycle time is
-                    // preserved across settlements. ProducingStartUs is non-null here (timeCount
+                    // preserved across settlements. ProducingStartUnixSec is non-null here (timeCount
                     // > 0 required it). Recipe stays active.
-                    newStartUs = entry.ProducingStartUs.Value + (long)durationSec * produced;
+                    newStartUnixSec = entry.ProducingStartUnixSec.Value + (long)durationSec * produced;
                     newProductionNo = entry.ProductionNo;
                 }
                 else
@@ -1288,7 +1288,7 @@ namespace FS1.Backend.Local
                     // Material-limited stop: clock PRESERVED, recipe STOPPED (production_no = 0),
                     // crew left assigned. produced_production_no stays as-is (STICKY) so the
                     // accumulated produced_count is still attributable to its recipe.
-                    newStartUs = entry.ProducingStartUs;
+                    newStartUnixSec = entry.ProducingStartUnixSec;
                     newProductionNo = 0;
                 }
 
@@ -1300,7 +1300,7 @@ namespace FS1.Backend.Local
                 {
                     await db.SaveAddProducedCountAsync(
                         userId, entry.FacilityId, newProducedCount, newProductionNo,
-                        newStartUs, split.InvSpends,
+                        newStartUnixSec, split.InvSpends,
                         fleetIdx, split.NewCargoJson, split.CargoChanged);
                 }
                 catch
@@ -1318,7 +1318,7 @@ namespace FS1.Backend.Local
                 // when cargo changed. NO track accumulation (consumption, not acquisition). NO crew
                 // change.
                 model.ApplyAddProducedCount(
-                    entry, newProducedCount, newProductionNo, newStartUs);
+                    entry, newProducedCount, newProductionNo, newStartUnixSec);
 
                 List<Item> itemDiff = itemWorld.ConsumeStackItemToDiff(split.InvSpends);
 
@@ -2458,7 +2458,7 @@ namespace FS1.Backend.Local
 
         // The localbackend cheat-facility-producing-start authority — a faithful mirror of go's
         // cheat.go handleFacilityProducingStart. Dev cheat: BACKDATE a producing facility's
-        // producing_start_us by elapsedSec (set it to now - elapsedSec) so that much production
+        // producing_start_unix_sec by elapsedSec (set it to now - elapsedSec) so that much production
         // time appears already elapsed — the enabler for testing addProducedCount /
         // getProducedItems without waiting real time. Owned by THIS backend (the facility
         // authority holds the facility model + DB) and delegated to from LocalCheatBackend,
@@ -2468,7 +2468,7 @@ namespace FS1.Backend.Local
         // untouched, so the reject leaves model==DB.
         //
         // Reject codes: facility not found → InvalidParam (mirror handleMove's not-found); the
-        // facility is NOT producing (production_no == 0 OR producing_start_us == null — a
+        // facility is NOT producing (production_no == 0 OR producing_start_unix_sec == null — a
         // crewless/idle facility has no recipe/clock to backdate) → FacilityNoRecipe (go
         // cheat.go's mirror); stale/never-loaded model / tx throw → InvalidState. Publishes L2C
         // CheatFacilityProducingStart { Facility }
@@ -2499,26 +2499,26 @@ namespace FS1.Backend.Local
                 }
 
                 // (3) The facility MUST be producing: a running recipe (production_no != 0) AND a
-                // recorded clock (producing_start_us != null). A crewless/idle facility has no
+                // recorded clock (producing_start_unix_sec != null). A crewless/idle facility has no
                 // recipe/clock to backdate, so there is nothing to cheat → FacilityNoRecipe (the go
                 // handleFacilityProducingStart "not producing" reject mirror).
-                if (entry.ProductionNo == 0 || entry.ProducingStartUs == null)
+                if (entry.ProductionNo == 0 || entry.ProducingStartUnixSec == null)
                 {
                     return RejectCheatProducingStart(EErrorCode.FacilityNoRecipe, onError);
                 }
 
-                // (4) Backdate: producing_start_us = now - elapsedSec (unix SECONDS; never *1e6).
+                // (4) Backdate: producing_start_unix_sec = now - elapsedSec (unix SECONDS; never *1e6).
                 // A negative/zero elapsedSec simply moves the clock forward/keeps it — the cheat
                 // does not clamp (dev tool), but the natural use is elapsedSec >= the recipe
                 // duration so >= 1 cycle is collectable. production_no is UNCHANGED.
-                long backdatedStartUs =
+                long backdatedStartUnixSec =
                     DateTimeOffset.UtcNow.ToUnixTimeSeconds() - elapsedSec;
 
-                // (5) Persist (the FIRST await) — producing_start_us UPDATE only, no material
+                // (5) Persist (the FIRST await) — producing_start_unix_sec UPDATE only, no material
                 // cost. On a DB throw, reject InvalidState (model untouched).
                 try
                 {
-                    await db.SaveProducingStartAsync(userId, entry.FacilityId, backdatedStartUs);
+                    await db.SaveProducingStartAsync(userId, entry.FacilityId, backdatedStartUnixSec);
                 }
                 catch
                 {
@@ -2528,7 +2528,7 @@ namespace FS1.Backend.Local
                 // (6) After commit: mutate the model (clock only — production_no preserved via
                 // ApplyProductionClock with the SAME production_no), refresh the backup, publish
                 // L2C CheatFacilityProducingStart { Facility } so FacilityStore ingests it.
-                model.ApplyProductionClock(entry, entry.ProductionNo, backdatedStartUs);
+                model.ApplyProductionClock(entry, entry.ProductionNo, backdatedStartUnixSec);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
                 Facility facilityDto = model.ToDto(entry);
@@ -2813,18 +2813,18 @@ namespace FS1.Backend.Local
         // computeTimeCount — the shared settlement arithmetic (the go computeTimeCount mirror):
         // floor((now - start)/durationSec), the number of FULL production cycles elapsed since
         // the producing clock started. Returns 0 when the facility is not producing
-        // (producingStartUs == null — a crewless/idle facility), so changeProduction's
+        // (producingStartUnixSec == null — a crewless/idle facility), so changeProduction's
         // collectable-cycle guard passes for an idle facility instead of computing now - 0; and
         // 0 when durationSec <= 0 (guard against a malformed recipe / divide-by-zero) or when
         // now is at/before start. Used by BOTH changeProduction's "≥1 collectable cycle" block
         // and addProducedCount's settlement. nowSec / start are unix SECONDS.
-        private static int ComputeTimeCount(long? producingStartUs, int durationSec, long nowSec)
+        private static int ComputeTimeCount(long? producingStartUnixSec, int durationSec, long nowSec)
         {
-            if (producingStartUs == null || durationSec <= 0)
+            if (producingStartUnixSec == null || durationSec <= 0)
             {
                 return 0;
             }
-            long elapsed = nowSec - producingStartUs.Value;
+            long elapsed = nowSec - producingStartUnixSec.Value;
             if (elapsed <= 0)
             {
                 return 0;
@@ -2860,7 +2860,7 @@ namespace FS1.Backend.Local
             {
                 return false;
             }
-            if (ComputeTimeCount(entry.ProducingStartUs, prod.DurationSec, nowSec) < 1)
+            if (ComputeTimeCount(entry.ProducingStartUnixSec, prod.DurationSec, nowSec) < 1)
             {
                 return false;
             }

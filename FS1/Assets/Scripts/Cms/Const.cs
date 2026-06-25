@@ -195,7 +195,7 @@ namespace FS1.Cms
     
     
     
-    public static class DateTimeZeroUs
+    public static class DateTimeZeroUnixSec
     {
         public const long Value = -62135596800L;
     }

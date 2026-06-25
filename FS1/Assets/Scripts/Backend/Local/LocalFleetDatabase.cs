@@ -98,7 +98,7 @@ namespace FS1.Backend.Local
             // model needs to publish FleetStatus.
             return await backend.Db.QueryAsync<FleetRow>(
                 "SELECT user_id, fleet_idx, pos_x, pos_y, target_pos_x, target_pos_y, " +
-                "move_start_us, cargo FROM fleets WHERE user_id = ?",
+                "move_start_unix_sec, cargo FROM fleets WHERE user_id = ?",
                 backend.ActiveSaveId.Value.Value);
         }
 
@@ -160,11 +160,11 @@ namespace FS1.Backend.Local
         //     it is NOT minted — it comes straight from the default row.
         //   - pos_x/pos_y AND target_pos_x/target_pos_y: BOTH the CMS default position — a
         //     new fleet starts at rest (pos == target), matching the server.
-        //   - move_start_us: NULL. The server stamps `now` because its column is NOT NULL,
+        //   - move_start_unix_sec: NULL. The server stamps `now` because its column is NOT NULL,
         //     but the localbackend column IS nullable and localbackend fleets are stationary at-rest
         //     snapshots (the client recomputes any motion from pos/target/move_start), so
         //     seeding NULL is the deliberate localbackend divergence the load already expects
-        //     (FleetRow.MoveStartUs -> `?? 0L`).
+        //     (FleetRow.MoveStartUnixSec -> `?? 0L`).
         //   - cargo: NULL. A new fleet carries no cargo manifest (the load reads NULL/empty
         //     as an empty cargo list); there is no localbackend cargo mutation, so it stays NULL.
         public void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultFleetRow> rows)
@@ -181,7 +181,7 @@ namespace FS1.Backend.Local
                 conn.Execute(
                     "INSERT INTO fleets " +
                     "(user_id, fleet_idx, pos_x, pos_y, target_pos_x, target_pos_y, " +
-                    "move_start_us, cargo) " +
+                    "move_start_unix_sec, cargo) " +
                     "VALUES (?, ?, ?, ?, ?, ?, NULL, NULL)",
                     userId,
                     d.No,
@@ -197,13 +197,13 @@ namespace FS1.Backend.Local
         // set). Writes pos = the new leg's server-derived start, target = the clicked goal,
         // and move_start.
         //
-        // UNIT MISNOMER (deliberate): the column is named `move_start_us` but localbackend stores
+        // UNIT MISNOMER (deliberate): the column is named `move_start_unix_sec` but localbackend stores
         // Unix SECONDS, not microseconds — the localbackend fleet path is seconds end-to-end
         // (FleetMovementCalculator subtracts move_start from nowUnixSec to get elapsed
         // seconds; LocalFleetModel passes the stored value straight through). So
         // moveStartSec is written verbatim with NO *1e6 scaling. (The MySQL server uses a
         // DATETIME move_start_dt and converts to Unix seconds on the wire; the localbackend
-        // column name kept the `_us` suffix from the SQLite schema's timestamp convention,
+        // column name kept the `_unix_sec` suffix from the SQLite schema's timestamp convention,
         // but the localbackend contract is seconds.)
         public async UniTask SetFleetTargetAsync(
             long userId, int fleetIdx,
@@ -213,7 +213,7 @@ namespace FS1.Backend.Local
             {
                 conn.Execute(
                     "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, " +
-                    "target_pos_y = ?, move_start_us = ? WHERE user_id = ? AND fleet_idx = ?",
+                    "target_pos_y = ?, move_start_unix_sec = ? WHERE user_id = ? AND fleet_idx = ?",
                     posX, posY, targetX, targetY, moveStartSec, userId, fleetIdx);
             });
         }
@@ -230,7 +230,7 @@ namespace FS1.Backend.Local
             {
                 conn.Execute(
                     "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, " +
-                    "target_pos_y = ?, move_start_us = ? WHERE user_id = ? AND fleet_idx = ?",
+                    "target_pos_y = ?, move_start_unix_sec = ? WHERE user_id = ? AND fleet_idx = ?",
                     posX, posY, posX, posY, moveStartSec, userId, fleetIdx);
             });
         }

@@ -356,8 +356,8 @@ func facilityFromProto(src co.FFacility) *genv.FFacilityItem {
 		Direction:            src.Direction,
 		Opt:                  "{}",
 	}
-	if src.ProducingStartUs != 0 {
-		item.ProducingStartTime = time.Unix(int64(src.ProducingStartUs), 0)
+	if src.ProducingStartUnixSec != 0 {
+		item.ProducingStartTime = time.Unix(int64(src.ProducingStartUnixSec), 0)
 	}
 	return item
 }
@@ -372,10 +372,10 @@ func applyFacilityProto(dst *genv.FFacilityItem, src co.FFacility) {
 	dst.AssignedCrewNo = src.AssignedCrewNo
 	// Production-settlement fields — the production tests assert these on the bot
 	// mirror after changeProduction / addProducedCount / getProducedItems /
-	// cheatFacilityProducingStart. ProducingStartUs == 0 ⇒ NULL clock ⇒ zero time.
+	// cheatFacilityProducingStart. ProducingStartUnixSec == 0 ⇒ NULL clock ⇒ zero time.
 	dst.ProducedCount = src.ProducedCount
-	if src.ProducingStartUs != 0 {
-		dst.ProducingStartTime = time.Unix(int64(src.ProducingStartUs), 0)
+	if src.ProducingStartUnixSec != 0 {
+		dst.ProducingStartTime = time.Unix(int64(src.ProducingStartUnixSec), 0)
 	} else {
 		dst.ProducingStartTime = time.Time{}
 	}

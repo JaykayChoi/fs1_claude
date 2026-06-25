@@ -2119,7 +2119,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // Inserts one facility row via a raw keyed connection. `null` binds SQL NULL for the
-        // nullable producing_start_us column; '{}' is the opt JSON blob (NOT NULL with a
+        // nullable producing_start_unix_sec column; '{}' is the opt JSON blob (NOT NULL with a
         // default, supplied explicitly). The live schema has no save_version column
         // (Migration #2), so the INSERT omits it.
         private static void SeedFacility(
@@ -2128,7 +2128,7 @@ namespace FS1.Editor.Diagnostics
         {
             raw.Execute(
                 "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
-                "pos_y, production_no, produced_count, producing_start_us, opt) " +
+                "pos_y, production_no, produced_count, producing_start_unix_sec, opt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 userId, facilityId, facilityNo, state, posX, posY,
                 0, 0, null, "{}");
@@ -3020,7 +3020,7 @@ namespace FS1.Editor.Diagnostics
         // producing). The plain SeedFacility leaves both 0, so this is the richer variant for
         // the Keep cases. assigned_crew_no was dropped in Migration_0006; crew assignment now
         // lives in crews.assigned_id (see TestKeepClearsAssignedCrew). `null` binds SQL NULL for
-        // producing_start_us; '{}' is the opt JSON blob.
+        // producing_start_unix_sec; '{}' is the opt JSON blob.
         // Seeds produced_production_no = production_no — a producing facility's accumulated
         // output belongs to its active recipe (the changeProduction invariant), which is the
         // realistic at-rest state a test loads. The material-limited / unassign stop tests then
@@ -3032,7 +3032,7 @@ namespace FS1.Editor.Diagnostics
             raw.Execute(
                 "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
                 "pos_y, production_no, produced_production_no, produced_count, " +
-                "producing_start_us, opt) " +
+                "producing_start_unix_sec, opt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 userId, facilityId, facilityNo, state, posX, posY,
                 productionNo, productionNo, producedCount, null, "{}");
@@ -3163,11 +3163,11 @@ namespace FS1.Editor.Diagnostics
                     $"changeProduction event ProductionNo={(int)cpEvent.Facility.ProductionNo}, " +
                     $"want {FreeRecipeNo}");
             }
-            // With a crew, producing_start_us must be set (non-zero in the DTO / non-null in DB).
-            if ((long)cpEvent.Facility.ProducingStartUs == 0)
+            // With a crew, producing_start_unix_sec must be set (non-zero in the DTO / non-null in DB).
+            if ((long)cpEvent.Facility.ProducingStartUnixSec == 0)
             {
                 throw new Exception(
-                    "changeProduction with crew must stamp producing_start_us (got 0 in DTO)");
+                    "changeProduction with crew must stamp producing_start_unix_sec (got 0 in DTO)");
             }
             AssertRawProductionNo(userId, prodId, FreeRecipeNo);
             // changeProduction sets BOTH the active recipe AND the produced-output recipe.
@@ -3220,10 +3220,10 @@ namespace FS1.Editor.Diagnostics
                     $"{(int)apEvent.Facility.ProductionNo}");
             }
             // Material-free: producing_start advanced (still non-null).
-            if ((long)apEvent.Facility.ProducingStartUs == 0)
+            if ((long)apEvent.Facility.ProducingStartUnixSec == 0)
             {
                 throw new Exception(
-                    "addProducedCount (sufficient) must advance (not clear) producing_start_us");
+                    "addProducedCount (sufficient) must advance (not clear) producing_start_unix_sec");
             }
             AssertRawProducedCount(userId, prodId, k);
             AssertRawProductionNo(userId, prodId, FreeRecipeNo);
@@ -3231,7 +3231,7 @@ namespace FS1.Editor.Diagnostics
             AssertCoreInvariantRaw(userId, prodId);
 
             // (e) getProducedItems — grants product 3000 = amount(1) * producedCount(k) = k,
-            // zeroes produced_count, preserves production_no + producing_start_us.
+            // zeroes produced_count, preserves production_no + producing_start_unix_sec.
             FacilityGetProducedItems gpEvent = null;
             Action<FacilityGetProducedItems> gpHandler = e => gpEvent = e;
             eventBus.Subscribe(gpHandler);
@@ -3265,10 +3265,10 @@ namespace FS1.Editor.Diagnostics
                     "getProducedItems must PRESERVE production_no, got " +
                     $"{(int)gpEvent.Facility.ProductionNo}");
             }
-            if ((long)gpEvent.Facility.ProducingStartUs == 0)
+            if ((long)gpEvent.Facility.ProducingStartUnixSec == 0)
             {
                 throw new Exception(
-                    "getProducedItems must PRESERVE producing_start_us (got 0 — was cleared)");
+                    "getProducedItems must PRESERVE producing_start_unix_sec (got 0 — was cleared)");
             }
 
             // Raw DB: produced_count=0, production_no preserved, the granted product row = k.
@@ -3392,7 +3392,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // changeProduction with crew: seed a Placed facility with NO recipe, assign crew 2, then
-        // changeProduction(recipe 1). With a crew, producing_start_us is stamped (non-null).
+        // changeProduction(recipe 1). With a crew, producing_start_unix_sec is stamped (non-null).
         private static async UniTask TestChangeProductionWithCrewSetsStart()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -3431,7 +3431,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // changeProduction without crew: seed a Placed facility with NO recipe and NO crew, then
-        // changeProduction(recipe 1). Without a crew, producing_start_us stays NULL (the recipe
+        // changeProduction(recipe 1). Without a crew, producing_start_unix_sec stays NULL (the recipe
         // is set but the facility does not tick).
         private static async UniTask TestChangeProductionWithoutCrewNullStart()
         {
@@ -3456,7 +3456,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception(
                     $"changeProduction IsSuccess=false, Code={CodeOfChangeProduction(resp)}");
             }
-            // No crew → producing_start_us NULL.
+            // No crew → producing_start_unix_sec NULL.
             AssertRawProducingStartNull(userId, prodId);
             AssertRawProductionNo(userId, prodId, FreeRecipeNo);
             // changeProduction sets produced_production_no = production_no too.
@@ -3646,7 +3646,7 @@ namespace FS1.Editor.Diagnostics
             (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
 
             // Backdate the clock by 2 full durations (≥1 collectable cycle, produced_count still 0).
-            // The facility must have a clock to backdate — set producing_start_us via cheat (it is
+            // The facility must have a clock to backdate — set producing_start_unix_sec via cheat (it is
             // crewed + has a recipe, so the cheat preconditions hold once a start exists). Seed the
             // start first via a direct UPDATE so the cheat has a non-null clock to move.
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
@@ -3654,7 +3654,7 @@ namespace FS1.Editor.Diagnostics
             {
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? " +
+                    "UPDATE facilities SET producing_start_unix_sec = ? " +
                     "WHERE user_id = ? AND facility_id = ?",
                     nowSec - 2 * FreeRecipeDurationSec, userId, prodId);
             }
@@ -3790,7 +3790,7 @@ namespace FS1.Editor.Diagnostics
                     prodId, userId, FacilityCrewNo);
                 // Clock = NOW (no full cycle elapsed yet).
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? " +
+                    "UPDATE facilities SET producing_start_unix_sec = ? " +
                     "WHERE user_id = ? AND facility_id = ?",
                     DateTimeOffset.UtcNow.ToUnixTimeSeconds(), userId, prodId);
             }
@@ -3841,9 +3841,9 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception("sufficient must KEEP production_no");
             }
-            if ((long)resp.Data.Facility.ProducingStartUs == 0)
+            if ((long)resp.Data.Facility.ProducingStartUnixSec == 0)
             {
-                throw new Exception("sufficient must advance (not clear) producing_start_us");
+                throw new Exception("sufficient must advance (not clear) producing_start_unix_sec");
             }
             AssertRawProducedCount(userId, prodId, k);
             AssertRawProductionNo(userId, prodId, MaterialRecipeNo);
@@ -3856,7 +3856,7 @@ namespace FS1.Editor.Diagnostics
         // addProducedCount material-LIMITED (produced_production_no stop model): facility No 123
         // running recipe 30, crewed, clock backdated k=5 cycles, but only 2 of material 3000 in
         // inventory → produced = 2 < timeCount 5. The STOP: production_no = 0 (no active recipe),
-        // producing_start_us PRESERVED (NOT advanced, NOT nulled), produced_production_no
+        // producing_start_unix_sec PRESERVED (NOT advanced, NOT nulled), produced_production_no
         // PRESERVED (sticky — still MaterialRecipeNo, so getProducedItems can later grant), and
         // the crew STAYS ASSIGNED (the stop signal is production_no = 0, NOT a crew unassign).
         // No Crews side-channel (the proto no longer carries one).
@@ -3874,7 +3874,7 @@ namespace FS1.Editor.Diagnostics
                 MaterialRecipeMaterialNo, material3000Start, elapsedCycles: k,
                 durationSec: MaterialRecipeDurationSec);
 
-            // The seed stamps producing_start_us = now - k*duration — capture it so we can assert
+            // The seed stamps producing_start_unix_sec = now - k*duration — capture it so we can assert
             // the stop model PRESERVES it verbatim (NOT advanced, NOT nulled).
             long originalStart = ReadRawProducingStart(userId, prodId);
 
@@ -3894,12 +3894,12 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception(
                     $"limited produced_count={(int)resp.Data.Facility.ProducedCount}, want 2");
             }
-            // Stop model: producing_start_us PRESERVED (unchanged, non-zero).
-            if ((long)resp.Data.Facility.ProducingStartUs != originalStart)
+            // Stop model: producing_start_unix_sec PRESERVED (unchanged, non-zero).
+            if ((long)resp.Data.Facility.ProducingStartUnixSec != originalStart)
             {
                 throw new Exception(
-                    "limited must PRESERVE producing_start_us, got " +
-                    $"{(long)resp.Data.Facility.ProducingStartUs}, want {originalStart}");
+                    "limited must PRESERVE producing_start_unix_sec, got " +
+                    $"{(long)resp.Data.Facility.ProducingStartUnixSec}, want {originalStart}");
             }
             // production_no = 0 (the STOP — no active recipe after material exhaust).
             if ((int)resp.Data.Facility.ProductionNo != 0)
@@ -3999,9 +3999,9 @@ namespace FS1.Editor.Diagnostics
                     $"empty-materials produced_count={(int)resp.Data.Facility.ProducedCount}, want {k}");
             }
             // Empty materials → never material-limited → clock advanced (non-null), recipe kept.
-            if ((long)resp.Data.Facility.ProducingStartUs == 0)
+            if ((long)resp.Data.Facility.ProducingStartUnixSec == 0)
             {
-                throw new Exception("empty-materials must advance producing_start_us");
+                throw new Exception("empty-materials must advance producing_start_unix_sec");
             }
             // The published ItemDiff must be empty (nothing consumed).
             if (resp.Data.ItemDiff != null && resp.Data.ItemDiff.Count != 0)
@@ -4038,7 +4038,7 @@ namespace FS1.Editor.Diagnostics
                     prodId, userId, FacilityCrewNo);
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? " +
+                    "UPDATE facilities SET producing_start_unix_sec = ? " +
                     "WHERE user_id = ? AND facility_id = ?",
                     nowSec - k * MultiMaterialDurationSec, userId, prodId);
                 SeedGoodsItem(raw, userId, MultiMaterialNoA, matStart);
@@ -4090,7 +4090,7 @@ namespace FS1.Editor.Diagnostics
 
         // getProducedItems success: Placed facility No 101 running recipe 1 with produced_count=4,
         // a Placed storage (cap 100) so the grant fits. Grants product 3000 = 1*4, zeroes
-        // produced_count, preserves production_no + producing_start_us.
+        // produced_count, preserves production_no + producing_start_unix_sec.
         private static async UniTask TestGetProducedItemsGrantsAndPreserves()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -4108,7 +4108,7 @@ namespace FS1.Editor.Diagnostics
                 // A non-null producing clock so we can assert it is PRESERVED (not zeroed).
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? " +
+                    "UPDATE facilities SET producing_start_unix_sec = ? " +
                     "WHERE user_id = ? AND facility_id = ?",
                     nowSec, userId, prodId);
                 SeedStorageFacility(raw, userId, storageId, level: 1, posX: 8, posY: 8);
@@ -4142,9 +4142,9 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception("getProducedItems must PRESERVE production_no");
             }
-            if ((long)resp.Data.Facility.ProducingStartUs == 0)
+            if ((long)resp.Data.Facility.ProducingStartUnixSec == 0)
             {
-                throw new Exception("getProducedItems must PRESERVE producing_start_us");
+                throw new Exception("getProducedItems must PRESERVE producing_start_unix_sec");
             }
             // The grant bridge: ItemStatusEvent must carry the granted product post-state.
             if (statusEvent == null)
@@ -4523,7 +4523,7 @@ namespace FS1.Editor.Diagnostics
 
         // assignCrew unassign (생산 대기 model, produced_count==0): a Placed facility with a recipe +
         // crew + clock + produced_count==0, assignCrew(0) → ONLY the crew is removed. The recipe
-        // stays SELECTED (production_no UNCHANGED), and producing_start_us + produced_production_no
+        // stays SELECTED (production_no UNCHANGED), and producing_start_unix_sec + produced_production_no
         // are UNTOUCHED. The facility enters 생산 대기 (recipe set, no crew); re-assigning a crew
         // restamps the clock and resumes. "Producing" is the production_no AND crew 2-AND.
         private static async UniTask TestAssignCrewUnassignKeepsRecipeZeroProduced()
@@ -4532,7 +4532,7 @@ namespace FS1.Editor.Diagnostics
             (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long prodId = 641L;
-            long startUs;
+            long startUnixSec;
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
@@ -4542,11 +4542,11 @@ namespace FS1.Editor.Diagnostics
                     "UPDATE crews SET assigned_id = ?, ship_cabin_idx = 0 " +
                     "WHERE user_id = ? AND crew_no = ?",
                     prodId, userId, FacilityCrewNo);
-                startUs = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                startUnixSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? " +
+                    "UPDATE facilities SET producing_start_unix_sec = ? " +
                     "WHERE user_id = ? AND facility_id = ?",
-                    startUs, userId, prodId);
+                    startUnixSec, userId, prodId);
             }
 
             (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
@@ -4558,7 +4558,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"unassign IsSuccess=false, Code={CodeOfAssign(resp)}");
             }
             // Unassign KEEPS the recipe (생산 대기): production_no UNCHANGED, clock + sticky UNCHANGED.
-            AssertRawProducingStart(userId, prodId, startUs);
+            AssertRawProducingStart(userId, prodId, startUnixSec);
             AssertRawProductionNo(userId, prodId, FreeRecipeNo);
             AssertRawProducedProductionNo(userId, prodId, FreeRecipeNo);
             // The crew was removed (crews.assigned_id == 0).
@@ -4568,7 +4568,7 @@ namespace FS1.Editor.Diagnostics
 
         // assignCrew unassign (생산 대기 model, produced_count>0): a Placed facility with a recipe +
         // crew + clock + produced_count>0, assignCrew(0) → ONLY the crew is removed. production_no,
-        // producing_start_us, produced_production_no and produced_count are ALL UNTOUCHED — the
+        // producing_start_unix_sec, produced_production_no and produced_count are ALL UNTOUCHED — the
         // facility enters 생산 대기 with its accumulated output still collectable. (It does not
         // produce while crewless — the production_no AND crew 2-AND fails.)
         private static async UniTask TestAssignCrewUnassignKeepsRecipeHasProduced()
@@ -4577,7 +4577,7 @@ namespace FS1.Editor.Diagnostics
             (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long prodId = 642L;
-            long startUs;
+            long startUnixSec;
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
@@ -4587,11 +4587,11 @@ namespace FS1.Editor.Diagnostics
                     "UPDATE crews SET assigned_id = ?, ship_cabin_idx = 0 " +
                     "WHERE user_id = ? AND crew_no = ?",
                     prodId, userId, FacilityCrewNo);
-                startUs = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+                startUnixSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? " +
+                    "UPDATE facilities SET producing_start_unix_sec = ? " +
                     "WHERE user_id = ? AND facility_id = ?",
-                    startUs, userId, prodId);
+                    startUnixSec, userId, prodId);
             }
 
             (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
@@ -4603,7 +4603,7 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"unassign IsSuccess=false, Code={CodeOfAssign(resp)}");
             }
             // Unassign KEEPS the recipe (생산 대기): production_no UNCHANGED; clock + sticky + count UNTOUCHED.
-            AssertRawProducingStart(userId, prodId, startUs);
+            AssertRawProducingStart(userId, prodId, startUnixSec);
             AssertRawProductionNo(userId, prodId, FreeRecipeNo);
             AssertRawProducedProductionNo(userId, prodId, FreeRecipeNo);
             AssertRawProducedCount(userId, prodId, 3);
@@ -4725,10 +4725,10 @@ namespace FS1.Editor.Diagnostics
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 long backdated = nowSec - (long)elapsed * MaterialRecipeDurationSec;
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    "UPDATE facilities SET producing_start_unix_sec = ? WHERE user_id = ? AND facility_id = ?",
                     backdated, userId, millLowId);
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    "UPDATE facilities SET producing_start_unix_sec = ? WHERE user_id = ? AND facility_id = ?",
                     backdated, userId, millHighId);
 
                 // The single contested wheat pool (item_no 3000 = Wheat).
@@ -4834,10 +4834,10 @@ namespace FS1.Editor.Diagnostics
                 SeedCrewAssignedToFacility(raw, userId, FacilityCrewNo2, millHighId);
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    "UPDATE facilities SET producing_start_unix_sec = ? WHERE user_id = ? AND facility_id = ?",
                     nowSec - 9L * MaterialRecipeDurationSec, userId, millLowId);
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    "UPDATE facilities SET producing_start_unix_sec = ? WHERE user_id = ? AND facility_id = ?",
                     nowSec - 10L * MaterialRecipeDurationSec, userId, millHighId);
 
                 SeedGoodsItem(raw, userId, MaterialRecipeMaterialNo, wheatStart);
@@ -4917,7 +4917,7 @@ namespace FS1.Editor.Diagnostics
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 originalStart = nowSec - (long)elapsed * MaterialRecipeDurationSec;
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    "UPDATE facilities SET producing_start_unix_sec = ? WHERE user_id = ? AND facility_id = ?",
                     originalStart, userId, millId);
                 SeedGoodsItem(raw, userId, MaterialRecipeMaterialNo, wheatStart);
             }
@@ -4967,11 +4967,11 @@ namespace FS1.Editor.Diagnostics
             }
             // producing_start PRESERVED: not nulled (still the seeded non-zero backdated clock) and
             // not advanced (still exactly originalStart).
-            if ((long)mill.ProducingStartUs != originalStart)
+            if ((long)mill.ProducingStartUnixSec != originalStart)
             {
                 throw new Exception(
-                    "material-limited must PRESERVE producing_start_us (not null, not advanced), got " +
-                    $"{(long)mill.ProducingStartUs}, want {originalStart}");
+                    "material-limited must PRESERVE producing_start_unix_sec (not null, not advanced), got " +
+                    $"{(long)mill.ProducingStartUnixSec}, want {originalStart}");
             }
 
             // The cumulative ItemDiffEvent: exactly the net -2 wheat consumed.
@@ -5029,7 +5029,7 @@ namespace FS1.Editor.Diagnostics
                 SeedCrewAssignedToFacility(raw, userId, FacilityCrewNo, settleableId);
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    "UPDATE facilities SET producing_start_unix_sec = ? WHERE user_id = ? AND facility_id = ?",
                     nowSec - (long)elapsed * MaterialRecipeDurationSec, userId, settleableId);
 
                 // (2) NO RECIPE: placed, production_no 0 (SeedFacility leaves it 0).
@@ -5040,7 +5040,7 @@ namespace FS1.Editor.Diagnostics
                 SeedFacilityFull(raw, userId, noCrewId, MaterialFacilityNo, state: 1,
                     posX: 4, posY: 4, producedCount: 0, productionNo: MaterialRecipeNo);
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    "UPDATE facilities SET producing_start_unix_sec = ? WHERE user_id = ? AND facility_id = ?",
                     nowSec - (long)elapsed * MaterialRecipeDurationSec, userId, noCrewId);
 
                 SeedGoodsItem(raw, userId, MaterialRecipeMaterialNo, wheatStart);
@@ -5123,7 +5123,7 @@ namespace FS1.Editor.Diagnostics
                 SeedCrewAssignedToFacility(raw, userId, FacilityCrewNo, millId);
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    "UPDATE facilities SET producing_start_unix_sec = ? WHERE user_id = ? AND facility_id = ?",
                     nowSec - (long)elapsed * MaterialRecipeDurationSec, userId, millId);
                 SeedGoodsItem(raw, userId, MaterialRecipeMaterialNo, wheatStart);
             }
@@ -5368,7 +5368,7 @@ namespace FS1.Editor.Diagnostics
             }
             raw.Execute(
                 "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, target_pos_y = ?, " +
-                "move_start_us = NULL, cargo = ? WHERE user_id = ?",
+                "move_start_unix_sec = NULL, cargo = ? WHERE user_id = ?",
                 home.PosX, home.PosY, home.PosX, home.PosY, cargoJson, userId);
         }
 
@@ -5388,7 +5388,7 @@ namespace FS1.Editor.Diagnostics
             int farY = home.PosY + 100;
             raw.Execute(
                 "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, target_pos_y = ?, " +
-                "move_start_us = NULL, cargo = ? WHERE user_id = ?",
+                "move_start_unix_sec = NULL, cargo = ? WHERE user_id = ?",
                 farX, farY, farX, farY, cargoJson, userId);
         }
 
@@ -5601,7 +5601,7 @@ namespace FS1.Editor.Diagnostics
                 SeedCrewAssignedToFacility(raw, userId, FacilityCrewNo, millId);
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    "UPDATE facilities SET producing_start_unix_sec = ? WHERE user_id = ? AND facility_id = ?",
                     nowSec - (long)elapsed * MaterialRecipeDurationSec, userId, millId);
                 // NO wheat in the itemstore — it lives entirely in cargo.
                 DockFleetWithCargo(raw, userId, cms, CargoJsonOf(MaterialRecipeMaterialNo, wheatInCargo));
@@ -5658,10 +5658,10 @@ namespace FS1.Editor.Diagnostics
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 long backdated = nowSec - (long)elapsed * MaterialRecipeDurationSec;
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    "UPDATE facilities SET producing_start_unix_sec = ? WHERE user_id = ? AND facility_id = ?",
                     backdated, userId, millLowId);
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                    "UPDATE facilities SET producing_start_unix_sec = ? WHERE user_id = ? AND facility_id = ?",
                     backdated, userId, millHighId);
                 // NO itemstore wheat — the whole pool is in cargo.
                 DockFleetWithCargo(raw, userId, cms, CargoJsonOf(MaterialRecipeMaterialNo, wheatInCargo));
@@ -5756,7 +5756,7 @@ namespace FS1.Editor.Diagnostics
                     facilityId, userId, FacilityCrewNo);
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? " +
+                    "UPDATE facilities SET producing_start_unix_sec = ? " +
                     "WHERE user_id = ? AND facility_id = ?",
                     nowSec - (long)elapsedCycles * durationSec, userId, facilityId);
                 SeedGoodsItem(raw, userId, materialNo, materialStart);
@@ -5780,7 +5780,7 @@ namespace FS1.Editor.Diagnostics
                     facilityId, userId, FacilityCrewNo);
                 long nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 raw.Execute(
-                    "UPDATE facilities SET producing_start_us = ? " +
+                    "UPDATE facilities SET producing_start_unix_sec = ? " +
                     "WHERE user_id = ? AND facility_id = ?",
                     nowSec - (long)elapsedCycles * durationSec, userId, facilityId);
             }
@@ -5795,7 +5795,7 @@ namespace FS1.Editor.Diagnostics
         {
             raw.Execute(
                 "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
-                "pos_y, production_no, produced_count, producing_start_us, opt) " +
+                "pos_y, production_no, produced_count, producing_start_unix_sec, opt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 userId, facilityId, StorageFacilityNo, 1, posX, posY,
                 0, 0, null, $"{{\"level\":{level}}}");
@@ -5852,7 +5852,7 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
-        // Asserts producing_start_us IS NULL (a crewless/idle facility, or a material-limited stop).
+        // Asserts producing_start_unix_sec IS NULL (a crewless/idle facility, or a material-limited stop).
         private static void AssertRawProducingStartNull(long userId, long facilityId)
         {
             int nonNullCount;
@@ -5860,17 +5860,17 @@ namespace FS1.Editor.Diagnostics
             {
                 nonNullCount = raw.ExecuteScalar<int>(
                     "SELECT COUNT(*) FROM facilities WHERE user_id = ? AND facility_id = ? " +
-                    "AND producing_start_us IS NOT NULL",
+                    "AND producing_start_unix_sec IS NOT NULL",
                     userId, facilityId);
             }
             if (nonNullCount != 0)
             {
                 throw new Exception(
-                    $"raw producing_start_us is NOT NULL, want NULL (facility {facilityId})");
+                    $"raw producing_start_unix_sec is NOT NULL, want NULL (facility {facilityId})");
             }
         }
 
-        // Asserts producing_start_us IS NOT NULL (a crewed, ticking facility).
+        // Asserts producing_start_unix_sec IS NOT NULL (a crewed, ticking facility).
         private static void AssertRawProducingStartNotNull(long userId, long facilityId)
         {
             int nonNullCount;
@@ -5878,17 +5878,17 @@ namespace FS1.Editor.Diagnostics
             {
                 nonNullCount = raw.ExecuteScalar<int>(
                     "SELECT COUNT(*) FROM facilities WHERE user_id = ? AND facility_id = ? " +
-                    "AND producing_start_us IS NOT NULL",
+                    "AND producing_start_unix_sec IS NOT NULL",
                     userId, facilityId);
             }
             if (nonNullCount != 1)
             {
                 throw new Exception(
-                    $"raw producing_start_us IS NULL, want NOT NULL (facility {facilityId})");
+                    $"raw producing_start_unix_sec IS NULL, want NOT NULL (facility {facilityId})");
             }
         }
 
-        // Reads the raw producing_start_us (a non-null clock is expected; the caller seeds one).
+        // Reads the raw producing_start_unix_sec (a non-null clock is expected; the caller seeds one).
         // Returns the unix-seconds value so a test can capture it pre-mutation and assert the
         // stop model PRESERVES it verbatim.
         private static long ReadRawProducingStart(long userId, long facilityId)
@@ -5896,12 +5896,12 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 return raw.ExecuteScalar<long>(
-                    "SELECT producing_start_us FROM facilities WHERE user_id = ? AND facility_id = ?",
+                    "SELECT producing_start_unix_sec FROM facilities WHERE user_id = ? AND facility_id = ?",
                     userId, facilityId);
             }
         }
 
-        // Asserts producing_start_us equals the expected unix-seconds value (the stop model's
+        // Asserts producing_start_unix_sec equals the expected unix-seconds value (the stop model's
         // PRESERVE assertion — the clock is neither advanced nor nulled).
         private static void AssertRawProducingStart(long userId, long facilityId, long expect)
         {
@@ -5909,7 +5909,7 @@ namespace FS1.Editor.Diagnostics
             if (actual != expect)
             {
                 throw new Exception(
-                    $"raw producing_start_us={actual}, want {expect} (facility {facilityId})");
+                    $"raw producing_start_unix_sec={actual}, want {expect} (facility {facilityId})");
             }
         }
 

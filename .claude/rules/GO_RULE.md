@@ -262,7 +262,7 @@ All time values stored and handled in **local time zone of the server** includin
 |-------|--------|---------|-------|
 | DB column | `_dt` | `end_dt`, `created_dt` | DATETIME, server/DB local tz |
 | Go struct field | `XxxTime` (`time.Time`) | `EndTime`, `CreatedTime` | In-memory runtime type |
-| Proto / client-facing | `_us` or `_um` | `end_us`, `reset_um` | Unix epoch seconds or millis |
+| Proto / client-facing | `_unix_sec` or `_um` | `end_unix_sec`, `reset_um` | Unix epoch seconds or millis |
 
 - **Never use `_dt` in proto yaml** — client communication is always Unix epoch
 - **DB DATETIME NULL** → scan into `sql.NullTime`, convert via `dbe.ToTime(&nt)`. NULL → `time.Time{}` (zero value)
@@ -293,10 +293,10 @@ var endDt any
 if !f.EndTime.IsZero() { endDt = f.EndTime } else { endDt = nil }
 builder.AddValues(..., endDt, ...)
 
-// Proto mapping — field is `end_us` (NEVER `end_dt`)
-endUs := cms.FI64Id(0)
-if !f.EndTime.IsZero() { endUs = cms.FI64Id(f.EndTime.Unix()) }
-return co.FFacility{ ..., EndUs: endUs }
+// Proto mapping — field is `end_unix_sec` (NEVER `end_dt`)
+endUnixSec := cms.FI64Id(0)
+if !f.EndTime.IsZero() { endUnixSec = cms.FI64Id(f.EndTime.Unix()) }
+return co.FFacility{ ..., EndUnixSec: endUnixSec }
 ```
 
 ---

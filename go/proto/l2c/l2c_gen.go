@@ -441,8 +441,8 @@ type FLogin struct {
 	NicknameChangeCount     int32
 	HomesteadExpansionCount int32
 	IsPrologueSeen          bool
-	AccountCreatedUs        cms.FI64Id
-	ServerUs                cms.FI64Id
+	AccountCreatedUnixSec   cms.FI64Id
+	ServerUnixSec           cms.FI64Id
 	InvitorUserId           cms.FUserId
 	Cached                  bool
 	SessionTimeoutSec       int32
@@ -512,7 +512,7 @@ func (this *FMailStatus) PacketType() EL2cType {
 }
 
 type FPong struct {
-	ServerUs cms.FI64Id
+	ServerUnixSec cms.FI64Id
 }
 
 func (this *FPong) PacketType() EL2cType {

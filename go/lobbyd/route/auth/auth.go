@@ -318,11 +318,11 @@ func newLoginPacket(s *session.FSession, created bool, accessToken string) *l2c.
 		HomesteadExpansionCount: int32(s.HomesteadExpansionCount()),
 		IsPrologueSeen:          s.IsPrologueSeen(),
 		// ChatProfileImageNo: s.ChatProfileImageNo(), // FS1: cms.FChatProfileImageNo 미생성
-		AccountCreatedUs: cms.FI64Id(s.AccountCreatedTime().Unix()),
+		AccountCreatedUnixSec: cms.FI64Id(s.AccountCreatedTime().Unix()),
 		// Server-now snapshot for client GameClock to seed its server-time
 		// diff at login. Refreshed on every Pong response. Unit: Unix seconds
-		// (matches the FS1 _us = unix seconds convention).
-		ServerUs:               cms.FI64Id(time.Now().Unix()),
+		// (matches the FS1 _unix_sec = unix seconds convention).
+		ServerUnixSec:               cms.FI64Id(time.Now().Unix()),
 		InvitorUserId:          friend.GetInvitorUserIdOfInvitee(s.UserId()),
 		Cached:                 s.Store().Cached(),
 		SessionTimeoutSec:      sessionTimeoutAsSecond(),

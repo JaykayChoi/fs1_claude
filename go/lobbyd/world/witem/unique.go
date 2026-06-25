@@ -129,25 +129,25 @@ func finalizeUniqueItemOpt(action *genv.FItemActionIncUnique, rng *random.FGen) 
 }
 
 func finalizeUniqueItemOptTc(action *genv.FItemActionIncUnique, durationSec int64) {
-	nextStartUs := findTimeContractNextStartUs(action.AppliedGroup())
+	nextStartUnixSec := findTimeContractNextStartUnixSec(action.AppliedGroup())
 
 	for _, entry := range action.Entries {
 		tc := entry.OptObj.(*co.FUniqueItemOptTc)
-		tc.StartUs = cms.FI64Id(nextStartUs)
-		nextStartUs += durationSec
-		tc.EndUs = cms.FI64Id(nextStartUs)
+		tc.StartUnixSec = cms.FI64Id(nextStartUnixSec)
+		nextStartUnixSec += durationSec
+		tc.EndUnixSec = cms.FI64Id(nextStartUnixSec)
 		entry.OptStr = mustMarshalUniqueItemOpt(tc)
 	}
 }
 
-func findTimeContractNextStartUs(ig genv.IItemGroup) int64 {
-	nowUs := time.Now().Unix()
+func findTimeContractNextStartUnixSec(ig genv.IItemGroup) int64 {
+	nowUnixSec := time.Now().Unix()
 	if ig == nil {
-		return nowUs
+		return nowUnixSec
 	}
 
 	ug := ig.ToUniqueGroup()
-	candiUs := nowUs
+	candiUnixSec := nowUnixSec
 
 	for _, item := range ug.Items {
 		// CMS ItemType drift (a non-time-contract OptObj living under a contract
@@ -157,10 +157,10 @@ func findTimeContractNextStartUs(ig genv.IItemGroup) int64 {
 			warnInvalidUniqueItem("Non time-contract opt in time-contract group", ug.Row)
 			continue
 		}
-		candiUs = num.Max(int64(tc.EndUs), candiUs)
+		candiUnixSec = num.Max(int64(tc.EndUnixSec), candiUnixSec)
 	}
 
-	return candiUs
+	return candiUnixSec
 }
 
 func hasEffectiveTimeContract(ug *genv.FUniqueItemGroup) bool {
@@ -181,10 +181,10 @@ func hasEffectiveTimeContract(ug *genv.FUniqueItemGroup) bool {
 }
 
 func isEffectiveTimeContractObj(tc *co.FUniqueItemOptTc, now int64) bool {
-	if now < int64(tc.StartUs) {
+	if now < int64(tc.StartUnixSec) {
 		return false
 	}
-	if now > int64(tc.EndUs) {
+	if now > int64(tc.EndUnixSec) {
 		return false
 	}
 	return true

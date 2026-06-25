@@ -720,7 +720,7 @@ namespace FS1.Editor.Diagnostics
             // The facilities row must survive with all remaining columns intact.
             AssertEqual(1, RawScalarInt(
                 "SELECT COUNT(*) FROM facilities WHERE facility_id=? AND facility_no=? " +
-                "AND state=? AND produced_count=? AND producing_start_us IS NULL;",
+                "AND state=? AND produced_count=? AND producing_start_unix_sec IS NULL;",
                 ProbeFacilityId, ProbeFacilityNo, ProbeFacilityState, ProbeFacilityProduced),
                 "facilities probe row preserved after Migration #6 rebuild");
 
@@ -796,7 +796,7 @@ namespace FS1.Editor.Diagnostics
                 "SELECT COUNT(*) FROM crews WHERE crew_no=?;", ProbeCrewNo), "crews probe preserved");
             AssertEqual(1, RawScalarInt(
                 "SELECT COUNT(*) FROM fleets WHERE fleet_idx=? AND pos_x=? AND pos_y=? " +
-                "AND target_pos_x=? AND target_pos_y=? AND move_start_us IS NULL;",
+                "AND target_pos_x=? AND target_pos_y=? AND move_start_unix_sec IS NULL;",
                 ProbeFleetIdx, ProbeFleetPosX, ProbeFleetPosY, ProbeFleetTgtX, ProbeFleetTgtY),
                 "fleets probe content preserved");
             AssertEqual(1, RawScalarInt(
@@ -805,7 +805,7 @@ namespace FS1.Editor.Diagnostics
                 "mails probe content preserved");
             AssertEqual(1, RawScalarInt(
                 "SELECT COUNT(*) FROM facilities WHERE facility_id=? AND facility_no=? " +
-                "AND state=? AND produced_count=? AND producing_start_us IS NULL;",
+                "AND state=? AND produced_count=? AND producing_start_unix_sec IS NULL;",
                 ProbeFacilityId, ProbeFacilityNo, ProbeFacilityState, ProbeFacilityProduced),
                 "facilities probe content preserved");
             AssertEqual(1, RawScalarInt("SELECT COUNT(*) FROM save_state;"), "save_state row preserved");

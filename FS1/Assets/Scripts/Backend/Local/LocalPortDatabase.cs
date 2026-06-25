@@ -8,7 +8,7 @@ namespace FS1.Backend.Local
 {
     // sqlite-net maps a query row onto this plain settable POCO (primitive columns only —
     // PortNo etc. are plain ints, not the CMS wrapper structs sqlite-net cannot map). Mirrors
-    // CrewRow / ItemRow. inn_updated_us is unix SECONDS (the localbackend _us convention).
+    // CrewRow / ItemRow. inn_updated_unix_sec is unix SECONDS (the localbackend _unix_sec convention).
     public sealed class PortRow
     {
         [Column("user_id")]
@@ -17,8 +17,8 @@ namespace FS1.Backend.Local
         [Column("port_no")]
         public int PortNo { get; set; }
 
-        [Column("inn_updated_us")]
-        public long InnUpdatedUs { get; set; }
+        [Column("inn_updated_unix_sec")]
+        public long InnUpdatedUnixSec { get; set; }
 
         [Column("inn_crew_no_1")]
         public int InnCrewNo1 { get; set; }
@@ -78,7 +78,7 @@ namespace FS1.Backend.Local
                 return new List<PortRow>();
             }
             return await backend.Db.QueryAsync<PortRow>(
-                "SELECT user_id, port_no, inn_updated_us, inn_crew_no_1, inn_crew_no_2, inn_crew_no_3, inn_hired_flags " +
+                "SELECT user_id, port_no, inn_updated_unix_sec, inn_crew_no_1, inn_crew_no_2, inn_crew_no_3, inn_hired_flags " +
                 "FROM ports WHERE user_id = ? ORDER BY port_no",
                 backend.ActiveSaveId.Value.Value);
         }
@@ -93,7 +93,7 @@ namespace FS1.Backend.Local
         }
 
         // Full ports upsert (conn-taking, so it can ride a LARGER transaction — e.g. SaveCrewHireAsync
-        // folds the inn_hired_flags write into the grant tx). Writes inn_updated_us + all three
+        // folds the inn_hired_flags write into the grant tx). Writes inn_updated_unix_sec + all three
         // inn_crew_no columns + the inn_hired_flags bitmask every time (0 for absent slots) so a shrink
         // (3→1 after dedup) cannot leave a stale crew_no/flag behind. ON CONFLICT = insert/update same.
         internal static void UpsertPortInn(
@@ -101,10 +101,10 @@ namespace FS1.Backend.Local
             int crew1, int crew2, int crew3, int hiredFlags)
         {
             conn.Execute(
-                "INSERT INTO ports (user_id, port_no, inn_updated_us, inn_crew_no_1, inn_crew_no_2, inn_crew_no_3, inn_hired_flags) " +
+                "INSERT INTO ports (user_id, port_no, inn_updated_unix_sec, inn_crew_no_1, inn_crew_no_2, inn_crew_no_3, inn_hired_flags) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?) " +
                 "ON CONFLICT(user_id, port_no) DO UPDATE SET " +
-                "inn_updated_us = excluded.inn_updated_us, " +
+                "inn_updated_unix_sec = excluded.inn_updated_unix_sec, " +
                 "inn_crew_no_1 = excluded.inn_crew_no_1, " +
                 "inn_crew_no_2 = excluded.inn_crew_no_2, " +
                 "inn_crew_no_3 = excluded.inn_crew_no_3, " +

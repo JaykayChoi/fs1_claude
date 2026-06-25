@@ -94,11 +94,11 @@ func handlePing(c *gin.Context) {
 		return
 	}
 
-	// ServerUs is the only field — the client uses it to refresh its
-	// GameClock server-time diff. ClientUs echo was removed; kaiju, the only
+	// ServerUnixSec is the only field — the client uses it to refresh its
+	// GameClock server-time diff. ClientUnixSec echo was removed; kaiju, the only
 	// previous consumer of the echo, now tracks its own send-time locally.
 	out := &l2c.FPong{
-		ServerUs: cms.FI64Id(time.Now().Unix()),
+		ServerUnixSec: cms.FI64Id(time.Now().Unix()),
 	}
 
 	c.JSON(http.StatusOK, out)

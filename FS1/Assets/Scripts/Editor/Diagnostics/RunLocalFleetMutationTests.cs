@@ -94,7 +94,7 @@ namespace FS1.Editor.Diagnostics
                 TestArriveSelfRepair, v => passed += v, e => failed += e);
             await Run("WireParity: Target 응답 = go toProtoFleet (eta/waypointCount)",
                 TestTargetReplyWireParity, v => passed += v, e => failed += e);
-            await Run("WireParity: Arrive 응답 = 정지 zero-triple (MoveStartUs 포함)",
+            await Run("WireParity: Arrive 응답 = 정지 zero-triple (MoveStartUnixSec 포함)",
                 TestArriveReplyWireParity, v => passed += v, e => failed += e);
             await Run("WireParity: 이동 중 status 로드 = go toProtoFleets (eta/waypointCount)",
                 TestStatusLoadMovingWireParity, v => passed += v, e => failed += e);
@@ -171,10 +171,10 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception(
                     $"persisted target=({row.TargetPosX},{row.TargetPosY}), want ({goalX},{goalY})");
             }
-            if (!row.MoveStartUs.HasValue || row.MoveStartUs.Value != now)
+            if (!row.MoveStartUnixSec.HasValue || row.MoveStartUnixSec.Value != now)
             {
                 throw new Exception(
-                    $"persisted move_start={row.MoveStartUs}, want {now} (Unix seconds)");
+                    $"persisted move_start={row.MoveStartUnixSec}, want {now} (Unix seconds)");
             }
         }
 
@@ -359,7 +359,7 @@ namespace FS1.Editor.Diagnostics
             {
                 raw.Execute(
                     "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, " +
-                    "target_pos_y = ?, move_start_us = 0 WHERE user_id = ? AND fleet_idx = ?",
+                    "target_pos_y = ?, move_start_unix_sec = 0 WHERE user_id = ? AND fleet_idx = ?",
                     FleetTestTilemapSupport.SelfRepairPosX, FleetTestTilemapSupport.SelfRepairPosY,
                     FleetTestTilemapSupport.DeepLandX, FleetTestTilemapSupport.DeepLandY,
                     userId, defaultFleetIdx);
@@ -410,7 +410,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // WIRE PARITY (go toProtoFleet, fleet.go:496): the published moving fleet must
-        // carry the SAME EtaArrivalUs / WaypointCount the go server would emit. Recomputed
+        // carry the SAME EtaArrivalUnixSec / WaypointCount the go server would emit. Recomputed
         // independently here via FleetMovementCalculator over an identical fixture tilemap
         // — its PathLength / FullPathWaypointCount are the documented server-formula
         // quantities (eta = move_start + ceil(PathLength/speed), wc = len(path)).
@@ -428,9 +428,9 @@ namespace FS1.Editor.Diagnostics
             }
 
             Fleet f = resp.Data.Fleet;
-            if ((long)f.MoveStartUs != now)
+            if ((long)f.MoveStartUnixSec != now)
             {
-                throw new Exception($"published MoveStartUs={(long)f.MoveStartUs}, want {now}");
+                throw new Exception($"published MoveStartUnixSec={(long)f.MoveStartUnixSec}, want {now}");
             }
 
             // Independent recompute over a FRESH provider building the same deterministic
@@ -444,10 +444,10 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception("fixture leg unexpectedly unresolvable — test setup broken");
             }
             long expectedEta = now + (long)Math.Ceiling(expected.PathLength / Speed);
-            if ((long)f.EtaArrivalUs != expectedEta)
+            if ((long)f.EtaArrivalUnixSec != expectedEta)
             {
                 throw new Exception(
-                    $"published EtaArrivalUs={(long)f.EtaArrivalUs}, want {expectedEta} " +
+                    $"published EtaArrivalUnixSec={(long)f.EtaArrivalUnixSec}, want {expectedEta} " +
                     $"(move_start {now} + ceil({expected.PathLength}/{Speed}))");
             }
             if (f.WaypointCount != expected.FullPathWaypointCount)
@@ -458,7 +458,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // WIRE PARITY: a just-arrived fleet is stationary, so the published FleetArrive DTO
-        // must take go toProtoFleet's all-zero short-circuit — MoveStartUs / EtaArrivalUs /
+        // must take go toProtoFleet's all-zero short-circuit — MoveStartUnixSec / EtaArrivalUnixSec /
         // WaypointCount all 0 ON THE WIRE — while the persisted row still records
         // move_start = arrival-now (storage is unchanged; only the emission zeroes it,
         // exactly like go, whose stationary branch ignores the stored MoveStartTime).
@@ -489,20 +489,20 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception("arrived fleet pos/target must both be the goal tile");
             }
-            if ((long)f.MoveStartUs != 0L || (long)f.EtaArrivalUs != 0L || f.WaypointCount != 0)
+            if ((long)f.MoveStartUnixSec != 0L || (long)f.EtaArrivalUnixSec != 0L || f.WaypointCount != 0)
             {
                 throw new Exception(
-                    $"arrive reply must be the stationary zero-triple; got MoveStartUs=" +
-                    $"{(long)f.MoveStartUs}, Eta={(long)f.EtaArrivalUs}, Wc={f.WaypointCount}");
+                    $"arrive reply must be the stationary zero-triple; got MoveStartUnixSec=" +
+                    $"{(long)f.MoveStartUnixSec}, Eta={(long)f.EtaArrivalUnixSec}, Wc={f.WaypointCount}");
             }
 
             // Storage keeps the arrival timestamp (go SetFleetArrive parity) — only the
             // wire emission zeroes it.
             FleetSeedRow row = await ReadFleetRowAsync(backend.Backend);
-            if (!row.MoveStartUs.HasValue || row.MoveStartUs.Value != clock.NowSec)
+            if (!row.MoveStartUnixSec.HasValue || row.MoveStartUnixSec.Value != clock.NowSec)
             {
                 throw new Exception(
-                    $"persisted move_start={row.MoveStartUs}, want {clock.NowSec} (arrival now)");
+                    $"persisted move_start={row.MoveStartUnixSec}, want {clock.NowSec} (arrival now)");
             }
         }
 
@@ -557,21 +557,21 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception("FleetStatus is missing the staged moving fleet");
             }
-            if ((long)f.MoveStartUs != (long)expectedWire.MoveStartUs
-                || (long)f.EtaArrivalUs != (long)expectedWire.EtaArrivalUs
+            if ((long)f.MoveStartUnixSec != (long)expectedWire.MoveStartUnixSec
+                || (long)f.EtaArrivalUnixSec != (long)expectedWire.EtaArrivalUnixSec
                 || f.WaypointCount != expectedWire.WaypointCount)
             {
                 throw new Exception(
                     "status-load wire DTO diverges from the target reply for the same leg: " +
-                    $"load (ms={(long)f.MoveStartUs}, eta={(long)f.EtaArrivalUs}, wc={f.WaypointCount}) vs " +
-                    $"reply (ms={(long)expectedWire.MoveStartUs}, eta={(long)expectedWire.EtaArrivalUs}, " +
+                    $"load (ms={(long)f.MoveStartUnixSec}, eta={(long)f.EtaArrivalUnixSec}, wc={f.WaypointCount}) vs " +
+                    $"reply (ms={(long)expectedWire.MoveStartUnixSec}, eta={(long)expectedWire.EtaArrivalUnixSec}, " +
                     $"wc={expectedWire.WaypointCount})");
             }
-            if ((long)f.EtaArrivalUs <= now || f.WaypointCount <= 0)
+            if ((long)f.EtaArrivalUnixSec <= now || f.WaypointCount <= 0)
             {
                 throw new Exception(
                     $"moving fleet must carry a future eta and a positive waypoint count; " +
-                    $"got eta={(long)f.EtaArrivalUs}, wc={f.WaypointCount}");
+                    $"got eta={(long)f.EtaArrivalUnixSec}, wc={f.WaypointCount}");
             }
         }
 
@@ -647,7 +647,7 @@ namespace FS1.Editor.Diagnostics
             using (var raw = OpenRaw())
             {
                 List<FleetSeedRow> rows = raw.Query<FleetSeedRow>(
-                    "SELECT pos_x, pos_y, target_pos_x, target_pos_y, move_start_us " +
+                    "SELECT pos_x, pos_y, target_pos_x, target_pos_y, move_start_unix_sec " +
                     "FROM fleets WHERE user_id = ? AND fleet_idx = ?",
                     userId, defaultFleetIdx);
                 if (rows.Count != 1)
@@ -672,8 +672,8 @@ namespace FS1.Editor.Diagnostics
             [SQLite.Column("target_pos_y")]
             public int TargetPosY { get; set; }
 
-            [SQLite.Column("move_start_us")]
-            public long? MoveStartUs { get; set; }
+            [SQLite.Column("move_start_unix_sec")]
+            public long? MoveStartUnixSec { get; set; }
         }
 
         private static SQLite.SQLiteConnection OpenRaw()

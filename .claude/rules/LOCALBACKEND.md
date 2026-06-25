@@ -310,9 +310,9 @@ The permanent pattern for porting a go server domain to localbackend mode. For d
    registry (`Backend/Local/Migrations/`, ascending Id order) — there is no
    `EnsureSchemaAsync`; the migration chain is the sole schema source. Mirror the L2C
    DTO fields; key by `user_id`; FK → `users` CASCADE. No per-row version column.
-   **Every `*_us` timestamp column/field (and proto `_us` field) is UNIX SECONDS, never
-   microseconds — `_us` = `u`(unix) + `s`(seconds), matching the go server and the proto
-   "unix epoch seconds". When stamping or reading a localbackend `_us` column, write/read the
+   **Every `*_unix_sec` timestamp column/field (and proto `_unix_sec` field) is UNIX SECONDS,
+   never microseconds — `_unix_sec` is unix epoch seconds, matching the go server and the proto
+   "unix epoch seconds". When stamping or reading a localbackend `_unix_sec` column, write/read the
    seconds value verbatim — NEVER multiply or divide by 1e6.** (`SQLITE_SCHEMA.md`
    § Conventions states the same for the shipped columns.)
 2. **Read** (two classes per domain — see `LocalItemBackend` + `LocalItemDatabase`):

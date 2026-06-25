@@ -116,14 +116,14 @@ namespace FS1.Backend.Local
         // error this throws and the backend's catch rejects with its model untouched.
         UniTask SaveFacilityOptAsync(long userId, long facilityId, string newOpt);
 
-        // Cheat facilityProducingStart persist — UPDATE producing_start_us ONLY (no other
-        // column, no material cost; dev cheat). producingStartUs is the BACKDATED unix-seconds
+        // Cheat facilityProducingStart persist — UPDATE producing_start_unix_sec ONLY (no other
+        // column, no material cost; dev cheat). producingStartUnixSec is the BACKDATED unix-seconds
         // value the backend computed (now - elapsedSec); production_no / produced_count are
         // left untouched so the facility keeps its running recipe and only its clock moves.
-        // producing_start_us is unix SECONDS (never *1e6 — the _us = unix-seconds convention).
+        // producing_start_unix_sec is unix SECONDS (never *1e6 — the _unix_sec = unix-seconds convention).
         // tx-owning — the backend has no conn / no SQL; on a DB error this throws and the
         // backend's catch rejects with its model untouched (mutate-after-commit → model == DB).
-        UniTask SaveProducingStartAsync(long userId, long facilityId, long producingStartUs);
+        UniTask SaveProducingStartAsync(long userId, long facilityId, long producingStartUnixSec);
 
         // The New-Game starter-facility seed primitive, mirroring the OUTCOME of lobbyd
         // giveDefaultFacilities (auth/defaults.go). Conn-TAKING: it participates in the
@@ -135,19 +135,19 @@ namespace FS1.Backend.Local
         void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultFacilityRow> rows);
 
         // changeProduction persist (the go SaveFacilityChangeProduction mirror) — UPDATE the
-        // facility's production_no + produced_production_no + producing_start_us in ONE tx. No
+        // facility's production_no + produced_production_no + producing_start_unix_sec in ONE tx. No
         // item diff (changeProduction consumes no materials). changeProduction sets BOTH the
         // active recipe (production_no) AND the produced-output recipe (produced_production_no)
         // to the new value: it is gated on produced_count == 0, so no old output is stranded
-        // and the new recipe owns whatever this facility produces next. producingStartUs is null
+        // and the new recipe owns whatever this facility produces next. producingStartUnixSec is null
         // when no crew is assigned (the clock is stamped only with a crew), written as NULL.
         // tx-owning — the backend has no conn / no SQL; on a DB error this throws and the
         // backend's catch rejects with its model untouched (mutate-after-commit → model == DB).
         UniTask SaveChangeProductionAsync(
-            long userId, long facilityId, int productionNo, long? producingStartUs);
+            long userId, long facilityId, int productionNo, long? producingStartUnixSec);
 
         // changeProduction STOP persist (production_no → 0): clear the active recipe and the
-        // producing clock (producing_start_us → NULL) while leaving produced_production_no
+        // producing clock (producing_start_unix_sec → NULL) while leaving produced_production_no
         // STICKY so accrued produced_count stays collectable. The localbackend mirror of the go
         // stop branch (SaveFacilityChangeProduction with 0 + the current produced_production_no
         // + zero clock). Distinct from SaveChangeProductionAsync, which sets BOTH recipe columns.
@@ -157,7 +157,7 @@ namespace FS1.Backend.Local
         // addProducedCount persist (the go SaveFacilityAddProducedCount mirror, stop model) —
         // deduct each distinct material stack by its folded total via the items DB
         // (itemDb.DeductStack on the SAME conn — the DB→DB edge), THEN UPDATE the facility's
-        // produced_count + production_no + producing_start_us, all in ONE tx (lock order
+        // produced_count + production_no + producing_start_unix_sec, all in ONE tx (lock order
         // items(8) → facilities(11)). `materialSpends` is the already-folded per-item_no
         // consumption totals (empty when the recipe has no materials). The stop model does NOT
         // touch the crew (the crew stays assigned through a material-exhaust stop — the facility
@@ -165,7 +165,7 @@ namespace FS1.Backend.Local
         // NOT in the SET: it is STICKY, so the material-exhaust stop leaves it pointing at the
         // recipe the accumulated produced_count belongs to (getProducedItems later grants from
         // it). The caller passes the new production_no (0 on the material-limited stop, unchanged
-        // when time-limited) and producingStartUs (carried-forward when time-limited, the
+        // when time-limited) and producingStartUnixSec (carried-forward when time-limited, the
         // unchanged current value when material-limited — the stop model never nulls it here).
         // tx-owning.
         // 선창 (cargo) fallback (cargoChanged): same tail as SaveBuyAsync — the FirstFleet's new
@@ -174,7 +174,7 @@ namespace FS1.Backend.Local
         // false ⇒ no fleets write.
         UniTask SaveAddProducedCountAsync(
             long userId, long facilityId, int newProducedCount, int productionNo,
-            long? producingStartUs, IReadOnlyDictionary<int, long> materialSpends,
+            long? producingStartUnixSec, IReadOnlyDictionary<int, long> materialSpends,
             int fleetIdx = 0, string newCargoJson = null, bool cargoChanged = false);
 
         // getProducedItems persist (the go SaveFacilityGetProducedItems mirror) — grant the
@@ -240,7 +240,7 @@ namespace FS1.Backend.Local
         // summed amount via itemDb.DeductStack on the SAME conn (the DB→DB edge), so the contested
         // material lands as a single net deduction per stack (NOT per facility). Each settlement
         // row is the stop-model result for one facility: produced_count + production_no
-        // (0 on the material-limited stop, unchanged when time-limited) + producing_start_us
+        // (0 on the material-limited stop, unchanged when time-limited) + producing_start_unix_sec
         // (advanced when time-limited, the unchanged current value when material-limited).
         // produced_production_no is DELIBERATELY NOT in any SET — it is STICKY (the
         // SaveAddProducedCountAsync discipline). The crew is NOT touched (a material-exhaust stop
@@ -260,7 +260,7 @@ namespace FS1.Backend.Local
 
     // One settled facility's persisted fields for the facility/status batch settlement (the
     // per-UPDATE payload; the go wdb.FFacilitySettlementRow mirror). FacilityId identifies the
-    // row; NewProducedCount / NewProductionNo / NewProducingStartUs are the stop-model result.
+    // row; NewProducedCount / NewProductionNo / NewProducingStartUnixSec are the stop-model result.
     // produced_production_no is intentionally absent — it is STICKY and never written by the
     // batch path.
     public sealed class FacilitySettlementRow
@@ -268,7 +268,7 @@ namespace FS1.Backend.Local
         public long FacilityId { get; set; }
         public int NewProducedCount { get; set; }
         public int NewProductionNo { get; set; }
-        public long? NewProducingStartUs { get; set; }
+        public long? NewProducingStartUnixSec { get; set; }
     }
 
     // One touched facility's persisted fields for the getAllProducedItems (harvest-all) batch — the
@@ -290,16 +290,16 @@ namespace FS1.Backend.Local
     // the go FFacilityProductionClockChange. A nil/null instance means "no facility change"
     // (the crew-only path); a non-null instance MUST carry FacilityId != 0 — the primitive
     // asserts this (a zero FacilityId would silently UPDATE the wrong row). ProductionNo is the
-    // recipe to write: the current recipe (with ProducingStartUs = now-seconds) on an
-    // assign-to-crewless start, or 0 (with ProducingStartUs = the unchanged current value) on an
-    // unassign-while-producing STOP. The primitive writes production_no + producing_start_us
+    // recipe to write: the current recipe (with ProducingStartUnixSec = now-seconds) on an
+    // assign-to-crewless start, or 0 (with ProducingStartUnixSec = the unchanged current value) on an
+    // unassign-while-producing STOP. The primitive writes production_no + producing_start_unix_sec
     // only; produced_production_no is NEVER touched here (STICKY — the accumulated output keeps
     // belonging to its recipe even after the active recipe stops).
     public sealed class FacilityProductionClockChange
     {
         public long FacilityId { get; set; }
         public int ProductionNo { get; set; }
-        public long? ProducingStartUs { get; set; }
+        public long? ProducingStartUnixSec { get; set; }
     }
 
     public sealed class LocalFacilityDatabase : ILocalFacilityDatabase
@@ -392,7 +392,7 @@ namespace FS1.Backend.Local
                 "INSERT INTO facilities " +
                 "(user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
                 "production_no, produced_production_no, produced_count, " +
-                "producing_start_us, opt) " +
+                "producing_start_unix_sec, opt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 0, NULL, ?)",
                 userId, minted, facilityNo, (int)state, posX, posY, direction, opt);
             return minted;
@@ -427,7 +427,7 @@ namespace FS1.Backend.Local
             // LocalAssignmentRebuilder.
             return await backend.Db.QueryAsync<FacilityRow>(
                 "SELECT user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
-                "production_no, produced_production_no, produced_count, producing_start_us, " +
+                "production_no, produced_production_no, produced_count, producing_start_unix_sec, " +
                 "opt FROM facilities WHERE user_id = ?",
                 backend.ActiveSaveId.Value.Value);
         }
@@ -587,56 +587,56 @@ namespace FS1.Backend.Local
                     newOpt, userId, facilityId));
         }
 
-        // Cheat facilityProducingStart persist — UPDATE producing_start_us ONLY (the go
+        // Cheat facilityProducingStart persist — UPDATE producing_start_unix_sec ONLY (the go
         // cheat SaveFacilityProducingStart mirror). No material cost, no other column changed:
         // production_no / produced_count are left as-is so only the producing clock is
-        // backdated. producingStartUs is a plain long (NOT null — the cheat is gated on the
+        // backdated. producingStartUnixSec is a plain long (NOT null — the cheat is gated on the
         // facility already producing, so it always has a recorded start to backdate); it is
         // unix SECONDS (never *1e6). A DB error throws out of here and the backend's catch
         // rejects InvalidState with its model untouched (mutate-after-commit → model == DB).
         public async UniTask SaveProducingStartAsync(
-            long userId, long facilityId, long producingStartUs)
+            long userId, long facilityId, long producingStartUnixSec)
         {
             await backend.Db.RunInTransactionAsync(conn =>
                 conn.Execute(
-                    "UPDATE facilities SET producing_start_us = ? " +
+                    "UPDATE facilities SET producing_start_unix_sec = ? " +
                     "WHERE user_id = ? AND facility_id = ?",
-                    producingStartUs, userId, facilityId));
+                    producingStartUnixSec, userId, facilityId));
         }
 
-        // changeProduction persist — UPDATE production_no + producing_start_us in ONE tx (no
-        // item diff; changeProduction consumes no materials). producingStartUs is a long? bound
+        // changeProduction persist — UPDATE production_no + producing_start_unix_sec in ONE tx (no
+        // item diff; changeProduction consumes no materials). producingStartUnixSec is a long? bound
         // directly: sqlite-net binds a null long? as SQL NULL, matching the column's NULLABLE
-        // shape (a crewless facility has no recorded start). producing_start_us is unix SECONDS
-        // (never *1e6 — the _us = unix-seconds convention). A DB error throws out of here and the
+        // shape (a crewless facility has no recorded start). producing_start_unix_sec is unix SECONDS
+        // (never *1e6 — the _unix_sec = unix-seconds convention). A DB error throws out of here and the
         // backend's catch rejects InvalidState with its model untouched (mutate-after-commit).
         public async UniTask SaveChangeProductionAsync(
-            long userId, long facilityId, int productionNo, long? producingStartUs)
+            long userId, long facilityId, int productionNo, long? producingStartUnixSec)
         {
             await backend.Db.RunInTransactionAsync(conn =>
                 conn.Execute(
                     "UPDATE facilities SET production_no = ?, produced_production_no = ?, " +
-                    "producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
-                    productionNo, productionNo, producingStartUs, userId, facilityId));
+                    "producing_start_unix_sec = ? WHERE user_id = ? AND facility_id = ?",
+                    productionNo, productionNo, producingStartUnixSec, userId, facilityId));
         }
 
-        // STOP: production_no → 0, producing_start_us → NULL; produced_production_no is NOT in
+        // STOP: production_no → 0, producing_start_unix_sec → NULL; produced_production_no is NOT in
         // the SET (sticky), so accrued output stays collectable. The go stop-branch mirror.
         public async UniTask SaveStopProductionAsync(long userId, long facilityId)
         {
             await backend.Db.RunInTransactionAsync(conn =>
                 conn.Execute(
-                    "UPDATE facilities SET production_no = 0, producing_start_us = NULL " +
+                    "UPDATE facilities SET production_no = 0, producing_start_unix_sec = NULL " +
                     "WHERE user_id = ? AND facility_id = ?",
                     userId, facilityId));
         }
 
         // addProducedCount persist (stop model) — deduct each distinct material once at its
         // folded total via itemDb.DeductStack on THIS conn (the DB→DB edge), THEN UPDATE
-        // produced_count + production_no + producing_start_us — all in ONE atomic tx (lock order
+        // produced_count + production_no + producing_start_unix_sec — all in ONE atomic tx (lock order
         // items(8) → facilities(11); GO_RULE.md). `materialSpends` is empty when the recipe has
         // no materials, so the loop is a no-op and only the facilities UPDATE runs.
-        // producingStartUs is a long? bound directly (the carried-forward value when
+        // producingStartUnixSec is a long? bound directly (the carried-forward value when
         // time-limited, or the unchanged current value when material-limited — the stop model
         // never nulls it here). The crew is NOT touched (it stays assigned through a
         // material-exhaust stop). produced_production_no is NOT in the SET — it is STICKY, so the
@@ -644,7 +644,7 @@ namespace FS1.Backend.Local
         // throws and the backend's catch rejects with its models untouched (mutate-after-commit).
         public async UniTask SaveAddProducedCountAsync(
             long userId, long facilityId, int newProducedCount, int productionNo,
-            long? producingStartUs, IReadOnlyDictionary<int, long> materialSpends,
+            long? producingStartUnixSec, IReadOnlyDictionary<int, long> materialSpends,
             int fleetIdx = 0, string newCargoJson = null, bool cargoChanged = false)
         {
             await backend.Db.RunInTransactionAsync(conn =>
@@ -659,8 +659,8 @@ namespace FS1.Backend.Local
 
                 conn.Execute(
                     "UPDATE facilities SET produced_count = ?, production_no = ?, " +
-                    "producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
-                    newProducedCount, productionNo, producingStartUs, userId, facilityId);
+                    "producing_start_unix_sec = ? WHERE user_id = ? AND facility_id = ?",
+                    newProducedCount, productionNo, producingStartUnixSec, userId, facilityId);
 
                 // 선창 (cargo) fallback — fleets AFTER facilities (lock order); see SaveBuyAsync.
                 if (cargoChanged)
@@ -709,7 +709,7 @@ namespace FS1.Backend.Local
         // (lock order items(8) → facilities(11)). Unlike SaveGetProducedItemsAsync, the
         // produced_production_no is the caller's pre-computed value (fully collected → resync to
         // production_no; frontier-partial → keep the sticky recipe), so it is a bound param, NOT a
-        // column-to-column SET. production_no / producing_start_us are NOT touched (harvest-all only
+        // column-to-column SET. production_no / producing_start_unix_sec are NOT touched (harvest-all only
         // collects output; the recipe keeps running). The minted/merged items' POST-STATE is
         // captured in a closure var and returned so the backend mirrors it into the shared items
         // model (model == DB). A DB error throws and the backend's catch rejects with both models
@@ -785,9 +785,9 @@ namespace FS1.Backend.Local
                 if (hasClock)
                 {
                     conn.Execute(
-                        "UPDATE facilities SET production_no = ?, producing_start_us = ? " +
+                        "UPDATE facilities SET production_no = ?, producing_start_unix_sec = ? " +
                         "WHERE user_id = ? AND facility_id = ?",
-                        facilityClock.ProductionNo, facilityClock.ProducingStartUs,
+                        facilityClock.ProductionNo, facilityClock.ProducingStartUnixSec,
                         userId, facilityClock.FacilityId);
                 }
 
@@ -826,7 +826,7 @@ namespace FS1.Backend.Local
                 }
 
                 // Then facilities — one UPDATE per settled facility (rows are facility_id-asc,
-                // matching the deterministic settlement order). producing_start_us is a long?
+                // matching the deterministic settlement order). producing_start_unix_sec is a long?
                 // bound directly (sqlite-net binds null as SQL NULL — though the stop model never
                 // nulls it here: it is advanced when time-limited, the unchanged value when
                 // material-limited). produced_production_no is intentionally absent (sticky).
@@ -836,9 +836,9 @@ namespace FS1.Backend.Local
                     {
                         conn.Execute(
                             "UPDATE facilities SET produced_count = ?, production_no = ?, " +
-                            "producing_start_us = ? WHERE user_id = ? AND facility_id = ?",
+                            "producing_start_unix_sec = ? WHERE user_id = ? AND facility_id = ?",
                             row.NewProducedCount, row.NewProductionNo,
-                            row.NewProducingStartUs, userId, row.FacilityId);
+                            row.NewProducingStartUnixSec, userId, row.FacilityId);
                     }
                 }
 
@@ -875,7 +875,7 @@ namespace FS1.Backend.Local
         //   - direction: 0 (the default un-flipped orientation; the server's defaults have
         //     no direction, so a seeded facility starts un-oriented).
         //   - production_no / produced_count / assigned_crew_no: 0 (a freshly granted
-        //     facility produces nothing and has no crew); producing_start_us: NULL (not
+        //     facility produces nothing and has no crew); producing_start_unix_sec: NULL (not
         //     producing); opt: the type's initial opt — {"level":1} for a Storage-type
         //     facility, '{}' otherwise (the go wfacility.InitialOpt mirror, same rule as
         //     the Buy path). Seeding a literal '{}' for a storage would create a level-0
@@ -919,7 +919,7 @@ namespace FS1.Backend.Local
                     "INSERT INTO facilities " +
                     "(user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
                     "production_no, produced_production_no, produced_count, " +
-                    "producing_start_us, opt) " +
+                    "producing_start_unix_sec, opt) " +
                     "VALUES (?, ?, ?, ?, ?, ?, 0, 0, 0, 0, NULL, ?)",
                     userId,
                     nextFacilityId++,

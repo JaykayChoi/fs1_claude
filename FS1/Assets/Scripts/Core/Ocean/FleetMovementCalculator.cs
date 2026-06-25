@@ -25,9 +25,9 @@ namespace FS1.Core.Ocean
         // leg's origin (fleet.PosX/PosY = server-derived start_pos) to the
         // fleet target — NOT just the remaining tail from CurrentPos. This
         // matches the server's PathLength(FindPath(item.PosX/Y, item.TargetX/Y))
-        // used in EtaArrivalUnix, so a `MoveStartUs + ceil(PathLength/Speed)`
+        // used in EtaArrivalUnix, so a `MoveStartUnixSec + ceil(PathLength/Speed)`
         // computed on the client is apples-to-apples with server-side
-        // fleet.EtaArrivalUs (the eta-diff comparison in AC #22 step 5).
+        // fleet.EtaArrivalUnixSec (the eta-diff comparison in AC #22 step 5).
         // Zero for stationary fleets and pathfinder-failed results.
         public float PathLength { get; }
 
@@ -76,7 +76,7 @@ namespace FS1.Core.Ocean
             long nowUnixSec)
         {
             // Stationary fallback: server reports the fleet at its target, OR
-            // the legacy/zero-time row defends against `MoveStartUs <= 0` which
+            // the legacy/zero-time row defends against `MoveStartUnixSec <= 0` which
             // would otherwise count as "infinitely elapsed" and produce instant
             // arrival on garbage data.
             //
@@ -84,7 +84,7 @@ namespace FS1.Core.Ocean
             // an earlier broken code path could leave Pos=Target on a land
             // tile, and without this snap the ship would render inside land.
             // No-op when Pos is already navigable.
-            long moveStart = fleet.MoveStartUs.Value;
+            long moveStart = fleet.MoveStartUnixSec.Value;
             bool serverAtRest = fleet.PosX == fleet.TargetPosX && fleet.PosY == fleet.TargetPosY;
             if (serverAtRest || moveStart <= 0)
             {

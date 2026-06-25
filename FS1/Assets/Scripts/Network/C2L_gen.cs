@@ -502,7 +502,7 @@ namespace FS1.Network.C2L
     [Serializable]
     public class Ping : IC2lPacket
     {
-        public I64Id CurrentUs { get; set; }
+        public I64Id CurrentUnixSec { get; set; }
         public EC2lType PacketType()
         {
             return EC2lType.Ping;

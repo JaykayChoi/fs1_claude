@@ -355,6 +355,29 @@ func (this *FMainQuestNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
+// market
+type FMarketNo int32
+
+const MarketNoInvalid FMarketNo = 0
+
+func (this FMarketNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FMarketNo) IsInvalid() bool {
+	return this == MarketNoInvalid
+}
+
+func (this FMarketNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FMarketNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FMarketNo(n)
+	return err
+}
+
 // port
 type FPortNo int32
 

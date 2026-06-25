@@ -262,7 +262,7 @@ func ApplyDelete(mailbox *genv.FMailbox, mailIds []cms.FMailId) {
 // ToProtoMail converts a single in-memory FMail to proto co.FMail for client response.
 // Resolves CMS fields: sender_name, sender_profile from cms.Mail[cmsId].
 // Falls back to CMS title/body if mail.Title/Body is empty.
-// Converts time.Time -> Unix epoch seconds for proto _us fields.
+// Converts time.Time -> Unix epoch seconds for proto _unix_sec fields.
 func ToProtoMail(mail *genv.FMail) co.FMail {
 	// CMS row lookup for sender info and title/body fallback
 	var senderName, senderProfile string
@@ -280,15 +280,15 @@ func ToProtoMail(mail *genv.FMail) co.FMail {
 	}
 
 	// Convert time.Time -> Unix epoch seconds; zero time -> 0
-	var createdUs, readUs, expireUs int64
+	var createdUnixSec, readUnixSec, expireUnixSec int64
 	if !mail.CreatedTime.IsZero() {
-		createdUs = mail.CreatedTime.Unix()
+		createdUnixSec = mail.CreatedTime.Unix()
 	}
 	if !mail.ReadTime.IsZero() {
-		readUs = mail.ReadTime.Unix()
+		readUnixSec = mail.ReadTime.Unix()
 	}
 	if !mail.ExpireTime.IsZero() {
-		expireUs = mail.ExpireTime.Unix()
+		expireUnixSec = mail.ExpireTime.Unix()
 	}
 
 	// Resolve attachment items for display (raw No/Amount for client)
@@ -298,9 +298,9 @@ func ToProtoMail(mail *genv.FMail) co.FMail {
 		MailId:                mail.Id,
 		CmsId:                 mail.CmsId,
 		State:                 mail.State,
-		CreatedUs:             createdUs,
-		ReadUs:                readUs,
-		ExpireUs:              expireUs,
+		CreatedUnixSec:             createdUnixSec,
+		ReadUnixSec:                readUnixSec,
+		ExpireUnixSec:              expireUnixSec,
 		SetExpiryOnAttachment: mail.SetExpiryOnAttach,
 		Title:                 title,
 		Body:                  body,

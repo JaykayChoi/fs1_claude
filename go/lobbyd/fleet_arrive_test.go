@@ -83,7 +83,7 @@ func TestFleetArrive(t *testing.T) {
 		t.Fatalf(color.Red("response pos must equal target: got (%d,%d), want (%d,%d)"),
 			resp.Fleet.PosX, resp.Fleet.PosY, targetX, targetY)
 	}
-	// MoveStartUs is 0 for stationary fleets (toProtoFleet short-circuit).
+	// MoveStartUnixSec is 0 for stationary fleets (toProtoFleet short-circuit).
 }
 
 // TestFleetArriveInvalidIdx verifies that arriving on a non-existent fleet_idx
@@ -362,5 +362,5 @@ func TestFleetArrivePathUnreachableRepaired(t *testing.T) {
 		t.Fatal(color.Red("repair did not move fleet away from land tile"))
 	}
 	// After repair the fleet is stationary (PosXY == TargetXY), so toProtoFleet
-	// short-circuits and MoveStartUs == 0 in the wire response — that is correct.
+	// short-circuits and MoveStartUnixSec == 0 in the wire response — that is correct.
 }

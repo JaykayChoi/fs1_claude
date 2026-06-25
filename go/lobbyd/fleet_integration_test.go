@@ -104,7 +104,7 @@ func findCoastalLandTileNear(t *testing.T, seedX, seedY int32) (int32, int32) {
 // with a recent MoveStartTime and target some distance away, then a
 // /fleet/status that reads through toProtoFleet's ExpectedPosition path.
 // The position must have advanced ~25 tiles after 5 elapsed seconds at
-// speed 5. Also asserts the new eta_arrival_us / speed / waypoint_count
+// speed 5. Also asserts the new eta_arrival_unix_sec / speed / waypoint_count
 // fields all carry expected values.
 func TestFleetLoginMovementProgress(t *testing.T) {
 	k, err := prepareDevToPlay()
@@ -175,7 +175,7 @@ func TestFleetLoginMovementProgress(t *testing.T) {
 		PosX, PosY    int32
 		TargetPosX    int32
 		TargetPosY    int32
-		EtaArrivalUs  int64
+		EtaArrivalUnixSec  int64
 		Speed         float64
 		WaypointCount int32
 	}
@@ -185,7 +185,7 @@ func TestFleetLoginMovementProgress(t *testing.T) {
 				PosX, PosY    int32
 				TargetPosX    int32
 				TargetPosY    int32
-				EtaArrivalUs  int64
+				EtaArrivalUnixSec  int64
 				Speed         float64
 				WaypointCount int32
 			}{
@@ -193,7 +193,7 @@ func TestFleetLoginMovementProgress(t *testing.T) {
 				PosY:          f.PosY,
 				TargetPosX:    f.TargetPosX,
 				TargetPosY:    f.TargetPosY,
-				EtaArrivalUs:  int64(f.EtaArrivalUs),
+				EtaArrivalUnixSec:  int64(f.EtaArrivalUnixSec),
 				Speed:         f.Speed,
 				WaypointCount: f.WaypointCount,
 			}
@@ -212,12 +212,12 @@ func TestFleetLoginMovementProgress(t *testing.T) {
 			genv.OceanFleetSpeed, found.Speed)
 	}
 
-	// EtaArrivalUs must be in the future (now+t1 < eta). The wire eta is
+	// EtaArrivalUnixSec must be in the future (now+t1 < eta). The wire eta is
 	// move_start.Unix() + ceil(pathLen/speed); the path is ~60+ tiles, so
 	// even at +5s elapsed there should be ~10s+ remaining.
-	if found.EtaArrivalUs <= t1.Unix() {
-		t.Fatalf(color.Red("EtaArrivalUs must be > now+5s for moving fleet: got %d, now+5=%d"),
-			found.EtaArrivalUs, t1.Unix())
+	if found.EtaArrivalUnixSec <= t1.Unix() {
+		t.Fatalf(color.Red("EtaArrivalUnixSec must be > now+5s for moving fleet: got %d, now+5=%d"),
+			found.EtaArrivalUnixSec, t1.Unix())
 	}
 
 	// WaypointCount: server's A* found at least one waypoint to cover the
@@ -232,7 +232,7 @@ func TestFleetLoginMovementProgress(t *testing.T) {
 	// (1) The wire must echo the FIXED leg-start, NOT an elapsed-advanced
 	// position. Regression guard for the double-count bug: emitting the
 	// interpolated current position here (while still sending the leg-start
-	// MoveStartUs) made the client re-apply the elapsed offset and render
+	// MoveStartUnixSec) made the client re-apply the elapsed offset and render
 	// the ship far ahead, and made its remaining-path A* disagree with this
 	// leg-origin WaypointCount — false-firing the /fleet/path divergence
 	// fallback on every mid-voyage status snapshot.
@@ -349,17 +349,17 @@ func TestFleetReloginMovementPersistence(t *testing.T) {
 
 	var found *struct {
 		PosX, PosY   int32
-		EtaArrivalUs int64
+		EtaArrivalUnixSec int64
 	}
 	for _, f := range resp.Fleets {
 		if f.No == fleetIdx {
 			found = &struct {
 				PosX, PosY   int32
-				EtaArrivalUs int64
+				EtaArrivalUnixSec int64
 			}{
 				PosX:         f.PosX,
 				PosY:         f.PosY,
-				EtaArrivalUs: int64(f.EtaArrivalUs),
+				EtaArrivalUnixSec: int64(f.EtaArrivalUnixSec),
 			}
 			break
 		}
@@ -391,12 +391,12 @@ func TestFleetReloginMovementPersistence(t *testing.T) {
 			wantDx, gotDx, legStartX, ex)
 	}
 
-	// EtaArrivalUs must still be in the future. If a malicious relogin
+	// EtaArrivalUnixSec must still be in the future. If a malicious relogin
 	// reset MoveStartTime to "now" the eta would jump forward; instead it
 	// must remain anchored to the original move_start_dt.
-	if found.EtaArrivalUs <= t1.Unix() {
-		t.Fatalf(color.Red("EtaArrivalUs must remain > t1: got %d, t1=%d"),
-			found.EtaArrivalUs, t1.Unix())
+	if found.EtaArrivalUnixSec <= t1.Unix() {
+		t.Fatalf(color.Red("EtaArrivalUnixSec must remain > t1: got %d, t1=%d"),
+			found.EtaArrivalUnixSec, t1.Unix())
 	}
 }
 
@@ -499,7 +499,7 @@ func TestFleetStatusRepairsStuckPosition(t *testing.T) {
 		t.Fatalf(color.Red("repair must set Target=Pos (stationary): got pos=(%d,%d), target=(%d,%d)"),
 			postItem.PosX, postItem.PosY, postItem.TargetPosX, postItem.TargetPosY)
 	}
-	// NOTE: postItem.MoveStartTime is derived from co.fleet.MoveStartUs
+	// NOTE: postItem.MoveStartTime is derived from co.fleet.MoveStartUnixSec
 	// which toProtoFleet sets to 0 on stationary fleets (AC #17). So the
 	// kaiju mirror correctly shows MoveStartTime=zero. The DB row is the
 	// authoritative record — assert there.

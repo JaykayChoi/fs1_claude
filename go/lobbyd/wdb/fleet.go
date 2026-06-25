@@ -124,7 +124,7 @@ func SetFleetArrive(userId cms.FUserId, fleetIdx cms.FDefaultFleetNo,
 // dangling target from any prior leg.
 //
 // move_start_dt is stamped to the repair time. Wire-side toProtoFleet's
-// stationary short-circuit emits MoveStartUs=0 (per AC #17), so the
+// stationary short-circuit emits MoveStartUnixSec=0 (per AC #17), so the
 // repair timestamp never leaks to clients; it stays as an ops-side
 // "last touched" record on the DB row.
 func SetFleetStationary(userId cms.FUserId, fleetIdx cms.FDefaultFleetNo,

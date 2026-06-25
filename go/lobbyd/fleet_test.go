@@ -73,7 +73,7 @@ func TestFleetDefaultSeeded(t *testing.T) {
 		}
 		// Seeded fleets are stationary (PosXY == TargetXY) and have not moved
 		// yet, so MoveStartTime is zero — this is the AC #17 contract: stationary
-		// fleets emit MoveStartUs=0 in toProtoFleet responses.
+		// fleets emit MoveStartUnixSec=0 in toProtoFleet responses.
 		if !got.MoveStartTime.IsZero() {
 			t.Fatalf(color.Red("DefaultFleet no=%d move_start_dt should be ZERO on fresh seed (stationary fleet); got %v"),
 				df.No, got.MoveStartTime)

@@ -69,8 +69,8 @@ func TestFleetTarget(t *testing.T) {
 		t.Fatalf(color.Red("response target_pos mismatch: got (%d,%d), want (%d,%d)"),
 			resp.Fleet.TargetPosX, resp.Fleet.TargetPosY, newTargetX, newTargetY)
 	}
-	if resp.Fleet.MoveStartUs == 0 {
-		t.Fatal(color.Red("response MoveStartUs should be non-zero"))
+	if resp.Fleet.MoveStartUnixSec == 0 {
+		t.Fatal(color.Red("response MoveStartUnixSec should be non-zero"))
 	}
 }
 

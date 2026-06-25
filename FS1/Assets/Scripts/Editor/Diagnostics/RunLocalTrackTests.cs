@@ -979,13 +979,13 @@ namespace FS1.Editor.Diagnostics
         }
 
         // facilities 행 1개를 raw 키 연결로 시드 (RunLocalFacilityTests.SeedFacility 미러).
-        // producing_start_us 는 NULL, opt 는 '{}' (NOT NULL 기본).
+        // producing_start_unix_sec 는 NULL, opt 는 '{}' (NOT NULL 기본).
         private static void SeedFacilityRow(
             SQLite.SQLiteConnection raw, long userId, long facilityId, int facilityNo, int state)
         {
             raw.Execute(
                 "INSERT INTO facilities (user_id, facility_id, facility_no, state, pos_x, " +
-                "pos_y, production_no, produced_count, producing_start_us, opt) " +
+                "pos_y, production_no, produced_count, producing_start_unix_sec, opt) " +
                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 userId, facilityId, facilityNo, state, 0, 0, 0, 0, null, "{}");
         }
@@ -1563,21 +1563,21 @@ namespace FS1.Editor.Diagnostics
                     raw.Execute(
                         "INSERT INTO facilities " +
                         "(user_id, facility_id, facility_no, state, pos_x, pos_y, " +
-                        "production_no, produced_count, producing_start_us, opt) " +
+                        "production_no, produced_count, producing_start_unix_sec, opt) " +
                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         userId, 990001L, facilityNo,
                         (int)EFacilityState.Placed, 0, 0, productionNo, 0, null, "{}");
                     raw.Execute(
                         "INSERT INTO facilities " +
                         "(user_id, facility_id, facility_no, state, pos_x, pos_y, " +
-                        "production_no, produced_count, producing_start_us, opt) " +
+                        "production_no, produced_count, producing_start_unix_sec, opt) " +
                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         userId, 990002L, facilityNo,
                         (int)EFacilityState.Placed, 0, 0, productionNo, 0, null, "{}");
                     raw.Execute(
                         "INSERT INTO facilities " +
                         "(user_id, facility_id, facility_no, state, pos_x, pos_y, " +
-                        "production_no, produced_count, producing_start_us, opt) " +
+                        "production_no, produced_count, producing_start_unix_sec, opt) " +
                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                         userId, 990003L, facilityNo,
                         (int)EFacilityState.Placed, 0, 0, productionNo + 1, 0, null, "{}");
@@ -1687,9 +1687,9 @@ namespace FS1.Editor.Diagnostics
 
         // ArrivePort: three branches that together prove the dock judgment formula:
         //   (a) far: stationary fleet at portPos+(10000,10000) → QuestIncomplete (proximity fails)
-        //   (b) near-moving: fleet Pos==portPos BUT TargetPos≠Pos, MoveStartUs≠null → QuestIncomplete
+        //   (b) near-moving: fleet Pos==portPos BUT TargetPos≠Pos, MoveStartUnixSec≠null → QuestIncomplete
         //       (stationarity check PosX==TargetPosX && PosY==TargetPosY fails even though near)
-        //   (c) docked: fleet Pos==Target==portPos, MoveStartUs==null → reward success
+        //   (c) docked: fleet Pos==Target==portPos, MoveStartUnixSec==null → reward success
         //
         // Branch (b) is the GAP A addition: it isolates the stationarity predicate so the test
         // proves "proximity alone is not sufficient — the fleet must also be stationary."
@@ -1742,7 +1742,7 @@ namespace FS1.Editor.Diagnostics
                             UserId = userId, FleetIdx = 0,
                             PosX = farX, PosY = farY,
                             TargetPosX = farX, TargetPosY = farY,
-                            MoveStartUs = null, Cargo = null,
+                            MoveStartUnixSec = null, Cargo = null,
                         },
                     },
                     backend.ActiveSaveId);
@@ -1764,7 +1764,7 @@ namespace FS1.Editor.Diagnostics
                 }
 
                 // (b) GAP A — near-but-moving: Pos==portPos (within dock radius) but
-                // TargetPos is offset AND MoveStartUs is non-null, so the stationarity
+                // TargetPos is offset AND MoveStartUnixSec is non-null, so the stationarity
                 // check (PosX==TargetPosX && PosY==TargetPosY) returns false.
                 // FleetDockStatus.IsDockedAtPort requires BOTH proximity AND stationarity,
                 // so this must also reject QuestIncomplete.
@@ -1777,7 +1777,7 @@ namespace FS1.Editor.Diagnostics
                             UserId = userId, FleetIdx = 0,
                             PosX = portX, PosY = portY,           // at port position
                             TargetPosX = portX + 100, TargetPosY = portY + 100, // moving away
-                            MoveStartUs = 1L,                     // non-null → in motion
+                            MoveStartUnixSec = 1L,                     // non-null → in motion
                             Cargo = null,
                         },
                     },
@@ -1795,7 +1795,7 @@ namespace FS1.Editor.Diagnostics
                 {
                     throw new Exception(
                         $"ArrivePort: fleet at portPos ({portX},{portY}) but moving " +
-                        "(Pos==portPos, Target!=Pos, MoveStartUs≠null) should reject " +
+                        "(Pos==portPos, Target!=Pos, MoveStartUnixSec≠null) should reject " +
                         "QuestIncomplete (stationarity required), " +
                         $"got IsSuccess={rejectMoving.IsSuccess} " +
                         $"code={rejectMoving.ErrorData?.Info.Code}");
@@ -1811,7 +1811,7 @@ namespace FS1.Editor.Diagnostics
                             UserId = userId, FleetIdx = 0,
                             PosX = portX, PosY = portY,
                             TargetPosX = portX, TargetPosY = portY,
-                            MoveStartUs = null, Cargo = null,
+                            MoveStartUnixSec = null, Cargo = null,
                         },
                     },
                     backend.ActiveSaveId);
@@ -1888,14 +1888,14 @@ namespace FS1.Editor.Diagnostics
                             UserId = userId, FleetIdx = 0,
                             PosX = 0, PosY = 0,
                             TargetPosX = 0, TargetPosY = 0,
-                            MoveStartUs = null, Cargo = null,
+                            MoveStartUnixSec = null, Cargo = null,
                         },
                         new FleetRow
                         {
                             UserId = userId, FleetIdx = 1,
                             PosX = 0, PosY = 0,
                             TargetPosX = 0, TargetPosY = 0,
-                            MoveStartUs = null, Cargo = cargo1Json,
+                            MoveStartUnixSec = null, Cargo = cargo1Json,
                         },
                     },
                     backend.ActiveSaveId);
@@ -1925,14 +1925,14 @@ namespace FS1.Editor.Diagnostics
                             UserId = userId, FleetIdx = 0,
                             PosX = 0, PosY = 0,
                             TargetPosX = 0, TargetPosY = 0,
-                            MoveStartUs = null, Cargo = cargoJson,
+                            MoveStartUnixSec = null, Cargo = cargoJson,
                         },
                         new FleetRow
                         {
                             UserId = userId, FleetIdx = 1,
                             PosX = 0, PosY = 0,
                             TargetPosX = 0, TargetPosY = 0,
-                            MoveStartUs = null, Cargo = cargo1Json,
+                            MoveStartUnixSec = null, Cargo = cargo1Json,
                         },
                     },
                     backend.ActiveSaveId);

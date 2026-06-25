@@ -7,7 +7,7 @@ namespace FS1.Network.Core
     /// </summary>
     /// <remarks>
     /// Business logic that compares the client "now" against server-issued
-    /// timestamps (e.g. <c>MoveStartUs</c>) must read time through this clock
+    /// timestamps (e.g. <c>MoveStartUnixSec</c>) must read time through this clock
     /// so the comparison is anchored to the server's clock, not the local
     /// device clock.
     ///
@@ -17,7 +17,7 @@ namespace FS1.Network.Core
     ///     resilient to local clock drift.
     ///
     /// No RTT compensation or smoothing is applied. The FS1 protocol uses
-    /// second-level precision (the <c>_us</c> suffix is "unix seconds" in
+    /// second-level precision (the <c>_unix_sec</c> suffix is "unix seconds" in
     /// this project — see GO_RULE.md), so typical network latency is
     /// absorbed by quantization to whole seconds.
     ///

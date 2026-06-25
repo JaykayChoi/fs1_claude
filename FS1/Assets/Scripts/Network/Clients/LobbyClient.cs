@@ -48,15 +48,15 @@ namespace FS1.Network.Clients
                     session.StoreLoginData(data);
                     // Seed the server-time diff before any business logic
                     // runs in this session. Subsequent Pongs refresh it.
-                    // Guard against a missing ServerUs field — if the server
+                    // Guard against a missing ServerUnixSec field — if the server
                     // omits or returns zero (e.g. older lobbyd during a
                     // staged deploy, proxy stripping unknown fields, JSON
                     // default for absent wrapper), skipping the update keeps
                     // GameClock at diff=0 (local time) instead of jumping to
                     // 1970 from a UpdateFromServerSec(0) catastrophe.
-                    if (data.ServerUs != null && data.ServerUs.Value > 0)
+                    if (data.ServerUnixSec != null && data.ServerUnixSec.Value > 0)
                     {
-                        gameClock.UpdateFromServerSec(data.ServerUs.Value);
+                        gameClock.UpdateFromServerSec(data.ServerUnixSec.Value);
                     }
                     onSuccess?.Invoke(data);
                     Debug.Log($"[LobbyClient] Login success: AccountId={data.AccountId}, Nickname={data.Nickname}");
@@ -69,7 +69,7 @@ namespace FS1.Network.Clients
         {
             var packet = new C2L.Ping
             {
-                CurrentUs = new I64Id((long)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1000))
+                CurrentUnixSec = new I64Id((long)(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1000))
             };
             string url = config.ServerAddress + NetworkConfig.Routes.Ping;
             // [Idempotent] — 5xx transient 시 SendWithRetry 가 jitter+backoff 3회.
@@ -84,9 +84,9 @@ namespace FS1.Network.Clients
                 // ClientNetworkBootstrap reading GameConfig.pingIntervalSec;
                 // NetworkSession.ScheduleNextPing is no longer the timing
                 // source and is intentionally not called here.
-                if (response.Data.ServerUs != null && response.Data.ServerUs.Value > 0)
+                if (response.Data.ServerUnixSec != null && response.Data.ServerUnixSec.Value > 0)
                 {
-                    gameClock.UpdateFromServerSec(response.Data.ServerUs.Value);
+                    gameClock.UpdateFromServerSec(response.Data.ServerUnixSec.Value);
                 }
             }
             return response;

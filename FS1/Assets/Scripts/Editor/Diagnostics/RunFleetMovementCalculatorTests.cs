@@ -41,7 +41,7 @@ namespace FS1.Editor.Diagnostics
 
             Run("stationary (PosXY==TargetXY)",
                 () => TestStationary(tilemap), ref passed, ref failed);
-            Run("MoveStartUs<=0 → stationary fallback",
+            Run("MoveStartUnixSec<=0 → stationary fallback",
                 () => TestMoveStartUsZero(tilemap), ref passed, ref failed);
             Run("distance == 0 boundary (elapsed=0)",
                 () => TestDistanceZeroBoundary(tilemap), ref passed, ref failed);
@@ -104,13 +104,13 @@ namespace FS1.Editor.Diagnostics
 
         private static void TestMoveStartUsZero(WorldTilemapData tilemap)
         {
-            // PosXY != TargetXY, but MoveStartUs=0 must still produce stationary
+            // PosXY != TargetXY, but MoveStartUnixSec=0 must still produce stationary
             // (defensive against legacy/zero-time rows).
             Fleet fleet = MakeFleet(835, 358, 900, 400, moveStartSec: 0);
             FleetMovementResult r = FleetMovementCalculator.Calculate(
                 fleet, TestSpeed, tilemap, nowUnixSec: 1_000_000);
             AssertTrue(!r.IsMoving, "IsMoving must be false despite PosXY!=TargetXY");
-            AssertTrue(!r.IsArrived, "IsArrived must be false on MoveStartUs<=0 fallback");
+            AssertTrue(!r.IsArrived, "IsArrived must be false on MoveStartUnixSec<=0 fallback");
             AssertApprox(r.CurrentPos.x, 835f, "CurrentPos.x stays at start", tolerance: 1.5f);
             AssertApprox(r.CurrentPos.y, 358f, "CurrentPos.y stays at start", tolerance: 1.5f);
             AssertTrue(r.RemainingWaypoints.Count == 0, "Waypoints empty");
@@ -118,7 +118,7 @@ namespace FS1.Editor.Diagnostics
 
         private static void TestDistanceZeroBoundary(WorldTilemapData tilemap)
         {
-            // PosXY != TargetXY, MoveStartUs == nowUnixSec → elapsed=0 → distance=0.
+            // PosXY != TargetXY, MoveStartUnixSec == nowUnixSec → elapsed=0 → distance=0.
             // Expected: IsMoving=true (we just started), CurrentPos==start.
             Fleet fleet = MakeFleet(835, 358, 850, 358, moveStartSec: 1000);
             FleetMovementResult r = FleetMovementCalculator.Calculate(
@@ -227,7 +227,7 @@ namespace FS1.Editor.Diagnostics
         // A* result from leg-origin (server-derived start) to the
         // pathfinder-snapped goal, NOT just the remaining tail from the
         // current cursor. This is what makes the client's local eta
-        // computation (`moveStartUs + ceil(PathLength / speed)`) match the
+        // computation (`moveStartUnixSec + ceil(PathLength / speed)`) match the
         // server's EtaArrivalUnix arithmetic apples-to-apples — the eta-
         // diff cross-check in OceanSceneManager depends on the two
         // quantities being defined identically.
@@ -284,7 +284,7 @@ namespace FS1.Editor.Diagnostics
 
         // Validates the divergence-detection fallback decision via the
         // extracted ShouldFallback pure function. localEta is anchored to
-        // MoveStartUs (NOT a `now` clock): localEta = MoveStartUs +
+        // MoveStartUnixSec (NOT a `now` clock): localEta = MoveStartUnixSec +
         // ceil(PathLength/speed), the SAME formula and inputs the server uses
         // for EtaArrivalUnix. r.PathLength is the FULL leg length (see
         // TestPathLengthFieldComputedOverFullPath), so etaDiff is a pure
@@ -297,12 +297,12 @@ namespace FS1.Editor.Diagnostics
         //       comparison is asymmetric (server frozen at leg origin vs
         //       client at current pos) so it is reported via the out-param
         //       for diagnostics but not used in the decision.
-        //   (4) stationary (EtaArrivalUs == 0) → no fallback regardless of
+        //   (4) stationary (EtaArrivalUnixSec == 0) → no fallback regardless of
         //       any other field (the server's eta math collapses to 0).
         //   (5) leg long in flight → no fallback. Regression guard for the
         //       reported bug: a /fleet/target snapshot re-seeded on Ocean
         //       re-entry many seconds later. Because localEta anchors to
-        //       MoveStartUs, etaDiff stays 0 regardless of elapsed time. The
+        //       MoveStartUnixSec, etaDiff stays 0 regardless of elapsed time. The
         //       previous `nowUnixSec + PathLength/speed` formula yielded
         //       etaDiff = elapsedSec here (≈57s in the field repro), false-
         //       firing /fleet/path on every mid-voyage Ocean re-entry.
@@ -311,18 +311,18 @@ namespace FS1.Editor.Diagnostics
         {
             _ = tilemap; // pure logic test — tilemap parameter kept for signature parity
 
-            // Hand-built fleet snapshots. EtaArrivalUs and WaypointCount are
+            // Hand-built fleet snapshots. EtaArrivalUnixSec and WaypointCount are
             // the server-reported values; PathLength and FullPathWaypointCount
             // are the client-computed result over the FULL leg. Speed is fixed
             // at 5 tiles/s.
             const float speed = 5f;
-            const long moveStartUs = 1000;
+            const long moveStartUnixSec = 1000;
             // FULL-leg PathLength — the quantity FleetMovementCalculator
             // actually produces (path from the frozen leg-start to the goal).
-            // localEta = MoveStartUs + ceil(500/5) = 1000 + 100 = 1100, which
+            // localEta = MoveStartUnixSec + ceil(500/5) = 1000 + 100 = 1100, which
             // mirrors the server's EtaArrivalUnix for the same leg.
             const float fullLegPathLength = 500f;
-            const long matchingEtaArrivalUs = moveStartUs + 100; // = 1100
+            const long matchingEtaArrivalUnixSec = moveStartUnixSec + 100; // = 1100
             const int waypointCount = 354;
 
             FleetMovementResult result = new FleetMovementResult(
@@ -338,8 +338,8 @@ namespace FS1.Editor.Diagnostics
                 No = new DefaultFleetNo(1),
                 PosX = 100, PosY = 100,
                 TargetPosX = 500, TargetPosY = 500,
-                MoveStartUs = new I64Id(moveStartUs),
-                EtaArrivalUs = new I64Id(matchingEtaArrivalUs),
+                MoveStartUnixSec = new I64Id(moveStartUnixSec),
+                EtaArrivalUnixSec = new I64Id(matchingEtaArrivalUnixSec),
                 Speed = speed,
                 WaypointCount = waypointCount,
             };
@@ -354,8 +354,8 @@ namespace FS1.Editor.Diagnostics
                 No = new DefaultFleetNo(1),
                 PosX = 100, PosY = 100,
                 TargetPosX = 500, TargetPosY = 500,
-                MoveStartUs = new I64Id(moveStartUs),
-                EtaArrivalUs = new I64Id(matchingEtaArrivalUs - 6),
+                MoveStartUnixSec = new I64Id(moveStartUnixSec),
+                EtaArrivalUnixSec = new I64Id(matchingEtaArrivalUnixSec - 6),
                 Speed = speed,
                 WaypointCount = waypointCount,
             };
@@ -373,8 +373,8 @@ namespace FS1.Editor.Diagnostics
                 No = new DefaultFleetNo(1),
                 PosX = 100, PosY = 100,
                 TargetPosX = 500, TargetPosY = 500,
-                MoveStartUs = new I64Id(moveStartUs),
-                EtaArrivalUs = new I64Id(matchingEtaArrivalUs),
+                MoveStartUnixSec = new I64Id(moveStartUnixSec),
+                EtaArrivalUnixSec = new I64Id(matchingEtaArrivalUnixSec),
                 Speed = speed,
                 WaypointCount = waypointCount + 10,
             };
@@ -385,36 +385,36 @@ namespace FS1.Editor.Diagnostics
             AssertTrue(countDiffOut != 0,
                 $"countDiff out-param must still reflect the mismatch for diagnostics, got {countDiffOut}");
 
-            // (4) Stationary (EtaArrivalUs == 0) → no fallback regardless of
+            // (4) Stationary (EtaArrivalUnixSec == 0) → no fallback regardless of
             // PathLength / WaypointCount mismatch.
             Fleet stationary = new Fleet
             {
                 No = new DefaultFleetNo(1),
                 PosX = 100, PosY = 100,
                 TargetPosX = 100, TargetPosY = 100,
-                MoveStartUs = new I64Id(0),
-                EtaArrivalUs = new I64Id(0),
+                MoveStartUnixSec = new I64Id(0),
+                EtaArrivalUnixSec = new I64Id(0),
                 Speed = speed,
                 WaypointCount = 0,
             };
             AssertTrue(
                 !OceanSceneManager.ShouldFallback(stationary, result, speed,
                     out _, out _, out _, out _, out _),
-                "stationary (EtaArrivalUs==0) must NOT trigger fallback regardless of PathLength/Count");
+                "stationary (EtaArrivalUnixSec==0) must NOT trigger fallback regardless of PathLength/Count");
 
             // (5) Leg long in flight → no fallback. This is the reported-bug
             // regression guard. The snapshot is a /fleet/target reply re-seeded
             // on Ocean re-entry long after the leg began: the calculator paths
             // from the frozen leg-start, so r.PathLength is the FULL leg (500)
             // and the client recomputes the same WaypointCount the server
-            // froze. Because localEta = MoveStartUs + ceil(fullLeg/speed) has
+            // froze. Because localEta = MoveStartUnixSec + ceil(fullLeg/speed) has
             // no `now` term, etaDiff is 0 no matter how many seconds elapsed.
             // The old `nowUnixSec + PathLength/speed` formula produced
             // etaDiff = elapsedSec here and false-fired the fallback.
             //
             // This case validates the DECISION FORMULA (the MoveStart anchor),
             // reusing the full-leg `result` above — ShouldFallback reads only
-            // MoveStartUs/EtaArrivalUs/WaypointCount/Speed/PathLength, not
+            // MoveStartUnixSec/EtaArrivalUnixSec/WaypointCount/Speed/PathLength, not
             // fleet.PosX/Y, so longInFlight's distinct coordinates are cosmetic
             // (a realistic mid-voyage snapshot). That r.PathLength is the FULL
             // leg (not the remaining tail) is the separate invariant guarded by
@@ -424,8 +424,8 @@ namespace FS1.Editor.Diagnostics
                 No = new DefaultFleetNo(1),
                 PosX = 415, PosY = 416,
                 TargetPosX = 839, TargetPosY = 358,
-                MoveStartUs = new I64Id(moveStartUs),
-                EtaArrivalUs = new I64Id(matchingEtaArrivalUs),
+                MoveStartUnixSec = new I64Id(moveStartUnixSec),
+                EtaArrivalUnixSec = new I64Id(matchingEtaArrivalUnixSec),
                 Speed = speed,
                 WaypointCount = waypointCount,
             };
@@ -438,7 +438,7 @@ namespace FS1.Editor.Diagnostics
 
             // (6) Non-integer fullLeg/speed → ceil rounding must apply. Choose
             // fullLeg=498, speed=5: ceil(498/5)=ceil(99.6)=100 → localEta=1000
-            // +100=1100=EtaArrivalUs → etaDiff=0. Truncation (cast to long)
+            // +100=1100=EtaArrivalUnixSec → etaDiff=0. Truncation (cast to long)
             // would give 99 → localEta=1099, etaDiff=-1, catching a
             // rounding-direction regression.
             const float fullLegNonInt = 498f;
@@ -466,7 +466,7 @@ namespace FS1.Editor.Diagnostics
                 PosY = posY,
                 TargetPosX = targetX,
                 TargetPosY = targetY,
-                MoveStartUs = new I64Id(moveStartSec),
+                MoveStartUnixSec = new I64Id(moveStartSec),
             };
         }
 

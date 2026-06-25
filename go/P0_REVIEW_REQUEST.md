@@ -562,7 +562,7 @@ and guarding each `[0]` access — which is preferable for this project?)
 
 ## T-15 — time-contract unchecked type assertions
 
-**File:** `go/lobbyd/world/witem/unique.go` (`findTimeContractNextStartUs`,
+**File:** `go/lobbyd/world/witem/unique.go` (`findTimeContractNextStartUnixSec`,
 `hasEffectiveTimeContract`)
 
 **Situation:** Time-contract unique items store their option object as `any` (`OptObj`). These
@@ -573,7 +573,7 @@ defensive `default` branch for ItemType drift.
 ```go
 for _, item := range ug.Items {
     tc := item.OptObj.(*co.FUniqueItemOptTc)   // panics on a mismatched OptObj
-    candiUs = num.Max(int64(tc.EndUs), candiUs)
+    candiUnixSec = num.Max(int64(tc.EndUnixSec), candiUnixSec)
 }
 ```
 If CMS data drift puts a non-time-contract opt object under a contract ItemType, the assertion

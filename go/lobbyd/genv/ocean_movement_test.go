@@ -57,7 +57,7 @@ func TestExpectedPositionStationary(t *testing.T) {
 // zero counts as stationary even when PosXY != TargetXY (legacy row
 // guard). Mirrors FleetMovementCalculator.Calculate's `moveStart <= 0`
 // branch of the stationary-fallback guard — the calculator treats a
-// zero MoveStartUs as "no active leg" and short-circuits to the
+// zero MoveStartUnixSec as "no active leg" and short-circuits to the
 // stationary path even if Pos != Target.
 func TestExpectedPositionMoveStartZero(t *testing.T) {
 	tilemap, reach := loadTestTilemap(t)

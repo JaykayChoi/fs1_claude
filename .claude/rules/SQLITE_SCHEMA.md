@@ -33,10 +33,10 @@ paths:
   `migrations` table are the single version source (see `## migrations`); domain tables
   carry no version column.
 - **Timestamps**: `created_at` / `last_played_at` / `updated_at` / `last_login_dt` /
-  `last_logout_dt` and all `*_us` columns (`mails.created_us` / `read_us` / `expire_us`,
-  `facilities.producing_start_us`, `fleets.move_start_us`) are unix **seconds** (INTEGER).
-  The `_us` suffix is the wire convention (`u` = unix), matching the go server (which
-  stamps `Time.Unix()` / `timeop.UnixSecNow()`) and the proto `_us` fields ("unix epoch
+  `last_logout_dt` and all `*_unix_sec` columns (`mails.created_unix_sec` / `read_unix_sec` / `expire_unix_sec`,
+  `facilities.producing_start_unix_sec`, `fleets.move_start_unix_sec`) are unix **seconds** (INTEGER).
+  The `_unix_sec` suffix is the wire convention (`u` = unix), matching the go server (which
+  stamps `Time.Unix()` / `timeop.UnixSecNow()`) and the proto `_unix_sec` fields ("unix epoch
   seconds"). The `_dt` columns mirror the go server's DATETIME columns — SQLite has no
   DATETIME, so they store unix seconds.
 - **Instance ids** (`item_id`, `mail_id`, `facility_id`) are minted `SELECT MAX(id)+1` per
@@ -193,7 +193,7 @@ CREATE INDEX idx_ships_user_id ON ships(user_id);
 Localbackend fleet table, mirror of the go server `(user_id, fleet_idx)` key. The 4 position
 columns (`pos_x` / `pos_y` / `target_pos_x` / `target_pos_y`) are the cheat-relevant
 numerics the in-memory model wraps in `SecureInt`; `fleet_idx` is the plain fleet identity.
-`move_start_us` is a unix-seconds timestamp and is NULLABLE — localbackend fleets are stationary
+`move_start_unix_sec` is a unix-seconds timestamp and is NULLABLE — localbackend fleets are stationary
 at-rest snapshots (the client recomputes motion from pos/target/move_start), so a new save
 seeds it NULL. `cargo` is a JSON TEXT manifest array
 (`[{"item_no":"123","amount":5,"average_cost":10}, ...]`, mirroring the go server's
@@ -222,7 +222,7 @@ CREATE TABLE fleets (
     pos_y INTEGER NOT NULL DEFAULT 0,
     target_pos_x INTEGER NOT NULL DEFAULT 0,
     target_pos_y INTEGER NOT NULL DEFAULT 0,
-    move_start_us INTEGER,
+    move_start_unix_sec INTEGER,
     cargo TEXT,
     PRIMARY KEY (user_id, fleet_idx)
 );
@@ -235,7 +235,7 @@ CREATE INDEX idx_fleets_user_id ON fleets(user_id);
 Localbackend mail table, mirror of the go server mail-per-`(user, mail_id)` key. `state` is the
 cheat-relevant numeric the in-memory model wraps in `SecureInt` (it gates reward claiming);
 attachment amounts inside the JSON are wrapped in `SecureLong`. `mail_id` / `cms_id` are
-plain identity; `created_us` / `read_us` / `expire_us` are plain unix-seconds timestamps.
+plain identity; `created_unix_sec` / `read_unix_sec` / `expire_unix_sec` are plain unix-seconds timestamps.
 `attachment` is a JSON TEXT array of item rewards (`[{No, Amount}, ...]`). `title` / `body`
 / `attachment` are NULLABLE (a mail may carry none). `SenderName` / `SenderProfile` are NOT
 stored — they are resolved from CMS (`cms.GetMail`) at DTO-build time.
@@ -246,9 +246,9 @@ CREATE TABLE mails (
     mail_id INTEGER NOT NULL,
     cms_id INTEGER NOT NULL,
     state INTEGER NOT NULL,
-    created_us INTEGER NOT NULL,
-    read_us INTEGER NOT NULL DEFAULT 0,
-    expire_us INTEGER NOT NULL DEFAULT 0,
+    created_unix_sec INTEGER NOT NULL,
+    read_unix_sec INTEGER NOT NULL DEFAULT 0,
+    expire_unix_sec INTEGER NOT NULL DEFAULT 0,
     set_expiry_on_attachment INTEGER NOT NULL DEFAULT 0,
     title TEXT,
     body TEXT,
@@ -282,7 +282,7 @@ a 0/1 cosmetic orientation flag (the client renders it as sprite flipX) — held
 int on the in-memory model (NOT `SecureInt`): it is not cheat-relevant economic state
 (not an amount/level/resource), just a display orientation. A Move persists it (including
 a pure rotation that changed only `direction`), and a value outside {0,1} is rejected
-(`InvalidParam`). `producing_start_us` is a unix-seconds timestamp and is NULLABLE (a
+(`InvalidParam`). `producing_start_unix_sec` is a unix-seconds timestamp and is NULLABLE (a
 non-producing facility has no recorded start). `opt` is a JSON options blob held for
 persistence faithfulness (the Facility DTO has no Opt field, so `ToStatusDtos` never emits
 it). Inventory-state facilities also load (so a later placement Move finds them in the
@@ -300,7 +300,7 @@ CREATE TABLE facilities (
     production_no INTEGER NOT NULL DEFAULT 0,
     produced_production_no INTEGER NOT NULL DEFAULT 0,
     produced_count INTEGER NOT NULL DEFAULT 0,
-    producing_start_us INTEGER,
+    producing_start_unix_sec INTEGER,
     opt TEXT NOT NULL DEFAULT '{}',
     PRIMARY KEY (user_id, facility_id)
 );
@@ -355,7 +355,7 @@ CREATE TABLE play_tracks (
 ## ports
 
 Localbackend 여관(inn) per-port snapshot, mirror of the go server `ports` table (`(user_id, port_no)`
-PK). One row per port the user has inn data for. `inn_updated_us` is the unix-SECONDS timestamp
+PK). One row per port the user has inn data for. `inn_updated_unix_sec` is the unix-SECONDS timestamp
 the inn crew list was last (re)generated (localbackend wall-clock; the go server's `inn_updated_dt`
 DATETIME stores the same seconds). `inn_crew_no_1/2/3` hold up to 3 hireable crew_nos packed in
 order — `0` is the reserved "no crew" sentinel, so an all-zero row is the intended empty-inn
@@ -368,14 +368,14 @@ removal); cleared to 0 when the inn (re)generates. All columns are plain (no `Se
 cheat-relevant amount/cap/level — which crews are offered is low-value, and the hire COST is
 validated against the Secure* `items` model. Created lazily by crew/port_status (no New-Game
 seed). While the owned crew count is 2 (tutorial), crew/port_status FORCES this row to
-`{inn_crew_no_1 = CrewNoTutorial, inn_updated_us = 0}` (the client reads inn_updated_us == 0 as
+`{inn_crew_no_1 = CrewNoTutorial, inn_updated_unix_sec = 0}` (the client reads inn_updated_unix_sec == 0 as
 the tutorial signal).
 
 ```sql
 CREATE TABLE ports (
     user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     port_no INTEGER NOT NULL,
-    inn_updated_us INTEGER NOT NULL DEFAULT 0,
+    inn_updated_unix_sec INTEGER NOT NULL DEFAULT 0,
     inn_crew_no_1 INTEGER NOT NULL DEFAULT 0,
     inn_crew_no_2 INTEGER NOT NULL DEFAULT 0,
     inn_crew_no_3 INTEGER NOT NULL DEFAULT 0,

@@ -107,6 +107,12 @@ namespace FS1.Cms
         public virtual bool ContainsMainQuest(MainQuestNo id) => throw new System.NotImplementedException();
         public virtual bool ContainsMainQuest(int id) => throw new System.NotImplementedException();
 
+        public virtual CmsMarketRow GetMarket(MarketNo id) => throw new System.NotImplementedException();
+        public virtual CmsMarketRow GetMarket(int id) => throw new System.NotImplementedException();
+        public virtual IEnumerable<CmsMarketRow> GetAllMarketRows() => throw new System.NotImplementedException();
+        public virtual bool ContainsMarket(MarketNo id) => throw new System.NotImplementedException();
+        public virtual bool ContainsMarket(int id) => throw new System.NotImplementedException();
+
         public virtual CmsPortRow GetPort(PortNo id) => throw new System.NotImplementedException();
         public virtual CmsPortRow GetPort(int id) => throw new System.NotImplementedException();
         public virtual IEnumerable<CmsPortRow> GetAllPortRows() => throw new System.NotImplementedException();

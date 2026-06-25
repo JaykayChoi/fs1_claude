@@ -56,7 +56,11 @@ func TestContextDone(t *testing.T) {
 	defer listener.Close()
 
 	go func() {
-		assert.NoError(t, server.Serve(listener))
+		// Serve returns http.ErrServerClosed on the deferred Shutdown below; that is the
+		// normal graceful-shutdown signal, not a failure.
+		if err := server.Serve(listener); err != nil && err != http.ErrServerClosed {
+			assert.NoError(t, err)
+		}
 	}()
 	defer func() {
 		assert.NoError(t, server.Shutdown(context.Background()))

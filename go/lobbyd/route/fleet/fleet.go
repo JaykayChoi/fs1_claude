@@ -417,7 +417,7 @@ func handleArrive(c *gin.Context) {
 
 // handleFleetPath returns the server-authoritative waypoint list for a
 // fleet's active leg. Client calls this when its local A* eta diverges
-// from the server's eta_arrival_us or when handleArrive rejected with
+// from the server's eta_arrival_unix_sec or when handleArrive rejected with
 // CodeArriveTooEarly — the client then re-animates along the server
 // path and re-fires ReqFleetArrive once it completes. Stationary fleets
 // or unreachable paths return empty PathX/PathY arrays.

@@ -475,7 +475,7 @@ func (this *FMailStatus) PacketType() EC2lType {
 }
 
 type FPing struct {
-	CurrentUs cms.FI64Id
+	CurrentUnixSec cms.FI64Id
 }
 
 func (this *FPing) PacketType() EC2lType {

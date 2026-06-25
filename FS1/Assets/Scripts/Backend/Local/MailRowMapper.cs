@@ -18,7 +18,7 @@ namespace FS1.Backend.Local
     // binds/reads ulong as long, so the MailId(ulong) bit pattern round-trips through
     // long (same signedness handling as ItemRow's item_id).
     //
-    // created_us / read_us / expire_us are PLAIN long unix-seconds timestamps (NOT I64Id
+    // created_unix_sec / read_unix_sec / expire_unix_sec are PLAIN long unix-seconds timestamps (NOT I64Id
     // like Facility/Fleet *Us columns) — the Mail DTO declares them as plain `long`, so
     // they copy straight through with no wrapper cast.
     //
@@ -45,14 +45,14 @@ namespace FS1.Backend.Local
         [Column("state")]
         public int State { get; set; }
 
-        [Column("created_us")]
-        public long CreatedUs { get; set; }
+        [Column("created_unix_sec")]
+        public long CreatedUnixSec { get; set; }
 
-        [Column("read_us")]
-        public long ReadUs { get; set; }
+        [Column("read_unix_sec")]
+        public long ReadUnixSec { get; set; }
 
-        [Column("expire_us")]
-        public long ExpireUs { get; set; }
+        [Column("expire_unix_sec")]
+        public long ExpireUnixSec { get; set; }
 
         [Column("set_expiry_on_attachment")]
         public int SetExpiryOnAttachment { get; set; }
@@ -92,7 +92,7 @@ namespace FS1.Backend.Local
     // claiming) is cast IN through (SecureInt), and every attachment AMOUNT is cast IN
     // through (SecureLong) — which also guarantees those Secure* fields are never left
     // `default` (default(SecureInt)/default(SecureLong) deobfuscate to a plaintext 0).
-    // mail_id / cms_id are identity, the three *_us columns are timestamps, the text /
+    // mail_id / cms_id are identity, the three *_unix_sec columns are timestamps, the text /
     // format / expiry-flag fields are plain display data, so all of those carry over PLAIN.
     //
     // There is no public Map(MailRow) -> Mail DTO form (the Item mapper has one only
@@ -149,9 +149,9 @@ namespace FS1.Backend.Local
                 MailId = row.MailId,
                 CmsId = row.CmsId,
                 State = (SecureInt)row.State,
-                CreatedUs = row.CreatedUs,
-                ReadUs = row.ReadUs,
-                ExpireUs = row.ExpireUs,
+                CreatedUnixSec = row.CreatedUnixSec,
+                ReadUnixSec = row.ReadUnixSec,
+                ExpireUnixSec = row.ExpireUnixSec,
                 SetExpiryOnAttachment = row.SetExpiryOnAttachment != 0,
                 Title = row.Title,
                 Body = row.Body,

@@ -254,7 +254,7 @@ namespace FS1.Network.Clients
             Action<L2C.CheatStorageLevel> onSuccess = null,
             Action<Proto> onError = null);
 
-        // Cheat — backdate a producing facility's producing_start_us by elapsedSec so that
+        // Cheat — backdate a producing facility's producing_start_unix_sec by elapsedSec so that
         // much production time appears already elapsed (dev only; server route is
         // gconf.CheatEnabled-gated). The enabler for localbackend/online addProducedCount &
         // getProducedItems testing without real-time waiting. State-mutating.

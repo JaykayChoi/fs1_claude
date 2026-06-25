@@ -16,11 +16,11 @@ namespace FS1.Backend.Local
     // binds/reads ulong as long, so the FacilityId(ulong) bit pattern round-trips through
     // long (same signedness handling as ItemRow's item_id).
     //
-    // producing_start_us is `long?` (nullable): it is a unix-seconds production-start
+    // producing_start_unix_sec is `long?` (nullable): it is a unix-seconds production-start
     // timestamp (matching go's facility.go ProducingStartTime.Unix()), and a facility that
     // is not producing carries SQL NULL for it. sqlite-net
     // maps a nullable INTEGER column onto a `long?` field, so NULL round-trips as null
-    // rather than collapsing to 0 (same approach as FleetRow.MoveStartUs).
+    // rather than collapsing to 0 (same approach as FleetRow.MoveStartUnixSec).
     //
     // opt is the server's JSON options blob. The Facility DTO HAS an Opt field (Co_gen.cs),
     // so the model carries it (and this row exposes it) both for persistence faithfulness and
@@ -76,8 +76,8 @@ namespace FS1.Backend.Local
         // Nullable: sqlite-net maps a nullable INTEGER column to long?. NULL means the
         // facility has no recorded production-start (it is not producing); the model
         // carries the null through and ToStatusDtos emits 0 for it.
-        [Column("producing_start_us")]
-        public long? ProducingStartUs { get; set; }
+        [Column("producing_start_unix_sec")]
+        public long? ProducingStartUnixSec { get; set; }
 
         // NOTE: there is NO assigned_crew_no column/property — the column was DROPPED
         // (Migration_0006, mirroring the server RDB drop). A facility's assigned crew
@@ -99,7 +99,7 @@ namespace FS1.Backend.Local
     // through (SecureInt) — which also guarantees those Secure* fields are never left
     // `default` (default(SecureInt) deobfuscates to a plaintext 0). facility_id /
     // facility_no / production_no / assigned_crew_no are identity/type values,
-    // producing_start_us is a timestamp, direction is a cosmetic 0/1 flipX flag (NOT
+    // producing_start_unix_sec is a timestamp, direction is a cosmetic 0/1 flipX flag (NOT
     // cheat-relevant economic state), and opt is a JSON blob, so all of those carry
     // over PLAIN.
     //
@@ -111,7 +111,7 @@ namespace FS1.Backend.Local
     {
         // Restores a row into the in-memory authoritative model entry
         // (LocalFacilityModel). state / pos_x / pos_y / produced_count are cast IN through
-        // (SecureInt); facility_id / facility_no / production_no / producing_start_us /
+        // (SecureInt); facility_id / facility_no / production_no / producing_start_unix_sec /
         // assigned_crew_no / direction / opt stay plain (direction is a cosmetic 0/1 flipX
         // flag, not a cheat-relevant numeric). Only the same-assembly
         // LocalFacilityModel.LoadFrom calls it, so it stays internal (FacilityModelEntry is
@@ -133,7 +133,7 @@ namespace FS1.Backend.Local
                 // not a cheat-relevant amount, so it carries over un-wrapped like ProductionNo.
                 ProducedProductionNo = row.ProducedProductionNo,
                 ProducedCount = (SecureInt)row.ProducedCount,
-                ProducingStartUs = row.ProducingStartUs,
+                ProducingStartUnixSec = row.ProducingStartUnixSec,
                 // AssignedCrewNo deliberately NOT mapped (no DB column anymore) — it is
                 // the DERIVED view LocalAssignmentRebuilder fills from the crew model
                 // before any emission; a freshly mapped entry starts at 0 (unassigned).

@@ -115,6 +115,12 @@ namespace FS1.Views.Main
         // Drag-scroll manipulators are registered once (the view is cached and reused);
         // re-enabling on every open would stack duplicate manipulators.
         private bool scrollEnabled;
+        // Click handlers must register exactly once per open/close cycle. Opening an
+        // already-open popup (e.g. tapping another production facility while it is open)
+        // re-runs OnPopupOpened → SetupHandlers; without this guard each re-open stacks
+        // another `collectButton.clicked += OnCollectClicked`, so one 획득하기 press fires
+        // getProducedItems twice — the second rejecting with FacilityNothingToCollect.
+        private bool handlersRegistered;
 
         [Inject]
         public void Construct(
@@ -262,6 +268,11 @@ namespace FS1.Views.Main
 
         private void SetupHandlers()
         {
+            if (handlersRegistered)
+            {
+                return;
+            }
+            handlersRegistered = true;
             if (closeButton != null) closeButton.clicked += RequestClose;
             if (tabRecipes != null) tabRecipes.clicked += OnTabRecipesClicked;
             if (tabCompanions != null) tabCompanions.clicked += OnTabCompanionsClicked;
@@ -277,6 +288,11 @@ namespace FS1.Views.Main
 
         private void RemoveHandlers()
         {
+            if (!handlersRegistered)
+            {
+                return;
+            }
+            handlersRegistered = false;
             if (closeButton != null) closeButton.clicked -= RequestClose;
             if (tabRecipes != null) tabRecipes.clicked -= OnTabRecipesClicked;
             if (tabCompanions != null) tabCompanions.clicked -= OnTabCompanionsClicked;

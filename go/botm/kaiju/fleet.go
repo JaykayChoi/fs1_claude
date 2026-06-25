@@ -120,8 +120,8 @@ func applyFleetProto(dst *genv.FFleetItem, src co.FFleet) {
 	dst.PosY = src.PosY
 	dst.TargetPosX = src.TargetPosX
 	dst.TargetPosY = src.TargetPosY
-	if src.MoveStartUs != 0 {
-		dst.MoveStartTime = time.Unix(int64(src.MoveStartUs), 0)
+	if src.MoveStartUnixSec != 0 {
+		dst.MoveStartTime = time.Unix(int64(src.MoveStartUnixSec), 0)
 	} else {
 		dst.MoveStartTime = time.Time{}
 	}
@@ -174,8 +174,8 @@ func fleetFromProto(src co.FFleet) *genv.FFleetItem {
 		TargetPosX: src.TargetPosX,
 		TargetPosY: src.TargetPosY,
 	}
-	if src.MoveStartUs != 0 {
-		item.MoveStartTime = time.Unix(int64(src.MoveStartUs), 0)
+	if src.MoveStartUnixSec != 0 {
+		item.MoveStartTime = time.Unix(int64(src.MoveStartUnixSec), 0)
 	}
 	return item
 }
