@@ -277,21 +277,6 @@ namespace FS1.ViewModels.Main
             }
         }
 
-        // Posts facility/buy and returns the new FacilityId on success.
-        // Material consumption + facility cache update happen in their stores
-        // through ItemDiffEvent / L2C.FacilityBuy subscriptions before this UniTask
-        // resolves (eventBus.Publish is synchronous), so the caller may use the
-        // returned id immediately for placement.
-        public async UniTask<FacilityId?> BuyFacilityAsync(FacilityNo facilityNo)
-        {
-            var response = await facilityBackend.BuyAsync(facilityNo);
-            if (!response.IsSuccess || response.Data?.Facility == null)
-            {
-                return null;
-            }
-            return response.Data.Facility.Id;
-        }
-
         // Recompute the mail-button RedDot from the live mail cache. HasUnread is UnreadCount > 0
         // (any mail with client state EMailState.Unread); the ReactiveProperty setter only raises
         // ValueChanged on a real transition, so repeated MailsChanged with the same unread state

@@ -60,6 +60,20 @@ type FItemActionIncStack struct {
 	// row.FacilityNo[0]. Carried explicitly because FItemRow.FacilityNo is a slice (an item
 	// can map to >1 facility); never trust FacilityNo[0] when a specific no was requested.
 	FacilityNo cms.FFacilityNo
+	// PlaceState / PlacePosX / PlacePosY / PlaceDirection are the placement a facility grant
+	// is BORN with. The shared grant pipeline (saveFacilitiesBatch DB row + applyFacilityInc
+	// memory store) reads these instead of hardcoding Inventory/origin, so facility/buy can
+	// INSERT a row already Placed at (x,y,dir) in the SAME buy tx (no separate facility/move).
+	// They DEFAULT to the zero value = Inventory(0)/0/0/0, so every other grant site
+	// (mail attachment, cheat, crew/inn, New-Game seed, quest reward, trade) is unchanged —
+	// a granted-to-inventory facility still lands at Inventory/origin exactly as before.
+	// Set ONLY by facility/buy via SetFacilityPlacement; never trusted for placement validity
+	// (placement is a client-side pre-check, posture 3a — the authority validates only that
+	// State ∈ {Inventory,Placed} and Direction ∈ {0,1}).
+	PlaceState     cms.EFacilityState
+	PlacePosX      int32
+	PlacePosY      int32
+	PlaceDirection int32
 	// AppliedFacilities / AppliedCrews record the entities applyFacilityInc/applyCrewInc
 	// actually created in the memory store, so witem.FacilitiesFromDiff/CrewsFromDiff can
 	// return them to the response builder WITHOUT re-deriving from the store. nil for

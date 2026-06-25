@@ -1,6 +1,8 @@
 using Cysharp.Threading.Tasks;
 using FS1.Backend;
 using FS1.Cms;
+using FS1.Network.Core;
+using FS1.Network.L2C;
 
 namespace FS1.Models.Application
 {
@@ -58,5 +60,22 @@ namespace FS1.Models.Application
             var response = await facilityBackend.KeepAsync(facilityId);
             return response.IsSuccess;
         }
+
+        // Buy-place (B2): one facility/buy packet buys AND places the facility (state=Placed)
+        // at (posX,posY,direction) — no separate facility/move. Returns the full response so
+        // the controller reconciles the sentinel preview off the awaited result and toasts the
+        // reject code on failure. Mirrors the ConfirmMoveAsync/KeepAsync style (route through
+        // the port), but returns the response (not a bool) because the caller needs the minted
+        // facility id for reconciliation.
+        public UniTask<NetworkResponse<FacilityBuy>> BuyPlaceAsync(
+            FacilityNo facilityNo, int posX, int posY, int direction)
+            => facilityBackend.BuyAsync(
+                facilityNo, posX, posY, direction, EFacilityState.Placed);
+
+        // Buy-keep (보관): one facility/buy packet buys into storage (state=Inventory, pos
+        // 0/0/0) — the legacy buy-to-inventory result, no in-world placement.
+        public UniTask<NetworkResponse<FacilityBuy>> BuyKeepAsync(FacilityNo facilityNo)
+            => facilityBackend.BuyAsync(
+                facilityNo, 0, 0, 0, EFacilityState.Inventory);
     }
 }

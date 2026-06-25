@@ -90,6 +90,14 @@ protocols:
     fields:
       - name: facility_no
         type: cms.facility_no
+      - name: pos_x # placement x; 0 = inventory (default)
+        type: int32
+      - name: pos_y # placement y; 0 = inventory (default)
+        type: int32
+      - name: direction # facility orientation: 0 = default, 1 = flipped; 0 = inventory (default)
+        type: int32
+      - name: state # EFacilityState: 0 = Inventory (default), 1 = Placed
+        type: int32
   - name: facility_change_production
     fields:
       - name: facility_id

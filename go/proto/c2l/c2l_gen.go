@@ -274,6 +274,10 @@ func (this *FFacilityAssignCrew) PacketType() EC2lType {
 
 type FFacilityBuy struct {
 	FacilityNo cms.FFacilityNo
+	PosX       int32
+	PosY       int32
+	Direction  int32
+	State      int32
 }
 
 func (this *FFacilityBuy) PacketType() EC2lType {

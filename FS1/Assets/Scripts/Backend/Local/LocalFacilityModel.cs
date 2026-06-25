@@ -231,18 +231,25 @@ namespace FS1.Backend.Local
         // caller passes the minted facility_id (MAX+1 per save), the CMS facility_no, and the
         // initial opt (the localbackend mirror of go wfacility.InitialOpt: {"level":1} for a
         // Storage-type facility, "{}" otherwise) — the parsed StorageLevel is derived from it.
-        internal FacilityModelEntry AddBought(long facilityId, int facilityNo, string opt)
+        internal FacilityModelEntry AddBought(
+            long facilityId, int facilityNo, string opt,
+            EFacilityState state = EFacilityState.Inventory,
+            int posX = 0, int posY = 0, int direction = 0)
         {
             var entry = new FacilityModelEntry
             {
                 FacilityId = facilityId,
                 FacilityNo = facilityNo,
-                State = (SecureInt)(int)EFacilityState.Inventory,
-                PosX = (SecureInt)0,
-                PosY = (SecureInt)0,
-                // A freshly bought facility lands at the default orientation (0 = un-flipped),
-                // matching the DB INSERT's explicit direction 0. Plain int (not Secure*).
-                Direction = 0,
+                // Placement DEFAULTS to Inventory/origin so the grant-side callers
+                // (LocalGrantSideEffectPublisher / cheat) mirror an inventory row as before.
+                // facility/buy with State=Placed passes the real placement so the model entry
+                // matches the DB row born Placed at (x,y,dir) (B2) — model == DB post-commit.
+                State = (SecureInt)(int)state,
+                PosX = (SecureInt)posX,
+                PosY = (SecureInt)posY,
+                // Orientation: 0 = un-flipped (the inventory default), or the bought-place
+                // direction. Plain int (not Secure*) — a cosmetic flipX, not economic state.
+                Direction = direction,
                 ProductionNo = 0,
                 // A freshly bought facility produces nothing and owns no output, so the
                 // produced-output recipe is 0 (matching the DB INSERT's produced_production_no 0).

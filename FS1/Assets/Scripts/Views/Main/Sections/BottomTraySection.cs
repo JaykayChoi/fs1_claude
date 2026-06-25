@@ -82,7 +82,6 @@ namespace FS1.Views.Main.Sections
         private string currentStorageDisplay = "Storage";
         private bool wasBottomTrayOpen;
         private BottomTrayMode? lastPopulatedMode;
-        private bool isBuying;
 
         // Pending facility-edit snapshot: captured + the tray hidden on BeginEditHide (placed-facility
         // edit only), restored on EndEditRestore. hasEditSnapshot guards a duplicate IsEditing edge.
@@ -946,15 +945,11 @@ namespace FS1.Views.Main.Sections
             wasBottomTrayOpen = isOpen;
         }
 
-        private async void OnFacilityCardClicked(CmsFacilityRow facility)
+        private void OnFacilityCardClicked(CmsFacilityRow facility)
         {
-            if (isBuying)
-            {
-                return;
-            }
-
             // Max-count pre-check FIRST: a facility already owned at its CMS max cannot be built
             // regardless of materials, so show the dedicated message instead of a resource shortfall.
+            // Gates whether edit mode opens at all; the authority re-validates at OK/Keep confirm.
             if (viewModel.IsFacilityAtMaxCount(facility))
             {
                 string maxMessage = LocalizationSettings.StringDatabase.GetLocalizedString("CommonUI", "Loc_FacilityMaxCount");
@@ -971,28 +966,14 @@ namespace FS1.Views.Main.Sections
                 return;
             }
 
-            isBuying = true;
-            try
-            {
-                FacilityId? newId = await viewModel.BuyFacilityAsync(facility.No);
-
-                if (!newId.HasValue || !newId.Value.IsValid)
-                {
-                    return;
-                }
-                // FacilityStore + ItemStore are already updated by the time the UniTask resolves
-                // (publish is synchronous), so we can hand the new id straight to the same
-                // placement entry point used by the storage tab.
-                FacilityClickHandler.NotifyInventoryPlacementRequested(newId.Value);
-            }
-            catch (Exception ex)
-            {
-                Debug.LogException(ex);
-            }
-            finally
-            {
-                isBuying = false;
-            }
+            // Deferred-purchase flow: a buy-category click no longer buys immediately. It opens
+            // facility edit mode for the chosen FacilityNo WITHOUT a purchase — facility/buy fires
+            // only on the edit-mode confirm (OK → BuyPlaceAsync state=Placed; Keep → BuyKeepAsync
+            // state=Inventory; Close → no API). FacilityEditController spawns a local WYSIWYG preview
+            // keyed by a sentinel id and reconciles on the awaited buy response. The 보관-tab
+            // placement path is UNCHANGED — it still routes a real, already-bought FacilityId through
+            // NotifyInventoryPlacementRequested → facility/move.
+            FacilityClickHandler.NotifyPendingPurchaseRequested(facility.No);
         }
     }
 }

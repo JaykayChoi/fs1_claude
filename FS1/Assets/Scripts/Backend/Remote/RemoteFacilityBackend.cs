@@ -36,9 +36,11 @@ namespace FS1.Backend.Remote
 
         public UniTask<NetworkResponse<FacilityBuy>> BuyAsync(
             FacilityNo facilityNo,
+            int posX = 0, int posY = 0, int direction = 0,
+            EFacilityState state = EFacilityState.Inventory,
             Action<FacilityBuy> onSuccess = null,
             Action<Proto> onError = null)
-            => lobby.ReqFacilityBuy(facilityNo, onSuccess, onError);
+            => lobby.ReqFacilityBuy(facilityNo, posX, posY, direction, state, onSuccess, onError);
 
         public UniTask<NetworkResponse<FacilityLevelUpStorage>> LevelUpStorageAsync(
             FacilityId facilityId,

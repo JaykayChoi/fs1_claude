@@ -65,8 +65,12 @@ namespace FS1.Network.Clients
             Action<L2C.FacilityMove> onSuccess = null,
             Action<Proto> onError = null);
 
+        // Buy-place combine (B2): posX/posY/direction/state populate the new C2L.FFacilityBuy
+        // request fields so one buy can place the facility (State=Placed). Defaults to
+        // Inventory/0/0/0 = the legacy buy-to-inventory request.
         UniTask<NetworkResponse<L2C.FacilityBuy>> ReqFacilityBuy(
             FacilityNo facilityNo,
+            int posX, int posY, int direction, EFacilityState state,
             Action<L2C.FacilityBuy> onSuccess = null,
             Action<Proto> onError = null);
 

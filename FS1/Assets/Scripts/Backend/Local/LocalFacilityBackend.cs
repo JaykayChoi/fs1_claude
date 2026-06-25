@@ -1951,8 +1951,20 @@ namespace FS1.Backend.Local
         // the established localbackend tx-throw reject — see Move).
         //
         // SERVER-PARITY: go/lobbyd/route/facility/buy.go#handleBuy — change both sides
+        //
+        // Buy-place combine (B2): posX/posY/direction/state let one buy INSERT a facility row
+        // ALREADY Placed at (x,y,dir) in the buy tx — no separate facility/move. state defaults
+        // to Inventory (and pos/dir to 0), so every legacy FacilityNo-only caller buys to the
+        // inventory at origin exactly as before. The authority validates ONLY the cheat-relevant
+        // RANGE it owns — state ∈ {Inventory,Placed} and direction ∈ {0,1} → InvalidParam — and
+        // does NO placement/passability check (posture 3a: placement validity is a client-side
+        // pre-check, so a blocked placement never reaches here). Materials/cap atomicity is
+        // unchanged: a reject consumes nothing and creates no row (the buy tx already guarantees
+        // it). Mirrors go buy.go's State/Direction range check + SetFacilityPlacement.
         public async UniTask<NetworkResponse<FacilityBuy>> BuyAsync(
             FacilityNo facilityNo,
+            int posX = 0, int posY = 0, int direction = 0,
+            EFacilityState state = EFacilityState.Inventory,
             Action<FacilityBuy> onSuccess = null,
             Action<Proto> onError = null)
         {
@@ -1972,6 +1984,23 @@ namespace FS1.Backend.Local
                 if (model.LoadedForSaveId == null || model.LoadedForSaveId != backend.ActiveSaveId)
                 {
                     return RejectBuy(EErrorCode.InvalidState, onError);
+                }
+
+                // (1b) Placement RANGE check (buy-place, B2) — mirror go buy.go's State/Direction
+                // validation. The authority owns ONLY the range: state must be Inventory(0) or
+                // Placed(1), direction must be 0 or 1. A bad range is a malformed request →
+                // InvalidParam (NOT InvalidState — that is reserved for the freshness/tx-throw
+                // guards). NO placement/passability/owned-area check (posture 3a: placement
+                // validity is a client-side pre-check via HasBlockedFootprintCell, so a blocked
+                // placement never reaches here). A State=Inventory buy ignores pos/direction (it
+                // mints an inventory row at origin).
+                if (state != EFacilityState.Inventory && state != EFacilityState.Placed)
+                {
+                    return RejectBuy(EErrorCode.InvalidParam, onError);
+                }
+                if (direction != 0 && direction != 1)
+                {
+                    return RejectBuy(EErrorCode.InvalidParam, onError);
                 }
 
                 // The active save id (the freshness guard just confirmed it is non-null) — the
@@ -2073,12 +2102,15 @@ namespace FS1.Backend.Local
 
                 int fleetIdx = fleet != null ? fleet.FleetIdx : 0;
 
+                // For State=Inventory the row is born at origin (pos/dir ignored); for
+                // State=Placed it is born Placed at (posX,posY,direction) in the SAME tx (B2).
                 long mintedFacilityId;
                 try
                 {
                     mintedFacilityId = await db.SaveBuyAsync(
-                        userId, facilityNoValue, initialOpt, split.InvSpends, trackUpsert,
-                        fleetIdx, split.NewCargoJson, split.CargoChanged);
+                        userId, facilityNoValue, initialOpt, split.InvSpends,
+                        state, posX, posY, direction,
+                        trackUpsert, fleetIdx, split.NewCargoJson, split.CargoChanged);
                 }
                 catch
                 {
@@ -2111,8 +2143,10 @@ namespace FS1.Backend.Local
                 // stacks). ONE diff entry per distinct material (the folded total), matching the
                 // single items-TABLE deduction per material the DB buy tx already applied
                 // (LocalFacilityDatabase.SaveBuyAsync).
-                FacilityModelEntry newEntry =
-                    model.AddBought(mintedFacilityId, facilityNoValue, initialOpt);
+                // Mirror the DB row's placement into the model (mutate-after-commit) so the
+                // in-memory entry matches the row born at (state, posX, posY, direction).
+                FacilityModelEntry newEntry = model.AddBought(
+                    mintedFacilityId, facilityNoValue, initialOpt, state, posX, posY, direction);
 
                 // ITEMSTORE deltas only (split.InvSpends — the invPart). Cargo was consumed in
                 // place in fleets.cargo (NOT moved into the itemstore), so it must NOT appear in

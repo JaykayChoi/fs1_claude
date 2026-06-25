@@ -749,7 +749,7 @@ namespace FS1.Editor.Diagnostics
                 throw new NotImplementedException("ReqFacilityMove should not be called");
 
             public UniTask<NetworkResponse<FacilityBuy>> ReqFacilityBuy(
-                FacilityNo facilityNo,
+                FacilityNo facilityNo, int posX, int posY, int direction, EFacilityState state,
                 Action<FacilityBuy> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqFacilityBuy should not be called");
 

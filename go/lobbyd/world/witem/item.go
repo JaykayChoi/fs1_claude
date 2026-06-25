@@ -1028,10 +1028,18 @@ func applyFacilityInc(s genv.ISession, action *genv.FItemActionIncStack) {
 	}
 
 	for _, id := range action.FacilityIds {
+		// Placement the grant is born with: Inventory/origin for every grant site EXCEPT
+		// facility/buy with State=Placed, which sets PlaceState/PlacePosX/PlacePosY/
+		// PlaceDirection on the action so the row is created already Placed at (x,y,dir) in
+		// the same buy tx (B2 — no separate facility/move). The zero value = Inventory/0/0/0
+		// keeps every other grant unchanged.
 		f := &genv.FFacilityItem{
-			Id:    id,
-			No:    facilityNo,
-			State: cms.FacilityStateInventory,
+			Id:        id,
+			No:        facilityNo,
+			State:     action.PlaceState,
+			PosX:      action.PlacePosX,
+			PosY:      action.PlacePosY,
+			Direction: action.PlaceDirection,
 		}
 		// SetOpt (not direct field assignment) so the derived storageLevel cache is
 		// populated — a storage facility granted via cheat/mail/buy must start usable
@@ -1252,6 +1260,43 @@ func FacilitiesFromDiff(diff *genv.FItemDiff) []*genv.FFacilityItem {
 		result = append(result, ia.AppliedFacilities...)
 	}
 	return result
+}
+
+// SetFacilityPlacement stamps the placement a facility-grant action is BORN with onto the
+// facility-type IncStack action in the diff, so the shared grant pipeline (saveFacilitiesBatch
+// DB row + applyFacilityInc memory store) creates the row already Placed at (x,y,dir) instead
+// of the default Inventory/origin. Used ONLY by facility/buy when State==Placed (B2: buy
+// INSERTs a Placed row in the buy tx — no separate facility/move). Must be called AFTER
+// IncItemGroupToDiff (which creates the action) and BEFORE the DB save + apply read it. A
+// State=Inventory buy never calls this, so the action keeps its zero placement and the row is
+// born in the inventory exactly as before. Placement validity is NOT checked here (posture 3a
+// — client-side pre-check); the caller validates only the State/Direction RANGE.
+//
+// PRECONDITION: the diff must contain EXACTLY ONE facility IncStack action (facility/buy grants a
+// single facility with Amount=1). The loop below stamps the SAME placement onto every facility
+// IncStack action it finds, so folding two different facilities into one diff and calling this
+// once would collapse them all to the same (x,y,dir). Do not reuse this for a multi-facility diff.
+func SetFacilityPlacement(
+	diff *genv.FItemDiff, state cms.EFacilityState, posX, posY, direction int32) {
+	if genv.IsEmptyItemDiff(diff) {
+		return
+	}
+	for _, action := range diff.Actions {
+		if action.Err() != nil {
+			continue
+		}
+		if action.Type() != genv.ItemActionTypeIncStack {
+			continue
+		}
+		if !cms.IsFacilityType(action.Row().ItemType) {
+			continue
+		}
+		ia := action.(*genv.FItemActionIncStack)
+		ia.PlaceState = state
+		ia.PlacePosX = posX
+		ia.PlacePosY = posY
+		ia.PlaceDirection = direction
+	}
 }
 
 // CrewsFromDiff collects the crew instances created by crew-type IncStack actions in the

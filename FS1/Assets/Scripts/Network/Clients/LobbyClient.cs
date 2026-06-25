@@ -140,12 +140,23 @@ namespace FS1.Network.Clients
 
         public UniTask<NetworkResponse<L2C.FacilityBuy>> ReqFacilityBuy(
             FacilityNo facilityNo,
+            int posX, int posY, int direction, EFacilityState state,
             Action<L2C.FacilityBuy> onSuccess = null,
             Action<Proto> onError = null)
         {
             string url = config.ServerAddress + NetworkConfig.Routes.FacilityBuy;
+            // Buy-place (B2): populate the new placement fields. State is the EFacilityState int
+            // (Inventory=0 / Placed=1) the go handler validates and INSERTs the row with.
             return SendAsync<C2L.FacilityBuy, L2C.FacilityBuy>(
-                url, new C2L.FacilityBuy { FacilityNo = facilityNo },
+                url,
+                new C2L.FacilityBuy
+                {
+                    FacilityNo = facilityNo,
+                    PosX = posX,
+                    PosY = posY,
+                    Direction = direction,
+                    State = (int)state,
+                },
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 

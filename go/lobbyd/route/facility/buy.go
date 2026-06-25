@@ -41,6 +41,27 @@ func handleBuy(c *gin.Context) {
 		return
 	}
 
+	// Buy-place combine (B2): the request may carry a target placement (PosX/PosY/Direction)
+	// and a State of Inventory(0) or Placed(1). State=Placed INSERTs the new facility row
+	// ALREADY Placed at (x,y,dir) in this buy tx — no separate facility/move. State=Inventory
+	// (the default, and every legacy FacilityNo-only caller via Go zero-values) buys to the
+	// inventory at origin exactly as before. Validate ONLY the cheat-relevant RANGE the
+	// authority owns: State ∈ {Inventory,Placed} and Direction ∈ {0,1} (mirror handleMove's
+	// direction check, facility.go). NO placement/passability/owned-area validation — that is
+	// a CLIENT-side pre-check (posture 3a): a blocked placement never reaches here. A bad
+	// range is a malformed request → InvalidParam (NOT InvalidState, which is reserved for
+	// genuine session/state-load failures). The placement is threaded onto the grant action
+	// AFTER IncItemGroupToDiff (below), so the shared pipeline mints the row Placed.
+	placeState := cms.EFacilityState(packet.State)
+	if placeState != cms.FacilityStateInventory && placeState != cms.FacilityStatePlaced {
+		rtutil.JsonSerr(c, serr.CodeInvalidParam)
+		return
+	}
+	if packet.Direction != 0 && packet.Direction != 1 {
+		rtutil.JsonSerr(c, serr.CodeInvalidParam)
+		return
+	}
+
 	currentCount := len(facility.MapByFacilityNo[packet.FacilityNo])
 	if err := cms.CanIncItemAmount(currentCount, 1, cms.GetItemMaxAmount(facilityRow.ItemNoRow)); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeItemLimitExceeded, err)
@@ -85,6 +106,12 @@ func handleBuy(c *gin.Context) {
 	// early CanIncItemAmount precheck (above) is KEPT for a clear early error; finalize's
 	// type-aware cap agrees with it.
 	witem.IncItemGroupToDiff(s, &genv.FItem{Row: facilityRow.ItemNoRow, Amount: 1, FacilityNo: packet.FacilityNo}, itemDiff)
+
+	// Buy-place (B2): stamp the requested placement onto the facility grant action so the
+	// shared pipeline (saveFacilitiesBatch INSERT + applyFacilityInc store) mints the row
+	// already Placed at (x,y,dir). A no-op for State=Inventory (the action keeps its zero
+	// placement, so the row is born in the inventory at origin — the legacy buy behavior).
+	witem.SetFacilityPlacement(itemDiff, placeState, packet.PosX, packet.PosY, packet.Direction)
 
 	// GetItem 적립 (GO_RULE.md standing rule) — 시설 구매는 시설의 backing item
 	// number(facilityRow.ItemNoRow.No)로 적립한다. FacilityNo 가 아님 — GetItem 키는 ItemNo.

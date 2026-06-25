@@ -265,6 +265,17 @@ namespace FS1.Editor.Diagnostics
             await Run("Buy 멀티자재: CMS 에 2자재 이상 시설 존재 시 모두 차감 검증(없으면 스킵)",
                 TestBuyMultiMaterialOrSkip, v => passed += v, e => failed += e);
 
+            await Run("BuyPlace: State=Placed → facilities 행 Placed at (x,y,dir) + Gold 차감(1tx) + " +
+                "FacilityBuy(Placed)+ItemDiffEvent 만 publish(ItemStatusEvent 無)",
+                TestBuyPlaceSuccess, v => passed += v, e => failed += e);
+
+            await Run("BuyKeep: State=Inventory → facilities 행 Inventory at (0,0) + Gold 차감",
+                TestBuyKeepInventory, v => passed += v, e => failed += e);
+
+            await Run("BuyPlace reject: 잘못된 direction(2) Placed buy → InvalidParam, items 불변 + " +
+                "facilities 행 無 (atomic)",
+                TestBuyPlaceRejectBadDirection, v => passed += v, e => failed += e);
+
             await Run("Keep: Placed/생산0/Keepable 시설 → 성공 + 이벤트(State=Inventory,0,0) + DB(crew/producing 0)",
                 TestKeepSuccess, v => passed += v, e => failed += e);
 
@@ -2293,7 +2304,8 @@ namespace FS1.Editor.Diagnostics
                 Action<FacilityMove> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<FacilityBuy>> ReqFacilityBuy(
-                FacilityNo no, Action<FacilityBuy> s = null, Action<Proto> e = null)
+                FacilityNo no, int posX, int posY, int direction, EFacilityState state,
+                Action<FacilityBuy> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<TradePortStatus>> ReqTradePortStatus(
                 PortNo portNo, Action<TradePortStatus> s = null, Action<Proto> e = null)
@@ -2424,6 +2436,275 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<RegisterNickname>> ReqRegisterNickname(
                 string nickname, Action<RegisterNickname> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
+        }
+
+        // --- Buy-place (B2) test bodies — the go buy.go State/placement mirror ---
+
+        // BuyPlace success (State=Placed): New Game, overwrite Gold to 5000, load both models,
+        // BuyAsync(101, posX=7, posY=8, direction=1, state=Placed). Asserts (in ONE buy tx):
+        //   - IsSuccess.
+        //   - The published FacilityBuy.Facility is born Placed at (7,8) direction 1.
+        //   - Gold deducted by the cost (negative-delta ItemDiffEvent fires).
+        //   - ONLY FacilityBuy + ItemDiffEvent publish — NO ItemStatusEvent (the online buy path
+        //     emits only those two; the localbackend must match exactly).
+        //   - Raw DB: a new facility_no 101 row at State=Placed, pos (7,8), direction 1; Gold
+        //     deducted. Proves the placement threaded through model + DB INSERT in the buy tx.
+        private static async UniTask TestBuyPlaceSuccess()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long goldBefore = 5000L;
+            long goldAfter = goldBefore - BuyableGoldCost; // 4900
+            const int placePosX = 7;
+            const int placePosY = 8;
+            const int placeDir = 1;
+
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
+                await SeedGoldAndLoadModels(backend, userId, goldBefore);
+
+            FacilityBuy publishedBuy = null;
+            ItemDiffEvent publishedDiff = null;
+            bool itemStatusFired = false;
+            Action<FacilityBuy> buyHandler = b => publishedBuy = b;
+            Action<ItemDiffEvent> diffHandler = d => publishedDiff = d;
+            Action<ItemStatusEvent> statusHandler = _ => itemStatusFired = true;
+            eventBus.Subscribe(buyHandler);
+            eventBus.Subscribe(diffHandler);
+            eventBus.Subscribe(statusHandler);
+            NetworkResponse<FacilityBuy> resp;
+            try
+            {
+                resp = await facilityBackend.BuyAsync(
+                    (FacilityNo)BuyableNo, placePosX, placePosY, placeDir,
+                    EFacilityState.Placed);
+            }
+            finally
+            {
+                eventBus.Unsubscribe(buyHandler);
+                eventBus.Unsubscribe(diffHandler);
+                eventBus.Unsubscribe(statusHandler);
+            }
+
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"BuyPlace IsSuccess=false (want true), Code={CodeOfBuy(resp)}");
+            }
+            if (publishedBuy == null || publishedBuy.Facility == null)
+            {
+                throw new Exception("BuyPlace did not publish a FacilityBuy event");
+            }
+            // The published facility is born PLACED at the requested coords/direction.
+            AssertFacility(publishedBuy.Facility, expectState: (int)EFacilityState.Placed,
+                expectPosX: placePosX, expectPosY: placePosY, where: "BuyPlace event");
+            if ((int)publishedBuy.Facility.Direction != placeDir)
+            {
+                throw new Exception(
+                    $"BuyPlace event Direction={(int)publishedBuy.Facility.Direction}, want {placeDir}");
+            }
+
+            // The material deduction still rides ItemDiffEvent (negative delta) exactly as the
+            // Inventory buy — buy-place changes ONLY the facility row's placement, not the spend.
+            if (publishedDiff == null || publishedDiff.Items == null
+                || publishedDiff.Items.Count != 1)
+            {
+                throw new Exception(
+                    "BuyPlace must publish an ItemDiffEvent with the Gold deduction (1 item)");
+            }
+            if ((long)publishedDiff.Items[0].Amount != -BuyableGoldCost)
+            {
+                throw new Exception(
+                    $"BuyPlace ItemDiffEvent Amount={(long)publishedDiff.Items[0].Amount}, " +
+                    $"want {-BuyableGoldCost} (negative spend delta)");
+            }
+            // Events-only invariant: the online buy path emits FacilityBuy + ItemDiffEvent ONLY.
+            // An ItemStatusEvent here would diverge from the online bridge (which buys via
+            // DispatchResponseEffects emitting only ItemDiff for a spend).
+            if (itemStatusFired)
+            {
+                throw new Exception(
+                    "BuyPlace published an ItemStatusEvent — the online buy path emits ONLY " +
+                    "FacilityBuy + ItemDiffEvent; localbackend must not emit ItemStatusEvent");
+            }
+
+            // --- Raw DB: the row is born Placed at (7,8) direction 1 + Gold deducted (one tx) ---
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                List<FacilitySeedRow> rows = raw.Query<FacilitySeedRow>(
+                    "SELECT state, pos_x, pos_y FROM facilities " +
+                    "WHERE user_id = ? AND facility_no = ?",
+                    userId, BuyableNo);
+                if (rows.Count != 1)
+                {
+                    throw new Exception(
+                        $"BuyPlace facilities rows for No={BuyableNo}: count={rows.Count}, want 1");
+                }
+                if (rows[0].State != (int)EFacilityState.Placed
+                    || rows[0].PosX != placePosX || rows[0].PosY != placePosY)
+                {
+                    throw new Exception(
+                        $"BuyPlace row (state={rows[0].State},pos=({rows[0].PosX},{rows[0].PosY})), " +
+                        $"want (Placed,{placePosX},{placePosY})");
+                }
+                int rawDir = raw.ExecuteScalar<int>(
+                    "SELECT direction FROM facilities WHERE user_id = ? AND facility_no = ?",
+                    userId, BuyableNo);
+                if (rawDir != placeDir)
+                {
+                    throw new Exception(
+                        $"BuyPlace row direction={rawDir}, want {placeDir}");
+                }
+                long rawGold = raw.ExecuteScalar<long>(
+                    "SELECT amount FROM items WHERE user_id = ? AND item_no = ?",
+                    userId, GoldItemNo);
+                if (rawGold != goldAfter)
+                {
+                    throw new Exception(
+                        $"BuyPlace Gold amount={rawGold}, want {goldAfter}");
+                }
+            }
+        }
+
+        // BuyKeep (State=Inventory, the default keep-to-storage intent): New Game, overwrite Gold,
+        // BuyAsync(101, 0, 0, 0, Inventory). Asserts the facility lands Inventory at origin
+        // (pos 0/0, the legacy buy-to-inventory result) + Gold deducted. The contrast case to
+        // TestBuyPlaceSuccess — proving State drives whether the row is born Placed or Inventory.
+        private static async UniTask TestBuyKeepInventory()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long goldBefore = 5000L;
+            long goldAfter = goldBefore - BuyableGoldCost;
+
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
+                await SeedGoldAndLoadModels(backend, userId, goldBefore);
+
+            FacilityBuy publishedBuy = null;
+            Action<FacilityBuy> buyHandler = b => publishedBuy = b;
+            eventBus.Subscribe(buyHandler);
+            NetworkResponse<FacilityBuy> resp;
+            try
+            {
+                resp = await facilityBackend.BuyAsync(
+                    (FacilityNo)BuyableNo, 0, 0, 0, EFacilityState.Inventory);
+            }
+            finally
+            {
+                eventBus.Unsubscribe(buyHandler);
+            }
+
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"BuyKeep IsSuccess=false (want true), Code={CodeOfBuy(resp)}");
+            }
+            if (publishedBuy == null || publishedBuy.Facility == null)
+            {
+                throw new Exception("BuyKeep did not publish a FacilityBuy event");
+            }
+            AssertFacility(publishedBuy.Facility, expectState: (int)EFacilityState.Inventory,
+                expectPosX: 0, expectPosY: 0, where: "BuyKeep event");
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                List<FacilitySeedRow> rows = raw.Query<FacilitySeedRow>(
+                    "SELECT state, pos_x, pos_y FROM facilities " +
+                    "WHERE user_id = ? AND facility_no = ?",
+                    userId, BuyableNo);
+                if (rows.Count != 1)
+                {
+                    throw new Exception(
+                        $"BuyKeep facilities rows for No={BuyableNo}: count={rows.Count}, want 1");
+                }
+                if (rows[0].State != (int)EFacilityState.Inventory
+                    || rows[0].PosX != 0 || rows[0].PosY != 0)
+                {
+                    throw new Exception(
+                        $"BuyKeep row (state={rows[0].State},pos=({rows[0].PosX},{rows[0].PosY})), " +
+                        "want (Inventory,0,0)");
+                }
+                long rawGold = raw.ExecuteScalar<long>(
+                    "SELECT amount FROM items WHERE user_id = ? AND item_no = ?",
+                    userId, GoldItemNo);
+                if (rawGold != goldAfter)
+                {
+                    throw new Exception($"BuyKeep Gold amount={rawGold}, want {goldAfter}");
+                }
+            }
+        }
+
+        // BuyPlace atomic reject (bad direction): New Game, plenty Gold, BuyAsync(101, 1, 1, 2,
+        // Placed) — direction 2 is out of the {0,1} range the authority validates. Asserts the
+        // reject is ATOMIC: !IsSuccess + InvalidParam, NO FacilityBuy published, and NOTHING
+        // persisted — no facilities row for No=101 AND Gold unchanged (the range check precedes
+        // the tx, so a malformed placement never spends or creates a row). Mirrors go buy.go's
+        // pre-tx Direction range check.
+        private static async UniTask TestBuyPlaceRejectBadDirection()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long goldBefore = 5000L;
+
+            (NetworkEventBus eventBus, LocalFacilityBackend facilityBackend) =
+                await SeedGoldAndLoadModels(backend, userId, goldBefore);
+
+            bool eventFired = false;
+            Action<FacilityBuy> handler = _ => eventFired = true;
+            eventBus.Subscribe(handler);
+            NetworkResponse<FacilityBuy> resp;
+            try
+            {
+                resp = await facilityBackend.BuyAsync(
+                    (FacilityNo)BuyableNo, 1, 1, 2, EFacilityState.Placed);
+            }
+            finally
+            {
+                eventBus.Unsubscribe(handler);
+            }
+
+            if (resp.IsSuccess)
+            {
+                throw new Exception(
+                    "BuyPlace IsSuccess=true for an out-of-range direction (want false)");
+            }
+            EErrorCode code = CodeOfBuy(resp);
+            if (code != EErrorCode.InvalidParam)
+            {
+                throw new Exception($"bad-direction BuyPlace Code={code}, want InvalidParam");
+            }
+            if (eventFired)
+            {
+                throw new Exception(
+                    "bad-direction BuyPlace published a FacilityBuy (must NOT publish)");
+            }
+
+            // Atomic: no facility row, no Gold spent (the range check is pre-tx).
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                int facCount = raw.ExecuteScalar<int>(
+                    "SELECT COUNT(*) FROM facilities WHERE user_id = ? AND facility_no = ?",
+                    userId, BuyableNo);
+                if (facCount != 0)
+                {
+                    throw new Exception(
+                        $"bad-direction BuyPlace added a facilities row for No={BuyableNo} " +
+                        $"(count={facCount}, want 0)");
+                }
+                long rawGold = raw.ExecuteScalar<long>(
+                    "SELECT amount FROM items WHERE user_id = ? AND item_no = ?",
+                    userId, GoldItemNo);
+                if (rawGold != goldBefore)
+                {
+                    throw new Exception(
+                        $"bad-direction BuyPlace changed Gold: amount={rawGold}, want {goldBefore}");
+                }
+            }
         }
 
         // --- Keep test bodies (Phase 4, the go facility.go handleKeep mirror) ---

@@ -253,6 +253,10 @@ namespace FS1.Network.C2L
     public class FacilityBuy : IC2lPacket
     {
         public FacilityNo FacilityNo { get; set; }
+        public int PosX { get; set; }
+        public int PosY { get; set; }
+        public int Direction { get; set; }
+        public int State { get; set; }
         public EC2lType PacketType()
         {
             return EC2lType.FacilityBuy;

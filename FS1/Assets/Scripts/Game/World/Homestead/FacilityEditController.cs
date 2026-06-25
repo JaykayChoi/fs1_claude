@@ -6,6 +6,9 @@ using FS1.Core;
 using FS1.Core.Toast;
 using FS1.Models;
 using FS1.Models.Application;
+using FS1.Network;
+using FS1.Network.Core;
+using FS1.Network.L2C;
 using FS1.Views.World;
 using UnityEngine;
 using VContainer;
@@ -16,6 +19,19 @@ namespace FS1.Game.World.Homestead
 {
     public sealed class FacilityEditController : MonoBehaviour
     {
+        // Reserved temp id for a pending-purchase preview facility. The buy-category tray click
+        // opens edit mode BEFORE facility/buy, so the previewed facility has no server record and
+        // no real FacilityId yet — this sentinel keys the local FacilitySpawner preview until the
+        // awaited BuyPlaceAsync response carries the real minted id. INVARIANT: the sentinel must
+        // NEVER enter FacilityStore (the Store is a pure server-state cache fed only by the real
+        // FacilityBuy L2C event; a sentinel row would be a phantom facility). ulong.MaxValue is
+        // safe because real ids are small, server-minted, monotonically increasing values that
+        // never reach it. Public so the guided-build tutorial step (MqPlaceFacilityPresentationStep)
+        // can recognize a pending-purchase edit by id (the editing facility is absent from the
+        // Store, so it cannot be matched by FacilityNo there).
+        public static readonly FacilityId PendingPurchaseSentinelId =
+            new FacilityId(ulong.MaxValue);
+
         [SerializeField]
         private ConsoleCommandGridOverlay gridOverlay;
 
@@ -48,6 +64,15 @@ namespace FS1.Game.World.Homestead
         private bool dragOffsetInitialized;
         private Vector3Int dragCellOffset;
         private bool isProcessingButton;
+
+        // Pending-purchase context: the current edit session was opened by a buy-category tray
+        // click and nothing is bought yet. While set, OK calls BuyPlaceAsync and Keep calls
+        // BuyKeepAsync (deferred facility/buy) instead of the move/keep endpoints, and Back
+        // despawns the sentinel preview without any API call. pendingPurchaseNo is the chosen
+        // FacilityNo to buy on confirm. Cleared on every edit-mode exit so a later placed-facility
+        // edit (long-press) never wrongly routes through the buy path.
+        private bool isPendingPurchase;
+        private FacilityNo pendingPurchaseNo;
 
         [Inject]
         public void Construct(
@@ -86,6 +111,7 @@ namespace FS1.Game.World.Homestead
         {
             FacilityClickHandler.FacilityLongPressed += OnFacilityEnterEdit;
             FacilityClickHandler.FacilityInventoryPlacementRequested += OnFacilityEnterEdit;
+            FacilityClickHandler.FacilityPendingPurchaseRequested += OnFacilityPendingPurchaseRequested;
             FacilityClickHandler.FacilityDragStarted += OnFacilityDragStarted;
             FacilityClickHandler.FacilityDragMoved += OnFacilityDragMoved;
         }
@@ -94,6 +120,7 @@ namespace FS1.Game.World.Homestead
         {
             FacilityClickHandler.FacilityLongPressed -= OnFacilityEnterEdit;
             FacilityClickHandler.FacilityInventoryPlacementRequested -= OnFacilityEnterEdit;
+            FacilityClickHandler.FacilityPendingPurchaseRequested -= OnFacilityPendingPurchaseRequested;
             FacilityClickHandler.FacilityDragStarted -= OnFacilityDragStarted;
             FacilityClickHandler.FacilityDragMoved -= OnFacilityDragMoved;
         }
@@ -108,14 +135,37 @@ namespace FS1.Game.World.Homestead
 
         private void OnFacilityEnterEdit(FacilityId facilityId)
         {
+            // Store-backed edit (long-press a placed facility, or 보관-tab placement of an
+            // already-bought Inventory facility). Never a pending purchase — clear the flag so a
+            // prior aborted buy-flow can't leak its context into this session.
+            isPendingPurchase = false;
             editService.Enter(facilityId);
+        }
+
+        // Buy-category tray click: open edit mode for a not-yet-bought facility. There is no real
+        // FacilityId yet, so the session is keyed by the sentinel and the chosen FacilityNo;
+        // facility/buy is deferred to OK (BuyPlaceAsync) / Keep (BuyKeepAsync). Enter(sentinel)
+        // flips IsEditing, which both drives EnterEditMode here AND hides the tray (HomesteadHud
+        // rides the same edge) — identical to every other facility edit.
+        private void OnFacilityPendingPurchaseRequested(FacilityNo facilityNo)
+        {
+            isPendingPurchase = true;
+            pendingPurchaseNo = facilityNo;
+            editService.Enter(PendingPurchaseSentinelId);
         }
 
         private void OnEditingChanged(bool isEditing)
         {
             if (isEditing)
             {
-                EnterEditMode(editState.EditingFacilityId.Value);
+                if (isPendingPurchase)
+                {
+                    EnterPendingPurchaseEditMode(pendingPurchaseNo);
+                }
+                else
+                {
+                    EnterEditMode(editState.EditingFacilityId.Value);
+                }
             }
             else
             {
@@ -215,6 +265,77 @@ namespace FS1.Game.World.Homestead
             }
         }
 
+        // Pending-purchase entry (buy-category tray click, Decision A1 — WYSIWYG preview for the
+        // OK/place intent). Mirrors EnterEditMode's Inventory branch but resolves the CMS row from
+        // the chosen FacilityNo directly (the facility is NOT bought, so it is absent from
+        // FacilityStore and there is no FacilityId to look up). The preview GO is spawned via
+        // FacilitySpawner keyed by the sentinel id; it renders dimmed exactly like an
+        // inventory-placement preview and is reconciled on the awaited BuyPlaceAsync response
+        // (despawned on success, kept on failure). The Keep intent (BuyKeepAsync) has no in-world
+        // result (Decision A2) — the same preview simply gets despawned with no API on Keep, since
+        // a buy-to-storage facility is never placed in the world.
+        private void EnterPendingPurchaseEditMode(FacilityNo facilityNo)
+        {
+            CmsFacilityRow cmsRow = cms.GetFacility(facilityNo);
+            if (cmsRow == null || cmsRow.IsInvalid())
+            {
+                Debug.LogWarning(
+                    $"[FacilityEditController] Pending-purchase CMS row not found for FacilityNo {facilityNo}.");
+                editService.Exit();
+                return;
+            }
+
+            editingFacilityId = PendingPurchaseSentinelId;
+            // A pending-purchase facility is conceptually Inventory→Placed: it has no prior placed
+            // position, so OK always counts as a placement (HandleOkClickedAsync's stateChanged).
+            originalState = EFacilityState.Inventory;
+            currentDirection = 0;
+            originalDirection = 0;
+            currentWidth = cmsRow.Width;
+            currentHeight = cmsRow.Height;
+
+            Vector3Int centerCell = grid != null
+                ? grid.WorldToCell(UnityEngine.Camera.main.transform.position)
+                : Vector3Int.zero;
+            // Same nearest-confirmable-anchor search as the Inventory branch, so the preview never
+            // spawns onto a blocked cell where OK would be impossible to satisfy.
+            Vector3Int anchor = FindNearestPlaceableAnchor(centerCell, cmsRow.Width, cmsRow.Height);
+            currentFacilityGo = facilitySpawner.SpawnInventoryFacility(
+                PendingPurchaseSentinelId, facilityNo, anchor.x, anchor.y);
+            if (currentFacilityGo == null)
+            {
+                editService.Exit();
+                return;
+            }
+            currentTileX = anchor.x;
+            currentTileY = anchor.y;
+            originalTileX = anchor.x;
+            originalTileY = anchor.y;
+
+            var facilityRenderer = currentFacilityGo.GetComponent<SpriteRenderer>();
+            int facilitySortingOrder = facilityRenderer != null ? facilityRenderer.sortingOrder : 0;
+
+            ApplyDirectionFlip(currentFacilityGo, currentDirection);
+            dragOffsetInitialized = false;
+            SetFacilityAlpha(currentFacilityGo, 0.8f);
+            ShowGridOverlay();
+
+            if (tileOverlay != null && grid != null)
+            {
+                tileOverlay.Show(
+                    currentTileX, currentTileY, currentWidth, currentHeight,
+                    grid, facilitySortingOrder);
+            }
+
+            if (actionBar != null)
+            {
+                actionBar.Show();
+                // Keep stores the facility into 보관 (BuyKeepAsync, state=Inventory) — allowed only
+                // when the facility is keepable, matching the placed-facility edit rule.
+                actionBar.SetKeepInteractable(cmsRow.IsKeepable);
+            }
+        }
+
         private void ExitEditMode()
         {
             ReblockCurrentTiles();
@@ -238,6 +359,11 @@ namespace FS1.Game.World.Homestead
             currentFacilityGo = null;
             currentWidth = 0;
             currentHeight = 0;
+            // Always clear the pending-purchase context on exit so a subsequent placed-facility
+            // edit (long-press) can never route OK/Keep through the buy path. The OK/Keep success
+            // handlers despawn the sentinel preview themselves BEFORE calling Exit; this is the
+            // catch-all for the Back / failure / no-change paths.
+            isPendingPurchase = false;
         }
 
         private void HandleBackClicked()
@@ -283,12 +409,19 @@ namespace FS1.Game.World.Homestead
             }
 
             // Pre-flight passability check: if any footprint cell is blocked, abort
-            // and toast the player. The red-tile overlay (FacilityEditTileOverlay) already
-            // shows this visually, but the server would otherwise reject silently with the
-            // generic "이동에 실패했습니다." toast — a placement-specific message is clearer.
+            // and toast the player. This is the CLIENT-SIDE placement gate (posture 3a) — the
+            // go server / localbackend do NOT validate placement, so a blocked footprint must
+            // never send the OK packet. The red-tile overlay (FacilityEditTileOverlay) already
+            // shows this visually; the toast makes the refusal explicit.
             if (HasBlockedFootprintCell())
             {
                 ToastMsg.Show(CmsLocalization.Get("ConstraintMessage", "Loc_CannotPlace", "배치할 수 없습니다."));
+                return;
+            }
+
+            if (isPendingPurchase)
+            {
+                await HandlePendingPurchaseOkAsync();
                 return;
             }
 
@@ -308,10 +441,68 @@ namespace FS1.Game.World.Homestead
             }
         }
 
+        // OK on a pending-purchase preview: fire facility/buy with state=Placed at the previewed
+        // (x,y,dir). Reconciliation rides the AWAITED response (carrying the real minted facility),
+        // NOT a global FacilityBuy event — a concurrent grant/mail/tutorial FacilityBuy carries a
+        // different real id and could otherwise despawn the wrong preview.
+        //   • Success: despawn the sentinel preview, then Exit. FacilityStore ingests the real
+        //     FacilityBuy and FacilitySpawner renders the real facility at the same (x,y,dir) —
+        //     exactly one GO. The controller does NOT trigger that spawn; it only removes the
+        //     sentinel so there is no duplicate.
+        //   • Failure: KEEP the sentinel preview + toast the reject code + KEEP edit mode open
+        //     (mirror of the move-path moved==false branch — revert visual, no Exit), so the
+        //     player can adjust and retry.
+        private async UniTask HandlePendingPurchaseOkAsync()
+        {
+            isProcessingButton = true;
+            NetworkResponse<FacilityBuy> response = await editService.BuyPlaceAsync(
+                pendingPurchaseNo, currentTileX, currentTileY, currentDirection);
+            isProcessingButton = false;
+
+            if (response.IsSuccess)
+            {
+                FacilityId despawnId = editingFacilityId;
+                // The awaited response carries the real minted Placed facility. We must render it
+                // OURSELVES: FacilitySpawner's FacilityStore-change reaction does NOT spawn a
+                // newly-bought placed facility (it only respawns level-changed storage), so
+                // despawning the sentinel alone would leave NOTHING in-world until a reload
+                // (the "재화는 소모됐는데 배치가 안 되고, 재접속하면 배치됨" bug). Despawn the sentinel
+                // preview, then spawn the real placed facility at its server-confirmed (x,y,dir).
+                Facility placed = response.Data?.Facility;
+                currentWidth = 0;
+                currentHeight = 0;
+                editService.Exit();
+                facilitySpawner.Despawn(despawnId);
+                if (placed != null)
+                {
+                    facilitySpawner.SpawnPlacedFacility(placed);
+                }
+            }
+            else
+            {
+                // Failure: keep the sentinel preview AND edit mode open so the player can adjust
+                // and retry. Do NOT toast here — the reject code (materials-short / max-count) is a
+                // handle:toast ServerError that ServerErrorService already surfaces for both the go
+                // server (OnServerError) and the localbackend (Proto on the bus). A manual toast
+                // would double up. Only the visual position is reverted to the previewed anchor.
+                RevertVisualToOriginal();
+            }
+        }
+
         private async UniTask HandleKeepClickedAsync()
         {
             if (isProcessingButton)
             {
+                return;
+            }
+
+            // Pending-purchase Keep = buy-to-storage (BuyKeepAsync, state=Inventory). Unlike the
+            // already-bought Inventory case below, this facility does NOT exist server-side yet, so
+            // Keep is a real buy (into 보관), not a local cancel. Must branch BEFORE the
+            // originalState==Inventory cancel shortcut, which would otherwise treat it as a no-op.
+            if (isPendingPurchase)
+            {
+                await HandlePendingPurchaseKeepAsync();
                 return;
             }
 
@@ -341,6 +532,31 @@ namespace FS1.Game.World.Homestead
             {
                 ToastMsg.Show("보관에 실패했습니다.");
             }
+        }
+
+        // Keep on a pending-purchase preview: fire facility/buy with state=Inventory (buy into
+        // 보관). Decision A2 — the Keep intent has NO in-world result, so on success the sentinel
+        // preview is simply despawned (the bought facility lives only in 보관, no GO). Reconciles
+        // off the AWAITED response, same rationale as the OK path.
+        //   • Success: despawn the sentinel preview, Exit.
+        //   • Failure: KEEP the preview + edit mode open; the reject code is toasted by
+        //     ServerErrorService (handle:toast), so no manual toast here.
+        private async UniTask HandlePendingPurchaseKeepAsync()
+        {
+            isProcessingButton = true;
+            NetworkResponse<FacilityBuy> response = await editService.BuyKeepAsync(pendingPurchaseNo);
+            isProcessingButton = false;
+
+            if (response.IsSuccess)
+            {
+                FacilityId despawnId = editingFacilityId;
+                currentWidth = 0;
+                currentHeight = 0;
+                editService.Exit();
+                facilitySpawner.Despawn(despawnId);
+            }
+            // Failure: nothing to revert (Keep does not move the preview); leave the preview and
+            // edit mode as-is so the player can retry. ServerErrorService surfaces the reject code.
         }
 
         private void HandleRotationClicked()

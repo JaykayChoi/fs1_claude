@@ -1,5 +1,7 @@
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
+using FS1.Network.Core;
+using FS1.Network.L2C;
 
 namespace FS1.Models.Application
 {
@@ -21,5 +23,24 @@ namespace FS1.Models.Application
         /// backend port (facility/keep). Returns true on success.
         /// </summary>
         UniTask<bool> KeepAsync(FacilityId facilityId);
+
+        /// <summary>
+        /// Pending-purchase OK/place intent: buys the facility AND places it in one
+        /// facility/buy packet (state=Placed) at (posX,posY,direction) — no separate
+        /// facility/move (B2). Returns the response so the caller can reconcile the
+        /// preview off the awaited result (the minted facility id) and toast the reject
+        /// code on failure. The caller owns the client-side blocked-footprint pre-check
+        /// (posture 3a) — a blocked placement must not call this.
+        /// </summary>
+        UniTask<NetworkResponse<FacilityBuy>> BuyPlaceAsync(
+            FacilityNo facilityNo, int posX, int posY, int direction);
+
+        /// <summary>
+        /// Pending-purchase Keep/보관 intent: buys the facility into storage in one
+        /// facility/buy packet (state=Inventory, pos 0/0/0) — the legacy buy-to-inventory
+        /// result, no in-world placement. Returns the response so the caller can toast the
+        /// reject code on failure.
+        /// </summary>
+        UniTask<NetworkResponse<FacilityBuy>> BuyKeepAsync(FacilityNo facilityNo);
     }
 }

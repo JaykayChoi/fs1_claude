@@ -237,6 +237,25 @@ namespace FS1.Game.World.Homestead
             return go;
         }
 
+        // Renders a single PLACED facility that was added at RUNTIME — specifically the
+        // born-Placed row produced by facility/buy with state=Placed (the deferred-purchase OK
+        // path). The FacilityStore-change reaction (OnFacilityUpdated) only respawns a
+        // level-changed STORAGE row; it does NOT spawn a newly-added non-storage placed facility,
+        // so without this call a bought-and-placed facility would have no GO until the next full
+        // SpawnAll (i.e. only after a reload). FacilityEditController calls this right after a
+        // successful pending-purchase BuyPlaceAsync so the placement is visible immediately.
+        // Idempotent (despawn-then-spawn): safe even if a store-change reaction already spawned
+        // the row (e.g. a bought storage), guaranteeing exactly one GO for the id.
+        public bool SpawnPlacedFacility(Facility f)
+        {
+            if (!spawned || f == null || f.State < EFacilityState.Placed)
+            {
+                return false;
+            }
+            Despawn(f.Id);
+            return SpawnOwnedFacility(f);
+        }
+
         public void Despawn(FacilityId id)
         {
             if (facilityObjects.TryGetValue(id, out GameObject go))

@@ -172,6 +172,21 @@ namespace FS1.Editor.Diagnostics
                 return farm;
             }
 
+            // The deferred-purchase facility/buy(state=Placed) lands the farm in the store ALREADY
+            // Placed in one packet — no intermediate Inventory row, no separate move. Models the
+            // normal-buy 확인 success for the happy-path test.
+            public Facility AddPlacedFarm(ulong id)
+            {
+                var farm = new Facility
+                {
+                    Id = new FacilityId(id),
+                    No = new FacilityNo(101),
+                    State = EFacilityState.Placed,
+                };
+                Facilities.List.Add(farm);
+                return farm;
+            }
+
             // All six aggregated blocker values as a compact signature for assertions.
             public string BlockerSignature()
             {
@@ -268,11 +283,14 @@ namespace FS1.Editor.Diagnostics
                     }
                 }, () => passed++, () => failed++);
 
-                // 2. Happy path — full stage chain with per-stage blocker profiles. The buy is
-                // simulated by the farm landing in the store as Inventory; the loop must then
-                // AUTO-ENTER edit (the production Notify→Enter race is absorbed by the
-                // service's re-enter guard) and finish on placement. Also proves the first
-                // stage + blockers land SYNCHRONOUSLY and the isRunning latch holds.
+                // 2. Happy path (deferred-purchase / normal-buy flow) — full stage chain with
+                // per-stage blocker profiles. Under the deferred-purchase flow a card click does
+                // NOT buy: it opens edit mode on a pending-purchase PREVIEW keyed by the reserved
+                // sentinel id (FacilityEditController.PendingPurchaseSentinelId), and NO Inventory
+                // facility ever appears in the store. The single facility/buy fires on 확인 with
+                // state=Placed, modeled here by the farm landing in the store ALREADY Placed.
+                // Also proves the first stage + blockers land SYNCHRONOUSLY and the isRunning latch
+                // holds.
                 await Run("happy path stages + blockers", async () =>
                 {
                     var h = new Harness(camFollow);
@@ -312,14 +330,15 @@ namespace FS1.Editor.Diagnostics
                         throw new Exception("기초자원 select did not advance to FacilityCard.");
                     }
 
-                    Facility farm = h.AddInventoryFarm(7);
-                    // Buying lands the farm in Inventory; stage stays FacilityCard — the player
-                    // must click the card to enter edit (no auto-enter on the normal buy path).
+                    // Deferred purchase: the card click does NOT buy — it opens edit mode on the
+                    // pending-purchase preview (sentinel id), with NO Inventory facility in the
+                    // store. The resolver must recognize the sentinel-keyed edit as the target
+                    // edit (stage ④). Modeled by Entering with the sentinel id and an empty store.
                     if (h.Guide.Stage.Value != TutorialGuideStage.FacilityCard)
                     {
-                        throw new Exception($"buy should leave stage at FacilityCard, got: {h.Guide.Stage.Value}");
+                        throw new Exception($"pre-buy stage should be FacilityCard, got: {h.Guide.Stage.Value}");
                     }
-                    h.EditService.Enter(farm.Id);
+                    h.EditService.Enter(FacilityEditController.PendingPurchaseSentinelId);
                     if (!await WaitForAsync(() => h.Guide.Stage.Value == TutorialGuideStage.EditConfirm))
                     {
                         throw new Exception("card-click did not advance to EditConfirm.");
@@ -330,9 +349,10 @@ namespace FS1.Editor.Diagnostics
                         throw new Exception("stage④ blocker profile wrong: " + h.BlockerSignature());
                     }
 
-                    // Placement no longer ends the guide — it flows into the wrap-up stages:
-                    // ⑤ close the tray, ⑥ claim the reward (quest advance ends the loop).
-                    farm.State = EFacilityState.Placed;
+                    // 확인 fires the single facility/buy(state=Placed): the farm is born Placed in
+                    // the store (no separate move, no intermediate Inventory row). Placement no
+                    // longer ends the guide — it flows into ⑤ close the tray, ⑥ claim the reward.
+                    Facility farm = h.AddPlacedFarm(7);
                     h.Edit.SetEditing(false);
                     if (!await WaitForAsync(() => h.Guide.Stage.Value == TutorialGuideStage.CloseTray))
                     {

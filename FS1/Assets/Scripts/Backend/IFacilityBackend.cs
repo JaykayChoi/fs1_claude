@@ -25,8 +25,17 @@ namespace FS1.Backend
             Action<FacilityMove> onSuccess = null,
             Action<Proto> onError = null);
 
+        // Buy-place combine (B2): posX/posY/direction/state let one buy INSERT a facility row
+        // already Placed at (x,y,dir) — no separate facility/move. The args default to
+        // Inventory/0/0/0 so existing FacilityNo-only callers (botm bot, grant publisher,
+        // tests) buy to the inventory at origin exactly as before. The authority validates only
+        // the materials/cap and the state ∈ {Inventory,Placed} / direction ∈ {0,1} range;
+        // placement validity is a client-side pre-check (posture 3a). Gameplay routes through
+        // IFacilityEditService.BuyPlaceAsync / BuyKeepAsync, not this port directly.
         UniTask<NetworkResponse<FacilityBuy>> BuyAsync(
             FacilityNo facilityNo,
+            int posX = 0, int posY = 0, int direction = 0,
+            EFacilityState state = EFacilityState.Inventory,
             Action<FacilityBuy> onSuccess = null,
             Action<Proto> onError = null);
 

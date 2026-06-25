@@ -656,13 +656,17 @@ func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe
 		switch action.Type() {
 		case genv.ItemActionTypeIncStack:
 			ia := action.(*genv.FItemActionIncStack)
+			// Placement the row is born with — Inventory/origin for every grant EXCEPT a
+			// facility/buy with State=Placed (which sets PlaceState/PlacePos*/PlaceDirection
+			// on the action so the INSERT is already Placed at (x,y,dir) in the buy tx, B2).
+			// The zero value = Inventory/0/0/0 keeps every other grant byte-identical.
 			// Consume the facility_ids minted ONCE in finalizeItemActionInc — the single
 			// id source so DB row, memory store, and response all reference the same ids
 			// (no self-mint here). One row per id.
 			for _, facilityId := range ia.FacilityIds {
 				builder.AddValues(userId, facilityId, facilityNo,
-					cms.FacilityStateInventory, cms.FProductionNo(0), cms.FProductionNo(0), int32(0),
-					nil, int32(0), int32(0), int32(0), initialOpt, curTime)
+					ia.PlaceState, cms.FProductionNo(0), cms.FProductionNo(0), int32(0),
+					nil, ia.PlacePosX, ia.PlacePosY, ia.PlaceDirection, initialOpt, curTime)
 			}
 		case genv.ItemActionTypeIncUnique:
 			ia := action.(*genv.FItemActionIncUnique)

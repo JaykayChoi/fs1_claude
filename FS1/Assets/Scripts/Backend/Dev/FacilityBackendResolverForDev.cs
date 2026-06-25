@@ -74,11 +74,13 @@ namespace FS1.Backend.Dev
         /// <inheritdoc/>
         public UniTask<NetworkResponse<FacilityBuy>> BuyAsync(
             FacilityNo facilityNo,
+            int posX = 0, int posY = 0, int direction = 0,
+            EFacilityState state = EFacilityState.Inventory,
             Action<FacilityBuy> onSuccess = null,
             Action<Proto> onError = null)
             => buildMode.Current == BuildMode.Steam
-                ? local.BuyAsync(facilityNo, onSuccess, onError)
-                : remote.BuyAsync(facilityNo, onSuccess, onError);
+                ? local.BuyAsync(facilityNo, posX, posY, direction, state, onSuccess, onError)
+                : remote.BuyAsync(facilityNo, posX, posY, direction, state, onSuccess, onError);
 
         /// <inheritdoc/>
         public UniTask<NetworkResponse<FacilityLevelUpStorage>> LevelUpStorageAsync(

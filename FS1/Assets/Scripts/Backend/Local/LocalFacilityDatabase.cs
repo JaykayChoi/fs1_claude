@@ -89,6 +89,8 @@ namespace FS1.Backend.Local
         // edge, mirroring itemDb.DeductStack).
         UniTask<long> SaveBuyAsync(
             long userId, int facilityNo, string opt, IReadOnlyDictionary<int, long> spends,
+            EFacilityState state = EFacilityState.Inventory,
+            int posX = 0, int posY = 0, int direction = 0,
             TrackUpsertData trackUpsert = null,
             int fleetIdx = 0, string newCargoJson = null, bool cargoChanged = false);
 
@@ -369,22 +371,30 @@ namespace FS1.Backend.Local
         // so the [0] fallback is the deliberate DD4 path); an item with no FacilityNo mapping is
         // warned+skipped by the caller before reaching here.
         public static long InsertFacilityForGrant(
-            SQLiteConnection conn, long userId, int facilityNo, string opt)
+            SQLiteConnection conn, long userId, int facilityNo, string opt,
+            EFacilityState state = EFacilityState.Inventory,
+            int posX = 0, int posY = 0, int direction = 0)
         {
             long minted = conn.ExecuteScalar<long>(
                 "SELECT IFNULL(MAX(facility_id), 0) + 1 FROM facilities WHERE user_id = ?",
                 userId);
 
-            // Column-list + bound-value style identical to SaveBuyAsync's INSERT: State=Inventory,
-            // pos (0,0), direction 0, no production/produced output, NULL producing clock, the
-            // computed initial opt. (assigned_crew_no no longer exists — assignment lives on crews.)
+            // No production/produced output, NULL producing clock, the computed initial opt.
+            // (assigned_crew_no no longer exists — assignment lives on crews.) The placement
+            // (state / pos_x / pos_y / direction) DEFAULTS to Inventory/origin so every grant
+            // caller (the L1 ItemType router, New-Game seed, cheat/mail facility grants) mints
+            // an inventory row exactly as before; facility/buy with State=Placed passes the
+            // real placement so the buy INSERTs a row already Placed at (x,y,dir) in the buy
+            // tx (B2 — go saveFacilitiesBatch mirror, no separate Move). Placement validity is
+            // NOT checked here (posture 3a, client-side); the BuyAsync caller validates only
+            // the State/Direction RANGE.
             conn.Execute(
                 "INSERT INTO facilities " +
                 "(user_id, facility_id, facility_no, state, pos_x, pos_y, direction, " +
                 "production_no, produced_production_no, produced_count, " +
                 "producing_start_us, opt) " +
-                "VALUES (?, ?, ?, ?, 0, 0, 0, 0, 0, 0, NULL, ?)",
-                userId, minted, facilityNo, (int)EFacilityState.Inventory, opt);
+                "VALUES (?, ?, ?, ?, ?, ?, ?, 0, 0, 0, NULL, ?)",
+                userId, minted, facilityNo, (int)state, posX, posY, direction, opt);
             return minted;
         }
 
@@ -486,6 +496,8 @@ namespace FS1.Backend.Local
         // InvalidState with its models still untouched (mutate-after-commit → model == DB).
         public async UniTask<long> SaveBuyAsync(
             long userId, int facilityNo, string opt, IReadOnlyDictionary<int, long> spends,
+            EFacilityState state = EFacilityState.Inventory,
+            int posX = 0, int posY = 0, int direction = 0,
             TrackUpsertData trackUpsert = null,
             int fleetIdx = 0, string newCargoJson = null, bool cargoChanged = false)
         {
@@ -501,8 +513,11 @@ namespace FS1.Backend.Local
                 // State=Inventory at pos (0,0) / direction 0 / no production, with the given `opt`
                 // (the InitialOpt the backend computed: {"level":1} for Storage, "{}" otherwise),
                 // and returns the minted id — the single id source the model AddBought + the
-                // FacilityBuy event payload also consume.
-                minted = InsertFacilityForGrant(conn, userId, facilityNo, opt);
+                // FacilityBuy event payload also consume. The placement (state/pos/direction)
+                // is forwarded so a buy-place (State=Placed) INSERTs the row already Placed at
+                // (x,y,dir) in this tx (B2); State=Inventory keeps the default origin row.
+                minted = InsertFacilityForGrant(
+                    conn, userId, facilityNo, opt, state, posX, posY, direction);
 
                 // One DeductStack per DISTINCT material, deducting its folded total — so a
                 // duplicated item_no is spent exactly once at its summed amount. DeductStack

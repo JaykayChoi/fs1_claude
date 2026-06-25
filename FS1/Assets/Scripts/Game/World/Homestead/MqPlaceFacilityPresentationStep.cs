@@ -342,7 +342,7 @@ namespace FS1.Game.World.Homestead
             return false;
         }
 
-        // True when edit mode is on AND the edited facility is the bought 밭. The
+        // True when edit mode is on AND the edited facility is the target 밭. The
         // !IsEditingTarget edit case is unreachable by design (worldInteraction is blocked in
         // stages ①–③ and FacilityEditService.Enter ignores re-entry during ④), but if it
         // ever occurs the resolver just falls back to the tray stages instead of wedging.
@@ -353,6 +353,19 @@ namespace FS1.Game.World.Homestead
                 return false;
             }
             FacilityId editingId = editState.EditingFacilityId.Value;
+            // Normal-buy path (deferred purchase): the card click opens edit mode on a
+            // pending-purchase PREVIEW keyed by the reserved sentinel id — the facility is not
+            // bought yet, so it is absent from FacilityStore and cannot be matched by FacilityNo
+            // below. The guide only ever opens the target's card (stages ①–③ block all other
+            // input), so a sentinel-keyed edit IS the target edit (stage ④). This replaces the old
+            // immediate-buy flow where the edited facility was a real Inventory store row.
+            if (editingId.Equals(FacilityEditController.PendingPurchaseSentinelId))
+            {
+                return true;
+            }
+            // Reconnect path: an already-bought Inventory facility (real store row) is placed via
+            // the 보관 tab → NotifyInventoryPlacementRequested, so it IS in the Store and matches
+            // by FacilityNo here.
             foreach (Facility f in facilityStore.Facilities)
             {
                 if (f.Id.Equals(editingId))

@@ -42,6 +42,15 @@ namespace FS1.Game.World.Homestead
         public static event Action<FacilityId> FacilityClicked;
         public static event Action<FacilityId> FacilityLongPressed;
         public static event Action<FacilityId> FacilityInventoryPlacementRequested;
+
+        // Raised by a BUY-category tray click to open facility edit mode WITHOUT a prior
+        // purchase: nothing is bought yet, so there is no FacilityId / FacilityStore record —
+        // only the chosen FacilityNo. FacilityEditController spawns a local WYSIWYG preview keyed
+        // by a sentinel id and defers facility/buy to the OK/Keep confirm. Parallels
+        // FacilityInventoryPlacementRequested (which carries a real, already-bought FacilityId for
+        // the 보관-tab placement path); the two paths stay distinct and must not be merged.
+        public static event Action<FacilityNo> FacilityPendingPurchaseRequested;
+
         public static event Action<Vector3Int> FacilityDragMoved;
 
         // Raised the instant a facility grab begins (isDragging false→true). Parallels
@@ -55,6 +64,11 @@ namespace FS1.Game.World.Homestead
         public static void NotifyInventoryPlacementRequested(FacilityId facilityId)
         {
             FacilityInventoryPlacementRequested?.Invoke(facilityId);
+        }
+
+        public static void NotifyPendingPurchaseRequested(FacilityNo facilityNo)
+        {
+            FacilityPendingPurchaseRequested?.Invoke(facilityNo);
         }
 
         private IInteractionState interaction;
