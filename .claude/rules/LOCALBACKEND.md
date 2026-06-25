@@ -419,11 +419,15 @@ on the player's machine. The step-by-step for *adding* a migration lives in
 only**, and only when both the main file and its `.bak` are physically unreadable. TooNew,
 a thrown migration, and a post-migration sanity failure all **restore + refuse + preserve**.
 The two refuse verdicts surface as `LoadSaveError.SaveFromNewerVersion` /
-`MigrationProducedInvalidSchema` and `ISaveBackend.IsOpenedDbUnreadableForVersion`;
-`LoginView.Steam.cs` then shows a single-button acknowledge popup
-(`SaveListPopupFactory.ShowAcknowledge` → the shared `ConfirmPopupView`, "update / repair
-required") and hides Continue. A refused save reopens and re-migrates cleanly once a fixed
-client ships (the refuse is the fail-safe, not a wipe).
+`MigrationProducedInvalidSchema` and `ISaveBackend.IsOpenedDbUnreadableForVersion`.
+The OPEN flow stays refuse-never-wipe (it leaves the file + `.bak` intact), but the
+LOGIN flow then DISCARDS the refused save: `LoginView.Steam.cs` reads
+`IsOpenedDbUnreadableForVersion` / `IsVersionUnreadable(error)` and calls
+`ISaveBackend.DeleteDatabaseFilesAsync(steamId)` to delete the whole per-user DB file set
+silently (no player-facing popup) and hides Continue, so the build starts clean and New
+Game works on the recreated empty DB. The whole-DB delete is caller-driven
+(`LocalBackend.DeleteDatabaseAsync`) — the open flow never wipes a version-refused save on
+its own; only this explicit login-flow call does.
 
 **TooNew detection needs no version integer**: if the DB's `migrations` table holds an id
 absent from this client's embedded registry, the save was written by a newer build → refuse.

@@ -135,18 +135,16 @@ namespace FS1.Views.Login
                 var saves = await saveBackend.ListSavesAsync(steamId, ct);
 
                 // The DB may have been refused for a version reason (newer-client save,
-                // or a migration that failed and was rolled back + preserved). The engine
-                // left the file untouched; surface a notice and hide Continue so the user
-                // is not stuck on a save this build can't open.
+                // or a migration that failed and was rolled back + preserved). Product
+                // decision: do NOT prompt the player — silently discard the unreadable
+                // DB file(s) so this build starts clean, instead of showing an
+                // update/repair popup. The next open recreates a fresh empty DB, so
+                // Continue stays hidden (no saves) and New Game works.
                 if (saveBackend.IsOpenedDbUnreadableForVersion)
                 {
+                    await saveBackend.DeleteDatabaseFilesAsync(steamId, ct);
                     SetSteamContinueVisible(false);
-                    // Reveal the menu BEFORE the popup so the button stack is visible
-                    // behind the version-unreadable notice. Using finally here would
-                    // instead reveal the menu only after the user dismisses the popup,
-                    // which defeats the purpose of a single-frame container reveal.
                     RevealSteamMenuIfRequested(revealMenuWhenDone);
-                    await ShowVersionUnreadablePopupAsync(null);
                     return;
                 }
 
@@ -230,7 +228,11 @@ namespace FS1.Views.Login
                         ShowLoginLoading(false);
                         if (IsVersionUnreadable(loadResult.Error))
                         {
-                            await ShowVersionUnreadablePopupAsync(loadResult.Error);
+                            // Version-refused save: discard it silently (no popup). This
+                            // path is steamId-less, so re-resolve it; onClosed below
+                            // refreshes Continue visibility when this popup dismisses.
+                            ulong steamId = await steamIdProvider.GetSteamIdAsync(ct);
+                            await saveBackend.DeleteDatabaseFilesAsync(steamId, ct);
                         }
                         return;
                     }
@@ -278,7 +280,10 @@ namespace FS1.Views.Login
                     ShowLoginLoading(false);
                     if (IsVersionUnreadable(loadResult.Error))
                     {
-                        await ShowVersionUnreadablePopupAsync(loadResult.Error);
+                        // Version-refused save: discard it silently (no popup) and hide
+                        // Continue — there is no save to load. steamId is in scope above.
+                        await saveBackend.DeleteDatabaseFilesAsync(steamId, ct);
+                        SetSteamContinueVisible(false);
                     }
                     return;
                 }
@@ -350,46 +355,18 @@ namespace FS1.Views.Login
             }
         }
 
-        // ── Version-refusal notice ─────────────────────────────────────────────
+        // ── Version-refusal handling ───────────────────────────────────────────
 
         // True for the version-refusal errors the engine returns when it leaves the
         // per-user DB untouched: a save written by a NEWER client, or a migration that
-        // failed / produced an invalid schema and was rolled back + preserved.
+        // failed / produced an invalid schema and was rolled back + preserved. On any of
+        // these the login flow silently discards the DB via
+        // ISaveBackend.DeleteDatabaseFilesAsync (no player-facing popup) rather than
+        // prompting to update/repair — see the call sites above.
         private static bool IsVersionUnreadable(LoadSaveError? error)
         {
             return error == LoadSaveError.SaveFromNewerVersion
                 || error == LoadSaveError.MigrationProducedInvalidSchema;
-        }
-
-        // Shows a single-button acknowledge popup when the save DB cannot be used for a
-        // version reason. The engine has already refused safely and left the file +
-        // .bak untouched; this only informs the player to update/repair. Reuses the
-        // shared ConfirmPopupView via SaveListPopupFactory (per UI_RULE.md — no bespoke
-        // popup). A null error (the ListSaves path, which cannot carry a specific code)
-        // uses a generic message covering both refusal causes without over-claiming.
-        private UniTask ShowVersionUnreadablePopupAsync(LoadSaveError? error)
-        {
-            string title;
-            string message;
-            if (error == LoadSaveError.MigrationProducedInvalidSchema)
-            {
-                title = "Save Needs Repair";
-                message =
-                    "This save could not be upgraded. Please update the game to the latest version.";
-            }
-            else if (error == LoadSaveError.SaveFromNewerVersion)
-            {
-                title = "Update Required";
-                message =
-                    "This save was made by a newer version of the game. Please update.";
-            }
-            else
-            {
-                title = "Update Required";
-                message =
-                    "This save can't be opened by this version of the game. Please update.";
-            }
-            return saveListPopupFactory.ShowAcknowledge(title, message);
         }
 
         // ── CLI test helpers ───────────────────────────────────────────────────

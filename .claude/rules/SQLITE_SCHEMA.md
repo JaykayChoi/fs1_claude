@@ -452,10 +452,12 @@ column; no backfill — every shipped row holds the DEFAULT 0, valid because 0 =
 acquisition cost" and only the cargo load/unload blend records a non-zero cost).
 A dev DB
 created before the baseline rewrite records the old chain's ids in its ledger; those are
-unknown to this registry, so the open **refuses it as TooNew (preserve, never wipe)** —
-even New Game is blocked until the operator deletes the stale `LocalBackend_*.db` under
-`Application.persistentDataPath`. That refuse popup is the expected one-time remedy on
-dev machines, not a bug.
+unknown to this registry, so the open **refuses it as TooNew (preserve, never wipe)**. The
+login flow then DISCARDS that refused DB automatically — `LoginView.Steam.cs` calls
+`ISaveBackend.DeleteDatabaseFilesAsync` to delete the stale `LocalBackend_*.db` (+ `.bak` /
+`.premig` / sidecars) under `Application.persistentDataPath` with no popup, so New Game
+works on a fresh DB without any manual file cleanup. The open-flow refuse stays the
+fail-safe; the login-flow delete is the deliberate discard.
 
 ## Changing the schema (migration workflow)
 

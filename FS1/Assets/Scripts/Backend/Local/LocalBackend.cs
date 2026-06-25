@@ -1036,6 +1036,65 @@ namespace FS1.Backend.Local
             ActiveSaveId = null;
             ActiveOwnerId = null;
         }
+
+        // ------------------------------------------------------------------ //
+        //  Whole-DB delete (caller-driven version-refusal discard)
+        // ------------------------------------------------------------------ //
+
+        // Deletes the ENTIRE per-user DB file set for `steamId` — the main .db, its
+        // rolling .bak, any .premig snapshot, and the -wal/-shm sidecars — then clears
+        // the in-memory connection + version-refusal verdict so the next EnsureOpenAsync
+        // recreates a fresh empty DB.
+        //
+        // This is the ONE sanctioned whole-DB wipe OUTSIDE the Lane-1 corruption path
+        // (EnsureOpenLockedAsync's "no usable backup → recreate fresh"). It is DELIBERATE
+        // and CALLER-DRIVEN: the login flow calls it to discard a save the current build
+        // refused for a VERSION reason (TooNew / invalid schema) so the player sees no
+        // "update/repair" popup and just starts clean. It is NOT an open-time fallback —
+        // the refuse-never-wipe open flow (§7) is untouched, so a version-refused save is
+        // still PRESERVED by the open path until something explicitly calls this.
+        //
+        // Serialized behind the same openGate as EnsureOpenAsync because it mutates the
+        // shared db / openedSteamId / verdict fields the open path also touches. Releasing
+        // the pool first unlocks the files for delete, mirroring the recreate-fresh branch.
+        public async UniTask DeleteDatabaseAsync(ulong steamId)
+        {
+            await openGate.WaitAsync();
+            try
+            {
+                SQLiteAsyncConnection.ResetPool();
+                db = null;
+                openedSteamId = null;
+
+                string dbPath = PathForSteam(steamId);
+                string bakPath = BakPathForSteam(steamId);
+                string premigPath = PreMigPathForSteam(steamId);
+
+                if (System.IO.File.Exists(dbPath))
+                {
+                    System.IO.File.Delete(dbPath);
+                }
+                if (System.IO.File.Exists(bakPath))
+                {
+                    System.IO.File.Delete(bakPath);
+                }
+                if (System.IO.File.Exists(premigPath))
+                {
+                    System.IO.File.Delete(premigPath);
+                }
+                DeleteSidecars(dbPath);
+
+                // Drop the per-open verdict + save context so IsOpenedDbUnreadableForVersion
+                // reads false immediately and no stale context survives the wipe.
+                tooNewForOpenedDb = false;
+                schemaInvalidForOpenedDb = false;
+                ClearActiveContext();
+            }
+            finally
+            {
+                openGate.Release();
+            }
+        }
     }
 }
 #endif

@@ -58,6 +58,23 @@ namespace FS1.Backend
         UniTask DeleteSaveAsync(SaveId saveId, CancellationToken ct);
 
         /// <summary>
+        /// Deletes the ENTIRE per-user database file(s) for the given Steam account —
+        /// the main DB plus its backup / pre-migration snapshot / WAL sidecars — and
+        /// clears any open connection and version-refusal verdict.
+        /// </summary>
+        /// <remarks>
+        /// Unlike <see cref="DeleteSaveAsync"/> (which deletes one slot row and needs a
+        /// readable DB), this discards the whole file set even when the DB was refused
+        /// at open for a VERSION reason (<see cref="IsOpenedDbUnreadableForVersion"/>).
+        /// The login flow calls it to silently discard a save this build cannot open
+        /// instead of prompting the player; the next open recreates a fresh empty DB.
+        /// Localbackend (Steam) only — there is no Remote counterpart.
+        /// </remarks>
+        /// <param name="steamId">Steam identifier whose database files should be deleted.</param>
+        /// <param name="ct">Token used to cancel the operation.</param>
+        UniTask DeleteDatabaseFilesAsync(ulong steamId, CancellationToken ct);
+
+        /// <summary>
         /// Persists the current in-memory game state to the active save slot.
         /// </summary>
         /// <param name="ct">Token used to cancel the operation.</param>

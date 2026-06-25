@@ -320,6 +320,18 @@ namespace FS1.Backend.Local
         }
 
         /// <inheritdoc/>
+        public async UniTask DeleteDatabaseFilesAsync(ulong steamId, CancellationToken ct)
+        {
+            // Pure delegation: LocalBackend owns the file paths, the connection pool, and
+            // the version-refusal verdict flags, so the whole-DB wipe lives there. No
+            // EnsureActiveOpenAsync here — this path runs precisely when the DB could NOT
+            // be opened (version-refused), so requiring an open connection would defeat it.
+            // ct is part of the ISaveBackend signature for consistency; the operation is a
+            // handful of synchronous File.Delete calls with nothing to cancel mid-flight.
+            await backend.DeleteDatabaseAsync(steamId);
+        }
+
+        /// <inheritdoc/>
         public async UniTask AutoSaveAsync(CancellationToken ct)
         {
             // See LoadSaveAsync: steamId-less, always follows a List/Create that opened the
