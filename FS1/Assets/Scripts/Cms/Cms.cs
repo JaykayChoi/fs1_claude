@@ -462,6 +462,7 @@ namespace FS1.Cms
         public int RegionNo;
         public int PosX;
         public int PosY;
+        public List<int> SellPricePercents;
         public List<int> MarketItemNos;
         
         // Foreign Key References

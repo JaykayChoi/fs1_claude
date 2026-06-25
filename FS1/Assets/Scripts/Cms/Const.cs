@@ -125,6 +125,10 @@ namespace FS1.Cms
     {
         public const int Value = 2;
     }
+    public static class TradeLocalGoodsBuybackPermille
+    {
+        public const int Value = 500;
+    }
     
     
     
