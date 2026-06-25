@@ -29,6 +29,19 @@ namespace FS1.Views.Main.Sections
             public int SelectedCategoryIndex;
         }
 
+        // Full pre-edit tray snapshot for the facility-edit hide/restore. Unlike the scene-swap
+        // Shortcut (open/mode/category only, intentionally drops scroll/tier), this also carries the
+        // scroll offset and expand tier so the tray reopens EXACTLY as the player left it when
+        // facility edit mode ends. Kept SEPARATE from Shortcut so scene-swap behavior is untouched.
+        private struct EditTraySnapshot
+        {
+            public bool IsOpen;
+            public BottomTrayMode Mode;
+            public int SelectedCategoryIndex;
+            public Vector2 ScrollOffset;
+            public int ExpandTier;
+        }
+
         private struct CatalogItem
         {
             public string Name;
@@ -70,6 +83,11 @@ namespace FS1.Views.Main.Sections
         private bool wasBottomTrayOpen;
         private BottomTrayMode? lastPopulatedMode;
         private bool isBuying;
+
+        // Pending facility-edit snapshot: captured + the tray hidden on BeginEditHide (placed-facility
+        // edit only), restored on EndEditRestore. hasEditSnapshot guards a duplicate IsEditing edge.
+        private EditTraySnapshot editSnapshot;
+        private bool hasEditSnapshot;
 
         public BottomTraySection(VisualElement root, MainViewModel viewModel,
             IInteractionState interaction, IAssetLoader assetLoader, LocalizedString storageLabel,
@@ -236,6 +254,77 @@ namespace FS1.Views.Main.Sections
                 return true;
             }
             return false;
+        }
+
+        // Facility-edit hide: called by HomesteadHud on the IsEditing false→true edge for EVERY
+        // facility edit — long-pressing a placed facility OR placing a bought/from-storage one (incl.
+        // MQ1 guided build). Snapshots the current tray and hides it. The snapshot is read BEFORE the
+        // hide so it captures the true pre-edit state; if the tray was already closed there is nothing
+        // to hide but we still record the snapshot so EndEditRestore is a clean no-op. MQ1 stays safe:
+        // the tray reopens on Exit (EndEditRestore), so the guide's post-placement CloseTray stage —
+        // which needs the tray open — still fires; the EditConfirm stage highlights the action-bar OK
+        // (facility-edit-actionbar__ok), not a tray element, so hiding during the drag is invisible to it.
+        public void BeginEditHide()
+        {
+            if (hasEditSnapshot || viewModel == null)
+            {
+                return;
+            }
+
+            editSnapshot = new EditTraySnapshot
+            {
+                IsOpen = viewModel.IsBottomTrayOpen.Value,
+                Mode = viewModel.Mode.Value,
+                SelectedCategoryIndex = selectedCategoryIndex,
+                ScrollOffset = bottomTrayItemScroll != null
+                    ? bottomTrayItemScroll.scrollOffset
+                    : Vector2.zero,
+                ExpandTier = expandTier,
+            };
+            hasEditSnapshot = true;
+
+            if (editSnapshot.IsOpen)
+            {
+                viewModel.HideBottomTrayPreservingState();
+            }
+        }
+
+        // Facility-edit restore: called by HomesteadHud on the IsEditing true→false edge. Restores the
+        // tray to the pre-edit snapshot — reopen at the same mode/category/tier/scroll if it was open,
+        // or leave it closed if it was closed. No-op when no snapshot is pending (inventory placement
+        // or a non-placed edit). ORDER IS LOAD-BEARING: reopening fires OnBottomTrayOpenChanged, which
+        // repopulates and ApplyDefaultSelection-s a DEFAULT category, and ApplyExpandTier/ResetItemScroll
+        // both zero the scroll. So re-apply category, THEN tier, THEN scroll — scroll LAST, after the
+        // whole reopen cascade, or it gets wiped.
+        public void EndEditRestore()
+        {
+            if (!hasEditSnapshot)
+            {
+                return;
+            }
+            hasEditSnapshot = false;
+
+            if (!editSnapshot.IsOpen)
+            {
+                return;
+            }
+
+            viewModel.RestoreBottomTrayOpen(
+                true, editSnapshot.Mode, editSnapshot.SelectedCategoryIndex);
+
+            // Scroll + expand tier are Build-shelf concepts (PortList has neither). Edit mode is
+            // Homestead/Build only, but guard anyway so a stray PortList snapshot can't mis-call.
+            if (editSnapshot.Mode == BottomTrayMode.Build)
+            {
+                SelectCategory(editSnapshot.SelectedCategoryIndex);
+                expandTier = editSnapshot.ExpandTier;
+                ApplyExpandTier();
+            }
+
+            if (bottomTrayItemScroll != null)
+            {
+                bottomTrayItemScroll.scrollOffset = editSnapshot.ScrollOffset;
+            }
         }
 
         private void QueryElements()

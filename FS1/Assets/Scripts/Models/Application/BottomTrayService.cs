@@ -38,6 +38,18 @@ namespace FS1.Models.Application
             input.SetCameraDragForce(BlockerKey, false);
         }
 
+        // Hide the tray but KEEP SelectedBuildCategory intact (mirrors Close() minus the category
+        // reset). Facility-edit hide/restore needs the pre-edit category preserved so the tray can
+        // reopen exactly as the player left it; the category-reset in Close() exists only to keep the
+        // guided tutorial's "기초자원 selected" wait from latching a stale value, which the
+        // edit-restore path does not need. Both blockers are released, same as Close().
+        public void HidePreservingState()
+        {
+            state.SetOpen(false);
+            input.SetMovementBlocker(BlockerKey, false);
+            input.SetCameraDragForce(BlockerKey, false);
+        }
+
         public void SetSelectedBuildCategory(EConstructCategory category)
         {
             state.SetSelectedBuildCategory(category);

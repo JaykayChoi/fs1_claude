@@ -702,6 +702,14 @@ namespace FS1.ViewModels.Main
             bottomTrayService.Close();
         }
 
+        // Hide the tray WITHOUT clearing its category — the facility-edit hide path (View→VM→Service,
+        // so the section never calls the service directly). Distinct from OnBottomTrayBackClicked,
+        // which uses Close() (category→None for the guided tutorial). See BottomTraySection.BeginEditHide.
+        public void HideBottomTrayPreservingState()
+        {
+            bottomTrayService.HidePreservingState();
+        }
+
         public void OpenBottomTrayForBuild() => bottomTrayService.OpenBuild();
 
         public void OpenBottomTrayForPortList() => bottomTrayService.OpenPortList();

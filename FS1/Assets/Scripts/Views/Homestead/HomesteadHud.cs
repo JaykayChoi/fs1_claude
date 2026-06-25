@@ -31,6 +31,7 @@ namespace FS1.Views.Homestead
         private IHudOverlayState overlay;
         private ProductionPopupFactory popupFactory;
         private IReadOnlyFacilityEditState facilityEditState;
+        private IFacilityEditService facilityEditService;
         private BottomTrayView bottomTray;
         private IInputBoundaryService inputBoundary;
 
@@ -53,12 +54,14 @@ namespace FS1.Views.Homestead
             IHudOverlayState overlay,
             ProductionPopupFactory popupFactory,
             IReadOnlyFacilityEditState facilityEditState,
+            IFacilityEditService facilityEditService,
             BottomTrayView bottomTray,
             IInputBoundaryService inputBoundary)
         {
             this.overlay = overlay;
             this.popupFactory = popupFactory;
             this.facilityEditState = facilityEditState;
+            this.facilityEditService = facilityEditService;
             this.bottomTray = bottomTray;
             this.inputBoundary = inputBoundary;
         }
@@ -120,6 +123,17 @@ namespace FS1.Views.Homestead
             // restore it), then unwire the active-surface bindings.
             baseScope?.Dispose();
             baseScope = null;
+
+            // If a placed-facility edit is active during a scene swap, exit it FIRST — while still
+            // subscribed, so OnEditingChanged restores the hidden tray — before GetShortcut captures
+            // it. Otherwise GetShortcut would snapshot the HIDDEN tray and the edit-mode restore would
+            // be lost on unload, leaving the tray stuck hidden on return.
+            if (facilityEditState != null && facilityEditState.IsEditing.Value
+                && facilityEditService != null)
+            {
+                facilityEditService.Exit();
+            }
+
             object shortcut = bottomTray?.GetShortcut();
             Unwire();
             return shortcut;
@@ -139,6 +153,14 @@ namespace FS1.Views.Homestead
             FacilityClickHandler.FacilityClicked += OnFacilityClicked;
             UIToolkitHitTest.RegisterUIDocument(GetComponent<UIDocument>());
             root.RegisterCallback<GeometryChangedEvent>(OnHudGeometryChanged);
+
+            // Drive the bottom-tray hide/restore off the facility-edit edge. Only the ACTIVE Homestead
+            // HUD subscribes (facility edit is Homestead-only), symmetric with the facility-click
+            // routing above. ReactiveProperty does not fire on subscribe, so no spurious initial edge.
+            if (facilityEditState != null)
+            {
+                facilityEditState.IsEditing.ValueChanged += OnEditingChanged;
+            }
         }
 
         private void Unwire()
@@ -152,6 +174,29 @@ namespace FS1.Views.Homestead
             FacilityClickHandler.FacilityClicked -= OnFacilityClicked;
             UIToolkitHitTest.UnregisterUIDocument(GetComponent<UIDocument>());
             root?.UnregisterCallback<GeometryChangedEvent>(OnHudGeometryChanged);
+
+            if (facilityEditState != null)
+            {
+                facilityEditState.IsEditing.ValueChanged -= OnEditingChanged;
+            }
+        }
+
+        // Bottom-tray hide/restore keyed off the facility-edit edge. On enter, hide the tray for a
+        // placed-facility edit (snapshotting its open/category/scroll/tier); on exit, restore it. The
+        // section internally no-ops for an inventory placement (incl. MQ1 guided build) and for the
+        // closed-tray case, so this stays a thin pass-through. Restore fires on the IsEditing
+        // true→false EDGE only — never on a button click — so an OK that fails its footprint/move
+        // pre-check (which does NOT exit edit) correctly keeps the tray hidden for the retry.
+        private void OnEditingChanged(bool isEditing)
+        {
+            if (isEditing)
+            {
+                bottomTray?.BeginEditHide();
+            }
+            else
+            {
+                bottomTray?.EndEditRestore();
+            }
         }
 
         public override bool OnBackRequested()

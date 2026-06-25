@@ -129,6 +129,19 @@ namespace FS1.Views.Common
             bottomTray?.RestoreShortcut(shortcut);
         }
 
+        // Facility-edit hide/restore, forwarded to the hosted section. HomesteadHud calls these on the
+        // facility-edit IsEditing edge so a placed-facility edit hides the tray and restores it (with
+        // scroll/category/tier) on exit. Null-safe (the section may not be built yet — see GetShortcut).
+        public void BeginEditHide()
+        {
+            bottomTray?.BeginEditHide();
+        }
+
+        public void EndEditRestore()
+        {
+            bottomTray?.EndEditRestore();
+        }
+
         public bool OnBackRequested()
         {
             return bottomTray != null && bottomTray.OnBackRequested();
