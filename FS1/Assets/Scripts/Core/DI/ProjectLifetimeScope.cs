@@ -56,6 +56,12 @@ namespace FS1.Core.DI
         // Same ownership pattern as ToastMsg: RegisterComponentInNewPrefab + DontDestroyOnLoad
         // + eager resolve at boot so it exists (hidden) before the first transition.
         [SerializeField] private FS1.Core.UI.LoadingOverlay loadingOverlayPrefab;
+        // Persistent translucent input-blocking overlay for the global server-request
+        // input blocker (sibling of LoadingOverlay; .omc/plans/server-request-input-blocker.md).
+        // Same ownership pattern: RegisterComponentInNewPrefab + DontDestroyOnLoad + eager
+        // resolve hidden at boot. UIDocument sortingOrder 190 (above HUD/popups/dialogue/
+        // tutorial, below ToastMsg 200). Driven by ServerRequestBlockService.
+        [SerializeField] private FS1.Core.UI.InputBlockOverlay inputBlockOverlayPrefab;
         // Persistent prologue cutscene overlay (PrologueOverlay — the LoadingOverlay
         // ownership pattern). Eager-resolved hidden at boot; played once per user at
         // the post-login seam (LoginViewModel). Its UIDocument sortingOrder (160)
@@ -619,6 +625,24 @@ namespace FS1.Core.DI
                 .As<IGameplayInputBlockState>()
                 .AsSelf();
 
+            // Global server-request input blocker (.omc/plans/server-request-input-blocker.md).
+            // The id-keyed in-flight registry: read-only + writable + self, like every
+            // Application State (CLIENT_RULE §3 read/write split).
+            builder.Register<ServerRequestBlockState>(Lifetime.Singleton)
+                .As<IReadOnlyServerRequestBlockState>()
+                .As<IServerRequestBlockState>()
+                .AsSelf();
+            // The single side-effect writer + watchdog. Registered EXACTLY ONCE as an
+            // entry point so the Track-facing IServerRequestBlockService and the
+            // ITickable watchdog/overlay instance are the SAME object. A
+            // Register<>()+RegisterEntryPoint<>() pair would create TWO instances and
+            // silently split the watchdog/Stage-2/overlay state from Track (the hazard
+            // the codebase warns about for split registrations). The IInputBlockOverlay
+            // it injects is registered with the InputBlockOverlay prefab below.
+            builder.RegisterEntryPoint<ServerRequestBlockService>(Lifetime.Singleton)
+                .As<IServerRequestBlockService>()
+                .AsSelf();
+
             // Scene-readiness gate — aggregate, self-registering ready-signal spanning
             // the LoginScene→HomesteadScene boundary, so it lives on the persistent root
             // (DontDestroyOnLoad). The async homestead visual loaders register pending
@@ -1086,30 +1110,40 @@ namespace FS1.Core.DI
             // still route to lobbyd (and fail — no go server). Each gains its
             // LocalXBackend + resolver triad as that domain moves to localbackend.
             //
-            // IFacilityBackend is the FIRST mutation port to move to localbackend (build-gated like
-            // IAuthBackend above):
-            //   - Steam release  : fixed to LocalFacilityBackend (it is BOTH the
-            //                       ILocalStatusLoader and the IFacilityBackend — one
-            //                       instance, two roles).
-            //   - Dev build      : Remote + Local both compiled; FacilityBackendResolverForDev
-            //                       dispatches by BuildMode at call time. LocalFacilityBackend
-            //                       is registered As<ILocalStatusLoader>().AsSelf() ONCE here
-            //                       (NOT in the loader block above) so the SAME single instance
-            //                       is the loader AND is injected into the resolver as the
-            //                       mutation authority — Move validates the model the loader
-            //                       populated.
-            //   - Network/mobile : LocalBackend excluded; fixed to RemoteFacilityBackend.
+            // IFacilityBackend is decorated by the global server-request input blocker
+            // (InputBlockingFacilityBackend; .omc/plans/server-request-input-blocker.md). The
+            // decorator binds the PUBLIC IFacilityBackend and wraps the underlying backend
+            // concrete — resolved .AsSelf() and passed in by a factory, so NO backend concrete
+            // (and no Local* file) needs a marker interface or any change. The underlying backend
+            // (Remote / Local / resolver) is registered .AsSelf() ONLY (no longer As<IFacilityBackend>),
+            // so the decorator is the sole IFacilityBackend the graph resolves; the concrete stays
+            // resolvable for the factory and for the internal cross-domain calls that must bypass
+            // the block. LocalFacilityBackend's .As<ILocalStatusLoader>().AsSelf() is UNCHANGED, so
+            // it stays the single loader + mutation-authority instance (RunBootDiSmoke 1b
+            // reference-equality still holds — the decorator wraps the port via the factory, it
+            // does not touch the loader/AsSelf concrete).
+            //   - Steam release  : LocalFacilityBackend is the inner (loader + authority).
+            //   - Dev build      : FacilityBackendResolverForDev is the inner (dispatches by BuildMode).
+            //   - Network/mobile : RemoteFacilityBackend is the inner.
 #if FS1_STEAM_RELEASE
             builder.Register<LocalFacilityBackend>(Lifetime.Singleton)
-                .As<IFacilityBackend>().As<ILocalStatusLoader>().AsSelf();
+                .As<ILocalStatusLoader>().AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingFacilityBackend(
+                    r.Resolve<LocalFacilityBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IFacilityBackend>();
 #elif FS1_INCLUDE_LOCALBACKEND
             builder.Register<RemoteFacilityBackend>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalFacilityBackend>(Lifetime.Singleton)
                 .As<ILocalStatusLoader>().AsSelf();          // SINGLE instance: loader + (injected into) resolver
-            builder.Register<FacilityBackendResolverForDev>(Lifetime.Singleton)
-                .As<IFacilityBackend>().AsSelf();
+            builder.Register<FacilityBackendResolverForDev>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingFacilityBackend(
+                    r.Resolve<FacilityBackendResolverForDev>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IFacilityBackend>();
 #else
-            builder.Register<RemoteFacilityBackend>(Lifetime.Singleton).As<IFacilityBackend>().AsSelf();
+            builder.Register<RemoteFacilityBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingFacilityBackend(
+                    r.Resolve<RemoteFacilityBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IFacilityBackend>();
 #endif
             // IMailBackend is the THIRD mutation port to move to localbackend (build-gated like
             // IFacilityBackend / IFleetBackend):
@@ -1123,17 +1157,28 @@ namespace FS1.Core.DI
             //                       the loader AND is injected into the resolver as the mutation
             //                       authority — Receive validates the model the loader populated.
             //   - Network/mobile : LocalBackend excluded; fixed to RemoteMailBackend.
+            // Decorated by the global input blocker via a factory wrapping the inner concrete
+            // (.AsSelf) — the inner is no longer bound As<IMailBackend>; the decorator is the port.
+            // LocalMailBackend's As<ILocalStatusLoader>().AsSelf() loader role is UNCHANGED.
 #if FS1_STEAM_RELEASE
             builder.Register<LocalMailBackend>(Lifetime.Singleton)
-                .As<IMailBackend>().As<ILocalStatusLoader>().AsSelf();
+                .As<ILocalStatusLoader>().AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingMailBackend(
+                    r.Resolve<LocalMailBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IMailBackend>();
 #elif FS1_INCLUDE_LOCALBACKEND
             builder.Register<RemoteMailBackend>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalMailBackend>(Lifetime.Singleton)
                 .As<ILocalStatusLoader>().AsSelf();          // SINGLE instance: loader + (injected into) resolver
-            builder.Register<MailBackendResolverForDev>(Lifetime.Singleton)
-                .As<IMailBackend>().AsSelf();
+            builder.Register<MailBackendResolverForDev>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingMailBackend(
+                    r.Resolve<MailBackendResolverForDev>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IMailBackend>();
 #else
-            builder.Register<RemoteMailBackend>(Lifetime.Singleton).As<IMailBackend>().AsSelf();
+            builder.Register<RemoteMailBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingMailBackend(
+                    r.Resolve<RemoteMailBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IMailBackend>();
 #endif
 
             // IFleetBackend is the SECOND mutation port to move to localbackend (build-gated like
@@ -1149,17 +1194,28 @@ namespace FS1.Core.DI
             //                       as the mutation authority — Target validates the model the
             //                       loader populated.
             //   - Network/mobile : LocalBackend excluded; fixed to RemoteFleetBackend.
+            // Decorated by the global input blocker via a factory wrapping the inner concrete
+            // (.AsSelf) — the inner is no longer bound As<IFleetBackend>; the decorator is the port.
+            // LocalFleetBackend's As<ILocalStatusLoader>().AsSelf() loader role is UNCHANGED.
 #if FS1_STEAM_RELEASE
             builder.Register<LocalFleetBackend>(Lifetime.Singleton)
-                .As<IFleetBackend>().As<ILocalStatusLoader>().AsSelf();
+                .As<ILocalStatusLoader>().AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingFleetBackend(
+                    r.Resolve<LocalFleetBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IFleetBackend>();
 #elif FS1_INCLUDE_LOCALBACKEND
             builder.Register<RemoteFleetBackend>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalFleetBackend>(Lifetime.Singleton)
                 .As<ILocalStatusLoader>().AsSelf();          // SINGLE instance: loader + (injected into) resolver
-            builder.Register<FleetBackendResolverForDev>(Lifetime.Singleton)
-                .As<IFleetBackend>().AsSelf();
+            builder.Register<FleetBackendResolverForDev>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingFleetBackend(
+                    r.Resolve<FleetBackendResolverForDev>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IFleetBackend>();
 #else
-            builder.Register<RemoteFleetBackend>(Lifetime.Singleton).As<IFleetBackend>().AsSelf();
+            builder.Register<RemoteFleetBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingFleetBackend(
+                    r.Resolve<RemoteFleetBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IFleetBackend>();
 #endif
 
             // ITrackBackend — 메인 퀘스트 보상 포트 (Facility/Mail/Fleet 와 동일한
@@ -1167,17 +1223,31 @@ namespace FS1.Core.DI
             // 이자 GetItem 적립 진입점이자 ITrackBackend 권위 — 단일 인스턴스가 세 역할을
             // 전부 맡도록 여기서 ONCE 등록한다 (로더 블록에 중복 등록 금지; 적립/보상이
             // 로더가 채운 LocalTrackModel 을 읽는다는 불변식 — RunBootDiSmoke 가드).
+            // Decorated by the global input blocker via a factory wrapping the inner concrete
+            // (.AsSelf) — the inner is no longer bound As<ITrackBackend>; the decorator is the port.
+            // LocalTrackBackend's As<ILocalStatusLoader>().AsSelf() is UNCHANGED, so the loader,
+            // the GetItem accumulation entry point injected as the .AsSelf concrete into
+            // Mail/Cheat/Facility, and RunBootDiSmoke 1c reference-equality all stay intact — that
+            // cross-domain injection resolves the concrete directly, bypassing this decorator.
 #if FS1_STEAM_RELEASE
             builder.Register<LocalTrackBackend>(Lifetime.Singleton)
-                .As<ITrackBackend>().As<ILocalStatusLoader>().AsSelf();
+                .As<ILocalStatusLoader>().AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingTrackBackend(
+                    r.Resolve<LocalTrackBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<ITrackBackend>();
 #elif FS1_INCLUDE_LOCALBACKEND
             builder.Register<RemoteTrackBackend>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalTrackBackend>(Lifetime.Singleton)
                 .As<ILocalStatusLoader>().AsSelf();          // SINGLE instance: loader + (injected into) resolver
-            builder.Register<TrackBackendResolverForDev>(Lifetime.Singleton)
-                .As<ITrackBackend>().AsSelf();
+            builder.Register<TrackBackendResolverForDev>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingTrackBackend(
+                    r.Resolve<TrackBackendResolverForDev>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<ITrackBackend>();
 #else
-            builder.Register<RemoteTrackBackend>(Lifetime.Singleton).As<ITrackBackend>().AsSelf();
+            builder.Register<RemoteTrackBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingTrackBackend(
+                    r.Resolve<RemoteTrackBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<ITrackBackend>();
 #endif
 
             // IPrologueBackend — the prologue-cutscene completion port (build-gated triad
@@ -1189,16 +1259,25 @@ namespace FS1.Core.DI
             //   - Dev build      : Remote + Local both compiled; PrologueBackendResolverForDev
             //                       dispatches by BuildMode at call time.
             //   - Network/mobile : LocalBackend excluded; fixed to RemotePrologueBackend.
+            // Decorated by the global input blocker via a factory wrapping the inner concrete
+            // (.AsSelf) — the inner is no longer bound As<IPrologueBackend>; the decorator is the port.
 #if FS1_STEAM_RELEASE
-            builder.Register<LocalPrologueBackend>(Lifetime.Singleton)
-                .As<IPrologueBackend>().AsSelf();
+            builder.Register<LocalPrologueBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingPrologueBackend(
+                    r.Resolve<LocalPrologueBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IPrologueBackend>();
 #elif FS1_INCLUDE_LOCALBACKEND
             builder.Register<RemotePrologueBackend>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalPrologueBackend>(Lifetime.Singleton).AsSelf();
-            builder.Register<PrologueBackendResolverForDev>(Lifetime.Singleton)
-                .As<IPrologueBackend>().AsSelf();
+            builder.Register<PrologueBackendResolverForDev>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingPrologueBackend(
+                    r.Resolve<PrologueBackendResolverForDev>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IPrologueBackend>();
 #else
-            builder.Register<RemotePrologueBackend>(Lifetime.Singleton).As<IPrologueBackend>().AsSelf();
+            builder.Register<RemotePrologueBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingPrologueBackend(
+                    r.Resolve<RemotePrologueBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IPrologueBackend>();
 #endif
 
             // IUserBackend — the user-account onboarding port (first-time nickname
@@ -1212,16 +1291,25 @@ namespace FS1.Core.DI
             //   - Dev build      : Remote + Local both compiled; UserBackendResolverForDev
             //                       dispatches by BuildMode at call time.
             //   - Network/mobile : LocalBackend excluded; fixed to RemoteUserBackend.
+            // Decorated by the global input blocker via a factory wrapping the inner concrete
+            // (.AsSelf) — the inner is no longer bound As<IUserBackend>; the decorator is the port.
 #if FS1_STEAM_RELEASE
-            builder.Register<LocalUserBackend>(Lifetime.Singleton)
-                .As<IUserBackend>().AsSelf();
+            builder.Register<LocalUserBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingUserBackend(
+                    r.Resolve<LocalUserBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IUserBackend>();
 #elif FS1_INCLUDE_LOCALBACKEND
             builder.Register<RemoteUserBackend>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalUserBackend>(Lifetime.Singleton).AsSelf();
-            builder.Register<UserBackendResolverForDev>(Lifetime.Singleton)
-                .As<IUserBackend>().AsSelf();
+            builder.Register<UserBackendResolverForDev>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingUserBackend(
+                    r.Resolve<UserBackendResolverForDev>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IUserBackend>();
 #else
-            builder.Register<RemoteUserBackend>(Lifetime.Singleton).As<IUserBackend>().AsSelf();
+            builder.Register<RemoteUserBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingUserBackend(
+                    r.Resolve<RemoteUserBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IUserBackend>();
 #endif
 
             // ICargoBackend (함대 화물 적재·하역) — build-gated triad like Facility/Mail/Fleet,
@@ -1234,15 +1322,25 @@ namespace FS1.Core.DI
             //   - Dev build      : Remote + Local both compiled; CargoBackendResolverForDev
             //                       dispatches by BuildMode at call time.
             //   - Network/mobile : LocalBackend excluded; fixed to RemoteCargoBackend.
+            // Decorated by the global input blocker via a factory wrapping the inner concrete
+            // (.AsSelf) — the inner is no longer bound As<ICargoBackend>; the decorator is the port.
 #if FS1_STEAM_RELEASE
-            builder.Register<LocalCargoBackend>(Lifetime.Singleton).As<ICargoBackend>();
+            builder.Register<LocalCargoBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingCargoBackend(
+                    r.Resolve<LocalCargoBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<ICargoBackend>();
 #elif FS1_INCLUDE_LOCALBACKEND
             builder.Register<RemoteCargoBackend>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalCargoBackend>(Lifetime.Singleton).AsSelf();
-            builder.Register<CargoBackendResolverForDev>(Lifetime.Singleton)
-                .As<ICargoBackend>().AsSelf();
+            builder.Register<CargoBackendResolverForDev>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingCargoBackend(
+                    r.Resolve<CargoBackendResolverForDev>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<ICargoBackend>();
 #else
-            builder.Register<RemoteCargoBackend>(Lifetime.Singleton).As<ICargoBackend>().AsSelf();
+            builder.Register<RemoteCargoBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingCargoBackend(
+                    r.Resolve<RemoteCargoBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<ICargoBackend>();
 #endif
 
             // ITradeBackend (교역소) — build-gated triad like Cargo: LocalTradeBackend is a PURE
@@ -1254,15 +1352,25 @@ namespace FS1.Core.DI
             //   - Dev build      : Remote + Local both compiled; TradeBackendResolverForDev
             //                       dispatches by BuildMode at call time.
             //   - Network/mobile : LocalBackend excluded; fixed to RemoteTradeBackend.
+            // Decorated by the global input blocker via a factory wrapping the inner concrete
+            // (.AsSelf) — the inner is no longer bound As<ITradeBackend>; the decorator is the port.
 #if FS1_STEAM_RELEASE
-            builder.Register<LocalTradeBackend>(Lifetime.Singleton).As<ITradeBackend>();
+            builder.Register<LocalTradeBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingTradeBackend(
+                    r.Resolve<LocalTradeBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<ITradeBackend>();
 #elif FS1_INCLUDE_LOCALBACKEND
             builder.Register<RemoteTradeBackend>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalTradeBackend>(Lifetime.Singleton).AsSelf();
-            builder.Register<TradeBackendResolverForDev>(Lifetime.Singleton)
-                .As<ITradeBackend>().AsSelf();
+            builder.Register<TradeBackendResolverForDev>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingTradeBackend(
+                    r.Resolve<TradeBackendResolverForDev>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<ITradeBackend>();
 #else
-            builder.Register<RemoteTradeBackend>(Lifetime.Singleton).As<ITradeBackend>().AsSelf();
+            builder.Register<RemoteTradeBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingTradeBackend(
+                    r.Resolve<RemoteTradeBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<ITradeBackend>();
 #endif
 
             // IPortBackend (여관 inn/hire) — build-gated triad like Facility/Mail/Fleet:
@@ -1275,17 +1383,28 @@ namespace FS1.Core.DI
             //                       loader instance IS the mutation authority (single-instance
             //                       cheat-defense invariant).
             //   - Network/mobile : LocalBackend excluded; fixed to RemotePortBackend.
+            // Decorated by the global input blocker via a factory wrapping the inner concrete
+            // (.AsSelf) — the inner is no longer bound As<IPortBackend>; the decorator is the port.
+            // LocalPortBackend's As<ILocalStatusLoader>().AsSelf() loader role is UNCHANGED.
 #if FS1_STEAM_RELEASE
             builder.Register<LocalPortBackend>(Lifetime.Singleton)
-                .As<IPortBackend>().As<ILocalStatusLoader>().AsSelf();
+                .As<ILocalStatusLoader>().AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingPortBackend(
+                    r.Resolve<LocalPortBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IPortBackend>();
 #elif FS1_INCLUDE_LOCALBACKEND
             builder.Register<RemotePortBackend>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalPortBackend>(Lifetime.Singleton)
                 .As<ILocalStatusLoader>().AsSelf();          // SINGLE instance: loader + (injected into) resolver
-            builder.Register<PortBackendResolverForDev>(Lifetime.Singleton)
-                .As<IPortBackend>().AsSelf();
+            builder.Register<PortBackendResolverForDev>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingPortBackend(
+                    r.Resolve<PortBackendResolverForDev>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IPortBackend>();
 #else
-            builder.Register<RemotePortBackend>(Lifetime.Singleton).As<IPortBackend>().AsSelf();
+            builder.Register<RemotePortBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingPortBackend(
+                    r.Resolve<RemotePortBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IPortBackend>();
 #endif
 
             // Inn freshness policy + gated crew/port_status fetch shared by the PortScene-entry
@@ -1320,6 +1439,17 @@ namespace FS1.Core.DI
                 builder.RegisterComponentInNewPrefab(loadingOverlayPrefab, Lifetime.Scoped)
                     .DontDestroyOnLoad()
                     .As<FS1.Core.UI.ILoadingOverlay>()
+                    .AsSelf();
+            }
+            // Input-block overlay — same ownership pattern as LoadingOverlay. Scoped +
+            // DontDestroyOnLoad so the one instance survives every scene; As<IInputBlockOverlay>
+            // so ServerRequestBlockService injects the interface, AsSelf for the eager hidden
+            // resolve below.
+            if (inputBlockOverlayPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(inputBlockOverlayPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad()
+                    .As<FS1.Core.UI.IInputBlockOverlay>()
                     .AsSelf();
             }
             // Prologue overlay — same ownership pattern as LoadingOverlay. Scoped +
@@ -1445,6 +1575,16 @@ namespace FS1.Core.DI
                 if (loadingOverlayPrefab != null)
                 {
                     resolver.Resolve<FS1.Core.UI.LoadingOverlay>();
+                }
+
+                // Input-block overlay — eager + hidden like LoadingOverlay (no CMS
+                // dependency), so it is alive in every scene and exists before the first
+                // tracked server request. It stays hidden (display:none) until SetBlocking.
+                // ServerRequestBlockService is a RegisterEntryPoint, so it is constructed at
+                // build and needs this IInputBlockOverlay instance available.
+                if (inputBlockOverlayPrefab != null)
+                {
+                    resolver.Resolve<FS1.Core.UI.InputBlockOverlay>();
                 }
 
                 // Prologue overlay — eager + hidden like LoadingOverlay (no CMS

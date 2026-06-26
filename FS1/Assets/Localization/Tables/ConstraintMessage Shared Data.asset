@@ -39,6 +39,14 @@ MonoBehaviour:
     m_Key: Loc_NotEnoughGold
     m_Metadata:
       m_Items: []
+  - m_Id: 4045867774234624
+    m_Key: Loc_ServerResponseDelayed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 4045867975561216
+    m_Key: Loc_ServerBlockCancel
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

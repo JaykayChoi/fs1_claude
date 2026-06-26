@@ -35,15 +35,18 @@ namespace FS1.Game.World.Homestead
 
         private IBuildPlacementService placementService;
         private IReadOnlyBuildPlacementState placementState;
+        private IReadOnlyGameplayInputBlockState inputBlock;
         private Plane groundPlane;
 
         [Inject]
         public void Construct(
             IBuildPlacementService placementService,
-            IReadOnlyBuildPlacementState placementState)
+            IReadOnlyBuildPlacementState placementState,
+            IReadOnlyGameplayInputBlockState inputBlock)
         {
             this.placementService = placementService;
             this.placementState = placementState;
+            this.inputBlock = inputBlock;
         }
 
         private void Awake()
@@ -57,6 +60,16 @@ namespace FS1.Game.World.Homestead
         {
             bool isPlacing = placementState != null && placementState.IsPlacing.Value;
             if (!isPlacing)
+            {
+                return;
+            }
+
+            // A placement cannot be confirmed while world interaction is blocked — closes the
+            // pre-existing gap where placement ignored GameplayInputBlockState (e.g. the global
+            // server-request input blocker, dialogue, or a tutorial raising the world key). Safe:
+            // BuildPlacementService raises only SetMovementBlocker, never SetWorldInteractionBlocker,
+            // so this early-return can never self-deadlock an in-progress placement.
+            if (inputBlock != null && inputBlock.IsWorldInteractionBlocked.Value)
             {
                 return;
             }

@@ -98,10 +98,6 @@ namespace FS1.Views.Storage
         private IFleetStore fleetStore;
         private ItemQuantityPopupFactory itemQuantityPopupFactory;
 
-        // True while a cargo move request is in flight (between a confirm and the rebuild on
-        // success/error). Guards against a second drag/confirm racing the first — pointer events
-        // are ignored until the response lands.
-        private bool moveInFlight;
 
         // The translucent ghost that follows the pointer during a drag (a clone of the dragged
         // cell's icon). Null when no drag is in progress; spawned on arm, removed on every
@@ -694,13 +690,6 @@ namespace FS1.Views.Storage
 
             cell.RegisterCallback<PointerDownEvent>(e =>
             {
-                // A move already in flight (awaiting the server) — ignore new presses so a
-                // second move can't race the first. Runs for BOTH mouse and touch (touch used
-                // to early-return BEFORE this guard — re-ordered so touch respects it too).
-                if (moveInFlight)
-                {
-                    return;
-                }
                 pointerStart = e.position;
                 lastTouchPos = e.position;
                 activePointerId = e.pointerId;
@@ -718,7 +707,7 @@ namespace FS1.Views.Storage
                     longPressItem = cell.schedule.Execute(() =>
                     {
                         activeLongPress = null;
-                        if (!tracking || armed || moveInFlight)
+                        if (!tracking || armed)
                         {
                             return;
                         }
@@ -1014,10 +1003,6 @@ namespace FS1.Views.Storage
         // popup. On confirm, the popup fires OnConfirm → ExecuteMove and closes itself.
         private void BeginMove(StorageEntryVm entry, bool fromWarehouse)
         {
-            if (moveInFlight)
-            {
-                return;
-            }
             int max = fromWarehouse
                 ? viewModel.MaxLoad(entry.ItemNo)
                 : viewModel.MaxUnload(entry.ItemNo);
@@ -1063,15 +1048,15 @@ namespace FS1.Views.Storage
         // the stores raise their own events after applying the move — ItemStore.ItemsChanged
         // (warehouse) and FleetStore.FleetCargoChanged (ship-hold) — which OnItemsChanged /
         // OnFleetCargoChanged handle. On error the framework toasts (EErrorHandle.Toast); we apply
-        // NO optimistic UI, so a reject leaves both grids untouched. moveInFlight gates re-entry.
+        // NO optimistic UI, so a reject leaves both grids untouched. Re-entry is gated by the
+        // global server-request input blocker (the decorated ICargoBackend raises the cover).
         private void ExecuteMove(StorageEntryVm entry, bool fromWarehouse, int count)
         {
-            if (moveInFlight || count <= 0)
+            if (count <= 0)
             {
                 return;
             }
             // The global quantity popup closes itself on confirm (RequestClose), so no hide here.
-            moveInFlight = true;
             if (fromWarehouse)
             {
                 MoveLoadAsync(entry.ItemNo, count).Forget();
@@ -1092,10 +1077,6 @@ namespace FS1.Views.Storage
             {
                 Debug.LogError($"[StoragePopupView] LoadCargo failed: {e}");
             }
-            finally
-            {
-                moveInFlight = false;
-            }
         }
 
         private async UniTaskVoid MoveUnloadAsync(ItemNo itemNo, int count)
@@ -1108,10 +1089,6 @@ namespace FS1.Views.Storage
             {
                 Debug.LogError($"[StoragePopupView] UnloadCargo failed: {e}");
             }
-            finally
-            {
-                moveInFlight = false;
-            }
         }
 
         // 모두 하역 (unload-all) button. Single backend call, mirroring ProductionPopupView's
@@ -1120,11 +1097,10 @@ namespace FS1.Views.Storage
         // signature for a UI event handler (CLIENT_RULE §10.7).
         private async void OnMoveAllClicked()
         {
-            if (viewModel == null || moveInFlight)
+            if (viewModel == null)
             {
                 return;
             }
-            moveInFlight = true;
             try
             {
                 await viewModel.UnloadAllCargoAsync();
@@ -1132,10 +1108,6 @@ namespace FS1.Views.Storage
             catch (Exception e)
             {
                 Debug.LogError($"[StoragePopupView] UnloadAllCargo failed: {e}");
-            }
-            finally
-            {
-                moveInFlight = false;
             }
         }
 

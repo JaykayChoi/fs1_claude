@@ -1,0 +1,23 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="common.uss" />
+    <ui:Style src="input-block-overlay.uss" />
+
+    <!-- Full-screen translucent input-blocking cover. Default picking-mode
+         (Position) so it swallows every UI pointer/scroll event while a blocking
+         server request is in flight; InputBlockOverlay flips it to Ignore the
+         instant the block drops so the fading dim never eats a click. Sits at
+         UIDocument sortingOrder 190 (above HUD/popups/dialogue/tutorial, below
+         Toast 200). The dim color is the scrim token; opacity is animated in C#. -->
+    <ui:VisualElement name="input-block-overlay" class="input-block-overlay">
+        <!-- Centered spinner. Texture assigned at runtime (loading-compass alias,
+             reused from the login screen); rotated each frame on the unscaled
+             clock while visible. picking-mode Ignore so it never eats input. -->
+        <ui:VisualElement name="input-block-overlay__compass" class="input-block-overlay__compass" picking-mode="Ignore" />
+
+        <!-- Stage-2 manual force-release. Hidden until a request has been pending
+             past the Stage-2 mark; shown by the service so the player can escape a
+             multi-second wait. Read directly here (the blocked HudInputDriver ESC
+             chain is inert), so it is a normal clickable Button. -->
+        <ui:Button name="input-block-overlay__release" class="input-block-overlay__release" />
+    </ui:VisualElement>
+</ui:UXML>

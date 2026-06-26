@@ -63,7 +63,6 @@ namespace FS1.Game.World.Homestead
         private int originalDirection;
         private bool dragOffsetInitialized;
         private Vector3Int dragCellOffset;
-        private bool isProcessingButton;
 
         // Pending-purchase context: the current edit session was opened by a buy-category tray
         // click and nothing is bought yet. While set, OK calls BuyPlaceAsync and Keep calls
@@ -368,11 +367,6 @@ namespace FS1.Game.World.Homestead
 
         private void HandleBackClicked()
         {
-            if (isProcessingButton)
-            {
-                return;
-            }
-
             bool wasInventory = originalState == EFacilityState.Inventory;
             FacilityId despawnId = editingFacilityId;
 
@@ -393,11 +387,6 @@ namespace FS1.Game.World.Homestead
 
         private async UniTask HandleOkClickedAsync()
         {
-            if (isProcessingButton)
-            {
-                return;
-            }
-
             bool positionChanged = currentTileX != originalTileX || currentTileY != originalTileY;
             bool directionChanged = currentDirection != originalDirection;
             bool stateChanged = originalState == EFacilityState.Inventory;
@@ -425,10 +414,8 @@ namespace FS1.Game.World.Homestead
                 return;
             }
 
-            isProcessingButton = true;
             bool moved = await editService.ConfirmMoveAsync(
                 editingFacilityId, currentTileX, currentTileY, currentDirection);
-            isProcessingButton = false;
 
             if (moved)
             {
@@ -454,10 +441,8 @@ namespace FS1.Game.World.Homestead
         //     player can adjust and retry.
         private async UniTask HandlePendingPurchaseOkAsync()
         {
-            isProcessingButton = true;
             NetworkResponse<FacilityBuy> response = await editService.BuyPlaceAsync(
                 pendingPurchaseNo, currentTileX, currentTileY, currentDirection);
-            isProcessingButton = false;
 
             if (response.IsSuccess)
             {
@@ -491,11 +476,6 @@ namespace FS1.Game.World.Homestead
 
         private async UniTask HandleKeepClickedAsync()
         {
-            if (isProcessingButton)
-            {
-                return;
-            }
-
             // Pending-purchase Keep = buy-to-storage (BuyKeepAsync, state=Inventory). Unlike the
             // already-bought Inventory case below, this facility does NOT exist server-side yet, so
             // Keep is a real buy (into 보관), not a local cancel. Must branch BEFORE the
@@ -517,9 +497,7 @@ namespace FS1.Game.World.Homestead
                 return;
             }
 
-            isProcessingButton = true;
             bool kept = await editService.KeepAsync(editingFacilityId);
-            isProcessingButton = false;
 
             if (kept)
             {
@@ -543,9 +521,7 @@ namespace FS1.Game.World.Homestead
         //     ServerErrorService (handle:toast), so no manual toast here.
         private async UniTask HandlePendingPurchaseKeepAsync()
         {
-            isProcessingButton = true;
             NetworkResponse<FacilityBuy> response = await editService.BuyKeepAsync(pendingPurchaseNo);
-            isProcessingButton = false;
 
             if (response.IsSuccess)
             {
@@ -561,11 +537,6 @@ namespace FS1.Game.World.Homestead
 
         private void HandleRotationClicked()
         {
-            if (isProcessingButton)
-            {
-                return;
-            }
-
             // direction is a 0/1 orientation toggle. Flip locally for instant visual
             // feedback; it is persisted on OK via facility/move (carried as the new
             // direction field) and reverted on Back. A pure rotation with no move still

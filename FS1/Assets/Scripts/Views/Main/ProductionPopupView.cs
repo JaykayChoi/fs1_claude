@@ -112,12 +112,6 @@ namespace FS1.Views.Main
         // Cancels in-flight icon loads for the current open. Replaced on each open, so a
         // close (or re-open) can never bind a stale texture to a reused element.
         private CancellationTokenSource iconCts;
-        // True while a 획득 (getProducedItems) request is in flight. The collect button is only
-        // disabled once the grant response lands (via OnVmChanged), so without this guard repeated
-        // taps during the round-trip each fire another getProducedItems — the first collects, the
-        // rest reject with FacilityNothingToCollect. Set synchronously before the first await.
-        // TODO(jaykay, 2026-06-26): 공용 input blocker 추가 필요함.
-        private bool collecting;
 
         [Inject]
         public void Construct(
@@ -827,7 +821,7 @@ namespace FS1.Views.Main
         // FacilityUpdated → OnVmChanged (which disables the button), so nothing else here.
         private async void OnCollectClicked()
         {
-            if (viewModel == null || collecting)
+            if (viewModel == null)
             {
                 return;
             }
@@ -843,10 +837,10 @@ namespace FS1.Views.Main
                 return;
             }
 
-            // Guard the in-flight window: disable the button immediately (visual feedback) and
-            // gate re-entry so a rapid second tap cannot fire a second getProducedItems before the
-            // first response disables the button via OnVmChanged.
-            collecting = true;
+            // Disable the button immediately for visual feedback. Re-entry during the in-flight
+            // window is now handled globally by the server-request input blocker (the decorated
+            // IFacilityBackend.GetProducedItems raises the cover), so no local re-entry bool is
+            // needed — this just greys the button until the grant response lands.
             collectButton?.SetEnabled(false);
             IReadOnlyList<FS1.Views.Reward.RewardEntry> entries;
             try
@@ -860,7 +854,6 @@ namespace FS1.Views.Main
             }
             finally
             {
-                collecting = false;
                 // Restore the real CanCollect state (false after a successful grant → stays disabled).
                 UpdateCollectButton();
             }

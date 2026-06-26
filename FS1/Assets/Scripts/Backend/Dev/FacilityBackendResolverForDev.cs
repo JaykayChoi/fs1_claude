@@ -21,7 +21,10 @@ namespace FS1.Backend.Dev
     /// <summary>
     /// IFacilityBackend implementation that selects the correct backend based on the active
     /// <see cref="BuildMode"/>, mirroring <see cref="AuthBackendResolverForDev"/>. Registered
-    /// as <see cref="IFacilityBackend"/> so callers are decoupled from the concrete backend.
+    /// <c>.AsSelf()</c> only (NOT as the public <see cref="IFacilityBackend"/>): the global
+    /// input-blocking decorator (InputBlockingFacilityBackend) binds the public port and a DI
+    /// factory wraps this resolver as its inner, so callers inject the decorator and this stays
+    /// the inner dispatch.
     /// </summary>
     /// <remarks>
     /// <list type="bullet">

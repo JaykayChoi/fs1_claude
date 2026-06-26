@@ -127,11 +127,8 @@ namespace FS1.ViewModels.Mail
         /// <summary>Receive (claim) the attachment of a single mail.</summary>
         public async UniTaskVoid ReceiveMailAsync(MailId id)
         {
-            if (isLoading.Value)
-            {
-                return;
-            }
-
+            // Re-entry is gated by the global server-request input blocker (the decorated
+            // IMailBackend raises the cover); isLoading now only drives the View's loading visual.
             isLoading.Value = true;
             try
             {
@@ -153,11 +150,7 @@ namespace FS1.ViewModels.Mail
         /// <summary>Receive all claimable attachments at once.</summary>
         public async UniTaskVoid ReceiveAllAsync()
         {
-            if (isLoading.Value)
-            {
-                return;
-            }
-
+            // Re-entry gated globally by the input blocker; isLoading only drives the View visual.
             isLoading.Value = true;
             try
             {
@@ -181,11 +174,7 @@ namespace FS1.ViewModels.Mail
         /// </summary>
         public async UniTaskVoid DeleteReadMailsAsync()
         {
-            if (isLoading.Value)
-            {
-                return;
-            }
-
+            // Re-entry gated globally by the input blocker; isLoading only drives the View visual.
             // Collect deletable mails: RewardReceived (attachment already claimed),
             // or Read with no attachment. Read mails WITH unreceived attachment
             // are excluded — the server rejects deletion of those (CodeMailHasAttachment).

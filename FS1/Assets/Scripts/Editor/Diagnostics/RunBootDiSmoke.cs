@@ -111,11 +111,14 @@ namespace FS1.Editor.Diagnostics
                 "DI: IReadOnlyBuildModeState resolves", container, ref passed, ref failed);
             RunResolve<IBuildModeService>(
                 "DI: IBuildModeService resolves", container, ref passed, ref failed);
-            // IFacilityBackend now resolves through the triad (FacilityBackendResolverForDev
-            // in this dev build) — proves the Phase 3b registration replaced the bare
-            // RemoteFacilityBackend binding without breaking the graph.
+            // IFacilityBackend now resolves to the InputBlockingFacilityBackend decorator (the
+            // global server-request input blocker), which (via a DI factory) wraps the backend
+            // concrete (FacilityBackendResolverForDev in this dev build) — proves the decorator
+            // port rebind did not break the graph. The loader/authority reference-equality (1b
+            // below) is unaffected because the decorator wraps the resolver, not the .AsSelf()
+            // LocalFacilityBackend concrete.
             RunResolve<IFacilityBackend>(
-                "DI: IFacilityBackend resolves (FacilityBackendResolverForDev)",
+                "DI: IFacilityBackend resolves (InputBlockingFacilityBackend decorator)",
                 container, ref passed, ref failed);
             // ITrackBackend triad (보상 포트) — Phase 와 동일하게 resolver 경유 등록 검증.
             RunResolve<ITrackBackend>(

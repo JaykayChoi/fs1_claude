@@ -154,6 +154,12 @@ Gameplay code — ViewModels, Application Services, console commands — calls t
 
 Responses are also published via `NetworkEventBus` (DI'd singleton) for Store subscriptions. Stores implement `IDisposable` and must `Unsubscribe` in `Dispose`. Signed deltas a response carries (`ItemDiff`, `TrackDiff`) are republished by `NetworkClientBase` as endpoint-agnostic client events (`ItemDiffEvent`, `TrackDiffEvent`) consumed by `ItemStore` / `TrackStore.HandleTrackDiff` — online and localbackend share that one sink. The reward (보상 획득) popup opens only from a server-granted `ItemDiff` via `IRewardPresentationService.ShowFromDiff`, gated by the single `RewardPopupClassification` set + its guard test. See `.claude/rules/NETWORK_FRAMEWORK.md` (Diff Events + Reward Popup standing rule).
 
+### Global server-request input blocker (default-on port decorator)
+
+Every decorated domain port is wrapped by an `InputBlocking{Domain}Backend` that routes each call through `IServerRequestBlockService.Track`, so an in-flight blocking request raises a screen-wide input cover (`FS1/Assets/Scripts/Backend/Blocking/`, `Models/Application/ServerRequestBlockState`+`Service`, `Core/UI/InputBlockOverlay`).
+
+Standing rule when you **add a new domain `IXBackend` port**: also add its `InputBlocking{Domain}Backend` decorator and bind it as the public port via the factory DI pattern (the underlying backend stays `.AsSelf()`; the decorator wraps it) — copy an existing domain in `ProjectLifetimeScope`. A new port left undecorated **silently bypasses the blocker** (no compile error). Adding a method to an *existing* decorated port is self-enforcing (the decorator won't compile until you forward it). Reads / automatic follow-ups that must NOT block go in `ServerRequestExemptions`. Mechanics + the "why factory, not a marker interface" rationale live in the header comments on `ServerRequestBlockService`, `InputBlockingFacilityBackend`, and `ServerRequestExemptions` — read those before touching this layer.
+
 ### CMS access
 
 Inject `ICmsProvider` (registered as singleton) — never `new CmsProvider()` and never modify generated tables. Use type-safe IDs (`ItemNo`, `FacilityNo`) as-is.

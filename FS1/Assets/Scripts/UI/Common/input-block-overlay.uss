@@ -1,0 +1,62 @@
+/* Input-block overlay — the translucent, request-driven cover shown while a
+ * blocking server request is in flight. Sibling of loading-overlay.uss but
+ * TRANSLUCENT (--scrim-bg ~36% black) rather than opaque (--panel-bg), because
+ * this dims the live screen instead of occluding a half-built scene. Imported by
+ * input-block-overlay.uxml AFTER common.uss so the --scrim-bg token resolves.
+ * The element's opacity is animated in C# (InputBlockOverlay) for the show-delay
+ * fade-in / fade-out; these rules define the static appearance only. */
+
+/* The cover element. Edge-to-edge over whatever is rendering beneath. --scrim-bg
+ * is a translucent black wash (not the opaque --panel-bg) so the HUD stays
+ * faintly visible — this is a "please wait" dim, not a scene occluder.
+ * align/justify center the spinner; the release button is positioned absolutely
+ * below it. */
+.input-block-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: var(--scrim-bg);
+    align-items: center;
+    justify-content: center;
+}
+
+/* The rotating spinner. Same 96px square + center pivot + scale-to-fit as the
+ * loading overlay so it reads identically; the compass Texture2D is assigned at
+ * runtime and rotated each frame about its center while the cover is visible. */
+.input-block-overlay__compass {
+    width: 96px;
+    height: 96px;
+    transform-origin: center;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* Stage-2 force-release button. Sits a fixed distance below the centered spinner
+ * (absolute, centered horizontally via the 50% left + translate idiom). A subdued
+ * gold-outline pill that reads over the dim without competing with the spinner.
+ * Hidden by default (display:none set in C#); shown only once Stage-2 arms.
+ * background-image:none clears Unity's default button texture (USS button-reset
+ * convention) so the flat fill shows. */
+.input-block-overlay__release {
+    position: absolute;
+    top: 60%;
+    left: 50%;
+    translate: -50% 0;
+    min-width: 200px;
+    height: 76px;
+    padding: 0 32px;
+    border-width: 2px;
+    border-color: var(--card-border-hi);
+    border-radius: 20px;
+    background-image: none;
+    background-color: var(--gold-dark);
+    color: var(--ink);
+    font-size: 28px;
+    -unity-font-style: bold;
+}
+
+/* Hover: brighten the fill for affordance (matches the shared tooltip action). */
+.input-block-overlay__release:hover {
+    background-color: var(--gold-deep);
+}

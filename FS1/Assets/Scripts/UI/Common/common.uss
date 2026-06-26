@@ -138,6 +138,11 @@
     /* ── Panel backgrounds ──
      * Full-screen or large-area fills. Each UI context has its own theme. */
     --panel-bg: rgb(26, 22, 14);                /* warmer popup panel (production) */
+    --scrim-bg: rgba(0, 0, 0, 0.36);            /* translucent dim for the global server-request
+                                                   input blocker (InputBlockOverlay). ~36% black —
+                                                   lighter than the 80% popup backdrop so the HUD
+                                                   stays faintly visible (a "please wait" dim, not a
+                                                   scene occluder like the opaque --panel-bg). */
     --panel-bg-cool: rgba(28, 32, 36, 0.82);         /* bottom tray (cool translucent slate) */
     --popup-panel-bg: rgb(30, 33, 41);               /* opaque cool slate (inventory/storage popup body) */
     --popup-header-bg: rgb(52, 47, 38);              /* warm olive header bar (inventory/storage popup) */
