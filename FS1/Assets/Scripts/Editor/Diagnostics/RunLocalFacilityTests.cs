@@ -365,8 +365,12 @@ namespace FS1.Editor.Diagnostics
                 "production_no/start preserved", TestGetProducedItemsGrantsAndPreserves,
                 v => passed += v, e => failed += e);
 
-            await Run("getProducedItems reject: storage-cap overflow → StorageCapacityExceeded, 불변",
-                TestGetProducedItemsRejectStorageOverflow, v => passed += v, e => failed += e);
+            await Run("getProducedItems PARTIAL FILL: storage-cap overflow → grant whole cycles that " +
+                "fit, integer leftover kept", TestGetProducedItemsPartialFill,
+                v => passed += v, e => failed += e);
+
+            await Run("getProducedItems ZeroFit: storage 가득 → StorageCapacityExceeded, produced 불변",
+                TestGetProducedItemsZeroFit, v => passed += v, e => failed += e);
 
             // --- Harvest-all (getAllProducedItems) — the batch "모두 획득" collect; the go
             // facility_get_all_test.go (TestFacilityGetAll_*) localbackend mirror. ---
@@ -4161,19 +4165,23 @@ namespace FS1.Editor.Diagnostics
             AssertCoreInvariantRaw(userId, prodId);
         }
 
-        // getProducedItems reject (storage-cap overflow): produced_count so large the Goods grant
-        // exceeds the placed storage's level-1 capacity. Grant would be amount(1)*producedCount;
-        // seeding 2x the LIVE cap guarantees net > cap at ANY capacity → StorageCapacityExceeded,
-        // nothing granted, produced_count unchanged. Cap-agnostic: tracks CMS, not a magic 100.
-        private static async UniTask TestGetProducedItemsRejectStorageOverflow()
+        // getProducedItems PARTIAL FILL (storage-cap overflow): produced_count so large the FULL
+        // Goods grant exceeds the placed storage's level-1 capacity, but the storage is EMPTY so many
+        // whole cycles still fit. The collect grants the whole cycles that fit — floor(cap /
+        // goodsPerCycle) = cap cycles at goodsPerCycle 1 — NOT all-or-nothing, leaving the integer
+        // leftover and keeping the sticky recipe. Mirrors the go get_produced_items.go partial fill.
+        // Cap-agnostic: tracks CMS, not a magic 100.
+        private static async UniTask TestGetProducedItemsPartialFill()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
             (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const long prodId = 633L;
             const long storageId = 634L;
-            // 2x the live cap → grant (amount 1 * producedCount) always exceeds capacity.
+            // 2x the live cap → the FULL grant exceeds capacity, but the empty storage admits exactly
+            // `cap` whole cycles (goodsPerCycle = 1), leaving `cap` as the integer leftover.
             int producedCount = StorageLevel1Capacity * 2;
+            int leftover = producedCount - StorageLevel1Capacity;
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
@@ -4188,11 +4196,67 @@ namespace FS1.Editor.Diagnostics
             NetworkResponse<FacilityGetProducedItems> resp =
                 await facilityBackend.GetProducedItemsAsync((FacilityId)(ulong)prodId);
 
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"partial-fill getProducedItems IsSuccess=false, Code={CodeOfGetProduced(resp)} " +
+                    "(empty storage admits cap whole cycles — must partial-fill, not reject)");
+            }
+            // produced_count decremented to the leftover (NOT 0, NOT unchanged).
+            if ((int)resp.Data.Facility.ProducedCount != leftover)
+            {
+                throw new Exception(
+                    $"partial-fill produced_count = {(int)resp.Data.Facility.ProducedCount}, " +
+                    $"want leftover {leftover}");
+            }
+            // production_no preserved; produced_production_no kept STICKY (leftover > 0).
+            if ((int)resp.Data.Facility.ProductionNo != FreeRecipeNo)
+            {
+                throw new Exception("partial-fill must PRESERVE production_no");
+            }
+            AssertRawProducedCount(userId, prodId, leftover);
+            AssertRawProductionNo(userId, prodId, FreeRecipeNo);
+            AssertRawProducedProductionNo(userId, prodId, FreeRecipeNo);
+            // Granted product 3000 = the cap cycles that fit (fills the storage exactly).
+            await AssertRawItemAmount(userId, FreeRecipeProductNo, StorageLevel1Capacity);
+            AssertCoreInvariantRaw(userId, prodId);
+        }
+
+        // getProducedItems ZeroFit reject: storage filled to capacity (headroom 0) with a facility
+        // holding produced output → not even one whole Goods cycle fits → StorageCapacityExceeded,
+        // produced_count UNCHANGED (no state mutation on the reject). The single-path mirror of
+        // TestGetAllZeroFit and the go get_produced_items.go cyclesToGrant<=0 branch — the only
+        // remaining all-or-nothing case after the partial-fill change.
+        private static async UniTask TestGetProducedItemsZeroFit()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long prodId = 635L;
+            const long storageId = 636L;
+            const int cycles = 1;                   // 1 banked cycle of produced output.
+            long capacity = StorageLevel1Capacity;  // LIVE cap; fill inventory to it → headroom 0.
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SeedFacilityFull(raw, userId, prodId, ProductionFacilityNo, state: 1,
+                    posX: 1, posY: 1, producedCount: cycles, productionNo: FreeRecipeNo);
+                SeedStorageFacility(raw, userId, storageId, level: 1, posX: 8, posY: 8);
+                // Fill Goods inventory to capacity → headroom 0 → not even one cycle fits.
+                SeedGoodsItem(raw, userId, FreeRecipeProductNo, capacity);
+            }
+
+            (_, LocalFacilityBackend facilityBackend, _, _) = await NewProductionBackend(backend);
+
+            NetworkResponse<FacilityGetProducedItems> resp =
+                await facilityBackend.GetProducedItemsAsync((FacilityId)(ulong)prodId);
+
             AssertRejected(resp.IsSuccess, CodeOfGetProduced(resp),
-                EErrorCode.StorageCapacityExceeded, "storage-overflow getProducedItems");
-            // Nothing granted, produced_count unchanged.
-            AssertRawProducedCount(userId, prodId, producedCount);
-            await AssertRawItemMissing(userId, FreeRecipeProductNo);
+                EErrorCode.StorageCapacityExceeded, "zero-fit getProducedItems");
+            // produced_count unchanged on the reject (no save); the prior stack is intact.
+            AssertRawProducedCount(userId, prodId, cycles);
+            await AssertRawItemAmount(userId, FreeRecipeProductNo, capacity);
             AssertCoreInvariantRaw(userId, prodId);
         }
 

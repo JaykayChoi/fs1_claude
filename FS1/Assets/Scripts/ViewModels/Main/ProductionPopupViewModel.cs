@@ -296,16 +296,19 @@ namespace FS1.ViewModels.Main
         }
 
         // Client-side pre-flight for 획득하기 (getProducedItems): returns the ConstraintMessage key
-        // to toast when collecting NOW would overflow settlement storage — the server's storage-
-        // capacity gate (witem.ValidateOptionalDiff, localbackend LocalStorageGuard) would reject the
-        // whole grant with the same effect, so block it here instead of round-tripping into a
-        // server-error toast. Returns null when the collect fits (or there is nothing to collect).
+        // to toast ONLY when not even one whole production cycle fits settlement storage. The
+        // server (go get_produced_items.go + localbackend LocalFacilityBackend.GetProducedItemsAsync)
+        // grants a storage-clamped PARTIAL FILL — the whole cycles that fit, leaving the rest — so a
+        // collect that partially fits MUST be allowed through; only a storage too full for a single
+        // cycle is a doomed request worth blocking here instead of a server-error toast. Returns
+        // null when at least one cycle fits (or there is nothing to collect / pure non-Goods output).
         //
-        // Mirrors the Goods cap: used (the sum of all held Goods amounts) + the Goods portion of
-        // the grant must not exceed the placed storage's Capacity. Only Goods count — Money / Exp /
-        // Item products do not consume settlement storage (same EItemType.Goods filter the server
-        // and IItemStore.GoodsAmountSum use). The grant is produced_production_no's per-cycle
-        // product amounts × produced_count (exactly what getProducedItems credits).
+        // Mirrors HarvestAllRedDotChecker.WouldGrantSomething EXACTLY so the 획득 red dot (shown when
+        // >=1 cycle fits) and this gate can never disagree: goodsPerCycle (the recipe's per-cycle
+        // Goods amount, default-to-1 for a short ProductAmounts — PINNED to the server grant) must
+        // fit headroom = Capacity − held Goods. Only EItemType.Goods count (Money/Exp/Item products
+        // do not consume settlement storage — the same filter the server + IItemStore.GoodsAmountSum
+        // use); pure non-Goods output is never gated.
         public string GetCollectBlockKey()
         {
             Facility facility = FindFacility(facilityId);
@@ -320,7 +323,7 @@ namespace FS1.ViewModels.Main
                 return null;
             }
 
-            long goodsGrant = 0;
+            long goodsPerCycle = 0;
             List<CmsItemRow> rows = production.ProductItemNosRows;
             if (rows != null)
             {
@@ -332,13 +335,13 @@ namespace FS1.ViewModels.Main
                     {
                         continue;
                     }
-                    int amount = i < amountCount ? production.ProductAmounts[i] : 0;
-                    goodsGrant += (long)amount * facility.ProducedCount;
+                    int amount = i < amountCount ? production.ProductAmounts[i] : 1;
+                    goodsPerCycle += amount;
                 }
             }
-            if (goodsGrant <= 0)
+            if (goodsPerCycle <= 0)
             {
-                // No Goods in the grant → the storage cap does not apply.
+                // Pure non-Goods output → storage never gates it.
                 return null;
             }
 
@@ -354,7 +357,10 @@ namespace FS1.ViewModels.Main
                     max = storageRow.Capacity;
                 }
             }
-            if (itemStore.GoodsAmountSum + goodsGrant > max)
+            // Block ONLY when not even one whole cycle fits — otherwise the server partial-fills
+            // what fits and keeps the rest (do NOT require the FULL grant to fit).
+            long headroom = max - itemStore.GoodsAmountSum;
+            if (goodsPerCycle > headroom)
             {
                 return "Loc_StorageFull";
             }

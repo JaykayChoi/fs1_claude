@@ -443,17 +443,20 @@ func SaveFacilityStatusBatchSettlement(userId cms.FUserId,
 }
 
 // SaveFacilityGetProducedItems persists a getProducedItems collection: it grants
-// the produced items (itemDiff, Inc actions), zeroes the facility's produced_count,
-// and resyncs produced_production_no — in ONE batch.
+// the produced items (itemDiff, Inc actions), writes the facility's post-collect
+// produced_count, and resyncs produced_production_no — in ONE batch.
 //
 // DB lock order: items (via saveInventoryBatch) FIRST, then facilities. The
-// facilities UPDATE sets produced_count = 0 and produced_production_no to the
-// caller's resync value (= the current production_no): it keeps pointing at the
-// active recipe when production is still running, and clears to 0 once production
-// has stopped. production_no and producing_start_dt are left untouched (AC-GP3) so a
+// facilities UPDATE sets produced_count to newProducedCount (0 when the whole output
+// fit, the integer whole-cycle leftover on a storage-clamped partial fill) and
+// produced_production_no to the caller's resync value: it keeps the sticky recipe
+// while a partial leftover remains (newProducedCount > 0), resyncs to the active
+// recipe when fully collected (caller passes the current production_no, 0 when
+// stopped). production_no and producing_start_dt are left untouched (AC-GP3) so a
 // facility that is still crewed keeps producing the same recipe after the collect.
 func SaveFacilityGetProducedItems(userId cms.FUserId, facilityId cms.FFacilityId,
-	producedProductionNo cms.FProductionNo, itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
+	newProducedCount int32, producedProductionNo cms.FProductionNo,
+	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
@@ -462,12 +465,13 @@ func SaveFacilityGetProducedItems(userId cms.FUserId, facilityId cms.FFacilityId
 	// items first (lock order) — grant the produced output.
 	saveInventoryBatch(userId, itemDiff, batch)
 
-	// then facilities: produced_count is reset and produced_production_no resynced to
-	// the active recipe (0 when stopped); recipe + clock are preserved.
+	// then facilities: produced_count is set to the post-collect remainder and
+	// produced_production_no resynced (or kept sticky while a leftover remains); recipe
+	// + clock are preserved.
 	batch.ModifySingle(
-		`UPDATE facilities SET produced_count = 0, produced_production_no = ?, updated_dt = CURRENT_TIMESTAMP()
+		`UPDATE facilities SET produced_count = ?, produced_production_no = ?, updated_dt = CURRENT_TIMESTAMP()
 		 WHERE user_id = ? AND facility_id = ?`,
-		producedProductionNo, userId, facilityId,
+		newProducedCount, producedProductionNo, userId, facilityId,
 	)
 
 	// main_quests last (lock order). trackDiff is the GetItem accumulation riding this

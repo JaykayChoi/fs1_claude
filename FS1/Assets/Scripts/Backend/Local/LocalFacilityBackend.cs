@@ -1361,24 +1361,27 @@ namespace FS1.Backend.Local
         }
 
         // The localbackend Facility-GetProducedItems authority — a faithful mirror of go's
-        // facility/get_produced_items.go handleGetProducedItems. Grants product_amounts[i] *
-        // produced_count per product item, then zeroes produced_count. Storage-cap gated; FIRES
-        // the GetItem hook (acquisition — AC-GP4). Like Mail.Receive (a grant), it publishes
-        // ItemStatusEvent (post-state upsert) as the localbackend item bridge, and drives track
-        // accumulation. Like Buy, ALL validate runs BEFORE the first await; the DB tx is first;
+        // facility/get_produced_items.go handleGetProducedItems. A storage-clamped PARTIAL FILL at
+        // whole-cycle granularity (mirroring GetAllProducedItemsAsync): grants the whole cycles that
+        // fit the Goods headroom — product_amounts[i] * cyclesToGrant per product — then decrements
+        // produced_count to the leftover (0 when fully collected). FIRES the GetItem hook
+        // (acquisition — AC-GP4) keyed on the actually-granted amount. Like Mail.Receive (a grant),
+        // it publishes ItemStatusEvent (post-state upsert) as the localbackend item bridge, and drives
+        // track accumulation. Like Buy, ALL validate runs BEFORE the first await; the DB tx is first;
         // model mutate + publish AFTER commit.
         //
         // Reject codes mirror go (specific reason per rejection): not-found → InvalidParam; not
         // Placed → FacilityNotPlaced; produced_count == 0 or CMS recipe missing (defensive) →
-        // FacilityNothingToCollect; storage overflow → StorageCapacityExceeded; stale model / tx
-        // throw → InvalidState.
+        // FacilityNothingToCollect; storage too full for even ONE whole Goods cycle →
+        // StorageCapacityExceeded (the only all-or-nothing case); stale model / tx throw →
+        // InvalidState.
         //
         // Grants from produced_production_no (the recipe the accumulated output belongs to),
         // NOT production_no (the active recipe) — so a stopped facility (production_no == 0
         // after a material-exhaust / unassign stop) still grants the right products from its
-        // sticky produced_production_no. On success: produced_count = 0 AND
-        // produced_production_no resyncs to production_no (follows the active recipe, or clears
-        // to 0 when stopped). production_no itself is left UNCHANGED.
+        // sticky produced_production_no. On success: produced_count = the leftover and
+        // produced_production_no resyncs to production_no only when fully collected (kept sticky
+        // while a leftover remains). production_no itself is left UNCHANGED.
         //
         // SERVER-PARITY: go/lobbyd/route/facility/get_produced_items.go#handleGetProducedItems — change both sides
         public async UniTask<NetworkResponse<FacilityGetProducedItems>> GetProducedItemsAsync(
@@ -1412,10 +1415,11 @@ namespace FS1.Backend.Local
 
                 // (4) Produced-count gate (AC-GP1) — nothing to collect → FacilityNothingToCollect.
                 // CAPTURE producedCountBefore HERE, immediately after the guard and BEFORE any
-                // mutation: the model mutate zeroes produced_count, and the track accumulation
-                // must see the PRE-ZERO count (reading it at the hook site would grant the diff
-                // but accumulate nothing, silently killing quest progress — the go track.go:82
-                // Amount<=0 skip). producedCountBefore feeds BOTH the grant diff and the hook.
+                // mutation: the model mutate decrements produced_count (to 0 or the partial-fill
+                // leftover), and the track accumulation must see the PRE-mutation count (reading it
+                // at the hook site would grant the diff but accumulate nothing, silently killing
+                // quest progress — the go track.go:82 Amount<=0 skip). producedCountBefore feeds the
+                // cyclesToGrant clamp, the grant diff, AND the hook.
                 int producedCountBefore = (int)entry.ProducedCount;
                 if (producedCountBefore <= 0)
                 {
@@ -1438,26 +1442,78 @@ namespace FS1.Backend.Local
                     return RejectGetProducedItems(EErrorCode.FacilityNothingToCollect, onError);
                 }
 
-                // (6) Build the grant: product_amounts[i] * producedCountBefore per product
-                // item_no, folded by item_no (a recipe listing the same product twice sums it
-                // once — matches the items-table one-row-per-stack invariant). A null/short
-                // ProductAmounts defaults that product's amount to 1 — PINNED to match the go
-                // server (get_produced_items.go: `amount := 1` when the index is out of range)
-                // and the material-side default-to-1 convention used on both sides. The default
-                // MUST stay 1 here; defaulting to 0 would silently grant nothing in localbackend while
-                // go grants 1 for the same short-ProductAmounts recipe (a cross-mode divergence).
+                // (5b) Storage-clamped PARTIAL FILL — the whole cycles that fit the Goods headroom
+                // (mirrors GetAllProducedItemsAsync's per-facility cyclesToGrant and the go
+                // get_produced_items.go single path). goodsPerCycle = the per-cycle Goods capacity
+                // cost (sum of the recipe's Goods product amounts, default-to-1 for a short
+                // ProductAmounts — PINNED to go + the batch path; a 0 default would grant nothing
+                // here while go grants 1). Non-Goods products (Material/Money/Exp) are ungated.
                 List<int> productNos = prod.ProductItemNos;
                 List<int> productAmounts = prod.ProductAmounts;
                 int productNoCount = productNos != null ? productNos.Count : 0;
 
+                int goodsPerCycle = 0;
+                for (int i = 0; i < productNoCount; i++)
+                {
+                    CmsItemRow itemRow = cms.GetItem(productNos[i]);
+                    if (itemRow == null || itemRow.ItemType != EItemType.Goods)
+                    {
+                        continue;
+                    }
+                    int amount = (productAmounts != null && i < productAmounts.Count)
+                        ? productAmounts[i]
+                        : 1;
+                    goodsPerCycle += amount;
+                }
+
+                // cyclesToGrant: pure non-Goods output (goodsPerCycle == 0) is never gated → collect
+                // all; otherwise grant the whole output if it fits, else the integer whole-cycle
+                // count the Goods headroom (capacity − held Goods) admits.
+                int cyclesToGrant;
+                if (goodsPerCycle == 0)
+                {
+                    cyclesToGrant = producedCountBefore;
+                }
+                else
+                {
+                    long capacity = model.PlacedStorageCapacity(cms);
+                    long usedGoods = LocalStorageGuard.UsedGoods(itemModel, cms);
+                    long remainingGoodsRoom = capacity - usedGoods;
+                    if (remainingGoodsRoom < 0)
+                    {
+                        remainingGoodsRoom = 0;
+                    }
+                    long fullGoods = (long)goodsPerCycle * producedCountBefore;
+                    cyclesToGrant = fullGoods <= remainingGoodsRoom
+                        ? producedCountBefore
+                        : (int)(remainingGoodsRoom / goodsPerCycle);
+                }
+
+                // Storage too full for even one whole Goods cycle → reject, no state change (the
+                // client mirrors this gate to avoid a doomed request). The ONLY remaining all-or-
+                // nothing case. No per-item CheckCanInc cap gate here anymore: go's single path
+                // dropped ValidateOptionalDiff (and its caps clause) with this change — an over-cap
+                // product is dropped by GrantAttachments instead, the batch-path behavior. Latent
+                // today (all CMS Goods are uncapped).
+                if (cyclesToGrant <= 0)
+                {
+                    return RejectGetProducedItems(EErrorCode.StorageCapacityExceeded, onError);
+                }
+
+                // (6) Build the grant: product_amounts[i] * cyclesToGrant per product item_no, folded
+                // by item_no. Skip an item_no with no CMS row (go grant-loop parity).
                 var grants = new Dictionary<int, long>();
                 for (int i = 0; i < productNoCount; i++)
                 {
                     int productNo = productNos[i];
+                    if (cms.GetItem(productNo) == null)
+                    {
+                        continue;
+                    }
                     long perCount = (productAmounts != null && i < productAmounts.Count)
                         ? productAmounts[i]
                         : 1L;
-                    long total = perCount * producedCountBefore;
+                    long total = perCount * cyclesToGrant;
                     if (total <= 0)
                     {
                         continue;
@@ -1466,68 +1522,47 @@ namespace FS1.Backend.Local
                     grants[productNo] = running + total;
                 }
 
-                // (7a) Per-item MaxAmount cap gate — go SINGLE-path parity. go
-                // get_produced_items.go:117 routes the grant through witem.ValidateOptionalDiff,
-                // whose caps clause rejects an over-MaxAmount product with ItemLimitExceeded
-                // BEFORE the storage clause (LocalItemWorld.ValidateOptionalDiff:119-134 keeps the
-                // same caps-first order). The localbackend single path keeps LocalStorageGuard for
-                // storage (7) but must add this per-no cap check to match. The BATCH path
-                // (getAllProducedItems, :1746) deliberately does NOT — go's batch handler
-                // (get_all_produced_items.go) also skips ValidateOptionalDiff and headroom-clamps a
-                // partial fill, so cap-rejecting the whole batch would regress that. Latent today
-                // (all Goods are uncapped — MaxAmount==0 = unlimited in CheckCanInc) but closes the
-                // single/batch parity gap for a future finite-cap product.
-                foreach (KeyValuePair<int, long> g in grants)
-                {
-                    if (!itemWorld.CheckCanInc(g.Key, g.Value))
-                    {
-                        return RejectGetProducedItems(EErrorCode.ItemLimitExceeded, onError);
-                    }
-                }
+                // produced_count remainder + produced_production_no resync (mirrors the batch path):
+                // fully collected → 0 + resync to the active recipe; partially collected → integer
+                // leftover + keep the sticky recipe (still has output of that recipe).
+                int newProducedCount = producedCountBefore - cyclesToGrant;
+                int newProducedProductionNo = newProducedCount == 0
+                    ? entry.ProductionNo
+                    : entry.ProducedProductionNo;
 
-                // (7) Storage-capacity gate (AC-GP2; the localbackend LocalStorageGuard, the go
-                // ValidateOptionalDiff storage clause mirror) — reject BEFORE persisting if the
-                // Goods grant would push total Goods over the placed storage's capacity.
-                long net = LocalStorageGuard.NetGoodsDelta(grants, cms);
-                long used = LocalStorageGuard.UsedGoods(itemModel, cms);
-                long capacity = model.PlacedStorageCapacity(cms);
-                if (!LocalStorageGuard.Check(used, net, capacity))
-                {
-                    return RejectGetProducedItems(EErrorCode.StorageCapacityExceeded, onError);
-                }
-
-                // (8) GetItem accumulation (AC-GP4) — compute the track delta from the SAME
-                // grant (keyed on the granted product ItemNos) BEFORE the tx (the BuyAsync /
-                // Mail.Receive pattern): Prepare snapshots the model + builds the track upsert
-                // row, which is threaded into the facility tx (same-tx, so the quest progress
-                // commits atomically with the grant), and ApplyAndPublish mirrors the model +
-                // publishes TrackStatus after commit. A hook error never fails the request —
-                // Prepare returns null on an empty/no-op accumulation, a harmless no-op here.
+                // (8) GetItem accumulation (AC-GP4) — keyed on the ACTUALLY-granted amounts (the
+                // partial grant) BEFORE the tx (the BuyAsync / Mail.Receive pattern): Prepare
+                // snapshots the model + builds the track upsert row threaded into the facility tx
+                // (same-tx atomic commit); ApplyAndPublish mirrors the model + publishes TrackStatus
+                // after commit. null on an empty/no-op accumulation — harmless.
                 TrackUpsertData trackUpsert =
                     trackBackend.PrepareGetItemAccumulation(
                         grants, out TrackAccumulationResult trackResult);
 
-                // (9) Persist (the FIRST await) — grant the produced items + zero produced_count
-                // + write the track upsert, all in ONE tx; returns the granted items' post-state.
-                // On a DB throw, reject InvalidState (models untouched).
+                // (9) Persist (the FIRST await) — grant the produced items + write the post-collect
+                // produced_count + produced_production_no + the track upsert, all in ONE tx; returns
+                // the granted items' post-state. On a DB throw, reject InvalidState (models untouched).
                 List<ItemRow> granted;
                 try
                 {
                     granted = await db.SaveGetProducedItemsAsync(
-                        userId, entry.FacilityId, grants, cms, trackUpsert);
+                        userId, entry.FacilityId, newProducedCount, newProducedProductionNo,
+                        grants, cms, trackUpsert);
                 }
                 catch
                 {
                     return RejectGetProducedItems(EErrorCode.InvalidState, onError);
                 }
 
-                // (10) After commit: zero produced_count in the facility model, mirror the grant
-                // post-state into the shared items model (building the ItemStatusEvent + the
-                // packet's ItemDiff), refresh the backup, publish FacilityGetProducedItems
-                // { Facility, ItemDiff } AND ItemStatusEvent (the localbackend grant bridge — the
-                // Mail.Receive precedent; DispatchResponseEffects does not run in localbackend), then
-                // drive the GetItem accumulation (track model mirror + TrackStatus publish).
-                model.ApplyGetProducedItems(entry);
+                // (10) After commit: mirror the new produced_count + produced_production_no into the
+                // facility model (the partial-aware ApplyGetAllProducedItems, byte-identical to the
+                // saved row), mirror the grant post-state into the shared items model (building the
+                // ItemStatusEvent + the packet's ItemDiff), refresh the backup, publish
+                // FacilityGetProducedItems { Facility, ItemDiff } AND ItemStatusEvent (the localbackend
+                // grant bridge — the Mail.Receive precedent; DispatchResponseEffects does not run in
+                // localbackend), then drive the GetItem accumulation (track model mirror + TrackStatus
+                // publish).
+                model.ApplyGetAllProducedItems(entry, newProducedCount, newProducedProductionNo);
 
                 List<Item> itemStatus = itemWorld.ApplyGrantedRows(granted);
 

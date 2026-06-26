@@ -179,21 +179,21 @@ namespace FS1.Backend.Local
 
         // getProducedItems persist (the go SaveFacilityGetProducedItems mirror) — grant the
         // produced output items via the items DB (itemDb.GrantAttachments on the SAME conn —
-        // the DB→DB edge) THEN UPDATE the facility's produced_count = 0 AND resync
-        // produced_production_no = production_no, all in ONE tx (lock order items(8) →
-        // facilities(11)). The resync follows the active recipe: when the facility is still
-        // running (production_no != 0) the produced-output pointer tracks it again; when
-        // production stopped (production_no == 0, the material-exhaust / unassign case) the just-
-        // collected output was the last owed, so produced_production_no clears to 0 too.
-        // `grants` is the per-item_no grant totals
-        // (product_amounts[i] * produced_count, folded by item_no). Returns each granted row's
+        // the DB→DB edge) THEN UPDATE the facility's produced_count + produced_production_no to the
+        // caller's post-collect values (bound params), all in ONE tx (lock order items(8) →
+        // facilities(11)). The collect is a storage-clamped partial fill, so `newProducedCount` is
+        // the remainder (0 when fully collected, the integer whole-cycle leftover otherwise) and
+        // `newProducedProductionNo` is resynced to production_no when fully collected, kept sticky
+        // while a leftover remains. `grants` is the per-item_no grant totals
+        // (product_amounts[i] * cyclesToGrant, folded by item_no). Returns each granted row's
         // POST-STATE so the backend mirrors it into the shared items model + builds the
         // ItemStatusEvent (the localbackend grant bridge). `trackUpsert` (null 허용): the GetItem
         // accumulation track-row upsert is written at the END of this tx (same-tx, lock-order
         // mirror: items/facilities < main_quests/play_tracks) so the granted output's quest
         // progress commits atomically with the grant. tx-owning.
         UniTask<List<ItemRow>> SaveGetProducedItemsAsync(
-            long userId, long facilityId, IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
+            long userId, long facilityId, int newProducedCount, int newProducedProductionNo,
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
             TrackUpsertData trackUpsert = null);
 
         // getAllProducedItems (harvest-all "모두 획득") batch persist (the go
@@ -201,11 +201,11 @@ namespace FS1.Backend.Local
         // the items DB (itemDb.GrantAttachments on the SAME conn — the DB→DB edge; stack-merge by
         // item_no across ALL collected facilities), THEN issue one facilities UPDATE per touched
         // row writing the new produced_count remainder + new produced_production_no, all in ONE
-        // atomic tx (lock order items(8) → facilities(11)). Unlike SaveGetProducedItemsAsync (a
-        // single facility, column-resync produced_production_no = production_no), the batch path
-        // writes the produced_production_no the caller computed per the partial-fill stop model
-        // (fully collected → resync to production_no; frontier-partial → keep the sticky recipe),
-        // so it is an explicit bound param, NOT a column-to-column SET. `grants` is the per-item_no
+        // atomic tx (lock order items(8) → facilities(11)). Like SaveGetProducedItemsAsync (now also
+        // a partial fill), each row's produced_production_no is the caller's pre-computed value per
+        // the partial-fill stop model (fully collected → resync to production_no; frontier-partial →
+        // keep the sticky recipe), an explicit bound param NOT a column-to-column SET; the only
+        // difference is this writes N rows vs one. `grants` is the per-item_no
         // aggregated grant totals (folded across every collected facility); `rows` is one entry per
         // touched facility. Returns each granted row's POST-STATE so the backend mirrors it into the
         // shared items model + builds the ItemStatusEvent (the localbackend grant bridge). `trackUpsert`
@@ -672,12 +672,17 @@ namespace FS1.Backend.Local
 
         // getProducedItems persist — grant the produced output items via itemDb.GrantAttachments
         // on THIS conn (the DB→DB edge; stack-merge by item_no, unique items one row each, the
-        // shared grant routing), THEN UPDATE produced_count = 0, all in ONE atomic tx (lock order
-        // items(8) → facilities(11)). The minted/merged items' POST-STATE is captured in a closure
-        // var and returned so the backend mirrors it into the shared items model (model == DB). A
-        // DB error throws and the backend's catch rejects with its models untouched.
+        // shared grant routing), THEN UPDATE produced_count + produced_production_no to the caller's
+        // post-collect values, all in ONE atomic tx (lock order items(8) → facilities(11)). The
+        // collect is a storage-clamped partial fill, so produced_count is the remainder (0 when the
+        // whole output fit) and produced_production_no is a bound param (resynced when fully
+        // collected, kept sticky on a partial leftover) — same shape as SaveGetAllProducedItemsAsync.
+        // The minted/merged items' POST-STATE is captured in a closure var and returned so the
+        // backend mirrors it into the shared items model (model == DB). A DB error throws and the
+        // backend's catch rejects with its models untouched.
         public async UniTask<List<ItemRow>> SaveGetProducedItemsAsync(
-            long userId, long facilityId, IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
+            long userId, long facilityId, int newProducedCount, int newProducedProductionNo,
+            IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
             TrackUpsertData trackUpsert = null)
         {
             List<ItemRow> granted = null;
@@ -685,15 +690,13 @@ namespace FS1.Backend.Local
             {
                 granted = itemDb.GrantAttachments(conn, userId, grants, cms);
 
-                // Zero the collected output AND resync the produced-output recipe to the active
-                // recipe (produced_production_no = production_no) — column-to-column so a stopped
-                // facility (production_no == 0) clears it to 0 and a still-running one re-points
-                // it at the live recipe, with no extra bound param needed.
+                // Write the post-collect produced_count remainder + the caller's
+                // produced_production_no (both bound params), mirroring the partial-fill stop model
+                // SaveGetAllProducedItemsAsync uses.
                 conn.Execute(
-                    "UPDATE facilities SET produced_count = 0, " +
-                    "produced_production_no = production_no " +
-                    "WHERE user_id = ? AND facility_id = ?",
-                    userId, facilityId);
+                    "UPDATE facilities SET produced_count = ?, " +
+                    "produced_production_no = ? WHERE user_id = ? AND facility_id = ?",
+                    newProducedCount, newProducedProductionNo, userId, facilityId);
 
                 // GetItem 적립 track upsert — the last write in this tx (items/facilities <
                 // main_quests/play_tracks lock order). null is a no-op (the SaveBuyAsync mirror).

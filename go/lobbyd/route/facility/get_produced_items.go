@@ -22,16 +22,20 @@ import (
 // {facility_id}.
 //
 // It collects the settled output from produced_production_no (the sticky recipe the
-// accumulated produced_count belongs to, which survives production_no → 0): for each
-// product item it grants product_amounts[i] * produced_count, then zeroes
-// produced_count and resyncs produced_production_no to the active production_no
-// (keeping it when production still runs, clearing to 0 when stopped). production_no
-// and the clock are left untouched (AC-GP3) so a still-crewed facility keeps producing.
+// accumulated produced_count belongs to, which survives production_no → 0). The collect
+// is a storage-clamped PARTIAL FILL at whole-cycle granularity (mirroring
+// handleGetAllProducedItems): it grants the whole cycles that fit the Goods headroom —
+// the entire output when it fits, else the integer whole-cycle leftover — granting
+// product_amounts[i] * cyclesToGrant per product. produced_count is decremented to the
+// leftover (0 when fully collected) and produced_production_no resyncs to the active
+// production_no only when fully collected (kept sticky while a leftover remains).
+// production_no and the clock are left untouched (AC-GP3) so a still-crewed facility
+// keeps producing. Only a storage too full for even ONE whole Goods cycle rejects
+// (CodeStorageCapacityExceeded, no state change).
 //
 // It DOES fire the GetItem accumulation hook (this is the acquisition point —
-// plan AC-GP4, GO_RULE.md §GetItem Accumulation Hook). The grant rides
-// witem.ValidateOptionalDiff so the storage-capacity gate blocks an overflowing
-// collect (AC-GP2) with no state change.
+// plan AC-GP4, GO_RULE.md §GetItem Accumulation Hook), keyed on the actually-granted
+// amount. Non-Goods products (Material/Money/Exp) are ungated and always granted in full.
 //
 // SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#GetProducedItemsAsync — change both sides
 func handleGetProducedItems(c *gin.Context) {
@@ -89,21 +93,65 @@ func handleGetProducedItems(c *gin.Context) {
 		return
 	}
 
-	// Build the grant diff: product_amounts[i] * producedCountBefore of each
-	// product item. IncItemGroupToDiff signature is (s, src *genv.FItem, diff) —
-	// the amount goes in FItem.Amount, the item identity in FItem.Row.
-	itemDiff := genv.NewItemDiff()
+	// Storage-clamped PARTIAL FILL (mirrors handleGetAllProducedItems' per-facility
+	// cyclesToGrant). produced_count is a whole-cycle integer, so a fill lands on a
+	// whole-cycle boundary. goodsPerCycle = the Goods capacity cost of one cycle; non-Goods
+	// products are ungated (always granted). A short/missing ProductAmounts defaults to 1 —
+	// PINNED to the localbackend mirror (LocalFacilityBackend.GetProducedItemsAsync) and the
+	// material-side convention; a 0 default would grant nothing for the same recipe and
+	// diverge the two authorities.
+	goodsPerCycle := 0
 	for i, productRow := range prod.ProductItemNosRows {
-		// A short/missing ProductAmounts defaults this product's amount to 1 (matching the
-		// material-side default-to-1 convention). PINNED: the localbackend
-		// (LocalFacilityBackend.GetProducedItemsAsync) MUST default to 1 too — a 0 default
-		// on either side grants nothing for the same short-ProductAmounts recipe and
-		// diverges the two authorities. Keep both at 1.
+		if productRow == nil || productRow.ItemType != cms.ItemTypeGoods {
+			continue
+		}
 		amount := 1
 		if i < len(prod.ProductAmounts) {
 			amount = int(prod.ProductAmounts[i])
 		}
-		grantAmount := amount * int(producedCountBefore)
+		goodsPerCycle += amount
+	}
+
+	// cyclesToGrant: the whole cycles that fit the Goods headroom. Pure non-Goods output
+	// (goodsPerCycle == 0) is never gated → collect all. Otherwise grant the whole output
+	// if it fits, else the integer whole-cycle count the headroom admits.
+	var cyclesToGrant int32
+	if goodsPerCycle == 0 {
+		cyclesToGrant = producedCountBefore
+	} else {
+		headroom := witem.GoodsHeadroom(s.Store(), s.Store().Inven)
+		fullGoods := int64(goodsPerCycle) * int64(producedCountBefore)
+		if fullGoods <= headroom {
+			cyclesToGrant = producedCountBefore
+		} else {
+			cyclesToGrant = int32(headroom / int64(goodsPerCycle))
+		}
+	}
+
+	// Storage too full to admit even one whole Goods cycle → reject, no state change (the
+	// client mirrors this gate to avoid a doomed request). This is now the ONLY all-or-
+	// nothing case; one cycle fitting yields a partial grant instead of a whole rejection.
+	if cyclesToGrant <= 0 {
+		rtutil.JsonSerr(c, serr.CodeStorageCapacityExceeded)
+		return
+	}
+
+	// Build the grant diff + the GetItem accumulation over the SAME cyclesToGrant cycles.
+	// IncItemGroupToDiff puts the amount in FItem.Amount, the identity in FItem.Row. The
+	// trackDiff rides the same tx as the grant (GO_RULE.md §GetItem Accumulation), keyed on
+	// the GRANTED product ItemNos with the actually-granted amount (the PRE-mutation
+	// snapshot: producedCountBefore drives cyclesToGrant, never the post-decrement count).
+	itemDiff := genv.NewItemDiff()
+	trackDiff := genv.NewTrackDiff()
+	for i, productRow := range prod.ProductItemNosRows {
+		if productRow == nil {
+			continue
+		}
+		amount := 1
+		if i < len(prod.ProductAmounts) {
+			amount = int(prod.ProductAmounts[i])
+		}
+		grantAmount := amount * int(cyclesToGrant)
 		if grantAmount <= 0 {
 			continue
 		}
@@ -111,43 +159,24 @@ func handleGetProducedItems(c *gin.Context) {
 			Row:    productRow,
 			Amount: grantAmount,
 		}, itemDiff)
-	}
-
-	// Storage-capacity gate (AC-GP2): an overflowing collect is rejected here with
-	// CodeItemLimitExceeded and NO state change. Never discard this return value
-	// (GO_RULE.md §Storage Capacity Gate). Optional variant: an all-zero grant (no
-	// product rows) is tolerated rather than failing as "empty".
-	if err := witem.ValidateOptionalDiff(c, s, itemDiff); err != nil {
-		rtutil.JsonSerrFull(c, err)
-		return
-	}
-
-	// Resync produced_production_no to the active recipe (production_no): it keeps
-	// pointing at the running recipe when production is still going, and clears to 0
-	// once production has stopped (production_no == 0 after a material-exhaust). The
-	// produced_count just collected is the only output it was tracking, so re-anchoring
-	// it now is safe.
-	resyncProducedProductionNo := f.ProductionNo
-
-	// GetItem 적립 (AC-GP4 / GO_RULE.md). Keyed on the GRANTED product ItemNos with the
-	// PRE-ZERO count. Single transaction: build trackDiff over all granted products and
-	// pass it into SaveFacilityGetProducedItems so the main_quests write rides the SAME
-	// tx as the grant (the old post-commit wtrack.AccumulateGetItems second tx is gone);
-	// memory is applied only after tx success.
-	trackDiff := genv.NewTrackDiff()
-	for i, productRow := range prod.ProductItemNosRows {
-		amount := 1
-		if i < len(prod.ProductAmounts) {
-			amount = int(prod.ProductAmounts[i])
-		}
-		grantAmount := amount * int(producedCountBefore)
-		if grantAmount <= 0 || productRow == nil {
-			continue
-		}
 		wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, grantAmount, int(productRow.No), 0, trackDiff)
 	}
 
-	if err := wdb.SaveFacilityGetProducedItems(s.UserId(), packet.FacilityId, resyncProducedProductionNo, itemDiff, trackDiff); err != nil {
+	// produced_count remainder + produced_production_no resync (mirrors
+	// handleGetAllProducedItems): fully collected → 0 + resync to the active recipe
+	// (production_no, 0 when stopped); partially collected → integer leftover + KEEP the
+	// sticky produced_production_no (it still has output of that recipe).
+	newProducedCount := producedCountBefore - cyclesToGrant
+	newProducedProductionNo := f.ProducedProductionNo
+	if newProducedCount == 0 {
+		newProducedProductionNo = f.ProductionNo
+	}
+
+	// NOTE: no witem.ValidateOptionalDiff here — the headroom clamp above guarantees the
+	// granted Goods total never pushes used over capacity (the partial-fill invariant the
+	// batch handler also relies on), so riding the all-or-nothing gate would defeat it.
+
+	if err := wdb.SaveFacilityGetProducedItems(s.UserId(), packet.FacilityId, newProducedCount, newProducedProductionNo, itemDiff, trackDiff); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 		return
 	}
@@ -155,11 +184,10 @@ func handleGetProducedItems(c *gin.Context) {
 	// Apply the grant to the in-memory inventory.
 	witem.ApplyToInventory(s, itemDiff)
 
-	// Memory mirror: produced_count cleared, produced_production_no resynced to the
-	// active recipe; production_no + clock preserved (matches
-	// SaveFacilityGetProducedItems, AC-GP3).
-	f.ProducedCount = 0
-	f.ProducedProductionNo = resyncProducedProductionNo
+	// Memory mirror: produced_count remainder, produced_production_no resynced/kept;
+	// production_no + clock preserved (matches SaveFacilityGetProducedItems, AC-GP3).
+	f.ProducedCount = newProducedCount
+	f.ProducedProductionNo = newProducedProductionNo
 
 	// Track accumulation applied to memory only after tx success.
 	wtrack.ApplyTrackDiff(s, trackDiff)
