@@ -230,11 +230,13 @@ func (this FFacilityTable) KeyName() string {
 type FFacilityArr []*FFacilityRow
 
 type FGoodsRow struct {
-	No         FGoodsNo
-	ItemNo     FItemNo
-	IsTradable bool
-	BasePrice  int32
-	ItemNoRow  *FItemRow
+	No                     FGoodsNo
+	ItemNo                 FItemNo
+	IsTradable             bool
+	BasePrice              int32
+	UpperLimitPricePercent int32
+	LowerLimitPricePercent int32
+	ItemNoRow              *FItemRow
 }
 
 func (this *FGoodsRow) IsInvalid() bool {
@@ -386,6 +388,7 @@ type FPortRow struct {
 	RegionNo          FRegionNo
 	PosX              int32
 	PosY              int32
+	TradePower        int32
 	SellPricePercents []int32
 	RegionNoRow       *FRegionRow
 }

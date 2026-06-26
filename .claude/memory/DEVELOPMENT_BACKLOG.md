@@ -78,10 +78,11 @@ coin amount; the absolute coin price is computed by the **client** from CMS + pe
 tax. **phase 1** (the per-port 시세 + the static buy & sell geography), **the per-port 총독 trade tax**,
 and **the raw-inputs / client-computes / total-price transport** are built and verified on both
 runtimes. The 시세 is **static** this phase — every (port, goods) reads the default percent 100, no
-writer moves it yet. Remaining work: **phase 2** scheduled 시세 movement (mean-reverting random walk +
-buy/sell-volume reaction) — and the 총독 tax WRITER lands with it; **phase 3** buyableCount; **phase 4**
-market events (폭등/폭락/유행/과잉). Ported from the UWO reference; in phase 2 the walk is recomputed
-**hourly** by a realmd job (go) + a login catch-up tick (localbackend).
+writer moves it yet. Remaining work: **phase 2** 시세 movement — a scheduled mean-reverting time-walk
+PLUS an immediate buy/sell-volume reaction applied inline at trade time (NOT a schedule job) — and the
+총독 tax WRITER lands with it; **phase 3** buyableCount; **phase 4** market events (폭등/폭락/유행/과잉).
+Ported from the UWO reference; in phase 2 the time-walk is recomputed **hourly** by a realmd job (go) +
+a login catch-up tick (localbackend), while the volume reaction is applied the moment a buy/sell commits.
 
 ### Phase progress
 
@@ -90,9 +91,10 @@ market events (폭등/폭락/유행/과잉). Ported from the UWO reference; in p
 | phase 1 | per-port 시세 (static) + static buy/sell geography + real proto/seam + `Market` membership (`Port.MarketItemNos` retired) | ✅ **done** — both runtimes, verified |
 | tax | per-port 총독 tariff: buy add-on + sell customs-on-fraction (read path + formula) | ✅ **done** — the 총독 WRITER is the only remaining piece (lands with phase 2) |
 | transport | raw-inputs / client-computes / tax-included total-price / port_status market∪cargo | ✅ **done** — both runtimes |
-| phase 2 (2차) | scheduled 시세 movement (mean-reverting walk + buy/sell-volume) + realmd hourly driver + localbackend catch-up tick + the 총독 tax writer | ⬜ not started |
+| phase 2 (2차) | 시세 movement: scheduled mean-reverting time-walk (realmd hourly + localbackend catch-up), its pivot-recovery speed modulated per-port by commerce level × `Port.TradePower`, + **immediate** buy/sell-volume reaction applied inline at trade time (no schedule job) + the 총독 tax writer | ⬜ not started |
 | phase 3 (3차) | buyableCount (구매 가능 수량 / 재입고) | ⬜ not started |
-| phase 4 (4차) | market events (폭등/폭락/유행/과잉) + recovery-speed modifier | ⬜ not started |
+| phase 4 (4차) | market events (폭등/폭락/유행/과잉) + per-event recovery-speed modifier | ⬜ not started |
+| phase 5 (5차) | port commerce level (상업 레벨): level + exp, exp time-decay → level can drop, via a schedule job; feeds the phase-2 recovery speed | ⬜ not started |
 
 Verified by: `go run fs1/cmd/serverparity` (clean) · the shared go↔localbackend parity fixture · go `genv` + route trade tests · localbackend `RunLocalTradeTests` (parity, persistence round-trip, market∪cargo, `SellPricePercents` positional-width) + `RunSaveMigrationTests` + `RunBootDiSmoke`.
 
@@ -160,12 +162,16 @@ header comments at these sites before touching the domain:
     path + formula ship now; the only remaining piece — the 총독 tax WRITER — lands with phase 2. See
     the tax section.
   - **transport (DONE — built with phase 1)** = raw-inputs / client-computes / total-price (above).
-  - **phase 2 (2차)** = scheduled 시세 movement: the time-walk + transaction-adjust (buy/sell-volume),
-    the realmd hourly driver, the localbackend login catch-up tick, AND the 총독 tax writer (with its
-    write-time upper-bound clamp). (fan-out / cadence / atomicity / localbackend advance are decided
-    at phase-2 start — see the phase 2 section.)
+  - **phase 2 (2차)** = 시세 movement: the scheduled time-walk (realmd hourly driver + localbackend
+    login catch-up) with its pivot-recovery speed modulated per-port by commerce level ×
+    `Port.TradePower`, the **immediate** buy/sell-volume reaction applied inline at trade time (NOT a
+    schedule job), AND the 총독 tax writer (with its write-time upper-bound clamp). (volume-reaction
+    method / fan-out / cadence / localbackend advance decided at phase-2 start — see the phase 2 section.)
   - **phase 3 (3차)** = buyableCount (구매 가능 수량 / 재입고).
-  - **phase 4 (4차)** = the 4 market events (폭등/폭락/유행/과잉) + the FS1 recovery-speed modifier.
+  - **phase 4 (4차)** = the 4 market events (폭등/폭락/유행/과잉) + the FS1 per-event recovery-speed modifier.
+  - **phase 5 (5차)** = port commerce level (상업 레벨): level + exp, exp time-decay → level can drop,
+    via a schedule job (login catch-up on localbackend); feeds the phase-2 recovery speed. FS1 keeps
+    ONLY commerce (drops UWO's industry/armory + the whole investment/nation/mayor system).
   - **Deferred (no phase):** sell-profit EXP; the stat / nego / WPE price multipliers; the sell
     category-margin + transport-risk terms; fleet stubs (FirstFleet-only, `FleetCargoMax`).
 
@@ -213,21 +219,42 @@ Per-port 시세 is read by buy/sell/port_status through the seam, but does **not
   + that each `Market.ItemNo` resolves to tradable goods. Item→goods is **1:N**
   (`ItemNoRow.GoodsNoRows`), so a market item fans out to all its tradable goods.
 
-### phase 2 (2차) — scheduled 시세 movement — ⬜ NOT STARTED
+### phase 2 (2차) — 시세 movement — ⬜ NOT STARTED
 
-Make 시세 move over time: a mean-reverting random walk + buy/sell-volume reaction, driven **hourly**
-(realmd job on go; login catch-up tick on localbackend). Algorithm: Price model below.
+Make 시세 move. **FS1 splits this into two independent mechanisms — a deliberate divergence from UWO,
+which ran BOTH as realmd schedule jobs:**
 
-- **Build:** **go** — port the walk Lua (`tradeTimeSchedule` / `tradeTransactionSchedule`), buy/sell
-  volume `HINCRBY` into the counts hash, the hourly recompute job on the realmd framework (time-walk →
-  transaction-adjust → publish), pubsub push (`trade_all_updated`). **localbackend** — a login catch-up
-  tick advancing the walk over elapsed real time; `Secure*` the 시세 if cheat-relevant (`LOCALBACKEND.md`).
+- **Time-walk (scheduled):** a mean-reverting random walk recomputed **hourly** — realmd job on go, a
+  login catch-up tick on localbackend. Same shape as UWO's `tradeTimeSchedule`.
+- **Recovery-speed modulation (FS1 addition — NOT in UWO):** the time-walk's pivot-recovery speed
+  (how fast 시세 returns to pivot 100) is modulated **per port** by the port's **commerce level
+  (상업 레벨)** + **`Port.TradePower` (1~100)** — busier / more-developed ports revert faster. UWO had
+  NO per-port modulation (all towns ran the identical walk; population fed only the volume job, and
+  only as one server-wide total). **Formula TBD — co-design.** Phase 2 READS the commerce level with a
+  default (its write/decay lifecycle ships in **phase 5**), so until phase 5 the modulation is driven
+  by `Port.TradePower` + the default level.
+- **Volume reaction (immediate, NOT scheduled):** the buy/sell-volume effect on 시세 is applied
+  **inline the moment a trade commits** in lobbyd `route/trade/{buy,sell}.go` (and the localbackend
+  twin), NOT batched into an hourly `tradeTransactionSchedule` job. **Concrete method TBD — discuss
+  before building:** how the per-trade net-quantity maps onto the percent delta, exactly where in the
+  buy/sell flow it is applied, per-trade atomicity, and how it composes with the hourly time-walk.
+
+Algorithm (math): Price model below.
+
+- **Build:** **go** — the time-walk (port `tradeTimeSchedule`) on the realmd hourly framework; the
+  immediate volume reaction inside `route/trade/{buy,sell}.go`. **localbackend** — a login catch-up
+  tick advancing the time-walk over elapsed real time + the same immediate volume reaction in the
+  trade twin; `Secure*` the 시세 if cheat-relevant (`LOCALBACKEND.md`).
 - **Open (decide at phase 2 start):**
-  - **Fan-out:** `RegisterPerServer` iterating ports; keep a per-port tz stagger (`StaggeredRun`, needs
-    `port.rtc` CMS) or recompute all at the top of the hour.
-  - **Cadence:** hourly (UWO) vs faster (changes volatility feel).
-  - **Atomicity:** port read-counts → compute → write → DEL as one Redis script (or WATCH/MULTI) so
-    concurrent buys aren't lost.
+  - **Volume-reaction method (TBD — discuss first):** per-trade percent-delta formula + application
+    point in the buy/sell flow + per-trade atomicity + composition with the time-walk.
+  - **Client notification (펍섭):** whether a 시세 change is pushed to connected clients, and via what
+    path — **under discussion.** (UWO used realmd→lobbyd pubsub for lobbyd-cache invalidation + a
+    direct event broadcast; FS1 lobbyd holds NO in-memory 시세 cache — it reads Redis per request — so
+    the cache-invalidation purpose is moot here, leaving only live client push as a possible reason.)
+  - **Time-walk fan-out:** `RegisterPerServer` iterating ports; per-port tz stagger (`StaggeredRun`,
+    needs `port.rtc` CMS) vs recompute all at the top of the hour.
+  - **Time-walk cadence:** hourly (UWO) vs faster (changes volatility feel).
   - **localbackend advance:** login catch-up only vs also a periodic in-session tick.
 - **Review follow-ups (latent until a non-default 시세/tax writer exists; surfaced by the dual code review of the phase-1 + tax + transport work):**
   - **Read the 시세 percent once per request.** buy/sell read `GetPercent` twice — once for the total gate (`GetBuyTotal`/`GetSellTotal`) and once for the cost basis (`GetBuyPrice`). A writer mutating the percent mid-request would make the charged total and the recorded cargo `AverageCost` disagree. Compute the percent once and thread it through (go `route/trade/{buy,sell}.go` + the localbackend twin).
@@ -260,6 +287,34 @@ extension: Price model below.
 - **Open (at phase 4 start):** are 유행/과잉 per-category & world-capped (`TradeEventPerWorld`) or
   per-goods like 폭등/폭락?
 - **CMS (user):** TradeEvent, TradeEventCategoryPrice, the event Const (Prerequisites — User).
+
+### phase 5 (5차) — port commerce level (상업 레벨) — ⬜ NOT STARTED
+
+Each port has a **commerce level (상업 레벨)** with backing **exp**: exp rises (gain source TBD),
+**decays over real time**, and the level is recomputed from exp so it can **drop**. A realmd schedule
+job runs the decay (login catch-up tick on localbackend). The commerce level + `Port.TradePower` drive
+the phase-2 시세 pivot-recovery speed (see phase 2).
+
+**FS1 keeps ONLY commerce** — a deliberate divergence from UWO, which had three development axes
+(industry / commerce / armory) folded into a much larger investment / nation-share-point / mayor
+system. FS1 drops industry, armory, and the entire investment / nation / mayor apparatus; only the
+commerce level + exp + its time-decay survive.
+
+- **Storage (same INTENTIONAL DIVERGENCE as 시세/tax):** go = Redis hash; localbackend = in-memory
+  `Secure*` model backed by the SQLite `redis` table (loaded at game-load, write-through, never
+  reloaded mid-session).
+- **UWO reference — the decay + level-recompute logic to port:** `realmd/schedule/townInvestment.ts`
+  → Lua `redis_script/town/applyTownInvestToNationSharePoint.lua`, the "Natural decrease of
+  developments" block. Per cycle: `exp -= ceil(exp × InvestDevelopExpMinusPer)` (UWO const = 0.001),
+  floored at 0; then `level` = the smallest `i` where `exp < TownDevelopExp[i].accumulateExp`, capped
+  at `MaxDevelopLvOfTownSize{size}` (UWO = 10). Level drops as exp decays. (UWO exp **gain** came from
+  the investment system FS1 is dropping — so FS1's commerce-exp **gain source is OPEN**.)
+- **Open (decide at phase 5 start):**
+  - **exp gain source** — UWO's investment is gone (trade volume? mayor action? something else).
+  - decay cadence + amount; max-level source (per-port CMS vs a const); level floor (min 1?).
+  - the recovery-speed formula that consumes commerce level × `Port.TradePower` (shared with phase 2).
+- **CMS (user):** a `TownDevelopExp`-equivalent exp→level table (`accumulateExp` thresholds), the
+  decay const (UWO `InvestDevelopExpMinusPer`), the max-level source.
 
 ### tax (per-port 총독 tariff) — IMPLEMENTED
 
@@ -302,11 +357,15 @@ unit display helpers carry no tax). This is FS1's variant, deliberately NOT UWO'
 
 - **Time walk** (phase 2) (`tradeTimeSchedule.lua`): per cycle `percent += addition`, where direction
   is biased toward a pivot (100, or active-event band midpoint) with `60 ± (percent−pivot)`
-  probability and asymmetric magnitude around 100; clamp to the per-good `[bottom, top]` or the
-  active event band. Mean-reverts to 100.
-- **Transaction adjust** (phase 2) (`tradeTransactionSchedule.lua`): `addition = floor(volumeRatio ×
-  netQty / marketPriceVolume)`; `marketPriceVolume` scales with population × a 30-day launch ramp.
-  Net volume is accumulated by buy(+)/sell(−) (`HINCRBY`) and DEL'd atomically each cycle.
+  probability and asymmetric magnitude around 100; clamp to the per-goods band
+  `[Goods.LowerLimitPricePercent, Goods.UpperLimitPricePercent]` or the active event band.
+  Mean-reverts to 100. **FS1 modulates the recovery speed per port by commerce level × `Port.TradePower`
+  (formula TBD — co-design); UWO had no per-port modulation.**
+- **Volume reaction** (phase 2) — FS1 applies this **immediately at trade time**, not as UWO's batched
+  `tradeTransactionSchedule` cycle: `addition = floor(volumeRatio × netQty / marketPriceVolume)`
+  (`marketPriceVolume` scales with population × a 30-day launch ramp). The exact per-trade mapping +
+  application point is **TBD** (phase-2 design). UWO accumulated net buy(+)/sell(−) via `HINCRBY` and
+  DEL'd each cycle; FS1's immediate model likely folds the delta straight into the percent per trade.
 - **Implemented formula (locked — pre-tax one rounding + tax one rounding, quantity INSIDE the
   pre-tax rounding; int64/long throughout, int32/int return; CEIL buy, FLOOR sell). All four are the
   shared `TradePriceCalculator` / `genv.TradeStore`:**
@@ -350,6 +409,11 @@ unit display helpers carry no tax). This is FS1's variant, deliberately NOT UWO'
   tradeEventCategoryPriceDesc,tradeAreaTileDataDesc,townDesc}.ts`; client read
   `lobbyd/packetHandler/common/getTownTradePricePercents.ts` (the read packet to port); buy/sell
   `…/town/tradeBuy.ts`; pubsub `lobbyd/lobbyPubsub.ts:178-260,322-329`.
+  **phase 5 commerce level:** scheduler `realmd/schedule/townInvestment.ts` (registered in
+  `schedule/index.ts`) + Lua `redis_script/town/applyTownInvestToNationSharePoint.lua` (the "Natural
+  decrease of developments" block = the exp-decay + level-recompute logic to port); CMS
+  `cms/townDesc.ts` (`commerceExp`) + `TownDevelopExp` table + `Const.InvestDevelopExpMinusPer` (0.001)
+  / `Const.MaxDevelopLvOfTownSize{1,2,3}` (10). FS1 takes ONLY the commerce axis from this.
 
 ### Prerequisites — User (CMS data, Excel under `fs1_design_docs/excel/`)
 
@@ -360,13 +424,14 @@ per the 4-event decision:
 
 | CMS table (UWO → FS1) | Key columns the price job uses |
 |---|---|
-| TradeGoods (→ goods) | `basisDucat` = existing **`Goods.BasePrice`** (reuse — phase 1, DONE) · category · `localBitFlag` · `marketPriceVolumeBase` · `marketPriceTopPercent` · `marketPriceBottomPercent` · `eventTimeMin/Max` · season |
-| Town (→ port) | `townSize`, `rtc` (timezone), `nationId` / region, `marketPriceStartTime` |
+| TradeGoods (→ goods) | `basisDucat` = existing **`Goods.BasePrice`** (reuse — phase 1, DONE) · **`Goods.UpperLimitPricePercent` / `Goods.LowerLimitPricePercent`** (per-goods 시세 clamp band — phase 2, **added by user**; FS1 names for UWO `marketPriceTop/BottomPercent`) · `marketPriceVolumeBase` (volume reaction — phase 2) · category · `eventTimeMin/Max` · season (events — phase 4) |
+| Town (→ port) | **`Port.TradePower` (1~100)** (per-port 시세-recovery weight — phase 2, **added by user**) · `rtc` (timezone, time-walk stagger — phase 2) · `townSize` / `nationId` / region (events — phase 4). The per-port **commerce level (상업 레벨)** is runtime Redis state (phase 5), NOT a CMS column. |
 | **`Market` table** (PortNo × ItemNo) — phase 1, **DECIDED: make** | `No, PortNo, ItemNo, BuyPricePercent`. `BuyPricePercent` = per-port static **buyPrice** modifier (**구매가 전용**, not in sellPrice; **100 = ×1.0**). Item→goods is **1:N** (one item → multiple goods via `ItemNoRow.GoodsNoRows`): buy + port_status fan a market item out to all its tradable goods, and the goods-keyed seam resolves goods→item unambiguously. **Rows = market membership → `Port.MarketItemNos` is retired** (single source). `cms_test.go::testTradeCms` validates each `Market.ItemNo` resolves to tradable goods. (phase 3: add a `Quantity` column here for buyableCount — same key.) |
 | TradeEvent (4 events) **— phase 4** | `tradeEventType`, per-event band (high/low hold %), the FS1 recovery-speed modifier (유행/과잉), 폭등/폭락 fire threshold, `eventTimeMin/Max` |
 | TradeEventCategoryPrice **— phase 4** | per-category event price bands (유행 / 과잉 slightly-high / slightly-low min-max) — if 유행/과잉 are per-category |
 | Trade quantity / restock **— phase 3** | per-(port, goods) `tradeGoodsQuantity` (base stock), `TradeGoodsRefillCycle`, `TradeGoodsRefillDayLimit`, refill-reset point cost consts |
 | MarketPriceDateVolume **— phase 2** | day 1..30 → volume rate (launch ramp) |
+| Commerce level **— phase 5** | a `TownDevelopExp`-equivalent exp→level table (`accumulateExp` thresholds) + the decay const (UWO `InvestDevelopExpMinusPer` = 0.001) + the max-level source (UWO `MaxDevelopLvOfTownSize{size}` = 10). FS1 keeps **only commerce** (no industry/armory). |
 | `Port.SellPricePercents` (sell matrix) **— phase 1** | per-(port, goods) static **sellPrice** modifier (default **100 = ×1.0**; like `Market.BuyPricePercent`). **Dense** (all goods, default 100) because sell is NOT port-restricted. Carries the whole sell geography (distance/taste baked in). = UWO's `TradeGoodsTownMatrix`, row-wise on `Port`. |
 | Tax — **DONE** (built with phase 1) | The CMS piece is `Const.TradeSellCustomsValueFactorPermille` (=500, the sell-tax taxable-base fraction). The per-port 총독 tax **rate** is runtime state (go Redis hash `tradeTaxPermille:{server}` / localbackend Secure* `LocalTradeTaxModel`), NOT a CMS table — it is set by the future 총독 tax writer (phase 2). |
 | Const | **phase 1 (sell + tax) — DONE:** `trade_local_goods_buyback_permille` (본거지 할인, /1000) + `trade_sell_customs_value_factor_permille` (sell-tax taxable-base fraction, /1000). **phase 2 (walk):** `MarketPriceTimeRatio`, `MarketPriceVolumeRatio`, `MarketPriceMin/Max`, `MarketVolumePeopleBase/Default`. **phase 4 (events):** `Trade{Soaring=폭등, Nosedive=폭락, Vogue=유행, Excess=과잉}Price{Min,Max}` + the 유행/과잉 recovery consts, `TradeEventPerWorld`, `TradeEventRate` |
@@ -385,9 +450,11 @@ numbers from the CMS export.)
   per-user restock cache (`user_*_bought` for buyableCount). → only a restock-cache migration is
   needed (and even that is Redis-backed at runtime in UWO; see undecided).
 - **Redis keys (go):** `tradePricePercents:{server}:{port}` hash field=goodsNo (current 시세, **done**)
-  + `tradeTaxPermille:{server}` hash field=portNo (총독 tax, **done**); **phase 2** adds
-  `tradeTransactionCounts:{server}:{port}` (volume, DEL'd each cycle); **phase 4** adds `tradeEvents` +
-  `…EventExpirations`. **No chart-history / prePrice keys** (chart permanently out). Namespaced by
+  + `tradeTaxPermille:{server}` hash field=portNo (총독 tax, **done**); **phase 2** time-walk needs no
+  new key (mutates `tradePricePercents` in place), and the immediate volume reaction likely needs no
+  UWO `tradeTransactionCounts` accumulation hash (applied per trade) — **TBD**; **phase 5** adds a
+  per-port commerce level/exp hash (e.g. `tradeCommerce:{server}` field=portNo → level/exp); **phase 4**
+  adds `tradeEvents` + `…EventExpirations`. **No chart-history / prePrice keys** (chart permanently out). Namespaced by
   `serverId` (single realmd owns all servers; `wredis` keys use `server_id`). The integration
   `cleanupRedis` already drains `tradePricePercents:*` + `tradeTaxPermille:*`.
 - **localbackend store (INTENTIONAL DIVERGENCE from go):** the runtime authority is an in-memory
@@ -565,6 +632,159 @@ shared-singleton blast radius — explicitly rejected in the plan).
 - Validate: repro matrix (fresh + existing save), `unity-cli editor refresh --compile` +
   `console --type error,warning`, EditMode boot DI smoke green (DI_GUIDE Rule 5), optionally one run
   on the "Use Existing Build" Play Mode Script (validation only — not the fix).
+
+---
+
+## Global server-request input blocker (client-side)
+
+A common client system that blocks ALL player input from the moment a blocking server request is
+sent until every in-flight blocking request has responded: a translucent dim + centered
+`loading-compass` spinner overlay, a managed opt-out exemption list, per-request id tracking with a
+15s orphan watchdog plus a Stage-2 manual escape, and total input coverage (UI pointer/scroll +
+mouse-wheel/camera/world/keyboard). It generalizes and replaces the scattered per-call-site 연타
+guards.
+
+- **Status:** consensus-refined plan complete (Planner → Architect → Critic, APPROVED); zero changes
+  applied; ready for any session.
+- **Plan & spec:** [`.omc/plans/server-request-input-blocker.md`](../../.omc/plans/server-request-input-blocker.md)
+  — full components, RALPLAN-DR, ADR, testable acceptance, risks, implementation order. **Trust the
+  plan, not this summary.** Requirements record:
+  [`.omc/specs/deep-interview-server-request-input-blocker.md`](../../.omc/specs/deep-interview-server-request-input-blocker.md).
+  Verified codebase exploration the plan rests on:
+  [`.omc/state/ib-explore-network.md`](../../.omc/state/ib-explore-network.md) (request/response path),
+  [`.omc/state/ib-explore-ui.md`](../../.omc/state/ib-explore-ui.md) (overlay + input infra).
+- **Scope:** client-only (`FS1/`). **No `go/` or `Local*Backend` change** — it wraps the per-domain
+  backend port at the composition root, so there is nothing to mirror and the "서버 = go + localbackend"
+  parity rule does not apply. localbackend stays uniformly ON (no per-mode disable).
+
+### Design (the load-bearing decisions)
+
+- **Enrollment seam = per-domain `IXBackend` port decorator (default-on, opt-out).** The only seam
+  common to BOTH go-server and localbackend is the per-domain port (`HttpTransport` is online-only;
+  no correlation id exists; localbackend bypasses HTTP). One `InputBlocking{Domain}Backend` per domain
+  wraps every method through `IServerRequestBlockService.Track(inner.X(...), routeLabel)`. Rejected:
+  an opt-in `ServerCommandRunner` at call sites (silent under-block, no global coverage of the wheel /
+  a second popup's button); hooking `NetworkClientBase.SendAsync` (online-only, Steam build uncovered).
+- **Tracking = id registry, not a bare counter.** `ServerRequestBlockState` holds
+  `Dictionary<long, InFlightEntry>` + a monotonic `nextId`; `IsBlocked = count > 0`. Idempotent
+  remove-by-id ⇒ no underflow, and a late response after timeout no-ops.
+- **Overlay = thin sibling, not reuse.** `InputBlockOverlay` clones `LoadingOverlay`'s structure
+  (`loading-compass`, picking-mode cover, persistent DI prefab) but is translucent and request-driven
+  (sortingOrder 190, below Toast 200). Do NOT generalize `LoadingOverlay` — it is opaque (`--panel-bg`)
+  and scene-transition-bound, and would fight a concurrent transition.
+- **Mouse-wheel/camera/world/ESC = `GameplayInputBlockState` keys.** A UI cover only eats UI-layer
+  events; the mouse-wheel camera zoom reads `Mouse.current` directly. The service raises the single
+  `"ServerRequest"` key on movement / cameraZoom / cameraPan / worldInteraction / shortcut.
+
+### Components (target files)
+
+1. `FS1/Assets/Scripts/Models/Application/ServerRequestBlockState.cs` (+ `IReadOnlyServerRequestBlockState`
+   / `IServerRequestBlockState`) — the id registry; `Register(label, nowSec)` takes the start timestamp
+   as a param (service passes `Time.unscaledTime`; tests pass synthetic) so the registry is pure and
+   `RemoveExpired(cutoffSec, …)` is param-testable.
+2. `FS1/Assets/Scripts/Models/Application/ServerRequestBlockService.cs` (+ `IServerRequestBlockService`)
+   — `Track<T>` (exempt-check → `Register` → `try/finally Unregister`), the single side-effect writer,
+   the unscaled-time watchdog + Stage-2.
+3. `FS1/Assets/Scripts/Core/UI/InputBlockOverlay.cs` (+ `IInputBlockOverlay`),
+   `UI/Common/input-block-overlay.{uxml,uss}`, `Assets/Prefabs/UI/InputBlockOverlay.prefab`.
+4. `FS1/Assets/Scripts/Backend/Blocking/InputBlocking{Domain}Backend.cs` (+ `I{Domain}BackendInner`)
+   per decorated domain.
+5. `FS1/Assets/Scripts/Backend/Blocking/ServerRequestExemptions.cs` — the central opt-out label set.
+6. DI wiring in `FS1/Assets/Scripts/Core/DI/ProjectLifetimeScope.cs`.
+7. Patch `FS1/Assets/Scripts/Game/World/Homestead/PlacementInputBinder.cs` (leak fix).
+
+### How to execute (essentials for a fresh session) — the consensus gotchas
+
+Each of these passes the registry unit test but breaks in play mode if wrong; they are the precision
+points the Architect + Critic surfaced.
+
+1. **Single-instance DI.** Register the service EXACTLY ONCE:
+   `builder.RegisterEntryPoint<ServerRequestBlockService>(Lifetime.Singleton).As<IServerRequestBlockService>().AsSelf();`.
+   A `Register<>()` + `RegisterEntryPoint<>()` pair creates TWO instances — the `Track`-facing one and
+   the watchdog/overlay one diverge (the codebase warns about this at `ProjectLifetimeScope.cs:983/991/1035`).
+   Add a single-instance `ReferenceEquals` check.
+2. **Unscaled wall-clock.** The watchdog now-source MUST be `Time.unscaledTime` / `Time.realtimeSinceStartup`,
+   never `IGameClock` or `Time.time` — a `timeScale==0` state (pause, cutscene, MQ1 cinematic) would
+   freeze the 15s cutoff → permanent lock. The overlay spinner MUST use `Time.unscaledDeltaTime` (a
+   verbatim clone of `LoadingOverlay`'s `Time.deltaTime` freezes the compass at pause).
+3. **Single side-effect writer.** All side-effects (cover, keys, spinner) flow from one place computing
+   `shouldBlock = IsBlocked && !manuallyReleased`. The input-eating picking cover drops the INSTANT
+   `shouldBlock==false`; only the visual dim fades over `FadeOutMs` (`picking-mode=Ignore` during the
+   fade) — else a request that showed the dim leaves a ~300ms post-request input micro-lock.
+4. **Two-stage release.** At ~5s (before the 15s hard cap) the overlay surfaces an ESC/취소 force-release
+   → sets `manuallyReleased=true` (cleared only at `InFlightCount→0`). The Stage-2 ESC key MUST be read
+   by the overlay directly: the block raises `SetShortcutBlocker`, which makes the `HudInputDriver`
+   ESC/back chain inert, so the 취소 button on the 190 overlay is always safe but ESC routed through the
+   blocked chain would be dead. Disarm-until-drain is accepted; documented residual: the await is
+   uncancellable (no CT), so a manually-released request may still apply and a re-tap can double-submit
+   — strictly better than today (no guard on many buttons) and far better than a frozen 15s screen.
+5. **Per-domain rebind invariant (hold every domain):** the marker + decorator move onto the PORT
+   binding ONLY; `.As<ILocalStatusLoader>().AsSelf()` STAYS on each `LocalXBackend` concrete exactly as
+   today. `RunBootDiSmoke` must stay green after every rebind. **Track is the highest-risk rebind** — it
+   has a second `RunBootDiSmoke` reference-equality assertion AND the cross-domain GetItem accumulation
+   injection that must keep injecting the `LocalTrackBackend` concrete (NOT the decorator). Confirmed
+   against code: the marker rebind does NOT break the reference-equality assertion — it keys off the
+   `LocalXBackend` `.AsSelf()` concrete + the `ILocalStatusLoader` collection (`RunBootDiSmoke.cs:320-412`),
+   neither touched by the decorator.
+6. **Decorated-surface set.** Decorate (block): Facility (9 methods), Trade (Buy/Sell), Cargo
+   (Load/Unload/UnloadAll), Mail (Read/Receive/ReceiveAll/Delete), Port (ReqCrewHire), Fleet (Target),
+   Track (accept/reward/goto), User/Prologue (one-shot acks), Cheat (dev-only/optional). Do NOT decorate
+   `IAuthBackend` (login keeps its own `login__loading-compass` spinner). The `ServerRequestExemptions`
+   list (unique, stable route labels) needs ONLY the exempt methods that SHARE a decorated port:
+   `Trade.GetPortStatus`, `Mail.RefreshStatus`, `Port.ReqPortStatus` + `ReqCrewPortStatus`, `Fleet.Path`
+   + `Arrive` (auto follow-ups of the `Target` gesture). The post-login sweep (`IPostLoginGameStateLoader`,
+   calls `ILobbyClient.ReqXStatus` directly) and transport infra (ping/pushd/gateway-status/registerChat)
+   never pass a domain port → auto-exempt by construction (a list entry for them is inert).
+7. **Guard removal (clean, per-domain, same unit as the decorator)** so a stale guard never masks
+   verification: `ProductionPopupView.collecting` + `FacilityEditController.isProcessingButton` (Facility),
+   `StoragePopupView.moveInFlight` (Cargo), `MailHudViewModel.isLoading` (Mail). Remove ONLY the
+   request-re-entry role — `moveInFlight`/`isProcessingButton`/`isLoading` are read by adjacent grid/
+   button/UI-binding logic; `isLoading` may also drive a visual loading affordance. Verify each popup
+   after removal.
+8. **Placement leak fix.** `PlacementInputBinder` reads raw `Mouse/Touch/Keyboard` and checks only UGUI
+   for "over UI", bypassing both the UI cover and the gameplay keys. Inject `IReadOnlyGameplayInputBlockState`
+   into `Construct` (`PlacementInputBinder.cs:40-47`); early-return in `Update()` right after the existing
+   `if (!isPlacing) return;` (line 62) when `IsWorldInteractionBlocked.Value`. Verified safe:
+   `BuildPlacementService` raises only `SetMovementBlocker`, never `SetWorldInteractionBlocker`, so the
+   early-return cannot self-deadlock placement (`FacilityClickHandler.cs:177` is the existing precedent).
+
+### Implementation order
+
+1. Framework: State + Service + `ServerRequestExemptions` + DI + entry point. New
+   `Editor/Diagnostics/RunServerRequestBlockTests` MenuItem runner covering the PURE REGISTRY only
+   (param-driven `RemoveExpired` cutoff, idempotent `Unregister`, concurrent count→0). It CANNOT prove
+   the time source, the `IsBlocked→overlay/keys` wiring, show-delay, or Stage-2 — those are play-mode.
+2. `InputBlockOverlay` (prefab/UXML/USS at sortingOrder 190, translucent `--scrim-bg` token, unscaled
+   spinner, show-delay ≈300ms / fade-out ≈300ms, Stage-2 affordance) + DI prefab registration +
+   eager-resolve hidden; wire the `[SerializeField]` prefab in `BootstrapScene.unity`.
+3. Pilot = Facility, as ONE unit: decorator + marker + DI rebind + remove its two guards + verify
+   end-to-end (online + localbackend, mouse-wheel block) with no old guard masking the result.
+4. Roll out the rest, each the same unit: Trade, Cargo, Mail, Port/Inn, Fleet, Track, User/Prologue.
+5. PlacementInputBinder leak fix.
+
+### Verification
+
+- `unity-cli editor refresh --compile` clean; `unity-cli menu "FS1/Test/Run ServerRequestBlockTests"`
+  green; `RunBootDiSmoke` green after each domain rebind (+ the single-instance `ReferenceEquals` check).
+- Manual play-mode: dim+spinner after ~300ms on a slow request; mouse wheel cannot zoom while blocked;
+  5 concurrent requests hold the block until all return; ESC/취소 escape at ~5s; "응답 지연" toast at 15s;
+  a `timeScale==0` cutscene mid-block does not extend the cutoff and the compass keeps spinning; no dim
+  flash on fast localbackend mutations but a double-tap is still absorbed; a tracked request during a
+  guided tutorial step (`Mq2GuidedProducePresentationStep`) does not deadlock.
+- Force a hung request via a debug route override (unrouted/black-hole endpoint, or a test `Track` inner
+  `UniTask` that never completes) to exercise the Stage-2 + 15s + toast path.
+
+### Key files (read header comments before touching)
+
+- `Models/Application/GameplayInputBlockState.cs` — the existing multi-key gameplay blocker; raise the
+  new `"ServerRequest"` key on it.
+- `Core/UI/LoadingOverlay.cs` + `UI/Common/loading-overlay.{uxml,uss}` — the structural template for the
+  sibling (asset, 120°/s rotation, picking cover, persistent DI prefab pattern, sortingOrder convention).
+- `Backend/I*Backend.cs` + `Backend/Dev/*BackendResolverForDev.cs` + `Core/DI/ProjectLifetimeScope.cs`
+  — the ports + the build-gated registrations the per-domain rebind edits.
+- `Editor/Diagnostics/RunBootDiSmoke.cs` — the reference-equality assertions + where to add the
+  single-instance check.
+- `Game/World/Homestead/PlacementInputBinder.cs` — the leak fix.
 
 ---
 

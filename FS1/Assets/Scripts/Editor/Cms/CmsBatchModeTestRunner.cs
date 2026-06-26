@@ -800,6 +800,10 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
+                
+                
                 Debug.Log("   ✓ Goods 1 found");
                 
                 
@@ -980,6 +984,8 @@ namespace FS1.Editor.Cms
                 
                 
                 Debug.Log("   ✓ Port 1: " + port1.Name);
+                
+                
                 
                 
                 

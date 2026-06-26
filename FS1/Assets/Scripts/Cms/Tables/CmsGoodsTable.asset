@@ -17,539 +17,809 @@ MonoBehaviour:
     ItemNo: 3000
     IsTradable: 1
     BasePrice: 20
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 2
     ItemNo: 3001
     IsTradable: 1
     BasePrice: 30
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 3
     ItemNo: 3002
     IsTradable: 1
     BasePrice: 34
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 4
     ItemNo: 3003
     IsTradable: 1
     BasePrice: 42
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 5
     ItemNo: 3004
     IsTradable: 1
     BasePrice: 46
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 6
     ItemNo: 3005
     IsTradable: 1
     BasePrice: 53
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 7
     ItemNo: 3006
     IsTradable: 1
     BasePrice: 55
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 8
     ItemNo: 3007
     IsTradable: 0
     BasePrice: 67
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 9
     ItemNo: 3008
     IsTradable: 1
     BasePrice: 61
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 10
     ItemNo: 3009
     IsTradable: 1
     BasePrice: 82
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 11
     ItemNo: 3010
     IsTradable: 1
     BasePrice: 95
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 12
     ItemNo: 3011
     IsTradable: 0
     BasePrice: 102
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 13
     ItemNo: 3012
     IsTradable: 1
     BasePrice: 102
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 14
     ItemNo: 3013
     IsTradable: 0
     BasePrice: 134
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 15
     ItemNo: 3014
     IsTradable: 0
     BasePrice: 118
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 16
     ItemNo: 3015
     IsTradable: 0
     BasePrice: 175
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 17
     ItemNo: 3016
     IsTradable: 0
     BasePrice: 185
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 18
     ItemNo: 3017
     IsTradable: 0
     BasePrice: 228
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 19
     ItemNo: 3018
     IsTradable: 0
     BasePrice: 1654
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 20
     ItemNo: 3019
     IsTradable: 0
     BasePrice: 55
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 21
     ItemNo: 3020
     IsTradable: 0
     BasePrice: 79
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 22
     ItemNo: 3021
     IsTradable: 1
     BasePrice: 90
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 23
     ItemNo: 3022
     IsTradable: 0
     BasePrice: 91
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 24
     ItemNo: 3023
     IsTradable: 0
     BasePrice: 98
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 25
     ItemNo: 3024
     IsTradable: 1
     BasePrice: 119
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 26
     ItemNo: 3025
     IsTradable: 1
     BasePrice: 122
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 27
     ItemNo: 3026
     IsTradable: 1
     BasePrice: 135
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 28
     ItemNo: 3027
     IsTradable: 0
     BasePrice: 213
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 29
     ItemNo: 3028
     IsTradable: 0
     BasePrice: 136
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 30
     ItemNo: 3029
     IsTradable: 1
     BasePrice: 48
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 31
     ItemNo: 3030
     IsTradable: 0
     BasePrice: 82
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 32
     ItemNo: 3031
     IsTradable: 1
     BasePrice: 151
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 33
     ItemNo: 3032
     IsTradable: 0
     BasePrice: 131
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 34
     ItemNo: 3033
     IsTradable: 1
     BasePrice: 234
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 35
     ItemNo: 3034
     IsTradable: 0
     BasePrice: 311
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 36
     ItemNo: 3035
     IsTradable: 1
     BasePrice: 133
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 37
     ItemNo: 3036
     IsTradable: 1
     BasePrice: 127
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 38
     ItemNo: 3037
     IsTradable: 1
     BasePrice: 158
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 39
     ItemNo: 3038
     IsTradable: 1
     BasePrice: 151
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 40
     ItemNo: 3039
     IsTradable: 1
     BasePrice: 154
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 41
     ItemNo: 3040
     IsTradable: 1
     BasePrice: 353
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 42
     ItemNo: 3041
     IsTradable: 1
     BasePrice: 141
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 43
     ItemNo: 3042
     IsTradable: 1
     BasePrice: 131
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 44
     ItemNo: 3043
     IsTradable: 1
     BasePrice: 378
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 45
     ItemNo: 3044
     IsTradable: 1
     BasePrice: 173
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 46
     ItemNo: 3045
     IsTradable: 1
     BasePrice: 1864
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 47
     ItemNo: 3046
     IsTradable: 1
     BasePrice: 433
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 48
     ItemNo: 3047
     IsTradable: 1
     BasePrice: 524
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 49
     ItemNo: 3048
     IsTradable: 1
     BasePrice: 708
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 50
     ItemNo: 3049
     IsTradable: 1
     BasePrice: 3988
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 51
     ItemNo: 3050
     IsTradable: 1
     BasePrice: 60
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 52
     ItemNo: 3051
     IsTradable: 0
     BasePrice: 140
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 53
     ItemNo: 3052
     IsTradable: 0
     BasePrice: 141
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 54
     ItemNo: 3053
     IsTradable: 1
     BasePrice: 155
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 55
     ItemNo: 3054
     IsTradable: 1
     BasePrice: 6890
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 56
     ItemNo: 3055
     IsTradable: 1
     BasePrice: 150
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 57
     ItemNo: 3056
     IsTradable: 1
     BasePrice: 508
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 58
     ItemNo: 3057
     IsTradable: 1
     BasePrice: 512
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 59
     ItemNo: 3058
     IsTradable: 1
     BasePrice: 736
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 60
     ItemNo: 3059
     IsTradable: 1
     BasePrice: 930
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 61
     ItemNo: 3060
     IsTradable: 1
     BasePrice: 7225
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 62
     ItemNo: 3061
     IsTradable: 1
     BasePrice: 14453
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 63
     ItemNo: 3062
     IsTradable: 1
     BasePrice: 9413
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 64
     ItemNo: 3063
     IsTradable: 1
     BasePrice: 17148
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 65
     ItemNo: 3064
     IsTradable: 1
     BasePrice: 15938
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 66
     ItemNo: 3065
     IsTradable: 1
     BasePrice: 34507
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 67
     ItemNo: 3066
     IsTradable: 1
     BasePrice: 237
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 68
     ItemNo: 3067
     IsTradable: 1
     BasePrice: 238
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 69
     ItemNo: 3068
     IsTradable: 1
     BasePrice: 465
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 70
     ItemNo: 3069
     IsTradable: 1
     BasePrice: 560
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 71
     ItemNo: 3070
     IsTradable: 1
     BasePrice: 537
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 72
     ItemNo: 3071
     IsTradable: 1
     BasePrice: 888
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 73
     ItemNo: 3072
     IsTradable: 1
     BasePrice: 4043
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 74
     ItemNo: 3073
     IsTradable: 1
     BasePrice: 749
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 75
     ItemNo: 3074
     IsTradable: 1
     BasePrice: 949
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 76
     ItemNo: 3075
     IsTradable: 1
     BasePrice: 996
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 77
     ItemNo: 3076
     IsTradable: 1
     BasePrice: 1028
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 78
     ItemNo: 3077
     IsTradable: 1
     BasePrice: 927
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 79
     ItemNo: 3078
     IsTradable: 1
     BasePrice: 6913
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 80
     ItemNo: 3079
     IsTradable: 1
     BasePrice: 13125
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 81
     ItemNo: 3080
     IsTradable: 1
     BasePrice: 478
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 82
     ItemNo: 3081
     IsTradable: 1
     BasePrice: 572
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 83
     ItemNo: 3082
     IsTradable: 1
     BasePrice: 975
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 84
     ItemNo: 3083
     IsTradable: 1
     BasePrice: 687
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 85
     ItemNo: 3084
     IsTradable: 1
     BasePrice: 935
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 86
     ItemNo: 3085
     IsTradable: 1
     BasePrice: 510
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 87
     ItemNo: 3086
     IsTradable: 1
     BasePrice: 1527
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 88
     ItemNo: 3087
     IsTradable: 1
     BasePrice: 2021
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 89
     ItemNo: 3088
     IsTradable: 1
     BasePrice: 4034
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 90
     ItemNo: 3089
     IsTradable: 1
     BasePrice: 1745
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 91
     ItemNo: 3090
     IsTradable: 1
     BasePrice: 2917
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 92
     ItemNo: 3091
     IsTradable: 1
     BasePrice: 7521
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 93
     ItemNo: 3092
     IsTradable: 1
     BasePrice: 6852
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 94
     ItemNo: 3093
     IsTradable: 1
     BasePrice: 265
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 95
     ItemNo: 3094
     IsTradable: 1
     BasePrice: 447
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 96
     ItemNo: 3095
     IsTradable: 1
     BasePrice: 1194
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 97
     ItemNo: 3096
     IsTradable: 1
     BasePrice: 1715
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 98
     ItemNo: 3097
     IsTradable: 1
     BasePrice: 7393
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 99
     ItemNo: 3098
     IsTradable: 1
     BasePrice: 20840
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 100
     ItemNo: 3099
     IsTradable: 1
     BasePrice: 14808
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 101
     ItemNo: 3100
     IsTradable: 1
     BasePrice: 19404
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 102
     ItemNo: 3101
     IsTradable: 1
     BasePrice: 16281
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 103
     ItemNo: 3102
     IsTradable: 1
     BasePrice: 37008
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 104
     ItemNo: 3103
     IsTradable: 1
     BasePrice: 9871
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 105
     ItemNo: 3104
     IsTradable: 1
     BasePrice: 5332
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 106
     ItemNo: 3105
     IsTradable: 1
     BasePrice: 13376
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 107
     ItemNo: 3106
     IsTradable: 1
     BasePrice: 1187
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 108
     ItemNo: 3107
     IsTradable: 1
     BasePrice: 2129
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 109
     ItemNo: 3108
     IsTradable: 1
     BasePrice: 2267
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 110
     ItemNo: 3109
     IsTradable: 1
     BasePrice: 3986
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 111
     ItemNo: 3110
     IsTradable: 1
     BasePrice: 2459
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 112
     ItemNo: 3111
     IsTradable: 1
     BasePrice: 12060
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 113
     ItemNo: 3112
     IsTradable: 1
     BasePrice: 12564
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 114
     ItemNo: 3113
     IsTradable: 1
     BasePrice: 15993
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 115
     ItemNo: 3114
     IsTradable: 1
     BasePrice: 1931
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 116
     ItemNo: 3115
     IsTradable: 0
     BasePrice: 137
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 117
     ItemNo: 3116
     IsTradable: 1
     BasePrice: 1800
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 118
     ItemNo: 3117
     IsTradable: 1
     BasePrice: 2961
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 119
     ItemNo: 3118
     IsTradable: 1
     BasePrice: 5081
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 120
     ItemNo: 3119
     IsTradable: 1
     BasePrice: 155
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 121
     ItemNo: 3120
     IsTradable: 1
     BasePrice: 293
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 122
     ItemNo: 3121
     IsTradable: 1
     BasePrice: 13513
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 123
     ItemNo: 3122
     IsTradable: 1
     BasePrice: 45
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 124
     ItemNo: 3123
     IsTradable: 1
     BasePrice: 29972
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 125
     ItemNo: 3124
     IsTradable: 1
     BasePrice: 561
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 126
     ItemNo: 3125
     IsTradable: 1
     BasePrice: 10141
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 127
     ItemNo: 3126
     IsTradable: 1
     BasePrice: 26504
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 128
     ItemNo: 3127
     IsTradable: 1
     BasePrice: 286
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 129
     ItemNo: 3128
     IsTradable: 1
     BasePrice: 17016
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 130
     ItemNo: 3129
     IsTradable: 1
     BasePrice: 9412
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 131
     ItemNo: 3130
     IsTradable: 0
     BasePrice: 73
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 132
     ItemNo: 3131
     IsTradable: 0
     BasePrice: 136
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 133
     ItemNo: 3132
     IsTradable: 0
     BasePrice: 35
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 134
     ItemNo: 3133
     IsTradable: 1
     BasePrice: 106
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50
   - No: 135
     ItemNo: 3134
     IsTradable: 0
     BasePrice: 152
+    UpperLimitPricePercent: 200
+    LowerLimitPricePercent: 50

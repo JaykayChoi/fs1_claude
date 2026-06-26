@@ -583,6 +583,10 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
+                
+                
                 Debug.Log("✓ GetGoods(1) 성공: ID 1");
                 
             }
@@ -895,6 +899,8 @@ namespace FS1.Editor.Cms
                 
                 
                 Debug.Log("✓ GetPort(1) 성공: " + port.Name);
+                
+                
                 
                 
                 

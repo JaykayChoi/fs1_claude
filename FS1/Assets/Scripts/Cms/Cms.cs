@@ -274,6 +274,8 @@ namespace FS1.Cms
         public int ItemNo;
         public bool IsTradable;
         public int BasePrice;
+        public int UpperLimitPricePercent;
+        public int LowerLimitPricePercent;
         
         // Foreign Key References
         [System.NonSerialized]
@@ -462,6 +464,7 @@ namespace FS1.Cms
         public int RegionNo;
         public int PosX;
         public int PosY;
+        public int TradePower;
         public List<int> SellPricePercents;
         
         // Foreign Key References

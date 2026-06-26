@@ -157,6 +157,10 @@ goods:
       type: bool
     - name: base_price
       type: int32
+    - name: upper_limit_price_percent
+      type: int32
+    - name: lower_limit_price_percent
+      type: int32
 
 item:
   export: all
@@ -275,6 +279,8 @@ port:
     - name: pos_x
       type: int32
     - name: pos_y
+      type: int32
+    - name: trade_power
       type: int32
     - name: sell_price_percents
       type: int32.array

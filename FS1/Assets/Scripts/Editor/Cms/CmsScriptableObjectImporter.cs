@@ -1786,7 +1786,7 @@ namespace FS1.Editor.Cms
         
         private static CmsGoodsRow ParseGoodsRow(string[] values)
         {
-            // goods.csv format: no,item_no,is_tradable,base_price
+            // goods.csv format: no,item_no,is_tradable,base_price,upper_limit_price_percent,lower_limit_price_percent
             var row = new CmsGoodsRow
             {
                 
@@ -1801,6 +1801,12 @@ namespace FS1.Editor.Cms
                 
                 
                 BasePrice = ParseInt(values[4]),
+                
+                
+                UpperLimitPricePercent = ParseInt(values[5]),
+                
+                
+                LowerLimitPricePercent = ParseInt(values[6]),
                 
                 
             };
@@ -1997,7 +2003,7 @@ namespace FS1.Editor.Cms
         
         private static CmsPortRow ParsePortRow(string[] values)
         {
-            // port.csv format: no,name,region_no,pos_x,pos_y,sell_price_percents
+            // port.csv format: no,name,region_no,pos_x,pos_y,trade_power,sell_price_percents
             var row = new CmsPortRow
             {
                 
@@ -2017,7 +2023,10 @@ namespace FS1.Editor.Cms
                 PosY = ParseInt(values[5]),
                 
                 
-                SellPricePercents = ParseIntList(values[6]),
+                TradePower = ParseInt(values[6]),
+                
+                
+                SellPricePercents = ParseIntList(values[7]),
                 
                 
             };
