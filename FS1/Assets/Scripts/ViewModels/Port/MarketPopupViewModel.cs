@@ -67,38 +67,62 @@ namespace FS1.ViewModels.Port
             return tradeBackend.GetPortStatusAsync(CurrentPortNo);
         }
 
-        // Current per-goods buy rows from the TradeStore cache, joined with CMS display data.
-        // Empty before any fetch / after Clear(); rows whose goods/item CMS row is missing
-        // are skipped (defensive — a server goods_no with no client CMS row can't render).
+        // Current per-goods buy rows in CMS Market.No ascending order. Items are ordered by
+        // CmsEx.PortMarketGoods (built once from Market rows sorted by No) so the buy list
+        // reflects the designer-assigned CMS order rather than the server's 시세 arrival order.
         //
         // The displayed BUY price is the PRE-TAX per-unit price the client computes from CMS
         // (BasePrice × Market.BuyPricePercent) + the port_status 시세 pg.Percent via
         // TradePriceCalculator.BuyUnitPreTax — the go server no longer sends a computed price (it
         // sends only the raw 시세 percent + per-port tax). The total the buy popup sends carries the
         // tax; this display value stays pre-tax.
+        //
+        // An item_no in PortMarketGoods with no matching PortGoods in TradeStore is skipped
+        // (port_status not yet fetched, or the goods is absent from this port's 시세 — defensive).
         public List<MarketGoodsRow> BuildRows()
         {
             var result = new List<MarketGoodsRow>();
-            IReadOnlyList<PortGoods> goods = tradeStore.Goods;
-            if (goods == null)
+
+            IReadOnlyList<PortGoods> portGoods = tradeStore.Goods;
+            if (portGoods == null)
             {
                 return result;
             }
 
             CmsPortRow port = portHudState.CurrentPort;
+            int portNo = port?.No ?? -1;
 
-            foreach (PortGoods pg in goods)
+            if (!CmsEx.PortMarketGoods.TryGetValue(portNo, out List<int> orderedItemNos))
             {
-                CmsGoodsRow goodsRow = cms.GetGoods(pg.GoodsNo);
-                CmsItemRow itemRow = goodsRow?.ItemNoRow;
-                if (goodsRow == null || itemRow == null)
+                return result;
+            }
+
+            foreach (int itemNo in orderedItemNos)
+            {
+                CmsItemRow itemRow = cms.GetItem(itemNo);
+                if (itemRow?.GoodsNoRows == null)
                 {
                     continue;
                 }
 
-                int unitPreTax = ComputeBuyUnitPreTax(port, goodsRow, pg.Percent);
-                result.Add(new MarketGoodsRow(pg.GoodsNo, unitPreTax, pg.Percent,
-                    pg.BuyableCount, itemRow));
+                foreach (CmsGoodsRow goodsRow in itemRow.GoodsNoRows)
+                {
+                    if (goodsRow == null)
+                    {
+                        continue;
+                    }
+
+                    GoodsNo goodsNo = goodsRow.GetCmsType();
+                    PortGoods pg = FindPortGoods(portGoods, goodsNo);
+                    if (pg == null)
+                    {
+                        continue;
+                    }
+
+                    int unitPreTax = ComputeBuyUnitPreTax(port, goodsRow, pg.Percent);
+                    result.Add(new MarketGoodsRow(goodsNo, unitPreTax, pg.Percent,
+                        pg.BuyableCount, itemRow));
+                }
             }
 
             return result;

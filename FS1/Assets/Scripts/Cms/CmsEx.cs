@@ -40,6 +40,12 @@ namespace FS1.Cms
         // reordered goods table still maps correctly. Built once.
         private static Dictionary<int, int> goodsIndexByNo;
 
+        // (port_no -> item_nos in Market.No ascending order) — the CMS-defined display order for
+        // the market buy list. Each item_no appears exactly once per port (one Market row per port×item
+        // pair). BuildRows() iterates this list so items always appear in the designer-assigned CMS
+        // order rather than the server's 시세 arrival order. Built once.
+        private static Dictionary<int, List<int>> portMarketGoods;
+
         // Every UserLevel row's (RequiredTotalExp, level) pair, sorted ascending by
         // RequiredTotalExp — the client mirror of go's gUserLevelThresholds. Built once on
         // first access so UserLevelFromExp binary-searches instead of scanning every call (the
@@ -224,6 +230,21 @@ namespace FS1.Cms
             }
         }
 
+        // (port_no -> item_nos in Market.No ascending order). The MarketPopupViewModel's
+        // BuildRows() iterates this to present buy items in the CMS-defined order.
+        // Cached on first access. CmsManager.Initialize() must be called before use.
+        public static Dictionary<int, List<int>> PortMarketGoods
+        {
+            get
+            {
+                if (portMarketGoods == null)
+                {
+                    LoadPortMarketGoods();
+                }
+                return portMarketGoods;
+            }
+        }
+
         public static void Clear()
         {
             enumTextRowByEnum = null;
@@ -236,6 +257,7 @@ namespace FS1.Cms
             defaultCrewCountResolved = false;
             marketByPortItem = null;
             goodsIndexByNo = null;
+            portMarketGoods = null;
         }
 
         private static void LoadEnumTextRow()
@@ -337,6 +359,34 @@ namespace FS1.Cms
                 }
                 goodsIndexByNo[row.No] = idx;
                 idx++;
+            }
+        }
+
+        // Collects all Market rows, sorts by No ascending, and builds the per-port ordered
+        // item list. Sorting first ensures that within each port the items appear in the
+        // Market-row insertion order the designer assigned, regardless of Dictionary iteration
+        // order from GetAllMarketRows(). One item_no per Market row (each port×item pair is
+        // one row), so no duplicates within a port. The sanctioned one-time loadXxx() scan.
+        private static void LoadPortMarketGoods()
+        {
+            portMarketGoods = new Dictionary<int, List<int>>();
+            var sorted = new List<CmsMarketRow>();
+            foreach (CmsMarketRow row in CmsManager.GetAllMarketRows())
+            {
+                if (row != null)
+                {
+                    sorted.Add(row);
+                }
+            }
+            sorted.Sort((a, b) => a.No.CompareTo(b.No));
+            foreach (CmsMarketRow row in sorted)
+            {
+                if (!portMarketGoods.TryGetValue(row.PortNo, out List<int> list))
+                {
+                    list = new List<int>();
+                    portMarketGoods[row.PortNo] = list;
+                }
+                list.Add(row.ItemNo);
             }
         }
 
