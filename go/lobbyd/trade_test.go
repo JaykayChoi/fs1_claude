@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fs1/cms"
 	"fs1/common/color"
 	"fs1/lobbyd/genv"
@@ -22,15 +23,15 @@ import (
 // insufficient_item — do not log out, so they can be chained freely).
 
 // findTradablePortGoods returns the first (port, goods) pair where the port's
-// market sells a TRADABLE goods, walking the CMS link chain exactly as the
-// handler does. No reachability guarantee (used by read/param tests).
+// market sells a TRADABLE goods, walking the Market ex-map exactly as the handler
+// does. No reachability guarantee (used by read/param tests).
 func findTradablePortGoods() (*cms.FPortRow, *cms.FGoodsRow) {
 	for _, port := range cms.PortArr {
-		for _, itemRow := range port.MarketItemNosRows {
-			if itemRow == nil {
+		for _, marketRow := range cms.MarketByPortItem[port.No] {
+			if marketRow == nil || marketRow.ItemNoRow == nil {
 				continue
 			}
-			for _, goods := range itemRow.GoodsNoRows {
+			for _, goods := range marketRow.ItemNoRow.GoodsNoRows {
 				if goods != nil && goods.IsTradable {
 					return port, goods
 				}
@@ -51,11 +52,11 @@ func findReachableTradablePort(t *testing.T) (*cms.FPortRow, *cms.FGoodsRow, int
 	}
 	for _, port := range cms.PortArr {
 		var goods *cms.FGoodsRow
-		for _, itemRow := range port.MarketItemNosRows {
-			if itemRow == nil {
+		for _, marketRow := range cms.MarketByPortItem[port.No] {
+			if marketRow == nil || marketRow.ItemNoRow == nil {
 				continue
 			}
-			for _, g := range itemRow.GoodsNoRows {
+			for _, g := range marketRow.ItemNoRow.GoodsNoRows {
 				if g != nil && g.IsTradable {
 					goods = g
 					break
@@ -78,6 +79,26 @@ func findReachableTradablePort(t *testing.T) (*cms.FPortRow, *cms.FGoodsRow, int
 		}
 	}
 	return nil, nil, 0, 0
+}
+
+// serverBuyTotal / serverSellTotal return the seam's authoritative TAX-INCLUDED TOTAL
+// for `count` — the value the client must echo back in trade_buy/trade_sell.TotalPrice
+// (NOT a per-unit price). In-process tests have no Redis, so the 시세 percent defaults to
+// 100 AND the 총독 tax defaults to 0 (untaxed); the total depends only on CMS modifiers +
+// count. serverId therefore does not matter (the Redis hashes it selects are absent), so
+// we pass 1. The handlers compute the same value via s.ServerId().
+func serverBuyTotal(port *cms.FPortRow, goods *cms.FGoodsRow, count int32) int32 {
+	return genv.TradeStore.GetBuyTotal(context.Background(), cms.FServerId(1), port.No, goods.No, count)
+}
+
+func serverSellTotal(port *cms.FPortRow, goods *cms.FGoodsRow, count int32) int32 {
+	return genv.TradeStore.GetSellTotal(context.Background(), cms.FServerId(1), port.No, goods.No, count)
+}
+
+// serverBuyPrice is the PRE-TAX per-unit buy price (genv.GetBuyPrice) — used only to
+// assert the cargo AverageCost cost basis, NOT for the request TotalPrice.
+func serverBuyPrice(port *cms.FPortRow, goods *cms.FGoodsRow) int32 {
+	return genv.TradeStore.GetBuyPrice(context.Background(), cms.FServerId(1), port.No, goods.No)
 }
 
 // firstFleetIdx returns the bot's FirstFleet idx (cms.DefaultFleetArr[0].No),
@@ -146,13 +167,17 @@ func TestTradePortStatus(t *testing.T) {
 	if !ok {
 		t.Fatal(color.Red("trade/port_status: unexpected packet type"))
 	}
+	// port_status now sends RAW INPUTS only (no computed prices): the per-goods 시세
+	// Percent (default 100 with no Redis) + BuyableCount, plus the per-port TaxPermille
+	// (default 0 with no Redis) on the response. The client computes prices from these;
+	// the price FORMULA is covered exhaustively by genv/trade_test.go + the parity fixture.
+	if resp.TaxPermille != 0 {
+		t.Fatalf(color.Red("port_status taxPermille: want 0 (no Redis tax), got %d"), resp.TaxPermille)
+	}
 	var found bool
 	for _, g := range resp.Goods {
 		if g.GoodsNo == goods.No {
 			found = true
-			if g.Price != goods.BasePrice {
-				t.Fatalf(color.Red("price: want BasePrice %d, got %d"), goods.BasePrice, g.Price)
-			}
 			if g.Percent != 100 {
 				t.Fatalf(color.Red("percent: want 100, got %d"), g.Percent)
 			}
@@ -167,7 +192,7 @@ func TestTradePortStatus(t *testing.T) {
 
 	// Empty-market port → empty list, no error (toast/none handle, session OK).
 	for _, p := range cms.PortArr {
-		if len(p.MarketItemNos) == 0 {
+		if len(cms.MarketByPortItem[p.No]) == 0 {
 			k.ReqTradePortStatus(p.No)
 			if k.GetLastErr() != nil {
 				t.Fatalf(color.Red("empty-market port: unexpected error: %v"), k.GetLastErr())
@@ -311,8 +336,8 @@ func TestTradeBuyHappy(t *testing.T) {
 	parkFleetAtDock(t, k, idx, dx, dy)
 
 	const count int32 = 5
-	cost := goods.BasePrice * count
-	k.CheatItem(cms.ItemNoGold, int(cost)+1000)
+	buyTotal := serverBuyTotal(port, goods, count)
+	k.CheatItem(cms.ItemNoGold, int(buyTotal)+1000)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("cheat gold failed: %v"), k.GetLastErr())
 	}
@@ -320,13 +345,14 @@ func TestTradeBuyHappy(t *testing.T) {
 	goldBefore := k.CountItem(cms.ItemNoGold)
 	goodsItemBefore := k.CountItem(goods.ItemNo)
 
-	k.ReqTradeBuy(port.No, goods.No, goods.BasePrice, count)
+	k.ReqTradeBuy(port.No, goods.No, buyTotal, count)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("trade/buy failed: %v"), k.GetLastErr())
 	}
 
-	if got := goldBefore - k.CountItem(cms.ItemNoGold); got != int(cost) {
-		t.Fatalf(color.Red("gold debit: want %d, got %d"), int(cost), got)
+	// Gold debit == the tax-included total for `count` (NOT a per-unit price × count).
+	if got := goldBefore - k.CountItem(cms.ItemNoGold); got != int(buyTotal) {
+		t.Fatalf(color.Red("gold debit: want buyTotal %d, got %d"), int(buyTotal), got)
 	}
 	if got := k.CountItem(goods.ItemNo); got != goodsItemBefore {
 		t.Fatalf(color.Red("goods leaked into inventory: before %d, after %d"), goodsItemBefore, got)
@@ -349,13 +375,15 @@ func TestTradeBuyHappy(t *testing.T) {
 	if amount != int64(count) {
 		t.Fatalf(color.Red("cargo amount: want %d, got %d"), count, amount)
 	}
-	if avg != goods.BasePrice {
-		t.Fatalf(color.Red("cargo AverageCost: want %d, got %d"), goods.BasePrice, avg)
+	// AverageCost is the PRE-TAX per-unit buy price (cost basis), not the total.
+	wantAvg := serverBuyPrice(port, goods)
+	if avg != wantAvg {
+		t.Fatalf(color.Red("cargo AverageCost: want pre-tax unit %d, got %d"), wantAvg, avg)
 	}
 }
 
-// TestTradeBuyPriceChanged verifies the price-match gate: a buy whose price does
-// not equal the server price is rejected with CodeTradePriceChanged (toast).
+// TestTradeBuyPriceChanged verifies the price-match gate: a buy whose TotalPrice does
+// not equal the server total is rejected with CodeTradePriceChanged (toast).
 func TestTradeBuyPriceChanged(t *testing.T) {
 	k, err := prepareDevToPlay()
 	if err != nil {
@@ -373,9 +401,9 @@ func TestTradeBuyPriceChanged(t *testing.T) {
 	parkFleetAtDock(t, k, idx, dx, dy)
 
 	k.CheatItem(cms.ItemNoGold, 1000000)
-	k.ReqTradeBuy(port.No, goods.No, goods.BasePrice+1, 1)
+	k.ReqTradeBuy(port.No, goods.No, serverBuyTotal(port, goods, 1)+1, 1)
 	if k.GetLastSerr() != serr.CodeTradePriceChanged {
-		t.Fatalf(color.Red("wrong price: want CodeTradePriceChanged, got %v"), k.GetLastSerr())
+		t.Fatalf(color.Red("wrong total: want CodeTradePriceChanged, got %v"), k.GetLastSerr())
 	}
 }
 
@@ -394,8 +422,9 @@ func TestTradeBuyInsufficientGold(t *testing.T) {
 	if port == nil {
 		t.Skip("no reachable tradable port within the trade gate")
 	}
-	if goods.BasePrice <= 0 {
-		t.Skip("goods has no positive price — cannot force insufficient gold")
+	buyTotal := serverBuyTotal(port, goods, 1)
+	if buyTotal <= 0 {
+		t.Skip("goods has no positive buy total — cannot force insufficient gold")
 	}
 	idx := firstFleetIdx(t, k)
 	parkFleetAtDock(t, k, idx, dx, dy)
@@ -404,7 +433,7 @@ func TestTradeBuyInsufficientGold(t *testing.T) {
 		k.CheatItem(cms.ItemNoGold, -cur)
 	}
 
-	k.ReqTradeBuy(port.No, goods.No, goods.BasePrice, 1)
+	k.ReqTradeBuy(port.No, goods.No, buyTotal, 1)
 	if k.GetLastSerr() != serr.CodeInsufficientItem {
 		t.Fatalf(color.Red("no gold: want CodeInsufficientItem, got %v"), k.GetLastSerr())
 	}
@@ -431,8 +460,10 @@ func TestTradeBuyCargoFull(t *testing.T) {
 
 	k.CheatItem(cms.ItemNoGold, 100000000)
 
-	// Fill cargo to exactly the cap (100) — the boundary is allowed.
-	k.ReqTradeBuy(port.No, goods.No, goods.BasePrice, 100)
+	// Fill cargo to exactly the cap (100) — the boundary is allowed. The total for 100
+	// units is computed once via the seam (count INSIDE the rounding, so it is the
+	// authoritative total, not a per-unit price × 100).
+	k.ReqTradeBuy(port.No, goods.No, serverBuyTotal(port, goods, 100), 100)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("buy to cap (100) should succeed: %v"), k.GetLastErr())
 	}
@@ -444,7 +475,7 @@ func TestTradeBuyCargoFull(t *testing.T) {
 	}
 
 	// One more unit (→101) overflows → reject, cargo unchanged.
-	k.ReqTradeBuy(port.No, goods.No, goods.BasePrice, 1)
+	k.ReqTradeBuy(port.No, goods.No, serverBuyTotal(port, goods, 1), 1)
 	if k.GetLastSerr() != serr.CodeFleetCargoFull {
 		t.Fatalf(color.Red("over cap: want CodeFleetCargoFull, got %v"), k.GetLastSerr())
 	}
@@ -455,5 +486,382 @@ func TestTradeBuyCargoFull(t *testing.T) {
 	}
 	if after != before {
 		t.Fatalf(color.Red("rejected buy mutated cargo: before %d, after %d"), before, after)
+	}
+}
+
+// TestTradeBuy_PriceFromMarketModifier verifies the charged gold equals the seam's
+// authoritative buy TOTAL for count (the per-port Market.BuyPricePercent modifier, not
+// BasePrice, drives the charge). The total is charged AS-IS (NOT per-unit × count).
+func TestTradeBuy_PriceFromMarketModifier(t *testing.T) {
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	port, goods, dx, dy := findReachableTradablePort(t)
+	if port == nil {
+		t.Skip("no reachable tradable port within the trade gate")
+	}
+	idx := firstFleetIdx(t, k)
+	parkFleetAtDock(t, k, idx, dx, dy)
+
+	const count int32 = 3
+	buyTotal := serverBuyTotal(port, goods, count)
+	if buyTotal <= 0 {
+		t.Skip("goods has no positive buy total")
+	}
+	k.CheatItem(cms.ItemNoGold, int(buyTotal)+1000)
+	goldBefore := k.CountItem(cms.ItemNoGold)
+
+	k.ReqTradeBuy(port.No, goods.No, buyTotal, count)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("trade/buy failed: %v"), k.GetLastErr())
+	}
+	if got := goldBefore - k.CountItem(cms.ItemNoGold); got != int(buyTotal) {
+		t.Fatalf(color.Red("gold debit: want serverBuyTotal=%d, got %d"), int(buyTotal), got)
+	}
+}
+
+// TestTradeBuy_NotInMarket_InvalidParam buys a tradable goods that is NOT in the
+// docked port's Market ⇒ CodeInvalidParam, with no gold/cargo change. The buy is
+// the LAST request (CodeInvalidParam is handle:close → logs the bot out).
+func TestTradeBuy_NotInMarket_InvalidParam(t *testing.T) {
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	port, _, dx, dy := findReachableTradablePort(t)
+	if port == nil {
+		t.Skip("no reachable tradable port within the trade gate")
+	}
+
+	// Find a tradable goods NOT offered at this port's market.
+	var foreign *cms.FGoodsRow
+	byItem := cms.MarketByPortItem[port.No]
+	for _, g := range cms.GoodsArr {
+		if g == nil || !g.IsTradable {
+			continue
+		}
+		if byItem == nil || byItem[g.ItemNo] == nil {
+			foreign = g
+			break
+		}
+	}
+	if foreign == nil {
+		t.Skip("no tradable goods outside this port's market")
+	}
+
+	idx := firstFleetIdx(t, k)
+	parkFleetAtDock(t, k, idx, dx, dy)
+	k.CheatItem(cms.ItemNoGold, 1000000)
+	goldBefore := k.CountItem(cms.ItemNoGold)
+
+	k.ReqTradeBuy(port.No, foreign.No, serverBuyTotal(port, foreign, 1), 1)
+	if k.GetLastSerr() != serr.CodeInvalidParam {
+		t.Fatalf(color.Red("not-in-market buy: want CodeInvalidParam, got %v"), k.GetLastSerr())
+	}
+	if got := k.CountItem(cms.ItemNoGold); got != goldBefore {
+		t.Fatalf(color.Red("rejected buy changed gold: before %d, after %d"), goldBefore, got)
+	}
+}
+
+// TestTradeSell_BuybackAtHomePort buys then sells at the goods' home port (the
+// port whose Market offers it) and asserts the gold credit equals the seam's sell
+// TOTAL for count, where the seam has already applied the ×buyback at the home port.
+// The total is credited AS-IS (NOT a per-unit price × count).
+func TestTradeSell_BuybackAtHomePort(t *testing.T) {
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	port, goods, dx, dy := findReachableTradablePort(t)
+	if port == nil {
+		t.Skip("no reachable tradable port within the trade gate")
+	}
+	idx := firstFleetIdx(t, k)
+	parkFleetAtDock(t, k, idx, dx, dy)
+
+	const count int32 = 4
+	buyTotal := serverBuyTotal(port, goods, count)
+	k.CheatItem(cms.ItemNoGold, int(buyTotal)+1000)
+	k.ReqTradeBuy(port.No, goods.No, buyTotal, count)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("setup buy failed: %v"), k.GetLastErr())
+	}
+
+	sellTotal := serverSellTotal(port, goods, count)
+	goldBefore := k.CountItem(cms.ItemNoGold)
+	k.ReqTradeSell(port.No, goods.No, sellTotal, count)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("trade/sell at home port failed: %v"), k.GetLastErr())
+	}
+	if got := k.CountItem(cms.ItemNoGold) - goldBefore; got != int(sellTotal) {
+		t.Fatalf(color.Red("sell credit: want serverSellTotal=%d, got %d"), int(sellTotal), got)
+	}
+}
+
+// TestTradeSell_NotMarketRestricted sells a tradable goods at a docked port that
+// does NOT buy-offer it (the goods is in cargo from its home port) ⇒ success.
+// Selling is deliberately not port-restricted. Requires two reachable ports.
+func TestTradeSell_NotMarketRestricted(t *testing.T) {
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	homePort, goods, hx, hy := findReachableTradablePort(t)
+	if homePort == nil {
+		t.Skip("no reachable tradable port within the trade gate")
+	}
+
+	// A second reachable port that does NOT offer this goods in its market.
+	var otherPort *cms.FPortRow
+	var ox, oy int32
+	tilemap := genv.GOceanTilemap
+	if tilemap == nil {
+		t.Skip("ocean tilemap not loaded in this test env")
+	}
+	for _, p := range cms.PortArr {
+		if p.No == homePort.No {
+			continue
+		}
+		byItem := cms.MarketByPortItem[p.No]
+		if byItem != nil && byItem[goods.ItemNo] != nil {
+			continue // this port also offers the goods — not a "not-restricted" case
+		}
+		dx, dy, ok := genv.OceanPathfinder.TrySnapToNavigable(p.PosX, p.PosY, 20, tilemap)
+		if !ok {
+			continue
+		}
+		probe := &genv.FFleetItem{PosX: dx, PosY: dy}
+		if wfleet.RoughPortDistance(probe, p) <= wfleet.FLEET_PORT_ENTER_MAX_TILES {
+			otherPort, ox, oy = p, dx, dy
+			break
+		}
+	}
+	if otherPort == nil {
+		t.Skip("no second reachable port lacking this goods' market")
+	}
+
+	idx := firstFleetIdx(t, k)
+	// Buy at the home port.
+	parkFleetAtDock(t, k, idx, hx, hy)
+	const count int32 = 2
+	buyTotal := serverBuyTotal(homePort, goods, count)
+	k.CheatItem(cms.ItemNoGold, int(buyTotal)+1000)
+	k.ReqTradeBuy(homePort.No, goods.No, buyTotal, count)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("setup buy failed: %v"), k.GetLastErr())
+	}
+
+	// Sail to the other port and sell there (it does NOT buy-offer the goods).
+	parkFleetAtDock(t, k, idx, ox, oy)
+	sellTotal := serverSellTotal(otherPort, goods, count)
+	k.ReqTradeSell(otherPort.No, goods.No, sellTotal, count)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("sell at non-market port should succeed: %v"), k.GetLastErr())
+	}
+}
+
+// TestTradeSell_PriceDrift_Rejected sells with a price that disagrees with the
+// seam ⇒ CodeTradePriceChanged, no state change.
+func TestTradeSell_PriceDrift_Rejected(t *testing.T) {
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	port, goods, dx, dy := findReachableTradablePort(t)
+	if port == nil {
+		t.Skip("no reachable tradable port within the trade gate")
+	}
+	idx := firstFleetIdx(t, k)
+	parkFleetAtDock(t, k, idx, dx, dy)
+
+	const count int32 = 2
+	buyTotal := serverBuyTotal(port, goods, count)
+	k.CheatItem(cms.ItemNoGold, int(buyTotal)+1000)
+	k.ReqTradeBuy(port.No, goods.No, buyTotal, count)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("setup buy failed: %v"), k.GetLastErr())
+	}
+
+	goldBefore := k.CountItem(cms.ItemNoGold)
+	k.ReqTradeSell(port.No, goods.No, serverSellTotal(port, goods, count)+1, count)
+	if k.GetLastSerr() != serr.CodeTradePriceChanged {
+		t.Fatalf(color.Red("sell drift: want CodeTradePriceChanged, got %v"), k.GetLastSerr())
+	}
+	if got := k.CountItem(cms.ItemNoGold); got != goldBefore {
+		t.Fatalf(color.Red("rejected sell changed gold: before %d, after %d"), goldBefore, got)
+	}
+}
+
+// TestTradePortStatus_GoodsFromMarket verifies port_status returns goods sourced
+// from the port's Market rows (one entry per tradable goods).
+func TestTradePortStatus_GoodsFromMarket(t *testing.T) {
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	port, _ := findTradablePortGoods()
+	if port == nil {
+		t.Skip("no tradable port goods in CMS")
+	}
+
+	// Expected goods set: fan out every Market row for the port to its tradable goods.
+	want := map[cms.FGoodsNo]bool{}
+	for _, m := range cms.MarketByPortItem[port.No] {
+		if m == nil || m.ItemNoRow == nil {
+			continue
+		}
+		for _, g := range m.ItemNoRow.GoodsNoRows {
+			if g != nil && g.IsTradable {
+				want[g.No] = true
+			}
+		}
+	}
+
+	k.ReqTradePortStatus(port.No)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("trade/port_status failed: %v"), k.GetLastErr())
+	}
+	resp, ok := k.LastL2cPacket().(*l2c.FTradePortStatus)
+	if !ok {
+		t.Fatal(color.Red("trade/port_status: unexpected packet type"))
+	}
+	got := map[cms.FGoodsNo]bool{}
+	for _, g := range resp.Goods {
+		got[g.GoodsNo] = true
+	}
+	if len(got) != len(want) {
+		t.Fatalf(color.Red("port_status goods count: want %d, got %d"), len(want), len(got))
+	}
+	for no := range want {
+		if !got[no] {
+			t.Fatalf(color.Red("port_status missing market goods %d"), no)
+		}
+	}
+}
+
+// TestComputePortGoods_MultiGoodsItem_FansOutAll is the CRITICAL 1:N fan-out test:
+// a Market item resolving (via ItemNoRow.GoodsNoRows) to ≥2 TRADABLE goods must
+// yield one co.FPortGoods per tradable goods (count == #tradable GoodsNoRows, NOT
+// #Market rows). It drives the real port_status handler over HTTP (the bot), so the
+// production fan-out double-loop is exercised end-to-end. If the real CMS has no
+// multi-goods market item, the test seeds a synthetic CMS graph (port_status needs
+// no docking, only that cms.Port[portNo] exists) so the test is NEVER vacuous.
+func TestComputePortGoods_MultiGoodsItem_FansOutAll(t *testing.T) {
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	// Look for a real multi-goods market item first.
+	for _, port := range cms.PortArr {
+		for _, m := range cms.MarketByPortItem[port.No] {
+			if m == nil || m.ItemNoRow == nil {
+				continue
+			}
+			var tradable []cms.FGoodsNo
+			for _, g := range m.ItemNoRow.GoodsNoRows {
+				if g != nil && g.IsTradable {
+					tradable = append(tradable, g.No)
+				}
+			}
+			if len(tradable) >= 2 {
+				assertFanOut(t, k, port.No, m.ItemNo, tradable)
+				return
+			}
+		}
+	}
+
+	// None in real CMS — synthesize one and restore the maps afterward. port_status
+	// only requires cms.Port[portNo] to exist (no docking), so the bot can query it.
+	const synthPort cms.FPortNo = 990001
+	const synthItem cms.FItemNo = 990002
+	g1 := &cms.FGoodsRow{No: 990010, ItemNo: synthItem, IsTradable: true, BasePrice: 100}
+	g2 := &cms.FGoodsRow{No: 990011, ItemNo: synthItem, IsTradable: true, BasePrice: 200}
+	gUntradable := &cms.FGoodsRow{No: 990012, ItemNo: synthItem, IsTradable: false, BasePrice: 300}
+	item := &cms.FItemRow{No: synthItem, GoodsNoRows: []*cms.FGoodsRow{g1, g2, gUntradable}}
+	market := &cms.FMarketRow{No: 990020, PortNo: synthPort, ItemNo: synthItem, BuyPricePercent: 100, ItemNoRow: item}
+	port := &cms.FPortRow{No: synthPort}
+
+	// Seed the CMS tables/ex-maps the seam + handler read, with restore.
+	cms.Port[synthPort] = port
+	cms.Goods[g1.No] = g1
+	cms.Goods[g2.No] = g2
+	cms.Goods[gUntradable.No] = gUntradable
+	prevByPort := cms.MarketByPortItem[synthPort]
+	cms.MarketByPortItem[synthPort] = map[cms.FItemNo]*cms.FMarketRow{synthItem: market}
+	defer func() {
+		delete(cms.Port, synthPort)
+		delete(cms.Goods, g1.No)
+		delete(cms.Goods, g2.No)
+		delete(cms.Goods, gUntradable.No)
+		if prevByPort == nil {
+			delete(cms.MarketByPortItem, synthPort)
+		} else {
+			cms.MarketByPortItem[synthPort] = prevByPort
+		}
+	}()
+
+	assertFanOut(t, k, synthPort, synthItem, []cms.FGoodsNo{g1.No, g2.No})
+}
+
+// assertFanOut drives the real port_status handler (over the bot) and checks that
+// the goods belonging to itemNo in the response set exactly equal wantGoods (the
+// untradable sibling goods must NOT appear). The port may offer other market items
+// too — we assert the fan-out of THIS item is complete by filtering on item.
+func assertFanOut(t *testing.T, k *kaiju.FKaiju, portNo cms.FPortNo, itemNo cms.FItemNo, wantGoods []cms.FGoodsNo) {
+	t.Helper()
+	k.ReqTradePortStatus(portNo)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("trade/port_status failed: %v"), k.GetLastErr())
+	}
+	resp, ok := k.LastL2cPacket().(*l2c.FTradePortStatus)
+	if !ok {
+		t.Fatal(color.Red("trade/port_status: unexpected packet type"))
+	}
+	want := map[cms.FGoodsNo]bool{}
+	for _, no := range wantGoods {
+		want[no] = true
+	}
+	seen := map[cms.FGoodsNo]bool{}
+	for _, pg := range resp.Goods {
+		if g := cms.Goods[pg.GoodsNo]; g != nil && g.ItemNo == itemNo {
+			seen[pg.GoodsNo] = true
+		}
+	}
+	if len(seen) != len(want) {
+		t.Fatalf(color.Red("fan-out: item %d should emit %d tradable goods, got %d"), itemNo, len(want), len(seen))
+	}
+	for no := range want {
+		if !seen[no] {
+			t.Fatalf(color.Red("fan-out: missing goods %d for item %d"), no, itemNo)
+		}
 	}
 }

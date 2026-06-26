@@ -38,6 +38,7 @@ const (
 	DockRadius                                 int32 = 3
 	CrewPortResetCycleHours                    int32 = 2
 	TradeLocalGoodsBuybackPermille             int32 = 500
+	TradeSellCustomsValueFactorPermille        int32 = 500
 )
 
 // Float32

@@ -921,12 +921,35 @@ namespace FS1.Core.DI
             builder.Register<LocalCargoDatabase>(Lifetime.Singleton).As<ILocalCargoDatabase>();
             // Trade (trade/buy·sell) owns its own composite tx (gold stack +/- amount + fleets.cargo
             // UPDATE), so it has a dedicated DB class here in the Local infra block (mirroring
-            // ILocalCargoDatabase). The economy seam (price/percent/buyableCount, the byte-identical
-            // mirror of go genv.TradeStore) is the future swap point for a Secure* 시세 system.
-            // LocalTradeBackend (the localbackend authority) is NOT a status loader — its sole
-            // registration lives in the ITradeBackend triad below.
+            // ILocalCargoDatabase). The economy seam (buy/sell-price/percent/buyableCount) is the
+            // byte-identical mirror of go genv.TradeStore's per-(port, goods) math, reading the
+            // in-memory Secure* 시세 model. LocalTradeBackend (the localbackend authority) is NOT a
+            // status loader — its sole registration lives in the ITradeBackend triad below.
             builder.Register<LocalTradeDatabase>(Lifetime.Singleton).As<ILocalTradeDatabase>();
             builder.Register<LocalBackendTradeEconomy>(Lifetime.Singleton).As<ILocalBackendTradeEconomy>();
+
+            // Trade 시세 (market-price percent) authority — the in-memory Secure* model + its SQLite
+            // redis(key,value) persistence + the game-load loader. SERVER-PARITY (INTENTIONAL
+            // DIVERGENCE): the go server reads 시세 from persistent Redis per request (no in-memory
+            // model); the localbackend keeps a Secure* model loaded at game-load + write-through. The
+            // model is a SHARED singleton (the economy seam reads it; the loader fills it). The loader
+            // is an ILocalStatusLoader (Order 6, last) but publishes nothing — the 시세 percent feeds
+            // the price math, not a Store. See STEAM_BUILD_MODE.md § Trade 시세.
+            builder.Register<LocalTradeSiseModel>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalTradeSiseDatabase>(Lifetime.Singleton).As<ILocalTradeSiseDatabase>();
+            builder.Register<LocalTradeSiseLoader>(Lifetime.Singleton).As<ILocalStatusLoader>();
+
+            // Trade 총독 tax (per-port tariff, 천분율) authority — the in-memory Secure* model + its
+            // SQLite redis(key,value) persistence + the game-load loader. SAME SERVER-PARITY
+            // (INTENTIONAL DIVERGENCE) as the 시세 percent above (go reads persistent Redis per request,
+            // no in-memory model; the localbackend keeps a Secure* model loaded at game-load +
+            // write-through), and it reuses the SAME generic redis table (no new migration). The model
+            // is a SHARED singleton the economy seam reads (GetBuyPrice adds it, GetSellPrice subtracts
+            // a customs fraction). The loader is an ILocalStatusLoader (Order 7) but publishes nothing —
+            // the tax feeds the price math, not a Store. See STEAM_BUILD_MODE.md § Trade 시세.
+            builder.Register<LocalTradeTaxModel>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalTradeTaxDatabase>(Lifetime.Singleton).As<ILocalTradeTaxDatabase>();
+            builder.Register<LocalTradeTaxLoader>(Lifetime.Singleton).As<ILocalStatusLoader>();
             // NOTE: LocalFleetBackend is NOT registered here in the loader block. Like
             // LocalFacilityBackend, it is ALSO the IFleetBackend mutation authority
             // (Target/Arrive validate the in-memory model the loader populates), so it MUST

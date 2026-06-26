@@ -25,12 +25,17 @@ namespace FS1.Backend.Local
     // no persisted state of its own: it validates against and mutates the SHARED LocalItemModel
     // (the gold stack) + LocalFleetModel (the FirstFleet's cargo), the same DI singletons the
     // Item/Fleet loaders populate — exactly like LocalCargoBackend (never a Store). The freshness
-    // guard reads BOTH models' LoadedForSaveId. There is no facilityModel here — trade never
-    // touches storage (the bought goods ride cargo, not the warehouse).
+    // guard reads the LoadedForSaveId of EVERY model a trade depends on: the shared LocalItemModel +
+    // LocalFleetModel it mutates AND the LocalTradeSiseModel + LocalTradeTaxModel the economy seam
+    // prices against (the trade loaders run LAST in the login sweep, so the 시세/tax models can lag
+    // item/fleet on a save switch). There is no facilityModel here — trade never touches storage
+    // (the bought goods ride cargo, not the warehouse).
     //
-    // ECONOMY VIA AN INJECTED SEAM — all price/percent/buyableCount reads go through
-    // ILocalBackendTradeEconomy (the byte-identical mirror of go genv.TradeStore), so the future 시세
-    // system is a one-binding swap with no change here.
+    // ECONOMY VIA AN INJECTED SEAM — all buy/sell-price/percent/buyableCount reads go through
+    // ILocalBackendTradeEconomy (LocalBackendTradeEconomy, the byte-identical mirror of go
+    // genv.TradeStore's per-(port, goods) ceil/floor math). The 시세 percent it reads comes from the
+    // in-memory Secure* LocalTradeSiseModel (loaded at game-load) — the SERVER-PARITY storage
+    // divergence (go reads Redis; the localbackend reads the model). See STEAM_BUILD_MODE.md § Trade 시세.
     //
     // The flow mirrors the go handlers and the LocalCargoBackend pattern exactly: validate every
     // gate against the in-memory models BEFORE the first await (the tx), persist in ONE tx (the
@@ -68,9 +73,17 @@ namespace FS1.Backend.Local
         // the updated Fleet DTO.
         private readonly LocalFleetModel fleetModel;
 
-        // The economy seam — all price/percent/buyableCount reads (the byte-identical mirror of
-        // go genv.TradeStore). The future-swap point for a real Secure* 시세 economy.
+        // The economy seam — all buy/sell-price/percent/buyableCount reads (the byte-identical mirror
+        // of go genv.TradeStore's per-(port, goods) math, reading the in-memory Secure* 시세 model).
         private readonly ILocalBackendTradeEconomy economy;
+
+        // The SHARED in-memory 시세 / tax authorities the economy seam prices against (the SAME DI
+        // singletons LocalBackendTradeEconomy reads + the trade loaders, Order 6/7, populate). NOT
+        // read for prices here — the seam does that — but their LoadedForSaveId stamps are part of the
+        // freshness guard: a save switch where item/fleet reloaded but the trade loaders had not yet
+        // repopulated 시세/tax would otherwise price a buy/sell against the PREVIOUS save's percent/tax.
+        private readonly LocalTradeSiseModel siseModel;
+        private readonly LocalTradeTaxModel taxModel;
 
         // The localbackend witem mirror (the shared item-economy math/model-op layer). Trade's ONLY
         // itemstore op is the GOLD stack: the buy affordability gate + debit and the sell credit
@@ -96,7 +109,8 @@ namespace FS1.Backend.Local
         public LocalTradeBackend(
             LocalBackend backend, ILocalTradeDatabase db, NetworkEventBus eventBus,
             ICmsProvider cms, LocalItemModel itemModel, LocalFleetModel fleetModel,
-            ILocalBackendTradeEconomy economy, LocalItemWorld itemWorld)
+            ILocalBackendTradeEconomy economy, LocalItemWorld itemWorld,
+            LocalTradeSiseModel siseModel, LocalTradeTaxModel taxModel)
         {
             this.backend = backend;
             this.db = db;
@@ -106,6 +120,8 @@ namespace FS1.Backend.Local
             this.fleetModel = fleetModel;
             this.economy = economy;
             this.itemWorld = itemWorld;
+            this.siseModel = siseModel;
+            this.taxModel = taxModel;
         }
 
         // SERVER-PARITY: go/lobbyd/route/trade/port_status.go#handlePortStatus — change both sides
@@ -132,6 +148,7 @@ namespace FS1.Backend.Local
                 {
                     PortNo = portNo,
                     Goods = ComputePortGoods(port),
+                    TaxPermille = economy.GetTaxPermille(portNo),
                 };
                 eventBus.Publish<TradePortStatus>(result);
                 onSuccess?.Invoke(result);
@@ -148,11 +165,12 @@ namespace FS1.Backend.Local
         // RoughPortDistance(fleet, port) <= FLEET_PORT_ENTER_MAX_TILES (<=4.0) clause and uses the
         // strict client FleetDockStatus.IsDockedAtPort (squared tile dist) instead — an accepted
         // single-player relaxation within the cheat ceiling.
-        // trade/buy — purchase `count` of `goodsNo` at the displayed `price`, debiting gold from
-        // the itemstore and crediting the goods to the FirstFleet cargo. Faithful mirror of go
-        // handleBuy. Gates IN ORDER (each its own reject code, no state mutated until all pass).
+        // trade/buy — purchase `count` of `goodsNo` for `totalPrice` (the TAX-INCLUDED total for the
+        // whole quantity, NOT a per-unit price), debiting that total from the itemstore gold and
+        // crediting the goods to the FirstFleet cargo. Faithful mirror of go handleBuy. Gates IN ORDER
+        // (each its own reject code, no state mutated until all pass).
         public async UniTask<NetworkResponse<TradeBuy>> BuyAsync(
-            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            PortNo portNo, GoodsNo goodsNo, int totalPrice, int count,
             Action<TradeBuy> onSuccess = null,
             Action<Proto> onError = null)
         {
@@ -203,9 +221,15 @@ namespace FS1.Backend.Local
                     return RejectBuy(EErrorCode.PortTooFar, onError);
                 }
 
-                // (6) market — the goods must be tradable AND actually sold at THIS port (go buy
-                // gate 6: !goods.IsTradable || !slices.Contains(port.MarketItemNos, goods.ItemNo)).
-                if (!goods.IsTradable || !port.MarketItemNos.Contains(goods.ItemNo))
+                // (6) market — the goods must be tradable AND actually sold at THIS port. Buy is
+                // port-restricted: membership is the goods' ItemNo being in this port's Market, read
+                // from CmsEx.MarketByPortItem (the CmsEx ex-map, mirroring go buy gate 6's
+                // cms.MarketByPortItem[port.No][goods.ItemNo] check). Absent ⇒ InvalidParam — not
+                // reachable from legit UI (which only lists in-market goods), so a tampered request
+                // lands here.
+                if (!goods.IsTradable
+                    || !CmsEx.MarketByPortItem.TryGetValue(port.No, out var byItem)
+                    || !byItem.ContainsKey(goods.ItemNo))
                 {
                     return RejectBuy(EErrorCode.InvalidParam, onError);
                 }
@@ -213,11 +237,13 @@ namespace FS1.Backend.Local
                 // (7) buyableCount — NO-OP this pass (go buy gate 7 is a TODO no-op). Intentionally
                 // not gated in localbackend either.
 
-                // (8) price — the economy price is authoritative; a drifted client price rejects
-                // (go buy gate 8 → CodeTradePriceChanged). The SAME serverPrice is reused for the
-                // gold cost so the charged price can never disagree with the validated price.
-                int serverPrice = economy.GetPrice(goodsNo);
-                if (price != serverPrice)
+                // (8) price — the economy's TAX-INCLUDED TOTAL for `count` is authoritative; a drifted
+                // client total rejects (go buy gate 8 → CodeTradePriceChanged). The SAME serverTotal is
+                // charged below AS-IS (count is INSIDE the pre-tax rounding + tax applied once on the
+                // total — see GetBuyTotal), so the charged price can never disagree with the validated
+                // total, and it is NEVER × count again.
+                int serverTotal = economy.GetBuyTotal(portNo, goodsNo, count);
+                if (totalPrice != serverTotal)
                 {
                     return RejectBuy(EErrorCode.TradePriceChanged, onError);
                 }
@@ -235,19 +261,22 @@ namespace FS1.Backend.Local
                     return RejectBuy(EErrorCode.FleetCargoFull, onError);
                 }
 
-                // (10) gold — the itemstore gold stack must cover price*count → else
-                // InsufficientItem (go buy gate 10). Validated against the Secure* items model.
+                // (10) gold — the itemstore gold stack must cover serverTotal (the tax-included total,
+                // NOT × count) → else InsufficientItem (go buy gate 10). Validated against the Secure*
+                // items model.
                 int goldItemNo = (int)ItemNoGold.Value;
-                long goldCost = (long)serverPrice * count;
+                long goldCost = serverTotal;
                 if (!itemWorld.CheckCost(goldItemNo, goldCost))
                 {
                     return RejectBuy(EErrorCode.InsufficientItem, onError);
                 }
 
                 // Build the post-purchase cargo off a COPY (no model mutation until the tx commits).
-                // The destination slot's AverageCost blends from the serverPrice (the acquisition
-                // cost basis for future sells — go MergeCargo / CargoCostBlend). mergeCargo parity.
-                LocalFleetModel.MergeCargoSlot(slots, goods.ItemNo, count, serverPrice);
+                // The destination slot's AverageCost is a PER-UNIT cost basis, so it blends from the
+                // PRE-TAX UNIT buy price (NOT serverTotal, a quantity total incl. tax) — go MergeCargo
+                // / CargoCostBlend over unitBuyPrice (genv.GetBuyPrice). mergeCargo parity.
+                int unitBuyPrice = economy.GetBuyPrice(portNo, goodsNo);
+                LocalFleetModel.MergeCargoSlot(slots, goods.ItemNo, count, unitBuyPrice);
                 string newCargoJson = LocalFleetModel.MarshalCargoSlots(slots);
 
                 long userId = backend.ActiveSaveId.Value.Value;
@@ -289,6 +318,7 @@ namespace FS1.Backend.Local
                     Fleet = fleetDto,
                     ItemDiff = itemDiff,
                     Goods = ComputePortGoods(port),
+                    TaxPermille = economy.GetTaxPermille(portNo),
                 };
                 eventBus.Publish<TradeBuy>(result);
                 if (itemDiff.Count > 0)
@@ -310,10 +340,11 @@ namespace FS1.Backend.Local
         // RoughPortDistance(fleet, port) > FLEET_PORT_ENTER_MAX_TILES (>4.0) clause and uses the
         // strict client FleetDockStatus.IsDockedAtPort (squared tile dist) instead — an accepted
         // single-player relaxation within the cheat ceiling.
-        // trade/sell — sell `count` of `goodsNo` from the FirstFleet cargo at `price`, the inverse
-        // of buy: cargo → gold CREDIT. Faithful mirror of go handleSell.
+        // trade/sell — sell `count` of `goodsNo` from the FirstFleet cargo for `totalPrice` (the
+        // TAX-INCLUDED total for the whole quantity, NOT a per-unit price), the inverse of buy: cargo →
+        // gold CREDIT. Faithful mirror of go handleSell.
         public async UniTask<NetworkResponse<TradeSell>> SellAsync(
-            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            PortNo portNo, GoodsNo goodsNo, int totalPrice, int count,
             Action<TradeSell> onSuccess = null,
             Action<Proto> onError = null)
         {
@@ -361,7 +392,7 @@ namespace FS1.Backend.Local
                 // (6) market — tradable only; selling is deliberately NOT port-restricted (go sell
                 // gate 6): a fleet may sell ANY tradable cargo at ANY docked port, regardless of
                 // whether this port's market buys it. Buy stays port-restricted (BuyAsync gate 6
-                // keeps the port.MarketItemNos.Contains check) — you can only purchase what a port
+                // keeps the cms.Market membership check) — you can only purchase what a port
                 // stocks. `port` is still resolved above for the docked gate.
                 if (!goods.IsTradable)
                 {
@@ -378,11 +409,13 @@ namespace FS1.Backend.Local
                     return RejectSell(EErrorCode.TradeNoCargo, onError);
                 }
 
-                // (8) price — the economy price is authoritative; a drifted client price rejects
-                // (go sell gate 8 → CodeTradePriceChanged). The SAME serverPrice is reused for the
-                // gold credit so the credited price can never disagree with the validated price.
-                int serverPrice = economy.GetPrice(goodsNo);
-                if (price != serverPrice)
+                // (8) price — the economy's TAX-INCLUDED TOTAL for `count` is authoritative; a drifted
+                // client total rejects (go sell gate 8 → CodeTradePriceChanged). The SAME serverTotal is
+                // credited below AS-IS (count INSIDE the pre-tax floor, buyback when home, customs tax
+                // applied once on the total — see GetSellTotal), so the credited price can never
+                // disagree with the validated total, and it is NEVER × count again.
+                int serverTotal = economy.GetSellTotal(portNo, goodsNo, count);
+                if (totalPrice != serverTotal)
                 {
                     return RejectSell(EErrorCode.TradePriceChanged, onError);
                 }
@@ -395,7 +428,7 @@ namespace FS1.Backend.Local
 
                 long userId = backend.ActiveSaveId.Value.Value;
                 int goldItemNo = (int)ItemNoGold.Value;
-                long goldCredit = (long)serverPrice * count;
+                long goldCredit = serverTotal;
 
                 // (8.5) gold stack present — go sell.go:135-139 rejects when the user holds NO gold
                 // item row (goldStack == nil). The sell credit is an items UPDATE (amount += credit),
@@ -446,6 +479,7 @@ namespace FS1.Backend.Local
                     Fleet = fleetDto,
                     ItemDiff = itemDiff,
                     Goods = ComputePortGoods(port),
+                    TaxPermille = economy.GetTaxPermille(portNo),
                 };
                 eventBus.Publish<TradeSell>(result);
                 if (itemDiff.Count > 0)
@@ -462,50 +496,103 @@ namespace FS1.Backend.Local
             }
         }
 
-        // Both shared models a trade touches must have been loaded for the currently active save —
+        // ALL shared models a trade reads/mutates must have been loaded for the currently active save —
         // the localbackend freshness guard (LOCALBACKEND.md G1). A trade validates/mutates the gold
-        // stack (itemModel) AND the fleet cargo (fleetModel). SaveId's == lifts to nullable, so
-        // null (never-loaded) and mismatch (stale) both fail. No facility model — trade never
-        // touches storage.
+        // stack (itemModel) AND the fleet cargo (fleetModel), and prices every buy/sell against the
+        // 시세 (siseModel) + 총독 tax (taxModel) through the economy seam. The trade loaders (Order 6/7)
+        // run LAST in the login sweep, so on a save switch the 시세/tax models can lag item/fleet by a
+        // beat — without these two checks a buy/sell could price against the PREVIOUS save's percent/tax.
+        // SaveId's == lifts to nullable, so null (never-loaded) and mismatch (stale) both fail. No
+        // facility model — trade never touches storage.
         private bool ModelsFresh()
         {
             SaveId? active = backend.ActiveSaveId;
             return itemModel.LoadedForSaveId != null
                 && itemModel.LoadedForSaveId == active
                 && fleetModel.LoadedForSaveId != null
-                && fleetModel.LoadedForSaveId == active;
+                && fleetModel.LoadedForSaveId == active
+                && siseModel.LoadedForSaveId != null
+                && siseModel.LoadedForSaveId == active
+                && taxModel.LoadedForSaveId != null
+                && taxModel.LoadedForSaveId == active;
         }
 
+        // SERVER-PARITY: go/lobbyd/route/trade/port_status.go#computePortGoods — change both sides
         // Builds the port's 시세 list — the localbackend mirror of go computePortGoods, the single walk
         // shared by GetPortStatus / Buy / Sell so all three return an IDENTICAL goods set for the
-        // same port (the client keys port_goods off the response). Walks the existing CMS link
-        // chain: port.MarketItemNosRows are item rows, and one item maps to MULTIPLE goods rows
-        // (1:N via CmsItemRow.GoodsNoRows), so we emit one PortGoods per TRADABLE goods row.
-        // Price/percent/buyableCount read through the economy seam. A port with no tradable goods
-        // yields an empty list.
+        // same (port, cargo) (the client keys port_goods off the response).
+        //
+        // The list is the UNION (deduped by goods_no) of two sources:
+        //   (a) the port's MARKET goods (buyable here) — 1:N fan-out: for each of the port's Market
+        //       rows (CmsEx.MarketByPortItem — the CmsEx ex-map, no raw scan, mirroring go
+        //       cms.MarketByPortItem) we walk marketRow.ItemNoRow.GoodsNoRows and emit ONE PortGoods
+        //       per TRADABLE goods (NOT one per Market row) — a market item with multiple tradable
+        //       goods produces multiple entries.
+        //   (b) the player's first-fleet CARGO goods (sellable here even if not in the market) — each
+        //       cargo slot is keyed by ItemNo (item→goods is 1:N), so we fan out the item's tradable
+        //       goods, deduped against (a). This is what lets the client price a SELL of a goods NOT
+        //       in this port's market (selling is not port-restricted, SellAsync gate 6): the client
+        //       gets the goods' real 시세 from the response instead of assuming the default — so there
+        //       is NO percent=100 assumption for a held-but-not-stocked goods. The cargo source is the
+        //       SAME LocalFleetModel FirstFleet the sell path validates against.
+        //
+        // RAW INPUTS ONLY (locked design — trade-price-transport-redesign.md): the response no longer
+        // carries computed prices. Each PortGoods emits only the 시세 Percent (the per-(port, goods) raw
+        // input the client computes the buy/sell price from) + a phase-3 BuyableCount placeholder (100).
+        // The per-port 총독 tax rides the enclosing response's TaxPermille, NOT per goods. A port with no
+        // tradable goods and an empty cargo yields an empty list.
         private List<PortGoods> ComputePortGoods(CmsPortRow port)
         {
             var goods = new List<PortGoods>();
-            foreach (CmsItemRow itemRow in port.MarketItemNosRows)
+            var portNo = new PortNo(port.No);
+            var seen = new HashSet<int>();
+
+            void Add(CmsGoodsRow goodsRow)
             {
-                if (itemRow == null)
+                if (goodsRow == null || !goodsRow.IsTradable || !seen.Add(goodsRow.No))
                 {
-                    continue;
+                    return;
                 }
-                foreach (CmsGoodsRow goodsRow in itemRow.GoodsNoRows)
+                GoodsNo no = goodsRow.GetCmsType();
+                goods.Add(new PortGoods
                 {
-                    if (goodsRow == null || !goodsRow.IsTradable)
+                    GoodsNo = no,
+                    Percent = economy.GetPercent(portNo, no),
+                    BuyableCount = economy.GetBuyableCount(no),
+                });
+            }
+
+            // (a) the port's MARKET goods.
+            if (CmsEx.MarketByPortItem.TryGetValue(port.No, out var byItem))
+            {
+                foreach (CmsMarketRow marketRow in byItem.Values)
+                {
+                    if (marketRow == null || marketRow.ItemNoRow == null)
                     {
                         continue;
                     }
-                    GoodsNo no = goodsRow.GetCmsType();
-                    goods.Add(new PortGoods
+                    foreach (CmsGoodsRow goodsRow in marketRow.ItemNoRow.GoodsNoRows)
                     {
-                        GoodsNo = no,
-                        Price = economy.GetPrice(no),
-                        Percent = economy.GetPercent(no),
-                        BuyableCount = economy.GetBuyableCount(no),
-                    });
+                        Add(goodsRow);
+                    }
+                }
+            }
+
+            // (b) the player's first-fleet CARGO goods, deduped against (a) via `seen`. nil-safe — an
+            // unseeded fleet just yields the market goods.
+            if (fleetModel.TryGetFirstEntry(out FleetModelEntry fleet))
+            {
+                foreach (CargoSlot slot in fleetModel.ParseCargoSlots(fleet))
+                {
+                    CmsItemRow itemRow = cms.GetItem(slot.ItemNo);
+                    if (itemRow?.GoodsNoRows == null)
+                    {
+                        continue;
+                    }
+                    foreach (CmsGoodsRow goodsRow in itemRow.GoodsNoRows)
+                    {
+                        Add(goodsRow);
+                    }
                 }
             }
             return goods;

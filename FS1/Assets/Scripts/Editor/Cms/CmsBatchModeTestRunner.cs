@@ -992,8 +992,6 @@ namespace FS1.Editor.Cms
                 
                 
                 
-                
-                
                 var production1 = CmsManager.GetProduction(1); // Using ID 1 as sample
                 if (production1 == null)
                 {

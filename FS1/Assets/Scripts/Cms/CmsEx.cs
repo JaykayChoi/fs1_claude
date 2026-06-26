@@ -24,6 +24,22 @@ namespace FS1.Cms
         private static Dictionary<EConstructCategory, List<CmsFacilityRow>> facilitiesByCategory;
         private static Dictionary<int, CmsFacilityRow> facilityByNo;
 
+        // (port_no -> (item_no -> CmsMarketRow)) — the client mirror of go cms.MarketByPortItem
+        // (cms/ex.go). The single source of trade-market membership + BuyPricePercent: an item is
+        // sold at a port iff its item_no is in that port's inner map (buy membership gate), and the
+        // row carries the per-ITEM BuyPricePercent (shared by all of that item's goods, since
+        // item->goods is 1:N). Also drives the sell-side home-port buyback test (the docked port is
+        // a home/buying port for a goods iff its item_no is in the port's map). Built once.
+        private static Dictionary<int, Dictionary<int, CmsMarketRow>> marketByPortItem;
+
+        // goods_no -> its POSITIONAL index in the goods table — the client mirror of go
+        // cms.GoodsIndexByNo (cms/ex.go). Phase-1 sell pricing reads
+        // Port.SellPricePercents[GoodsIndexByNo[goodsNo]]: that slice is a per-(port,goods) matrix
+        // row whose slot i maps to the goods at array position i (validated dense == goods count or
+        // empty by the go testTradeCms). Records the ACTUAL array position (NOT No-1) so a sparse or
+        // reordered goods table still maps correctly. Built once.
+        private static Dictionary<int, int> goodsIndexByNo;
+
         // Every UserLevel row's (RequiredTotalExp, level) pair, sorted ascending by
         // RequiredTotalExp — the client mirror of go's gUserLevelThresholds. Built once on
         // first access so UserLevelFromExp binary-searches instead of scanning every call (the
@@ -174,6 +190,40 @@ namespace FS1.Cms
             }
         }
 
+        /// <summary>
+        /// (port_no -> (item_no -> CmsMarketRow)) — trade-market membership + per-item
+        /// BuyPricePercent. Client mirror of go cms.MarketByPortItem. Cached on first access.
+        /// CmsManager.Initialize() must be called before use.
+        /// </summary>
+        public static Dictionary<int, Dictionary<int, CmsMarketRow>> MarketByPortItem
+        {
+            get
+            {
+                if (marketByPortItem == null)
+                {
+                    LoadTradeEx();
+                }
+                return marketByPortItem;
+            }
+        }
+
+        /// <summary>
+        /// goods_no -> its positional index in the goods table (the SellPricePercents matrix
+        /// column index). Client mirror of go cms.GoodsIndexByNo. Cached on first access.
+        /// CmsManager.Initialize() must be called before use.
+        /// </summary>
+        public static Dictionary<int, int> GoodsIndexByNo
+        {
+            get
+            {
+                if (goodsIndexByNo == null)
+                {
+                    LoadTradeEx();
+                }
+                return goodsIndexByNo;
+            }
+        }
+
         public static void Clear()
         {
             enumTextRowByEnum = null;
@@ -184,6 +234,8 @@ namespace FS1.Cms
             expItemNoResolved = false;
             defaultCrewCount = 0;
             defaultCrewCountResolved = false;
+            marketByPortItem = null;
+            goodsIndexByNo = null;
         }
 
         private static void LoadEnumTextRow()
@@ -248,6 +300,44 @@ namespace FS1.Cms
                 }
             }
             expItemNoResolved = true;
+        }
+
+        // Builds the trade-pricing ex-maps (MarketByPortItem + GoodsIndexByNo) once — the client
+        // mirror of go cms/ex.go's loadTradeEx. The sanctioned one-time loadXxx() scan over the CMS
+        // rows (only per-call scans are forbidden by the CmsEx rule). Both maps are built together
+        // so a single first-access pays the cost once.
+        private static void LoadTradeEx()
+        {
+            marketByPortItem = new Dictionary<int, Dictionary<int, CmsMarketRow>>();
+            foreach (CmsMarketRow row in CmsManager.GetAllMarketRows())
+            {
+                if (row == null)
+                {
+                    continue;
+                }
+                if (!marketByPortItem.TryGetValue(row.PortNo, out Dictionary<int, CmsMarketRow> byItem))
+                {
+                    byItem = new Dictionary<int, CmsMarketRow>();
+                    marketByPortItem[row.PortNo] = byItem;
+                }
+                byItem[row.ItemNo] = row;
+            }
+
+            // Positional index: goods array position i <-> slot i in Port.SellPricePercents. Record
+            // the actual position (NOT No-1) so a sparse/reordered goods table still maps correctly
+            // (go cms/ex.go does the same).
+            goodsIndexByNo = new Dictionary<int, int>();
+            int idx = 0;
+            foreach (CmsGoodsRow row in CmsManager.GetAllGoodsRows())
+            {
+                if (row == null)
+                {
+                    idx++;
+                    continue;
+                }
+                goodsIndexByNo[row.No] = idx;
+                idx++;
+            }
         }
 
         // Counts the DISTINCT crew_nos across all crew-type default items — the giveDefaults

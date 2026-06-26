@@ -9,9 +9,9 @@
          inner `__shell` (overflow:hidden, clips the rounded corners).
 
          Tabbed layout (구매 / 판매): only the active tab's list renders. The 구매 list
-         is populated in C# from CmsPortRow.MarketItemNosRows; the 판매 list stays empty
-         until server inventory integration lands (same data behavior as the old Market
-         HUD). The currency pills + close X of the old full-screen overlay are gone —
+         is populated in C# from the active port's trade port_status (the port's cms.Market
+         goods); the 판매 list is built from the fleet's tradable cargo. The currency pills +
+         close X of the old full-screen overlay are gone —
          this is a self-contained popup. -->
     <ui:VisualElement name="market-popup__backdrop" class="popup__backdrop">
         <ui:VisualElement name="market-popup__panel" class="market-popup__panel">

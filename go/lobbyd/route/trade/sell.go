@@ -39,7 +39,7 @@ import (
 //  5. moving/dist  — fleet not docked at the port → CodePortTooFar
 //  6. market       — goods not tradable → CodeInvalidParam (sell is NOT port-restricted)
 //  7. cargo        — fleet lacks the goods/count to sell → CodeTradeNoCargo (toast)
-//  8. price        — req.price != server price → CodeTradePriceChanged
+//  8. price        — req.totalPrice != server total → CodeTradePriceChanged
 //
 // CRITICAL: the sold goods leave fleet.Cargo ONLY (never the items RDB), and the
 // gold credit is an item diff against the vault. Both commit in the SAME
@@ -104,9 +104,10 @@ func handleSell(c *gin.Context) {
 	// market — the goods must be tradable, but selling is deliberately NOT
 	// port-restricted: a fleet may sell ANY tradable cargo at ANY port it is docked
 	// at, regardless of whether this port's market buys that goods. (Buy stays
-	// port-restricted — handleBuy keeps the slices.Contains(port.MarketItemNos, …)
-	// gate — because you can only purchase what a port stocks; selling has no such
-	// constraint.) `port` is still resolved above for the distance gate.
+	// port-restricted — handleBuy gates on cms.MarketByPortItem membership — because
+	// you can only purchase what a port stocks; selling has no such constraint. The
+	// sell-side home-port buyback is applied inside the seam, not gated here.) `port`
+	// is still resolved above for the distance gate.
 	if !goods.IsTradable {
 		rtutil.JsonSerr(c, serr.CodeInvalidParam)
 		return
@@ -122,28 +123,30 @@ func handleSell(c *gin.Context) {
 		return
 	}
 
-	// price — the server's price is authoritative; a drifted client price is
-	// rejected so the client re-fetches and re-shows ("가격이 변경되었습니다"). The SAME
-	// serverPrice is reused for the gold credit below so the credited price can
-	// never disagree with the validated price.
-	// TODO: 교역품 구매 가격 구현 (현재 goods.BasePrice 고정 — 시세(dynamic pricing) 적용 시 교체)
-	serverPrice := genv.TradeStore.GetPrice(packet.GoodsNo)
-	if packet.Price != serverPrice {
+	// price — the server's TAX-INCLUDED TOTAL for `count` is authoritative; a drifted
+	// client total is rejected so the client re-fetches and re-shows ("가격이 변경되었습니다").
+	// serverTotal is ALREADY the total (count INSIDE the pre-tax floor, buyback when
+	// home, customs tax applied once on the total — see genv.GetSellTotal), so it is
+	// credited below AS-IS, never × count again. The request context `c` threads the
+	// request-scoped ctx into the Redis read.
+	serverTotal := genv.TradeStore.GetSellTotal(c, s.ServerId(), port.No, packet.GoodsNo, packet.Count)
+	if packet.TotalPrice != serverTotal {
 		rtutil.JsonSerr(c, serr.CodeTradePriceChanged)
 		return
 	}
 
-	// gold — credit serverPrice * count to the vault gold stack via an item diff.
-	// A player holding sellable cargo always has a gold vault stack (handleBuy
-	// requires one to spend gold, and the row persists after the spend), so a nil
-	// here is an unseeded-inventory invalid state, not a routine rejection.
+	// gold — credit serverTotal (the full tax-included total for `count`, NOT × count)
+	// to the vault gold stack via an item diff. A player holding sellable cargo always
+	// has a gold vault stack (handleBuy requires one to spend gold, and the row persists
+	// after the spend), so a nil here is an unseeded-inventory invalid state, not a
+	// routine rejection.
 	goldStack := witem.GetStackable(s.Store().Inven, cms.ItemNoGold)
 	if goldStack == nil {
 		rtutil.JsonSerr(c, serr.CodeInvalidState)
 		return
 	}
 	// TODO trade: 이익만큼 경험치 지급 (AverageCost 대비 판매가 차익을 EXP 로 환산 — 시세/원가 확정 후)
-	goldCredit := int(serverPrice) * int(packet.Count)
+	goldCredit := int(serverTotal)
 	itemDiff := genv.NewItemDiff()
 	witem.AddStackItemToDiff(s, goldStack, goldCredit, itemDiff)
 	if err := witem.ValidateDiff(c, s, itemDiff); err != nil {
@@ -183,10 +186,11 @@ func handleSell(c *gin.Context) {
 	// port_no + goods mirror handlePortStatus/handleBuy so the client keys the
 	// port's 시세 list off this sell response too.
 	out := &l2c.FTradeSell{
-		PortNo:   packet.PortNo,
-		Fleet:    wfleet.ToProtoFleet(fleet, nowFn()),
-		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
-		Goods:    computePortGoods(s, port),
+		PortNo:      packet.PortNo,
+		Fleet:       wfleet.ToProtoFleet(fleet, nowFn()),
+		ItemDiff:    witem.ItemDiffToProtoItems(s, itemDiff),
+		Goods:       computePortGoods(c, s.ServerId(), port.No, fleet.Cargo),
+		TaxPermille: genv.TradeStore.GetTaxPermille(c, s.ServerId(), port.No),
 	}
 	if trackDiff.HasChange() {
 		out.TrackDiff = genv.ToProtoTrackDiff(trackDiff)

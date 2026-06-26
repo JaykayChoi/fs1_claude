@@ -221,7 +221,6 @@ namespace FS1.Network
     public class PortGoods
     {
         public GoodsNo GoodsNo { get; set; }
-        public int Price { get; set; }
         public int Percent { get; set; }
         public int BuyableCount { get; set; }
     }

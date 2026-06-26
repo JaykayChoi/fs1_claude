@@ -55,6 +55,23 @@ var gUserLevelThresholds []fUserLevelThreshold
 // fixed CMS const. ItemNoInvalid (0) if no Exp item is defined.
 var ExpItemNo FItemNo
 
+// MarketByPortItem maps (PortNo → (ItemNo → *FMarketRow)) — the per-(port,item)
+// market-membership index built once from MarketArr in postLoad. The trade seam
+// and handlers use it for three things: (1) BUY membership (a goods is buyable at
+// a port iff its ItemNo is in that port's inner map), (2) the BuyPricePercent
+// modifier (Market.BuyPricePercent is per-ITEM, shared by all of an item's
+// goods), and (3) the SELL home-port test (a docked port is the goods' "home" iff
+// its ItemNo is in that port's inner map → buyback applies). Built from MarketArr
+// (CmsEx rule — never scan MarketArr at a callsite).
+var MarketByPortItem map[FPortNo]map[FItemNo]*FMarketRow
+
+// GoodsIndexByNo maps a goods No → its POSITIONAL index in GoodsArr. Phase-1 sell
+// pricing reads Port.SellPricePercents[GoodsIndexByNo[goodsNo]] — that slice is a
+// dense per-goods matrix row where slot i corresponds to GoodsArr[i]. The
+// positional contract (index i ↔ GoodsArr[i]) is asserted by cms_test.testTradeCms
+// (SellPricePercents length == goods count or empty). Built once in postLoad.
+var GoodsIndexByNo map[FGoodsNo]int
+
 func postLoad() error {
 	if err := loadEnumText(); err != nil {
 		return err
@@ -70,6 +87,40 @@ func postLoad() error {
 	}
 	if err := loadDefaultCrewNos(); err != nil {
 		return err
+	}
+	if err := loadTradeEx(); err != nil {
+		return err
+	}
+	return nil
+}
+
+// loadTradeEx builds the trade-pricing ex-maps (MarketByPortItem, GoodsIndexByNo)
+// once from MarketArr / GoodsArr. Both are derived containers per the CmsEx rule
+// (one-time loadXxx over the array; per-call array scans are forbidden).
+func loadTradeEx() error {
+	MarketByPortItem = make(map[FPortNo]map[FItemNo]*FMarketRow, len(PortArr))
+	for _, row := range MarketArr {
+		if row == nil {
+			continue
+		}
+		byItem := MarketByPortItem[row.PortNo]
+		if byItem == nil {
+			byItem = make(map[FItemNo]*FMarketRow)
+			MarketByPortItem[row.PortNo] = byItem
+		}
+		byItem[row.ItemNo] = row
+	}
+
+	// Positional index: GoodsArr[i] ↔ slot i in Port.SellPricePercents. We key by
+	// goods No (No-1 equals the index only if the data is dense+ordered, which is
+	// NOT assumed here — we record the actual array position instead so a sparse or
+	// reordered GoodsArr still maps correctly).
+	GoodsIndexByNo = make(map[FGoodsNo]int, len(GoodsArr))
+	for i, row := range GoodsArr {
+		if row == nil {
+			continue
+		}
+		GoodsIndexByNo[row.No] = i
 	}
 	return nil
 }

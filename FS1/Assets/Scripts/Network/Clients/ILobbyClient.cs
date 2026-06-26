@@ -82,21 +82,23 @@ namespace FS1.Network.Clients
             Action<L2C.TradePortStatus> onSuccess = null,
             Action<Proto> onError = null);
 
-        // trade/buy — purchase `count` of `goodsNo` at the displayed `price` from the port.
-        // State-mutating (gold COST → FirstFleet cargo); the server re-validates distance,
-        // market membership, the price match, cargo capacity, and gold before committing.
-        // The L2C.TradeBuy response carries the updated fleet + the gold ItemDiff (cost).
+        // trade/buy — purchase `count` of `goodsNo` for `totalPrice` (the TAX-INCLUDED total for the
+        // whole quantity, NOT a per-unit price). State-mutating (gold COST → FirstFleet cargo); the
+        // server re-validates the total against its GetBuyTotal, distance, market membership, cargo
+        // capacity, and gold before committing. The L2C.TradeBuy response carries the updated fleet +
+        // the gold ItemDiff (cost) + the per-port TaxPermille.
         UniTask<NetworkResponse<L2C.TradeBuy>> ReqTradeBuy(
-            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            PortNo portNo, GoodsNo goodsNo, int totalPrice, int count,
             Action<L2C.TradeBuy> onSuccess = null,
             Action<Proto> onError = null);
 
-        // trade/sell — sell `count` of `goodsNo` from FirstFleet cargo at the displayed
-        // `price` (inverse of buy: cargo → gold CREDIT). The server re-validates distance,
-        // market membership, cargo holding, and the price match before committing. The
-        // L2C.TradeSell response carries the updated fleet + the gold ItemDiff (credit).
+        // trade/sell — sell `count` of `goodsNo` from FirstFleet cargo for `totalPrice` (the
+        // TAX-INCLUDED total for the whole quantity — inverse of buy: cargo → gold CREDIT). The server
+        // re-validates the total against its GetSellTotal, distance, market membership, and cargo
+        // holding before committing. The L2C.TradeSell response carries the updated fleet + the gold
+        // ItemDiff (credit) + the per-port TaxPermille.
         UniTask<NetworkResponse<L2C.TradeSell>> ReqTradeSell(
-            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            PortNo portNo, GoodsNo goodsNo, int totalPrice, int count,
             Action<L2C.TradeSell> onSuccess = null,
             Action<Proto> onError = null);
 

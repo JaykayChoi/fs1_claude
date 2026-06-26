@@ -129,6 +129,10 @@ namespace FS1.Cms
     {
         public const int Value = 500;
     }
+    public static class TradeSellCustomsValueFactorPermille
+    {
+        public const int Value = 500;
+    }
     
     
     

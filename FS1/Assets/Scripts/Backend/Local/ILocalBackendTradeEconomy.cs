@@ -4,29 +4,67 @@ using FS1.Cms;
 namespace FS1.Backend.Local
 {
     // The localbackend trade economy seam — the byte-identical localbackend mirror of the go server's
-    // genv.TradeStore (genv/trade.go). Trade reads every economy value (price / percent /
-    // buyableCount) through THIS interface, so the placeholder values below become a one-line
-    // swap when the real systems land — exactly as genv.TradeStore is the server's single seam.
+    // genv.TradeStore (genv/trade.go). It delegates ALL buy/sell math to the shared
+    // FS1.Backend.TradePriceCalculator (the ONE C# formula the UI uses too), supplying the CMS-derived
+    // inputs + its in-memory 시세 percent + per-port tax. The price MATH therefore lives in exactly one
+    // place and both runtimes can be proven numerically identical (RunLocalTradeTests.LocalTrade_ParityFixture
+    // asserts against the SAME committed fixture go's TestTradePriceParityFixture reads).
     //
-    // WHY AN INJECTED INTERFACE (not a private static on the backend): the future 시세 system is
-    // GLOBAL per-port price state + a PER-USER buyableCount allowance — both fundamentally state
-    // (the go FUTURE-SHAPE note). When that lands in localbackend it becomes a Secure* economy model the
-    // composition root binds in place of the placeholder, with no change to LocalTradeBackend.
-    // This is the deliberate future-swap point.
+    // PER-(PORT, GOODS) — the price depends on the PORT (its Market.BuyPricePercent + Port.SellPricePercents
+    // matrix) AND the 시세 percent (per-(port, goods), default 100). serverId is fixed at
+    // LocalTradeSiseModel.LocalServerId (1) in localbackend mode.
+    //
+    // PRE-TAX vs TOTAL (locked design — trade-price-transport-redesign.md): the per-unit helpers
+    // (GetBuyPrice/GetSellPrice) are PRE-TAX display values (the 총독 tax is NOT applied to them — tax
+    // lives ONLY on the request total). GetBuyTotal/GetSellTotal are the TAX-INCLUDED totals for `count`
+    // the buy/sell drift gate validates + charges/credits AS-IS.
+    //
+    // SERVER-PARITY (INTENTIONAL DIVERGENCE): the price MATH mirrors genv.TradeStore exactly; the
+    // 시세 + 총독 tax STORAGE path does not — the go server reads persistent Redis per request, the
+    // localbackend reads in-memory Secure* models (LocalTradeSiseModel / LocalTradeTaxModel) backed by a
+    // SQLite redis(key,value) table. The VALUES never match across runtimes (independent worlds); only
+    // the formula is mirrored. See STEAM_BUILD_MODE.md § Trade 시세.
     public interface ILocalBackendTradeEconomy
     {
-        // The current buy price for one unit of the given goods — the localbackend mirror of
-        // TradeStore.GetPrice. Placeholder: the goods' CMS BasePrice; unknown goods → 0 (the
-        // caller validates the goods row exists before reaching here).
-        int GetPrice(GoodsNo goodsNo);
+        // The per-(port, goods) 시세 percent (100 == baseline / no change) — the localbackend mirror
+        // of TradeStore.GetPercent. Reads the in-memory 시세 model; a missing entry => 100.
+        int GetPercent(PortNo portNo, GoodsNo goodsNo);
 
-        // The price-change percent indicator (100 == baseline / no change) — the localbackend mirror
-        // of TradeStore.GetPercent. Placeholder: always 100.
-        int GetPercent(GoodsNo goodsNo);
+        // The per-PORT 총독 trade tax in 천분율 (permille; 100 == 10%; 0 == untaxed) — the localbackend
+        // mirror of TradeStore.GetTaxPermille. Reads the in-memory tax model; a missing entry => 0.
+        // It is applied ONLY on GetBuyTotal/GetSellTotal, NEVER on the per-unit GetBuyPrice/GetSellPrice.
+        int GetTaxPermille(PortNo portNo);
+
+        // The PRE-TAX per-unit BUY price for one goods at one port — the localbackend mirror of
+        // TradeStore.GetBuyPrice: ceil(BasePrice × percent × Market.BuyPricePercent / 10000) via
+        // TradePriceCalculator.BuyUnitPreTax (long intermediates). NO tax (tax lives only on the total).
+        // BuyPricePercent defaults to 100 for a goods not offered at the port (computed-but-not-offered;
+        // the handler gates membership). Unknown goods => 0.
+        int GetBuyPrice(PortNo portNo, GoodsNo goodsNo);
+
+        // The PRE-TAX per-unit SELL price for one goods at one port — the localbackend mirror of
+        // TradeStore.GetSellPrice: floor(BasePrice × percent × SellPricePercent / 10000), then
+        // × TradeLocalGoodsBuybackPermille / 1000 when home (its item_no in the port's Market), via
+        // TradePriceCalculator.SellUnitPreTax. NO tax. SellPricePercent = Port.SellPricePercents[goodsIndex]
+        // CLAMPED to 100 when empty/out-of-range BEFORE the buyback. Unknown goods => 0.
+        int GetSellPrice(PortNo portNo, GoodsNo goodsNo);
+
+        // The TAX-INCLUDED TOTAL gold cost to buy `count` units — the value the buy drift gate
+        // validates + charges AS-IS (never × count again). Mirror of TradeStore.GetBuyTotal:
+        // preTax = ceil(BasePrice × percent × BuyPricePercent × count / 10000), then
+        // buyTotal = floor(preTax × (1000 + taxPermille) / 1000). Unknown goods => 0.
+        int GetBuyTotal(PortNo portNo, GoodsNo goodsNo, int count);
+
+        // The TAX-INCLUDED TOTAL gold credit to sell `count` units — the value the sell drift gate
+        // validates + credits AS-IS (never × count again). Mirror of TradeStore.GetSellTotal:
+        // s = floor(BasePrice × percent × SellPricePercent × count / 10000) (× buyback when home),
+        // customs = floor(s × customsFactor × taxPermille / 1_000_000), sellTotal = max(0, s − customs).
+        // Unknown goods => 0.
+        int GetSellTotal(PortNo portNo, GoodsNo goodsNo, int count);
 
         // How many units of the given goods the user may still buy — the localbackend mirror of
-        // TradeStore.GetBuyableCount. Placeholder: always 100 (the buy gate's buyableCount check
-        // is a no-op this pass, matching buy.go's TODO).
+        // TradeStore's BuyableCount. Phase-3 placeholder: always 100 (the buy gate's buyableCount
+        // check is a no-op this pass, matching buy.go's TODO). Independent of port/user this pass.
         int GetBuyableCount(GoodsNo goodsNo);
     }
 }

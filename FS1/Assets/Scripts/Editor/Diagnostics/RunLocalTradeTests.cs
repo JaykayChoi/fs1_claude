@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using FS1.Backend;
 using FS1.Backend.Local;
 using FS1.Backend.Local.World;
 using FS1.Backend.Dto;
@@ -27,8 +28,9 @@ namespace FS1.Editor.Diagnostics
     // cargo hold (the localbackend twin of the go server's route/trade/{port_status,buy,sell}.go
     // handlers). Trade owns no table/model of its own (PURE COMPOSITION): it validates against and
     // mutates the SHARED LocalItemModel (the gold stack) + LocalFleetModel (the FirstFleet's
-    // cargo), reading every price through the injected ILocalBackendTradeEconomy seam (the placeholder
-    // LocalBackendTradeEconomy: price = CMS Goods.BasePrice, percent = 100, buyableCount = 100). These
+    // cargo), reading every price through the injected ILocalBackendTradeEconomy seam (the real
+    // LocalBackendTradeEconomy: per-(port, goods) ceil-buy / floor-sell over CMS Market.BuyPricePercent
+    // + Port.SellPricePercents + the in-memory 시세 percent model, default 100; buyableCount = 100). These
     // tests exercise the real backend end-to-end: seed itemstore (gold + goods) + a docked default
     // fleet via raw SQLite, run GetPortStatus/Buy/Sell, then assert the published NetworkResponse
     // code/IsSuccess, the in-memory + persisted model state, and the published ItemDiffEvent (the
@@ -50,10 +52,10 @@ namespace FS1.Editor.Diagnostics
     // buy debit / insufficient-gold cases and the sell credit.
     //
     // CMS facts (resolved at runtime, never hard-coded): a tradable goods is the first CmsGoodsRow
-    // with IsTradable && BasePrice > 0; the port is the first CmsPortRow whose MarketItemNos
-    // contains that goods' ItemNo (the buy/sell market gate is port.MarketItemNos.Contains(
-    // goods.ItemNo)). A "not in this port's market" goods is the first tradable goods whose ItemNo
-    // is NOT in the chosen port's market (for the market-reject case).
+    // with IsTradable && BasePrice > 0; the port is the first CmsPortRow whose MARKET (the cms.Market
+    // rows via CmsEx.MarketByPortItem) sells that goods' ItemNo (the buy market gate is membership in
+    // that port's Market). A "not in this port's market" goods is the first tradable goods whose ItemNo
+    // is NOT in the chosen port's Market (for the market-reject case).
     //
     // 실행: 유니티 메뉴 "FS1/Test/Run Local Trade Tests".
     public static class RunLocalTradeTests
@@ -150,6 +152,56 @@ namespace FS1.Editor.Diagnostics
             await Run("(21) NO TrackDiff on trade: buy-happy + sell-happy emit no TrackDiffEvent",
                 TestNoTrackDiffOnTrade, v => passed += v, e => failed += e);
 
+            // §6.5 phase-1 price-system tests (per the trade-goods-price plan).
+            await Run("(22) LocalTrade_BuyPrice_Math: ceil + Market.BuyPricePercent modifier",
+                TestBuyPriceMath, v => passed += v, e => failed += e);
+            await Run("(23) LocalTrade_SellPrice_Math: floor + SellPricePercent + home-port buyback",
+                TestSellPriceMath, v => passed += v, e => failed += e);
+            await Run("(24) LocalTrade_BuyNotInMarket_Rejected: goods not in port market → InvalidParam",
+                TestBuyNotInMarketRejected, v => passed += v, e => failed += e);
+            await Run("(25) LocalTrade_SellNotRestricted: sell a tradable goods NOT bought here → ok",
+                TestSellNotRestricted, v => passed += v, e => failed += e);
+            await Run("(26) LocalTrade_BuyDrift_UsesBuyPrice: buy at BuyPrice ok, at SellPrice drifts",
+                TestBuyDriftUsesBuyPrice, v => passed += v, e => failed += e);
+            await Run("(27) LocalTrade_SellDrift_UsesSellPrice: sell at SellPrice ok, at BuyPrice drifts",
+                TestSellDriftUsesSellPrice, v => passed += v, e => failed += e);
+            await Run("(28) LocalTrade_PortStatus_MultiGoodsItem_FansOutAll: 1:N item→goods fan-out",
+                TestPortStatusMultiGoodsItemFansOutAll, v => passed += v, e => failed += e);
+            await Run("(29) LocalTrade_ParityFixture: byte-identical to the shared go fixture",
+                TestParityFixture, v => passed += v, e => failed += e);
+            await Run("(30) LocalTrade_SisePersist_RoundTrip: non-100 percent survives DB reopen",
+                TestSisePersistRoundTrip, v => passed += v, e => failed += e);
+
+            // §tax phase-1 trade-tax tests (총독 per-port tariff mirrored from go GetTaxPermille).
+            await Run("(31) LocalTrade_BuyTax_AddedOnTop: tax raises buy price (UWO-identical)",
+                TestBuyTaxAddedOnTop, v => passed += v, e => failed += e);
+            await Run("(32) LocalTrade_SellCustomsTax_Subtracted: customs lowers sell (4750 worked example)",
+                TestSellCustomsTaxSubtracted, v => passed += v, e => failed += e);
+            await Run("(33) LocalTrade_Tax_AbsentDefaultsTo0: no stored tax => buy/sell unchanged",
+                TestTaxAbsentDefaultsTo0, v => passed += v, e => failed += e);
+            await Run("(34) LocalTrade_TaxPersist_RoundTrip: non-0 per-port tax survives DB reopen",
+                TestTaxPersistRoundTrip, v => passed += v, e => failed += e);
+
+            // §calc TradePriceCalculator unit tests (the ONE shared C# formula — UI + economy).
+            await Run("(35) TradePriceCalculator_BuyCeil_SellFloor: per-unit rounding direction",
+                TestCalcBuyCeilSellFloor, v => passed += v, e => failed += e);
+            await Run("(36) TradePriceCalculator_CountInsideRounding: total != unit*count for fractions",
+                TestCalcCountInsideRounding, v => passed += v, e => failed += e);
+            await Run("(37) TradePriceCalculator_TaxOnTotalOnly: 1100 buy worked example + unit pre-tax",
+                TestCalcTaxOnTotal, v => passed += v, e => failed += e);
+            await Run("(38) TradePriceCalculator_SellCustoms_4750: worked example + buyback + clamp>=0",
+                TestCalcSellCustomsWorkedExample, v => passed += v, e => failed += e);
+
+            // §cargo-union: port_status unions the first fleet's cargo goods (sell is not market-
+            // restricted) — the localbackend twin of go's TestComputePortGoods_IncludesCargoGoods.
+            await Run("(39) LocalTrade_PortStatus_IncludesCargoGoods: cargo-only goods in 시세 + dedup",
+                TestPortStatusIncludesCargoGoods, v => passed += v, e => failed += e);
+
+            // §cms-parity: positional SellPricePercents width on REAL CMS data — the C# mirror of go's
+            // testTradeCms (cms/cms_test.go). No DB; pure CMS check.
+            await Run("(40) TestSellPricePercentsPositionalWidth: every port's SellPricePercents is 0 or goods count",
+                TestSellPricePercentsPositionalWidth, v => passed += v, e => failed += e);
+
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             string summary = $"=== LocalTrade 테스트 완료: {passed} passed, {failed} failed ===";
@@ -179,8 +231,11 @@ namespace FS1.Editor.Diagnostics
         // =====================================================================
 
         // (1) port_status happy: a known port → IsSuccess, a non-empty Goods list, and each
-        // PortGoods carries Price==BasePrice / Percent==100 / BuyableCount==100 (the placeholder
-        // LocalBackendTradeEconomy values). The chosen port sells at least the resolved tradable goods.
+        // PortGoods carries the per-(port, goods) economy values: BuyPrice == GetBuyPrice,
+        // SellPrice == GetSellPrice, Percent == 100 (phase-1 default), BuyableCount == 100. The
+        // chosen port sells at least the resolved tradable goods. Asserts against the economy seam
+        // (not BasePrice) so the per-port Market/SellPrice modifiers + the home-port buyback are
+        // covered (the buy/sell price ARE the per-port values the gates validate).
         private static async UniTask TestPortStatusHappy()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -199,32 +254,37 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception("port_status happy: Goods list is null/empty");
             }
 
-            // The resolved goods must appear with the placeholder economy values.
+            // The resolved goods must appear.
             PortGoods pg = FindGoods(resp.Data.Goods, tradeGoodsNo);
             if (pg == null)
             {
                 throw new Exception(
                     $"port_status Goods has no entry for the resolved goods {tradeGoodsNo}");
             }
-            // Every goods entry: Price == its CMS BasePrice, Percent == 100, BuyableCount == 100.
+            // Every goods entry carries RAW INPUTS ONLY now (locked design — the server no longer sends
+            // computed prices): Percent matches the economy seam's 시세, BuyableCount == 100 (phase-3
+            // placeholder). There are no BuyPrice/SellPrice fields on PortGoods anymore — the client
+            // computes prices from CMS + Percent + the response's TaxPermille. The TaxPermille on the
+            // response is the per-port tariff (0 == untaxed with an empty tax model in phase-1).
             foreach (PortGoods g in resp.Data.Goods)
             {
-                int basePrice = new CmsProvider().GetGoods(g.GoodsNo)?.BasePrice ?? -1;
-                if (g.Price != basePrice)
+                int goodsNo = (int)g.GoodsNo.Value;
+                int wantPercent = ExpectedPercent(tradePortNo, goodsNo);
+                if (g.Percent != wantPercent)
                 {
                     throw new Exception(
-                        $"PortGoods {(int)g.GoodsNo.Value} Price={g.Price}, want BasePrice {basePrice}");
-                }
-                if (g.Percent != 100)
-                {
-                    throw new Exception(
-                        $"PortGoods {(int)g.GoodsNo.Value} Percent={g.Percent}, want 100");
+                        $"PortGoods {goodsNo} Percent={g.Percent}, want {wantPercent}");
                 }
                 if (g.BuyableCount != 100)
                 {
                     throw new Exception(
-                        $"PortGoods {(int)g.GoodsNo.Value} BuyableCount={g.BuyableCount}, want 100");
+                        $"PortGoods {goodsNo} BuyableCount={g.BuyableCount}, want 100");
                 }
+            }
+            if (resp.Data.TaxPermille != ExpectedTaxPermille(tradePortNo))
+            {
+                throw new Exception(
+                    $"port_status TaxPermille={resp.Data.TaxPermille}, want {ExpectedTaxPermille(tradePortNo)}");
             }
         }
 
@@ -260,8 +320,9 @@ namespace FS1.Editor.Diagnostics
             (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const int count = 7;
-            int price = tradeBasePrice;
-            long goldCost = (long)price * count;
+            int total = ExpectedBuyTotal(tradePortNo, tradeGoodsNo, count); // TAX-INCLUDED total (req).
+            int unitPrice = ExpectedBuyPrice(tradePortNo, tradeGoodsNo);     // PRE-TAX unit (AvgCost basis).
+            long goldCost = total;
             long startGold = goldCost + 500; // comfortably above the cost.
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
@@ -272,9 +333,9 @@ namespace FS1.Editor.Diagnostics
                 SetFleetCargo(raw, userId, fleetIdx, null); // docked, empty hold.
             }
 
-            (TradeBuy buy, ItemDiffEvent diff) = await BuyCapturing(backend, price, count);
+            (TradeBuy buy, ItemDiffEvent diff) = await BuyCapturing(backend, total, count);
 
-            // gold itemstore decreased by exactly price*count.
+            // gold itemstore decreased by exactly the tax-included total (NOT × count again).
             long remaining = await ItemAmountFromDb(userId, GoldItemNo);
             if (remaining != startGold - goldCost)
             {
@@ -282,7 +343,8 @@ namespace FS1.Editor.Diagnostics
                     $"after buy, gold amount={remaining}, want {startGold - goldCost}");
             }
 
-            // The published Fleet cargo gained `count` of the goods at AverageCost == price.
+            // The published Fleet cargo gained `count` of the goods at AverageCost == the PRE-TAX unit
+            // buy price (a per-unit cost basis — NOT the tax-included total).
             FleetCargo slot = FindCargo(buy.Fleet, tradeGoodsItemNo);
             if (slot == null)
             {
@@ -292,10 +354,10 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"buy cargo slot Amount={slot.Amount}, want {count}");
             }
-            if (slot.AverageCost != price)
+            if (slot.AverageCost != unitPrice)
             {
                 throw new Exception(
-                    $"buy cargo slot AverageCost={slot.AverageCost}, want {price} (the buy price)");
+                    $"buy cargo slot AverageCost={slot.AverageCost}, want {unitPrice} (the pre-tax unit buy price)");
             }
 
             // A NEGATIVE-gold ItemDiffEvent was published (the localbackend ItemDiff bridge).
@@ -350,7 +412,7 @@ namespace FS1.Editor.Diagnostics
             AssertBuyReject(resp, EErrorCode.PortTooFar, "moving fleet");
         }
 
-        // (6) buy reject: a tradable goods NOT sold at this port (not in MarketItemNos) →
+        // (6) buy reject: a tradable goods NOT sold at this port (not in the port's cms.Market) →
         // InvalidParam. Skipped (with a log) when every tradable goods is in this port's market.
         private static async UniTask TestBuyNotInMarket()
         {
@@ -389,9 +451,10 @@ namespace FS1.Editor.Diagnostics
                 SetItemAmountCost(raw, userId, GoldItemNo, 100000, averageCost: 0);
             }
             TradeCtx ctx = await BuildTradeBackend(backend);
-            // Pass a price intentionally != BasePrice.
+            // Pass a total intentionally != the server BUY total.
             NetworkResponse<TradeBuy> resp = await ctx.Trade.BuyAsync(
-                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), tradeBasePrice + 1, 1);
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo),
+                ExpectedBuyTotal(tradePortNo, tradeGoodsNo, 1) + 1, 1);
             AssertBuyReject(resp, EErrorCode.TradePriceChanged, "price mismatch");
         }
 
@@ -412,8 +475,11 @@ namespace FS1.Editor.Diagnostics
                     CargoJson(tradeGoodsItemNo, (int)FleetCargoMax, tradeBasePrice));
             }
             TradeCtx ctx = await BuildTradeBackend(backend);
+            // Send the correct server buy TOTAL so the gate reached is the capacity gate (gate 9),
+            // not the price gate (gate 8, which precedes it).
             NetworkResponse<TradeBuy> resp = await ctx.Trade.BuyAsync(
-                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), tradeBasePrice, 1);
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo),
+                ExpectedBuyTotal(tradePortNo, tradeGoodsNo, 1), 1);
             AssertBuyReject(resp, EErrorCode.FleetCargoFull, "cargo would overflow");
         }
 
@@ -424,19 +490,21 @@ namespace FS1.Editor.Diagnostics
             (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const int count = 5;
-            long goldCost = (long)tradeBasePrice * count;
+            int total = ExpectedBuyTotal(tradePortNo, tradeGoodsNo, count);
+            long goldCost = total;
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 int fleetIdx = FirstFleetIdx(raw, userId);
-                // One short of the cost so sufficiency fails.
+                // One short of the (tax-included) total so sufficiency fails — and send the matching
+                // total so the gate reached is the gold gate (10), not the price gate (8).
                 SetItemAmountCost(raw, userId, GoldItemNo, goldCost - 1, averageCost: 0);
                 SetFleetCargo(raw, userId, fleetIdx, null);
             }
             TradeCtx ctx = await BuildTradeBackend(backend);
             NetworkResponse<TradeBuy> resp = await ctx.Trade.BuyAsync(
-                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), tradeBasePrice, count);
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), total, count);
             AssertBuyReject(resp, EErrorCode.InsufficientItem, "insufficient gold");
         }
 
@@ -459,9 +527,9 @@ namespace FS1.Editor.Diagnostics
             const int B = 9;   // cargo slot amount.
             const int N = 9;   // sell the whole slot → it drops at 0.
             const int Pc = 12; // the cargo slot's seeded AverageCost (cost basis).
-            int price = tradeBasePrice;
+            int total = ExpectedSellTotal(tradePortNo, tradeGoodsNo, N); // TAX-INCLUDED total (req + credit).
             long startGold = 100L;
-            long credit = (long)price * N;
+            long credit = total;
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
@@ -471,7 +539,7 @@ namespace FS1.Editor.Diagnostics
                 SetFleetCargo(raw, userId, fleetIdx, CargoJson(tradeGoodsItemNo, B, Pc));
             }
 
-            (TradeSell sell, ItemDiffEvent diff) = await SellCapturing(backend, price, N);
+            (TradeSell sell, ItemDiffEvent diff) = await SellCapturing(backend, total, N);
 
             // The cargo slot is gone (sold the full amount → slot dropped at 0).
             if (FindCargo(sell.Fleet, tradeGoodsItemNo) != null)
@@ -548,7 +616,8 @@ namespace FS1.Editor.Diagnostics
             }
             TradeCtx ctx = await BuildTradeBackend(backend);
             NetworkResponse<TradeSell> resp = await ctx.Trade.SellAsync(
-                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), tradeBasePrice + 1, 3);
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo),
+                ExpectedSellTotal(tradePortNo, tradeGoodsNo, 3) + 1, 3);
             AssertSellReject(resp, EErrorCode.TradePriceChanged, "price mismatch");
         }
 
@@ -571,13 +640,14 @@ namespace FS1.Editor.Diagnostics
             const int A = 6;    // pre-seeded cargo amount.
             const int Pa = 30;  // pre-seeded cargo AverageCost (distinct from BasePrice so the blend moves).
             const int C = 4;    // units to buy.
-            int price = tradeBasePrice;
-            long goldCost = (long)price * C;
+            int unitPrice = ExpectedBuyPrice(tradePortNo, tradeGoodsNo);     // PRE-TAX unit (blend basis).
+            int total = ExpectedBuyTotal(tradePortNo, tradeGoodsNo, C);      // TAX-INCLUDED total (req + cost).
+            long goldCost = total;
             long startGold = goldCost + 1000;
 
-            // The expected blended cost, computed the SAME way the backend does
-            // (CargoCostBlend.Blend with int64 intermediates + truncating division).
-            int expectedBlend = CargoCostBlend.Blend(A, Pa, C, price);
+            // The expected blended cost, computed the SAME way the backend does (CargoCostBlend.Blend
+            // with int64 intermediates + truncating division) over the PRE-TAX UNIT price — NOT the total.
+            int expectedBlend = CargoCostBlend.Blend(A, Pa, C, unitPrice);
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
@@ -587,7 +657,7 @@ namespace FS1.Editor.Diagnostics
                 SetFleetCargo(raw, userId, fleetIdx, CargoJson(tradeGoodsItemNo, A, Pa));
             }
 
-            (TradeBuy buy, ItemDiffEvent diff) = await BuyCapturing(backend, price, C);
+            (TradeBuy buy, ItemDiffEvent diff) = await BuyCapturing(backend, total, C);
 
             // The published slot blends amount and cost.
             FleetCargo slot = FindCargo(buy.Fleet, tradeGoodsItemNo);
@@ -603,7 +673,7 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception(
                     $"blend buy slot AverageCost={slot.AverageCost}, want CargoCostBlend.Blend(" +
-                    $"{A},{Pa},{C},{price})={expectedBlend}");
+                    $"{A},{Pa},{C},{unitPrice})={expectedBlend}");
             }
 
             // The persisted cargo agrees (amount re-read from the fleets.cargo column).
@@ -640,8 +710,8 @@ namespace FS1.Editor.Diagnostics
             (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
             const int count = 5;
-            int price = tradeBasePrice;
-            long startGold = (long)price * count + 1000;
+            int total = ExpectedBuyTotal(tradePortNo, tradeGoodsNo, count);
+            long startGold = (long)total + 1000;
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
@@ -654,7 +724,7 @@ namespace FS1.Editor.Diagnostics
             // The itemstore holding of the goods' backing ItemNo BEFORE the buy (normally 0).
             long goodsItemBefore = await ItemAmountFromDb(userId, tradeGoodsItemNo);
 
-            (TradeBuy buy, _) = await BuyCapturing(backend, price, count);
+            (TradeBuy buy, _) = await BuyCapturing(backend, total, count);
 
             // The goods landed in cargo (sanity — same as the happy path).
             FleetCargo slot = FindCargo(buy.Fleet, tradeGoodsItemNo);
@@ -683,7 +753,8 @@ namespace FS1.Editor.Diagnostics
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
             (LocalBackendImpl backend, long userId) = await NewSaveAsync();
 
-            int price = tradeBasePrice;
+            int unitPrice = ExpectedBuyPrice(tradePortNo, tradeGoodsNo);       // seed cost basis.
+            int total1 = ExpectedBuyTotal(tradePortNo, tradeGoodsNo, 1);       // single-unit req total.
 
             // --- 99 + 1 == 100: the boundary buy SUCCEEDS. ---
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
@@ -692,9 +763,9 @@ namespace FS1.Editor.Diagnostics
                 int fleetIdx = FirstFleetIdx(raw, userId);
                 SetItemAmountCost(raw, userId, GoldItemNo, 1000000, averageCost: 0);
                 SetFleetCargo(raw, userId, fleetIdx,
-                    CargoJson(tradeGoodsItemNo, (int)FleetCargoMax - 1, price)); // hold == 99.
+                    CargoJson(tradeGoodsItemNo, (int)FleetCargoMax - 1, unitPrice)); // hold == 99.
             }
-            (TradeBuy buy, _) = await BuyCapturing(backend, price, 1);
+            (TradeBuy buy, _) = await BuyCapturing(backend, total1, 1);
             FleetCargo slot = FindCargo(buy.Fleet, tradeGoodsItemNo);
             if (slot == null || slot.Amount != FleetCargoMax)
             {
@@ -706,7 +777,7 @@ namespace FS1.Editor.Diagnostics
             // --- 100 + 1 == 101: one more unit OVERFLOWS → reject (cargo already at the cap). ---
             TradeCtx ctx = await BuildTradeBackend(backend);
             NetworkResponse<TradeBuy> resp = await ctx.Trade.BuyAsync(
-                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), price, 1);
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), total1, 1);
             AssertBuyReject(resp, EErrorCode.FleetCargoFull, "cargo-full boundary 100+1");
 
             // The rejected buy mutated nothing — the persisted hold is still exactly the cap.
@@ -761,8 +832,8 @@ namespace FS1.Editor.Diagnostics
         }
 
         // (18) buy reject: the NON-TRADABLE market arm of the market gate (go buy gate 6:
-        // !goods.IsTradable || !port.MarketItemNos.Contains(goods.ItemNo)). Case (6) covers the
-        // !Contains arm with a tradable goods sold elsewhere; this covers the !IsTradable arm — a
+        // !goods.IsTradable || the port's cms.Market does not sell goods.ItemNo). Case (6) covers the
+        // not-in-Market arm with a tradable goods sold elsewhere; this covers the !IsTradable arm — a
         // goods that IS in this port's market but whose IsTradable==false. Skipped (with a log)
         // when CMS has no non-tradable goods backed by an ItemNo in the chosen port's market.
         private static async UniTask TestBuyNotTradable()
@@ -809,9 +880,9 @@ namespace FS1.Editor.Diagnostics
             const int B = 10;  // cargo slot amount.
             const int N = 4;   // sell partial → 6 left.
             const int Pc = 17; // the slot's seeded AverageCost (cost basis to preserve).
-            int price = tradeBasePrice;
+            int total = ExpectedSellTotal(tradePortNo, tradeGoodsNo, N);
             long startGold = 100L;
-            long credit = (long)price * N;
+            long credit = total;
 
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
@@ -821,7 +892,7 @@ namespace FS1.Editor.Diagnostics
                 SetFleetCargo(raw, userId, fleetIdx, CargoJson(tradeGoodsItemNo, B, Pc));
             }
 
-            (TradeSell sell, ItemDiffEvent diff) = await SellCapturing(backend, price, N);
+            (TradeSell sell, ItemDiffEvent diff) = await SellCapturing(backend, total, N);
 
             // The slot REMAINS with the reduced amount and the SAME cost basis.
             FleetCargo slot = FindCargo(sell.Fleet, tradeGoodsItemNo);
@@ -911,12 +982,12 @@ namespace FS1.Editor.Diagnostics
             (LocalBackendImpl buyBackend, long buyUserId) = await NewSaveAsync();
 
             const int buyCount = 3;
-            int buyPrice = tradeBasePrice;
+            int buyTotal = ExpectedBuyTotal(tradePortNo, tradeGoodsNo, buyCount);
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 int fleetIdx = FirstFleetIdx(raw, buyUserId);
-                SetItemAmountCost(raw, buyUserId, GoldItemNo, (long)buyPrice * buyCount + 500, averageCost: 0);
+                SetItemAmountCost(raw, buyUserId, GoldItemNo, (long)buyTotal + 500, averageCost: 0);
                 SetFleetCargo(raw, buyUserId, fleetIdx, null);
             }
             TradeCtx buyCtx = await BuildTradeBackend(buyBackend);
@@ -926,7 +997,7 @@ namespace FS1.Editor.Diagnostics
             try
             {
                 NetworkResponse<TradeBuy> buyResp = await buyCtx.Trade.BuyAsync(
-                    new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), buyPrice, buyCount);
+                    new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), buyTotal, buyCount);
                 if (!buyResp.IsSuccess)
                 {
                     throw new Exception($"no-trackdiff buy failed, Code={CodeOfBuy(buyResp)}");
@@ -948,13 +1019,14 @@ namespace FS1.Editor.Diagnostics
 
             const int sellB = 5;
             const int sellN = 5;
-            int sellPrice = tradeBasePrice;
+            int sellUnit = ExpectedSellPrice(tradePortNo, tradeGoodsNo);          // seed cost basis.
+            int sellTotal = ExpectedSellTotal(tradePortNo, tradeGoodsNo, sellN);  // req total.
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             using (var raw = OpenRaw())
             {
                 int fleetIdx = FirstFleetIdx(raw, sellUserId);
                 SetItemAmountCost(raw, sellUserId, GoldItemNo, 100, averageCost: 0);
-                SetFleetCargo(raw, sellUserId, fleetIdx, CargoJson(tradeGoodsItemNo, sellB, sellPrice));
+                SetFleetCargo(raw, sellUserId, fleetIdx, CargoJson(tradeGoodsItemNo, sellB, sellUnit));
             }
             TradeCtx sellCtx = await BuildTradeBackend(sellBackend);
             int sellTrackDiffs = 0;
@@ -963,7 +1035,7 @@ namespace FS1.Editor.Diagnostics
             try
             {
                 NetworkResponse<TradeSell> sellResp = await sellCtx.Trade.SellAsync(
-                    new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), sellPrice, sellN);
+                    new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), sellTotal, sellN);
                 if (!sellResp.IsSuccess)
                 {
                     throw new Exception($"no-trackdiff sell failed, Code={CodeOfSell(sellResp)}");
@@ -980,6 +1052,857 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        // (39) LocalTrade_PortStatus_IncludesCargoGoods: the localbackend twin of go's
+        // TestComputePortGoods_IncludesCargoGoods. port_status returns the UNION of the port's market
+        // goods AND the first fleet's cargo goods (sell is not port-restricted), so:
+        //   - a tradable goods held in cargo but NOT in the docked port's market MUST appear in the 시세
+        //     list (with its 시세 percent), so the client can price a SELL of it; and
+        //   - a goods in BOTH the market and the cargo appears EXACTLY ONCE (dedup by goods_no).
+        // Seeds the out-of-market goods into the docked FirstFleet's cargo, then asserts port_status.
+        // Skipped (logged) when CMS has no out-of-market tradable goods (the cargo-only arm is then
+        // untestable); the dedup arm still runs (the resolved goods is in both market and cargo).
+        private static async UniTask TestPortStatusIncludesCargoGoods()
+        {
+            // --- cargo-only goods appears (not in this port's market). ---
+            if (notInMarketGoodsNo != 0)
+            {
+                await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+                (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+                int awayItemNo = new CmsProvider().GetGoods(new GoodsNo(notInMarketGoodsNo)).ItemNo;
+                await LocalBackendTestSupport.DrainAndResetPoolAsync();
+                using (var raw = OpenRaw())
+                {
+                    int fleetIdx = FirstFleetIdx(raw, userId);
+                    SetFleetCargo(raw, userId, fleetIdx, CargoJson(awayItemNo, 5, 7));
+                }
+                TradeCtx ctx = await BuildTradeBackend(backend);
+                NetworkResponse<TradePortStatus> resp =
+                    await ctx.Trade.GetPortStatusAsync(new PortNo(tradePortNo));
+                if (!resp.IsSuccess || resp.Data?.Goods == null)
+                {
+                    throw new Exception(
+                        $"cargo-union port_status rejected, Code={CodeOfPortStatus(resp)}");
+                }
+                // The cargo-only goods must be present, carrying its 시세 percent (the whole point — the
+                // client gets the real 시세 for a goods it can SELL but this port does not stock).
+                PortGoods cargoPg = FindGoods(resp.Data.Goods, notInMarketGoodsNo);
+                if (cargoPg == null)
+                {
+                    throw new Exception(
+                        $"cargo-union: out-of-market cargo goods {notInMarketGoodsNo} missing from " +
+                        "port_status (it must be unioned in so a sell can be priced)");
+                }
+                if (cargoPg.Percent != ExpectedPercent(tradePortNo, notInMarketGoodsNo))
+                {
+                    throw new Exception(
+                        $"cargo-union: cargo goods Percent={cargoPg.Percent}, " +
+                        $"want {ExpectedPercent(tradePortNo, notInMarketGoodsNo)}");
+                }
+            }
+            else
+            {
+                Debug.Log(
+                    "[RunLocalTradeTests] cargo-only-goods arm skipped " +
+                    "(every tradable goods is sold at the chosen port)");
+            }
+
+            // --- a goods in BOTH the market and the cargo appears EXACTLY ONCE (dedup). The resolved
+            // goods is in tradePortNo's market by construction; hold it in cargo too. ---
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend2, long userId2) = await NewSaveAsync();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                int fleetIdx = FirstFleetIdx(raw, userId2);
+                SetFleetCargo(raw, userId2, fleetIdx, CargoJson(tradeGoodsItemNo, 3, 9));
+            }
+            TradeCtx ctx2 = await BuildTradeBackend(backend2);
+            NetworkResponse<TradePortStatus> resp2 =
+                await ctx2.Trade.GetPortStatusAsync(new PortNo(tradePortNo));
+            if (!resp2.IsSuccess || resp2.Data?.Goods == null)
+            {
+                throw new Exception($"dedup port_status rejected, Code={CodeOfPortStatus(resp2)}");
+            }
+            int count = 0;
+            foreach (PortGoods g in resp2.Data.Goods)
+            {
+                if ((int)g.GoodsNo.Value == tradeGoodsNo)
+                {
+                    count++;
+                }
+            }
+            if (count != 1)
+            {
+                throw new Exception(
+                    $"cargo-union dedup: goods {tradeGoodsNo} (in both market+cargo) appears " +
+                    $"{count} times, want 1");
+            }
+        }
+
+        // =====================================================================
+        // §cms-parity: positional SellPricePercents width (mirror of go testTradeCms)
+        // =====================================================================
+
+        // (40) TestSellPricePercentsPositionalWidth — the C# mirror of go cms_test.go's testTradeCms
+        // on REAL CMS data. Sell pricing reads Port.SellPricePercents[GoodsIndexByNo[goodsNo]], where
+        // the index is the goods' POSITIONAL slot. CmsEx.GoodsIndexByNo is built by enumerating
+        // CmsManager.GetAllGoodsRows() with idx++ on EVERY slot (nil rows keep their slot), the mirror
+        // of go ranging cms.GoodsArr. So a port's SellPricePercents row must be a per-(port,goods)
+        // matrix row of width == the goods-table length (go's len(GoodsArr)) — or empty (a non-trade
+        // port). A loader order/length divergence between the two CMS runtimes would silently shift
+        // every slot and mis-price every client sell; this asserts the invariant the go test guards.
+        // No DB — pure CMS (CmsManager.Initialize() already ran in RunAllTestsAsync). Synchronous.
+        private static UniTask TestSellPricePercentsPositionalWidth()
+        {
+            // The goods-table length INCLUDING nil slots — the count GoodsIndexByNo's idx++ walks over
+            // and the C# mirror of go's len(cms.GoodsArr). Must use the same enumeration the ex-map is
+            // built from (CmsManager.GetAllGoodsRows()), counting every slot, nil or not.
+            int goodsCount = 0;
+            foreach (CmsGoodsRow _ in CmsManager.GetAllGoodsRows())
+            {
+                goodsCount++;
+            }
+            if (goodsCount == 0)
+            {
+                throw new Exception("GetAllGoodsRows() is empty — trade requires at least one goods row");
+            }
+
+            // Every port's SellPricePercents must be empty (non-trade port) or exactly the goods count
+            // — otherwise index i no longer maps to goods slot i and sells mis-price.
+            foreach (CmsPortRow port in CmsManager.GetAllPortRows())
+            {
+                if (port == null)
+                {
+                    continue;
+                }
+                int n = port.SellPricePercents == null ? 0 : port.SellPricePercents.Count;
+                if (n != 0 && n != goodsCount)
+                {
+                    throw new Exception(
+                        $"Port {port.No} ({port.Name}): SellPricePercents length {n} != goods count " +
+                        $"{goodsCount} — it is a per-(port,goods) matrix row, so index i maps to goods " +
+                        "slot i; it must be empty (non-trade port) or exactly the goods count");
+                }
+            }
+
+            // Sanity: for a known tradable goods, GoodsIndexByNo equals its positional slot in the
+            // SAME GetAllGoodsRows() enumeration — proving the ex-map matches the array position the
+            // SellPricePercents matrix is indexed by (the resolved tradeGoodsNo is dense/non-nil).
+            int expectedIdx = -1;
+            int scan = 0;
+            foreach (CmsGoodsRow row in CmsManager.GetAllGoodsRows())
+            {
+                if (row != null && row.No == tradeGoodsNo)
+                {
+                    expectedIdx = scan;
+                    break;
+                }
+                scan++;
+            }
+            if (expectedIdx < 0)
+            {
+                throw new Exception(
+                    $"resolved tradeGoodsNo {tradeGoodsNo} not found in GetAllGoodsRows() enumeration");
+            }
+            if (!CmsEx.GoodsIndexByNo.TryGetValue(tradeGoodsNo, out int mappedIdx))
+            {
+                throw new Exception(
+                    $"GoodsIndexByNo has no entry for tradeGoodsNo {tradeGoodsNo}");
+            }
+            if (mappedIdx != expectedIdx)
+            {
+                throw new Exception(
+                    $"GoodsIndexByNo[{tradeGoodsNo}]={mappedIdx} != positional slot {expectedIdx} — " +
+                    "the ex-map and the goods-array position diverge, so SellPricePercents would mis-index");
+            }
+
+            return UniTask.CompletedTask;
+        }
+
+        // =====================================================================
+        // §6.5 phase-1 price-system tests
+        // =====================================================================
+
+        // (22) LocalTrade_BuyPrice_Math: the economy BUY price for the resolved (port, goods) equals
+        // ceil(BasePrice × percent × Market.BuyPricePercent / 10000) with LONG intermediates and
+        // percent == 100 (phase-1). Computed independently here (from the CMS BasePrice +
+        // BuyPricePercent) and compared to the seam — proving the seam's ceil + per-port modifier.
+        private static UniTask TestBuyPriceMath()
+        {
+            var cms = new CmsProvider();
+            int basePrice = cms.GetGoods(new GoodsNo(tradeGoodsNo)).BasePrice;
+            int buyPricePercent = BuyPricePercentForResolved(cms);
+
+            long num = (long)basePrice * 100 * buyPricePercent;
+            int expected = (int)((num + 10000 - 1) / 10000); // ceil
+            int actual = ExpectedBuyPrice(tradePortNo, tradeGoodsNo);
+            if (actual != expected)
+            {
+                throw new Exception(
+                    $"BuyPrice math: seam={actual}, hand-computed ceil({basePrice}*100*{buyPricePercent}/10000)={expected}");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (23) LocalTrade_SellPrice_Math: the economy SELL price for the resolved (port, goods) equals
+        // floor(BasePrice × percent × SellPricePercent / 10000), then × buyback (the resolved port IS
+        // the goods' home/buying market, so the buyback applies). percent == 100. Computed
+        // independently and compared to the seam — proving the floor + clamp + home-port buyback.
+        private static UniTask TestSellPriceMath()
+        {
+            var cms = new CmsProvider();
+            int basePrice = cms.GetGoods(new GoodsNo(tradeGoodsNo)).BasePrice;
+            int sellPricePercent = SellPricePercentForResolved(cms);
+
+            // The resolved goods is sold at tradePortNo (that is how it was resolved), so tradePortNo
+            // IS its home/buying port → the buyback applies.
+            long num = (long)basePrice * 100 * sellPricePercent;
+            long denom = 10000L;
+            num *= TradeLocalGoodsBuybackPermille.Value;
+            denom *= 1000L;
+            int expected = (int)(num / denom); // floor
+            int actual = ExpectedSellPrice(tradePortNo, tradeGoodsNo);
+            if (actual != expected)
+            {
+                throw new Exception(
+                    $"SellPrice math: seam={actual}, hand-computed floor({basePrice}*100*{sellPricePercent}" +
+                    $"*{TradeLocalGoodsBuybackPermille.Value}/(10000*1000))={expected}");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (24) LocalTrade_BuyNotInMarket_Rejected: buying a tradable goods NOT in this port's market
+        // → InvalidParam (mirror of go TestTradeBuy_NotInMarket_InvalidParam). Twin of case (6) under
+        // the §6.5 name. Skipped (logged) when every tradable goods is sold at the chosen port.
+        private static async UniTask TestBuyNotInMarketRejected()
+        {
+            if (notInMarketGoodsNo == 0)
+            {
+                Debug.Log("[RunLocalTradeTests] LocalTrade_BuyNotInMarket_Rejected skipped (no out-of-market goods)");
+                return;
+            }
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SetItemAmountCost(raw, userId, GoldItemNo, 100000, averageCost: 0);
+            }
+            int price = ExpectedBuyPrice(tradePortNo, notInMarketGoodsNo);
+            TradeCtx ctx = await BuildTradeBackend(backend);
+            NetworkResponse<TradeBuy> resp = await ctx.Trade.BuyAsync(
+                new PortNo(tradePortNo), new GoodsNo(notInMarketGoodsNo), price, 1);
+            AssertBuyReject(resp, EErrorCode.InvalidParam, "buy not in market");
+        }
+
+        // (25) LocalTrade_SellNotRestricted: selling a tradable goods that this port does NOT buy
+        // (its item_no not in the port's market) SUCCEEDS — sell is NOT port-restricted (mirror of go
+        // TestTradeSell_NotMarketRestricted). Seeds the out-of-market goods into the docked fleet's
+        // cargo and sells it; the sell price for an away (non-home) port has NO buyback. Skipped
+        // (logged) when no out-of-market tradable goods exists.
+        private static async UniTask TestSellNotRestricted()
+        {
+            if (notInMarketGoodsNo == 0)
+            {
+                Debug.Log("[RunLocalTradeTests] LocalTrade_SellNotRestricted skipped (no out-of-market goods)");
+                return;
+            }
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            var cms = new CmsProvider();
+            int awayItemNo = cms.GetGoods(new GoodsNo(notInMarketGoodsNo)).ItemNo;
+            const int B = 6;
+            const int N = 4;
+            int sellTotal = ExpectedSellTotal(tradePortNo, notInMarketGoodsNo, N); // req + credit.
+            long startGold = 50L;
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                int fleetIdx = FirstFleetIdx(raw, userId);
+                SetItemAmountCost(raw, userId, GoldItemNo, startGold, averageCost: 0);
+                SetFleetCargo(raw, userId, fleetIdx, CargoJson(awayItemNo, B, 7));
+            }
+            TradeCtx ctx = await BuildTradeBackend(backend);
+            NetworkResponse<TradeSell> resp = await ctx.Trade.SellAsync(
+                new PortNo(tradePortNo), new GoodsNo(notInMarketGoodsNo), sellTotal, N);
+            if (!resp.IsSuccess)
+            {
+                throw new Exception(
+                    $"sell-not-restricted rejected, Code={CodeOfSell(resp)} (sell must NOT be port-restricted)");
+            }
+            long gold = await ItemAmountFromDb(userId, GoldItemNo);
+            if (gold != startGold + sellTotal)
+            {
+                throw new Exception(
+                    $"sell-not-restricted gold={gold}, want {startGold + sellTotal}");
+            }
+        }
+
+        // (26) LocalTrade_BuyDrift_UsesBuyPrice: a buy whose req price == the displayed BUY price
+        // SUCCEEDS; the same buy at the SELL price (when they differ) DRIFTS → TradePriceChanged.
+        // Catches a proto field-swap (sending SellPrice as the buy drift price). Skipped (logged) when
+        // buy == sell for the resolved goods (the swap would be undetectable — choose a clearer goods).
+        private static async UniTask TestBuyDriftUsesBuyPrice()
+        {
+            // Compare the TAX-INCLUDED TOTALS for count 1 (the value the request now carries).
+            int buyTotal = ExpectedBuyTotal(tradePortNo, tradeGoodsNo, 1);
+            int sellTotal = ExpectedSellTotal(tradePortNo, tradeGoodsNo, 1);
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                int fleetIdx = FirstFleetIdx(raw, userId);
+                SetItemAmountCost(raw, userId, GoldItemNo, 1000000, averageCost: 0);
+                SetFleetCargo(raw, userId, fleetIdx, null);
+            }
+
+            // At the BUY total → success.
+            TradeCtx okCtx = await BuildTradeBackend(backend);
+            NetworkResponse<TradeBuy> ok = await okCtx.Trade.BuyAsync(
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), buyTotal, 1);
+            if (!ok.IsSuccess)
+            {
+                throw new Exception($"buy at BuyTotal rejected, Code={CodeOfBuy(ok)}");
+            }
+
+            // At the SELL total (when different) → drift. When buy == sell the swap is undetectable.
+            if (buyTotal == sellTotal)
+            {
+                Debug.Log("[RunLocalTradeTests] BuyDrift sell-price arm skipped (BuyTotal == SellTotal)");
+                return;
+            }
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend2, long userId2) = await NewSaveAsync();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                int fleetIdx = FirstFleetIdx(raw, userId2);
+                SetItemAmountCost(raw, userId2, GoldItemNo, 1000000, averageCost: 0);
+                SetFleetCargo(raw, userId2, fleetIdx, null);
+            }
+            TradeCtx driftCtx = await BuildTradeBackend(backend2);
+            NetworkResponse<TradeBuy> drift = await driftCtx.Trade.BuyAsync(
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), sellTotal, 1);
+            AssertBuyReject(drift, EErrorCode.TradePriceChanged, "buy at SellTotal drifts");
+        }
+
+        // (27) LocalTrade_SellDrift_UsesSellPrice: a sell whose req price == the displayed SELL price
+        // SUCCEEDS; the same sell at the BUY price (when they differ) DRIFTS → TradePriceChanged. The
+        // inverse of (26). Skipped (logged) when buy == sell.
+        private static async UniTask TestSellDriftUsesSellPrice()
+        {
+            // Compare the TAX-INCLUDED TOTALS for count 1 (the value the request now carries).
+            int buyTotal = ExpectedBuyTotal(tradePortNo, tradeGoodsNo, 1);
+            int sellTotal = ExpectedSellTotal(tradePortNo, tradeGoodsNo, 1);
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                int fleetIdx = FirstFleetIdx(raw, userId);
+                SetItemAmountCost(raw, userId, GoldItemNo, 100, averageCost: 0);
+                SetFleetCargo(raw, userId, fleetIdx, CargoJson(tradeGoodsItemNo, 10, 5));
+            }
+            TradeCtx okCtx = await BuildTradeBackend(backend);
+            NetworkResponse<TradeSell> ok = await okCtx.Trade.SellAsync(
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), sellTotal, 1);
+            if (!ok.IsSuccess)
+            {
+                throw new Exception($"sell at SellTotal rejected, Code={CodeOfSell(ok)}");
+            }
+
+            if (buyTotal == sellTotal)
+            {
+                Debug.Log("[RunLocalTradeTests] SellDrift buy-price arm skipped (BuyTotal == SellTotal)");
+                return;
+            }
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend2, long userId2) = await NewSaveAsync();
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                int fleetIdx = FirstFleetIdx(raw, userId2);
+                SetItemAmountCost(raw, userId2, GoldItemNo, 100, averageCost: 0);
+                SetFleetCargo(raw, userId2, fleetIdx, CargoJson(tradeGoodsItemNo, 10, 5));
+            }
+            TradeCtx driftCtx = await BuildTradeBackend(backend2);
+            NetworkResponse<TradeSell> drift = await driftCtx.Trade.SellAsync(
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), buyTotal, 1);
+            AssertSellReject(drift, EErrorCode.TradePriceChanged, "sell at BuyTotal drifts");
+        }
+
+        // (28) LocalTrade_PortStatus_MultiGoodsItem_FansOutAll: port_status fans one Market item out to
+        // ALL its tradable goods (item→goods is 1:N). Finds a port + market item whose item_no maps to
+        // ≥2 tradable goods (CmsItemRow.GoodsNoRows), then asserts port_status returns a PortGoods for
+        // EVERY one of that item's tradable goods. Mirror of go TestComputePortGoods_MultiGoodsItem_
+        // FansOutAll. Skipped (logged) when CMS has no multi-goods market item.
+        private static async UniTask TestPortStatusMultiGoodsItemFansOutAll()
+        {
+            (int portNo, List<int> expectedGoodsNos) = ResolveMultiGoodsMarketItem();
+            if (portNo == 0)
+            {
+                Debug.Log("[RunLocalTradeTests] MultiGoodsItem fan-out skipped (no market item with ≥2 tradable goods)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+            TradeCtx ctx = await BuildTradeBackend(backend);
+            NetworkResponse<TradePortStatus> resp = await ctx.Trade.GetPortStatusAsync(new PortNo(portNo));
+            if (!resp.IsSuccess || resp.Data?.Goods == null)
+            {
+                throw new Exception($"multi-goods port_status rejected, Code={CodeOfPortStatus(resp)}");
+            }
+
+            foreach (int goodsNo in expectedGoodsNos)
+            {
+                if (FindGoods(resp.Data.Goods, goodsNo) == null)
+                {
+                    throw new Exception(
+                        $"multi-goods fan-out: port_status missing goods {goodsNo} (one item's goods must ALL appear)");
+                }
+            }
+        }
+
+        // (29) LocalTrade_ParityFixture: reproduce EVERY row of the SHARED committed go fixture
+        // (go/lobbyd/genv/testdata/trade_price_parity.json) from its input columns using the SAME
+        // integer ceil/floor + buyback math the seam uses, and assert it equals the fixture's
+        // hand-computed expectBuy/expectSell. Reading the SAME file go's TestTradePriceParityFixture
+        // reads is what proves go↔localbackend numeric parity (the int64/long intermediates survive
+        // the NearInt32Overflow row). The fixture's expected columns are NEVER emitted by either
+        // impl — both must independently reproduce them.
+        private static UniTask TestParityFixture()
+        {
+            string path = ParityFixturePath();
+            if (!System.IO.File.Exists(path))
+            {
+                throw new Exception($"parity fixture not found at repo-rel path: {path}");
+            }
+            string json = System.IO.File.ReadAllText(path);
+            ParityFixtureFile file = Newtonsoft.Json.JsonConvert.DeserializeObject<ParityFixtureFile>(json);
+            if (file?.fixtures == null || file.fixtures.Count == 0)
+            {
+                throw new Exception("parity fixture deserialized empty");
+            }
+
+            foreach (ParityFixtureRow row in file.fixtures)
+            {
+                // The fixture's customsFactorPermille MUST equal the production const (the go test
+                // asserts the same invariant) — a const change must not silently invalidate the fixture.
+                if (row.customsFactorPermille != TradeSellCustomsValueFactorPermille.Value)
+                {
+                    throw new Exception(
+                        $"parity {row.name}: customsFactorPermille={row.customsFactorPermille}, " +
+                        $"want cms.TradeSellCustomsValueFactorPermille {TradeSellCustomsValueFactorPermille.Value} — fixture stale");
+                }
+                if (row.buybackPermille != TradeLocalGoodsBuybackPermille.Value)
+                {
+                    throw new Exception(
+                        $"parity {row.name}: buybackPermille={row.buybackPermille}, " +
+                        $"want cms.TradeLocalGoodsBuybackPermille {TradeLocalGoodsBuybackPermille.Value} — fixture stale");
+                }
+
+                // Reproduce ALL FOUR expect columns through the SHARED C# formula
+                // (FS1.Backend.TradePriceCalculator) — the SAME class the UI + LocalBackendTradeEconomy
+                // use — so a parity break here means the one formula drifted from go.
+
+                // PRE-TAX unit helpers (display, count-agnostic, NO tax).
+                int gotBuyUnit = TradePriceCalculator.BuyUnitPreTax(
+                    row.basePrice, row.percent, row.buyPricePercent);
+                if (gotBuyUnit != row.expectBuyUnitPreTax)
+                {
+                    throw new Exception(
+                        $"parity {row.name}: buyUnitPreTax={gotBuyUnit}, want {row.expectBuyUnitPreTax}");
+                }
+                int gotSellUnit = TradePriceCalculator.SellUnitPreTax(
+                    row.basePrice, row.percent, row.sellPricePercent, row.isHome, row.buybackPermille);
+                if (gotSellUnit != row.expectSellUnitPreTax)
+                {
+                    throw new Exception(
+                        $"parity {row.name}: sellUnitPreTax={gotSellUnit}, want {row.expectSellUnitPreTax}");
+                }
+
+                // TAX-INCLUDED totals for `count` — quantity INSIDE the pre-tax rounding, tax once on
+                // the total. The NearInt32Overflow row proves the long intermediates.
+                int gotBuyTotal = TradePriceCalculator.BuyTotal(
+                    row.basePrice, row.percent, row.buyPricePercent, row.taxPermille, row.count);
+                if (gotBuyTotal != row.expectBuyTotal)
+                {
+                    throw new Exception(
+                        $"parity {row.name}: buyTotal(count={row.count})={gotBuyTotal}, want {row.expectBuyTotal}");
+                }
+                int gotSellTotal = TradePriceCalculator.SellTotal(
+                    row.basePrice, row.percent, row.sellPricePercent, row.isHome, row.buybackPermille,
+                    row.customsFactorPermille, row.taxPermille, row.count);
+                if (gotSellTotal != row.expectSellTotal)
+                {
+                    throw new Exception(
+                        $"parity {row.name}: sellTotal(count={row.count})={gotSellTotal}, want {row.expectSellTotal}");
+                }
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (30) LocalTrade_SisePersist_RoundTrip: write a non-100 시세 percent through the redis-table
+        // persistence (write-through), DRAIN + RE-OPEN the DB (a real reopen, not in-process), reload
+        // the 시세 model from the reopened DB, and assert the percent survives — AND assert the stored
+        // redis.value JSON shape ({"<goodsNo>": <percent>}) so it cannot drift from go. Exercises the
+        // frozen encoding contract in phase 1 (the localbackend twin of go's WriteThenRead round-trip).
+        private static async UniTask TestSisePersistRoundTrip()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const int writtenPercent = 137; // a distinctive non-100 value.
+            int portNo = tradePortNo;
+            int goodsNo = tradeGoodsNo;
+
+            // Write-through: mutate the in-memory model + persist the port's blob via the sise DB.
+            var siseDb = new LocalTradeSiseDatabase(backend);
+            var writeModel = new LocalTradeSiseModel();
+            writeModel.LoadFrom(new List<TradeSisePercentRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            writeModel.SetPercent(portNo, goodsNo, writtenPercent);
+            await siseDb.SavePortPercentsAsync(portNo, writeModel.SnapshotPort(portNo));
+
+            // Assert the persisted redis.value JSON shape directly (raw read) — {"<goodsNo>": <pct>}.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            string key = LocalTradeSiseDatabase.PortKey(LocalTradeSiseModel.LocalServerId, portNo);
+            string value;
+            using (var raw = OpenRaw())
+            {
+                value = raw.ExecuteScalar<string>("SELECT value FROM redis WHERE key = ?", key);
+            }
+            if (string.IsNullOrEmpty(value))
+            {
+                throw new Exception($"sise round-trip: no redis row for key {key}");
+            }
+            var parsed = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, int>>(value);
+            if (parsed == null || !parsed.TryGetValue(goodsNo.ToString(), out int storedPct)
+                || storedPct != writtenPercent)
+            {
+                throw new Exception(
+                    $"sise round-trip: redis.value '{value}' missing/wrong \"{goodsNo}\":{writtenPercent}");
+            }
+
+            // REAL reopen: drain the async pool (closes the connection), then load the model from the
+            // reopened DB through the sise loader path and assert the percent survives.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var reopenDb = new LocalTradeSiseDatabase(backend);
+            List<TradeSisePercentRow> reopened = await reopenDb.GetActiveSaveSiseRowsAsync();
+            var reopenModel = new LocalTradeSiseModel();
+            reopenModel.LoadFrom(reopened, backend.ActiveSaveId.GetValueOrDefault());
+            int got = reopenModel.GetPercent(portNo, goodsNo);
+            if (got != writtenPercent)
+            {
+                throw new Exception(
+                    $"sise round-trip: after reopen GetPercent({portNo},{goodsNo})={got}, want {writtenPercent}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // =====================================================================
+        // §tax phase-1 trade-tax tests
+        // =====================================================================
+
+        // A CMS-only economy over an EMPTY 시세 model (percent 100) and a tax model seeded with ONE
+        // port's permille — the deterministic subject for the tax tests. No DB needed; the economy
+        // reads CMS modifiers + the in-memory models. portNo/permille seed the per-port tariff (0 ==
+        // untaxed, which an EMPTY tax model also yields).
+        private static ILocalBackendTradeEconomy EconomyWithTax(int portNo, int permille)
+        {
+            var sise = new LocalTradeSiseModel();
+            sise.LoadFrom(new List<TradeSisePercentRow>(), new SaveId(0L));
+            var tax = new LocalTradeTaxModel();
+            tax.LoadFrom(new List<TradeTaxPermilleRow>(), new SaveId(0L));
+            if (permille != 0)
+            {
+                tax.SetTaxPermille(portNo, permille);
+            }
+            return new LocalBackendTradeEconomy(new CmsProvider(), sise, tax);
+        }
+
+        // (31) LocalTrade_BuyTax_AddedOnTop: the 총독 tax RAISES the buy TOTAL (UWO-identical, added on
+        // top of the pre-tax total). Tax lives ONLY on the total now (the per-unit GetBuyPrice is
+        // PRE-TAX). The untaxed total T (count 1) and the taxed total at permille P must satisfy
+        // taxedTotal == floor(T * (1000 + P) / 1000), and (for P > 0, T > 0) taxedTotal > T. Asserts
+        // ALSO that the per-unit GetBuyPrice is UNCHANGED by tax (pre-tax invariant).
+        private static UniTask TestBuyTaxAddedOnTop()
+        {
+            const int permille = 250; // 25%.
+            var port = new PortNo(tradePortNo);
+            var goods = new GoodsNo(tradeGoodsNo);
+
+            int untaxedUnit = EconomyWithTax(tradePortNo, 0).GetBuyPrice(port, goods);
+            int taxedUnit = EconomyWithTax(tradePortNo, permille).GetBuyPrice(port, goods);
+            if (taxedUnit != untaxedUnit)
+            {
+                throw new Exception(
+                    $"buy tax: per-unit GetBuyPrice changed by tax ({untaxedUnit} -> {taxedUnit}); it must stay PRE-TAX");
+            }
+
+            int untaxedTotal = EconomyWithTax(tradePortNo, 0).GetBuyTotal(port, goods, 1);
+            int taxedTotal = EconomyWithTax(tradePortNo, permille).GetBuyTotal(port, goods, 1);
+            int expected = (int)((long)untaxedTotal * (1000 + permille) / 1000);
+            if (taxedTotal != expected)
+            {
+                throw new Exception(
+                    $"buy tax: taxedTotal={taxedTotal}, want floor({untaxedTotal}*(1000+{permille})/1000)={expected}");
+            }
+            // A positive tariff on a non-zero base must strictly increase the buy total.
+            if (untaxedTotal > 0 && taxedTotal <= untaxedTotal)
+            {
+                throw new Exception(
+                    $"buy tax: taxedTotal {taxedTotal} did not exceed untaxedTotal {untaxedTotal} for permille {permille}");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (32) LocalTrade_SellCustomsTax_Subtracted: the 총독 customs tax LOWERS the sell price by a
+        // FRACTION of the price. Asserts BOTH: (a) the FROZEN worked example from the task/comments —
+        // sellPrice 5000, factor 500, tax 100 => customs 250 => 4750 — via the pure formula, and
+        // (b) the resolved-(port,goods) economy: taxedSell == untaxedSell - floor(untaxedSell *
+        // factor * tax / 1_000_000).
+        private static UniTask TestSellCustomsTaxSubtracted()
+        {
+            // (a) The worked example, computed by the SAME formula the economy uses.
+            const long workedSell = 5000;
+            const long workedFactor = 500;
+            const long workedTax = 100;
+            long workedCustoms = workedSell * workedFactor * workedTax / 1_000_000L;
+            long workedPayout = Math.Max(0, workedSell - workedCustoms);
+            if (workedPayout != 4750)
+            {
+                throw new Exception(
+                    $"sell customs worked example: payout={workedPayout}, want 4750 " +
+                    $"(customs={workedCustoms}, want 250)");
+            }
+            // The factor used here MUST equal the production const (the formula's factor source).
+            if (TradeSellCustomsValueFactorPermille.Value != (int)workedFactor)
+            {
+                throw new Exception(
+                    $"sell customs: const TradeSellCustomsValueFactorPermille={TradeSellCustomsValueFactorPermille.Value}, " +
+                    $"the 4750 worked example assumes {workedFactor}");
+            }
+
+            // (b) The economy over the resolved (port, goods). Tax lives ONLY on the total now (the
+            // per-unit GetSellPrice is PRE-TAX), so compare the count-1 TOTALS and assert the per-unit
+            // is unchanged by tax.
+            const int permille = 100; // 10%.
+            var port = new PortNo(tradePortNo);
+            var goods = new GoodsNo(tradeGoodsNo);
+
+            int untaxedUnit = EconomyWithTax(tradePortNo, 0).GetSellPrice(port, goods);
+            int taxedUnit = EconomyWithTax(tradePortNo, permille).GetSellPrice(port, goods);
+            if (taxedUnit != untaxedUnit)
+            {
+                throw new Exception(
+                    $"sell customs: per-unit GetSellPrice changed by tax ({untaxedUnit} -> {taxedUnit}); it must stay PRE-TAX");
+            }
+
+            int untaxedTotal = EconomyWithTax(tradePortNo, 0).GetSellTotal(port, goods, 1);
+            int taxedTotal = EconomyWithTax(tradePortNo, permille).GetSellTotal(port, goods, 1);
+            long customs =
+                (long)untaxedTotal * TradeSellCustomsValueFactorPermille.Value * permille / 1_000_000L;
+            int expected = (int)Math.Max(0, untaxedTotal - customs);
+            if (taxedTotal != expected)
+            {
+                throw new Exception(
+                    $"sell customs: taxedTotal={taxedTotal}, want {untaxedTotal} - floor({untaxedTotal}*" +
+                    $"{TradeSellCustomsValueFactorPermille.Value}*{permille}/1000000)={expected}");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (33) LocalTrade_Tax_AbsentDefaultsTo0: a port with NO stored tax (the phase-1 default — the
+        // tax model is empty) prices buy/sell EXACTLY as without tax. Asserts the economy's
+        // GetTaxPermille is 0 and the taxed-by-empty-model buy/sell equal the no-tax baseline.
+        private static UniTask TestTaxAbsentDefaultsTo0()
+        {
+            ILocalBackendTradeEconomy econ = EconomyWithTax(tradePortNo, 0); // empty tax model.
+            if (econ.GetTaxPermille(new PortNo(tradePortNo)) != 0)
+            {
+                throw new Exception(
+                    $"absent tax: GetTaxPermille={econ.GetTaxPermille(new PortNo(tradePortNo))}, want 0");
+            }
+            int buy = econ.GetBuyPrice(new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo));
+            int sell = econ.GetSellPrice(new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo));
+            int wantBuy = ExpectedBuyPrice(tradePortNo, tradeGoodsNo);   // SharedEconomy: empty tax too.
+            int wantSell = ExpectedSellPrice(tradePortNo, tradeGoodsNo);
+            if (buy != wantBuy || sell != wantSell)
+            {
+                throw new Exception(
+                    $"absent tax: buy={buy}/sell={sell}, want untaxed buy={wantBuy}/sell={wantSell}");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (34) LocalTrade_TaxPersist_RoundTrip: write a non-0 per-port tax through the redis-table
+        // persistence (write-through), DRAIN + RE-OPEN the DB (a real reopen), reload the tax model,
+        // and assert the permille survives — AND assert the stored redis.value JSON shape
+        // ({"<portNo>": <permille>}) so it cannot drift from go. Mirrors TestSisePersistRoundTrip.
+        private static async UniTask TestTaxPersistRoundTrip()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+
+            const int writtenPermille = 175; // a distinctive non-0 value.
+            int portNo = tradePortNo;
+
+            // Write-through: mutate the in-memory model + persist the whole port->permille blob.
+            var taxDb = new LocalTradeTaxDatabase(backend);
+            var writeModel = new LocalTradeTaxModel();
+            writeModel.LoadFrom(new List<TradeTaxPermilleRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            writeModel.SetTaxPermille(portNo, writtenPermille);
+            await taxDb.SaveTaxPermillesAsync(writeModel.Snapshot());
+
+            // Assert the persisted redis.value JSON shape directly (raw read) — {"<portNo>": <permille>}.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            string key = LocalTradeTaxDatabase.ServerKey(LocalTradeSiseModel.LocalServerId);
+            string value;
+            using (var raw = OpenRaw())
+            {
+                value = raw.ExecuteScalar<string>("SELECT value FROM redis WHERE key = ?", key);
+            }
+            if (string.IsNullOrEmpty(value))
+            {
+                throw new Exception($"tax round-trip: no redis row for key {key}");
+            }
+            var parsed = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, int>>(value);
+            if (parsed == null || !parsed.TryGetValue(portNo.ToString(), out int storedPermille)
+                || storedPermille != writtenPermille)
+            {
+                throw new Exception(
+                    $"tax round-trip: redis.value '{value}' missing/wrong \"{portNo}\":{writtenPermille}");
+            }
+
+            // REAL reopen: drain the async pool, then load the model from the reopened DB and assert
+            // the permille survives.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var reopenDb = new LocalTradeTaxDatabase(backend);
+            List<TradeTaxPermilleRow> reopened = await reopenDb.GetActiveSaveTaxRowsAsync();
+            var reopenModel = new LocalTradeTaxModel();
+            reopenModel.LoadFrom(reopened, backend.ActiveSaveId.GetValueOrDefault());
+            int got = reopenModel.GetTaxPermille(portNo);
+            if (got != writtenPermille)
+            {
+                throw new Exception(
+                    $"tax round-trip: after reopen GetTaxPermille({portNo})={got}, want {writtenPermille}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // =====================================================================
+        // §calc TradePriceCalculator unit tests (the ONE shared C# formula)
+        // =====================================================================
+
+        // (35) Per-unit rounding direction: buy CEILs, sell FLOORs (in the seller's favor each way).
+        // Base 3, percent 100, percent-modifier 50 => 3*100*50/10000 = 1.5: buy ceil = 2, sell floor = 1.
+        // No tax, away (no buyback).
+        private static UniTask TestCalcBuyCeilSellFloor()
+        {
+            int buy = TradePriceCalculator.BuyUnitPreTax(3, 100, 50);
+            if (buy != 2)
+            {
+                throw new Exception($"calc buy ceil(1.5)={buy}, want 2");
+            }
+            int sell = TradePriceCalculator.SellUnitPreTax(3, 100, 50, isHome: false, buybackPermille: 500);
+            if (sell != 1)
+            {
+                throw new Exception($"calc sell floor(1.5)={sell}, want 1");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (36) Quantity is INSIDE the pre-tax rounding, so the total can DIFFER from unit*count for a
+        // fractional unit price (the parity fixture's CountInside rows). Base 3, percent 100, mod 50,
+        // count 3, no tax: buyTotal = ceil(3*100*50*3/10000) = ceil(4.5) = 5 (NOT ceil(1.5)*3 = 6);
+        // sellTotal = floor(4.5) = 4 (NOT floor(1.5)*3 = 3).
+        private static UniTask TestCalcCountInsideRounding()
+        {
+            int buyTotal = TradePriceCalculator.BuyTotal(3, 100, 50, taxPermille: 0, count: 3);
+            if (buyTotal != 5)
+            {
+                throw new Exception($"calc buyTotal count-inside={buyTotal}, want 5 (NOT unit*count=6)");
+            }
+            int sellTotal = TradePriceCalculator.SellTotal(
+                3, 100, 50, isHome: false, buybackPermille: 500,
+                customsFactorPermille: 500, taxPermille: 0, count: 3);
+            if (sellTotal != 4)
+            {
+                throw new Exception($"calc sellTotal count-inside={sellTotal}, want 4 (NOT unit*count=3)");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (37) Tax lives ONLY on the total. The 1100 worked example: Base 1000, percent 100, mod 100,
+        // count 1, tax 100 (10%) => preTax 1000 => buyTotal floor(1000*1100/1000) = 1100. The per-unit
+        // pre-tax price is UNAFFECTED by tax (stays 1000).
+        private static UniTask TestCalcTaxOnTotal()
+        {
+            int unit = TradePriceCalculator.BuyUnitPreTax(1000, 100, 100);
+            if (unit != 1000)
+            {
+                throw new Exception($"calc buy unit pre-tax={unit}, want 1000 (no tax on the unit)");
+            }
+            int total = TradePriceCalculator.BuyTotal(1000, 100, 100, taxPermille: 100, count: 1);
+            if (total != 1100)
+            {
+                throw new Exception($"calc buyTotal 1100 worked example={total}, want 1100");
+            }
+            // Untaxed total equals the pre-tax (no add-on) for count 1.
+            int untaxedTotal = TradePriceCalculator.BuyTotal(1000, 100, 100, taxPermille: 0, count: 1);
+            if (untaxedTotal != 1000)
+            {
+                throw new Exception($"calc untaxed buyTotal={untaxedTotal}, want 1000");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (38) The 4750 sell customs worked example (away): Base 5000, percent 100, mod 100, count 1,
+        // factor 500, tax 100 => s 5000, customs floor(5000*500*100/1_000_000) = 250 => 4750. Also
+        // covers the home-port buyback (Base 1000 home => unit 500) and the sell clamp >= 0 (a tariff
+        // that would exceed the price cannot make the payout negative).
+        private static UniTask TestCalcSellCustomsWorkedExample()
+        {
+            int sellTotal = TradePriceCalculator.SellTotal(
+                5000, 100, 100, isHome: false, buybackPermille: 500,
+                customsFactorPermille: 500, taxPermille: 100, count: 1);
+            if (sellTotal != 4750)
+            {
+                throw new Exception($"calc sellTotal 4750 worked example={sellTotal}, want 4750");
+            }
+
+            // Home-port buyback: Base 1000, percent 100, mod 100, buyback 500/1000 => unit 500.
+            int homeUnit = TradePriceCalculator.SellUnitPreTax(
+                1000, 100, 100, isHome: true, buybackPermille: 500);
+            if (homeUnit != 500)
+            {
+                throw new Exception($"calc home buyback unit={homeUnit}, want 500");
+            }
+
+            // Clamp >= 0: an absurd factor*tax that exceeds 1_000_000 cannot drive the payout negative.
+            int clamped = TradePriceCalculator.SellTotal(
+                100, 100, 100, isHome: false, buybackPermille: 500,
+                customsFactorPermille: 1000, taxPermille: 1000, count: 1);
+            if (clamped < 0)
+            {
+                throw new Exception($"calc sell clamp produced negative {clamped}, want >= 0");
+            }
+            if (clamped != 0)
+            {
+                throw new Exception($"calc sell clamp: customs == price => payout {clamped}, want 0");
+            }
+            return UniTask.CompletedTask;
+        }
+
         // =====================================================================
         // Harness — backend construction
         // =====================================================================
@@ -992,6 +1915,9 @@ namespace FS1.Editor.Diagnostics
             public NetworkEventBus Bus;
             public LocalItemModel ItemModel;
             public LocalFleetModel FleetModel;
+            public LocalTradeSiseModel SiseModel;
+            public LocalTradeTaxModel TaxModel;
+            public ILocalBackendTradeEconomy Economy;
         }
 
         // A null-safe IWorldTilemapProvider used inside the test harness — see RunLocalCargoTests'
@@ -1061,10 +1987,28 @@ namespace FS1.Editor.Diagnostics
 
             await fleetBackend.LoadAndPublishAsync();
 
+            // The 시세 model — loaded from the redis table (empty in phase-1's all-100 default,
+            // unless a test wrote a non-100 percent) and stamped with the active save so the
+            // economy's percent reads see this save's stored 시세. The economy reads it for percent;
+            // the price math uses CMS modifiers (Market.BuyPricePercent / Port.SellPricePercents).
+            var siseDb = new LocalTradeSiseDatabase(backend);
+            var siseModel = new LocalTradeSiseModel();
+            List<TradeSisePercentRow> siseRows = await siseDb.GetActiveSaveSiseRowsAsync();
+            siseModel.LoadFrom(siseRows, backend.ActiveSaveId.GetValueOrDefault());
+
+            // The 총독 tax model — loaded from the SAME redis table (empty in phase-1's all-untaxed
+            // default, unless a test wrote a non-0 permille) and stamped with the active save. The
+            // economy reads it for the buy add-on / sell customs subtraction (default 0 == untaxed).
+            var taxDb = new LocalTradeTaxDatabase(backend);
+            var taxModel = new LocalTradeTaxModel();
+            List<TradeTaxPermilleRow> taxRows = await taxDb.GetActiveSaveTaxRowsAsync();
+            taxModel.LoadFrom(taxRows, backend.ActiveSaveId.GetValueOrDefault());
+            var economy = new LocalBackendTradeEconomy(cms, siseModel, taxModel);
+
             var trade = new LocalTradeBackend(
                 backend, new LocalTradeDatabase(backend), bus, cms,
-                itemModel, fleetModel, new LocalBackendTradeEconomy(cms),
-                new LocalItemWorld(itemModel, cms));
+                itemModel, fleetModel, economy,
+                new LocalItemWorld(itemModel, cms), siseModel, taxModel);
 
             return new TradeCtx
             {
@@ -1072,13 +2016,16 @@ namespace FS1.Editor.Diagnostics
                 Bus = bus,
                 ItemModel = itemModel,
                 FleetModel = fleetModel,
+                SiseModel = siseModel,
+                TaxModel = taxModel,
+                Economy = economy,
             };
         }
 
         // Runs BuyAsync while capturing the published L2C TradeBuy + the ItemDiffEvent (the localbackend
         // bridge) on the trade backend's bus, asserting the call succeeded.
         private static async UniTask<(TradeBuy, ItemDiffEvent)> BuyCapturing(
-            LocalBackendImpl backend, int price, int count)
+            LocalBackendImpl backend, int totalPrice, int count)
         {
             TradeCtx ctx = await BuildTradeBackend(backend);
             TradeBuy buy = null;
@@ -1091,7 +2038,7 @@ namespace FS1.Editor.Diagnostics
             try
             {
                 resp = await ctx.Trade.BuyAsync(
-                    new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), price, count);
+                    new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), totalPrice, count);
             }
             finally
             {
@@ -1110,7 +2057,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         private static async UniTask<(TradeSell, ItemDiffEvent)> SellCapturing(
-            LocalBackendImpl backend, int price, int count)
+            LocalBackendImpl backend, int totalPrice, int count)
         {
             TradeCtx ctx = await BuildTradeBackend(backend);
             TradeSell sell = null;
@@ -1123,7 +2070,7 @@ namespace FS1.Editor.Diagnostics
             try
             {
                 resp = await ctx.Trade.SellAsync(
-                    new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), price, count);
+                    new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), totalPrice, count);
             }
             finally
             {
@@ -1308,6 +2255,33 @@ namespace FS1.Editor.Diagnostics
             public int average_cost { get; set; }
         }
 
+        // The shared parity fixture's top-level shape (go/lobbyd/genv/testdata/trade_price_parity.json).
+        // Only the input + expected columns are read; the "_comment"/"_buyMath"/etc. annotation fields
+        // are ignored by Newtonsoft (no matching property). The SAME file go's TestTradePriceParityFixture
+        // reads — both runtimes must reproduce expectBuy/expectSell from the inputs.
+        private sealed class ParityFixtureFile
+        {
+            public List<ParityFixtureRow> fixtures { get; set; }
+        }
+
+        private sealed class ParityFixtureRow
+        {
+            public string name { get; set; }
+            public int basePrice { get; set; }
+            public int percent { get; set; }
+            public int buyPricePercent { get; set; }
+            public int sellPricePercent { get; set; }
+            public int buybackPermille { get; set; }
+            public int taxPermille { get; set; }
+            public int customsFactorPermille { get; set; }
+            public bool isHome { get; set; }
+            public int count { get; set; }
+            public int expectBuyUnitPreTax { get; set; }
+            public int expectSellUnitPreTax { get; set; }
+            public int expectBuyTotal { get; set; }
+            public int expectSellTotal { get; set; }
+        }
+
         // --- DTO helpers ---
 
         private static FleetCargo FindCargo(Fleet fleet, int itemNo)
@@ -1360,13 +2334,14 @@ namespace FS1.Editor.Diagnostics
 
         // --- CMS resolution ---
 
-        // Resolves a tradable goods (IsTradable && BasePrice > 0) and a CMS port whose MarketItemNos
-        // contains that goods' ItemNo — the (goods, port) pair the buy/sell market gate accepts.
-        // Returns false when no such pair exists (the suite aborts with a clear error). Walks goods
-        // in CMS order; for each, scans ports for the first whose market sells it.
+        // Resolves a tradable goods (IsTradable && BasePrice > 0) and a CMS port whose MARKET (the
+        // cms.Market rows via CmsEx.MarketByPortItem — the SAME membership source the buy gate +
+        // port_status fan-out use) sells that goods' ItemNo — the
+        // (goods, port) pair the buy/sell market gate accepts. Returns false when no such pair exists
+        // (the suite aborts with a clear error). Walks goods in CMS order; for each, scans ports for
+        // the first whose Market contains its item.
         private static bool ResolveTradeGoodsAndPort()
         {
-            var cms = new CmsProvider();
             foreach (CmsGoodsRow goods in CmsManager.GetAllGoodsRows())
             {
                 if (goods == null || !goods.IsTradable || goods.BasePrice <= 0)
@@ -1375,11 +2350,12 @@ namespace FS1.Editor.Diagnostics
                 }
                 foreach (CmsPortRow port in CmsManager.GetAllPortRows())
                 {
-                    if (port == null || port.MarketItemNos == null)
+                    if (port == null
+                        || !CmsEx.MarketByPortItem.TryGetValue(port.No, out var byItem))
                     {
                         continue;
                     }
-                    if (port.MarketItemNos.Contains(goods.ItemNo))
+                    if (byItem.ContainsKey(goods.ItemNo))
                     {
                         tradeGoodsNo = goods.No;
                         tradeGoodsItemNo = goods.ItemNo;
@@ -1393,22 +2369,18 @@ namespace FS1.Editor.Diagnostics
         }
 
         // A tradable goods (IsTradable && BasePrice > 0) whose ItemNo is NOT in tradePortNo's market
-        // — the "goods not in this port's market" reject case. 0 when every tradable goods is sold
-        // at the chosen port (the case is then skipped with a log).
+        // (cms.Market via CmsEx.MarketByPortItem) — the "goods not in this port's market" reject case.
+        // 0 when every tradable goods is sold at the chosen port (the case is then skipped with a log).
         private static int ResolveNotInMarketGoodsNo()
         {
-            CmsPortRow port = new CmsProvider().GetPort(new PortNo(tradePortNo));
-            if (port == null || port.MarketItemNos == null)
-            {
-                return 0;
-            }
+            CmsEx.MarketByPortItem.TryGetValue(tradePortNo, out var byItem);
             foreach (CmsGoodsRow goods in CmsManager.GetAllGoodsRows())
             {
                 if (goods == null || !goods.IsTradable || goods.BasePrice <= 0)
                 {
                     continue;
                 }
-                if (!port.MarketItemNos.Contains(goods.ItemNo))
+                if (byItem == null || !byItem.ContainsKey(goods.ItemNo))
                 {
                     return goods.No;
                 }
@@ -1450,9 +2422,9 @@ namespace FS1.Editor.Diagnostics
         // is the IsTradable gate, not the !Contains arm (which case 6 already covers).
         private static int ResolveNotTradableInMarketGoodsNo()
         {
-            // The buy/sell market gate is `!goods.IsTradable || !MarketItemNos.Contains(...)`; `||`
-            // evaluates the IsTradable arm FIRST, so ANY non-tradable goods rejects via that arm
-            // regardless of market membership (case 6 covers the !Contains arm). No market filter
+            // The buy/sell market gate is `!goods.IsTradable || port's cms.Market does not sell it`;
+            // `||` evaluates the IsTradable arm FIRST, so ANY non-tradable goods rejects via that arm
+            // regardless of market membership (case 6 covers the not-in-Market arm). No market filter
             // needed — requiring market membership only made the case skip (no non-tradable goods
             // happens to sit in the chosen port's market, though CMS has 24 non-tradable goods).
             foreach (CmsGoodsRow goods in CmsManager.GetAllGoodsRows())
@@ -1467,9 +2439,9 @@ namespace FS1.Editor.Diagnostics
         }
 
         // A port whose market yields NO tradable goods — the empty-market port_status case. Mirrors
-        // the backend's ComputePortGoods walk (MarketItemNosRows → GoodsNoRows, tradable only) so a
-        // port qualifies iff that walk would emit zero goods. 0 when every CMS port has at least one
-        // tradable goods (the case is then skipped with a log).
+        // the backend's ComputePortGoods walk (CmsEx.MarketByPortItem → market row → ItemNoRow →
+        // GoodsNoRows, tradable only) so a port qualifies iff that walk would emit zero goods. 0 when
+        // every CMS port has at least one tradable goods (the case is then skipped with a log).
         private static int ResolveEmptyMarketPortNo()
         {
             foreach (CmsPortRow port in CmsManager.GetAllPortRows())
@@ -1479,11 +2451,12 @@ namespace FS1.Editor.Diagnostics
                     continue;
                 }
                 bool hasTradable = false;
-                if (port.MarketItemNosRows != null)
+                if (CmsEx.MarketByPortItem.TryGetValue(port.No, out var byItem))
                 {
-                    foreach (CmsItemRow itemRow in port.MarketItemNosRows)
+                    foreach (CmsMarketRow marketRow in byItem.Values)
                     {
-                        if (itemRow == null || itemRow.GoodsNoRows == null)
+                        CmsItemRow itemRow = marketRow?.ItemNoRow;
+                        if (itemRow?.GoodsNoRows == null)
                         {
                             continue;
                         }
@@ -1507,6 +2480,151 @@ namespace FS1.Editor.Diagnostics
                 }
             }
             return 0;
+        }
+
+        // --- §6.5 helpers (CMS modifiers, multi-goods resolution, parity fixture) ---
+
+        // Market.BuyPricePercent for the resolved (tradePortNo, resolved goods' item) — the per-item
+        // buy modifier the buy-price math multiplies by. Defaults to 100 when not in the market (the
+        // resolved goods IS in the market by construction, so this returns the real row value).
+        private static int BuyPricePercentForResolved(CmsProvider cms)
+        {
+            CmsGoodsRow goods = cms.GetGoods(new GoodsNo(tradeGoodsNo));
+            if (CmsEx.MarketByPortItem.TryGetValue(tradePortNo, out var byItem)
+                && byItem.TryGetValue(goods.ItemNo, out CmsMarketRow row) && row != null)
+            {
+                return row.BuyPricePercent;
+            }
+            return 100;
+        }
+
+        // Port.SellPricePercents[GoodsIndexByNo[tradeGoodsNo]] for the resolved port, clamped to 100
+        // when empty/out-of-range — the per-goods sell modifier the sell-price math multiplies by.
+        private static int SellPricePercentForResolved(CmsProvider cms)
+        {
+            CmsPortRow port = cms.GetPort(new PortNo(tradePortNo));
+            if (port?.SellPricePercents == null || port.SellPricePercents.Count == 0)
+            {
+                return 100;
+            }
+            if (!CmsEx.GoodsIndexByNo.TryGetValue(tradeGoodsNo, out int idx)
+                || idx < 0 || idx >= port.SellPricePercents.Count)
+            {
+                return 100;
+            }
+            return port.SellPricePercents[idx];
+        }
+
+        // Finds a (port, market-item) whose item_no maps to ≥2 TRADABLE goods (item→goods 1:N), and
+        // returns (portNo, the full list of that item's tradable goods_nos) so the fan-out test can
+        // assert port_status returns ALL of them. (0, empty) when CMS has no multi-goods market item.
+        private static (int, List<int>) ResolveMultiGoodsMarketItem()
+        {
+            foreach (CmsPortRow port in CmsManager.GetAllPortRows())
+            {
+                if (port == null
+                    || !CmsEx.MarketByPortItem.TryGetValue(port.No, out var byItem))
+                {
+                    continue;
+                }
+                foreach (CmsMarketRow marketRow in byItem.Values)
+                {
+                    CmsItemRow itemRow = marketRow?.ItemNoRow;
+                    if (itemRow?.GoodsNoRows == null)
+                    {
+                        continue;
+                    }
+                    var tradable = new List<int>();
+                    foreach (CmsGoodsRow g in itemRow.GoodsNoRows)
+                    {
+                        if (g != null && g.IsTradable)
+                        {
+                            tradable.Add(g.No);
+                        }
+                    }
+                    if (tradable.Count >= 2)
+                    {
+                        return (port.No, tradable);
+                    }
+                }
+            }
+            return (0, new List<int>());
+        }
+
+        // The repo-root-relative path to the SHARED go parity fixture. Editor cwd is unreliable, so
+        // derive the repo root from Application.dataPath (= <repo>/FS1/Assets): its grandparent is the
+        // repo root. The localbackend test reads the EXACT file go's TestTradePriceParityFixture reads
+        // — that shared read is what proves the two runtimes' numbers are byte-identical.
+        private static string ParityFixturePath()
+        {
+            // <repo>/FS1/Assets → parent = <repo>/FS1 → parent = <repo>.
+            string repoRoot = System.IO.Directory.GetParent(Application.dataPath).Parent.FullName;
+            return System.IO.Path.Combine(
+                repoRoot, "go", "lobbyd", "genv", "testdata", "trade_price_parity.json");
+        }
+
+        // --- Economy price helpers (the server-authoritative per-(port, goods) prices) ---
+
+        // The per-(port, goods) BUY price the backend will validate against — computed via the SAME
+        // LocalBackendTradeEconomy over a fresh CMS + an EMPTY 시세 model (phase-1 default: percent
+        // 100, no stored rows), so the test's "displayed" price matches the backend's gate exactly.
+        // With percent=100, buyPrice = ceil(BasePrice × Market.BuyPricePercent / 100). For the
+        // resolved (tradePortNo, tradeGoodsNo) this is NOT necessarily BasePrice (the port's
+        // BuyPricePercent may differ from 100), which is precisely why the old tradeBasePrice price
+        // would now drift.
+        private static int ExpectedBuyPrice(int portNo, int goodsNo)
+        {
+            return SharedEconomy().GetBuyPrice(new PortNo(portNo), new GoodsNo(goodsNo));
+        }
+
+        // The per-(port, goods) SELL price the backend will validate against (floor + home-port
+        // buyback), computed the same way. Empty 시세 model => percent 100.
+        private static int ExpectedSellPrice(int portNo, int goodsNo)
+        {
+            return SharedEconomy().GetSellPrice(new PortNo(portNo), new GoodsNo(goodsNo));
+        }
+
+        // The per-(port, goods) 시세 percent (phase-1 default 100).
+        private static int ExpectedPercent(int portNo, int goodsNo)
+        {
+            return SharedEconomy().GetPercent(new PortNo(portNo), new GoodsNo(goodsNo));
+        }
+
+        // The TAX-INCLUDED total the buy/sell drift gate validates against (the value the request now
+        // carries — count INSIDE the pre-tax rounding, tax once on the total). Empty 시세 model => percent
+        // 100; empty tax model => 0 (so with no stored tax these equal the pre-tax unit × count for an
+        // exact-integer unit, but differ for fractional units — the count-inside-rounding property).
+        private static int ExpectedBuyTotal(int portNo, int goodsNo, int count)
+        {
+            return SharedEconomy().GetBuyTotal(new PortNo(portNo), new GoodsNo(goodsNo), count);
+        }
+
+        private static int ExpectedSellTotal(int portNo, int goodsNo, int count)
+        {
+            return SharedEconomy().GetSellTotal(new PortNo(portNo), new GoodsNo(goodsNo), count);
+        }
+
+        // The per-port 총독 tax (phase-1 default 0 — the shared economy uses an empty tax model).
+        private static int ExpectedTaxPermille(int portNo)
+        {
+            return SharedEconomy().GetTaxPermille(new PortNo(portNo));
+        }
+
+        // A process-wide economy over an EMPTY 시세 model (percent 100 everywhere) — phase-1 stores no
+        // 시세 rows, so this reproduces the backend's price reads exactly. Lazily built; CMS-only.
+        private static ILocalBackendTradeEconomy sharedEconomy;
+
+        private static ILocalBackendTradeEconomy SharedEconomy()
+        {
+            if (sharedEconomy == null)
+            {
+                var sise = new LocalTradeSiseModel();
+                sise.LoadFrom(new List<TradeSisePercentRow>(), new SaveId(0L));
+                var tax = new LocalTradeTaxModel();
+                tax.LoadFrom(new List<TradeTaxPermilleRow>(), new SaveId(0L));
+                sharedEconomy = new LocalBackendTradeEconomy(new CmsProvider(), sise, tax);
+            }
+            return sharedEconomy;
         }
 
         // --- Reject-code extractors + assertions ---

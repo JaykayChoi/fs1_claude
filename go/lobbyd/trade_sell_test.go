@@ -20,12 +20,13 @@ func seedCargoByBuy(t *testing.T, k *kaiju.FKaiju, port *cms.FPortRow, goods *cm
 	idx := firstFleetIdx(t, k)
 	parkFleetAtDock(t, k, idx, dx, dy)
 
-	k.CheatItem(cms.ItemNoGold, int(goods.BasePrice)*int(count)+1_000_000)
+	buyTotal := serverBuyTotal(port, goods, count)
+	k.CheatItem(cms.ItemNoGold, int(buyTotal)+1_000_000)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("cheat gold failed: %v"), k.GetLastErr())
 	}
 
-	k.ReqTradeBuy(port.No, goods.No, goods.BasePrice, count)
+	k.ReqTradeBuy(port.No, goods.No, buyTotal, count)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("seed buy failed: %v"), k.GetLastErr())
 	}
@@ -46,8 +47,8 @@ func cargoSlot(k *kaiju.FKaiju, idx cms.FDefaultFleetNo, itemNo cms.FItemNo) (in
 
 // TestTradeSellHappy seeds cargo via a buy, sells part of it, and asserts: cargo
 // decremented by exactly sellCount, the remaining slot's AverageCost PRESERVED,
-// gold credited by exactly price*sellCount, the response carries the port's goods +
-// port_no, and the ItemDiff carries the positive gold delta.
+// gold credited by exactly the seam's sell TOTAL for sellCount, the response carries
+// the port's goods + port_no, and the ItemDiff carries the positive gold delta.
 func TestTradeSellHappy(t *testing.T) {
 	k, err := prepareDevToPlay()
 	if err != nil {
@@ -61,12 +62,13 @@ func TestTradeSellHappy(t *testing.T) {
 	if port == nil {
 		t.Skip("no reachable tradable port within the trade gate")
 	}
-	if goods.BasePrice <= 0 {
-		t.Skip("goods has no positive price — a 0-gold sale produces an empty diff")
-	}
-
 	const buyCount int32 = 5
 	const sellCount int32 = 3
+	sellTotal := serverSellTotal(port, goods, sellCount)
+	if sellTotal <= 0 {
+		t.Skip("goods has no positive sell total — a 0-gold sale produces an empty diff")
+	}
+
 	idx := seedCargoByBuy(t, k, port, goods, dx, dy, buyCount)
 
 	amtBefore, avgBefore, ok := cargoSlot(k, idx, goods.ItemNo)
@@ -75,7 +77,7 @@ func TestTradeSellHappy(t *testing.T) {
 	}
 	goldBefore := k.CountItem(cms.ItemNoGold)
 
-	k.ReqTradeSell(port.No, goods.No, goods.BasePrice, sellCount)
+	k.ReqTradeSell(port.No, goods.No, sellTotal, sellCount)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("trade/sell failed: %v"), k.GetLastErr())
 	}
@@ -89,10 +91,10 @@ func TestTradeSellHappy(t *testing.T) {
 		t.Fatalf(color.Red("AverageCost not preserved: before %d, after %d"), avgBefore, avgAfter)
 	}
 
-	// (c) gold credited by exactly price*sellCount.
-	credit := int(goods.BasePrice) * int(sellCount)
+	// (c) gold credited by exactly the seam's sell TOTAL for sellCount (credited as-is).
+	credit := int(sellTotal)
 	if got := k.CountItem(cms.ItemNoGold) - goldBefore; got != credit {
-		t.Fatalf(color.Red("gold credit: want %d, got %d"), credit, got)
+		t.Fatalf(color.Red("gold credit: want serverSellTotal=%d, got %d"), credit, got)
 	}
 
 	// (d) response carries port_no + goods; (e) ItemDiff has the positive gold delta.
@@ -133,14 +135,15 @@ func TestTradeSellFullStackRemovesSlot(t *testing.T) {
 	if port == nil {
 		t.Skip("no reachable tradable port within the trade gate")
 	}
-	if goods.BasePrice <= 0 {
-		t.Skip("goods has no positive price — a 0-gold sale produces an empty diff")
+	const count int32 = 4
+	sellTotal := serverSellTotal(port, goods, count)
+	if sellTotal <= 0 {
+		t.Skip("goods has no positive sell total — a 0-gold sale produces an empty diff")
 	}
 
-	const count int32 = 4
 	idx := seedCargoByBuy(t, k, port, goods, dx, dy, count)
 
-	k.ReqTradeSell(port.No, goods.No, goods.BasePrice, count)
+	k.ReqTradeSell(port.No, goods.No, sellTotal, count)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("full-stack trade/sell failed: %v"), k.GetLastErr())
 	}
@@ -150,7 +153,7 @@ func TestTradeSellFullStackRemovesSlot(t *testing.T) {
 	}
 }
 
-// TestTradeSellPriceChanged: a sell whose price != server price is rejected with
+// TestTradeSellPriceChanged: a sell whose TotalPrice != server total is rejected with
 // CodeTradePriceChanged (toast); cargo and gold are unchanged.
 func TestTradeSellPriceChanged(t *testing.T) {
 	k, err := prepareDevToPlay()
@@ -165,18 +168,15 @@ func TestTradeSellPriceChanged(t *testing.T) {
 	if port == nil {
 		t.Skip("no reachable tradable port within the trade gate")
 	}
-	if goods.BasePrice <= 0 {
-		t.Skip("goods has no positive price")
-	}
 
 	const count int32 = 3
 	idx := seedCargoByBuy(t, k, port, goods, dx, dy, count)
 	amtBefore, _, _ := cargoSlot(k, idx, goods.ItemNo)
 	goldBefore := k.CountItem(cms.ItemNoGold)
 
-	k.ReqTradeSell(port.No, goods.No, goods.BasePrice+1, 1)
+	k.ReqTradeSell(port.No, goods.No, serverSellTotal(port, goods, 1)+1, 1)
 	if k.GetLastSerr() != serr.CodeTradePriceChanged {
-		t.Fatalf(color.Red("wrong price: want CodeTradePriceChanged, got %v"), k.GetLastSerr())
+		t.Fatalf(color.Red("wrong total: want CodeTradePriceChanged, got %v"), k.GetLastSerr())
 	}
 	if amtAfter, _, _ := cargoSlot(k, idx, goods.ItemNo); amtAfter != amtBefore {
 		t.Fatalf(color.Red("rejected sell mutated cargo: before %d, after %d"), amtBefore, amtAfter)
@@ -201,31 +201,32 @@ func TestTradeSellNoCargo(t *testing.T) {
 	if port == nil {
 		t.Skip("no reachable tradable port within the trade gate")
 	}
-	if goods.BasePrice <= 0 {
-		t.Skip("goods has no positive price")
-	}
+	// The cargo gate precedes the price gate, so the sell TotalPrice value is
+	// irrelevant to these rejections — sellTotal(1) is used purely as a well-formed arg.
+	sellTotal1 := serverSellTotal(port, goods, 1)
 
 	idx := firstFleetIdx(t, k)
 	parkFleetAtDock(t, k, idx, dx, dy)
 	goldBefore := k.CountItem(cms.ItemNoGold)
 
-	// (a) goods not in cargo (empty cargo) → reject.
-	k.ReqTradeSell(port.No, goods.No, goods.BasePrice, 1)
+	// (a) goods not in cargo (empty cargo) → reject (cargo gate precedes price).
+	k.ReqTradeSell(port.No, goods.No, sellTotal1, 1)
 	if k.GetLastSerr() != serr.CodeTradeNoCargo {
 		t.Fatalf(color.Red("empty cargo sell: want CodeTradeNoCargo, got %v"), k.GetLastSerr())
 	}
 
 	// (b) seed a small amount, then sell MORE than held → same reject.
 	const seed int32 = 2
-	k.CheatItem(cms.ItemNoGold, int(goods.BasePrice)*int(seed)+1_000_000)
-	k.ReqTradeBuy(port.No, goods.No, goods.BasePrice, seed)
+	buyTotal := serverBuyTotal(port, goods, seed)
+	k.CheatItem(cms.ItemNoGold, int(buyTotal)+1_000_000)
+	k.ReqTradeBuy(port.No, goods.No, buyTotal, seed)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("seed buy failed: %v"), k.GetLastErr())
 	}
 	amtBefore, _, _ := cargoSlot(k, idx, goods.ItemNo)
 	goldBefore = k.CountItem(cms.ItemNoGold)
 
-	k.ReqTradeSell(port.No, goods.No, goods.BasePrice, seed+1)
+	k.ReqTradeSell(port.No, goods.No, serverSellTotal(port, goods, seed+1), seed+1)
 	if k.GetLastSerr() != serr.CodeTradeNoCargo {
 		t.Fatalf(color.Red("oversell: want CodeTradeNoCargo, got %v"), k.GetLastSerr())
 	}
@@ -286,8 +287,9 @@ func TestTradeBuyReturnsPortGoods(t *testing.T) {
 	idx := firstFleetIdx(t, k)
 	parkFleetAtDock(t, k, idx, dx, dy)
 
-	k.CheatItem(cms.ItemNoGold, int(goods.BasePrice)+1_000_000)
-	k.ReqTradeBuy(port.No, goods.No, goods.BasePrice, 1)
+	buyTotal := serverBuyTotal(port, goods, 1)
+	k.CheatItem(cms.ItemNoGold, int(buyTotal)+1_000_000)
+	k.ReqTradeBuy(port.No, goods.No, buyTotal, 1)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("trade/buy failed: %v"), k.GetLastErr())
 	}

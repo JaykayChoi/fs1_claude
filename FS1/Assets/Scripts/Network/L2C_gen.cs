@@ -651,6 +651,7 @@ namespace FS1.Network.L2C
         public List<Item> ItemDiff { get; set; }
         public TrackDiff TrackDiff { get; set; }
         public List<PortGoods> Goods { get; set; }
+        public int TaxPermille { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.TradeBuy;
@@ -662,6 +663,7 @@ namespace FS1.Network.L2C
     {
         public PortNo PortNo { get; set; }
         public List<PortGoods> Goods { get; set; }
+        public int TaxPermille { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.TradePortStatus;
@@ -676,6 +678,7 @@ namespace FS1.Network.L2C
         public List<Item> ItemDiff { get; set; }
         public TrackDiff TrackDiff { get; set; }
         public List<PortGoods> Goods { get; set; }
+        public int TaxPermille { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.TradeSell;

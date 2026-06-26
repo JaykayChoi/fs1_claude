@@ -30,6 +30,12 @@ namespace FS1.Models
 
         private readonly Dictionary<int, List<PortGoods>> goodsByPort = new();
 
+        // The per-port 총독 trade tax (천분율) cached from each L2C trade response's TaxPermille,
+        // keyed by port_no. A port absent here is untaxed (GetTaxPermilleForPort returns 0). The
+        // buy/sell popups read this to compute the TAX-INCLUDED request total (the server sends only
+        // the raw tax now — the client applies it). Overwritten alongside the goods slice in Ingest.
+        private readonly Dictionary<int, int> taxPermilleByPort = new();
+
         // The last port whose goods were written, so the backward-compatible Goods
         // accessor returns "the current popup's port" without the caller knowing which.
         private int currentPortNo;
@@ -61,30 +67,42 @@ namespace FS1.Models
             return goodsByPort.TryGetValue(portNo, out List<PortGoods> list) ? list : Empty;
         }
 
+        public int GetTaxPermilleForPort(int portNo)
+        {
+            return taxPermilleByPort.TryGetValue(portNo, out int permille) ? permille : 0;
+        }
+
         // The three trade responses overwrite the SAME per-port slice. port_status is a
         // pure read; buy/sell carry the recomputed goods alongside their fleet/item
-        // diffs (those slices are consumed by FleetStore/ItemStore independently).
-        private void HandlePortStatus(TradePortStatus data) => Ingest(data.PortNo, data.Goods, "PortStatus");
+        // diffs (those slices are consumed by FleetStore/ItemStore independently). Each
+        // also carries the per-port TaxPermille (the raw 총독 tariff — the client computes
+        // prices from it now), cached alongside the goods.
+        private void HandlePortStatus(TradePortStatus data) =>
+            Ingest(data.PortNo, data.Goods, data.TaxPermille, "PortStatus");
 
-        private void HandleTradeBuy(TradeBuy data) => Ingest(data.PortNo, data.Goods, "Buy");
+        private void HandleTradeBuy(TradeBuy data) =>
+            Ingest(data.PortNo, data.Goods, data.TaxPermille, "Buy");
 
-        private void HandleTradeSell(TradeSell data) => Ingest(data.PortNo, data.Goods, "Sell");
+        private void HandleTradeSell(TradeSell data) =>
+            Ingest(data.PortNo, data.Goods, data.TaxPermille, "Sell");
 
         // Replace the port's goods list with a defensive copy — do not retain the
         // packet's own List<PortGoods> reference (a later subscriber that also holds the
-        // packet could otherwise mutate our cache). Sets currentPortNo so Goods tracks
-        // the most recent port.
-        private void Ingest(int portNo, List<PortGoods> goods, string source)
+        // packet could otherwise mutate our cache) — and cache the port's TaxPermille.
+        // Sets currentPortNo so Goods tracks the most recent port.
+        private void Ingest(int portNo, List<PortGoods> goods, int taxPermille, string source)
         {
             goodsByPort[portNo] = goods != null ? new List<PortGoods>(goods) : new List<PortGoods>();
+            taxPermilleByPort[portNo] = taxPermille;
             currentPortNo = portNo;
-            Debug.Log($"[TradeStore] {source} loaded for port {portNo}: {goodsByPort[portNo].Count} goods");
+            Debug.Log($"[TradeStore] {source} loaded for port {portNo}: {goodsByPort[portNo].Count} goods, tax {taxPermille}");
             GoodsChanged?.Invoke();
         }
 
         public void Clear()
         {
             goodsByPort.Clear();
+            taxPermilleByPort.Clear();
             currentPortNo = 0;
             GoodsChanged?.Invoke();
         }

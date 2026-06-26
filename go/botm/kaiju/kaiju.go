@@ -416,20 +416,10 @@ func (this *FKaiju) ReqStatus() {
 		return
 	}
 
-	// trade/port_status — exercise the read API for every bot per the GO_TEST_POLICY
-	// single-truth invariant. Query the first CMS port that has a non-empty market
-	// (port_status is per-port, unlike the other status calls, so we pick a
-	// deterministic market port rather than a fixed id).
-	for _, p := range cms.PortArr {
-		if len(p.MarketItemNos) > 0 {
-			this.ReqTradePortStatus(p.No)
-			break
-		}
-	}
-	if this.GetLastErr() != nil {
-		return
-	}
-
+	// trade/port_status stays OUT of the login sweep: it is an on-demand read (issued
+	// when a port market is opened), not a post-login status, so ReqStatus mirrors the
+	// client's PostLoginGameStateLoader 1:1 (GO_TEST_POLICY §2). Trade tests call
+	// ReqTradePortStatus(portNo) explicitly.
 	// FS1: 아래 Status 함수들 미구현. 구현 시 추가.
 }
 

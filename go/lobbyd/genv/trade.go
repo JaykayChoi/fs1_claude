@@ -1,60 +1,328 @@
 package genv
 
-import "fs1/cms"
+import (
+	"context"
+	"fmt"
+	"strconv"
 
-// TradeStore is the server-side authority for 교역품 시세 (price/percent) and
-// per-user 구매 가능 수량 (buyableCount). It is the single seam every trade
-// handler reads economy values through, so the placeholders below become a
-// one-line swap when the real systems land.
+	"fs1/cms"
+	"fs1/common/wredis"
+)
+
+// FTradeStore is the go server's authority for 교역품 시세 (per-(port, goods) price).
+// It is the single seam every trade handler reads buy/sell prices and the 시세
+// percent through, so the price math lives in exactly one place and both runtimes
+// can be proven numerically identical (see genv/trade_parity_test.go).
 //
-// SHAPE THIS PASS — stateless. Every accessor returns a CMS-derived placeholder;
-// the struct holds no per-user or per-port state and persists nothing. A single
-// package-level value (`TradeStore`) is exported rather than a constructor: the
-// handlers need a stable, dependency-free seam at L1 (genv), importable by both
-// route/trade and any future world code without an import cycle.
+// SHAPE — stateless + Redis-backed. The struct holds no state; the per-(port,
+// goods) 시세 percent lives in persistent Redis and is read per request. A single
+// package-level value (`TradeStore`) is exported (not a constructor): the handlers
+// need a stable, dependency-free seam at L1 (genv) importable by route/trade and
+// any future world code without an import cycle. wredis lives in common/ (an
+// external-shared module) so genv may import it without inverting the layer order.
 //
-// FUTURE SHAPE — state. Real 시세 is a GLOBAL per-port (or per-region) price map
-// updated on a market tick; real buyableCount is PER-USER (a user's remaining
-// daily/periodic purchase allowance per goods). Both are fundamentally state, and
-// state in this codebase lives in genv — so when implemented this value grows a
-// `map[cms.FPortNo]...` (or per-region) 시세 table plus a per-user buyableCount
-// source, and GetPrice/GetPercent/GetBuyableCount read through them instead of the
-// CMS/literal placeholders. The package-level singleton then either holds that
-// state directly or is fed by a loader at startup; the accessor signatures stay
-// the same so the route handlers do not change.
+// FROZEN ENCODING CONTRACT (phase-2 readiness — do NOT reshape):
+//   - Redis hash KEY   = "tradePricePercents:{serverId}:{portNo}"
+//   - hash FIELD       = the goodsNo as a DECIMAL string ("12", not hex/padded)
+//   - hash VALUE       = the percent as a DECIMAL string ("130")
+//
+// Phase 1 only READS this hash (absent/nil-client/parse-fail ⇒ 100). Phase 2's
+// 시세 walk is the first writer and MUST write the SAME shape (HMSET/HINCRBY/DEL).
 //
 // SERVER-PARITY (INTENTIONAL DIVERGENCE): the localbackend twin
-// FS1/Assets/Scripts/Backend/Local/LocalBackendTradeEconomy.cs is a placeholder byte-mirror of
-// this TradeStore; one-line swap on both sides when the real economy lands. No 1:1 pair.
+// (FS1/Assets/Scripts/Backend/Local/LocalBackendTradeEconomy.cs) mirrors this
+// price MATH (ceil/floor, clamp-then-buyback, long intermediates) but NOT the
+// storage path — it keeps an in-memory Secure* 시세 model backed by a SQLite
+// redis(key,value) JSON table instead of Redis. The 시세 VALUES never match across
+// runtimes (independent worlds); only the formula is mirrored. See STEAM_BUILD_MODE.md.
 type FTradeStore struct{}
 
-// TradeStore is the package-level trade economy accessor (stateless this pass).
+// defaultPricePercent is the 시세 percent pivot — 100 means "no change from
+// BasePrice". It is the fallback whenever the percent is absent, the Redis client
+// is uninitialized, or the stored value fails to parse, so a missing 시세 never
+// silently mis-prices a goods (it just prices at BasePrice × modifiers).
+const defaultPricePercent int32 = 100
+
+// defaultTaxPermille is the trade-tax fallback — 0 means "no tax". A port whose
+// 총독 has not set a tariff (absent Redis field, uninitialized client, or a value
+// that fails to parse) is untaxed, so buy/sell price exactly as without tax.
+const defaultTaxPermille int32 = 0
+
+// TradeStore is the package-level trade economy accessor (stateless; reads Redis).
 var TradeStore = &FTradeStore{}
 
-// GetPrice returns the current buy price for one unit of the given goods.
+// tradePricePercentsKey builds the frozen Redis hash key for one (server, port).
+func tradePricePercentsKey(serverId cms.FServerId, portNo cms.FPortNo) string {
+	return fmt.Sprintf("tradePricePercents:%d:%d", int(serverId), int(portNo))
+}
+
+// GetPercent returns the per-(port, goods) 시세 percent (100 == baseline). It reads
+// the frozen Redis hash field (key=tradePricePercents:{serverId}:{portNo},
+// field=<goodsNo decimal>, value=<percent decimal>). ANY of: nil Redis client
+// (wredis.Init not called), absent field, or a value that fails to parse ⇒ the
+// 100 default — a missing 시세 must never panic or mis-price. ctx is the caller's
+// request-scoped context (the hot path must not use context.Background()).
 //
-// Placeholder: the goods' CMS BasePrice. Unknown goods → 0 (the caller validates
-// the goods row exists before reaching here, so a 0 here means a missing CMS row).
-func (this *FTradeStore) GetPrice(goodsNo cms.FGoodsNo) int32 {
-	// TODO trade:교역품 시세 구현
-	row := cms.Goods[goodsNo]
-	if row == nil {
+// The client never re-derives a percent: computePortGoods sends the percent for BOTH a
+// port's market goods AND the player's cargo goods (their union), so the client always
+// has the real 시세 for anything it can buy or sell. This default-100 is therefore just
+// the "no 시세 written yet" baseline (phase 1: every goods), NOT a value the client
+// silently assumes — so a future 시세 walk may move ANY (port, goods) 시세 freely,
+// market or not, with no client divergence.
+func (this *FTradeStore) GetPercent(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) int32 {
+	key := tradePricePercentsKey(serverId, portNo)
+	field := strconv.Itoa(int(goodsNo))
+	raw, err := wredis.HGet(ctx, key, field)
+	if err != nil {
+		// redis.Nil (absent field OR uninit client, normalized by wredis.HGet) and
+		// any transport error both fall back to the baseline — phase 1 treats a
+		// missing 시세 as "no change".
+		return defaultPricePercent
+	}
+	v, perr := strconv.Atoi(raw)
+	if perr != nil {
+		return defaultPricePercent
+	}
+	return int32(v)
+}
+
+// tradeTaxPermilleKey builds the frozen Redis hash key for a server's per-port trade
+// tax. Trade tax is a per-PORT scalar (the 총독 sets ONE tariff for the whole port),
+// so — unlike the per-(port,goods) 시세 hash which is keyed per port — this is ONE hash
+// per server with the portNo as the field. FROZEN ENCODING (do NOT reshape):
+//   - key   = "tradeTaxPermille:{serverId}"
+//   - field = the portNo as a DECIMAL string
+//   - value = the tax rate in 천분율 (permille) as a DECIMAL string ("100" == 10%)
+func tradeTaxPermilleKey(serverId cms.FServerId) string {
+	return fmt.Sprintf("tradeTaxPermille:%d", int(serverId))
+}
+
+// GetTaxPermille returns the port's trade tax rate in 천분율 (permille; 100 == 10%),
+// set by the port's 총독. It reads the frozen Redis hash (tradeTaxPermilleKey). ANY of:
+// nil Redis client, absent field, or a parse failure ⇒ 0 (NO TAX) — a port with no
+// 총독-set tariff is untaxed, so buy/sell price exactly as without tax. ctx is the
+// caller's request-scoped context.
+//
+// Phase note: there is no WRITER yet (총독 tax-setting is a future feature). The read
+// path + default-0 ship now so GetBuyPrice/GetSellPrice already honor a tariff the
+// moment one is stored, with no later reshaping.
+func (this *FTradeStore) GetTaxPermille(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo) int32 {
+	raw, err := wredis.HGet(ctx, tradeTaxPermilleKey(serverId), strconv.Itoa(int(portNo)))
+	if err != nil {
+		return defaultTaxPermille
+	}
+	v, perr := strconv.Atoi(raw)
+	if perr != nil {
+		return defaultTaxPermille
+	}
+	// Defensive: a negative tax (malformed Redis data) would discount buys / bonus sells,
+	// so clamp it to the untaxed default. An upper-bound clamp against overflow is deferred
+	// to the phase-2 총독 tax writer, which validates the value at write time.
+	if v < 0 {
+		return defaultTaxPermille
+	}
+	return int32(v)
+}
+
+// GetBuyPrice returns the PRE-TAX authoritative per-unit BUY price for one goods at
+// one port: ceil(BasePrice × percent × Market.BuyPricePercent / 10000). This is the
+// DISPLAY / parity unit helper — it is what the UI shows the player (the per-port
+// 총독 trade tax is NOT applied here; tax lives ONLY in the request TOTAL, see
+// GetBuyTotal). count=1 of GetBuyTotal with no tax equals this value.
+//
+// Math notes (MUST stay int64 intermediate — BasePrice × 130 × 130 overflows
+// int32):
+//   - percent          = the per-(port,goods) 시세 (GetPercent; default 100).
+//   - BuyPricePercent   = Market.BuyPricePercent (per-ITEM, from MarketByPortItem).
+//   - /10000            = the two percent divisions (×percent/100 × ×BPP/100).
+//   - CEIL (round UP)   = buy rounds in the seller's favor; the inverse of sell's
+//                         floor. Implemented as (num + denom - 1) / denom on
+//                         non-negative values.
+//
+// A goods absent from this port's Market (no BuyPricePercent) is NOT buyable; the
+// handler gates that with CodeInvalidParam before charging, but this function
+// still returns a computed value (BuyPricePercent defaulted to 100) so callers can
+// display a price for a not-offered goods without a special case (documented in
+// the plan as "computed-but-not-offered").
+func (this *FTradeStore) GetBuyPrice(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) int32 {
+	goods := cms.Goods[goodsNo]
+	if goods == nil {
 		return 0
 	}
-	return row.BasePrice
+	percent := this.GetPercent(ctx, serverId, portNo, goodsNo)
+	buyPricePercent := buyPricePercentOf(portNo, goods.ItemNo)
+
+	num := int64(goods.BasePrice) * int64(percent) * int64(buyPricePercent)
+	const denom int64 = 10000
+	return int32(ceilDiv(num, denom))
 }
 
-// GetPercent returns the price-change percent indicator for the given goods
-// (100 == baseline, no change). Placeholder: always 100.
-func (this *FTradeStore) GetPercent(goodsNo cms.FGoodsNo) int32 {
-	// TODO trade:교역품 시세 구현
-	return 100
+// GetSellPrice returns the PRE-TAX authoritative per-unit SELL price for one goods at
+// one port: floor(BasePrice × percent × SellPricePercent / 10000), then × buyback
+// when the docked port is the goods' home port. This is the DISPLAY / parity unit
+// helper — what the UI shows (the per-port 총독 customs tax is NOT applied here; tax
+// lives ONLY in the request TOTAL, see GetSellTotal). count=1 of GetSellTotal with no
+// tax equals this value.
+//
+// Math notes (MUST stay int64 intermediate):
+//   - percent          = per-(port,goods) 시세 (GetPercent; default 100).
+//   - SellPricePercent = Port.SellPricePercents[GoodsIndexByNo[goodsNo]], clamped
+//                        to 100 when the slice is empty or the index is out of
+//                        range — the clamp happens BEFORE the buyback (Arch F4).
+//   - FLOOR (round DOWN, via plain integer division on non-negatives) = sell
+//                        rounds in the seller's (port's) favor; inverse of buy.
+//   - buyback          = × cms.TradeLocalGoodsBuybackPermille / 1000 applied ONLY
+//                        when (portNo, goods.ItemNo) ∈ Market (i.e. the docked
+//                        port is a home/buying port for this goods). One final
+//                        floor over the whole expression.
+//
+// Sell is NOT market-restricted at the handler (a fleet may sell any tradable
+// goods at any docked port); the buyback simply does/doesn't apply based on
+// home-port membership.
+func (this *FTradeStore) GetSellPrice(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) int32 {
+	goods := cms.Goods[goodsNo]
+	if goods == nil {
+		return 0
+	}
+	percent := this.GetPercent(ctx, serverId, portNo, goodsNo)
+	sellPricePercent := sellPricePercentOf(portNo, goodsNo)
+
+	// Single int64 expression: BasePrice × percent × sellPricePercent, then (when
+	// home) × buybackPermille, finally / (10000 × 1000-or-1000) with ONE floor.
+	num := int64(goods.BasePrice) * int64(percent) * int64(sellPricePercent)
+	denom := int64(10000)
+	if _, isHome := homeMarketRow(portNo, goods.ItemNo); isHome {
+		num *= int64(cms.TradeLocalGoodsBuybackPermille)
+		denom *= 1000
+	}
+	return int32(num / denom) // floor (non-negative integer division)
 }
 
-// GetBuyableCount returns how many units of the given goods the user may still
-// buy. Placeholder: always 100, independent of user. The userId parameter is
-// already threaded so the real per-user allowance is a body-only change.
-func (this *FTradeStore) GetBuyableCount(userId cms.FUserId, goodsNo cms.FGoodsNo) int32 {
-	// TODO trade:구매 가능 수량 구현
-	return 100
+// GetBuyTotal returns the authoritative TAX-INCLUDED TOTAL gold cost to buy `count`
+// units of one goods at one port — the value the client sends in c2l.FTradeBuy.
+// TotalPrice and the handler charges as-is (NEVER × count again; this IS the total).
+//
+// FORMULA (locked design — trade-price-transport-redesign.md; both runtimes + the
+// C# TradePriceCalculator must agree bit-for-bit):
+//
+//	preTax   = ceil( BasePrice × percent × BuyPricePercent × count / 10000 )
+//	buyTotal = floor( preTax × (1000 + taxPermille) / 1000 )
+//
+// KEY DESIGN POINTS:
+//   - quantity is INSIDE the pre-tax ceil (one rounding over the whole quantity),
+//     so buyTotal can DIFFER from ceil(unit)×count for fractional unit prices.
+//   - tax is applied ONCE on the pre-tax total (NOT per unit) — this is why
+//     GetBuyPrice is now pre-tax and the tax lives only here.
+//   - int64 intermediates throughout (BasePrice × 130 × 130 × count overflows
+//     int32); int32 return. CEIL rounds in the seller's favor (mirrors GetBuyPrice).
+//   - worked example: Base 1000, percent 100, BPP 100, count 1, tax 100 (10%) ⇒
+//     preTax 1000 ⇒ buyTotal floor(1000 × 1100 / 1000) = 1100.
+func (this *FTradeStore) GetBuyTotal(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo, count int32) int32 {
+	goods := cms.Goods[goodsNo]
+	if goods == nil {
+		return 0
+	}
+	percent := this.GetPercent(ctx, serverId, portNo, goodsNo)
+	buyPricePercent := buyPricePercentOf(portNo, goods.ItemNo)
+
+	preTax := ceilDiv(int64(goods.BasePrice)*int64(percent)*int64(buyPricePercent)*int64(count), 10000)
+
+	taxPermille := this.GetTaxPermille(ctx, serverId, portNo)
+	buyTotal := preTax * (1000 + int64(taxPermille)) / 1000 // floor (int64-widen tax BEFORE the add)
+	return int32(buyTotal)
+}
+
+// GetSellTotal returns the authoritative TAX-INCLUDED TOTAL gold credit for selling
+// `count` units of one goods at one port — the value the client sends in
+// c2l.FTradeSell.TotalPrice and the handler credits as-is (NEVER × count again).
+//
+// FORMULA (locked design — trade-price-transport-redesign.md):
+//
+//	s          = floor( BasePrice × percent × SellPricePercent × count / 10000 ),
+//	             then × buyback/1000 (floor) when home
+//	customs    = floor( s × TradeSellCustomsValueFactorPermille × taxPermille / 1_000_000 )
+//	sellTotal  = max(0, s − customs)
+//
+// KEY DESIGN POINTS:
+//   - quantity is INSIDE the pre-tax floor (one rounding over the whole quantity),
+//     so sellTotal can DIFFER from floor(unit)×count for fractional unit prices.
+//   - the customs tax (FS1 variant: levied on a FRACTION of the price via the
+//     factor permille, then SUBTRACTED) is applied ONCE on the post-buyback total,
+//     NOT per unit — tax lives only here, GetSellPrice is now pre-tax.
+//   - int64 intermediates throughout; int32 return. FLOOR rounds in the port's
+//     favor (mirrors GetSellPrice). Clamp ≥ 0 (a tariff can never make the payout
+//     negative even if a 총독 sets factor × tax > 1_000_000).
+//   - worked example: Base 5000, sellPercent 100, away, count 1, factor 500,
+//     tax 100 (10%) ⇒ s 5000, customs floor(5000 × 500 × 100 / 1_000_000) = 250 ⇒
+//     sellTotal 4750.
+func (this *FTradeStore) GetSellTotal(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo, count int32) int32 {
+	goods := cms.Goods[goodsNo]
+	if goods == nil {
+		return 0
+	}
+	percent := this.GetPercent(ctx, serverId, portNo, goodsNo)
+	sellPricePercent := sellPricePercentOf(portNo, goodsNo)
+
+	num := int64(goods.BasePrice) * int64(percent) * int64(sellPricePercent) * int64(count)
+	denom := int64(10000)
+	if _, isHome := homeMarketRow(portNo, goods.ItemNo); isHome {
+		num *= int64(cms.TradeLocalGoodsBuybackPermille)
+		denom *= 1000
+	}
+	s := num / denom // floor (post-buyback pre-tax total)
+
+	taxPermille := this.GetTaxPermille(ctx, serverId, portNo)
+	customs := s * int64(cms.TradeSellCustomsValueFactorPermille) * int64(taxPermille) / 1_000_000
+	sellTotal := s - customs
+	if sellTotal < 0 {
+		sellTotal = 0
+	}
+	return int32(sellTotal)
+}
+
+// buyPricePercentOf returns Market.BuyPricePercent for (port, item), or 100 when
+// the item is not in the port's market (computed-but-not-offered path).
+func buyPricePercentOf(portNo cms.FPortNo, itemNo cms.FItemNo) int32 {
+	if row, ok := homeMarketRow(portNo, itemNo); ok {
+		return row.BuyPricePercent
+	}
+	return defaultPricePercent
+}
+
+// sellPricePercentOf returns Port.SellPricePercents[GoodsIndexByNo[goodsNo]],
+// clamped to 100 when the port has no sell matrix, the goods has no index, or the
+// index is out of range. The clamp runs BEFORE any buyback (GetSellPrice applies
+// the buyback after calling this).
+func sellPricePercentOf(portNo cms.FPortNo, goodsNo cms.FGoodsNo) int32 {
+	port := cms.Port[portNo]
+	if port == nil || len(port.SellPricePercents) == 0 {
+		return defaultPricePercent
+	}
+	idx, ok := cms.GoodsIndexByNo[goodsNo]
+	if !ok || idx < 0 || idx >= len(port.SellPricePercents) {
+		return defaultPricePercent
+	}
+	return port.SellPricePercents[idx]
+}
+
+// homeMarketRow reports whether (port, item) is a market membership pair (the
+// docked port is a home/buying port for that item) and returns the row when so.
+// Used for buy membership, the BuyPricePercent modifier, and the sell buyback.
+func homeMarketRow(portNo cms.FPortNo, itemNo cms.FItemNo) (*cms.FMarketRow, bool) {
+	byItem := cms.MarketByPortItem[portNo]
+	if byItem == nil {
+		return nil, false
+	}
+	row, ok := byItem[itemNo]
+	return row, ok
+}
+
+// ceilDiv returns ceil(num/denom) for non-negative integers via the standard
+// add-(denom-1)-before-divide trick (no float64). num is already widened to int64
+// by the callers so the multiply cannot overflow.
+func ceilDiv(num, denom int64) int64 {
+	if denom == 0 {
+		return 0
+	}
+	return (num + denom - 1) / denom
 }

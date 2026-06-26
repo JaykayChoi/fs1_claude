@@ -32,7 +32,7 @@
                     <ui:ScrollView name="port-popup__body-trade" class="port-popup__tab-panel scrollbar-thin scrollbar-thin--sea" touch-scroll-type="Elastic">
 
                         <!-- Section: 항구 화물 — populated dynamically by
-                             PortPopupView from CmsPortRow.MarketItemNosRows -->
+                             PortPopupView from the port's trade port_status (cms.Market goods) -->
                         <ui:VisualElement class="port-popup__trade-section-head">
                             <ui:Label class="port-popup__trade-section-left" text="항구 화물" />
                             <ui:Label class="port-popup__trade-section-right" text="단가 · 변동" />

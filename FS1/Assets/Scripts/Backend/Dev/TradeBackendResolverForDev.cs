@@ -66,21 +66,21 @@ namespace FS1.Backend.Dev
 
         /// <inheritdoc/>
         public UniTask<NetworkResponse<TradeBuy>> BuyAsync(
-            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            PortNo portNo, GoodsNo goodsNo, int totalPrice, int count,
             Action<TradeBuy> onSuccess = null,
             Action<Proto> onError = null)
             => buildMode.Current == BuildMode.Steam
-                ? local.BuyAsync(portNo, goodsNo, price, count, onSuccess, onError)
-                : remote.BuyAsync(portNo, goodsNo, price, count, onSuccess, onError);
+                ? local.BuyAsync(portNo, goodsNo, totalPrice, count, onSuccess, onError)
+                : remote.BuyAsync(portNo, goodsNo, totalPrice, count, onSuccess, onError);
 
         /// <inheritdoc/>
         public UniTask<NetworkResponse<TradeSell>> SellAsync(
-            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            PortNo portNo, GoodsNo goodsNo, int totalPrice, int count,
             Action<TradeSell> onSuccess = null,
             Action<Proto> onError = null)
             => buildMode.Current == BuildMode.Steam
-                ? local.SellAsync(portNo, goodsNo, price, count, onSuccess, onError)
-                : remote.SellAsync(portNo, goodsNo, price, count, onSuccess, onError);
+                ? local.SellAsync(portNo, goodsNo, totalPrice, count, onSuccess, onError)
+                : remote.SellAsync(portNo, goodsNo, totalPrice, count, onSuccess, onError);
     }
 }
 #endif

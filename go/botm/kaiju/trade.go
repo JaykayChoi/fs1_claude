@@ -28,12 +28,14 @@ func (this *FKaiju) onTradePortStatus() (l2c.IPacket, error) {
 // ReqTradeBuy drives /secure/trade/buy — debit gold, credit goods to FirstFleet
 // cargo. On success the bot mirror applies the gold ItemDiff and replaces the
 // fleet's cargo from the response so cargo/gold assertions see the post-buy state.
-func (this *FKaiju) ReqTradeBuy(portNo cms.FPortNo, goodsNo cms.FGoodsNo, price, count int32) {
+// totalPrice is the TAX-INCLUDED TOTAL for `count` (genv.GetBuyTotal), NOT a per-unit
+// price — the handler charges it as-is.
+func (this *FKaiju) ReqTradeBuy(portNo cms.FPortNo, goodsNo cms.FGoodsNo, totalPrice, count int32) {
 	packet := &c2l.FTradeBuy{
-		PortNo:  portNo,
-		GoodsNo: goodsNo,
-		Price:   price,
-		Count:   count,
+		PortNo:     portNo,
+		GoodsNo:    goodsNo,
+		TotalPrice: totalPrice,
+		Count:      count,
 	}
 	this.request("/secure/trade/buy", packet, this.onTradeBuy)
 }
@@ -72,12 +74,14 @@ func (this *FKaiju) onTradeBuy() (l2c.IPacket, error) {
 // credit the gold proceeds to the vault. The inverse of ReqTradeBuy. On success the
 // bot mirror applies the (positive) gold ItemDiff and replaces the fleet's cargo
 // from the response so cargo/gold assertions see the post-sell state.
-func (this *FKaiju) ReqTradeSell(portNo cms.FPortNo, goodsNo cms.FGoodsNo, price, count int32) {
+// totalPrice is the TAX-INCLUDED TOTAL for `count` (genv.GetSellTotal), NOT a per-unit
+// price — the handler credits it as-is.
+func (this *FKaiju) ReqTradeSell(portNo cms.FPortNo, goodsNo cms.FGoodsNo, totalPrice, count int32) {
 	packet := &c2l.FTradeSell{
-		PortNo:  portNo,
-		GoodsNo: goodsNo,
-		Price:   price,
-		Count:   count,
+		PortNo:     portNo,
+		GoodsNo:    goodsNo,
+		TotalPrice: totalPrice,
+		Count:      count,
 	}
 	this.request("/secure/trade/sell", packet, this.onTradeSell)
 }

@@ -599,11 +599,12 @@ func (this *FTrackStatus) PacketType() EL2cType {
 }
 
 type FTradeBuy struct {
-	PortNo    cms.FPortNo
-	Fleet     co.FFleet
-	ItemDiff  []co.FItem
-	TrackDiff co.FTrackDiff
-	Goods     []co.FPortGoods
+	PortNo      cms.FPortNo
+	Fleet       co.FFleet
+	ItemDiff    []co.FItem
+	TrackDiff   co.FTrackDiff
+	Goods       []co.FPortGoods
+	TaxPermille int32
 }
 
 func (this *FTradeBuy) PacketType() EL2cType {
@@ -611,8 +612,9 @@ func (this *FTradeBuy) PacketType() EL2cType {
 }
 
 type FTradePortStatus struct {
-	PortNo cms.FPortNo
-	Goods  []co.FPortGoods
+	PortNo      cms.FPortNo
+	Goods       []co.FPortGoods
+	TaxPermille int32
 }
 
 func (this *FTradePortStatus) PacketType() EL2cType {
@@ -620,11 +622,12 @@ func (this *FTradePortStatus) PacketType() EL2cType {
 }
 
 type FTradeSell struct {
-	PortNo    cms.FPortNo
-	Fleet     co.FFleet
-	ItemDiff  []co.FItem
-	TrackDiff co.FTrackDiff
-	Goods     []co.FPortGoods
+	PortNo      cms.FPortNo
+	Fleet       co.FFleet
+	ItemDiff    []co.FItem
+	TrackDiff   co.FTrackDiff
+	Goods       []co.FPortGoods
+	TaxPermille int32
 }
 
 func (this *FTradeSell) PacketType() EL2cType {

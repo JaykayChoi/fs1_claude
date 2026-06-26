@@ -28,6 +28,8 @@ namespace FS1.ViewModels.Port
         private readonly IFleetStore fleetStore;
         private readonly IReadOnlyPortHudState portHudState;
         private readonly IRewardPresentationService rewardPresentationService;
+        private readonly ICmsProvider cms;
+        private readonly ITradeStore tradeStore;
 
         // The cargo goods this popup is selling — set by the factory via Initialize before open.
         private MarketSellRow goods;
@@ -36,12 +38,16 @@ namespace FS1.ViewModels.Port
             ITradeBackend tradeBackend,
             IFleetStore fleetStore,
             IReadOnlyPortHudState portHudState,
-            IRewardPresentationService rewardPresentationService)
+            IRewardPresentationService rewardPresentationService,
+            ICmsProvider cms,
+            ITradeStore tradeStore)
         {
             this.tradeBackend = tradeBackend;
             this.fleetStore = fleetStore;
             this.portHudState = portHudState;
             this.rewardPresentationService = rewardPresentationService;
+            this.cms = cms;
+            this.tradeStore = tradeStore;
         }
 
         public void Initialize(MarketSellRow row)
@@ -53,6 +59,9 @@ namespace FS1.ViewModels.Port
 
         public GoodsNo GoodsNo => goods.GoodsNo;
 
+        // The displayed SELL price (MarketSellRow.Price is populated from the port_status
+        // PortGoods.SellPrice). This is the value sent as the sell-drift price — it MUST be the SELL
+        // price so the server's sell-price gate accepts it (a BuyPrice here would drift every sell).
         public int Price => goods.Price;
 
         public int Percent => goods.Percent;
@@ -107,8 +116,58 @@ namespace FS1.ViewModels.Port
         {
             CmsPortRow port = portHudState.CurrentPort;
             var portNo = new PortNo(port?.No ?? -1);
-            return tradeBackend.SellAsync(portNo, goods.GoodsNo, goods.Price, qty,
+            // The request carries the TAX-INCLUDED total (the server validates it against GetSellTotal
+            // and credits it AS-IS); the displayed amounts stay PRE-TAX.
+            return tradeBackend.SellAsync(portNo, goods.GoodsNo, TotalPriceFor(qty), qty,
                 onSuccess: res => rewardPresentationService.ShowFromDiff(res.ItemDiff));
+        }
+
+        // The TAX-INCLUDED total the sell request carries for `qty` — TradePriceCalculator.SellTotal
+        // over CMS (BasePrice × Port.SellPricePercents × home-port buyback) + the row's 시세 percent +
+        // the customs factor + the port's TaxPermille (from TradeStore). This is what the server/
+        // localbackend validates against its GetSellTotal and credits AS-IS (quantity INSIDE the pre-tax
+        // floor, customs once on the total), so it can DIFFER from the displayed pre-tax unit × qty. A
+        // missing CMS goods (defensive) falls back to the pre-tax unit × qty.
+        public int TotalPriceFor(int qty)
+        {
+            CmsGoodsRow goodsRow = cms.GetGoods(goods.GoodsNo);
+            CmsPortRow port = portHudState.CurrentPort;
+            if (goodsRow == null)
+            {
+                return (int)((long)goods.Price * qty);
+            }
+            int sellPricePercent = SellPricePercentOf(port, goodsRow);
+            bool isHome = IsHomeMarket(port, goodsRow.ItemNo);
+            int taxPermille = tradeStore.GetTaxPermilleForPort(port?.No ?? -1);
+            return TradePriceCalculator.SellTotal(
+                goodsRow.BasePrice, goods.Percent, sellPricePercent, isHome,
+                TradeLocalGoodsBuybackPermille.Value, TradeSellCustomsValueFactorPermille.Value,
+                taxPermille, qty);
+        }
+
+        // Port.SellPricePercents[GoodsIndexByNo[goods]], clamped to 100 when empty/out-of-range —
+        // mirror of the economy seam's SellPricePercentOf.
+        private static int SellPricePercentOf(CmsPortRow port, CmsGoodsRow goods)
+        {
+            if (port?.SellPricePercents == null || port.SellPricePercents.Count == 0)
+            {
+                return 100;
+            }
+            if (!CmsEx.GoodsIndexByNo.TryGetValue(goods.No, out int idx)
+                || idx < 0 || idx >= port.SellPricePercents.Count)
+            {
+                return 100;
+            }
+            return port.SellPricePercents[idx];
+        }
+
+        // Whether (port, item) is a Market membership pair (the docked port is the goods' home/buying
+        // port) — the sell buyback gate, mirror of go homeMarketRow's ok.
+        private static bool IsHomeMarket(CmsPortRow port, int itemNo)
+        {
+            return port != null
+                && CmsEx.MarketByPortItem.TryGetValue(port.No, out var byItem)
+                && byItem.ContainsKey(itemNo);
         }
 
         // Build the open-time snapshot for the shared ItemQuantityPopupView. Header + Quantity +

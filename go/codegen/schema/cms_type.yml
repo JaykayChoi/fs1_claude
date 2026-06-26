@@ -278,8 +278,6 @@ port:
       type: int32
     - name: sell_price_percents
       type: int32.array
-    - name: market_item_nos
-      type: ref.id.item.array
 
 production:
   export: all

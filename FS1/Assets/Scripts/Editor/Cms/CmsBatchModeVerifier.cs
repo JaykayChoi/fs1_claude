@@ -1145,8 +1145,6 @@ namespace FS1.Editor.Cms
                 
                 
                 
-                
-                
                 var sampleProduction = productionTable.GetRow(1); // Using ID 1 as sample
                 if (sampleProduction == null)
                 {

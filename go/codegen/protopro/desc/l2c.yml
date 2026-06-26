@@ -353,6 +353,10 @@ protocols:
       # goods: port_status 와 동일하게 계산한 해당 항구의 시세 목록 (클라 TradeStore 가 port 별로 갱신)
       - name: goods
         type: array.co.port_goods
+      # tax_permille: the port's 총독 trade tax (천분율) — the client refreshes its per-port tax cache
+      # from every buy/sell/port_status response (the raw input it uses to compute the next total).
+      - name: tax_permille
+        type: int32
   - name: trade_port_status
     fields:
       # port_no: 클라 키잉 통일 — 어느 항구의 goods 인지 응답에서 직접 식별
@@ -360,6 +364,8 @@ protocols:
         type: cms.port_no
       - name: goods
         type: array.co.port_goods
+      - name: tax_permille
+        type: int32
   # 교역소 판매 응답 — trade_buy 와 동일 형태. fleet/item_diff(gold credit)/track_diff(no-op)/goods.
   - name: trade_sell
     fields:
@@ -373,6 +379,8 @@ protocols:
         type: co.track_diff
       - name: goods
         type: array.co.port_goods
+      - name: tax_permille
+        type: int32
   - name: verify
     fields:
       - name: status

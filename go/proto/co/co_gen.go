@@ -170,7 +170,6 @@ type FPlayTrack struct {
 
 type FPortGoods struct {
 	GoodsNo      cms.FGoodsNo
-	Price        int32
 	Percent      int32
 	BuyableCount int32
 }

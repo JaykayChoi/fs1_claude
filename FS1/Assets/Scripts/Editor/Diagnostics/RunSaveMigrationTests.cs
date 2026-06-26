@@ -98,11 +98,12 @@ namespace FS1.Editor.Diagnostics
         private static readonly string LegacyTable = "save" + "_files";
         private static readonly string LegacyIdCol = "save" + "_id";
 
-        // The 8 tables the full migration chain creates. Order: parents before
-        // children for cascade sanity. "ships" arrives with Migration #5.
+        // The tables the full migration chain creates. Order: parents before
+        // children for cascade sanity. "ships" arrives with Migration #5; "redis" (the generic
+        // key/value store backing trade 시세 — NOT user-partitioned, no FK) arrives with Migration #13.
         private static readonly string[] AllTables =
         {
-            "users", "save_state", "items", "crews", "fleets", "mails", "facilities", "ships",
+            "users", "save_state", "items", "crews", "fleets", "mails", "facilities", "ships", "redis",
         };
 
         // Known probe values seeded into the current-schema fixture so tests can assert
@@ -316,6 +317,21 @@ namespace FS1.Editor.Diagnostics
                     "SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND name = ?;", idx),
                     $"index {idx} exists");
             }
+
+            // The redis(key, value) trade-시세 store (Migration #13): both columns present, `key` is
+            // the PRIMARY KEY (one row per (server, port) key). Not user-partitioned (no user_id / FK).
+            AssertEqual(1, RawScalarInt(
+                "SELECT COUNT(*) FROM pragma_table_info('redis') WHERE name = 'key';"),
+                "redis.key column exists");
+            AssertEqual(1, RawScalarInt(
+                "SELECT COUNT(*) FROM pragma_table_info('redis') WHERE name = 'value';"),
+                "redis.value column exists");
+            AssertEqual(1, RawScalarInt(
+                "SELECT COUNT(*) FROM pragma_table_info('redis') WHERE name = 'key' AND pk = 1;"),
+                "redis.key is the PRIMARY KEY");
+            AssertEqual(0, RawScalarInt(
+                "SELECT COUNT(*) FROM pragma_table_info('redis') WHERE name = 'user_id';"),
+                "redis has no user_id (not user-partitioned)");
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
         }

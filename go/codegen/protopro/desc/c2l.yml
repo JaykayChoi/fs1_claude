@@ -242,7 +242,11 @@ protocols:
         type: cms.port_no
       - name: goods_no
         type: cms.goods_no
-      - name: price
+      # total_price = the client-computed, TAX-INCLUDED TOTAL for `count` units (NOT per-unit): the
+      # quantity is inside the rounding and the 총독 tax is added on the total. The server recomputes
+      # its authoritative total and rejects (trade_price_changed) if this drifted. Formula:
+      # TradePriceCalculator.BuyTotal (client) / genv.FTradeStore.GetBuyTotal (go).
+      - name: total_price
         type: int32
       - name: count
         type: int32
@@ -251,14 +255,18 @@ protocols:
       - name: port_no
         type: cms.port_no
   # 교역소 판매 요청 — trade_buy 의 구조적 역연산. 첫 함대 cargo 의 goods_no 를 count 만큼 price 에 판매.
-  # price 는 서버 권위 가격(현재 goods.BasePrice)과 일치해야 하며 불일치 시 trade_price_changed.
   - name: trade_sell
     fields:
       - name: port_no
         type: cms.port_no
       - name: goods_no
         type: cms.goods_no
-      - name: price
+      # total_price = the client-computed, TAX-INCLUDED TOTAL payout for `count` units (NOT per-unit):
+      # the quantity is inside the rounding, buyback applied at the home port, then the 총독 customs
+      # subtracted on the total. The server recomputes its authoritative total and rejects
+      # (trade_price_changed) if this drifted. Formula: TradePriceCalculator.SellTotal (client) /
+      # genv.FTradeStore.GetSellTotal (go).
+      - name: total_price
         type: int32
       - name: count
         type: int32

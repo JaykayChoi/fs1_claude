@@ -30,15 +30,15 @@ namespace FS1.Backend.Remote
             => lobby.ReqTradePortStatus(portNo, onSuccess, onError);
 
         public UniTask<NetworkResponse<TradeBuy>> BuyAsync(
-            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            PortNo portNo, GoodsNo goodsNo, int totalPrice, int count,
             Action<TradeBuy> onSuccess = null,
             Action<Proto> onError = null)
-            => lobby.ReqTradeBuy(portNo, goodsNo, price, count, onSuccess, onError);
+            => lobby.ReqTradeBuy(portNo, goodsNo, totalPrice, count, onSuccess, onError);
 
         public UniTask<NetworkResponse<TradeSell>> SellAsync(
-            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            PortNo portNo, GoodsNo goodsNo, int totalPrice, int count,
             Action<TradeSell> onSuccess = null,
             Action<Proto> onError = null)
-            => lobby.ReqTradeSell(portNo, goodsNo, price, count, onSuccess, onError);
+            => lobby.ReqTradeSell(portNo, goodsNo, totalPrice, count, onSuccess, onError);
     }
 }

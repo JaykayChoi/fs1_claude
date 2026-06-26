@@ -387,9 +387,7 @@ type FPortRow struct {
 	PosX              int32
 	PosY              int32
 	SellPricePercents []int32
-	MarketItemNos     []FItemNo
 	RegionNoRow       *FRegionRow
-	MarketItemNosRows []*FItemRow
 }
 
 func (this *FPortRow) IsInvalid() bool {
@@ -828,13 +826,6 @@ func loadCms() error {
 				dst.PortNoRows = append(dst.PortNoRows, row)
 			} else {
 				return fmt.Errorf("Port %d has invalid RegionNo %d", row.No, row.RegionNo)
-			}
-		}
-		for _, target := range row.MarketItemNos {
-			if dst, ok := Item[target]; ok {
-				row.MarketItemNosRows = append(row.MarketItemNosRows, dst)
-			} else {
-				return fmt.Errorf("Port %d has invalid MarketItemNos %d", row.No, target)
 			}
 		}
 	}

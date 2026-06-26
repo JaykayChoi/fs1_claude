@@ -14,23 +14,29 @@ namespace FS1.ViewModels.Port
         private readonly IFleetStore fleetStore;
         private readonly IReadOnlyPortHudState portHudState;
         private readonly IRewardPresentationService rewardPresentationService;
+        private readonly FS1.Cms.ICmsProvider cms;
+        private readonly ITradeStore tradeStore;
 
         public MarketSellPopupViewModelFactory(
             ITradeBackend tradeBackend,
             IFleetStore fleetStore,
             IReadOnlyPortHudState portHudState,
-            IRewardPresentationService rewardPresentationService)
+            IRewardPresentationService rewardPresentationService,
+            FS1.Cms.ICmsProvider cms,
+            ITradeStore tradeStore)
         {
             this.tradeBackend = tradeBackend;
             this.fleetStore = fleetStore;
             this.portHudState = portHudState;
             this.rewardPresentationService = rewardPresentationService;
+            this.cms = cms;
+            this.tradeStore = tradeStore;
         }
 
         public MarketSellPopupViewModel Create(MarketSellRow goods)
         {
             var vm = new MarketSellPopupViewModel(
-                tradeBackend, fleetStore, portHudState, rewardPresentationService);
+                tradeBackend, fleetStore, portHudState, rewardPresentationService, cms, tradeStore);
             vm.Initialize(goods);
             return vm;
         }

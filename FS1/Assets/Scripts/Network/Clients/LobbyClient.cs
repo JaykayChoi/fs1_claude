@@ -172,26 +172,26 @@ namespace FS1.Network.Clients
         }
 
         public UniTask<NetworkResponse<L2C.TradeBuy>> ReqTradeBuy(
-            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            PortNo portNo, GoodsNo goodsNo, int totalPrice, int count,
             Action<L2C.TradeBuy> onSuccess = null,
             Action<Proto> onError = null)
         {
             string url = config.ServerAddress + NetworkConfig.Routes.TradeBuy;
             return SendAsync<C2L.TradeBuy, L2C.TradeBuy>(
                 url,
-                new C2L.TradeBuy { PortNo = portNo, GoodsNo = goodsNo, Price = price, Count = count },
+                new C2L.TradeBuy { PortNo = portNo, GoodsNo = goodsNo, TotalPrice = totalPrice, Count = count },
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
         public UniTask<NetworkResponse<L2C.TradeSell>> ReqTradeSell(
-            PortNo portNo, GoodsNo goodsNo, int price, int count,
+            PortNo portNo, GoodsNo goodsNo, int totalPrice, int count,
             Action<L2C.TradeSell> onSuccess = null,
             Action<Proto> onError = null)
         {
             string url = config.ServerAddress + NetworkConfig.Routes.TradeSell;
             return SendAsync<C2L.TradeSell, L2C.TradeSell>(
                 url,
-                new C2L.TradeSell { PortNo = portNo, GoodsNo = goodsNo, Price = price, Count = count },
+                new C2L.TradeSell { PortNo = portNo, GoodsNo = goodsNo, TotalPrice = totalPrice, Count = count },
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 

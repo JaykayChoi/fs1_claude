@@ -12,7 +12,6 @@ import (
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"net/http"
-	"slices"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -53,7 +52,7 @@ func RestoreNowFn() { nowFn = time.Now }
 //  5. distance 3.1 — fleet too far from port → CodePortTooFar
 //  6. market 3.2   — goods not sold here / not tradable → CodeInvalidParam
 //  7. count 3.3    — buyable-count check (TODO, no-op this pass)
-//  8. price 3.4    — req.price != server price → CodeTradePriceChanged
+//  8. price 3.4    — req.totalPrice != server total → CodeTradePriceChanged
 //  9. capacity 3.5 — fleet cargo would overflow → CodeFleetCargoFull
 //  10. gold        — insufficient gold → CodeInsufficientItem
 //
@@ -112,23 +111,27 @@ func handleBuy(c *gin.Context) {
 		return
 	}
 
-	// 3.2 market — the goods must be tradable AND actually sold at THIS port. Port
-	// markets are keyed by item_no, so compare goods.ItemNo against the port's
-	// MarketItemNos (a small per-port slice — a row-local membership test, not a
-	// CMS-wide scan, so no ex-map needed).
-	if !goods.IsTradable || !slices.Contains(port.MarketItemNos, goods.ItemNo) {
+	// 3.2 market — the goods must be tradable AND actually sold at THIS port. Buy is
+	// port-restricted: membership is the goods' ItemNo being in this port's Market,
+	// read from cms.MarketByPortItem (CmsEx ex-map). Absent ⇒ CodeInvalidParam — not
+	// reachable from legit UI (which only lists in-market goods), so a tampered
+	// request lands here.
+	byItem := cms.MarketByPortItem[port.No]
+	if !goods.IsTradable || byItem == nil || byItem[goods.ItemNo] == nil {
 		rtutil.JsonSerr(c, serr.CodeInvalidParam)
 		return
 	}
 
 	// 3.3 — TODO trade: req.count 만큼 구매 가능한지 검증 (buyableCount). No-op this pass.
 
-	// 3.4 price — the server's price is authoritative; if the client's displayed
-	// price drifted from it, reject so the client can re-fetch and re-show ("가격이
-	// 변경되었습니다"). The SAME serverPrice is reused for the gold cost below so the
-	// charged price can never disagree with the validated price.
-	serverPrice := genv.TradeStore.GetPrice(packet.GoodsNo)
-	if packet.Price != serverPrice {
+	// 3.4 price — the server's TAX-INCLUDED TOTAL for `count` is authoritative; if the
+	// client's displayed total drifted from it, reject so the client can re-fetch and
+	// re-show ("가격이 변경되었습니다"). serverTotal is ALREADY the total (count is INSIDE the
+	// pre-tax rounding + tax applied once on the total — see genv.GetBuyTotal), so it is
+	// charged below AS-IS, never × count again. The request context `c` threads the
+	// request-scoped ctx into the seam's Redis read.
+	serverTotal := genv.TradeStore.GetBuyTotal(c, s.ServerId(), port.No, packet.GoodsNo, packet.Count)
+	if packet.TotalPrice != serverTotal {
 		rtutil.JsonSerr(c, serr.CodeTradePriceChanged)
 		return
 	}
@@ -141,10 +144,10 @@ func handleBuy(c *gin.Context) {
 		return
 	}
 
-	// gold — debit serverPrice * count from the vault gold stack via an item diff.
-	// GetStackable is table-agnostic (vault vs items resolved inside the save), so
-	// gold lands wherever its CMS item type dictates.
-	goldCost := int(serverPrice) * int(packet.Count)
+	// gold — debit serverTotal (the full tax-included total for `count`, NOT × count)
+	// from the vault gold stack via an item diff. GetStackable is table-agnostic (vault
+	// vs items resolved inside the save), so gold lands wherever its CMS item type dictates.
+	goldCost := int(serverTotal)
 	goldStack := witem.GetStackable(s.Store().Inven, cms.ItemNoGold)
 	if goldStack == nil {
 		rtutil.JsonSerr(c, serr.CodeInsufficientItem)
@@ -161,7 +164,10 @@ func handleBuy(c *gin.Context) {
 	// until the tx commits). Merge by item_no: an existing slot's AverageCost is
 	// recomputed as the amount-weighted blend (wide int64 math, truncated to the
 	// int32 column) so it stays the true acquisition cost basis for future sells.
-	newCargo := genv.MergeCargo(fleet.Cargo, goods.ItemNo, int64(packet.Count), serverPrice)
+	// AverageCost is a PER-UNIT basis, so it uses the PRE-TAX unit buy price
+	// (genv.GetBuyPrice) — NOT serverTotal (a quantity total incl. tax).
+	unitBuyPrice := genv.TradeStore.GetBuyPrice(c, s.ServerId(), port.No, packet.GoodsNo)
+	newCargo := genv.MergeCargo(fleet.Cargo, goods.ItemNo, int64(packet.Count), unitBuyPrice)
 
 	// trackDiff is built for response symmetry but intentionally NOT accumulated:
 	// a port purchase credits fleet.cargo, NOT the inventory, so the GO_RULE GetItem
@@ -185,10 +191,11 @@ func handleBuy(c *gin.Context) {
 	// port_no + goods mirror handlePortStatus so the client can key the port's
 	// 시세 list off this buy response too (computePortGoods is the shared walk).
 	out := &l2c.FTradeBuy{
-		PortNo:   packet.PortNo,
-		Fleet:    wfleet.ToProtoFleet(fleet, nowFn()),
-		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
-		Goods:    computePortGoods(s, port),
+		PortNo:      packet.PortNo,
+		Fleet:       wfleet.ToProtoFleet(fleet, nowFn()),
+		ItemDiff:    witem.ItemDiffToProtoItems(s, itemDiff),
+		Goods:       computePortGoods(c, s.ServerId(), port.No, fleet.Cargo),
+		TaxPermille: genv.TradeStore.GetTaxPermille(c, s.ServerId(), port.No),
 	}
 	if trackDiff.HasChange() {
 		out.TrackDiff = genv.ToProtoTrackDiff(trackDiff)

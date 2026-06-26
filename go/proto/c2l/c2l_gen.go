@@ -549,10 +549,10 @@ func (this *FTrackStatus) PacketType() EC2lType {
 }
 
 type FTradeBuy struct {
-	PortNo  cms.FPortNo
-	GoodsNo cms.FGoodsNo
-	Price   int32
-	Count   int32
+	PortNo     cms.FPortNo
+	GoodsNo    cms.FGoodsNo
+	TotalPrice int32
+	Count      int32
 }
 
 func (this *FTradeBuy) PacketType() EC2lType {
@@ -568,10 +568,10 @@ func (this *FTradePortStatus) PacketType() EC2lType {
 }
 
 type FTradeSell struct {
-	PortNo  cms.FPortNo
-	GoodsNo cms.FGoodsNo
-	Price   int32
-	Count   int32
+	PortNo     cms.FPortNo
+	GoodsNo    cms.FGoodsNo
+	TotalPrice int32
+	Count      int32
 }
 
 func (this *FTradeSell) PacketType() EC2lType {

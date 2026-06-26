@@ -13,8 +13,9 @@ namespace FS1.ViewModels.Port
     // IReadOnlyPortHudState.CurrentPort (GameSceneService.LoadPortAsync seeds it before
     // PortScene roots the Port HUD), fetches the port's 시세 through ITradeBackend, and
     // exposes the cached per-goods rows from ITradeStore to the View. One row per
-    // goods_no (item_no → goods is 1:N), each carrying the server-authoritative
-    // price / percent / buyable_count plus the CMS display fields (name / icon / grade).
+    // goods_no (item_no → goods is 1:N): the per-unit price is CLIENT-COMPUTED (BuildRows
+    // via TradePriceCalculator — the go server sends only the raw 시세 percent + buyable_count,
+    // not a price) plus the CMS display fields (name / icon / grade).
     //
     // The View calls GetPortStatusAsync() from OnPopupOpened() as fire-and-forget
     // (PopupFactory.Open() is synchronous and never calls InitializeAsync); TradeStore
@@ -66,16 +67,15 @@ namespace FS1.ViewModels.Port
             return tradeBackend.GetPortStatusAsync(CurrentPortNo);
         }
 
-        // Buy `count` of `goodsNo` at the price the row displayed. The server re-validates
-        // the price (trade_price_changed toast on mismatch), distance, capacity and gold.
-        public UniTask BuyAsync(GoodsNo goodsNo, int displayedPrice, int count)
-        {
-            return tradeBackend.BuyAsync(CurrentPortNo, goodsNo, displayedPrice, count);
-        }
-
-        // Current per-goods rows from the TradeStore cache, joined with CMS display data.
+        // Current per-goods buy rows from the TradeStore cache, joined with CMS display data.
         // Empty before any fetch / after Clear(); rows whose goods/item CMS row is missing
         // are skipped (defensive — a server goods_no with no client CMS row can't render).
+        //
+        // The displayed BUY price is the PRE-TAX per-unit price the client computes from CMS
+        // (BasePrice × Market.BuyPricePercent) + the port_status 시세 pg.Percent via
+        // TradePriceCalculator.BuyUnitPreTax — the go server no longer sends a computed price (it
+        // sends only the raw 시세 percent + per-port tax). The total the buy popup sends carries the
+        // tax; this display value stays pre-tax.
         public List<MarketGoodsRow> BuildRows()
         {
             var result = new List<MarketGoodsRow>();
@@ -84,6 +84,8 @@ namespace FS1.ViewModels.Port
             {
                 return result;
             }
+
+            CmsPortRow port = portHudState.CurrentPort;
 
             foreach (PortGoods pg in goods)
             {
@@ -94,7 +96,8 @@ namespace FS1.ViewModels.Port
                     continue;
                 }
 
-                result.Add(new MarketGoodsRow(pg.GoodsNo, pg.Price, pg.Percent,
+                int unitPreTax = ComputeBuyUnitPreTax(port, goodsRow, pg.Percent);
+                result.Add(new MarketGoodsRow(pg.GoodsNo, unitPreTax, pg.Percent,
                     pg.BuyableCount, itemRow));
             }
 
@@ -111,11 +114,20 @@ namespace FS1.ViewModels.Port
         // an item with no tradable goods row is simply omitted. Empty when the fleet holds no
         // tradable cargo.
         //
-        // Price/percent come straight from CMS (BasePrice / 100 baseline) — the byte-identical
-        // mirror of what the server's economy seam validates against today (genv.TradeStore.GetPrice
-        // == goods.BasePrice, GetPercent == 100). This is the future-swap point: when a dynamic 시세
-        // lands the client must read the same per-port/per-time price the server will validate, but
-        // until then a CMS read keeps the displayed price in lockstep with the sell-side price gate.
+        // The displayed sell price is the PRE-TAX per-unit SELL price the client computes from CMS
+        // (BasePrice × Port.SellPricePercents × home-port buyback) + the port_status 시세 percent via
+        // TradePriceCalculator.SellUnitPreTax — it MUST equal the server's pre-tax unit so the
+        // tax-included total the sell popup sends matches the server's GetSellTotal (a wrong value
+        // would drift and every sell would be rejected with trade_price_changed). The port_status
+        // cache (TradeStore goods for this port) carries the 시세 percent per goods, read by goods_no.
+        //
+        // 시세 PERCENT SOURCE: port_status now sends the UNION of the port's market goods AND the first
+        // fleet's cargo goods, so a held cargo goods — even one this port does NOT stock — arrives in
+        // the port_status cache with its real 시세 (computePortGoods fans the cargo out too). The percent
+        // therefore ALWAYS comes from port_status (FindPortGoods finds it) on the normal flow; the
+        // percent = 100 below is only a true last-resort defensive fallback (port_status somehow missing
+        // the goods, e.g. a fetch race), matching the server's GetPercent default for an absent 시세. The
+        // SellPricePercent / buyback always come from CMS for THIS port, so the pre-tax unit stays exact.
         public List<MarketSellRow> BuildSellRows()
         {
             var result = new List<MarketSellRow>();
@@ -125,6 +137,9 @@ namespace FS1.ViewModels.Port
             {
                 return result;
             }
+
+            CmsPortRow port = portHudState.CurrentPort;
+            IReadOnlyList<PortGoods> portGoods = tradeStore.GoodsForPort(CurrentPortNo.Value);
 
             foreach (FleetCargo cargo in fleet.Cargos)
             {
@@ -147,18 +162,110 @@ namespace FS1.ViewModels.Port
                         continue;
                     }
 
-                    result.Add(new MarketSellRow(
-                        goodsRow.GetCmsType(), goodsRow.BasePrice, 100, held, itemRow));
+                    GoodsNo goodsNo = goodsRow.GetCmsType();
+                    // percent = the port_status 시세 for this goods. port_status sends cargo goods too
+                    // (the union), so a held goods normally arrives here even when this port does not
+                    // stock it; the 100 is only a last-resort fallback for the goods being absent from
+                    // port_status (a fetch race), matching the server's absent-시세 default.
+                    PortGoods pg = FindPortGoods(portGoods, goodsNo);
+                    int percent = pg != null ? pg.Percent : 100;
+                    int sellPrice = ComputeSellUnitPreTax(port, goodsRow, percent);
+
+                    result.Add(new MarketSellRow(goodsNo, sellPrice, percent, held, itemRow));
                 }
             }
 
             return result;
         }
+
+        // PRE-TAX per-unit BUY price for (port, goods) at the given 시세 percent — the displayed value
+        // the buy drift gate (via the tax-included total) validates against. Mirrors the economy seam's
+        // GetBuyPrice: BasePrice × percent × Market.BuyPricePercent, ceil. BuyPricePercent defaults to
+        // 100 when the goods is not offered at the port (defensive — buy rows only list in-market goods).
+        private int ComputeBuyUnitPreTax(CmsPortRow port, CmsGoodsRow goods, int percent)
+        {
+            int buyPricePercent = BuyPricePercentOf(port, goods.ItemNo);
+            return TradePriceCalculator.BuyUnitPreTax(goods.BasePrice, percent, buyPricePercent);
+        }
+
+        // PRE-TAX per-unit SELL price for (port, goods) at the given 시세 percent — mirrors the economy
+        // seam's GetSellPrice: BasePrice × percent × SellPricePercent (floor), then × buyback when the
+        // docked port is the goods' home/buying market. SellPricePercent is clamped to 100 BEFORE the
+        // buyback (empty/out-of-range matrix).
+        private int ComputeSellUnitPreTax(CmsPortRow port, CmsGoodsRow goods, int percent)
+        {
+            int sellPricePercent = SellPricePercentOf(port, goods);
+            bool isHome = IsHomeMarket(port, goods.ItemNo);
+            return TradePriceCalculator.SellUnitPreTax(
+                goods.BasePrice, percent, sellPricePercent, isHome,
+                TradeLocalGoodsBuybackPermille.Value);
+        }
+
+        // Market.BuyPricePercent for (port, item), or 100 when the item is not in the port's market —
+        // mirror of go buyPricePercentOf / the economy seam's BuyPricePercentOf.
+        private static int BuyPricePercentOf(CmsPortRow port, int itemNo)
+        {
+            if (port != null
+                && CmsEx.MarketByPortItem.TryGetValue(port.No, out var byItem)
+                && byItem.TryGetValue(itemNo, out CmsMarketRow row)
+                && row != null)
+            {
+                return row.BuyPricePercent;
+            }
+            return 100;
+        }
+
+        // Port.SellPricePercents[GoodsIndexByNo[goods]], clamped to 100 when the port has no matrix,
+        // the goods has no index, or the index is out of range — mirror of go sellPricePercentOf.
+        private static int SellPricePercentOf(CmsPortRow port, CmsGoodsRow goods)
+        {
+            if (port?.SellPricePercents == null || port.SellPricePercents.Count == 0)
+            {
+                return 100;
+            }
+            if (!CmsEx.GoodsIndexByNo.TryGetValue(goods.No, out int idx)
+                || idx < 0 || idx >= port.SellPricePercents.Count)
+            {
+                return 100;
+            }
+            return port.SellPricePercents[idx];
+        }
+
+        // Whether (port, item) is a Market membership pair (the docked port is the goods' home/buying
+        // port) — the sell buyback gate, mirror of go homeMarketRow's ok.
+        private static bool IsHomeMarket(CmsPortRow port, int itemNo)
+        {
+            return port != null
+                && CmsEx.MarketByPortItem.TryGetValue(port.No, out var byItem)
+                && byItem.ContainsKey(itemNo);
+        }
+
+        // The cached PortGoods for a goods_no at this port (the port_status Percent source), or null
+        // when the port's 시세 list does not include it. port_status now sends the port's market goods
+        // AND the first fleet's cargo goods, so a held cargo goods normally IS present (even when this
+        // port does not stock it); null is the defensive last-resort case (e.g. port_status not yet
+        // fetched for this goods).
+        private static PortGoods FindPortGoods(IReadOnlyList<PortGoods> portGoods, GoodsNo goodsNo)
+        {
+            if (portGoods == null)
+            {
+                return null;
+            }
+            foreach (PortGoods pg in portGoods)
+            {
+                if (pg.GoodsNo == goodsNo)
+                {
+                    return pg;
+                }
+            }
+            return null;
+        }
     }
 
-    // One displayable market row: the server-authoritative 시세 (price / percent /
-    // buyable_count) for a goods_no plus its CMS item row (name / image / grade /
-    // tooltip). Built by MarketPopupViewModel.BuildRows from ITradeStore + ICmsProvider.
+    // One displayable market row for a goods_no: the CLIENT-COMPUTED pre-tax unit Price
+    // (BuildRows via TradePriceCalculator) + the server-sent raw 시세 Percent / buyable_count,
+    // plus its CMS item row (name / image / grade / tooltip). Built by
+    // MarketPopupViewModel.BuildRows from ITradeStore + ICmsProvider.
     public readonly struct MarketGoodsRow
     {
         public GoodsNo GoodsNo { get; }

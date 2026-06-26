@@ -17,6 +17,7 @@ func TestDefault(t *testing.T) {
 		zapper.Debug("Loading done")
 
 		t.Run("MainQuest", testMainQuest)
+		t.Run("TradeCms", testTradeCms)
 
 	} else {
 		t.Fatalf("cms.Init() failed: %v", err)
@@ -76,6 +77,56 @@ func testMainQuest(t *testing.T) {
 				t.Fatalf("MainQuest %d: IsAutoFinishOnComplete=true on tracking type %v has no implemented completion value (would be permanently stuck)",
 					row.No, row.TrackingType)
 			}
+		}
+	}
+}
+
+// testTradeCms — 교역 CMS 정합성 (phase 1: per-port 시세).
+//
+// `Port.SellPricePercents` 는 (port, goods) 판매가 배수 매트릭스의 한 행으로, 인덱스 i 가
+// `GoodsArr[i]` 에 **위치로 1:1 대응**한다. 따라서 비어있지 않다면 길이가 정확히 goods 수와
+// 같아야 한다 — 어긋나면 i→goods 매핑이 밀려 엉뚱한 교역품에 엉뚱한 시세가 적용된다.
+// 정착지처럼 교역소가 없는 항구는 빈 배열(길이 0)을 허용한다.
+func testTradeCms(t *testing.T) {
+	goodsCount := len(cms.GoodsArr)
+	if goodsCount == 0 {
+		t.Fatal("GoodsArr is empty — trade requires at least one goods row")
+	}
+
+	for _, port := range cms.PortArr {
+		n := len(port.SellPricePercents)
+		if n != 0 && n != goodsCount {
+			t.Fatalf("Port %d (%s): SellPricePercents length %d != goods count %d — it is a per-(port,goods) matrix row, so index i maps to GoodsArr[i]; it must be empty (non-trade port) or exactly the goods count",
+				port.No, port.Name, n, goodsCount)
+		}
+	}
+
+	// Market 정합성 — 모든 Market.ItemNo 는 교역 가능(IsTradable) goods 로 해소되어야 하고,
+	// 모든 Market.PortNo 는 존재하는 port 여야 한다. ItemNo 는 1:N 으로 goods 에 매핑되므로
+	// (한 item → 여러 goods), 그 item 의 goods 중 적어도 하나가 IsTradable 이면 정합으로 본다 —
+	// port_status 의 fan-out 이 그 tradable goods 들을 노출하기 때문이다. 어떤 goods 도 tradable
+	// 이 아니면, 그 Market 행은 절대 어떤 시세도 만들지 못하는 죽은 행이므로 데이터 오류다.
+	for _, m := range cms.MarketArr {
+		if m == nil {
+			continue
+		}
+		if _, ok := cms.Port[m.PortNo]; !ok {
+			t.Fatalf("Market %d: PortNo %d does not resolve to an existing port", m.No, m.PortNo)
+		}
+		item, ok := cms.Item[m.ItemNo]
+		if !ok {
+			t.Fatalf("Market %d: ItemNo %d does not resolve to an existing item", m.No, m.ItemNo)
+		}
+		anyTradable := false
+		for _, g := range item.GoodsNoRows {
+			if g != nil && g.IsTradable {
+				anyTradable = true
+				break
+			}
+		}
+		if !anyTradable {
+			t.Fatalf("Market %d (port %d): ItemNo %d resolves to no IsTradable goods — a market row that can never produce a 시세",
+				m.No, m.PortNo, m.ItemNo)
 		}
 	}
 }

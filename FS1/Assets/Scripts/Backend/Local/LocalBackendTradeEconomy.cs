@@ -3,45 +3,174 @@ using FS1.Cms;
 
 namespace FS1.Backend.Local
 {
-    // The placeholder ILocalBackendTradeEconomy impl — byte-identical to the go server's
-    // genv.TradeStore (genv/trade.go), stateless this pass. Every accessor returns a CMS-derived
-    // or literal placeholder; it holds no per-user or per-port state. Injects ICmsProvider only
-    // for BasePrice (GetPrice). This is the future-swap point: a real Secure* 시세 economy model
-    // replaces this binding in the composition root with no change to LocalTradeBackend.
+    // The real per-(port, goods) trade economy seam — the byte-identical localbackend mirror of the
+    // go server's genv.TradeStore (genv/trade.go). It delegates ALL buy/sell math to the shared
+    // FS1.Backend.TradePriceCalculator (the ONE C# formula the UI uses too), supplying CMS modifiers
+    // (Market.BuyPricePercent, Port.SellPricePercents) + the per-(port, goods) 시세 percent + the per-port
+    // 총독 tax, so the buy/sell numbers cannot drift between the UI display and this validation seam.
+    // RunLocalTradeTests.LocalTrade_ParityFixture reproduces the SAME committed fixture numbers go's
+    // TestTradePriceParityFixture asserts.
     //
-    // SERVER-PARITY (INTENTIONAL DIVERGENCE): placeholder byte-mirror of go/lobbyd/genv/trade.go#TradeStore;
-    // one-line swap when the real economy lands. No forward/reverse pair (no faithful 1:1 twin yet).
+    // PRE-TAX vs TOTAL (locked design — trade-price-transport-redesign.md): GetBuyPrice/GetSellPrice are
+    // PRE-TAX per-unit DISPLAY values (NO tax — tax lives ONLY on the request total). GetBuyTotal/
+    // GetSellTotal are the TAX-INCLUDED totals for `count` the buy/sell drift gate validates + charges.
+    //
+    // SERVER-PARITY (INTENTIONAL DIVERGENCE): the price MATH mirrors genv.TradeStore exactly, but the
+    // 시세 percent + 총독 tax STORAGE path does not — the go server reads both from persistent Redis per
+    // request, this reads them from the in-memory Secure* LocalTradeSiseModel / LocalTradeTaxModel
+    // (each backed by the shared SQLite redis table). The 시세/tax VALUES never match across runtimes
+    // (independent worlds); only the formula + the redis key-encoding contract are mirrored. See
+    // STEAM_BUILD_MODE.md § Trade 시세 + LocalTradeSiseModel / LocalTradeTaxModel.
     public sealed class LocalBackendTradeEconomy : ILocalBackendTradeEconomy
     {
+        // The 시세 baseline pivot (100 == no change). The fallback for a not-offered goods'
+        // BuyPricePercent and an empty/out-of-range SellPricePercent — mirrors go's defaultPricePercent.
+        private const int DefaultPercent = 100;
+
         private readonly ICmsProvider cms;
 
-        public LocalBackendTradeEconomy(ICmsProvider cms)
+        // The in-memory 시세 authority — the per-(port, goods) percent source. NEVER the Store. The
+        // SERVER-PARITY divergence point: go reads Redis here, the localbackend reads this Secure*
+        // model (loaded at game-load, write-through on change).
+        private readonly LocalTradeSiseModel siseModel;
+
+        // The in-memory trade-tax authority — the per-PORT 총독 tariff (천분율) source. NEVER the Store.
+        // Same SERVER-PARITY divergence as the 시세 model: go reads Redis per request, the localbackend
+        // reads this Secure* model (loaded at game-load, write-through on change). Default 0 (untaxed).
+        private readonly LocalTradeTaxModel taxModel;
+
+        public LocalBackendTradeEconomy(
+            ICmsProvider cms, LocalTradeSiseModel siseModel, LocalTradeTaxModel taxModel)
         {
             this.cms = cms;
+            this.siseModel = siseModel;
+            this.taxModel = taxModel;
         }
 
-        // Placeholder: the goods' CMS BasePrice (TradeStore.GetPrice). Unknown goods → 0 — the
-        // caller validates the goods row exists before reaching here, so a 0 means a missing row.
-        public int GetPrice(GoodsNo goodsNo)
+        public int GetPercent(PortNo portNo, GoodsNo goodsNo)
         {
-            CmsGoodsRow row = cms.GetGoods(goodsNo);
-            if (row == null)
+            return siseModel.GetPercent(portNo.Value, goodsNo.Value);
+        }
+
+        // The per-PORT 총독 trade tax in 천분율 (mirror of go TradeStore.GetTaxPermille). Reads the
+        // in-memory tax model; a missing entry => 0 (untaxed).
+        public int GetTaxPermille(PortNo portNo)
+        {
+            return taxModel.GetTaxPermille(portNo.Value);
+        }
+
+        // PRE-TAX per-unit BUY price (go GetBuyPrice) — TradePriceCalculator.BuyUnitPreTax over CMS
+        // BasePrice + Market.BuyPricePercent + the 시세 percent. NO tax (tax only on GetBuyTotal).
+        public int GetBuyPrice(PortNo portNo, GoodsNo goodsNo)
+        {
+            CmsGoodsRow goods = cms.GetGoods(goodsNo);
+            if (goods == null)
             {
                 return 0;
             }
-            return row.BasePrice;
+            int percent = GetPercent(portNo, goodsNo);
+            int buyPricePercent = BuyPricePercentOf(portNo, goods.ItemNo);
+            return TradePriceCalculator.BuyUnitPreTax(goods.BasePrice, percent, buyPricePercent);
         }
 
-        // Placeholder: always 100 (TradeStore.GetPercent — 100 == baseline, no change).
-        public int GetPercent(GoodsNo goodsNo)
+        // PRE-TAX per-unit SELL price (go GetSellPrice) — TradePriceCalculator.SellUnitPreTax over CMS
+        // BasePrice + the clamped SellPricePercent + the 시세 percent + the home-port buyback. NO tax
+        // (tax only on GetSellTotal).
+        public int GetSellPrice(PortNo portNo, GoodsNo goodsNo)
         {
-            return 100;
+            CmsGoodsRow goods = cms.GetGoods(goodsNo);
+            if (goods == null)
+            {
+                return 0;
+            }
+            int percent = GetPercent(portNo, goodsNo);
+            int sellPricePercent = SellPricePercentOf(portNo, goodsNo);
+            return TradePriceCalculator.SellUnitPreTax(
+                goods.BasePrice, percent, sellPricePercent,
+                IsHomeMarket(portNo, goods.ItemNo), TradeLocalGoodsBuybackPermille.Value);
         }
 
-        // Placeholder: always 100 (TradeStore.GetBuyableCount — independent of user this pass).
+        // TAX-INCLUDED TOTAL buy cost for `count` (go GetBuyTotal) — TradePriceCalculator.BuyTotal with
+        // the per-port tax applied once on the pre-tax total. The buy drift gate validates + charges this.
+        public int GetBuyTotal(PortNo portNo, GoodsNo goodsNo, int count)
+        {
+            CmsGoodsRow goods = cms.GetGoods(goodsNo);
+            if (goods == null)
+            {
+                return 0;
+            }
+            int percent = GetPercent(portNo, goodsNo);
+            int buyPricePercent = BuyPricePercentOf(portNo, goods.ItemNo);
+            int taxPermille = GetTaxPermille(portNo);
+            return TradePriceCalculator.BuyTotal(
+                goods.BasePrice, percent, buyPricePercent, taxPermille, count);
+        }
+
+        // TAX-INCLUDED TOTAL sell credit for `count` (go GetSellTotal) — TradePriceCalculator.SellTotal
+        // with the home-port buyback + the customs tax (factor × tax) subtracted once on the total. The
+        // sell drift gate validates + credits this.
+        public int GetSellTotal(PortNo portNo, GoodsNo goodsNo, int count)
+        {
+            CmsGoodsRow goods = cms.GetGoods(goodsNo);
+            if (goods == null)
+            {
+                return 0;
+            }
+            int percent = GetPercent(portNo, goodsNo);
+            int sellPricePercent = SellPricePercentOf(portNo, goodsNo);
+            int taxPermille = GetTaxPermille(portNo);
+            return TradePriceCalculator.SellTotal(
+                goods.BasePrice, percent, sellPricePercent,
+                IsHomeMarket(portNo, goods.ItemNo), TradeLocalGoodsBuybackPermille.Value,
+                TradeSellCustomsValueFactorPermille.Value, taxPermille, count);
+        }
+
         public int GetBuyableCount(GoodsNo goodsNo)
         {
             return 100;
+        }
+
+        // Market.BuyPricePercent for (port, item), or 100 when the item is not in the port's market
+        // (the computed-but-not-offered path; go buyPricePercentOf).
+        private int BuyPricePercentOf(PortNo portNo, int itemNo)
+        {
+            if (CmsEx.MarketByPortItem.TryGetValue(portNo.Value, out var byItem)
+                && byItem.TryGetValue(itemNo, out CmsMarketRow row)
+                && row != null)
+            {
+                return row.BuyPricePercent;
+            }
+            return DefaultPercent;
+        }
+
+        // Port.SellPricePercents[GoodsIndexByNo[goods]], clamped to 100 when the port has no sell
+        // matrix, the goods has no index, or the index is out of range. The clamp runs BEFORE any
+        // buyback (the calculator applies the buyback after this) — go sellPricePercentOf.
+        private int SellPricePercentOf(PortNo portNo, GoodsNo goodsNo)
+        {
+            CmsPortRow port = cms.GetPort(portNo);
+            if (port == null || port.SellPricePercents == null || port.SellPricePercents.Count == 0)
+            {
+                return DefaultPercent;
+            }
+            if (!CmsEx.GoodsIndexByNo.TryGetValue(goodsNo.Value, out int idx))
+            {
+                return DefaultPercent;
+            }
+            if (idx < 0 || idx >= port.SellPricePercents.Count)
+            {
+                return DefaultPercent;
+            }
+            return port.SellPricePercents[idx];
+        }
+
+        // Whether (port, item) is a Market membership pair (the docked port is a home/buying port for
+        // that item) — the sell buyback gate (go homeMarketRow's ok). Same map the buy membership +
+        // BuyPricePercent read from.
+        private bool IsHomeMarket(PortNo portNo, int itemNo)
+        {
+            return CmsEx.MarketByPortItem.TryGetValue(portNo.Value, out var byItem)
+                && byItem.ContainsKey(itemNo);
         }
     }
 }

@@ -249,8 +249,12 @@ protocols:
     fields:
       - name: goods_no
         type: cms.goods_no
-      - name: price
-        type: int32
+      # percent = the per-(port,goods) 시세 percent (pivot 100, default 100) — a RAW input the CLIENT
+      # uses to compute the price itself. The server no longer sends a computed buy/sell price; it
+      # sends only the raw inputs (this percent + the port-level l2c tax_permille), and the client
+      # computes both the displayed pre-tax price and the tax-included total it sends, exactly as the
+      # server validates it. Price formula: TradePriceCalculator (client) / genv.FTradeStore (go).
+      # buyable_count is a phase-3 placeholder (always 100 this pass).
       - name: percent
         type: int32
       - name: buyable_count

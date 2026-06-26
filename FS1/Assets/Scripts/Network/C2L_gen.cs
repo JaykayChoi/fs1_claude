@@ -598,7 +598,7 @@ namespace FS1.Network.C2L
     {
         public PortNo PortNo { get; set; }
         public GoodsNo GoodsNo { get; set; }
-        public int Price { get; set; }
+        public int TotalPrice { get; set; }
         public int Count { get; set; }
         public EC2lType PacketType()
         {
@@ -621,7 +621,7 @@ namespace FS1.Network.C2L
     {
         public PortNo PortNo { get; set; }
         public GoodsNo GoodsNo { get; set; }
-        public int Price { get; set; }
+        public int TotalPrice { get; set; }
         public int Count { get; set; }
         public EC2lType PacketType()
         {

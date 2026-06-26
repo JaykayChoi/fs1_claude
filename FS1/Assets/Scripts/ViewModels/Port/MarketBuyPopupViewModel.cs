@@ -37,6 +37,8 @@ namespace FS1.ViewModels.Port
         private readonly IItemStore itemStore;
         private readonly IFleetStore fleetStore;
         private readonly IReadOnlyPortHudState portHudState;
+        private readonly ICmsProvider cms;
+        private readonly ITradeStore tradeStore;
 
         // The goods this popup is buying — set by the factory via Initialize before the View opens.
         private MarketGoodsRow goods;
@@ -45,12 +47,16 @@ namespace FS1.ViewModels.Port
             ITradeBackend tradeBackend,
             IItemStore itemStore,
             IFleetStore fleetStore,
-            IReadOnlyPortHudState portHudState)
+            IReadOnlyPortHudState portHudState,
+            ICmsProvider cms,
+            ITradeStore tradeStore)
         {
             this.tradeBackend = tradeBackend;
             this.itemStore = itemStore;
             this.fleetStore = fleetStore;
             this.portHudState = portHudState;
+            this.cms = cms;
+            this.tradeStore = tradeStore;
         }
 
         public void Initialize(MarketGoodsRow row)
@@ -62,6 +68,10 @@ namespace FS1.ViewModels.Port
 
         public GoodsNo GoodsNo => goods.GoodsNo;
 
+        // The displayed PRE-TAX per-unit BUY price (MarketGoodsRow.Price is client-computed in
+        // MarketPopupViewModel.BuildRows via TradePriceCalculator.BuyUnitPreTax — the go server no
+        // longer sends a price; PortGoods carries only the raw 시세 percent). This drives the popup's
+        // unit display; the request carries the TAX-INCLUDED total (TotalPriceFor), not this value.
         public int Price => goods.Price;
 
         public int Percent => goods.Percent;
@@ -153,15 +163,50 @@ namespace FS1.ViewModels.Port
             return !IsCapFull && TotalFor(qty) <= Gold;
         }
 
-        // Send the buy for `qty` at the displayed price. Fire-and-forget at the call site: the
-        // L2C.TradeBuy response carries the gold cost diff + updated fleet, which route through
-        // ItemStore/FleetStore and refresh the MarketPopup's balances. The server re-validates
-        // price/capacity/gold (rejects surface via the standard error/toast path).
+        // The TAX-INCLUDED total the buy request carries for `qty` — TradePriceCalculator.BuyTotal over
+        // CMS (BasePrice × Market.BuyPricePercent) + the row's 시세 percent + the port's TaxPermille
+        // (from TradeStore). This is what the server/localbackend validates against its GetBuyTotal and
+        // charges AS-IS (the quantity is INSIDE the pre-tax rounding + tax once on the total), so it can
+        // DIFFER from the displayed pre-tax unit × qty. A missing CMS goods (defensive) falls back to
+        // the pre-tax unit × qty.
+        public int TotalPriceFor(int qty)
+        {
+            CmsGoodsRow goodsRow = cms.GetGoods(goods.GoodsNo);
+            CmsPortRow port = portHudState.CurrentPort;
+            if (goodsRow == null)
+            {
+                return (int)((long)goods.Price * qty);
+            }
+            int buyPricePercent = BuyPricePercentOf(port, goodsRow.ItemNo);
+            int taxPermille = tradeStore.GetTaxPermilleForPort(port?.No ?? -1);
+            return TradePriceCalculator.BuyTotal(
+                goodsRow.BasePrice, goods.Percent, buyPricePercent, taxPermille, qty);
+        }
+
+        // Send the buy for `qty`. Fire-and-forget at the call site: the L2C.TradeBuy response carries
+        // the gold cost diff + updated fleet, which route through ItemStore/FleetStore and refresh the
+        // MarketPopup's balances. The server re-validates the TAX-INCLUDED total/capacity/gold (rejects
+        // surface via the standard error/toast path). The displayed amounts stay PRE-TAX; the request
+        // carries the tax-included total.
         public UniTask BuyAsync(int qty)
         {
             CmsPortRow port = portHudState.CurrentPort;
             var portNo = new PortNo(port?.No ?? -1);
-            return tradeBackend.BuyAsync(portNo, goods.GoodsNo, goods.Price, qty);
+            return tradeBackend.BuyAsync(portNo, goods.GoodsNo, TotalPriceFor(qty), qty);
+        }
+
+        // Market.BuyPricePercent for (port, item), or 100 when not offered — mirror of the economy
+        // seam's BuyPricePercentOf. The buy row only lists in-market goods, so this normally hits.
+        private static int BuyPricePercentOf(CmsPortRow port, int itemNo)
+        {
+            if (port != null
+                && CmsEx.MarketByPortItem.TryGetValue(port.No, out var byItem)
+                && byItem.TryGetValue(itemNo, out CmsMarketRow row)
+                && row != null)
+            {
+                return row.BuyPricePercent;
+            }
+            return 100;
         }
 
         // Build the open-time snapshot for the shared ItemQuantityPopupView. Reads every live

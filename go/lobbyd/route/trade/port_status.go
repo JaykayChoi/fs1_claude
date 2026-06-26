@@ -1,10 +1,12 @@
 package trade
 
 import (
+	"context"
 	"fs1/cms"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
+	"fs1/lobbyd/world/wfleet"
 	"fs1/proto/c2l"
 	"fs1/proto/co"
 	"fs1/proto/l2c"
@@ -17,14 +19,13 @@ import (
 // SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalTradeBackend.cs#GetPortStatusAsync — change both sides
 // handlePortStatus serves POST /secure/trade/port_status — a READ-ONLY 시세 list
 // for one port. It performs no DB write and no memory mutation; it derives the
-// goods set straight from CMS and reads price/percent/buyableCount through the
-// genv.TradeStore seam (so the placeholder values become a one-line swap).
+// goods set from the port's Market rows and reads buy/sell prices + percent
+// through the genv.TradeStore seam (Redis-backed 시세 percent, default 100).
 //
-// Goods resolution walks the existing CMS link chain — port.MarketItemNos are
-// item_no values, and one item_no maps to MULTIPLE goods rows (1:N), so we walk
-// port.MarketItemNosRows[].GoodsNoRows and emit one port_goods per TRADABLE goods
-// row. No new ex-map and no raw CMS array scan (the chain already exists), which
-// satisfies the CmsEx no-raw-scan rule directly.
+// Goods resolution walks the CMS link chain: each Market row for the port carries
+// an item_no, and one item_no maps to MULTIPLE goods rows (1:N), so we walk
+// marketRow.ItemNoRow.GoodsNoRows and emit one port_goods per TRADABLE goods row.
+// Membership comes from cms.MarketByPortItem (CmsEx ex-map, no raw scan).
 //
 // Empty market (port sells nothing tradable) → empty goods list, HTTP 200 — not
 // an error. Unknown port_no → CodeInvalidParam.
@@ -41,46 +42,85 @@ func handlePortStatus(c *gin.Context) {
 		return
 	}
 
-	port, ok := cms.Port[packet.PortNo]
-	if !ok {
+	if _, ok := cms.Port[packet.PortNo]; !ok {
 		rtutil.JsonSerr(c, serr.CodeInvalidParam)
 		return
 	}
 
+	// Include the first fleet's cargo goods in the 시세 list (nil-safe — an unseeded
+	// fleet just yields the market goods) so the client can price a SELL of a goods
+	// this port does not stock (selling is not port-restricted).
+	var cargo []genv.FFleetCargo
+	if fleet := wfleet.FirstFleet(s.Store()); fleet != nil {
+		cargo = fleet.Cargo
+	}
+
 	c.JSON(http.StatusOK, &l2c.FTradePortStatus{
-		PortNo: packet.PortNo,
-		Goods:  computePortGoods(s, port),
+		PortNo:      packet.PortNo,
+		Goods:       computePortGoods(c, s.ServerId(), packet.PortNo, cargo),
+		TaxPermille: genv.TradeStore.GetTaxPermille(c, s.ServerId(), packet.PortNo),
 	})
 }
 
 // computePortGoods builds the 시세 list for one port — the single source of truth
 // shared by handlePortStatus, handleBuy, and handleSell so all three return an
-// IDENTICAL goods set for the same port (the client keys port_goods off the
+// IDENTICAL goods set for the same (port, cargo) (the client keys port_goods off the
 // response, so they must agree).
 //
-// It walks the existing CMS link chain — port.MarketItemNos are item_no values,
-// and one item_no maps to MULTIPLE goods rows (1:N), so we walk
-// port.MarketItemNosRows[].GoodsNoRows and emit one port_goods per TRADABLE goods
-// row. No new ex-map and no raw CMS array scan (the chain already exists), which
-// satisfies the CmsEx no-raw-scan rule directly. Price/percent/buyableCount read
-// through the genv.TradeStore seam (placeholder values today; a one-line swap when
-// dynamic pricing lands). A port with no tradable goods yields an empty slice.
-func computePortGoods(s *session.FSession, port *cms.FPortRow) []co.FPortGoods {
+// The list is the UNION (deduped by goods_no) of two sources:
+//   (a) the port's MARKET goods — 1:N fan-out: for each of the port's Market rows we
+//       walk marketRow.ItemNoRow.GoodsNoRows and emit ONE entry per TRADABLE goods
+//       (a market item with multiple tradable goods produces multiple entries).
+//       Membership is read from cms.MarketByPortItem (CmsEx ex-map, no raw scan).
+//   (b) the player's first-fleet CARGO goods — each cargo slot is keyed by ItemNo
+//       (item→goods is 1:N), so we fan out the item's tradable goods. This is what
+//       lets the client price a SELL of a goods NOT in this port's market (selling is
+//       not port-restricted): the client gets the goods' real 시세 from the response
+//       instead of assuming the default — so there is NO percent=100 assumption and a
+//       future 시세 walk may move a non-market goods' 시세 freely. (UWO parity: UWO's
+//       town status sends both the town's wares and the fleet's cargo 시세.)
+//
+// RAW INPUTS ONLY (locked design — trade-price-transport-redesign.md): the server no
+// longer sends computed prices. It emits the 시세 Percent (the per-(port,goods) raw
+// input) and the CLIENT computes the buy/sell prices from CMS + Percent + the
+// per-port TaxPermille (set on the enclosing response, not per goods). `ctx` is the
+// request-scoped context threaded into the Redis read; `cargo` is the first fleet's
+// cargo (nil-safe). BuyableCount is a phase-3 placeholder (always 100). A port with no
+// tradable goods and an empty cargo yields an empty slice.
+func computePortGoods(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, cargo []genv.FFleetCargo) []co.FPortGoods {
 	goods := make([]co.FPortGoods, 0)
-	for _, itemRow := range port.MarketItemNosRows {
-		if itemRow == nil {
+	seen := make(map[cms.FGoodsNo]bool)
+	add := func(goodsRow *cms.FGoodsRow) {
+		if goodsRow == nil || !goodsRow.IsTradable || seen[goodsRow.No] {
+			return
+		}
+		seen[goodsRow.No] = true
+		goods = append(goods, co.FPortGoods{
+			GoodsNo:      goodsRow.No,
+			Percent:      genv.TradeStore.GetPercent(ctx, serverId, portNo, goodsRow.No),
+			BuyableCount: 100,
+		})
+	}
+
+	// (a) the port's MARKET goods (buyable here).
+	for _, marketRow := range cms.MarketByPortItem[portNo] {
+		if marketRow == nil || marketRow.ItemNoRow == nil {
 			continue
 		}
-		for _, goodsRow := range itemRow.GoodsNoRows {
-			if goodsRow == nil || !goodsRow.IsTradable {
-				continue
-			}
-			goods = append(goods, co.FPortGoods{
-				GoodsNo:      goodsRow.No,
-				Price:        genv.TradeStore.GetPrice(goodsRow.No),
-				Percent:      genv.TradeStore.GetPercent(goodsRow.No),
-				BuyableCount: genv.TradeStore.GetBuyableCount(s.UserId(), goodsRow.No),
-			})
+		for _, goodsRow := range marketRow.ItemNoRow.GoodsNoRows {
+			add(goodsRow)
+		}
+	}
+
+	// (b) the player's first-fleet CARGO goods (sellable here even if not in the
+	// market), deduped against (a) via `seen`.
+	for _, slot := range cargo {
+		item, ok := cms.Item[slot.ItemNo]
+		if !ok || item == nil {
+			continue
+		}
+		for _, goodsRow := range item.GoodsNoRows {
+			add(goodsRow)
 		}
 	}
 	return goods
