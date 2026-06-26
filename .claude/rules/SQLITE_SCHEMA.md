@@ -403,6 +403,42 @@ CREATE TABLE crew_unhired_records (
 CREATE INDEX idx_crew_unhired_user_id ON crew_unhired_records(user_id);
 ```
 
+## redis
+
+The localbackend trade 시세 (market-price percent) persistence — a generic `redis(key, value)`
+key/value store, the localbackend mirror of the go server's persistent Redis.
+
+**SERVER-PARITY (INTENTIONAL DIVERGENCE).** The go server reads 시세 from persistent Redis per
+request (Redis is server-side, untouchable by the client, so it is the authority as-is). The
+localbackend is client-side single-player, so its 시세 authority is an in-memory `Secure*` model
+(`LocalTradeSiseModel`) loaded from this table at game-load and write-through on change; the in-RAM
+percent is `SecureInt`-wrapped (cheat-defense Layer 2). This table mirrors the SAME Redis key string
+the go server uses — `tradePricePercents:{serverId}:{portNo}` (serverId fixed at 1 in localbackend
+mode) — but where the go server stores one Redis hash FIELD per goods, this collapses one (server,
+port) key's whole goods→percent map into a single JSON-object VALUE row, e.g. `{"12":130,"45":80}`
+(the granularity divergence — one row per (server, port), NOT per (server, port, goods); do not
+"fix" it to per-field rows). Stores no 시세 rows until a non-100 percent is written (the model
+returns the default 100 for any absent (port, goods)). See `STEAM_BUILD_MODE.md` § Trade 시세 and the
+header comments on `LocalTradeSiseModel` / `LocalTradeSiseDatabase`.
+
+The same generic table ALSO backs the per-port 총독 **trade tax** (천분율): key
+`tradeTaxPermille:{serverId}` (serverId 1 in localbackend), value = a JSON object
+`{"<portNo>": <permille>}` collapsing go's per-portNo hash FIELDs into one VALUE row (same
+granularity divergence). Its in-memory authority is `LocalTradeTaxModel` (`SecureInt` per-port
+permille, default 0; absent ⇒ untaxed), loaded by `LocalTradeTaxLoader` / `LocalTradeTaxDatabase`.
+No tax rows until a 총독 tariff is set. (The go side stores this as a Redis hash
+`tradeTaxPermille:{serverId}` field=portNo.)
+
+**NOT user-partitioned** (no `user_id` / FK): each localbackend DB is already one user, and the keys
+are server-scoped. The table is generic so further Redis-shaped keys (phase-2 시세 walk, …) reuse it.
+
+```sql
+CREATE TABLE redis (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+```
+
 ## migrations
 
 The schema-version tracking table — the single source of truth for which migrations have
@@ -422,7 +458,12 @@ CREATE TABLE IF NOT EXISTS migrations (
 );
 ```
 
-The chain is currently **eleven entries** (the eleventh is `Migration_0011_PortInnHiredFlags`,
+The chain is currently **thirteen entries** (the thirteenth is `Migration_0013_TradeSiseRedisTable`,
+`20260626120000-trade_sise_redis_table`, an additive `CREATE TABLE redis(key TEXT PRIMARY KEY, value
+TEXT NOT NULL)` — the generic key/value store backing trade 시세, NOT user-partitioned; no backfill,
+fresh saves start with no rows; the twelfth is `Migration_0012_RenameUsToUnixSec`,
+`20260625120000-rename_us_to_unix_sec`, the destructive rebuild renaming every `*_us` timestamp
+column to `*_unix_sec`; the eleventh is `Migration_0011_PortInnHiredFlags`,
 `20260620130000-port_inn_hired_flags`, an additive `ALTER TABLE ports ADD COLUMN inn_hired_flags
 INTEGER NOT NULL DEFAULT 0` mirroring the go server RDB column; no backfill — every shipped row holds
 the DEFAULT 0, valid because 0 = "no inn slot hire-attempted yet"; the tenth is

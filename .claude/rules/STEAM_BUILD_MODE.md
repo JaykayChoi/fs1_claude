@@ -142,3 +142,28 @@ no PBKDF2) so the real SQLCipher path stays under test.
 3. **Validate the cheat-relevant invariants** (resource sufficiency, caps, non-negative); mirror the go server's checks for those, scoped to what matters in localbackend mode.
 4. **`Secure*` is required and backend-only** — wrap the in-memory model's cheat-relevant numeric fields (amounts, positions, states, levels); never on a Store, and never on plain display fields.
 5. All defense code is gated to the Steam / LocalBackend build (`#if FS1_INCLUDE_LOCALBACKEND`); `Secure*` compiles to a plain wrapper (zero overhead) in non-Steam builds.
+
+### Trade 시세 (price) + tax storage — INTENTIONAL DIVERGENCE
+
+The trade 시세 (market price percent) AND the per-port 총독 trade tax (천분율) **store their state
+differently per runtime** — a sanctioned, deliberate divergence (the one domain where go and
+localbackend do NOT mirror the storage path):
+
+- **go** = **persistent Redis** (AOF/RDB). lobbyd reads it **directly per request** — Redis is
+  server-side and untouchable by the client, so it is the authority as-is (no in-memory model). 시세
+  = hash `tradePricePercents:{serverId}:{portNo}` field=goodsNo; tax = hash `tradeTaxPermille:{serverId}`
+  field=portNo.
+- **localbackend** = the runtime authority is an **in-memory `Secure*` model** (read/written during
+  gameplay): `LocalTradeSiseModel` (per-(port,goods) percent) + `LocalTradeTaxModel` (per-port tax
+  permille). A SQLite **`redis(key, value)` table** (value = JSON, mirroring go's Redis key STRINGS,
+  but collapsing each go hash's FIELDs into one JSON VALUE row) is the persistence backing — **loaded
+  into the models at game-load, write-through on every change, never reloaded mid-session.**
+
+Why diverge: localbackend is **client-side single-player**, so the 시세 + tax (which set buy/sell
+prices) need an in-memory `Secure*` authority for hacking defense; go is server-authoritative so a
+per-request Redis read is already safe. The *values* never match across runtimes anyway (independent
+worlds; localbackend single-player has no 총독, so tax is effectively always 0) — only the *logic*
+(price formula + seam) is mirrored, not the storage. Each site is marked
+`// SERVER-PARITY (INTENTIONAL DIVERGENCE): <reason>`; also recorded in `LOCALBACKEND_NO_COUNTERPART.md`
+(의도적 분기). Price/tax formulas: `DEVELOPMENT_BACKLOG.md` → Trade goods price + the header comment on
+`genv.TradeStore` / `LocalBackendTradeEconomy`.

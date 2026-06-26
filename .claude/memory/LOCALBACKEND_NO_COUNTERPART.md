@@ -58,6 +58,25 @@ localbackend이 "암호화된 단일 플레이어 SQLite + 클라 구동 스윕"
 
 이 카탈로그는 **대응이 아예 없는 것**만 담는다. 양쪽에 대응은 있으나 유저 결정으로 **다르게 구현한**
 것(예: 항해 길찾기는 localbackend이 클라 `OceanPathfinder` 재사용, 교역 경제는 `ILocalBackendTradeEconomy`
-플레이스홀더, 닉네임 중복/금칙어 검사 드롭, 메일 만료 wall-clock, `OwnedAmount` 행 합산 등)은 각
-코드 위치에 `// SERVER-PARITY (INTENTIONAL DIVERGENCE): <이유>` 인라인 주석으로 표시한다 —
-여기 적지 않는다.
+플레이스홀더, 닉네임 중복/금칙어 검사 드롭, 메일 만료 wall-clock, `OwnedAmount` 행 합산, **교역 시세
+저장(아래)** 등)은 각 코드 위치에 `// SERVER-PARITY (INTENTIONAL DIVERGENCE): <이유>` 인라인 주석으로
+표시한다 — 여기 적지 않는다. (단 구조가 큰 분기는 잊지 않도록 아래에 한 줄 기록한다.)
+
+### 교역 시세(price) + 세금 저장 — 의도적 분기
+
+교역 시세(market price %)와 항구별 총독 세금(천분율)은 런타임별로 **저장 구조가 다르다**(승인된 분기 —
+go·localbackend 가 저장 경로를 미러링하지 않는 유일 도메인):
+
+- **go** = **persistent Redis**(AOF/RDB). lobbyd 가 **요청당 직접 read** — 서버측 Redis 라 클라가 못
+  건드려 그대로 권위(인메모리 모델 없음). 시세 = hash `tradePricePercents:{serverId}:{portNo}` field=goodsNo;
+  세금 = hash `tradeTaxPermille:{serverId}` field=portNo.
+- **localbackend** = 런타임 권위가 **인메모리 `Secure*` 모델**: `LocalTradeSiseModel`(항구·교역품별 %) +
+  `LocalTradeTaxModel`(항구별 세금 천분율). 영속은 SQLite **`redis(key, value)` 테이블**(value=JSON, go
+  Redis 키 문자열과 1:1, 단 go 해시의 FIELD 들을 한 JSON VALUE 행으로 합침) — **게임 로드 시 모델로 적재,
+  값 변경 시 write-through, 인게임 중 재로드 없음.**
+- 이유: localbackend 은 클라측 단일플레이어라 시세·세금(= buy/sell 가격)에 해킹 방어용 인메모리 `Secure*`
+  권위가 필요. go 는 서버 권위라 Redis 요청당 read 로 충분. *값*은 어차피 양쪽이 안 맞음(독립 월드; 단일
+  플레이어엔 총독이 없어 세금은 사실상 항상 0) → *로직*(가격공식+seam)만 미러, 저장은 미러 안 함.
+- 각 코드 위치에 `// SERVER-PARITY (INTENTIONAL DIVERGENCE)` 주석 + `STEAM_BUILD_MODE.md` 에 기재.
+  가격/세금 공식: `DEVELOPMENT_BACKLOG.md` → Trade goods price + `genv.TradeStore`/`LocalBackendTradeEconomy`
+  헤더 주석.
