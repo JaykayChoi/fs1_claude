@@ -26,7 +26,7 @@ namespace FS1.Backend.Local
     // (the gold stack) + LocalFleetModel (the FirstFleet's cargo), the same DI singletons the
     // Item/Fleet loaders populate — exactly like LocalCargoBackend (never a Store). The freshness
     // guard reads the LoadedForSaveId of EVERY model a trade depends on: the shared LocalItemModel +
-    // LocalFleetModel it mutates AND the LocalTradeSiseModel + LocalTradeTaxModel the economy seam
+    // LocalFleetModel it mutates AND the LocalTradePricePercentModel + LocalTradeTaxModel the economy seam
     // prices against (the trade loaders run LAST in the login sweep, so the 시세/tax models can lag
     // item/fleet on a save switch). There is no facilityModel here — trade never touches storage
     // (the bought goods ride cargo, not the warehouse).
@@ -34,7 +34,7 @@ namespace FS1.Backend.Local
     // ECONOMY VIA AN INJECTED SEAM — all buy/sell-price/percent/buyableCount reads go through
     // ILocalBackendTradeEconomy (LocalBackendTradeEconomy, the byte-identical mirror of go
     // genv.TradeStore's per-(port, goods) ceil/floor math). The 시세 percent it reads comes from the
-    // in-memory Secure* LocalTradeSiseModel (loaded at game-load) — the SERVER-PARITY storage
+    // in-memory Secure* LocalTradePricePercentModel (loaded at game-load) — the SERVER-PARITY storage
     // divergence (go reads Redis; the localbackend reads the model). See STEAM_BUILD_MODE.md § Trade 시세.
     //
     // The flow mirrors the go handlers and the LocalCargoBackend pattern exactly: validate every
@@ -77,12 +77,21 @@ namespace FS1.Backend.Local
         // of go genv.TradeStore's per-(port, goods) math, reading the in-memory Secure* 시세 model).
         private readonly ILocalBackendTradeEconomy economy;
 
+        // The 시세 wall-clock catch-up — advances the mean reversion over the real time elapsed since the
+        // last advance. Run LAZILY at the start of every port_status/buy/sell (inside the lock, before
+        // any price read) so a fetch/trade after a long absence prices against the recovered 시세, not
+        // the stale stored value — the localbackend analog of the go server's realmd hourly cron having
+        // run while the player was away. Idempotent + freshness-guarded inside the engine (a fresh save
+        // just anchors the stamp; a not-yet-due/stale model is a no-op). SERVER-PARITY (INTENTIONAL
+        // DIVERGENCE): go advances via cron; the localbackend via this wall-clock catch-up.
+        private readonly LocalTradePricePercentCatchup catchup;
+
         // The SHARED in-memory 시세 / tax authorities the economy seam prices against (the SAME DI
         // singletons LocalBackendTradeEconomy reads + the trade loaders, Order 6/7, populate). NOT
         // read for prices here — the seam does that — but their LoadedForSaveId stamps are part of the
         // freshness guard: a save switch where item/fleet reloaded but the trade loaders had not yet
         // repopulated 시세/tax would otherwise price a buy/sell against the PREVIOUS save's percent/tax.
-        private readonly LocalTradeSiseModel siseModel;
+        private readonly LocalTradePricePercentModel pricePercentModel;
         private readonly LocalTradeTaxModel taxModel;
 
         // The localbackend witem mirror (the shared item-economy math/model-op layer). Trade's ONLY
@@ -110,7 +119,8 @@ namespace FS1.Backend.Local
             LocalBackend backend, ILocalTradeDatabase db, NetworkEventBus eventBus,
             ICmsProvider cms, LocalItemModel itemModel, LocalFleetModel fleetModel,
             ILocalBackendTradeEconomy economy, LocalItemWorld itemWorld,
-            LocalTradeSiseModel siseModel, LocalTradeTaxModel taxModel)
+            LocalTradePricePercentModel pricePercentModel, LocalTradeTaxModel taxModel,
+            LocalTradePricePercentCatchup catchup)
         {
             this.backend = backend;
             this.db = db;
@@ -120,8 +130,9 @@ namespace FS1.Backend.Local
             this.fleetModel = fleetModel;
             this.economy = economy;
             this.itemWorld = itemWorld;
-            this.siseModel = siseModel;
+            this.pricePercentModel = pricePercentModel;
             this.taxModel = taxModel;
+            this.catchup = catchup;
         }
 
         // SERVER-PARITY: go/lobbyd/route/trade/port_status.go#handlePortStatus — change both sides
@@ -138,6 +149,23 @@ namespace FS1.Backend.Local
             await mutationLock.WaitAsync();
             try
             {
+                // Lazily advance the 시세 mean reversion over wall-clock elapsed before pricing this fetch (the
+                // localbackend analog of the realmd cron having run while away). No-op when not due /
+                // a fresh save / a stale model — see LocalTradePricePercentCatchup.
+                await catchup.RunCatchupAsync();
+
+                // Freshness guard (LOCALBACKEND.md G1), same gate BuyAsync/SellAsync apply: port_status
+                // prices every goods through the economy seam against the 시세 (pricePercentModel) + 총독 tax
+                // (taxModel) models. The trade loaders (Order 6/7) run LAST in the login sweep, so on a
+                // save switch those models can lag item/fleet by a beat — without this check a
+                // GetPortStatusAsync reached in that window would price against the PREVIOUS save's
+                // percent/tax. Localbackend-only: the go server reads Redis per request and has no
+                // staleness concept, so this guard has no go counterpart. InvalidState (no go analogue).
+                if (!ModelsFresh())
+                {
+                    return RejectPortStatus(EErrorCode.InvalidState, onError);
+                }
+
                 CmsPortRow port = cms.GetPort(portNo);
                 if (port == null)
                 {
@@ -177,6 +205,11 @@ namespace FS1.Backend.Local
             await mutationLock.WaitAsync();
             try
             {
+                // Lazily advance the 시세 mean reversion over wall-clock elapsed before this buy prices/charges
+                // (the localbackend analog of the realmd cron). No-op when not due / a fresh save / a
+                // stale model — see LocalTradePricePercentCatchup.
+                await catchup.RunCatchupAsync();
+
                 // (1) param — count <= 0 → InvalidParam (go buy gate 1).
                 if (count <= 0)
                 {
@@ -242,7 +275,15 @@ namespace FS1.Backend.Local
                 // charged below AS-IS (count is INSIDE the pre-tax rounding + tax applied once on the
                 // total — see GetBuyTotal), so the charged price can never disagree with the validated
                 // total, and it is NEVER × count again.
-                int serverTotal = economy.GetBuyTotal(portNo, goodsNo, count);
+                //
+                // US-07 single-read: read the 시세 percent ONCE here and thread that SAME value through
+                // both the total gate AND the AverageCost basis below (GetBuyTotalWithPercent /
+                // GetBuyPriceWithPercent) — mirror of go buy.go. Reading it twice would let a writer that
+                // moves the percent between the two reads (the lazy catch-up runs once above, but phase-4
+                // immediate-reaction adds a mid-request writer) make the charged total and the recorded
+                // cargo cost disagree.
+                int percent = economy.GetPercent(portNo, goodsNo);
+                int serverTotal = economy.GetBuyTotalWithPercent(portNo, goodsNo, count, percent);
                 if (totalPrice != serverTotal)
                 {
                     return RejectBuy(EErrorCode.TradePriceChanged, onError);
@@ -274,8 +315,9 @@ namespace FS1.Backend.Local
                 // Build the post-purchase cargo off a COPY (no model mutation until the tx commits).
                 // The destination slot's AverageCost is a PER-UNIT cost basis, so it blends from the
                 // PRE-TAX UNIT buy price (NOT serverTotal, a quantity total incl. tax) — go MergeCargo
-                // / CargoCostBlend over unitBuyPrice (genv.GetBuyPrice). mergeCargo parity.
-                int unitBuyPrice = economy.GetBuyPrice(portNo, goodsNo);
+                // / CargoCostBlend over unitBuyPrice (genv.BuyPriceWithPercent). Uses the SAME percent
+                // read at gate 8 (US-07) so the cost basis matches the charged total exactly.
+                int unitBuyPrice = economy.GetBuyPriceWithPercent(portNo, goodsNo, percent);
                 LocalFleetModel.MergeCargoSlot(slots, goods.ItemNo, count, unitBuyPrice);
                 string newCargoJson = LocalFleetModel.MarshalCargoSlots(slots);
 
@@ -351,6 +393,11 @@ namespace FS1.Backend.Local
             await mutationLock.WaitAsync();
             try
             {
+                // Lazily advance the 시세 mean reversion over wall-clock elapsed before this sell prices/credits
+                // (the localbackend analog of the realmd cron). No-op when not due / a fresh save / a
+                // stale model — see LocalTradePricePercentCatchup.
+                await catchup.RunCatchupAsync();
+
                 // (1) param — count <= 0 → InvalidParam (go sell gate 1).
                 if (count <= 0)
                 {
@@ -499,7 +546,7 @@ namespace FS1.Backend.Local
         // ALL shared models a trade reads/mutates must have been loaded for the currently active save —
         // the localbackend freshness guard (LOCALBACKEND.md G1). A trade validates/mutates the gold
         // stack (itemModel) AND the fleet cargo (fleetModel), and prices every buy/sell against the
-        // 시세 (siseModel) + 총독 tax (taxModel) through the economy seam. The trade loaders (Order 6/7)
+        // 시세 (pricePercentModel) + 총독 tax (taxModel) through the economy seam. The trade loaders (Order 6/7)
         // run LAST in the login sweep, so on a save switch the 시세/tax models can lag item/fleet by a
         // beat — without these two checks a buy/sell could price against the PREVIOUS save's percent/tax.
         // SaveId's == lifts to nullable, so null (never-loaded) and mismatch (stale) both fail. No
@@ -511,8 +558,8 @@ namespace FS1.Backend.Local
                 && itemModel.LoadedForSaveId == active
                 && fleetModel.LoadedForSaveId != null
                 && fleetModel.LoadedForSaveId == active
-                && siseModel.LoadedForSaveId != null
-                && siseModel.LoadedForSaveId == active
+                && pricePercentModel.LoadedForSaveId != null
+                && pricePercentModel.LoadedForSaveId == active
                 && taxModel.LoadedForSaveId != null
                 && taxModel.LoadedForSaveId == active;
         }

@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"time"
 
+	"fs1/cvar"
 	"fs1/lobbyd/gconf"
 	"fs1/lobbyd/route/auth"
 	"fs1/lobbyd/route/cheat"
@@ -111,10 +112,10 @@ func handleServiceStatus(c *gin.Context) {
 		return
 	}
 
-	cvar := gconf.Var()
+	cv := cvar.Var()
 
 	out := &l2c.FServiceStatus{
-		ClientCacheJsons: cvar.ProtoClientCacheJsons,
+		ClientCacheJsons: cv.ProtoClientCacheJsons,
 	}
 
 	c.JSON(http.StatusOK, out)

@@ -5,7 +5,7 @@ namespace FS1.Backend.Local
 {
     // Game-load population for the trade 시세 (market-price percent) authority. Trade itself is a
     // PURE mutation backend with no status event (LocalTradeBackend), but its in-memory Secure*
-    // 시세 model (LocalTradeSiseModel) IS persisted state that must load at login — so this thin
+    // 시세 model (LocalTradePricePercentModel) IS persisted state that must load at login — so this thin
     // ILocalStatusLoader reads the redis(key,value) rows for the active save and stamps the shared
     // model, exactly as LocalItemBackend loads the shared LocalItemModel.
     //
@@ -20,20 +20,20 @@ namespace FS1.Backend.Local
     // Store. "LoadAndPublishAsync" only loads here; there is no client-facing 시세 status surface
     // (the 시세 chart is permanently out of scope). Order is LAST (after Track 5) — nothing depends
     // on it during the login sweep; the price reads that use it happen later on a port_status fetch.
-    public sealed class LocalTradeSiseLoader : ILocalStatusLoader
+    public sealed class LocalTradePricePercentLoader : ILocalStatusLoader
     {
         private const int LoadOrder = 6;
 
         private readonly LocalBackend backend;
-        private readonly ILocalTradeSiseDatabase db;
-        private readonly LocalTradeSiseModel siseModel;
+        private readonly ILocalTradePricePercentDatabase db;
+        private readonly LocalTradePricePercentModel pricePercentModel;
 
-        public LocalTradeSiseLoader(
-            LocalBackend backend, ILocalTradeSiseDatabase db, LocalTradeSiseModel siseModel)
+        public LocalTradePricePercentLoader(
+            LocalBackend backend, ILocalTradePricePercentDatabase db, LocalTradePricePercentModel pricePercentModel)
         {
             this.backend = backend;
             this.db = db;
-            this.siseModel = siseModel;
+            this.pricePercentModel = pricePercentModel;
         }
 
         public int Order => LoadOrder;
@@ -43,9 +43,9 @@ namespace FS1.Backend.Local
         // publish — the 시세 percent is consumed by the economy seam, not a Store.
         public async UniTask LoadAndPublishAsync()
         {
-            System.Collections.Generic.List<TradeSisePercentRow> rows =
-                await db.GetActiveSaveSiseRowsAsync();
-            siseModel.LoadFrom(rows, backend.ActiveSaveId.GetValueOrDefault());
+            System.Collections.Generic.List<TradePricePercentRow> rows =
+                await db.GetActiveSaveTradePricePercentRowsAsync();
+            pricePercentModel.LoadFrom(rows, backend.ActiveSaveId.GetValueOrDefault());
         }
     }
 }

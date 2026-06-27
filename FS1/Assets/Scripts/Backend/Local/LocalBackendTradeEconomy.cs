@@ -17,10 +17,10 @@ namespace FS1.Backend.Local
     //
     // SERVER-PARITY (INTENTIONAL DIVERGENCE): the price MATH mirrors genv.TradeStore exactly, but the
     // 시세 percent + 총독 tax STORAGE path does not — the go server reads both from persistent Redis per
-    // request, this reads them from the in-memory Secure* LocalTradeSiseModel / LocalTradeTaxModel
+    // request, this reads them from the in-memory Secure* LocalTradePricePercentModel / LocalTradeTaxModel
     // (each backed by the shared SQLite redis table). The 시세/tax VALUES never match across runtimes
     // (independent worlds); only the formula + the redis key-encoding contract are mirrored. See
-    // STEAM_BUILD_MODE.md § Trade 시세 + LocalTradeSiseModel / LocalTradeTaxModel.
+    // STEAM_BUILD_MODE.md § Trade 시세 + LocalTradePricePercentModel / LocalTradeTaxModel.
     public sealed class LocalBackendTradeEconomy : ILocalBackendTradeEconomy
     {
         // The 시세 baseline pivot (100 == no change). The fallback for a not-offered goods'
@@ -32,7 +32,7 @@ namespace FS1.Backend.Local
         // The in-memory 시세 authority — the per-(port, goods) percent source. NEVER the Store. The
         // SERVER-PARITY divergence point: go reads Redis here, the localbackend reads this Secure*
         // model (loaded at game-load, write-through on change).
-        private readonly LocalTradeSiseModel siseModel;
+        private readonly LocalTradePricePercentModel pricePercentModel;
 
         // The in-memory trade-tax authority — the per-PORT 총독 tariff (천분율) source. NEVER the Store.
         // Same SERVER-PARITY divergence as the 시세 model: go reads Redis per request, the localbackend
@@ -40,16 +40,16 @@ namespace FS1.Backend.Local
         private readonly LocalTradeTaxModel taxModel;
 
         public LocalBackendTradeEconomy(
-            ICmsProvider cms, LocalTradeSiseModel siseModel, LocalTradeTaxModel taxModel)
+            ICmsProvider cms, LocalTradePricePercentModel pricePercentModel, LocalTradeTaxModel taxModel)
         {
             this.cms = cms;
-            this.siseModel = siseModel;
+            this.pricePercentModel = pricePercentModel;
             this.taxModel = taxModel;
         }
 
         public int GetPercent(PortNo portNo, GoodsNo goodsNo)
         {
-            return siseModel.GetPercent(portNo.Value, goodsNo.Value);
+            return pricePercentModel.GetPercent(portNo.Value, goodsNo.Value);
         }
 
         // The per-PORT 총독 trade tax in 천분율 (mirror of go TradeStore.GetTaxPermille). Reads the
@@ -123,6 +123,35 @@ namespace FS1.Backend.Local
                 goods.BasePrice, percent, sellPricePercent,
                 IsHomeMarket(portNo, goods.ItemNo), TradeLocalGoodsBuybackPermille.Value,
                 TradeSellCustomsValueFactorPermille.Value, taxPermille, count);
+        }
+
+        // GetBuyTotal with the 시세 percent SUPPLIED by the caller (go BuyTotalWithPercent, US-07).
+        // Still reads the per-port tax itself (tax is independent of the percent). Byte-identical math
+        // to GetBuyTotal — it simply skips the GetPercent read.
+        public int GetBuyTotalWithPercent(PortNo portNo, GoodsNo goodsNo, int count, int percent)
+        {
+            CmsGoodsRow goods = cms.GetGoods(goodsNo);
+            if (goods == null)
+            {
+                return 0;
+            }
+            int buyPricePercent = BuyPricePercentOf(portNo, goods.ItemNo);
+            int taxPermille = GetTaxPermille(portNo);
+            return TradePriceCalculator.BuyTotal(
+                goods.BasePrice, percent, buyPricePercent, taxPermille, count);
+        }
+
+        // GetBuyPrice with the 시세 percent SUPPLIED by the caller (go BuyPriceWithPercent, US-07 — the
+        // AverageCost cost-basis side). Byte-identical math to GetBuyPrice; skips the GetPercent read.
+        public int GetBuyPriceWithPercent(PortNo portNo, GoodsNo goodsNo, int percent)
+        {
+            CmsGoodsRow goods = cms.GetGoods(goodsNo);
+            if (goods == null)
+            {
+                return 0;
+            }
+            int buyPricePercent = BuyPricePercentOf(portNo, goods.ItemNo);
+            return TradePriceCalculator.BuyUnitPreTax(goods.BasePrice, percent, buyPricePercent);
         }
 
         public int GetBuyableCount(GoodsNo goodsNo)

@@ -411,7 +411,7 @@ key/value store, the localbackend mirror of the go server's persistent Redis.
 **SERVER-PARITY (INTENTIONAL DIVERGENCE).** The go server reads 시세 from persistent Redis per
 request (Redis is server-side, untouchable by the client, so it is the authority as-is). The
 localbackend is client-side single-player, so its 시세 authority is an in-memory `Secure*` model
-(`LocalTradeSiseModel`) loaded from this table at game-load and write-through on change; the in-RAM
+(`LocalTradePricePercentModel`) loaded from this table at game-load and write-through on change; the in-RAM
 percent is `SecureInt`-wrapped (cheat-defense Layer 2). This table mirrors the SAME Redis key string
 the go server uses — `tradePricePercents:{serverId}:{portNo}` (serverId fixed at 1 in localbackend
 mode) — but where the go server stores one Redis hash FIELD per goods, this collapses one (server,
@@ -419,7 +419,7 @@ port) key's whole goods→percent map into a single JSON-object VALUE row, e.g. 
 (the granularity divergence — one row per (server, port), NOT per (server, port, goods); do not
 "fix" it to per-field rows). Stores no 시세 rows until a non-100 percent is written (the model
 returns the default 100 for any absent (port, goods)). See `STEAM_BUILD_MODE.md` § Trade 시세 and the
-header comments on `LocalTradeSiseModel` / `LocalTradeSiseDatabase`.
+header comments on `LocalTradePricePercentModel` / `LocalTradePricePercentDatabase`.
 
 The same generic table ALSO backs the per-port 총독 **trade tax** (천분율): key
 `tradeTaxPermille:{serverId}` (serverId 1 in localbackend), value = a JSON object
@@ -430,7 +430,7 @@ No tax rows until a 총독 tariff is set. (The go side stores this as a Redis ha
 `tradeTaxPermille:{serverId}` field=portNo.)
 
 **NOT user-partitioned** (no `user_id` / FK): each localbackend DB is already one user, and the keys
-are server-scoped. The table is generic so further Redis-shaped keys (phase-2 시세 walk, …) reuse it.
+are server-scoped. The table is generic so further Redis-shaped keys (phase-2 시세 mean reversion, …) reuse it.
 
 ```sql
 CREATE TABLE redis (
@@ -458,7 +458,7 @@ CREATE TABLE IF NOT EXISTS migrations (
 );
 ```
 
-The chain is currently **thirteen entries** (the thirteenth is `Migration_0013_TradeSiseRedisTable`,
+The chain is currently **thirteen entries** (the thirteenth is `Migration_0013_TradePricePercentRedisTable`,
 `20260626120000-trade_sise_redis_table`, an additive `CREATE TABLE redis(key TEXT PRIMARY KEY, value
 TEXT NOT NULL)` — the generic key/value store backing trade 시세, NOT user-partitioned; no backfill,
 fresh saves start with no rows; the twelfth is `Migration_0012_RenameUsToUnixSec`,

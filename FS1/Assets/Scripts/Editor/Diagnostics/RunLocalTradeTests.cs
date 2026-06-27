@@ -80,6 +80,14 @@ namespace FS1.Editor.Diagnostics
         private static int notInMarketGoodsNo; // a tradable goods NOT sold at tradePortNo, or 0.
         private static int notTradableGoodsNo; // any NON-tradable goods (the !IsTradable arm short-circuits), or 0.
 
+        // Mean-reversion catch-up target — a NON-settlement port (No >= 2) + a tradable goods with a VALID band
+        // (lower > 0 && upper >= lower), the (port, goods) the catch-up tests seed + observe. 0 when CMS
+        // has none (the catch-up tests then skip with a log).
+        private static int walkPortNo;
+        private static int walkGoodsNo;
+        private static int walkGoodsLower;
+        private static int walkGoodsUpper;
+
         [MenuItem("FS1/Test/Run Local Trade Tests")]
         public static void RunAllTests()
         {
@@ -104,6 +112,7 @@ namespace FS1.Editor.Diagnostics
             }
             notInMarketGoodsNo = ResolveNotInMarketGoodsNo();
             notTradableGoodsNo = ResolveNotTradableInMarketGoodsNo();
+            ResolveWalkTarget();
 
             PlayerPrefs.DeleteKey(ResultKey);
 
@@ -169,8 +178,8 @@ namespace FS1.Editor.Diagnostics
                 TestPortStatusMultiGoodsItemFansOutAll, v => passed += v, e => failed += e);
             await Run("(29) LocalTrade_ParityFixture: byte-identical to the shared go fixture",
                 TestParityFixture, v => passed += v, e => failed += e);
-            await Run("(30) LocalTrade_SisePersist_RoundTrip: non-100 percent survives DB reopen",
-                TestSisePersistRoundTrip, v => passed += v, e => failed += e);
+            await Run("(30) LocalTrade_PricePercentPersist_RoundTrip: non-100 percent survives DB reopen",
+                TestPricePercentPersistRoundTrip, v => passed += v, e => failed += e);
 
             // §tax phase-1 trade-tax tests (총독 per-port tariff mirrored from go GetTaxPermille).
             await Run("(31) LocalTrade_BuyTax_AddedOnTop: tax raises buy price (UWO-identical)",
@@ -201,6 +210,53 @@ namespace FS1.Editor.Diagnostics
             // testTradeCms (cms/cms_test.go). No DB; pure CMS check.
             await Run("(40) TestSellPricePercentsPositionalWidth: every port's SellPricePercents is 0 or goods count",
                 TestSellPricePercentsPositionalWidth, v => passed += v, e => failed += e);
+
+            // §meanreversion phase-2 mean reversion SHAPE parity (TradePricePercentMeanReversion — the byte-mirror of go price_percent_mean_reversion.go).
+            // Reproduces the go hand-computed cases with a SCRIPTED rng; only the formula SHAPE is
+            // parity-tested (cross-runtime RNG VALUES differ by design).
+            await Run("(41) Walk_Stability_BoundsAndMonotonic: 0/1000 extremes + hand-computed mid + monotonic",
+                TestWalkStabilityBoundsAndMonotonic, v => passed += v, e => failed += e);
+            await Run("(42) Walk_CcuFactor_BaselineAndClamp: ×1.0 at base, sloped, clamped [min,max]",
+                TestWalkCcuFactorBaselineAndClamp, v => passed += v, e => failed += e);
+            await Run("(43) Walk_PBonusAndAsym: scale with stability×ccu; asym clamps to cap",
+                TestWalkPBonusAndAsym, v => passed += v, e => failed += e);
+            await Run("(44) Walk_AdvanceTick_ShapeParity: pivot noise + toward 123/away 133 + below-pivot + clamp",
+                TestWalkAdvanceTickShapeParity, v => passed += v, e => failed += e);
+
+            // §commerce read seam (LocalTradeCommerceModel/Database/Loader).
+            await Run("(45) Commerce_AbsentDefaults: absent (port) => level 1 / exp 0",
+                TestCommerceAbsentDefaults, v => passed += v, e => failed += e);
+            await Run("(46) Commerce_PersistRoundTrip: non-default level/exp survives a real DB reopen",
+                TestCommercePersistRoundTrip, v => passed += v, e => failed += e);
+
+            // §tax WRITER (LocalTradeTaxWriter — the byte-mirror of go SetTaxPermille clamp).
+            await Run("(47) TaxWriter_RoundTrip: a written tax is read back",
+                TestTaxWriterRoundTrip, v => passed += v, e => failed += e);
+            await Run("(48) TaxWriter_ClampsAboveMax: > MaxTaxPermille stored clamped to the cap",
+                TestTaxWriterClampsAboveMax, v => passed += v, e => failed += e);
+            await Run("(49) TaxWriter_ClampsNegativeToZero: a negative write stored as 0",
+                TestTaxWriterClampsNegativeToZero, v => passed += v, e => failed += e);
+
+            // §catch-up (LocalTradePricePercentCatchup — wall-clock recovery advancement).
+            await Run("(50) Catchup_RecoversTowardPivot: far-from-100 recovers; settlement excluded; remainder kept",
+                TestCatchupRecoversTowardPivot, v => passed += v, e => failed += e);
+            await Run("(51) Catchup_StepsCapped: huge elapsed applies exactly MaxCatchupSteps; stamp += cap*interval",
+                TestCatchupStepsCapped, v => passed += v, e => failed += e);
+            await Run("(52) Catchup_FreshSaveAnchorsNoWalk: absent stamp anchors to now, runs 0 cycles",
+                TestCatchupFreshSaveAnchorsNoWalk, v => passed += v, e => failed += e);
+            await Run("(53) Catchup_PersistRoundTrip: catch-up-written percents survive a real DB reopen",
+                TestCatchupPersistRoundTrip, v => passed += v, e => failed += e);
+
+            // §US-07 single-read: the charged buy total + recorded AverageCost use the SAME 시세 percent.
+            await Run("(54) US07_BuyChargedTotalMatchesAverageCost: one percent threaded through both",
+                TestUs07BuyChargedTotalMatchesAverageCost, v => passed += v, e => failed += e);
+
+            // §sell gate 8.5 + §port_status freshness — the two reject paths the code-review flagged as
+            // untested (sell with no gold row; port_status against a stale 시세/tax model).
+            await Run("(55) SellReject_NoGoldRow_InvalidState: sell with a cargo slot but no gold row → InvalidState",
+                TestSellRejectNoGoldRowInvalidState, v => passed += v, e => failed += e);
+            await Run("(56) PortStatusReject_StaleModel_InvalidState: port_status against a stale 시세 model → InvalidState",
+                TestPortStatusRejectStaleModelInvalidState, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -1549,12 +1605,12 @@ namespace FS1.Editor.Diagnostics
             return UniTask.CompletedTask;
         }
 
-        // (30) LocalTrade_SisePersist_RoundTrip: write a non-100 시세 percent through the redis-table
+        // (30) LocalTrade_PricePercentPersist_RoundTrip: write a non-100 시세 percent through the redis-table
         // persistence (write-through), DRAIN + RE-OPEN the DB (a real reopen, not in-process), reload
         // the 시세 model from the reopened DB, and assert the percent survives — AND assert the stored
         // redis.value JSON shape ({"<goodsNo>": <percent>}) so it cannot drift from go. Exercises the
         // frozen encoding contract in phase 1 (the localbackend twin of go's WriteThenRead round-trip).
-        private static async UniTask TestSisePersistRoundTrip()
+        private static async UniTask TestPricePercentPersistRoundTrip()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
             (LocalBackendImpl backend, long userId) = await NewSaveAsync();
@@ -1563,16 +1619,16 @@ namespace FS1.Editor.Diagnostics
             int portNo = tradePortNo;
             int goodsNo = tradeGoodsNo;
 
-            // Write-through: mutate the in-memory model + persist the port's blob via the sise DB.
-            var siseDb = new LocalTradeSiseDatabase(backend);
-            var writeModel = new LocalTradeSiseModel();
-            writeModel.LoadFrom(new List<TradeSisePercentRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            // Write-through: mutate the in-memory model + persist the port's blob via the pricePercent DB.
+            var pricePercentDb = new LocalTradePricePercentDatabase(backend);
+            var writeModel = new LocalTradePricePercentModel();
+            writeModel.LoadFrom(new List<TradePricePercentRow>(), backend.ActiveSaveId.GetValueOrDefault());
             writeModel.SetPercent(portNo, goodsNo, writtenPercent);
-            await siseDb.SavePortPercentsAsync(portNo, writeModel.SnapshotPort(portNo));
+            await pricePercentDb.SavePortPercentsAsync(portNo, writeModel.SnapshotPort(portNo));
 
             // Assert the persisted redis.value JSON shape directly (raw read) — {"<goodsNo>": <pct>}.
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
-            string key = LocalTradeSiseDatabase.PortKey(LocalTradeSiseModel.LocalServerId, portNo);
+            string key = LocalTradePricePercentDatabase.PortKey(LocalTradePricePercentModel.LocalServerId, portNo);
             string value;
             using (var raw = OpenRaw())
             {
@@ -1580,28 +1636,28 @@ namespace FS1.Editor.Diagnostics
             }
             if (string.IsNullOrEmpty(value))
             {
-                throw new Exception($"sise round-trip: no redis row for key {key}");
+                throw new Exception($"pricePercent round-trip: no redis row for key {key}");
             }
             var parsed = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, int>>(value);
             if (parsed == null || !parsed.TryGetValue(goodsNo.ToString(), out int storedPct)
                 || storedPct != writtenPercent)
             {
                 throw new Exception(
-                    $"sise round-trip: redis.value '{value}' missing/wrong \"{goodsNo}\":{writtenPercent}");
+                    $"pricePercent round-trip: redis.value '{value}' missing/wrong \"{goodsNo}\":{writtenPercent}");
             }
 
             // REAL reopen: drain the async pool (closes the connection), then load the model from the
-            // reopened DB through the sise loader path and assert the percent survives.
+            // reopened DB through the pricePercent loader path and assert the percent survives.
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
-            var reopenDb = new LocalTradeSiseDatabase(backend);
-            List<TradeSisePercentRow> reopened = await reopenDb.GetActiveSaveSiseRowsAsync();
-            var reopenModel = new LocalTradeSiseModel();
+            var reopenDb = new LocalTradePricePercentDatabase(backend);
+            List<TradePricePercentRow> reopened = await reopenDb.GetActiveSaveTradePricePercentRowsAsync();
+            var reopenModel = new LocalTradePricePercentModel();
             reopenModel.LoadFrom(reopened, backend.ActiveSaveId.GetValueOrDefault());
             int got = reopenModel.GetPercent(portNo, goodsNo);
             if (got != writtenPercent)
             {
                 throw new Exception(
-                    $"sise round-trip: after reopen GetPercent({portNo},{goodsNo})={got}, want {writtenPercent}");
+                    $"pricePercent round-trip: after reopen GetPercent({portNo},{goodsNo})={got}, want {writtenPercent}");
             }
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -1617,15 +1673,15 @@ namespace FS1.Editor.Diagnostics
         // untaxed, which an EMPTY tax model also yields).
         private static ILocalBackendTradeEconomy EconomyWithTax(int portNo, int permille)
         {
-            var sise = new LocalTradeSiseModel();
-            sise.LoadFrom(new List<TradeSisePercentRow>(), new SaveId(0L));
+            var pricePercent = new LocalTradePricePercentModel();
+            pricePercent.LoadFrom(new List<TradePricePercentRow>(), new SaveId(0L));
             var tax = new LocalTradeTaxModel();
             tax.LoadFrom(new List<TradeTaxPermilleRow>(), new SaveId(0L));
             if (permille != 0)
             {
                 tax.SetTaxPermille(portNo, permille);
             }
-            return new LocalBackendTradeEconomy(new CmsProvider(), sise, tax);
+            return new LocalBackendTradeEconomy(new CmsProvider(), pricePercent, tax);
         }
 
         // (31) LocalTrade_BuyTax_AddedOnTop: the 총독 tax RAISES the buy TOTAL (UWO-identical, added on
@@ -1746,7 +1802,7 @@ namespace FS1.Editor.Diagnostics
         // (34) LocalTrade_TaxPersist_RoundTrip: write a non-0 per-port tax through the redis-table
         // persistence (write-through), DRAIN + RE-OPEN the DB (a real reopen), reload the tax model,
         // and assert the permille survives — AND assert the stored redis.value JSON shape
-        // ({"<portNo>": <permille>}) so it cannot drift from go. Mirrors TestSisePersistRoundTrip.
+        // ({"<portNo>": <permille>}) so it cannot drift from go. Mirrors TestPricePercentPersistRoundTrip.
         private static async UniTask TestTaxPersistRoundTrip()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -1764,7 +1820,7 @@ namespace FS1.Editor.Diagnostics
 
             // Assert the persisted redis.value JSON shape directly (raw read) — {"<portNo>": <permille>}.
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
-            string key = LocalTradeTaxDatabase.ServerKey(LocalTradeSiseModel.LocalServerId);
+            string key = LocalTradeTaxDatabase.ServerKey(LocalTradePricePercentModel.LocalServerId);
             string value;
             using (var raw = OpenRaw())
             {
@@ -1904,6 +1960,838 @@ namespace FS1.Editor.Diagnostics
         }
 
         // =====================================================================
+        // §meanreversion — mean reversion SHAPE parity (TradePricePercentMeanReversion, the byte-mirror of go price_percent_mean_reversion.go)
+        // =====================================================================
+
+        // A scripted IMeanReversionRng for the AdvanceTick shape tests — each primitive returns a fixed value
+        // (UpTo clamps to [0, n] like the go scriptedRng), so the toward/away/step branches are pinned
+        // and the integer math is asserted exactly. Mirror of go price_percent_mean_reversion_test.go's scriptedRng.
+        private sealed class ScriptedRng : IMeanReversionRng
+        {
+            private readonly int sign;
+            private readonly int upTo;
+            private readonly int pct;
+
+            public ScriptedRng(int sign, int upTo, int pct)
+            {
+                this.sign = sign;
+                this.upTo = upTo;
+                this.pct = pct;
+            }
+
+            public int Sign() => sign;
+
+            public int UpTo(int n)
+            {
+                if (upTo > n)
+                {
+                    return n;
+                }
+                return upTo < 0 ? 0 : upTo;
+            }
+
+            public int Pct() => pct;
+        }
+
+        private static int Stability(int c, int tp)
+        {
+            return TradePricePercentMeanReversion.ComputeStability(
+                c, tp, LocalTradePricePercentCvar.CommerceWeight, LocalTradePricePercentCvar.TradePowerWeight,
+                LocalTradePricePercentCvar.SynLinWeight, LocalTradePricePercentCvar.SynSynWeight);
+        }
+
+        // (41) The extremes pin 0 and 1000, the hand-computed mid point matches go, and stability rises
+        // with both commerce level and TradePower. Mirror of go TestComputeStability_BoundsAndMonotonic.
+        private static UniTask TestWalkStabilityBoundsAndMonotonic()
+        {
+            if (Stability(1, 1) != 0)
+            {
+                throw new Exception($"stability(C=1,T=1)={Stability(1, 1)}, want 0");
+            }
+            if (Stability(10, 100) != 1000)
+            {
+                throw new Exception($"stability(C=10,T=100)={Stability(10, 100)}, want 1000");
+            }
+            // Hand-computed: C=5,T=50 => cNorm 444, tNorm 494, linear 464, synergy 219, stability 390.
+            if (Stability(5, 50) != 390)
+            {
+                throw new Exception($"stability(C=5,T=50)={Stability(5, 50)}, want 390 (hand-computed)");
+            }
+            if (!(Stability(1, 50) < Stability(5, 50) && Stability(5, 50) < Stability(10, 50)))
+            {
+                throw new Exception("stability must rise with commerce level at fixed T=50");
+            }
+            if (!(Stability(5, 1) < Stability(5, 50) && Stability(5, 50) < Stability(5, 100)))
+            {
+                throw new Exception("stability must rise with TradePower at fixed C=5");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (42) ×1.0 at ccuBase, sloped above/below, clamped to [min,max]. Mirror of go
+        // TestComputeCcuFactor_BaselineAndClamp.
+        private static UniTask TestWalkCcuFactorBaselineAndClamp()
+        {
+            int Cf(int ccu) => TradePricePercentMeanReversion.ComputeCcuFactor(
+                ccu, LocalTradePricePercentCvar.CcuBase, LocalTradePricePercentCvar.CcuSlopeBp,
+                LocalTradePricePercentCvar.CcuMinFactorBp, LocalTradePricePercentCvar.CcuMaxFactorBp);
+
+            if (Cf(1000) != 10000)
+            {
+                throw new Exception($"ccuFactor at base={Cf(1000)}, want 10000 (×1.0)");
+            }
+            if (Cf(1500) != 15000) // 10000 + 500*10000/1000
+            {
+                throw new Exception($"ccuFactor 1500={Cf(1500)}, want 15000");
+            }
+            if (Cf(5000) != LocalTradePricePercentCvar.CcuMaxFactorBp) // 50000 clamp 20000
+            {
+                throw new Exception($"ccuFactor high={Cf(5000)}, want clamp {LocalTradePricePercentCvar.CcuMaxFactorBp}");
+            }
+            if (Cf(0) != LocalTradePricePercentCvar.CcuMinFactorBp) // 0 clamp 5000
+            {
+                throw new Exception($"ccuFactor low={Cf(0)}, want clamp {LocalTradePricePercentCvar.CcuMinFactorBp}");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (43) pBonus/asym scale with stability × the CCU factor; asym clamps to the cap. Mirror of go
+        // TestComputePBonusAndAsym.
+        private static UniTask TestWalkPBonusAndAsym()
+        {
+            if (TradePricePercentMeanReversion.ComputePBonus(1000, LocalTradePricePercentCvar.ProbPortBonus, 10000) != 30)
+            {
+                throw new Exception("pBonus base != 30");
+            }
+            if (TradePricePercentMeanReversion.ComputePBonus(1000, LocalTradePricePercentCvar.ProbPortBonus, 20000) != 60)
+            {
+                throw new Exception("pBonus ×2 ccu != 60");
+            }
+            if (TradePricePercentMeanReversion.ComputeAsym(1000, LocalTradePricePercentCvar.ProbStepAsym, 10000, LocalTradePricePercentCvar.ProbAsymCapBp) != 4000)
+            {
+                throw new Exception("asym base != 4000");
+            }
+            if (TradePricePercentMeanReversion.ComputeAsym(1000, LocalTradePricePercentCvar.ProbStepAsym, 20000, LocalTradePricePercentCvar.ProbAsymCapBp) != 8000)
+            {
+                throw new Exception("asym ×2 ccu != 8000");
+            }
+            if (TradePricePercentMeanReversion.ComputeAsym(1000, LocalTradePricePercentCvar.ProbStepAsym, 30000, LocalTradePricePercentCvar.ProbAsymCapBp)
+                != LocalTradePricePercentCvar.ProbAsymCapBp)
+            {
+                throw new Exception($"asym cap != {LocalTradePricePercentCvar.ProbAsymCapBp}");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (44) The AdvanceTick branches reproduce the go hand-computed values exactly (scripted rng):
+        // pivot ± noise; toward 130->123 / away 130->133; below-pivot 70->77; band clamp. Mirror of go
+        // TestAdvanceTick_* (the LOCKED formula shape). Cross-runtime RNG VALUES differ by design — this
+        // pins only the SHAPE via a scripted rng.
+        private static UniTask TestWalkAdvanceTickShapeParity()
+        {
+            const int lower = 50;
+            const int upper = 200;
+            int Tick(int percent, int pBonus, int asym, ScriptedRng rng) =>
+                TradePricePercentMeanReversion.AdvanceTick(
+                    percent, lower, upper, pBonus, asym, LocalTradePricePercentCvar.TimeRatio,
+                    LocalTradePricePercentCvar.ProbBase, LocalTradePricePercentCvar.ProbDistDiv, LocalTradePricePercentCvar.ProbPCap, rng);
+
+            // Pivot ± noise (Sign then UpTo).
+            int up = Tick(100, 0, 0, new ScriptedRng(sign: 1, upTo: 3, pct: 0));
+            if (up != 103)
+            {
+                throw new Exception($"pivot +noise={up}, want 103");
+            }
+            int down = Tick(100, 0, 0, new ScriptedRng(sign: -1, upTo: 3, pct: 0));
+            if (down != 97)
+            {
+                throw new Exception($"pivot -noise={down}, want 97");
+            }
+
+            // toward (pct 0 < 92): mult 14000, step 7, 130-7=123. away (pct 95 >= 92): mult 6000, step 3, 133.
+            int toward = Tick(130, 30, 4000, new ScriptedRng(sign: 0, upTo: 5, pct: 0));
+            if (toward != 123)
+            {
+                throw new Exception($"toward step={toward}, want 123 (130-7)");
+            }
+            int away = Tick(130, 30, 4000, new ScriptedRng(sign: 0, upTo: 5, pct: 95));
+            if (away != 133)
+            {
+                throw new Exception($"away step={away}, want 133 (130+3)");
+            }
+            if (130 - toward <= away - 130)
+            {
+                throw new Exception("toward move must exceed away move — asymmetry broken");
+            }
+
+            // Below the pivot the toward direction is UPWARD: 70 -> 77.
+            int belowToward = Tick(70, 30, 4000, new ScriptedRng(sign: 0, upTo: 5, pct: 0));
+            if (belowToward != 77)
+            {
+                throw new Exception($"below-pivot toward={belowToward}, want 77 (70+7)");
+            }
+
+            // Band clamp: 199 away +3 -> 202 clamp 200; 51 away -3 -> 48 clamp 50.
+            int hi = Tick(199, 30, 4000, new ScriptedRng(sign: 0, upTo: 5, pct: 95));
+            if (hi != upper)
+            {
+                throw new Exception($"upper clamp={hi}, want {upper}");
+            }
+            int lo = Tick(51, 30, 4000, new ScriptedRng(sign: 0, upTo: 5, pct: 95));
+            if (lo != lower)
+            {
+                throw new Exception($"lower clamp={lo}, want {lower}");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // =====================================================================
+        // §commerce — read seam (LocalTradeCommerceModel / Database / Loader)
+        // =====================================================================
+
+        // (45) An absent port reads the default level=1 / exp=0 (mirror of go GetCommerce's absent
+        // fallback). Pure model check; no DB.
+        private static UniTask TestCommerceAbsentDefaults()
+        {
+            var model = new LocalTradeCommerceModel();
+            model.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
+            if (model.GetLevel(12345) != LocalTradeCommerceModel.DefaultLevel)
+            {
+                throw new Exception($"absent commerce level={model.GetLevel(12345)}, want {LocalTradeCommerceModel.DefaultLevel}");
+            }
+            if (model.GetExp(12345) != LocalTradeCommerceModel.DefaultExp)
+            {
+                throw new Exception($"absent commerce exp={model.GetExp(12345)}, want {LocalTradeCommerceModel.DefaultExp}");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (46) A non-default (level, exp) written through the redis-table persistence survives a REAL
+        // DB reopen, AND the stored redis.value JSON shape is {"level":N,"exp":M} (so it cannot drift
+        // from go). Mirror of TestPricePercentPersistRoundTrip for the commerce triad.
+        private static async UniTask TestCommercePersistRoundTrip()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+
+            const int portNo = 880077;
+            const int level = 4;
+            const int exp = 1500;
+
+            var commerceDb = new LocalTradeCommerceDatabase(backend);
+            await commerceDb.SavePortCommerceAsync(portNo, level, exp);
+
+            // Assert the persisted redis.value JSON shape directly (raw read).
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            string key = LocalTradeCommerceDatabase.PortKey(LocalTradePricePercentModel.LocalServerId, portNo);
+            string value;
+            using (var raw = OpenRaw())
+            {
+                value = raw.ExecuteScalar<string>("SELECT value FROM redis WHERE key = ?", key);
+            }
+            if (string.IsNullOrEmpty(value))
+            {
+                throw new Exception($"commerce round-trip: no redis row for key {key}");
+            }
+            var parsed = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, int>>(value);
+            if (parsed == null || !parsed.TryGetValue("level", out int storedLevel) || storedLevel != level
+                || !parsed.TryGetValue("exp", out int storedExp) || storedExp != exp)
+            {
+                throw new Exception(
+                    $"commerce round-trip: redis.value '{value}' missing/wrong level:{level} exp:{exp}");
+            }
+
+            // REAL reopen: drain the async pool, reload the model, assert level + exp survive.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var reopenDb = new LocalTradeCommerceDatabase(backend);
+            List<TradeCommerceRow> reopened = await reopenDb.GetActiveSaveCommerceRowsAsync();
+            var reopenModel = new LocalTradeCommerceModel();
+            reopenModel.LoadFrom(reopened, backend.ActiveSaveId.GetValueOrDefault());
+            if (reopenModel.GetLevel(portNo) != level || reopenModel.GetExp(portNo) != exp)
+            {
+                throw new Exception(
+                    $"commerce round-trip: after reopen level={reopenModel.GetLevel(portNo)}/exp=" +
+                    $"{reopenModel.GetExp(portNo)}, want {level}/{exp}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // =====================================================================
+        // §tax WRITER (LocalTradeTaxWriter — the byte-mirror of go SetTaxPermille clamp)
+        // =====================================================================
+
+        // (47) A written tax is read back (write -> model + DB; reopen -> read). Mirror of go
+        // TestSetTaxPermille_RoundTrip.
+        private static async UniTask TestTaxWriterRoundTrip()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+
+            const int portNo = 880055;
+            const int permille = 120;
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var taxDb = new LocalTradeTaxDatabase(backend);
+            var taxModel = new LocalTradeTaxModel();
+            taxModel.LoadFrom(new List<TradeTaxPermilleRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            var writer = new LocalTradeTaxWriter(taxModel, taxDb);
+
+            await writer.SetTaxPermilleAsync(portNo, permille);
+            if (taxModel.GetTaxPermille(portNo) != permille)
+            {
+                throw new Exception($"tax writer: in-memory={taxModel.GetTaxPermille(portNo)}, want {permille}");
+            }
+
+            int reopened = await ReopenTaxPermille(backend, portNo);
+            if (reopened != permille)
+            {
+                throw new Exception($"tax writer round-trip: after reopen={reopened}, want {permille}");
+            }
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (48) A value above MaxTaxPermille is STORED clamped to the cap (proven by the raw stored
+        // value, not just the read). Mirror of go TestSetTaxPermille_ClampsAboveMax.
+        private static async UniTask TestTaxWriterClampsAboveMax()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+
+            const int portNo = 880056;
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var taxDb = new LocalTradeTaxDatabase(backend);
+            var taxModel = new LocalTradeTaxModel();
+            taxModel.LoadFrom(new List<TradeTaxPermilleRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            var writer = new LocalTradeTaxWriter(taxModel, taxDb);
+
+            await writer.SetTaxPermilleAsync(portNo, LocalTradeTaxWriter.MaxTaxPermille + 5000);
+            if (taxModel.GetTaxPermille(portNo) != LocalTradeTaxWriter.MaxTaxPermille)
+            {
+                throw new Exception(
+                    $"tax over-max: in-memory={taxModel.GetTaxPermille(portNo)}, want {LocalTradeTaxWriter.MaxTaxPermille}");
+            }
+            int reopened = await ReopenTaxPermille(backend, portNo);
+            if (reopened != LocalTradeTaxWriter.MaxTaxPermille)
+            {
+                throw new Exception($"tax over-max round-trip: stored={reopened}, want {LocalTradeTaxWriter.MaxTaxPermille}");
+            }
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (49) A negative write is STORED as 0 (proven by the raw stored value — the write clamps, not
+        // only the read floor). Mirror of go TestSetTaxPermille_ClampsNegativeToZero.
+        private static async UniTask TestTaxWriterClampsNegativeToZero()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+
+            const int portNo = 880057;
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var taxDb = new LocalTradeTaxDatabase(backend);
+            var taxModel = new LocalTradeTaxModel();
+            taxModel.LoadFrom(new List<TradeTaxPermilleRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            var writer = new LocalTradeTaxWriter(taxModel, taxDb);
+
+            await writer.SetTaxPermilleAsync(portNo, -250);
+
+            // Raw stored value must be 0, not -250 (proving the WRITE clamped — a read floor alone would
+            // also yield 0 on read, so the raw assertion is what distinguishes the two).
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            string key = LocalTradeTaxDatabase.ServerKey(LocalTradePricePercentModel.LocalServerId);
+            string value;
+            using (var raw = OpenRaw())
+            {
+                value = raw.ExecuteScalar<string>("SELECT value FROM redis WHERE key = ?", key);
+            }
+            var parsed = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, int>>(value);
+            if (parsed == null || !parsed.TryGetValue(portNo.ToString(), out int storedPermille)
+                || storedPermille != 0)
+            {
+                throw new Exception(
+                    $"tax negative clamp: raw stored '{value}' for port {portNo} is not 0 (write must clamp)");
+            }
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // Drains + reopens the DB and reads back one port's tax permille through a fresh tax model.
+        private static async UniTask<int> ReopenTaxPermille(LocalBackendImpl backend, int portNo)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var taxDb = new LocalTradeTaxDatabase(backend);
+            List<TradeTaxPermilleRow> rows = await taxDb.GetActiveSaveTaxRowsAsync();
+            var model = new LocalTradeTaxModel();
+            model.LoadFrom(rows, backend.ActiveSaveId.GetValueOrDefault());
+            return model.GetTaxPermille(portNo);
+        }
+
+        // =====================================================================
+        // §catch-up (LocalTradePricePercentCatchup — wall-clock recovery advancement)
+        // =====================================================================
+
+        // Builds a catch-up subject directly (not via the trade backend) for deterministic control of
+        // the elapsed-time math: a fresh 시세 + commerce model stamped for the active save, a seeded
+        // MeanReversionRng, and the real pricePercent DB. commerceLevelForWalkPort > 0 seeds the mean-reversion port's commerce so
+        // the recovery bias is strong (single-player defaults to level 1).
+        private static async UniTask<(LocalTradePricePercentModel, LocalTradePricePercentDatabase, LocalTradePricePercentCatchup)>
+            BuildCatchupSubject(LocalBackendImpl backend, int seed, int commerceLevelForWalkPort)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var pricePercentDb = new LocalTradePricePercentDatabase(backend);
+            var pricePercentModel = new LocalTradePricePercentModel();
+            pricePercentModel.LoadFrom(new List<TradePricePercentRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            var commerceModel = new LocalTradeCommerceModel();
+            commerceModel.LoadFrom(new List<TradeCommerceRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            if (commerceLevelForWalkPort > 0)
+            {
+                commerceModel.SetCommerce(walkPortNo, commerceLevelForWalkPort, 0);
+            }
+            var catchup = new LocalTradePricePercentCatchup(
+                backend, new CmsProvider(), pricePercentModel, commerceModel, pricePercentDb, new MeanReversionRng(seed));
+            return (pricePercentModel, pricePercentDb, catchup);
+        }
+
+        // The far-from-100 start percent for the mean-reversion goods (inside its band): the upper bound when the
+        // band reaches above 100, else the lower bound. Guarantees a non-zero deviation to recover from.
+        private static int FarStartPercent()
+        {
+            return walkGoodsUpper > 100 ? walkGoodsUpper : walkGoodsLower;
+        }
+
+        // (50) A far-from-100 percent recovers TOWARD 100 over N elapsed hours; the settlement port
+        // (No 1) is EXCLUDED from the mean reversion; and the last-advanced stamp advances by exactly
+        // appliedSteps*interval, preserving the sub-hour remainder. Mirror of go
+        // TestRunMeanReversionCycle_RecoversTowardPivot + _ExcludesSettlementPort.
+        private static async UniTask TestCatchupRecoversTowardPivot()
+        {
+            if (walkPortNo == 0 || walkGoodsNo == 0)
+            {
+                Debug.Log("[RunLocalTradeTests] catch-up recovery skipped (no mean-reversion port/goods in CMS)");
+                return;
+            }
+            int start = FarStartPercent();
+            if (start == 100)
+            {
+                Debug.Log("[RunLocalTradeTests] catch-up recovery skipped (mean-reversion goods band has no deviation)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+            (LocalTradePricePercentModel pricePercentModel, LocalTradePricePercentDatabase pricePercentDb, LocalTradePricePercentCatchup catchup) =
+                await BuildCatchupSubject(backend, seed: 7, commerceLevelForWalkPort: 10);
+
+            pricePercentModel.SetPercent(walkPortNo, walkGoodsNo, start);
+            const int settlementSentinel = 177; // a sentinel at the settlement port (No 1) — never mean-reverted.
+            pricePercentModel.SetPercent(1, walkGoodsNo, settlementSentinel);
+
+            const long nowSec = 1_700_000_000L;
+            const int elapsedHours = 300;       // < MaxCatchupSteps so all steps apply.
+            const int remainderSec = 1800;      // half hour — must survive the advance.
+            long lastAdvanced = nowSec - ((long)elapsedHours * 3600 + remainderSec);
+            await pricePercentDb.SetTradePricePercentLastAdvancedAsync(lastAdvanced);
+
+            int applied = await catchup.RunCatchupAsync(nowSec);
+            if (applied != elapsedHours)
+            {
+                throw new Exception($"catch-up applied={applied}, want {elapsedHours}");
+            }
+
+            int end = pricePercentModel.GetPercent(walkPortNo, walkGoodsNo);
+            int startDev = System.Math.Abs(start - 100);
+            int endDev = System.Math.Abs(end - 100);
+            if (endDev >= startDev)
+            {
+                throw new Exception(
+                    $"catch-up recovery: end={end} (dev {endDev}) did not move toward 100 from start={start} (dev {startDev})");
+            }
+            if (end < walkGoodsLower || end > walkGoodsUpper)
+            {
+                throw new Exception($"catch-up recovery: end={end} escaped band [{walkGoodsLower},{walkGoodsUpper}]");
+            }
+
+            // Settlement port (No 1) is excluded — the sentinel is untouched.
+            if (pricePercentModel.GetPercent(1, walkGoodsNo) != settlementSentinel)
+            {
+                throw new Exception(
+                    $"catch-up: settlement port (No 1) was mean-reverted — sentinel {settlementSentinel} -> " +
+                    $"{pricePercentModel.GetPercent(1, walkGoodsNo)}");
+            }
+
+            // Stamp advanced by exactly applied*interval (sub-hour remainder preserved, NOT set to now).
+            long newStamp = (await pricePercentDb.GetTradePricePercentLastAdvancedAsync()).Value;
+            if (newStamp != lastAdvanced + (long)applied * LocalTradePricePercentCatchup.IntervalSec)
+            {
+                throw new Exception(
+                    $"catch-up stamp={newStamp}, want {lastAdvanced + (long)applied * LocalTradePricePercentCatchup.IntervalSec}");
+            }
+            if (nowSec - newStamp != remainderSec)
+            {
+                throw new Exception($"catch-up remainder={nowSec - newStamp}, want {remainderSec} preserved");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (51) An elapsed time far beyond the cap applies EXACTLY MaxCatchupSteps cycles, and the stamp
+        // advances by only cap*interval (the leftover whole-hours are dropped for the next login to
+        // re-cap). Bounds login cost.
+        private static async UniTask TestCatchupStepsCapped()
+        {
+            if (walkPortNo == 0 || walkGoodsNo == 0)
+            {
+                Debug.Log("[RunLocalTradeTests] catch-up cap skipped (no mean-reversion port/goods in CMS)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+            (LocalTradePricePercentModel pricePercentModel, LocalTradePricePercentDatabase pricePercentDb, LocalTradePricePercentCatchup catchup) =
+                await BuildCatchupSubject(backend, seed: 11, commerceLevelForWalkPort: 10);
+
+            pricePercentModel.SetPercent(walkPortNo, walkGoodsNo, FarStartPercent());
+
+            const long nowSec = 1_700_000_000L;
+            const int overshoot = 50; // whole hours beyond the cap that must be dropped.
+            long lastAdvanced = nowSec - (long)(LocalTradePricePercentCatchup.MaxCatchupSteps + overshoot) * 3600;
+            await pricePercentDb.SetTradePricePercentLastAdvancedAsync(lastAdvanced);
+
+            int applied = await catchup.RunCatchupAsync(nowSec);
+            if (applied != LocalTradePricePercentCatchup.MaxCatchupSteps)
+            {
+                throw new Exception($"catch-up cap: applied={applied}, want {LocalTradePricePercentCatchup.MaxCatchupSteps}");
+            }
+            long newStamp = (await pricePercentDb.GetTradePricePercentLastAdvancedAsync()).Value;
+            long wantStamp = lastAdvanced + (long)LocalTradePricePercentCatchup.MaxCatchupSteps * LocalTradePricePercentCatchup.IntervalSec;
+            if (newStamp != wantStamp)
+            {
+                throw new Exception($"catch-up cap stamp={newStamp}, want {wantStamp} (cap*interval only)");
+            }
+            // The overshoot whole-hours remain unapplied (the next login re-caps them).
+            if (nowSec - newStamp != (long)overshoot * 3600)
+            {
+                throw new Exception($"catch-up cap leftover={nowSec - newStamp}, want {(long)overshoot * 3600}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (52) A brand-new save (absent stamp) anchors the stamp to "now" and runs ZERO cycles — no
+        // retro-advance on a fresh save. The seeded in-memory percent is left untouched.
+        private static async UniTask TestCatchupFreshSaveAnchorsNoWalk()
+        {
+            if (walkPortNo == 0 || walkGoodsNo == 0)
+            {
+                Debug.Log("[RunLocalTradeTests] catch-up fresh-save skipped (no mean-reversion port/goods in CMS)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+            (LocalTradePricePercentModel pricePercentModel, LocalTradePricePercentDatabase pricePercentDb, LocalTradePricePercentCatchup catchup) =
+                await BuildCatchupSubject(backend, seed: 13, commerceLevelForWalkPort: 10);
+
+            int seeded = FarStartPercent();
+            pricePercentModel.SetPercent(walkPortNo, walkGoodsNo, seeded);
+
+            const long nowSec = 1_700_000_000L;
+            int applied = await catchup.RunCatchupAsync(nowSec); // no stamp yet => anchor only.
+            if (applied != 0)
+            {
+                throw new Exception($"fresh-save catch-up applied={applied}, want 0 (no retro-advance)");
+            }
+            long? stamp = await pricePercentDb.GetTradePricePercentLastAdvancedAsync();
+            if (stamp == null || stamp.Value != nowSec)
+            {
+                throw new Exception($"fresh-save catch-up stamp={(stamp == null ? "null" : stamp.Value.ToString())}, want {nowSec}");
+            }
+            if (pricePercentModel.GetPercent(walkPortNo, walkGoodsNo) != seeded)
+            {
+                throw new Exception(
+                    $"fresh-save catch-up mean-reverted the seed {seeded} -> {pricePercentModel.GetPercent(walkPortNo, walkGoodsNo)}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (53) Percents moved by the catch-up are WRITE-THROUGH-persisted and survive a REAL DB reopen
+        // (the localbackend twin of the go cycle's HMSET-back). Runs a multi-hour catch-up, captures the
+        // in-memory mean-reverted value, reopens the DB, reloads the 시세 model, and asserts they match.
+        private static async UniTask TestCatchupPersistRoundTrip()
+        {
+            if (walkPortNo == 0 || walkGoodsNo == 0)
+            {
+                Debug.Log("[RunLocalTradeTests] catch-up persist skipped (no mean-reversion port/goods in CMS)");
+                return;
+            }
+            int start = FarStartPercent();
+            if (start == 100)
+            {
+                Debug.Log("[RunLocalTradeTests] catch-up persist skipped (mean-reversion goods band has no deviation)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+            (LocalTradePricePercentModel pricePercentModel, LocalTradePricePercentDatabase pricePercentDb, LocalTradePricePercentCatchup catchup) =
+                await BuildCatchupSubject(backend, seed: 17, commerceLevelForWalkPort: 10);
+
+            pricePercentModel.SetPercent(walkPortNo, walkGoodsNo, start);
+
+            const long nowSec = 1_700_000_000L;
+            const int elapsedHours = 100;
+            long lastAdvanced = nowSec - (long)elapsedHours * 3600;
+            await pricePercentDb.SetTradePricePercentLastAdvancedAsync(lastAdvanced);
+
+            int applied = await catchup.RunCatchupAsync(nowSec);
+            if (applied != elapsedHours)
+            {
+                throw new Exception($"catch-up persist applied={applied}, want {elapsedHours}");
+            }
+            int inMemory = pricePercentModel.GetPercent(walkPortNo, walkGoodsNo);
+            if (inMemory == start)
+            {
+                throw new Exception("catch-up persist: percent never moved — cannot verify persistence");
+            }
+
+            // REAL reopen: drain the pool, reload the model from the reopened DB, assert it matches.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var reopenDb = new LocalTradePricePercentDatabase(backend);
+            List<TradePricePercentRow> reopened = await reopenDb.GetActiveSaveTradePricePercentRowsAsync();
+            var reopenModel = new LocalTradePricePercentModel();
+            reopenModel.LoadFrom(reopened, backend.ActiveSaveId.GetValueOrDefault());
+            int got = reopenModel.GetPercent(walkPortNo, walkGoodsNo);
+            if (got != inMemory)
+            {
+                throw new Exception(
+                    $"catch-up persist: after reopen GetPercent({walkPortNo},{walkGoodsNo})={got}, want {inMemory}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // Resolves a NON-settlement port (No >= 2) + a tradable goods with a valid band — the
+        // (port, goods) the catch-up tests seed + observe.
+        private static void ResolveWalkTarget()
+        {
+            walkPortNo = 0;
+            walkGoodsNo = 0;
+            foreach (CmsPortRow port in CmsManager.GetAllPortRows())
+            {
+                if (port != null && port.No >= 2)
+                {
+                    walkPortNo = port.No;
+                    break;
+                }
+            }
+            foreach (CmsGoodsRow goods in CmsManager.GetAllGoodsRows())
+            {
+                if (goods == null || !goods.IsTradable)
+                {
+                    continue;
+                }
+                if (goods.LowerLimitPricePercent > 0
+                    && goods.UpperLimitPricePercent >= goods.LowerLimitPricePercent)
+                {
+                    walkGoodsNo = goods.No;
+                    walkGoodsLower = goods.LowerLimitPricePercent;
+                    walkGoodsUpper = goods.UpperLimitPricePercent;
+                    break;
+                }
+            }
+        }
+
+        // =====================================================================
+        // §US-07 — the charged buy total + recorded AverageCost use ONE 시세 percent
+        // =====================================================================
+
+        // (54) With a non-100 시세 percent + a tax in play, a buy charges the TAX-INCLUDED total and
+        // records the PRE-TAX unit AverageCost computed from the SAME percent read (the single-read
+        // refactor — go buy.go). Asserts the charged gold == GetBuyTotalWithPercent and the cargo slot
+        // AverageCost == GetBuyPriceWithPercent for that one percent, so the two can never disagree.
+        private static async UniTask TestUs07BuyChargedTotalMatchesAverageCost()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const int percent = 130; // a distinctive non-100 시세 so percent threading is observable.
+            const int taxPermille = 100; // 10% — tax lives only on the total, not the unit basis.
+            const int count = 7;
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                int fleetIdx = FirstFleetIdx(raw, userId);
+                SetItemAmountCost(raw, userId, GoldItemNo, 1_000_000_000L, averageCost: 0);
+                SetFleetCargo(raw, userId, fleetIdx, null); // docked, empty hold.
+            }
+
+            // Persist a non-100 시세 percent + a tax so BuildTradeBackend loads them into the economy.
+            var pricePercentDb = new LocalTradePricePercentDatabase(backend);
+            var pricePercentSeed = new LocalTradePricePercentModel();
+            pricePercentSeed.LoadFrom(new List<TradePricePercentRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            pricePercentSeed.SetPercent(tradePortNo, tradeGoodsNo, percent);
+            await pricePercentDb.SavePortPercentsAsync(tradePortNo, pricePercentSeed.SnapshotPort(tradePortNo));
+
+            var taxDb = new LocalTradeTaxDatabase(backend);
+            var taxSeed = new LocalTradeTaxModel();
+            taxSeed.LoadFrom(new List<TradeTaxPermilleRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            taxSeed.SetTaxPermille(tradePortNo, taxPermille);
+            await taxDb.SaveTaxPermillesAsync(taxSeed.Snapshot());
+
+            TradeCtx ctx = await BuildTradeBackend(backend);
+
+            // The economy loaded the seeded percent + tax (the lazy catch-up on a fresh save only
+            // anchors the stamp — no mean reversion — so the percent is preserved).
+            int loadedPercent = ctx.Economy.GetPercent(new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo));
+            if (loadedPercent != percent)
+            {
+                throw new Exception($"US-07: loaded percent={loadedPercent}, want {percent} (catch-up must not mean-revert a fresh save)");
+            }
+
+            int expectedTotal = ctx.Economy.GetBuyTotal(new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), count);
+            int expectedUnit = ctx.Economy.GetBuyPrice(new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo));
+
+            // The single-read path (percent SUPPLIED) reproduces the read-twice path exactly.
+            int viaPercentTotal = ctx.Economy.GetBuyTotalWithPercent(
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), count, loadedPercent);
+            int viaPercentUnit = ctx.Economy.GetBuyPriceWithPercent(
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), loadedPercent);
+            if (viaPercentTotal != expectedTotal || viaPercentUnit != expectedUnit)
+            {
+                throw new Exception(
+                    $"US-07: WithPercent variants ({viaPercentTotal}/{viaPercentUnit}) != read-twice ({expectedTotal}/{expectedUnit})");
+            }
+
+            TradeBuy buy = null;
+            ItemDiffEvent diff = null;
+            Action<TradeBuy> buyHandler = e => buy = e;
+            Action<ItemDiffEvent> diffHandler = e => diff = e;
+            ctx.Bus.Subscribe(buyHandler);
+            ctx.Bus.Subscribe(diffHandler);
+            NetworkResponse<TradeBuy> resp;
+            try
+            {
+                resp = await ctx.Trade.BuyAsync(
+                    new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), expectedTotal, count);
+            }
+            finally
+            {
+                ctx.Bus.Unsubscribe(buyHandler);
+                ctx.Bus.Unsubscribe(diffHandler);
+            }
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"US-07 buy rejected, Code={CodeOfBuy(resp)}");
+            }
+
+            // The recorded cargo AverageCost is the PRE-TAX unit price for THIS percent.
+            FleetCargo slot = FindCargo(buy.Fleet, tradeGoodsItemNo);
+            if (slot == null || slot.AverageCost != expectedUnit)
+            {
+                throw new Exception(
+                    $"US-07: cargo AverageCost={(slot == null ? "missing" : slot.AverageCost.ToString())}, " +
+                    $"want the pre-tax unit {expectedUnit} for percent {percent}");
+            }
+
+            // The charged gold is the TAX-INCLUDED total for THIS percent (the negative ItemDiff).
+            Item gd = diff == null ? null : FindItem(new List<Item>(diff.Items), GoldItemNo);
+            if (gd == null || (long)gd.Amount != -(long)expectedTotal)
+            {
+                throw new Exception(
+                    "US-07: charged gold=" +
+                    $"{(gd == null ? "missing" : ((long)gd.Amount).ToString())}, want {-(long)expectedTotal}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // =====================================================================
+        // §sell gate 8.5 + §port_status freshness — reject-path coverage
+        // =====================================================================
+
+        // (55) SellReject_NoGoldRow_InvalidState: SellAsync gate 8.5 rejects InvalidState when the user
+        // holds NO gold item row (go sell.go:135-139 parity — a missing gold row would silently credit
+        // nothing while the cargo decrement still committed, losing the proceeds). Seeds a sufficient
+        // cargo slot for the tradable goods (so gates 7/8 pass), DELETEs the gold row, sends the correct
+        // sell total, and asserts the reject AND that the rejected sell mutated NOTHING (the persisted
+        // cargo is untouched — the reject fires before the tx).
+        private static async UniTask TestSellRejectNoGoldRowInvalidState()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const int B = 8; // cargo slot amount.
+            const int N = 5; // sell fewer than the slot holds → gate 7 (cargo) passes.
+            int total = ExpectedSellTotal(tradePortNo, tradeGoodsNo, N); // correct total → gate 8 passes.
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                int fleetIdx = FirstFleetIdx(raw, userId);
+                // No gold row: DELETE any seeded gold stack so the item model loads WITHOUT one
+                // (HasStack(gold, 0) is then false → gate 8.5 rejects).
+                raw.Execute("DELETE FROM items WHERE user_id = ? AND item_no = ?", userId, GoldItemNo);
+                SetFleetCargo(raw, userId, fleetIdx, CargoJson(tradeGoodsItemNo, B, tradeBasePrice));
+            }
+
+            TradeCtx ctx = await BuildTradeBackend(backend);
+            NetworkResponse<TradeSell> resp = await ctx.Trade.SellAsync(
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), total, N);
+            AssertSellReject(resp, EErrorCode.InvalidState, "no gold row");
+
+            // The rejected sell mutated nothing — the persisted cargo is still the full seeded amount.
+            long persisted =
+                await CargoAmountFromDb(userId, FirstFleetIdxFromDb(userId), tradeGoodsItemNo);
+            if (persisted != B)
+            {
+                throw new Exception(
+                    $"no-gold-row sell reject mutated cargo: persisted={persisted}, want {B}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (56) PortStatusReject_StaleModel_InvalidState: GetPortStatusAsync now applies the SAME
+        // ModelsFresh() guard BuyAsync/SellAsync apply (the M2 fix). With the 시세/tax models stamped for a
+        // DIFFERENT save than the active one (freshTradeModels: false — the save-switch window where the
+        // trade loaders, Order 6/7, had not yet repopulated 시세/tax), port_status must reject InvalidState
+        // rather than price against the previous save's percent/tax. The contrast build (fresh models)
+        // proves the guard — not some other gate — is what rejects: the same port SUCCEEDS when fresh.
+        private static async UniTask TestPortStatusRejectStaleModelInvalidState()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+
+            // Stale 시세/tax models → ModelsFresh() false → InvalidState (the M2 guard).
+            TradeCtx staleCtx = await BuildTradeBackend(backend, freshTradeModels: false);
+            NetworkResponse<TradePortStatus> staleResp =
+                await staleCtx.Trade.GetPortStatusAsync(new PortNo(tradePortNo));
+            if (staleResp.IsSuccess || CodeOfPortStatus(staleResp) != EErrorCode.InvalidState)
+            {
+                throw new Exception(
+                    "stale-model port_status Code=" +
+                    $"{CodeOfPortStatus(staleResp)}, want InvalidState (the M2 freshness guard)");
+            }
+
+            // Contrast: the SAME port with FRESH models succeeds — confirming the reject above is the
+            // freshness guard and not the port/CMS gate or an unrelated failure.
+            TradeCtx freshCtx = await BuildTradeBackend(backend);
+            NetworkResponse<TradePortStatus> freshResp =
+                await freshCtx.Trade.GetPortStatusAsync(new PortNo(tradePortNo));
+            if (!freshResp.IsSuccess)
+            {
+                throw new Exception(
+                    $"fresh-model port_status rejected, Code={CodeOfPortStatus(freshResp)} " +
+                    "(the freshness guard must pass when the trade models are loaded for the active save)");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // =====================================================================
         // Harness — backend construction
         // =====================================================================
 
@@ -1915,9 +2803,11 @@ namespace FS1.Editor.Diagnostics
             public NetworkEventBus Bus;
             public LocalItemModel ItemModel;
             public LocalFleetModel FleetModel;
-            public LocalTradeSiseModel SiseModel;
+            public LocalTradePricePercentModel TradePricePercentModel;
             public LocalTradeTaxModel TaxModel;
+            public LocalTradeCommerceModel CommerceModel;
             public ILocalBackendTradeEconomy Economy;
+            public LocalTradePricePercentCatchup Catchup;
         }
 
         // A null-safe IWorldTilemapProvider used inside the test harness — see RunLocalCargoTests'
@@ -1942,7 +2832,14 @@ namespace FS1.Editor.Diagnostics
         //     stamps the save id AND parses the seeded fleets.cargo JSON onto the entry.
         // The trade backend is then constructed directly with its own LocalTradeDatabase + the
         // LocalBackendTradeEconomy (price = CMS BasePrice) + the two shared models + the same bus.
-        private static async UniTask<TradeCtx> BuildTradeBackend(LocalBackendImpl backend, bool dock = true)
+        // `freshTradeModels` (default true): when false, the 시세 + 총독 tax models are stamped with a
+        // BOGUS save id (SaveId 0, never the real active user_id), simulating the save-switch window the
+        // M2 freshness guard exists for — the item/fleet loaders re-populated but the trade loaders
+        // (Order 6/7) had NOT yet repopulated 시세/tax for the new save. ModelsFresh() then returns false,
+        // so BuyAsync/SellAsync/GetPortStatusAsync must all reject InvalidState rather than price against
+        // the stale percent/tax.
+        private static async UniTask<TradeCtx> BuildTradeBackend(
+            LocalBackendImpl backend, bool dock = true, bool freshTradeModels = true)
         {
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             var bus = new NetworkEventBus();
@@ -1991,10 +2888,16 @@ namespace FS1.Editor.Diagnostics
             // unless a test wrote a non-100 percent) and stamped with the active save so the
             // economy's percent reads see this save's stored 시세. The economy reads it for percent;
             // the price math uses CMS modifiers (Market.BuyPricePercent / Port.SellPricePercents).
-            var siseDb = new LocalTradeSiseDatabase(backend);
-            var siseModel = new LocalTradeSiseModel();
-            List<TradeSisePercentRow> siseRows = await siseDb.GetActiveSaveSiseRowsAsync();
-            siseModel.LoadFrom(siseRows, backend.ActiveSaveId.GetValueOrDefault());
+            // The stamp the trade models load under: the real active save when fresh, or a BOGUS id
+            // (SaveId 0) when freshTradeModels is false (the M2 stale-model case — ModelsFresh fails).
+            SaveId tradeModelStamp = freshTradeModels
+                ? backend.ActiveSaveId.GetValueOrDefault()
+                : new SaveId(0L);
+
+            var pricePercentDb = new LocalTradePricePercentDatabase(backend);
+            var pricePercentModel = new LocalTradePricePercentModel();
+            List<TradePricePercentRow> pricePercentRows = await pricePercentDb.GetActiveSaveTradePricePercentRowsAsync();
+            pricePercentModel.LoadFrom(pricePercentRows, tradeModelStamp);
 
             // The 총독 tax model — loaded from the SAME redis table (empty in phase-1's all-untaxed
             // default, unless a test wrote a non-0 permille) and stamped with the active save. The
@@ -2002,13 +2905,27 @@ namespace FS1.Editor.Diagnostics
             var taxDb = new LocalTradeTaxDatabase(backend);
             var taxModel = new LocalTradeTaxModel();
             List<TradeTaxPermilleRow> taxRows = await taxDb.GetActiveSaveTaxRowsAsync();
-            taxModel.LoadFrom(taxRows, backend.ActiveSaveId.GetValueOrDefault());
-            var economy = new LocalBackendTradeEconomy(cms, siseModel, taxModel);
+            taxModel.LoadFrom(taxRows, tradeModelStamp);
+            var economy = new LocalBackendTradeEconomy(cms, pricePercentModel, taxModel);
+
+            // The commerce model — loaded + stamped so the catch-up's freshness guard passes (it reads
+            // commerce for ComputeStability). Empty in the all-default level=1 state.
+            var commerceDb = new LocalTradeCommerceDatabase(backend);
+            var commerceModel = new LocalTradeCommerceModel();
+            List<TradeCommerceRow> commerceRows = await commerceDb.GetActiveSaveCommerceRowsAsync();
+            commerceModel.LoadFrom(commerceRows, backend.ActiveSaveId.GetValueOrDefault());
+
+            // The wall-clock catch-up wired into the trade backend (run lazily before each
+            // port_status/buy/sell). On a fresh save its stamp is absent, so the first trade op just
+            // anchors the stamp to "now" and runs NO mean reversion — every existing trade test still sees the
+            // phase-1 default percent 100. A SEEDED MeanReversionRng keeps any mean reversion deterministic.
+            var catchup = new LocalTradePricePercentCatchup(
+                backend, cms, pricePercentModel, commerceModel, pricePercentDb, new MeanReversionRng(12345));
 
             var trade = new LocalTradeBackend(
                 backend, new LocalTradeDatabase(backend), bus, cms,
                 itemModel, fleetModel, economy,
-                new LocalItemWorld(itemModel, cms), siseModel, taxModel);
+                new LocalItemWorld(itemModel, cms), pricePercentModel, taxModel, catchup);
 
             return new TradeCtx
             {
@@ -2016,9 +2933,11 @@ namespace FS1.Editor.Diagnostics
                 Bus = bus,
                 ItemModel = itemModel,
                 FleetModel = fleetModel,
-                SiseModel = siseModel,
+                TradePricePercentModel = pricePercentModel,
                 TaxModel = taxModel,
+                CommerceModel = commerceModel,
                 Economy = economy,
+                Catchup = catchup,
             };
         }
 
@@ -2618,11 +3537,11 @@ namespace FS1.Editor.Diagnostics
         {
             if (sharedEconomy == null)
             {
-                var sise = new LocalTradeSiseModel();
-                sise.LoadFrom(new List<TradeSisePercentRow>(), new SaveId(0L));
+                var pricePercent = new LocalTradePricePercentModel();
+                pricePercent.LoadFrom(new List<TradePricePercentRow>(), new SaveId(0L));
                 var tax = new LocalTradeTaxModel();
                 tax.LoadFrom(new List<TradeTaxPermilleRow>(), new SaveId(0L));
-                sharedEconomy = new LocalBackendTradeEconomy(new CmsProvider(), sise, tax);
+                sharedEconomy = new LocalBackendTradeEconomy(new CmsProvider(), pricePercent, tax);
             }
             return sharedEconomy;
         }

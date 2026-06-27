@@ -1,0 +1,288 @@
+// Package cvar is the SHARED runtime-config-variable subsystem (the "cvar" hot-reload
+// mechanism), loaded by BOTH lobbyd and realmd (decision #3a). It owns the
+// FConfigVar struct, the YAML loader, the fsnotify hot-reload watcher, and the
+// atomic-pointer accessor — extracted out of lobbyd so realmd does NOT have to reach
+// into a lobbyd-internal package to read the same cvars.
+//
+// It is a shared module (alongside cms / proto / serr): it depends only on cms,
+// proto/co, common/*, and codegen/schema/util — never on lobbyd or realmd, so either
+// binary may import it without inverting any layer. lobbyd, realmd, and genv all import
+// fs1/cvar DIRECTLY — lobbyd/gconf does NOT re-export it; gconf only calls cvar.Load()
+// from InitAfterCms (after cms.Init). There is no re-export shim.
+//
+// Load reads the file named by the shared config key "cvar.file" and MUST run AFTER
+// cms.Init (postLoadCvarFile validates ClientCacheJsons against cms enums).
+package cvar
+
+import (
+	"fmt"
+	"fs1/cms"
+	"fs1/codegen/schema/util"
+	"fs1/common/config"
+	"fs1/common/zapper"
+	"fs1/proto/co"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync/atomic"
+	"time"
+
+	"github.com/fsnotify/fsnotify"
+	"github.com/iancoleman/strcase"
+)
+
+// FConfigVar holds the runtime-tunable config variables (hot-reloaded from the cvar
+// YAML file). Shared by lobbyd and realmd; each reads the fields it needs.
+type FConfigVar struct {
+	AllocServersPerCluster    int             `yaml:"allocServersPerCluster"`
+	AllocUsersPerServer       int             `yaml:"allocPlayersPerServer"`
+	AllocServerCcuMinParam    int             `yaml:"allocServerCcuMinParam"`
+	AllocServerCcuMultParam   int             `yaml:"allocServerCcuMultParam"`
+	RequestBodyThresholdToLog int             `yaml:"requestBodyThresholdToLog"`
+	ClientCacheJsons          map[string]bool `yaml:"clientCacheJsons"`
+
+	// 교역 시세의 시간 회복(평균회귀) 튜닝. cvar 핫리로드로 런타임 조정 가능(phase 2에서 소비).
+	TradePricePercent FTradePricePercentCvar `yaml:"tradePricePercent"`
+
+	// converted fields
+	ProtoClientCacheJsons []co.FClientCacheJson `yaml:"-"`
+}
+
+// FTradePricePercentCvar — 교역 시세가 매시각 100(기준)으로 평균회귀하는 속도의 전역 튜닝 상수.
+// 선택된 설계: 안정도=선형+시너지 / 동접 배수=기울기+클램프 / 당기는 방식=확률 편향.
+// 항구별 입력은 여기 cvar가 아니라 CMS/런타임 상태에 있다:
+// 시세 밴드=Goods.Upper/LowerLimitPricePercent, TradePower=Port.TradePower,
+// 상업 레벨=런타임 Redis(phase 5). 여기에는 전역 튜닝 상수만 둔다.
+// localbackend 미러: FS1 `LocalTradePricePercentCvar.cs`(라이브 리로드 없는 const) — SERVER-PARITY (INTENTIONAL DIVERGENCE).
+type FTradePricePercentCvar struct {
+	RecomputeCron    string `yaml:"recomputeCron"`    // 시간워크 재계산 cron (5필드, 예 "0 * * * *" = 매시 정각). realmd 전용; localbackend는 로그인 catch-up.
+	TimeRatio        int    `yaml:"timeRatio"`        // 한 틱 랜덤 충격(noise) 기본 크기 S
+	CommerceWeight   int    `yaml:"commerceWeight"`   // 안정도: 상업레벨 비중(tradePowerWeight와 비율)
+	TradePowerWeight int    `yaml:"tradePowerWeight"` // 안정도: TradePower 비중
+	SynLinWeight     int    `yaml:"synLinWeight"`     // 안정도: 선형항 비중(synSynWeight와 합으로 정규화)
+	SynSynWeight     int    `yaml:"synSynWeight"`     // 안정도: 시너지(곱)항 비중
+	CcuBase          int    `yaml:"ccuBase"`          // 동접 배수 기준 인원(이 값이면 ×1.0; 반드시 >=1 — ComputeCcuFactor의 분모/기준 차감값)
+	CcuSlopeBp       int    `yaml:"ccuSlopeBp"`       // 동접 민감도(bp; 10000=기준대비 변화율 1:1)
+	CcuMinFactorBp   int    `yaml:"ccuMinFactorBp"`   // 동접 배수 하한(bp; 5000=×0.5)
+	CcuMaxFactorBp   int    `yaml:"ccuMaxFactorBp"`   // 동접 배수 상한(bp; 20000=×2.0)
+	ProbBase         int    `yaml:"probBase"`         // 확률편향: 100쪽 기본 확률(%)
+	ProbDistDiv      int    `yaml:"probDistDiv"`      // 확률편향: |편차| 나눔값(상한 포화 방지)
+	ProbPortBonus    int    `yaml:"probPortBonus"`    // 확률편향: 안정도·동접 확률 보너스 최대(%p)
+	ProbPCap         int    `yaml:"probPCap"`         // 확률편향: 100쪽 확률 상한(%)
+	ProbStepAsym     int    `yaml:"probStepAsym"`     // 확률편향: 이동량 비대칭 기준(bp)
+	ProbAsymCapBp    int    `yaml:"probAsymCapBp"`    // 확률편향: 이동량 비대칭 상한(bp; away 음수 방지)
+}
+
+var gExposeConfigVar atomic.Pointer[FConfigVar]
+var gCvarWatcher *fsnotify.Watcher
+var gCvarFilePath string
+
+// Var returns the current hot-reloaded config-variable snapshot.
+func Var() *FConfigVar {
+	return gExposeConfigVar.Load()
+}
+
+// SetVar overrides the snapshot. be careful, only for testing.
+func SetVar(v *FConfigVar) {
+	gExposeConfigVar.Store(v)
+}
+
+// ToProtoClientCacheJsons returns the converted client-cache-json proto slice.
+func ToProtoClientCacheJsons() []co.FClientCacheJson {
+	return Var().ProtoClientCacheJsons
+}
+
+// StopWatcher stops the cvar file watcher.
+func StopWatcher() {
+	if gCvarWatcher != nil {
+		gCvarWatcher.Close()
+		gCvarWatcher = nil
+	}
+}
+
+// Load resolves the cvar file path, loads + post-processes it into the exposed
+// FConfigVar pointer, and starts the hot-reload file watcher. It is the SHARED cvar
+// loader (#3a): lobbyd calls it from gconf.InitAfterCms, and realmd calls it directly
+// at boot (after cms.Init, which the ClientCacheJsons post-load validation needs).
+// Both processes therefore read the SAME cvar file through this ONE function — no
+// duplicated loader, no second FConfigVar shape.
+func Load() error {
+	if err := initCvarFilePath(); err != nil {
+		return err
+	}
+
+	if err := loadCvarFile(); err != nil {
+		return err
+	}
+
+	// 파일 와처 시작
+	if err := startCvarFileWatcher(); err != nil {
+		zapper.Warn("Failed to start cvar file watcher", "Error", err)
+		// 와처 시작 실패는 치명적이지 않으므로 계속 진행
+	}
+
+	return nil
+}
+
+func initCvarFilePath() error {
+	const key = "cvar.file"
+	if !config.IsSet(key) {
+		return fmt.Errorf("%s is not set", key)
+	}
+	filename := config.GetString(key)
+
+	// 절대경로로 고정 (작업 디렉터리 이슈 방지)
+	abs, err := filepath.Abs(cvarFileTarget(filename))
+	if err != nil {
+		return err
+	}
+	gCvarFilePath = abs
+	return nil
+}
+
+// cvarFileTarget resolves the cvar file path BEFORE it is made absolute, applying the
+// #3a shared-file rule (kept pure + unexported so it is unit-tested directly):
+//   - a BARE filename (no path separator) resolves under this process's ./config dir —
+//     lobbyd's convention (cvar.file: "default_cvar.yml").
+//   - a value containing a path separator (or absolute) is used AS-IS, so realmd can
+//     point cvar.file at lobbyd's SHARED cvar yml (e.g. "../lobbyd/config/default_cvar.yml")
+//     and both processes load the ONE file through this ONE loader — no duplicate cvar
+//     file to drift. (Deployment note: when realmd runs on a host without lobbyd's tree,
+//     set cvar.file to wherever the file is deployed; the watcher hot-reloads that path.)
+func cvarFileTarget(filename string) string {
+	if strings.ContainsAny(filename, `/\`) {
+		return filename
+	}
+	return filepath.Join("config", filename)
+}
+
+func loadCvarFile() error {
+	var cvar *FConfigVar
+
+	if err := util.LoadYaml(gCvarFilePath, &cvar); err != nil {
+		return fmt.Errorf("failed to load cvar file %s: %w", gCvarFilePath, err)
+	}
+
+	if err := postLoadCvarFile(cvar); err != nil {
+		return fmt.Errorf("failed to post-process cvar file %s: %w", gCvarFilePath, err)
+	}
+
+	zapper.Info("Loaded cvar file",
+		"File", gCvarFilePath,
+		"AllocServersPerCluster", cvar.AllocServersPerCluster,
+		"AllocUsersPerServer", cvar.AllocUsersPerServer,
+		"AllocServerCcuMinParam", cvar.AllocServerCcuMinParam,
+		"AllocServerCcuMultParam", cvar.AllocServerCcuMultParam,
+		"RequestBodyThresholdToLog", cvar.RequestBodyThresholdToLog,
+		"ClientCacheJsons", cvar.ClientCacheJsons,
+		"TradePricePercent", cvar.TradePricePercent,
+	)
+
+	gExposeConfigVar.Store(cvar)
+
+	return nil
+}
+
+func postLoadCvarFile(cvar *FConfigVar) error {
+	// client cache jsons
+	cvar.ProtoClientCacheJsons = make([]co.FClientCacheJson, cms.ClientCacheJsonMax)
+	for name := range cms.ClientCacheJsonMax {
+		key := strcase.ToLowerCamel(name.String())
+		enabled, ok := cvar.ClientCacheJsons[key]
+		if !ok {
+			return fmt.Errorf("clientCacheJsons.%s is not set in cvar file", key)
+		}
+
+		entry := co.FClientCacheJson{Name: name}
+		if enabled {
+			// FS1: cms.LoadClientCacheJson 미구현 — JsonStr 빈 값 유지.
+		}
+		cvar.ProtoClientCacheJsons[name] = entry
+	}
+
+	return nil
+}
+
+func startCvarFileWatcher() error {
+	watcher, err := fsnotify.NewWatcher()
+	if err != nil {
+		return fmt.Errorf("failed to create file watcher: %w", err)
+	}
+	gCvarWatcher = watcher
+
+	dir := filepath.Dir(gCvarFilePath)
+
+	// 파일이 아니라 "디렉터리"를 watch
+	if err := watcher.Add(dir); err != nil {
+		return fmt.Errorf("failed to add cvar dir to watcher: %w", err)
+	}
+
+	go func() {
+		defer watcher.Close()
+		debounce := time.NewTimer(time.Hour)
+		if !debounce.Stop() {
+			<-debounce.C
+		}
+
+		reload := func() {
+			// 파일이 실제로 존재하는지 확인 (atomic replace 직후엔 잠깐 없을 수 있음)
+			for i := 0; i < 25; i++ { // 최대 ~2.5초 대기
+				if _, err := os.Stat(gCvarFilePath); err == nil {
+					if err := loadCvarFile(); err != nil {
+						zapper.Error("Failed to reload cvar file", "Error", err)
+					}
+					return
+				}
+				time.Sleep(100 * time.Millisecond)
+			}
+			zapper.Warn("Cvar file not found after change events", "File", gCvarFilePath)
+		}
+
+		for {
+			select {
+			case event, ok := <-watcher.Events:
+				if !ok {
+					zapper.Debug("File watcher closed")
+					return
+				}
+
+				// 우리가 원하는 파일에 대한 이벤트만 필터
+				if filepath.Clean(event.Name) != gCvarFilePath {
+					continue
+				}
+
+				// Linux에서 흔한 교체/권한변경 패턴까지 모두 포착
+				if event.Has(fsnotify.Write) ||
+					event.Has(fsnotify.Create) ||
+					event.Has(fsnotify.Rename) ||
+					event.Has(fsnotify.Remove) ||
+					event.Has(fsnotify.Chmod) {
+
+					zapper.Info("Cvar change detected, scheduling reload", "Event", event)
+
+					// 짧게 디바운스 (여러 이벤트 연속 발생 대비)
+					if !debounce.Stop() {
+						select {
+						case <-debounce.C:
+						default:
+						}
+					}
+					debounce.Reset(200 * time.Millisecond)
+
+					go func() {
+						<-debounce.C
+						reload()
+					}()
+				}
+
+			case err, ok := <-watcher.Errors:
+				if !ok {
+					return
+				}
+				zapper.Error("File watcher error", "Error", err)
+			}
+		}
+	}()
+
+	return nil
+}

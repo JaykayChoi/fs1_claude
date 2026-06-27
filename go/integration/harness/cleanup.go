@@ -209,11 +209,12 @@ func cleanupRedis() error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	// FS1-CLEANUP: trade 시세 percent hashes (tradePricePercents:*) and per-port 총독 tax
-	// hashes (tradeTaxPermille:*) are server_id-namespaced and persist across runs (no TTL);
-	// drain them so a dev Redis does not accumulate stale 시세 / tax.
-	// (phase 2 will add tradeTransactionCounts:* alongside these — reserved here.)
-	patterns := []string{"live:lobbyd:*", "live:pushd:*", "live:pushd-notify:*", "tradePricePercents:*", "tradeTaxPermille:*"}
+	// FS1-CLEANUP: trade 시세 percent hashes (tradePricePercents:*), per-port 총독 tax
+	// hashes (tradeTaxPermille:*), and per-port commerce-level hashes (tradeCommerce:*)
+	// are server_id-namespaced and persist across runs (no TTL); drain them so a dev
+	// Redis does not accumulate stale 시세 / tax / commerce. The hourly mean reversion job
+	// writes tradePricePercents:* and reads tradeCommerce:* (phase 2).
+	patterns := []string{"live:lobbyd:*", "live:pushd:*", "live:pushd-notify:*", "tradePricePercents:*", "tradeTaxPermille:*", "tradeCommerce:*"}
 	for _, pat := range patterns {
 		var cursor uint64
 		for {

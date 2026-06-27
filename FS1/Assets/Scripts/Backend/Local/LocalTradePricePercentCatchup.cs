@@ -1,0 +1,246 @@
+#if FS1_INCLUDE_LOCALBACKEND
+using System;
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using FS1.Backend;
+using FS1.Backend.Dto;
+using FS1.Cms;
+
+namespace FS1.Backend.Local
+{
+    // The localbackend 시세 (market-price percent) wall-clock CATCH-UP engine — it advances the
+    // mean reversion (FS1.Backend.TradePricePercentMeanReversion) over the REAL time elapsed since the last advance, at login
+    // AND lazily before each trade/port_status/buy/sell. It is the localbackend driver of the SAME mean reversion
+    // math the go server drives from its realmd hourly cron.
+    //
+    // SERVER-PARITY (INTENTIONAL DIVERGENCE): the go server advances 시세 from a realmd hourly cron
+    // (schedule.RunMeanReversionCycle, one cycle per real hour, server-side). The localbackend has no server
+    // and no cron, so it advances by WALL-CLOCK catch-up: at login (and lazily) it computes how many
+    // whole hours elapsed since the persisted "last advanced" stamp and runs that many cycles, capped.
+    // Wall-clock (DateTimeOffset.UtcNow) is the localbackend convention for time-elapsed-while-not-
+    // playing (LOCALBACKEND.md; same basis as mail expiry) — a system-clock rollback simply yields a
+    // non-positive elapsed and no advance, an accepted casual-cheat hole. The cron cadence (1 hour) is
+    // mirrored as IntervalSec; the go-only cvar tradePricePercent.recomputeCron is NOT read here. The produced
+    // 시세 VALUES never match go (independent worlds; independent RNG) — only the mean-reversion SHAPE is parity-
+    // tested. See STEAM_BUILD_MODE.md § Trade 시세 + LOCALBACKEND_NO_COUNTERPART.md.
+    //
+    // The cycle itself is the localbackend mirror of schedule.RunMeanReversionCycle: ports advanced ASCENDING by
+    // portNo starting at portNo 2 (settlement portNo 1 excluded — no market 시세); per port the
+    // ccuFactor is constant (single-player CCU == CcuBase ⇒ exactly 10000 ×1.0) and stability/pBonus/
+    // asym are per-port (commerce level + Port.TradePower); per goods the band guard skips a goods whose
+    // CMS band is unset/inverted (lower<=0 || upper<lower). The RNG is shared across the run's cycles
+    // (independent draws), mirroring the go cycle's shared rng.
+    public sealed class LocalTradePricePercentCatchup
+    {
+        // The catch-up cadence in seconds — ONE mean-reversion cycle per real hour, mirroring the go realmd cron
+        // running hourly. A new save's stamp is initialized to "now" so there is no retro-advance on the
+        // first login; thereafter floor(elapsed / IntervalSec) cycles are applied.
+        public const int IntervalSec = 3600;
+
+        // The catch-up cap: at most this many cycles are applied per run, bounding login cost. 720 ==
+        // 30 days of hourly cycles. The percent MEAN-REVERTS toward 100, so a percent left for far longer
+        // than the cap is already at/near 100 anyway — capping just stops paying for cycles whose net
+        // effect is nil. When the elapsed steps exceed the cap, the stamp advances by ONLY cap*Interval
+        // (NOT to "now"), so the leftover whole-hours are NOT dropped — the stamp still trails now, so the
+        // next catch-up call (lazily before the next port_status/buy/sell, or the next login) applies the
+        // next batch, and so on until fully caught up. The SUB-hour remainder is always preserved by the
+        // appliedSteps*IntervalSec advance.
+        public const int MaxCatchupSteps = 720;
+
+        private readonly LocalBackend backend;
+        private readonly ICmsProvider cms;
+
+        // The SHARED in-memory 시세 authority the catch-up mutates (the SAME DI singleton the economy
+        // seam prices against + the 시세 loader fills). NEVER the Store. Write-through keeps it == DB.
+        private readonly LocalTradePricePercentModel pricePercentModel;
+
+        // The SHARED in-memory commerce authority feeding ComputeStability (the SAME DI singleton the
+        // commerce loader fills). Single-player has no commerce growth yet (phase 6), so every port
+        // reads the default level=1 — the recovery floor.
+        private readonly LocalTradeCommerceModel commerceModel;
+
+        // The 시세 persistence — write-through for the moved percents (per dirty port) + the
+        // last-advanced unix-seconds stamp.
+        private readonly ILocalTradePricePercentDatabase pricePercentDb;
+
+        // The mean-reversion RNG (production MeanReversionRng in DI; a scripted/seeded fake in tests). Shared across the
+        // run's cycles, mirroring the go cycle's shared rng. The produced VALUES differ from go by
+        // design — only the formula SHAPE is parity-tested.
+        private readonly IMeanReversionRng rng;
+
+        public LocalTradePricePercentCatchup(
+            LocalBackend backend, ICmsProvider cms, LocalTradePricePercentModel pricePercentModel,
+            LocalTradeCommerceModel commerceModel, ILocalTradePricePercentDatabase pricePercentDb, IMeanReversionRng rng)
+        {
+            this.backend = backend;
+            this.cms = cms;
+            this.pricePercentModel = pricePercentModel;
+            this.commerceModel = commerceModel;
+            this.pricePercentDb = pricePercentDb;
+            this.rng = rng;
+        }
+
+        // Advances the mean reversion over the elapsed real time using the wall-clock NOW. The production entry
+        // point (login loader + the lazy trade calls). Returns the number of cycles actually applied.
+        public UniTask<int> RunCatchupAsync()
+        {
+            return RunCatchupAsync(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+        }
+
+        // Advances the mean reversion over (nowUnixSec - lastAdvanced). Split out so tests can drive a controlled
+        // "now" to simulate elapsed hours deterministically (the production overload passes wall-clock).
+        //
+        // IDEMPOTENT + FRESHNESS-GUARDED: a no-active-save or a stale/never-loaded 시세/commerce model
+        // (a save switch before the trade loaders re-populated) is a no-op — the lazy trade-path calls
+        // must never advance against the wrong save's models. A brand-new save (absent stamp)
+        // initializes the stamp to now and does NOT retro-advance. Otherwise it applies
+        // min(floor(elapsed/IntervalSec), MaxCatchupSteps) cycles, write-through's every moved port's
+        // percents, advances the stamp by appliedSteps*IntervalSec (keeping the sub-hour remainder),
+        // and refreshes the backup once for the whole run.
+        public async UniTask<int> RunCatchupAsync(long nowUnixSec)
+        {
+            if (!backend.ActiveSaveId.HasValue)
+            {
+                return 0;
+            }
+            SaveId active = backend.ActiveSaveId.Value;
+            // Both models must be loaded for the ACTIVE save (the catch-up reads commerce + mutates
+            // 시세). A stale stamp would otherwise advance the previous save's percents into this save.
+            if (pricePercentModel.LoadedForSaveId == null || pricePercentModel.LoadedForSaveId != active
+                || commerceModel.LoadedForSaveId == null || commerceModel.LoadedForSaveId != active)
+            {
+                return 0;
+            }
+
+            long? lastAdvanced = await pricePercentDb.GetTradePricePercentLastAdvancedAsync();
+            if (lastAdvanced == null)
+            {
+                // Brand-new save's first login: anchor the stamp to now (no retro-advance on a fresh save).
+                await pricePercentDb.SetTradePricePercentLastAdvancedAsync(nowUnixSec);
+                return 0;
+            }
+
+            long elapsed = nowUnixSec - lastAdvanced.Value;
+            if (elapsed < IntervalSec)
+            {
+                return 0; // not yet a whole hour since the last advance (a clock rollback lands here too)
+            }
+
+            long steps = elapsed / IntervalSec; // floor (both non-negative here)
+            int applied = steps > MaxCatchupSteps ? MaxCatchupSteps : (int)steps;
+
+            // Hoist the per-run invariants OUT of the per-cycle loop (L5): the sorted non-settlement
+            // port list and the constant ccuFactor are identical for every one of the up-to-720 cycles,
+            // so building/sorting the list inside RunOneCycle would re-allocate + re-sort it once per
+            // cycle for no behavioral gain. Compute them once here and thread them into RunOneCycle —
+            // same ports, same ascending order, same factor as before.
+            List<CmsPortRow> ports = BuildSortedNonSettlementPorts();
+            int ccuFactor = TradePricePercentMeanReversion.ComputeCcuFactor(
+                LocalTradePricePercentCvar.CcuBase, LocalTradePricePercentCvar.CcuBase, LocalTradePricePercentCvar.CcuSlopeBp,
+                LocalTradePricePercentCvar.CcuMinFactorBp, LocalTradePricePercentCvar.CcuMaxFactorBp);
+
+            // Run `applied` cycles, accumulating which ports moved so each dirty port is persisted ONCE
+            // (not once per cycle). The 시세 model is mutated in place during the cycles.
+            var dirtyPorts = new HashSet<int>();
+            for (int i = 0; i < applied; i++)
+            {
+                RunOneCycle(ports, ccuFactor, dirtyPorts);
+            }
+
+            // Write-through every moved port's whole goods->percent blob (the economy already sees the
+            // mutated model in RAM; this persists it).
+            foreach (int portNo in dirtyPorts)
+            {
+                await pricePercentDb.SavePortPercentsAsync(portNo, pricePercentModel.SnapshotPort(portNo));
+            }
+
+            // Advance the stamp by the APPLIED whole-hours only (keep the sub-hour remainder; any hours
+            // beyond the cap are DEFERRED, not dropped — the stamp still trails now, so the next catch-up
+            // call applies them incrementally). NEVER set to now.
+            long newLastAdvanced = lastAdvanced.Value + (long)applied * IntervalSec;
+            await pricePercentDb.SetTradePricePercentLastAdvancedAsync(newLastAdvanced);
+
+            // Refresh the write-driven .bak once for the whole run. Triggered on applied > 0 (guaranteed
+            // here — the elapsed < IntervalSec early-return is already past), NOT on dirtyPorts.Count > 0:
+            // the stamp write (SetTradePricePercentLastAdvancedAsync above) is its own committed DB write that happens
+            // whenever applied > 0, even when no percent moved (e.g. every band already at the pivot). If
+            // the backup were gated on dirtyPorts, that stamp advance would NOT be captured in the .bak,
+            // so a restore would re-apply the same already-applied catch-up steps (LOCALBACKEND.md §6 —
+            // refresh the backup after EVERY committed transaction, not only when a percent changed).
+            if (backend.OpenedSteamId.HasValue)
+            {
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+            }
+
+            return applied;
+        }
+
+        // The sorted non-settlement port list every cycle iterates — ascending portNo, settlement
+        // (portNo 1) excluded, mirror of the go cycle's port fan-out. Built ONCE per catch-up run
+        // (the CMS port set + order are invariant across the run's cycles) and threaded into
+        // RunOneCycle, so the list is not re-allocated/re-sorted up to MaxCatchupSteps times.
+        private List<CmsPortRow> BuildSortedNonSettlementPorts()
+        {
+            var ports = new List<CmsPortRow>();
+            foreach (CmsPortRow port in cms.GetAllPortRows())
+            {
+                if (port != null && port.No >= 2)
+                {
+                    ports.Add(port);
+                }
+            }
+            ports.Sort((a, b) => a.No.CompareTo(b.No));
+            return ports;
+        }
+
+        // One mean-reversion cycle over the whole server's ports — the localbackend mirror of
+        // schedule.RunMeanReversionCycle. The sorted non-settlement port list and the constant ccuFactor
+        // (single-player CCU == CcuBase ⇒ 10000) are computed once per run and passed in; per port
+        // stability/pBonus/asym come from the commerce level + Port.TradePower; per goods the band
+        // guard skips an unset/inverted band. Moved ports are added to `dirty` so the caller persists
+        // them. The RNG is shared across cycles (independent draws).
+        private void RunOneCycle(List<CmsPortRow> ports, int ccuFactor, HashSet<int> dirty)
+        {
+            foreach (CmsPortRow port in ports)
+            {
+                int commerceLevel = commerceModel.GetLevel(port.No);
+                int stability = TradePricePercentMeanReversion.ComputeStability(
+                    commerceLevel, port.TradePower,
+                    LocalTradePricePercentCvar.CommerceWeight, LocalTradePricePercentCvar.TradePowerWeight,
+                    LocalTradePricePercentCvar.SynLinWeight, LocalTradePricePercentCvar.SynSynWeight);
+                int pBonus = TradePricePercentMeanReversion.ComputePBonus(
+                    stability, LocalTradePricePercentCvar.ProbPortBonus, ccuFactor);
+                int asym = TradePricePercentMeanReversion.ComputeAsym(
+                    stability, LocalTradePricePercentCvar.ProbStepAsym, ccuFactor, LocalTradePricePercentCvar.ProbAsymCapBp);
+
+                foreach (CmsGoodsRow goods in cms.GetAllGoodsRows())
+                {
+                    if (goods == null || !goods.IsTradable)
+                    {
+                        continue;
+                    }
+                    int lower = goods.LowerLimitPricePercent;
+                    int upper = goods.UpperLimitPricePercent;
+                    // Misconfigured-band guard: a goods whose CMS band is unset/inverted would
+                    // otherwise be clamped to a nonsense value — skip it rather than corrupt it
+                    // (mirror of the go cycle's lower<=0 || upper<lower guard).
+                    if (lower <= 0 || upper < lower)
+                    {
+                        continue;
+                    }
+                    int cur = pricePercentModel.GetPercent(port.No, goods.No);
+                    int next = TradePricePercentMeanReversion.AdvanceTick(
+                        cur, lower, upper, pBonus, asym,
+                        LocalTradePricePercentCvar.TimeRatio, LocalTradePricePercentCvar.ProbBase,
+                        LocalTradePricePercentCvar.ProbDistDiv, LocalTradePricePercentCvar.ProbPCap, rng);
+                    if (next != cur)
+                    {
+                        pricePercentModel.SetPercent(port.No, goods.No, next);
+                        dirty.Add(port.No);
+                    }
+                }
+            }
+        }
+    }
+}
+#endif

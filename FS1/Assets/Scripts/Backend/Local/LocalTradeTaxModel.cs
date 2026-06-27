@@ -20,14 +20,14 @@ namespace FS1.Backend.Local
     // (LocalTradeTaxDatabase) loaded into this model at game-load, write-through on change, never
     // reloaded mid-session. The tax VALUES never match across runtimes (independent worlds); only
     // the price FORMULA + key-encoding contract are mirrored. See STEAM_BUILD_MODE.md § Trade 시세
-    // (the tax shares the 시세 storage divergence) and LocalTradeSiseModel.
+    // (the tax shares the 시세 storage divergence) and LocalTradePricePercentModel.
     //
     // ENCODING CONTRACT (frozen, must match go + the persistence table):
     //   - key   = "tradeTaxPermille:{serverId}" (serverId fixed at LocalServerId == 1 in localbackend)
     //   - the permille is per-PORT (the 총독 sets ONE tariff for the whole port), default 0 (untaxed)
     // The go server stores one Redis hash FIELD per portNo under the single per-server key; the
     // localbackend collapses that whole portNo->permille map into a single JSON-object row's VALUE
-    // (the granularity divergence — do NOT "fix" it to per-field rows; same note as LocalTradeSiseModel).
+    // (the granularity divergence — do NOT "fix" it to per-field rows; same note as LocalTradePricePercentModel).
     // This model holds the deserialized per-port permille.
     //
     // Cheat-defense: the permille is a SecureInt (it directly sets buy/sell prices, so a scanner that
@@ -43,7 +43,7 @@ namespace FS1.Backend.Local
         // (the table starts empty; only a non-0 write materializes an entry).
         private readonly Dictionary<int, SecureInt> permilleByPort = new Dictionary<int, SecureInt>();
 
-        // null until the first stamped load; mirrors LocalTradeSiseModel.LoadedForSaveId so a save
+        // null until the first stamped load; mirrors LocalTradePricePercentModel.LoadedForSaveId so a save
         // switch before the tax loader re-populated it is distinguishable ("never loaded" vs "loaded
         // for the empty save"). The trade backend's freshness check guards reads that depend on it.
         public SaveId? LoadedForSaveId { get; private set; }

@@ -19,6 +19,7 @@ import (
 	"strings"
 	"time"
 
+	"fs1/cvar"
 	"fs1/lobbyd/gconf"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/session"
@@ -302,7 +303,7 @@ func setupNewUser(c *gin.Context, s *session.FSession) error {
 
 // SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalAuthBackend.cs#AuthenticateAsync — change both sides
 func newLoginPacket(s *session.FSession, created bool, accessToken string) *l2c.FLogin {
-	cvar := gconf.Var()
+	cv := cvar.Var()
 
 	return &l2c.FLogin{
 		SessionId:               s.Id(),
@@ -322,7 +323,7 @@ func newLoginPacket(s *session.FSession, created bool, accessToken string) *l2c.
 		// Server-now snapshot for client GameClock to seed its server-time
 		// diff at login. Refreshed on every Pong response. Unit: Unix seconds
 		// (matches the FS1 _unix_sec = unix seconds convention).
-		ServerUnixSec:               cms.FI64Id(time.Now().Unix()),
+		ServerUnixSec:          cms.FI64Id(time.Now().Unix()),
 		InvitorUserId:          friend.GetInvitorUserIdOfInvitee(s.UserId()),
 		Cached:                 s.Store().Cached(),
 		SessionTimeoutSec:      sessionTimeoutAsSecond(),
@@ -330,9 +331,9 @@ func newLoginPacket(s *session.FSession, created bool, accessToken string) *l2c.
 		ResetCycleHour:         int32(gconf.ResetCycleHour),
 		ResetCycleWeekday:      int32(gconf.ResetCycleWeekday),
 		ResetCycleDay:          int32(gconf.ResetCycleDay),
-		ServersPerCluster:      int32(cvar.AllocServersPerCluster),
+		ServersPerCluster:      int32(cv.AllocServersPerCluster),
 		ServerLocale:           gconf.Locale,
-		ClientCacheJsons:       cvar.ProtoClientCacheJsons,
+		ClientCacheJsons:       cv.ProtoClientCacheJsons,
 	}
 }
 

@@ -959,9 +959,9 @@ namespace FS1.Core.DI
             // model is a SHARED singleton (the economy seam reads it; the loader fills it). The loader
             // is an ILocalStatusLoader (Order 6, last) but publishes nothing — the 시세 percent feeds
             // the price math, not a Store. See STEAM_BUILD_MODE.md § Trade 시세.
-            builder.Register<LocalTradeSiseModel>(Lifetime.Singleton).AsSelf();
-            builder.Register<LocalTradeSiseDatabase>(Lifetime.Singleton).As<ILocalTradeSiseDatabase>();
-            builder.Register<LocalTradeSiseLoader>(Lifetime.Singleton).As<ILocalStatusLoader>();
+            builder.Register<LocalTradePricePercentModel>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalTradePricePercentDatabase>(Lifetime.Singleton).As<ILocalTradePricePercentDatabase>();
+            builder.Register<LocalTradePricePercentLoader>(Lifetime.Singleton).As<ILocalStatusLoader>();
 
             // Trade 총독 tax (per-port tariff, 천분율) authority — the in-memory Secure* model + its
             // SQLite redis(key,value) persistence + the game-load loader. SAME SERVER-PARITY
@@ -974,6 +974,39 @@ namespace FS1.Core.DI
             builder.Register<LocalTradeTaxModel>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalTradeTaxDatabase>(Lifetime.Singleton).As<ILocalTradeTaxDatabase>();
             builder.Register<LocalTradeTaxLoader>(Lifetime.Singleton).As<ILocalStatusLoader>();
+
+            // Trade 총독 tax WRITER (SetTaxPermille + [0, MaxTaxPermille] clamp) — the byte-mirror of go
+            // genv.SetTaxPermille. No in-game caller yet (no 총독 route in scope, same as go); registered
+            // pre-wired so a future setter cannot store an overflow/negative tax. Mutates the shared
+            // Secure* tax model + write-through to the redis table.
+            builder.Register<LocalTradeTaxWriter>(Lifetime.Singleton).AsSelf();
+
+            // Trade per-port commerce (상업 레벨 + exp) authority — the phase-2 input feeding the 시세
+            // mean reversion (TradePricePercentMeanReversion.ComputeStability), the localbackend mirror of go's
+            // genv.GetCommerce read seam. SAME SERVER-PARITY (INTENTIONAL DIVERGENCE) as 시세/tax (go
+            // reads persistent Redis per request, no in-memory model; the localbackend keeps a Secure*
+            // model loaded at game-load), reusing the SAME generic redis table (no new migration). No
+            // in-game writer yet (exp-gain/decay is phase 6), so every port reads the default level=1.
+            // The model is a SHARED singleton the catch-up reads; the loader (Order 8, after 시세 6 +
+            // tax 7, before catch-up 9) fills it and publishes nothing.
+            builder.Register<LocalTradeCommerceModel>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalTradeCommerceDatabase>(Lifetime.Singleton).As<ILocalTradeCommerceDatabase>();
+            builder.Register<LocalTradeCommerceLoader>(Lifetime.Singleton).As<ILocalStatusLoader>();
+
+            // Trade 시세 wall-clock CATCH-UP — advances the mean reversion over the real time elapsed
+            // since the last advance. SERVER-PARITY (INTENTIONAL DIVERGENCE): go advances via a realmd
+            // hourly cron; the localbackend has no cron, so it catches up on wall-clock elapsed at login
+            // (the Order-9 catch-up loader, LAST so 시세+commerce are loaded first) AND lazily before
+            // each trade/port_status/buy/sell (injected into LocalTradeBackend). The mean-reversion RNG is the
+            // production MeanReversionRng seeded from wall-clock (the produced 시세 VALUES differ from go by
+            // design — only the mean-reversion SHAPE is parity-tested). See STEAM_BUILD_MODE.md § Trade 시세.
+            builder.Register<FS1.Backend.IMeanReversionRng>(
+                _ => new FS1.Backend.MeanReversionRng(
+                    unchecked((int)System.DateTimeOffset.UtcNow.ToUnixTimeSeconds())),
+                Lifetime.Singleton);
+            builder.Register<LocalTradePricePercentCatchup>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalTradePricePercentCatchupLoader>(Lifetime.Singleton).As<ILocalStatusLoader>();
+
             // NOTE: LocalFleetBackend is NOT registered here in the loader block. Like
             // LocalFacilityBackend, it is ALSO the IFleetBackend mutation authority
             // (Target/Arrive validate the in-memory model the loader populates), so it MUST

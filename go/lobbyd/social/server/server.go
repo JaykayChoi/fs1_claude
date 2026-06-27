@@ -6,6 +6,7 @@ import (
 	"fs1/common/num"
 	"fs1/common/timeop"
 	"fs1/common/zapper"
+	"fs1/cvar"
 	"fs1/lobbyd/gconf"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/wdb"
@@ -78,8 +79,8 @@ func Init() error {
 
 	expose()
 
-	cvar := gconf.Var()
-	ccuLen := num.Max(cvar.AllocServerCcuMultParam*len(gServers), cvar.AllocServerCcuMinParam)
+	cv := cvar.Var()
+	ccuLen := num.Max(cv.AllocServerCcuMultParam*len(gServers), cv.AllocServerCcuMinParam)
 	gCcuByServer = make([]atomic.Int32, ccuLen)
 
 	zapper.Info("Loaded servers", "ClusterCount", len(gClusters), "ServerCount", len(gServers),
@@ -123,7 +124,7 @@ func GetOrAddServer(accountId cms.FAccountId) (cms.FServerId, error) {
 	gMutex.Lock()
 	defer gMutex.Unlock()
 
-	if gLastServer.population >= gconf.Var().AllocUsersPerServer {
+	if gLastServer.population >= cvar.Var().AllocUsersPerServer {
 		if err := createNextServer(); err != nil {
 			return 0, err
 		}
@@ -244,7 +245,7 @@ func prepareNextDbServer() *wdb.FServer {
 	if gLastServer != nil {
 		serverId = gLastServer.serverId + 1
 		serverCount := len(gLastServer.cluster.servers)
-		if serverCount >= gconf.Var().AllocServersPerCluster {
+		if serverCount >= cvar.Var().AllocServersPerCluster {
 			clusterId = gLastServer.cluster.clusterId + 1
 		} else {
 			clusterId = gLastServer.cluster.clusterId

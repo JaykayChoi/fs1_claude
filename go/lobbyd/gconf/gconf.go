@@ -11,6 +11,7 @@ import (
 	"fs1/common/file"
 	"fs1/common/num"
 	"fs1/common/zapper"
+	"fs1/cvar"
 	"os"
 	"strings"
 	"sync/atomic"
@@ -187,6 +188,7 @@ var SqflakeNodeId int
 var CheatEnabled bool
 var TimeZoneUtcOffsetInSec int32
 var UserStatMinUpdateInterval time.Duration
+
 // var UserStatUpdateMode cms.EHeroStatUpdateMode // FS1: HeroStat CMS 미구현
 var UserStatDebug bool
 var GlobalAntiSpamLog []config.FAntiSpamEntry
@@ -459,7 +461,7 @@ func InitAfterApp() error {
 }
 
 func InitAfterCms() error {
-	if err := loadCvar(); err != nil {
+	if err := cvar.Load(); err != nil {
 		return err
 	}
 
@@ -589,4 +591,3 @@ func loadSESConfig() error {
 	// FS1: SesForGlobal(다국어 SES 발신자) 미구현.
 	return nil
 }
-

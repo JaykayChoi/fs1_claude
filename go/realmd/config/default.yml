@@ -15,6 +15,16 @@ log:
 shutdownTimeoutSec: 5
 trustedProxies: []
 
+# cms 로케일 — 교역 시세 잡이 Port/Goods 를 읽으려면 realmd 도 cms 를 로드. lobbyd 와 동일.
+locale: "kr"
+
+# 교역 시세 time-walk 잡이 쓰는 튜닝 cvar. lobbyd 와 "동일 파일을 공유"(#3a) — 별도 복사본
+# 없이 lobbyd/config 의 cvar yml 을 가리킨다(중복/드리프트 방지). bare 파일명이면 realmd 의
+# ./config 아래에서 찾고, 경로 구분자가 있으면 그대로 사용(상대=CWD 기준). realmd 가 lobbyd
+# 트리 밖 호스트에서 돌면 운영자가 배포 위치로 override.
+cvar:
+  file: "../lobbyd/config/default_cvar.yml"
+
 wdb:
   # tools/docker/docker-compose.yml 의 dev MySQL 과 일치 — root:sq123$ / fs1_game.
   # production env yml 에서 datasource override.

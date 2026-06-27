@@ -70,7 +70,7 @@ go·localbackend 가 저장 경로를 미러링하지 않는 유일 도메인):
 - **go** = **persistent Redis**(AOF/RDB). lobbyd 가 **요청당 직접 read** — 서버측 Redis 라 클라가 못
   건드려 그대로 권위(인메모리 모델 없음). 시세 = hash `tradePricePercents:{serverId}:{portNo}` field=goodsNo;
   세금 = hash `tradeTaxPermille:{serverId}` field=portNo.
-- **localbackend** = 런타임 권위가 **인메모리 `Secure*` 모델**: `LocalTradeSiseModel`(항구·교역품별 %) +
+- **localbackend** = 런타임 권위가 **인메모리 `Secure*` 모델**: `LocalTradePricePercentModel`(항구·교역품별 %) +
   `LocalTradeTaxModel`(항구별 세금 천분율). 영속은 SQLite **`redis(key, value)` 테이블**(value=JSON, go
   Redis 키 문자열과 1:1, 단 go 해시의 FIELD 들을 한 JSON VALUE 행으로 합침) — **게임 로드 시 모델로 적재,
   값 변경 시 write-through, 인게임 중 재로드 없음.**
@@ -80,3 +80,8 @@ go·localbackend 가 저장 경로를 미러링하지 않는 유일 도메인):
 - 각 코드 위치에 `// SERVER-PARITY (INTENTIONAL DIVERGENCE)` 주석 + `STEAM_BUILD_MODE.md` 에 기재.
   가격/세금 공식: `DEVELOPMENT_BACKLOG.md` → Trade goods price + `genv.TradeStore`/`LocalBackendTradeEconomy`
   헤더 주석.
+- 시세 mean-reversion ADVANCEMENT (same `TradePricePercentMeanReversion` formula, different clock): the go server advances 시세
+  from a realmd hourly cron; the localbackend has no cron, so `LocalTradePricePercentCatchup` advances it by
+  wall-clock catch-up at login + lazily before each trade call (the go `realmd` cron handler + the
+  `LocalTradePricePercentCatchup`/`LocalTradePricePercentCatchupLoader` have no file twin on the other side). The shared
+  mean-reversion formula (`FS1.Backend.TradePricePercentMeanReversion` ↔ `realmd/schedule/price_percent_mean_reversion.go`) is mirrored; only the SHAPE is parity-tested.

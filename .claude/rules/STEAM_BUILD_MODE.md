@@ -154,7 +154,7 @@ localbackend do NOT mirror the storage path):
   = hash `tradePricePercents:{serverId}:{portNo}` field=goodsNo; tax = hash `tradeTaxPermille:{serverId}`
   field=portNo.
 - **localbackend** = the runtime authority is an **in-memory `Secure*` model** (read/written during
-  gameplay): `LocalTradeSiseModel` (per-(port,goods) percent) + `LocalTradeTaxModel` (per-port tax
+  gameplay): `LocalTradePricePercentModel` (per-(port,goods) percent) + `LocalTradeTaxModel` (per-port tax
   permille). A SQLite **`redis(key, value)` table** (value = JSON, mirroring go's Redis key STRINGS,
   but collapsing each go hash's FIELDs into one JSON VALUE row) is the persistence backing — **loaded
   into the models at game-load, write-through on every change, never reloaded mid-session.**
@@ -167,3 +167,14 @@ worlds; localbackend single-player has no 총독, so tax is effectively always 0
 `// SERVER-PARITY (INTENTIONAL DIVERGENCE): <reason>`; also recorded in `LOCALBACKEND_NO_COUNTERPART.md`
 (의도적 분기). Price/tax formulas: `DEVELOPMENT_BACKLOG.md` → Trade goods price + the header comment on
 `genv.TradeStore` / `LocalBackendTradeEconomy`.
+
+The 시세 mean reversion (the phase-2 mean-reverting drift toward 100) ADVANCES differently per runtime —
+the same recovery FORMULA (`FS1.Backend.TradePricePercentMeanReversion`, the byte-mirror of `realmd/schedule/price_percent_mean_reversion.go`), different
+clock: the go server runs one cycle per hour from a **realmd cron**; the localbackend has no server/cron,
+so it advances by **wall-clock catch-up** (`LocalTradePricePercentCatchup`) — at login and lazily before each
+trade/port_status/buy/sell it applies `floor((now − lastAdvanced) / 3600)` cycles (capped), advancing
+the persisted `tradePricePercentLastAdvanced` stamp by the applied whole-hours (keeping the sub-hour remainder).
+Single-player CCU == CcuBase ⇒ ccuFactor 10000 (×1.0). The produced 시세 VALUES never match go (independent
+worlds + RNG); only the mean-reversion SHAPE is parity-tested. The per-port commerce level feeding the mean reversion's
+stability is the localbackend `LocalTradeCommerceModel` (mirror of `genv.GetCommerce`), backed by the same
+redis table; with no in-game commerce writer yet it always reads the default level 1.

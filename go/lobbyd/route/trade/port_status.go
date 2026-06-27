@@ -77,7 +77,7 @@ func handlePortStatus(c *gin.Context) {
 //       lets the client price a SELL of a goods NOT in this port's market (selling is
 //       not port-restricted): the client gets the goods' real 시세 from the response
 //       instead of assuming the default — so there is NO percent=100 assumption and a
-//       future 시세 walk may move a non-market goods' 시세 freely. (UWO parity: UWO's
+//       future 시세 mean reversion may move a non-market goods' 시세 freely. (UWO parity: UWO's
 //       town status sends both the town's wares and the fleet's cargo 시세.)
 //
 // RAW INPUTS ONLY (locked design — trade-price-transport-redesign.md): the server no

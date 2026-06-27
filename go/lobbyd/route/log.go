@@ -12,6 +12,7 @@ import (
 	"fs1/common/config"
 	"fs1/common/websvc"
 	"fs1/common/zapper"
+	"fs1/cvar"
 	"fs1/lobbyd/gconf"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
@@ -36,7 +37,7 @@ func ginLogger(c *gin.Context) {
 	start := time.Now()
 	path := c.Request.URL.Path
 
-	bodySizeThreshold := gconf.Var().RequestBodyThresholdToLog
+	bodySizeThreshold := cvar.Var().RequestBodyThresholdToLog
 	// Read request body for logging
 	var requestBody string
 	if bodySizeThreshold > 0 && c.Request.Body != nil {

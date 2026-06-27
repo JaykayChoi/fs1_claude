@@ -2,7 +2,7 @@
 //
 // 역할:
 //  1. 스케줄 프레임워크 (server-list provider + cron scheduler) — 미래 PerServer /
-//     PerCluster 잡(시세 등)의 인프라. 현재 등록된 잡은 없음.
+//     PerCluster 잡(시세 등)의 인프라. 트레이드 시세 mean reversion 잡이 등록됨(RegisterTradePricePercentJob).
 //  2. 운영 admin HTTP — /healthz, /admin/allKick (stub).
 //
 // 비포함 (launch-prep):
@@ -14,11 +14,13 @@
 package main
 
 import (
+	"fs1/cms"
 	"fs1/common/app"
 	"fs1/common/dbe"
 	"fs1/common/websvc"
 	"fs1/common/wredis"
 	"fs1/common/zapper"
+	"fs1/cvar"
 	"fs1/lobbyd/wdb"
 	"fs1/realmd/gconf"
 	"fs1/realmd/route/admin"
@@ -41,7 +43,7 @@ var (
 
 // gSchedulerShutdownTimeout — scheduler 의 in-flight job 이 hang 했을 때 shutdown 이
 // 무한 대기하지 않도록 bound. timeout 초과 시 강제 진행하고 in-flight job 은 자체
-// 종료까지 대기. (현재 등록된 job 은 없음 — 미래 PerServer job 대비 generic guard.)
+// 종료까지 대기. (트레이드 시세 job 이 등록됨; 미래 추가 job 대비로도 generic guard 유지.)
 const gSchedulerShutdownTimeout = 5 * time.Second
 
 func main() {
@@ -55,6 +57,23 @@ func main() {
 
 	if err := gconf.InitAfterApp(); err != nil {
 		zapper.Fatal("InitAfterApp failed", "Error", err)
+		return
+	}
+
+	// CMS — the trade 시세 job reads Port.TradePower, Goods 시세 bands, and the tradable
+	// goods set. realmd loads the SAME cms data lobbyd does (default path ../cms/data).
+	if err := cms.Init("", gconf.Locale); err != nil {
+		zapper.Fatal("cms.Init failed", "Error", err)
+		return
+	}
+
+	// Shared cvar loader (#3a) — the SHARED fs1/cvar package (NOT a lobbyd import), so
+	// realmd reads the SAME tradePricePercent tuning + recompute cron from the SAME cvar file
+	// (one loader, one config shape, no lobbyd coupling). Must run AFTER cms.Init: the
+	// loader's ClientCacheJsons post-load validates against cms enums. Hot-reload
+	// watcher is stopped in cleanup.
+	if err := cvar.Load(); err != nil {
+		zapper.Fatal("cvar.Load failed", "Error", err)
 		return
 	}
 
@@ -86,7 +105,7 @@ func main() {
 
 	// Schedule framework boot. server-list provider 는 future PerServer/PerCluster
 	// fan-out job (trade price, investment, …) 의 server 목록 소스. scheduler 는 그
-	// 위에서 cron job 을 돌린다. 현재 등록된 job 은 없음 — 인프라만 준비한다
+	// 위에서 cron job 을 돌린다. 트레이드 시세 mean reversion job 이 여기서 등록된다
 	// (job 추가는 gScheduler.RegisterGlobal / RegisterPerServer).
 	gServerListProvider = schedule.NewServerListProvider(
 		wdb.GetServers,
@@ -97,6 +116,11 @@ func main() {
 		return
 	}
 	gScheduler = schedule.New(gServerListProvider)
+	// Register the trade 시세 mean reversion — FS1's first cron job (hourly, per server).
+	if err := schedule.RegisterTradePricePercentJob(gScheduler); err != nil {
+		zapper.Fatal("RegisterTradePricePercentJob failed", "Error", err)
+		return
+	}
 	gScheduler.Start()
 
 	serve()
@@ -149,9 +173,11 @@ func serve() {
 //
 // gScheduler.Stop() 을 wredis/wdb close 보다 *먼저* await 하는 이유: 스케줄 job 이
 // wredis/wdb 를 쓰는데 close 가 먼저 돌면 in-flight job 이 끊긴 자원으로 오동작할 수
-// 있다. 현재 등록된 job 은 없지만 이 종료 순서 invariant 는 유지한다. Stop() 은
+// 있다. 트레이드 시세 job 이 등록되어 있고 이 종료 순서 invariant 는 유지된다. Stop() 은
 // 비차단 ctx 를 반환하고 gSchedulerShutdownTimeout 으로 bound — hang 시 강제 진행.
 func cleanupAfterServe() {
+	// Stop the shared cvar hot-reload watcher goroutine (started by cvar.Load).
+	cvar.StopWatcher()
 	if gScheduler != nil {
 		select {
 		case <-gScheduler.Stop().Done():

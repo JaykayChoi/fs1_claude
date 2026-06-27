@@ -2,18 +2,28 @@ allocServersPerCluster: 2
 allocPlayersPerServer: 30000
 allocServerCcuMinParam: 100
 allocServerCcuMultParam: 2
-maxDgTrainingCostItemsPerMob: 1500
-arenaTimeoutMultParam: 2.0
-arenaCandidatePoolSizeMultParam: 1.0
-arenaCandidatePoolExpireSec: 60
-arenaOppEarnedScoreRate: 0.7
-pvpGirlAttackMult: [0.3, 0.3, 0.3] # to girl, to lord, to mate
-pvpLordAttackMult: [0.7, 0.7, 0.7] # to girl, to lord, to mate
-pvpMateAttackMult: [0, 0, 0] # to girl, to lord, to mate
-mateAdvAttackMult: [0, 0, 0] # Reduces mate skill damage in mate adv: [c: input scale, p: exponent, a: output scale]
 requestBodyThresholdToLog: 256
-forbiddenShopNos: []
-rankingRaidTimeoutSec: 300
 clientCacheJsons:
   monStatAccCache: false
   monStatIncCache: false
+
+# 교역 시세 시간 회복(평균회귀) 튜닝 — 런타임 cvar 핫리로드 가능 (phase 2에서 소비).
+# 항구별 입력은 CMS/런타임: 시세 밴드=Goods.Upper/LowerLimitPricePercent, TradePower=Port.TradePower,
+# 상업 레벨=Redis(phase 5). 여기는 전역 튜닝 상수만.
+tradePricePercent:
+  recomputeCron: "0 * * * *"  # 시간워크 재계산 cron(5필드, 매시 정각). realmd 전용; localbackend는 로그인 catch-up. 이 값 변경은 realmd 재시작 후 적용(잡 등록 시 1회만 읽음; 나머지 tradePricePercent 필드는 핫리로드).
+  timeRatio: 5          # 한 틱 랜덤 충격 기본 크기 S
+  commerceWeight: 60    # 안정도: 상업레벨 비중 (tradePowerWeight와 비율)
+  tradePowerWeight: 40  # 안정도: TradePower 비중
+  synLinWeight: 70      # 안정도: 선형항 비중 (synSynWeight와 합으로 정규화)
+  synSynWeight: 30      # 안정도: 시너지(곱)항 비중
+  ccuBase: 1000         # 동접 배수 기준 인원 (이 값이면 ×1.0; 반드시 >=1 — 나눔/기준 차감의 분모)
+  ccuSlopeBp: 10000     # 동접 민감도 (bp; 10000=기준대비 변화율 1:1)
+  ccuMinFactorBp: 5000  # 동접 배수 하한 (bp; 5000=×0.5)
+  ccuMaxFactorBp: 20000 # 동접 배수 상한 (bp; 20000=×2.0)
+  probBase: 55          # 확률편향: 100쪽 기본 확률(%)
+  probDistDiv: 2        # 확률편향: |편차| 나눔값 (상한 포화 방지)
+  probPortBonus: 30     # 확률편향: 안정도·동접 확률 보너스 최대(%p)
+  probPCap: 92          # 확률편향: 100쪽 확률 상한(%)
+  probStepAsym: 4000    # 확률편향: 이동량 비대칭 기준(bp)
+  probAsymCapBp: 9000   # 확률편향: 이동량 비대칭 상한(bp; away 음수 방지)

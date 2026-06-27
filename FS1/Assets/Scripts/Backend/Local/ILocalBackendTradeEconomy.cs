@@ -12,7 +12,7 @@ namespace FS1.Backend.Local
     //
     // PER-(PORT, GOODS) — the price depends on the PORT (its Market.BuyPricePercent + Port.SellPricePercents
     // matrix) AND the 시세 percent (per-(port, goods), default 100). serverId is fixed at
-    // LocalTradeSiseModel.LocalServerId (1) in localbackend mode.
+    // LocalTradePricePercentModel.LocalServerId (1) in localbackend mode.
     //
     // PRE-TAX vs TOTAL (locked design — trade-price-transport-redesign.md): the per-unit helpers
     // (GetBuyPrice/GetSellPrice) are PRE-TAX display values (the 총독 tax is NOT applied to them — tax
@@ -21,7 +21,7 @@ namespace FS1.Backend.Local
     //
     // SERVER-PARITY (INTENTIONAL DIVERGENCE): the price MATH mirrors genv.TradeStore exactly; the
     // 시세 + 총독 tax STORAGE path does not — the go server reads persistent Redis per request, the
-    // localbackend reads in-memory Secure* models (LocalTradeSiseModel / LocalTradeTaxModel) backed by a
+    // localbackend reads in-memory Secure* models (LocalTradePricePercentModel / LocalTradeTaxModel) backed by a
     // SQLite redis(key,value) table. The VALUES never match across runtimes (independent worlds); only
     // the formula is mirrored. See STEAM_BUILD_MODE.md § Trade 시세.
     public interface ILocalBackendTradeEconomy
@@ -54,6 +54,19 @@ namespace FS1.Backend.Local
         // preTax = ceil(BasePrice × percent × BuyPricePercent × count / 10000), then
         // buyTotal = floor(preTax × (1000 + taxPermille) / 1000). Unknown goods => 0.
         int GetBuyTotal(PortNo portNo, GoodsNo goodsNo, int count);
+
+        // GetBuyTotal with the 시세 percent SUPPLIED by the caller instead of read from the model — the
+        // mirror of go TradeStore.BuyTotalWithPercent (US-07). The buy handler reads the percent ONCE
+        // and threads that SAME value through both the total gate AND the AverageCost basis
+        // (GetBuyPriceWithPercent), so a writer that moved the percent between two reads could never make
+        // the charged total and the recorded cargo cost disagree. Still reads the per-port tax itself
+        // (tax is independent of the percent). Byte-identical math to GetBuyTotal. Unknown goods => 0.
+        int GetBuyTotalWithPercent(PortNo portNo, GoodsNo goodsNo, int count, int percent);
+
+        // GetBuyPrice with the 시세 percent SUPPLIED by the caller — the mirror of go
+        // TradeStore.BuyPriceWithPercent (US-07; the cost-basis side of the single-read refactor).
+        // Byte-identical math to GetBuyPrice. Unknown goods => 0.
+        int GetBuyPriceWithPercent(PortNo portNo, GoodsNo goodsNo, int percent);
 
         // The TAX-INCLUDED TOTAL gold credit to sell `count` units — the value the sell drift gate
         // validates + credits AS-IS (never × count again). Mirror of TradeStore.GetSellTotal:

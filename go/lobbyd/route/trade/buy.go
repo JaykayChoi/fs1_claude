@@ -128,9 +128,16 @@ func handleBuy(c *gin.Context) {
 	// client's displayed total drifted from it, reject so the client can re-fetch and
 	// re-show ("가격이 변경되었습니다"). serverTotal is ALREADY the total (count is INSIDE the
 	// pre-tax rounding + tax applied once on the total — see genv.GetBuyTotal), so it is
-	// charged below AS-IS, never × count again. The request context `c` threads the
-	// request-scoped ctx into the seam's Redis read.
-	serverTotal := genv.TradeStore.GetBuyTotal(c, s.ServerId(), port.No, packet.GoodsNo, packet.Count)
+	// charged below AS-IS, never × count again.
+	//
+	// Read the 시세 percent ONCE here and thread it through both the total gate AND the
+	// AverageCost basis below (BuyTotalWithPercent / BuyPriceWithPercent). Reading it
+	// twice would let a writer that moves the percent between the two reads make the
+	// charged total and the recorded cargo cost disagree (phase-2 review follow-up;
+	// latent until a mid-request writer exists — phase 4). The request context `c`
+	// threads the request-scoped ctx into the seam's Redis read.
+	percent := genv.TradeStore.GetPercent(c, s.ServerId(), port.No, packet.GoodsNo)
+	serverTotal := genv.TradeStore.BuyTotalWithPercent(c, s.ServerId(), port.No, packet.GoodsNo, packet.Count, percent)
 	if packet.TotalPrice != serverTotal {
 		rtutil.JsonSerr(c, serr.CodeTradePriceChanged)
 		return
@@ -164,9 +171,10 @@ func handleBuy(c *gin.Context) {
 	// until the tx commits). Merge by item_no: an existing slot's AverageCost is
 	// recomputed as the amount-weighted blend (wide int64 math, truncated to the
 	// int32 column) so it stays the true acquisition cost basis for future sells.
-	// AverageCost is a PER-UNIT basis, so it uses the PRE-TAX unit buy price
-	// (genv.GetBuyPrice) — NOT serverTotal (a quantity total incl. tax).
-	unitBuyPrice := genv.TradeStore.GetBuyPrice(c, s.ServerId(), port.No, packet.GoodsNo)
+	// AverageCost is a PER-UNIT basis, so it uses the PRE-TAX unit buy price — NOT
+	// serverTotal (a quantity total incl. tax). Uses the SAME percent read above so the
+	// cost basis matches the charged total exactly (see the percent note at gate 3.4).
+	unitBuyPrice := genv.TradeStore.BuyPriceWithPercent(port.No, packet.GoodsNo, percent)
 	newCargo := genv.MergeCargo(fleet.Cargo, goods.ItemNo, int64(packet.Count), unitBuyPrice)
 
 	// trackDiff is built for response symmetry but intentionally NOT accumulated:

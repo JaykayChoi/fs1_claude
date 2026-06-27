@@ -30,6 +30,10 @@ var (
 	TrustedProxies  []string
 )
 
+// Locale — cms.Init 로케일. 교역 시세 잡이 cms(Port/Goods) 를 읽으려면 realmd 도
+// cms 를 로드해야 하고, 그 로드에 로케일이 필요하다. lobbyd 와 동일 값(기본 "kr").
+var Locale string
+
 // 외부 의존.
 var (
 	WdbConfig    dbe.FConfig
@@ -79,6 +83,11 @@ func InitAfterApp() error {
 
 	ShutdownTimeout = time.Second * time.Duration(config.GetInt("shutdownTimeoutSec"))
 	TrustedProxies = config.GetStringSlice("trustedProxies")
+
+	Locale = config.GetString("locale")
+	if Locale == "" {
+		Locale = "kr"
+	}
 
 	// Wdb — realmd 가 lobbyd 의 users 테이블 access. lobbyd 의 wdb 패키지 사용
 	// 하되 InitWithConfig 로 자체 config 주입.

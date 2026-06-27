@@ -22,7 +22,7 @@ namespace FS1.Backend.Local
     //
     // The interface lets the trade backend / loader be tested against a fake DB (no SQLite) — the
     // shared static async-pool crash hazard in tests (LOCALBACKEND.md Testing). The concrete impl is
-    // SQLite over the shared LocalBackend connection (mirrors ILocalTradeSiseDatabase).
+    // SQLite over the shared LocalBackend connection (mirrors ILocalTradePricePercentDatabase).
     public interface ILocalTradeTaxDatabase
     {
         // Reads the single tradeTaxPermille row for the active save and flattens its JSON blob into
@@ -51,7 +51,7 @@ namespace FS1.Backend.Local
         }
 
         // Builds the frozen redis key for one server — the localbackend mirror of the go
-        // tradeTaxPermilleKey. serverId is the fixed LocalTradeSiseModel.LocalServerId.
+        // tradeTaxPermilleKey. serverId is the fixed LocalTradePricePercentModel.LocalServerId.
         public static string ServerKey(int serverId)
         {
             return $"{KeyPrefix}{serverId}";
@@ -68,7 +68,7 @@ namespace FS1.Backend.Local
             // The tax is one row keyed by the frozen per-server key (the redis table is not
             // user-partitioned — each localbackend DB is already one user, and the active-save check
             // above is the partition). Read that single row directly.
-            string key = ServerKey(LocalTradeSiseModel.LocalServerId);
+            string key = ServerKey(LocalTradePricePercentModel.LocalServerId);
             string value = await backend.Db.ExecuteScalarAsync<string>(
                 "SELECT value FROM redis WHERE key = ?", key);
             if (string.IsNullOrEmpty(value))
@@ -105,7 +105,7 @@ namespace FS1.Backend.Local
                 }
             }
             string json = JsonConvert.SerializeObject(asStringKeys);
-            string key = ServerKey(LocalTradeSiseModel.LocalServerId);
+            string key = ServerKey(LocalTradePricePercentModel.LocalServerId);
 
             await backend.Db.RunInTransactionAsync(conn =>
             {

@@ -12,7 +12,7 @@ import (
 // external-shared module any lobbyd layer may import) so genv (L1) can read the
 // trade 시세 hash directly without pulling redis.UniversalClient into the domain
 // layer. The trade seam (genv.FTradeStore) is the first consumer; phase-2's 시세
-// walk will reuse HSet/HMSet (and add HINCRBY/DEL) against the SAME hash shape.
+// the 시세 mean reversion will reuse HSet/HMSet (and add HINCRBY/DEL) against the SAME hash shape.
 //
 // NIL-CLIENT SAFETY — every helper here is safe to call when Init was never
 // called (Client() == nil) AND no test backend is installed: HGet returns

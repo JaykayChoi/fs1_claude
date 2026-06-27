@@ -7,6 +7,7 @@ import (
 	"fs1/common/websvc"
 	"fs1/common/wredis"
 	"fs1/common/zapper"
+	"fs1/cvar"
 	"fs1/lobbyd/aid"
 	"fs1/lobbyd/gconf"
 	"fs1/lobbyd/genv"
@@ -170,7 +171,7 @@ func initToServe() {
 }
 
 func cleanupAfterServe() {
-	gconf.StopCvarWatcher()
+	cvar.StopWatcher()
 	session.Shutdown()
 	world.Shutdown()
 	aid.Shutdown()

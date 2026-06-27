@@ -16,7 +16,7 @@ namespace FS1.Backend.Local
     // so its 시세 authority MUST be an in-memory Secure* model (cheat-defense Layer 2): a memory
     // scanner editing the plaintext percent in RAM fails because the price math validates against
     // the obfuscated SecureInt. The persistence backing is a SQLite redis(key,value) JSON table
-    // (LocalTradeSiseDatabase) loaded into this model at game-load, write-through on change, never
+    // (LocalTradePricePercentDatabase) loaded into this model at game-load, write-through on change, never
     // reloaded mid-session. The 시세 VALUES never match across runtimes (independent worlds); only
     // the price FORMULA + key-encoding contract are mirrored. See STEAM_BUILD_MODE.md § Trade 시세.
     //
@@ -29,7 +29,7 @@ namespace FS1.Backend.Local
     //
     // Cheat-defense: the percent is a SecureInt (it directly sets buy/sell prices, so a scanner that
     // raised it would inflate sell proceeds / cut buy cost). Held backend-only — NEVER on a Store.
-    public sealed class LocalTradeSiseModel
+    public sealed class LocalTradePricePercentModel
     {
         // The fixed localbackend serverId — the go server is multi-server, the localbackend is a
         // single independent world. Pinned at 1 (mirrors users.server_id DEFAULT 1) so the redis
@@ -56,12 +56,12 @@ namespace FS1.Backend.Local
         // so a reload (switching saves) cannot leave stale entries behind. Each (port, goods, value)
         // triple is obfuscated on the way in. Called once at game-load from the rows the redis table
         // JSON deserializes to.
-        public void LoadFrom(IEnumerable<TradeSisePercentRow> rows, SaveId loadedForSaveId)
+        public void LoadFrom(IEnumerable<TradePricePercentRow> rows, SaveId loadedForSaveId)
         {
             percentByPortGoods.Clear();
             if (rows != null)
             {
-                foreach (TradeSisePercentRow row in rows)
+                foreach (TradePricePercentRow row in rows)
                 {
                     if (!percentByPortGoods.TryGetValue(row.PortNo, out Dictionary<int, SecureInt> byGoods))
                     {
@@ -89,8 +89,8 @@ namespace FS1.Backend.Local
 
         // Sets one (port, goods) percent in the in-memory model (write-through callers persist the
         // matching JSON blob in the same operation). Obfuscates on the way in. Phase-1 has no in-game
-        // writer (the 시세 walk is phase 2); this exists so the persistence round-trip + the future
-        // walk mutate the one authority. Not used by the price reads (they only GetPercent).
+        // writer (the 시세 mean reversion is phase 2); this exists so the persistence round-trip + the future
+        // mean reversion mutates the one authority. Not used by the price reads (they only GetPercent).
         public void SetPercent(int portNo, int goodsNo, int percent)
         {
             if (!percentByPortGoods.TryGetValue(portNo, out Dictionary<int, SecureInt> byGoods))
@@ -123,13 +123,13 @@ namespace FS1.Backend.Local
     // LoadFrom obfuscates it into the model. NOT a sqlite-net POCO — the redis table stores ONE row
     // per (server, port) key whose value is a JSON object {"<goodsNo>": <percent>, ...}; the
     // database layer parses that blob into these flat rows. Plain ints (parsed JSON).
-    public readonly struct TradeSisePercentRow
+    public readonly struct TradePricePercentRow
     {
         public readonly int PortNo;
         public readonly int GoodsNo;
         public readonly int Percent;
 
-        public TradeSisePercentRow(int portNo, int goodsNo, int percent)
+        public TradePricePercentRow(int portNo, int goodsNo, int percent)
         {
             PortNo = portNo;
             GoodsNo = goodsNo;
