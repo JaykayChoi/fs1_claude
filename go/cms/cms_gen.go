@@ -362,12 +362,13 @@ func (this FMainQuestTable) KeyName() string {
 type FMainQuestArr []*FMainQuestRow
 
 type FMarketRow struct {
-	No              FMarketNo
-	PortNo          FPortNo
-	ItemNo          FItemNo
-	BuyPricePercent int32
-	PortNoRow       *FPortRow
-	ItemNoRow       *FItemRow
+	No                FMarketNo
+	PortNo            FPortNo
+	ItemNo            FItemNo
+	BuyPricePercent   int32
+	BaseBuyableAmount int32
+	PortNoRow         *FPortRow
+	ItemNoRow         *FItemRow
 }
 
 func (this *FMarketRow) IsInvalid() bool {

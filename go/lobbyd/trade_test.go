@@ -81,6 +81,26 @@ func findReachableTradablePort(t *testing.T) (*cms.FPortRow, *cms.FGoodsRow, int
 	return nil, nil, 0, 0
 }
 
+// anotherTradableGoodsAtPort returns a SECOND tradable goods buyable at the port, distinct
+// from `exclude`, or nil if the port's market stocks only one tradable goods. Phase-3
+// buyableCount couples a single goods' per-window stock 1:1 with the FLEET_CARGO_MAX
+// boundary (BaseBuyableAmount 100 == cargo max), so a cargo-overflow test must fill the
+// hold with one goods and overflow with a DIFFERENT one whose own stock is untouched —
+// otherwise the stock gate (out of THIS goods) shadows the capacity gate.
+func anotherTradableGoodsAtPort(port *cms.FPortRow, exclude *cms.FGoodsRow) *cms.FGoodsRow {
+	for _, marketRow := range cms.MarketByPortItem[port.No] {
+		if marketRow == nil || marketRow.ItemNoRow == nil {
+			continue
+		}
+		for _, g := range marketRow.ItemNoRow.GoodsNoRows {
+			if g != nil && g.IsTradable && g.No != exclude.No {
+				return g
+			}
+		}
+	}
+	return nil
+}
+
 // serverBuyTotal / serverSellTotal return the seam's authoritative TAX-INCLUDED TOTAL
 // for `count` — the value the client must echo back in trade_buy/trade_sell.TotalPrice
 // (NOT a per-unit price). In-process tests have no Redis, so the 시세 percent defaults to
@@ -455,6 +475,13 @@ func TestTradeBuyCargoFull(t *testing.T) {
 	if port == nil {
 		t.Skip("no reachable tradable port within the trade gate")
 	}
+	// The overflow unit must be a DIFFERENT goods so the phase-3 stock gate (which caps a
+	// single base-100 goods at exactly FLEET_CARGO_MAX) does not shadow the capacity gate —
+	// see anotherTradableGoodsAtPort.
+	goods2 := anotherTradableGoodsAtPort(port, goods)
+	if goods2 == nil {
+		t.Skip("port has only one tradable goods; cannot isolate the capacity gate from the stock gate")
+	}
 	idx := firstFleetIdx(t, k)
 	parkFleetAtDock(t, k, idx, dx, dy)
 
@@ -474,8 +501,9 @@ func TestTradeBuyCargoFull(t *testing.T) {
 		before += parked.Cargo[i].Amount
 	}
 
-	// One more unit (→101) overflows → reject, cargo unchanged.
-	k.ReqTradeBuy(port.No, goods.No, serverBuyTotal(port, goods, 1), 1)
+	// One more unit of a SECOND goods (→101 total cargo) overflows → reject, cargo unchanged.
+	// goods2's own per-window stock is full (nothing bought), so only the capacity gate fires.
+	k.ReqTradeBuy(port.No, goods2.No, serverBuyTotal(port, goods2, 1), 1)
 	if k.GetLastSerr() != serr.CodeFleetCargoFull {
 		t.Fatalf(color.Red("over cap: want CodeFleetCargoFull, got %v"), k.GetLastSerr())
 	}
@@ -487,6 +515,77 @@ func TestTradeBuyCargoFull(t *testing.T) {
 	if after != before {
 		t.Fatalf(color.Red("rejected buy mutated cargo: before %d, after %d"), before, after)
 	}
+}
+
+// TestTradeBuyStockGate exercises the phase-3 buyableCount gate END-TO-END through the buy
+// handler + the real Redis bought-cache: buying a goods' whole per-window stock drives its
+// BuyableCount to 0 (visible in the authoritative port_status response), and one more unit
+// is rejected with CodeTradeNotEnoughStock — the STOCK gate (3.3), which sits BEFORE the
+// capacity gate, so it fires first even when the cargo is also full. CodeTradeNotEnoughStock
+// is handle:toast (no logout), so it can be the bot's chained last request. Covers the gate
+// READ + the post-commit AddBought round-trip that the genv unit test cannot reach.
+func TestTradeBuyStockGate(t *testing.T) {
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	port, goods, dx, dy := findReachableTradablePort(t)
+	if port == nil {
+		t.Skip("no reachable tradable port within the trade gate")
+	}
+	idx := firstFleetIdx(t, k)
+	parkFleetAtDock(t, k, idx, dx, dy)
+	k.CheatItem(cms.ItemNoGold, 100000000)
+
+	// The port's fresh (nothing bought) per-window stock for this goods, read from the
+	// authoritative port_status response. Must be in [1, FleetCargoMax] so the whole stock
+	// fits one cargo-bounded buy that isolates the stock gate from the capacity gate.
+	stock := buyableCountInPortStatus(t, k, port.No, goods.No)
+	if stock < 1 || int64(stock) > genv.FleetCargoMax {
+		t.Skipf("goods stock %d not in [1, %d]; cannot isolate the stock gate", stock, genv.FleetCargoMax)
+	}
+
+	// Buy the WHOLE window stock — allowed (remaining == stock).
+	k.ReqTradeBuy(port.No, goods.No, serverBuyTotal(port, goods, stock), stock)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("buy of full stock (%d) should succeed: %v"), stock, k.GetLastErr())
+	}
+
+	// port_status now reports the goods sold out for this user this window.
+	if got := buyableCountInPortStatus(t, k, port.No, goods.No); got != 0 {
+		t.Fatalf(color.Red("after buying the whole stock: want BuyableCount 0, got %d"), got)
+	}
+
+	// One more unit → the stock gate rejects (remaining 0 < 1), before the capacity gate.
+	k.ReqTradeBuy(port.No, goods.No, serverBuyTotal(port, goods, 1), 1)
+	if k.GetLastSerr() != serr.CodeTradeNotEnoughStock {
+		t.Fatalf(color.Red("over stock: want CodeTradeNotEnoughStock, got %v"), k.GetLastSerr())
+	}
+}
+
+// buyableCountInPortStatus fetches /trade/port_status and returns the goods' server-computed
+// BuyableCount (the phase-3 remaining-this-window allowance), failing if the goods is absent.
+func buyableCountInPortStatus(t *testing.T, k *kaiju.FKaiju, portNo cms.FPortNo, goodsNo cms.FGoodsNo) int32 {
+	t.Helper()
+	k.ReqTradePortStatus(portNo)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("port_status: %v"), k.GetLastErr())
+	}
+	ps, ok := k.LastL2cPacket().(*l2c.FTradePortStatus)
+	if !ok {
+		t.Fatalf(color.Red("port_status: unexpected packet type %T"), k.LastL2cPacket())
+	}
+	for i := range ps.Goods {
+		if ps.Goods[i].GoodsNo == goodsNo {
+			return ps.Goods[i].BuyableCount
+		}
+	}
+	t.Fatalf(color.Red("goods %d not in the port_status goods list"), goodsNo)
+	return 0
 }
 
 // TestTradeBuy_PriceFromMarketModifier verifies the charged gold equals the seam's

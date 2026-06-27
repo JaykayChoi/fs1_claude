@@ -174,3 +174,9 @@ errors:
     handle: toast
   - name: port_save_failed
     handle: toast
+  # Trade buy rejected: the port's per-restock-window stock for this goods is exhausted
+  # (BaseBuyableAmount × commerce weight − already-bought < requested count). handle:toast
+  # so the player is told the port is out and the game keeps running. Restocks each
+  # TradeGoodsRefillCycleSec.
+  - name: trade_not_enough_stock         # buy exceeds the port's remaining buyable count this window
+    handle: toast

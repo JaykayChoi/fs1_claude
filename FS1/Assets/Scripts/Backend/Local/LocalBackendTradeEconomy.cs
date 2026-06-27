@@ -1,4 +1,5 @@
 #if FS1_INCLUDE_LOCALBACKEND
+using System;
 using FS1.Cms;
 
 namespace FS1.Backend.Local
@@ -39,12 +40,25 @@ namespace FS1.Backend.Local
         // reads this Secure* model (loaded at game-load, write-through on change). Default 0 (untaxed).
         private readonly LocalTradeTaxModel taxModel;
 
+        // The in-memory commerce authority — the per-PORT 상업 level that scales a port's buyableCount
+        // STOCK (BaseBuyableAmount × commerce weight). NEVER the Store. Mirror of the go GetBuyableCount's
+        // GetCommerce read (default level 1 ⇒ ×1.0). SERVER-PARITY divergence: go reads Redis per request.
+        private readonly LocalTradeCommerceModel commerceModel;
+
+        // The in-memory per-(port, user) bought authority — the units already bought this restock window,
+        // the second buyableCount input (STOCK − bought). NEVER the Store. Mirror of the go
+        // boughtInWindow read.
+        private readonly LocalTradeBoughtModel boughtModel;
+
         public LocalBackendTradeEconomy(
-            ICmsProvider cms, LocalTradePricePercentModel pricePercentModel, LocalTradeTaxModel taxModel)
+            ICmsProvider cms, LocalTradePricePercentModel pricePercentModel, LocalTradeTaxModel taxModel,
+            LocalTradeCommerceModel commerceModel, LocalTradeBoughtModel boughtModel)
         {
             this.cms = cms;
             this.pricePercentModel = pricePercentModel;
             this.taxModel = taxModel;
+            this.commerceModel = commerceModel;
+            this.boughtModel = boughtModel;
         }
 
         public int GetPercent(PortNo portNo, GoodsNo goodsNo)
@@ -154,9 +168,44 @@ namespace FS1.Backend.Local
             return TradePriceCalculator.BuyUnitPreTax(goods.BasePrice, percent, buyPricePercent);
         }
 
-        public int GetBuyableCount(GoodsNo goodsNo)
+        // How many MORE units of goodsNo the user may buy at portNo this restock window (go
+        // GetBuyableCount): the per-(port, item) STOCK (BaseBuyableAmount × commerce weight) minus the
+        // units already bought in the current window, floored at 0. Not stocked at this port ⇒ 0;
+        // BaseBuyableAmount 0 ⇒ stock 0 ⇒ 0 (SOLD OUT — not buyable).
+        public int GetBuyableCount(PortNo portNo, GoodsNo goodsNo, long nowSec)
         {
-            return 100;
+            CmsGoodsRow goods = cms.GetGoods(goodsNo);
+            if (goods == null)
+            {
+                return 0;
+            }
+            if (!CmsEx.MarketByPortItem.TryGetValue(portNo.Value, out var byItem)
+                || !byItem.TryGetValue(goods.ItemNo, out CmsMarketRow row)
+                || row == null)
+            {
+                // A goods not stocked at this port (no Market row) is not buyable here — 0. It may still
+                // appear in port_status for selling (selling is not port-restricted).
+                return 0;
+            }
+            int stock = ComputeBuyableStock(row.BaseBuyableAmount, commerceModel.GetLevel(portNo.Value));
+            int bought = boughtModel.GetEffectiveBought(portNo.Value, goods.ItemNo, nowSec);
+            return Math.Max(0, stock - bought);
+        }
+
+        // The per-restock-window STOCK for a (port, item): the CMS BaseBuyableAmount scaled by the port's
+        // commerce level — go computeBuyableStock:
+        //   stock = floor( base × (1000 + (commerceLevel-1) × CommerceLevelWeight) / 1000 )
+        // base 0 ⇒ stock 0 (SOLD OUT — not buyable); commerceLevel 1 (the default) yields exactly base.
+        // long intermediates so base × weight cannot overflow; max(weight,0) is defensive (a malformed
+        // sub-1 level never yields negative stock).
+        private static int ComputeBuyableStock(int baseAmount, int commerceLevel)
+        {
+            long weight = 1000L + (long)(commerceLevel - 1) * TradeBuyableAmountCommerceLevelWeight.Value;
+            if (weight < 0)
+            {
+                weight = 0;
+            }
+            return (int)((long)baseAmount * weight / 1000);
         }
 
         // Market.BuyPricePercent for (port, item), or 100 when the item is not in the port's market

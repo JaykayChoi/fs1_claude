@@ -258,6 +258,25 @@ namespace FS1.Editor.Diagnostics
             await Run("(56) PortStatusReject_StaleModel_InvalidState: port_status against a stale 시세 model → InvalidState",
                 TestPortStatusRejectStaleModelInvalidState, v => passed += v, e => failed += e);
 
+            // §buyableCount phase-3 (구매 가능 수량 / 재입고) — the stock formula, the per-user restock-window
+            // bought tally, and the lazy window reset. Mirror of go genv/trade_bought_test.go: the pure
+            // model+economy cases drive LocalTradeBoughtModel + LocalBackendTradeEconomy directly with
+            // explicit nowSec; the end-to-end cases exercise the real buy gate + post-commit AddBought.
+            await Run("(57) BuyableCount_StockFormula: base × (1000 + (lv-1)×weight)/1000 per commerce level",
+                TestBuyableCountStockFormula, v => passed += v, e => failed += e);
+            await Run("(58) BuyableCount_StockMinusBought: stock − bought-this-window",
+                TestBuyableCountStockMinusBought, v => passed += v, e => failed += e);
+            await Run("(59) BuyableCount_SoldOut: BaseBuyableAmount 0 ⇒ GetBuyableCount 0 (SOLD OUT)",
+                TestBuyableCountSoldOut, v => passed += v, e => failed += e);
+            await Run("(60) BuyableCount_NotBuyableHere: goods not in market / unknown goods ⇒ 0",
+                TestBuyableCountNotBuyableHere, v => passed += v, e => failed += e);
+            await Run("(61) BuyableCount_WindowReset: bought within window drops; after cycle elapses restores",
+                TestBuyableCountWindowReset, v => passed += v, e => failed += e);
+            await Run("(62) Buy_OverStock_Rejected: count > remaining → TradeNotEnoughStock (gate 7)",
+                TestBuyOverStockRejected, v => passed += v, e => failed += e);
+            await Run("(63) Buy_RecordsBought: a buy reduces the response + persisted buyableCount",
+                TestBuyRecordsBought, v => passed += v, e => failed += e);
+
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             string summary = $"=== LocalTrade 테스트 완료: {passed} passed, {failed} failed ===";
@@ -287,11 +306,11 @@ namespace FS1.Editor.Diagnostics
         // =====================================================================
 
         // (1) port_status happy: a known port → IsSuccess, a non-empty Goods list, and each
-        // PortGoods carries the per-(port, goods) economy values: BuyPrice == GetBuyPrice,
-        // SellPrice == GetSellPrice, Percent == 100 (phase-1 default), BuyableCount == 100. The
-        // chosen port sells at least the resolved tradable goods. Asserts against the economy seam
-        // (not BasePrice) so the per-port Market/SellPrice modifiers + the home-port buyback are
-        // covered (the buy/sell price ARE the per-port values the gates validate).
+        // PortGoods carries the per-(port, goods) economy values: Percent == 100 (phase-1 default) and
+        // BuyableCount == the economy seam's buyableCount (STOCK − bought; for a fresh save = the port's
+        // stock). The chosen port sells at least the resolved tradable goods. Asserts against the economy
+        // seam (not a hardcoded value) so the per-port Market modifiers + the commerce-scaled stock are
+        // covered.
         private static async UniTask TestPortStatusHappy()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -318,10 +337,13 @@ namespace FS1.Editor.Diagnostics
                     $"port_status Goods has no entry for the resolved goods {tradeGoodsNo}");
             }
             // Every goods entry carries RAW INPUTS ONLY now (locked design — the server no longer sends
-            // computed prices): Percent matches the economy seam's 시세, BuyableCount == 100 (phase-3
-            // placeholder). There are no BuyPrice/SellPrice fields on PortGoods anymore — the client
-            // computes prices from CMS + Percent + the response's TaxPermille. The TaxPermille on the
-            // response is the per-port tariff (0 == untaxed with an empty tax model in phase-1).
+            // computed prices): Percent matches the economy seam's 시세, BuyableCount matches the economy
+            // seam's phase-3 buyableCount (STOCK − bought this window; for a fresh save nothing is bought,
+            // so it is the port's stock — base 100 × lv1 ⇒ 100 for the default CMS data, but asserted
+            // against the seam, NOT a hardcoded 100, so it stays correct if CMS changes). There are no
+            // BuyPrice/SellPrice fields on PortGoods anymore — the client computes prices from CMS +
+            // Percent + the response's TaxPermille. The TaxPermille on the response is the per-port tariff
+            // (0 == untaxed with an empty tax model in phase-1).
             foreach (PortGoods g in resp.Data.Goods)
             {
                 int goodsNo = (int)g.GoodsNo.Value;
@@ -331,10 +353,14 @@ namespace FS1.Editor.Diagnostics
                     throw new Exception(
                         $"PortGoods {goodsNo} Percent={g.Percent}, want {wantPercent}");
                 }
-                if (g.BuyableCount != 100)
+                // Nothing bought on a fresh save (reset 0 ⇒ window logic is now-independent), so the
+                // value is deterministic regardless of the exact NowSec the response sampled.
+                int wantBuyable = ctx.Economy.GetBuyableCount(
+                    new PortNo(tradePortNo), g.GoodsNo, LocalTradeBoughtModel.NowSec());
+                if (g.BuyableCount != wantBuyable)
                 {
                     throw new Exception(
-                        $"PortGoods {goodsNo} BuyableCount={g.BuyableCount}, want 100");
+                        $"PortGoods {goodsNo} BuyableCount={g.BuyableCount}, want {wantBuyable}");
                 }
             }
             if (resp.Data.TaxPermille != ExpectedTaxPermille(tradePortNo))
@@ -1681,7 +1707,13 @@ namespace FS1.Editor.Diagnostics
             {
                 tax.SetTaxPermille(portNo, permille);
             }
-            return new LocalBackendTradeEconomy(new CmsProvider(), pricePercent, tax);
+            // Default commerce (level 1) + an empty bought tally — the tax tests don't exercise
+            // buyableCount, so the economy's stock inputs stay at their defaults.
+            var commerce = new LocalTradeCommerceModel();
+            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
+            var bought = new LocalTradeBoughtModel();
+            bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
+            return new LocalBackendTradeEconomy(new CmsProvider(), pricePercent, tax, commerce, bought);
         }
 
         // (31) LocalTrade_BuyTax_AddedOnTop: the 총독 tax RAISES the buy TOTAL (UWO-identical, added on
@@ -2792,6 +2824,331 @@ namespace FS1.Editor.Diagnostics
         }
 
         // =====================================================================
+        // §buyableCount phase-3 (구매 가능 수량 / 재입고) — stock formula, bought tally, window reset
+        // =====================================================================
+
+        // (57) The stock formula scales the resolved goods' CMS BaseBuyableAmount by the port's commerce
+        // level: lv1 ⇒ ×1.0, each level above adds CommerceLevelWeight/1000 (=+10% at 100). Mirror of go
+        // TestComputeBuyableStock_CommerceLevelWeight, exercised through the economy seam's GetBuyableCount
+        // (the formula is private). Skipped if the resolved goods has base 0 (SOLD OUT — stock 0).
+        private static UniTask TestBuyableCountStockFormula()
+        {
+            int baseAmt = ResolvedBaseBuyableAmount();
+            if (baseAmt <= 0)
+            {
+                Debug.Log("[RunLocalTradeTests] stock-formula skipped (resolved goods has base 0 / SOLD OUT)");
+                return UniTask.CompletedTask;
+            }
+            var port = new PortNo(tradePortNo);
+            var goods = new GoodsNo(tradeGoodsNo);
+            long now = LocalTradeBoughtModel.NowSec();
+            foreach (int lv in new[] { 1, 2, 5, 10 })
+            {
+                var commerce = new LocalTradeCommerceModel();
+                commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
+                commerce.SetCommerce(tradePortNo, lv, 0);
+                var bought = new LocalTradeBoughtModel();
+                bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
+                ILocalBackendTradeEconomy economy = EconomyWithCommerceAndBought(commerce, bought);
+                int want = ExpectedStock(baseAmt, lv);
+                int got = economy.GetBuyableCount(port, goods, now);
+                if (got != want)
+                {
+                    throw new Exception($"stock formula lv{lv}: got {got}, want {want} (base {baseAmt})");
+                }
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (58) remaining = stock − bought-this-window. lv1 default ⇒ stock == base. After recording 30
+        // bought of the resolved goods, base−30 remain. Mirror of go TestGetBuyableCount_StockMinusBought.
+        // Skipped if the resolved goods base < 31 (the buy amount).
+        private static UniTask TestBuyableCountStockMinusBought()
+        {
+            int baseAmt = ResolvedBaseBuyableAmount();
+            if (baseAmt < 31)
+            {
+                Debug.Log("[RunLocalTradeTests] stock-minus-bought skipped (resolved goods base < 31)");
+                return UniTask.CompletedTask;
+            }
+            var port = new PortNo(tradePortNo);
+            var goods = new GoodsNo(tradeGoodsNo);
+            const long now = 1_000_000;
+            var commerce = new LocalTradeCommerceModel();
+            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L)); // lv1 ⇒ stock == base.
+            var bought = new LocalTradeBoughtModel();
+            bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
+            ILocalBackendTradeEconomy economy = EconomyWithCommerceAndBought(commerce, bought);
+
+            int fresh = economy.GetBuyableCount(port, goods, now);
+            if (fresh != baseAmt)
+            {
+                throw new Exception($"fresh buyable: got {fresh}, want {baseAmt}");
+            }
+            bought.AddBought(tradePortNo, tradeGoodsItemNo, 30, now);
+            int after = economy.GetBuyableCount(port, goods, now);
+            if (after != baseAmt - 30)
+            {
+                throw new Exception($"after buying 30: got {after}, want {baseAmt - 30}");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (59) BaseBuyableAmount 0 ⇒ GetBuyableCount 0 (SOLD OUT), regardless of how much has been
+        // bought. Mirror of go TestGetBuyableCount_SoldOut. Skipped when no CMS market goods has base 0
+        // (current CMS data has none — every Market row carries a positive base).
+        private static UniTask TestBuyableCountSoldOut()
+        {
+            (int portNo, int goodsNo) = ResolveZeroBaseMarketGoods();
+            if (portNo == 0)
+            {
+                Debug.Log(
+                    "[RunLocalTradeTests] soldOut buyableCount skipped " +
+                    "(no CMS market goods has BaseBuyableAmount 0)");
+                return UniTask.CompletedTask;
+            }
+            var commerce = new LocalTradeCommerceModel();
+            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
+            var bought = new LocalTradeBoughtModel();
+            bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
+            ILocalBackendTradeEconomy economy = EconomyWithCommerceAndBought(commerce, bought);
+            long now = LocalTradeBoughtModel.NowSec();
+
+            // base 0 ⇒ stock 0 ⇒ remaining 0 (SOLD OUT), even with no prior bought tally.
+            int got = economy.GetBuyableCount(new PortNo(portNo), new GoodsNo(goodsNo), now);
+            if (got != 0)
+            {
+                throw new Exception($"soldOut goods (base 0): got {got}, want 0");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (60) A goods not buyable at this port ⇒ 0: an unknown goods (not in CMS) AND a tradable goods
+        // whose ItemNo is not in this port's Market (it can still appear in port_status for selling).
+        // Mirror of go TestGetBuyableCount_NotInMarket. The not-in-market arm is skip-guarded when every
+        // tradable goods is sold at the chosen port.
+        private static UniTask TestBuyableCountNotBuyableHere()
+        {
+            var commerce = new LocalTradeCommerceModel();
+            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
+            var bought = new LocalTradeBoughtModel();
+            bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
+            ILocalBackendTradeEconomy economy = EconomyWithCommerceAndBought(commerce, bought);
+            long now = LocalTradeBoughtModel.NowSec();
+
+            int unknown = economy.GetBuyableCount(
+                new PortNo(tradePortNo), new GoodsNo(UnknownGoodsNo()), now);
+            if (unknown != 0)
+            {
+                throw new Exception($"unknown goods buyableCount={unknown}, want 0");
+            }
+            if (notInMarketGoodsNo != 0)
+            {
+                int got = economy.GetBuyableCount(
+                    new PortNo(tradePortNo), new GoodsNo(notInMarketGoodsNo), now);
+                if (got != 0)
+                {
+                    throw new Exception($"not-in-market goods buyableCount={got}, want 0");
+                }
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (61) After the restock cycle elapses, the bought tally reads as 0 (lazy expiry on read) and the
+        // next AddBought starts a fresh window. Mirror of go TestAddBought_WindowReset. Skipped if the
+        // resolved goods base < 50.
+        private static UniTask TestBuyableCountWindowReset()
+        {
+            int baseAmt = ResolvedBaseBuyableAmount();
+            if (baseAmt < 50)
+            {
+                Debug.Log("[RunLocalTradeTests] window-reset skipped (resolved goods base < 50)");
+                return UniTask.CompletedTask;
+            }
+            var port = new PortNo(tradePortNo);
+            var goods = new GoodsNo(tradeGoodsNo);
+            var commerce = new LocalTradeCommerceModel();
+            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L)); // lv1 ⇒ stock == base.
+            var bought = new LocalTradeBoughtModel();
+            bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
+            ILocalBackendTradeEconomy economy = EconomyWithCommerceAndBought(commerce, bought);
+            long cycle = TradeGoodsRefillCycleSec.Value;
+            const long t0 = 1_000_000;
+
+            bought.AddBought(tradePortNo, tradeGoodsItemNo, 40, t0);
+            int within = economy.GetBuyableCount(port, goods, t0);
+            if (within != baseAmt - 40)
+            {
+                throw new Exception($"within window: got {within}, want {baseAmt - 40}");
+            }
+
+            // One full cycle later the window has expired → restocked (reads as bought 0 → base).
+            long tNext = t0 + cycle + 1;
+            int restocked = economy.GetBuyableCount(port, goods, tNext);
+            if (restocked != baseAmt)
+            {
+                throw new Exception($"after restock window: got {restocked}, want {baseAmt}");
+            }
+
+            // A buy in the new window resets the tally and records only the new purchase.
+            bought.AddBought(tradePortNo, tradeGoodsItemNo, 10, tNext);
+            int newWindow = economy.GetBuyableCount(port, goods, tNext);
+            if (newWindow != baseAmt - 10)
+            {
+                throw new Exception($"new window after buying 10: got {newWindow}, want {baseAmt - 10}");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (62) End-to-end: a buy whose count EXCEEDS the per-window remaining is rejected at gate 7 with
+        // TradeNotEnoughStock — BEFORE the price/capacity/gold gates. Seeds a docked fleet + ample gold, so
+        // the only failing gate is the buyableCount gate. Skipped when the resolved goods has zero stock.
+        private static async UniTask TestBuyOverStockRejected()
+        {
+            int stock = SharedEconomy().GetBuyableCount(
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), LocalTradeBoughtModel.NowSec());
+            if (stock <= 0)
+            {
+                Debug.Log("[RunLocalTradeTests] over-stock reject skipped (resolved goods zero stock)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                int fleetIdx = FirstFleetIdx(raw, userId);
+                SetItemAmountCost(raw, userId, GoldItemNo, 100000000, averageCost: 0);
+                SetFleetCargo(raw, userId, fleetIdx, null); // docked, empty hold.
+            }
+
+            TradeCtx ctx = await BuildTradeBackend(backend);
+            int over = stock + 1;
+            NetworkResponse<TradeBuy> resp = await ctx.Trade.BuyAsync(
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo),
+                ExpectedBuyTotal(tradePortNo, tradeGoodsNo, over), over);
+            AssertBuyReject(resp, EErrorCode.TradeNotEnoughStock, "buy over stock");
+        }
+
+        // (63) End-to-end: a successful buy of C records C against the restock window — the buy RESPONSE's
+        // port_goods shows the reduced remaining (stock − C), AND a fresh backend (reloading the bought
+        // tally from the persisted redis row) sees the same reduced remaining. Proves AddBought +
+        // SavePortBoughtAsync + the bought loader round-trip. Skipped when stock <= C.
+        private static async UniTask TestBuyRecordsBought()
+        {
+            const int C = 5;
+            int stock = SharedEconomy().GetBuyableCount(
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), LocalTradeBoughtModel.NowSec());
+            if (stock <= C)
+            {
+                Debug.Log("[RunLocalTradeTests] records-bought skipped (stock <= C)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            int total = ExpectedBuyTotal(tradePortNo, tradeGoodsNo, C);
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                int fleetIdx = FirstFleetIdx(raw, userId);
+                SetItemAmountCost(raw, userId, GoldItemNo, (long)total + 1000, averageCost: 0);
+                SetFleetCargo(raw, userId, fleetIdx, null);
+            }
+
+            (TradeBuy buy, _) = await BuyCapturing(backend, total, C);
+
+            // (a) in-session: the buy response's port_goods shows the reduced remaining (AddBought ran
+            // before ComputePortGoods built the response).
+            PortGoods pg = FindGoods(buy.Goods, tradeGoodsNo);
+            if (pg == null || pg.BuyableCount != stock - C)
+            {
+                throw new Exception(
+                    $"buy response BuyableCount={(pg == null ? "missing" : pg.BuyableCount.ToString())}, " +
+                    $"want {stock - C}");
+            }
+
+            // (b) persistence: a fresh backend reloads the bought tally from the redis row and prices the
+            // same reduced remaining.
+            TradeCtx ctx2 = await BuildTradeBackend(backend);
+            NetworkResponse<TradePortStatus> resp =
+                await ctx2.Trade.GetPortStatusAsync(new PortNo(tradePortNo));
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"records-bought reload port_status rejected, Code={CodeOfPortStatus(resp)}");
+            }
+            PortGoods pg2 = FindGoods(resp.Data.Goods, tradeGoodsNo);
+            if (pg2 == null || pg2.BuyableCount != stock - C)
+            {
+                throw new Exception(
+                    $"reloaded BuyableCount={(pg2 == null ? "missing" : pg2.BuyableCount.ToString())}, " +
+                    $"want {stock - C} (the bought tally did not persist)");
+            }
+        }
+
+        // The resolved (tradePortNo, tradeGoodsItemNo)'s CMS Market.BaseBuyableAmount — the per-window
+        // stock at commerce lv1. The resolved goods IS in the market by construction, so this returns the
+        // real row value (0 ⇒ SOLD OUT, stock 0).
+        private static int ResolvedBaseBuyableAmount()
+        {
+            if (CmsEx.MarketByPortItem.TryGetValue(tradePortNo, out var byItem)
+                && byItem.TryGetValue(tradeGoodsItemNo, out CmsMarketRow row) && row != null)
+            {
+                return row.BaseBuyableAmount;
+            }
+            return 0;
+        }
+
+        // floor(base × (1000 + (lv-1)×CommerceLevelWeight) / 1000) — the SAME integer formula
+        // LocalBackendTradeEconomy.ComputeBuyableStock applies (go computeBuyableStock), recomputed here so
+        // the test asserts against the contract, not the implementation.
+        private static int ExpectedStock(int baseAmt, int lv)
+        {
+            long weight = 1000L + (long)(lv - 1) * TradeBuyableAmountCommerceLevelWeight.Value;
+            return (int)((long)baseAmt * weight / 1000);
+        }
+
+        // A CMS market (port, goods) whose Market.BaseBuyableAmount is 0 (SOLD OUT — stock 0), or (0, 0)
+        // when none exists. Walks CmsEx.MarketByPortItem → market row (base 0) → ItemNoRow → tradable goods.
+        private static (int, int) ResolveZeroBaseMarketGoods()
+        {
+            foreach (KeyValuePair<int, Dictionary<int, CmsMarketRow>> portKv in CmsEx.MarketByPortItem)
+            {
+                foreach (CmsMarketRow row in portKv.Value.Values)
+                {
+                    if (row == null || row.BaseBuyableAmount > 0 || row.ItemNoRow?.GoodsNoRows == null)
+                    {
+                        continue;
+                    }
+                    foreach (CmsGoodsRow g in row.ItemNoRow.GoodsNoRows)
+                    {
+                        if (g != null && g.IsTradable)
+                        {
+                            return (portKv.Key, g.No);
+                        }
+                    }
+                }
+            }
+            return (0, 0);
+        }
+
+        // A CMS-only economy over an EMPTY 시세/tax model + the given commerce + bought models — the
+        // deterministic subject for the buyableCount tests (the price inputs stay at their defaults so only
+        // the stock/bought axis varies).
+        private static ILocalBackendTradeEconomy EconomyWithCommerceAndBought(
+            LocalTradeCommerceModel commerce, LocalTradeBoughtModel bought)
+        {
+            var pricePercent = new LocalTradePricePercentModel();
+            pricePercent.LoadFrom(new List<TradePricePercentRow>(), new SaveId(0L));
+            var tax = new LocalTradeTaxModel();
+            tax.LoadFrom(new List<TradeTaxPermilleRow>(), new SaveId(0L));
+            return new LocalBackendTradeEconomy(new CmsProvider(), pricePercent, tax, commerce, bought);
+        }
+
+        // =====================================================================
         // Harness — backend construction
         // =====================================================================
 
@@ -2806,6 +3163,7 @@ namespace FS1.Editor.Diagnostics
             public LocalTradePricePercentModel TradePricePercentModel;
             public LocalTradeTaxModel TaxModel;
             public LocalTradeCommerceModel CommerceModel;
+            public LocalTradeBoughtModel BoughtModel;
             public ILocalBackendTradeEconomy Economy;
             public LocalTradePricePercentCatchup Catchup;
         }
@@ -2906,14 +3264,26 @@ namespace FS1.Editor.Diagnostics
             var taxModel = new LocalTradeTaxModel();
             List<TradeTaxPermilleRow> taxRows = await taxDb.GetActiveSaveTaxRowsAsync();
             taxModel.LoadFrom(taxRows, tradeModelStamp);
-            var economy = new LocalBackendTradeEconomy(cms, pricePercentModel, taxModel);
 
             // The commerce model — loaded + stamped so the catch-up's freshness guard passes (it reads
-            // commerce for ComputeStability). Empty in the all-default level=1 state.
+            // commerce for ComputeStability) AND the economy's buyableCount STOCK scales by it. Empty in
+            // the all-default level=1 state.
             var commerceDb = new LocalTradeCommerceDatabase(backend);
             var commerceModel = new LocalTradeCommerceModel();
             List<TradeCommerceRow> commerceRows = await commerceDb.GetActiveSaveCommerceRowsAsync();
             commerceModel.LoadFrom(commerceRows, backend.ActiveSaveId.GetValueOrDefault());
+
+            // The per-(port, user) bought model — loaded + stamped with tradeModelStamp (so the M2
+            // stale-model case marks it stale too, like 시세/tax). Empty until a buy records a tally. The
+            // economy reads it for buyableCount (STOCK − bought); LocalTradeBackend writes it after each
+            // buy commit.
+            var boughtDb = new LocalTradeBoughtDatabase(backend);
+            var boughtModel = new LocalTradeBoughtModel();
+            List<TradeBoughtRow> boughtRows = await boughtDb.GetActiveSaveBoughtRowsAsync();
+            boughtModel.LoadFrom(boughtRows, tradeModelStamp);
+
+            var economy = new LocalBackendTradeEconomy(
+                cms, pricePercentModel, taxModel, commerceModel, boughtModel);
 
             // The wall-clock catch-up wired into the trade backend (run lazily before each
             // port_status/buy/sell). On a fresh save its stamp is absent, so the first trade op just
@@ -2925,7 +3295,8 @@ namespace FS1.Editor.Diagnostics
             var trade = new LocalTradeBackend(
                 backend, new LocalTradeDatabase(backend), bus, cms,
                 itemModel, fleetModel, economy,
-                new LocalItemWorld(itemModel, cms), pricePercentModel, taxModel, catchup);
+                new LocalItemWorld(itemModel, cms), pricePercentModel, taxModel, catchup,
+                boughtModel, boughtDb, commerceModel);
 
             return new TradeCtx
             {
@@ -2936,6 +3307,7 @@ namespace FS1.Editor.Diagnostics
                 TradePricePercentModel = pricePercentModel,
                 TaxModel = taxModel,
                 CommerceModel = commerceModel,
+                BoughtModel = boughtModel,
                 Economy = economy,
                 Catchup = catchup,
             };
@@ -3541,7 +3913,12 @@ namespace FS1.Editor.Diagnostics
                 pricePercent.LoadFrom(new List<TradePricePercentRow>(), new SaveId(0L));
                 var tax = new LocalTradeTaxModel();
                 tax.LoadFrom(new List<TradeTaxPermilleRow>(), new SaveId(0L));
-                sharedEconomy = new LocalBackendTradeEconomy(new CmsProvider(), pricePercent, tax);
+                var commerce = new LocalTradeCommerceModel();
+                commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
+                var bought = new LocalTradeBoughtModel();
+                bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
+                sharedEconomy = new LocalBackendTradeEconomy(
+                    new CmsProvider(), pricePercent, tax, commerce, bought);
             }
             return sharedEconomy;
         }

@@ -21,15 +21,18 @@ namespace FS1.Backend.Local
     // ITradeBackend (GetPortStatus / Buy / Sell) and is the localbackend twin of the go handlers
     // route/trade/{port_status,buy,sell}.go.
     //
-    // PURE COMPOSITION — no own table, no own Secure* model, no ILocalStatusLoader. Trade owns
-    // no persisted state of its own: it validates against and mutates the SHARED LocalItemModel
-    // (the gold stack) + LocalFleetModel (the FirstFleet's cargo), the same DI singletons the
-    // Item/Fleet loaders populate — exactly like LocalCargoBackend (never a Store). The freshness
-    // guard reads the LoadedForSaveId of EVERY model a trade depends on: the shared LocalItemModel +
-    // LocalFleetModel it mutates AND the LocalTradePricePercentModel + LocalTradeTaxModel the economy seam
-    // prices against (the trade loaders run LAST in the login sweep, so the 시세/tax models can lag
-    // item/fleet on a save switch). There is no facilityModel here — trade never touches storage
-    // (the bought goods ride cargo, not the warehouse).
+    // PURE COMPOSITION — no own price table, no own Secure* economy model, no ILocalStatusLoader of its
+    // own. Trade owns no persisted ECONOMY state: it validates against and mutates the SHARED
+    // LocalItemModel (the gold stack) + LocalFleetModel (the FirstFleet's cargo), the same DI singletons
+    // the Item/Fleet loaders populate — exactly like LocalCargoBackend (never a Store). The one piece of
+    // trade-OWNED persisted state is the per-(port, user) buyableCount tally (LocalTradeBoughtModel,
+    // filled by its own LocalTradeBoughtLoader, Order 10), which this backend WRITES after each buy
+    // commit. The freshness guard reads the LoadedForSaveId of EVERY model a trade depends on: the shared
+    // LocalItemModel + LocalFleetModel it mutates AND the LocalTradePricePercentModel + LocalTradeTaxModel
+    // the economy seam prices against AND the LocalTradeBoughtModel the buy gate + AddBought touch (the
+    // trade loaders run LAST in the login sweep, so the 시세/tax/bought models can lag item/fleet on a save
+    // switch). There is no facilityModel here — trade never touches storage (the bought goods ride cargo,
+    // not the warehouse).
     //
     // ECONOMY VIA AN INJECTED SEAM — all buy/sell-price/percent/buyableCount reads go through
     // ILocalBackendTradeEconomy (LocalBackendTradeEconomy, the byte-identical mirror of go
@@ -86,13 +89,33 @@ namespace FS1.Backend.Local
         // DIVERGENCE): go advances via cron; the localbackend via this wall-clock catch-up.
         private readonly LocalTradePricePercentCatchup catchup;
 
-        // The SHARED in-memory 시세 / tax authorities the economy seam prices against (the SAME DI
-        // singletons LocalBackendTradeEconomy reads + the trade loaders, Order 6/7, populate). NOT
-        // read for prices here — the seam does that — but their LoadedForSaveId stamps are part of the
-        // freshness guard: a save switch where item/fleet reloaded but the trade loaders had not yet
-        // repopulated 시세/tax would otherwise price a buy/sell against the PREVIOUS save's percent/tax.
+        // The SHARED in-memory 시세 / tax / commerce authorities the economy seam prices against (the
+        // SAME DI singletons LocalBackendTradeEconomy reads + the trade loaders, Order 6/7/8, populate).
+        // NOT read for prices here — the seam does that — but their LoadedForSaveId stamps are part of
+        // the freshness guard: a save switch where item/fleet reloaded but the trade loaders had not yet
+        // repopulated 시세/tax/commerce would otherwise price a buy/sell (and its buyableCount stock,
+        // which reads the commerce level) against the PREVIOUS save's values.
         private readonly LocalTradePricePercentModel pricePercentModel;
         private readonly LocalTradeTaxModel taxModel;
+
+        // The commerce level authority the economy's buyableCount STOCK reads
+        // (LocalBackendTradeEconomy.GetBuyableCount → commerceModel.GetLevel). Held ONLY for its
+        // LoadedForSaveId in the freshness guard — like 시세/tax. (Without it the guard relied on the
+        // transitive loader-Order guarantee commerce[8] < bought[10]; checking it explicitly removes
+        // that fragility, matching how 시세/tax are guarded.)
+        private readonly LocalTradeCommerceModel commerceModel;
+
+        // The SHARED in-memory per-(port, user) bought authority (the SAME DI singleton the bought
+        // loader, Order 10, populates) — the buyableCount allowance the economy seam reads (STOCK −
+        // bought) AND this backend writes after every buy commit. Its LoadedForSaveId is part of the
+        // freshness guard (the buy gate + post-commit AddBought must run against THIS save's tally).
+        private readonly LocalTradeBoughtModel boughtModel;
+
+        // The bought persistence — the write-through redis-table store for the per-(port, user) bought
+        // state. Written best-effort AFTER each buy commit (SnapshotPort → SavePortBoughtAsync), never on
+        // the read path (the bought model loads at game-load via the bought loader). A persist failure
+        // only lets the user buy slightly past the cap until the window resets.
+        private readonly ILocalTradeBoughtDatabase boughtDb;
 
         // The localbackend witem mirror (the shared item-economy math/model-op layer). Trade's ONLY
         // itemstore op is the GOLD stack: the buy affordability gate + debit and the sell credit
@@ -120,7 +143,9 @@ namespace FS1.Backend.Local
             ICmsProvider cms, LocalItemModel itemModel, LocalFleetModel fleetModel,
             ILocalBackendTradeEconomy economy, LocalItemWorld itemWorld,
             LocalTradePricePercentModel pricePercentModel, LocalTradeTaxModel taxModel,
-            LocalTradePricePercentCatchup catchup)
+            LocalTradePricePercentCatchup catchup,
+            LocalTradeBoughtModel boughtModel, ILocalTradeBoughtDatabase boughtDb,
+            LocalTradeCommerceModel commerceModel)
         {
             this.backend = backend;
             this.db = db;
@@ -133,6 +158,9 @@ namespace FS1.Backend.Local
             this.pricePercentModel = pricePercentModel;
             this.taxModel = taxModel;
             this.catchup = catchup;
+            this.boughtModel = boughtModel;
+            this.boughtDb = boughtDb;
+            this.commerceModel = commerceModel;
         }
 
         // SERVER-PARITY: go/lobbyd/route/trade/port_status.go#handlePortStatus — change both sides
@@ -172,10 +200,13 @@ namespace FS1.Backend.Local
                     return RejectPortStatus(EErrorCode.InvalidParam, onError);
                 }
 
+                // Sample the restock-window clock ONCE for this fetch so every goods' BuyableCount reads
+                // against the same now (wall-clock — localbackend single-player has no server clock).
+                long nowSec = LocalTradeBoughtModel.NowSec();
                 var result = new TradePortStatus
                 {
                     PortNo = portNo,
-                    Goods = ComputePortGoods(port),
+                    Goods = ComputePortGoods(port, nowSec),
                     TaxPermille = economy.GetTaxPermille(portNo),
                 };
                 eventBus.Publish<TradePortStatus>(result);
@@ -209,6 +240,12 @@ namespace FS1.Backend.Local
                 // (the localbackend analog of the realmd cron). No-op when not due / a fresh save / a
                 // stale model — see LocalTradePricePercentCatchup.
                 await catchup.RunCatchupAsync();
+
+                // Sample the restock-window clock ONCE here and reuse it for BOTH the buyableCount gate
+                // (7) AND the post-commit AddBought below, so the gate and the record agree on the
+                // window (wall-clock — localbackend single-player has no server clock). Mirror of go
+                // buy.go reading nowFn().Unix() once at gate 3.3.
+                long nowSec = LocalTradeBoughtModel.NowSec();
 
                 // (1) param — count <= 0 → InvalidParam (go buy gate 1).
                 if (count <= 0)
@@ -267,8 +304,16 @@ namespace FS1.Backend.Local
                     return RejectBuy(EErrorCode.InvalidParam, onError);
                 }
 
-                // (7) buyableCount — NO-OP this pass (go buy gate 7 is a TODO no-op). Intentionally
-                // not gated in localbackend either.
+                // (7) buyableCount — the port's per-user restock-window remaining must cover count (구매
+                // 가능 수량 / 재입고, phase 3 — go buy gate 7 / 3.3). GetBuyableCount returns the remaining
+                // (STOCK − units already bought this window), floored at 0; base 0 ⇒ stock 0 (SOLD OUT).
+                // Uses the SAME nowSec sampled above, reused by the post-commit AddBought so the gate
+                // and the record agree on the window. Over-count → TradeNotEnoughStock (handle:toast —
+                // the player is told the port is out, the game runs on).
+                if (count > economy.GetBuyableCount(portNo, goodsNo, nowSec))
+                {
+                    return RejectBuy(EErrorCode.TradeNotEnoughStock, onError);
+                }
 
                 // (8) price — the economy's TAX-INCLUDED TOTAL for `count` is authoritative; a drifted
                 // client total rejects (go buy gate 8 → CodeTradePriceChanged). The SAME serverTotal is
@@ -350,6 +395,25 @@ namespace FS1.Backend.Local
                 fleetModel.ApplyCargo(fleet, slots);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
+                // Record the purchase against the per-user restock-window allowance (phase-3
+                // buyableCount). AFTER the commit + BEST-EFFORT, mirroring go's post-commit AddBought: a
+                // persist failure here only lets the user buy slightly past the cap until the window
+                // resets — never a gold/cargo inconsistency (that is the tx above). Uses the SAME nowSec
+                // as gate 7 so the restock window is consistent within the request. (A 0-base SOLD-OUT
+                // goods never reaches here — gate 7 already rejected it.) The model mutation is in-memory
+                // + sync (always applied); only the DB write-through is wrapped + swallowed.
+                boughtModel.AddBought(port.No, goods.ItemNo, count, nowSec);
+                try
+                {
+                    TradeBoughtRow snapshot = boughtModel.SnapshotPort(port.No);
+                    await boughtDb.SavePortBoughtAsync(port.No, snapshot.Reset, snapshot.Items);
+                }
+                catch
+                {
+                    // Best-effort persist — swallow. The in-memory tally already advanced, so the buy
+                    // gate stays correct this session; only the on-disk record lags until the next buy.
+                }
+
                 // Wire-shape Fleet DTO (go ToProtoFleet parity), NOT the internal calculator-feed
                 // ToDto. A trade only ever runs on a DOCKED (stationary) fleet, so ToWireDto takes
                 // the stationary short-circuit and never touches the tilemap — null is safe.
@@ -359,7 +423,7 @@ namespace FS1.Backend.Local
                     PortNo = portNo,
                     Fleet = fleetDto,
                     ItemDiff = itemDiff,
-                    Goods = ComputePortGoods(port),
+                    Goods = ComputePortGoods(port, nowSec),
                     TaxPermille = economy.GetTaxPermille(portNo),
                 };
                 eventBus.Publish<TradeBuy>(result);
@@ -520,12 +584,15 @@ namespace FS1.Backend.Local
 
                 // Wire-shape Fleet DTO (stationary short-circuit — see BuyAsync).
                 Fleet fleetDto = fleetModel.ToWireDto(fleet, null);
+                // Sell does NOT gate on stock, but the response's port_goods still carries each goods'
+                // BuyableCount (remaining at THIS port), so sample the window clock once for it.
+                long nowSec = LocalTradeBoughtModel.NowSec();
                 var result = new TradeSell
                 {
                     PortNo = portNo,
                     Fleet = fleetDto,
                     ItemDiff = itemDiff,
-                    Goods = ComputePortGoods(port),
+                    Goods = ComputePortGoods(port, nowSec),
                     TaxPermille = economy.GetTaxPermille(portNo),
                 };
                 eventBus.Publish<TradeSell>(result);
@@ -546,10 +613,11 @@ namespace FS1.Backend.Local
         // ALL shared models a trade reads/mutates must have been loaded for the currently active save —
         // the localbackend freshness guard (LOCALBACKEND.md G1). A trade validates/mutates the gold
         // stack (itemModel) AND the fleet cargo (fleetModel), and prices every buy/sell against the
-        // 시세 (pricePercentModel) + 총독 tax (taxModel) through the economy seam. The trade loaders (Order 6/7)
-        // run LAST in the login sweep, so on a save switch the 시세/tax models can lag item/fleet by a
-        // beat — without these two checks a buy/sell could price against the PREVIOUS save's percent/tax.
-        // SaveId's == lifts to nullable, so null (never-loaded) and mismatch (stale) both fail. No
+        // 시세 (pricePercentModel) + 총독 tax (taxModel) + commerce level (commerceModel — the buyableCount
+        // STOCK input) + the per-user bought tally (boughtModel) through the economy seam. The trade
+        // loaders (Order 6/7/8/10) run LAST in the login sweep, so on a save switch these models can lag
+        // item/fleet by a beat — without these checks a buy/sell could price (or stock-gate) against the
+        // PREVIOUS save's values. SaveId's == lifts to nullable, so null (never-loaded) and mismatch (stale) both fail. No
         // facility model — trade never touches storage.
         private bool ModelsFresh()
         {
@@ -561,7 +629,11 @@ namespace FS1.Backend.Local
                 && pricePercentModel.LoadedForSaveId != null
                 && pricePercentModel.LoadedForSaveId == active
                 && taxModel.LoadedForSaveId != null
-                && taxModel.LoadedForSaveId == active;
+                && taxModel.LoadedForSaveId == active
+                && commerceModel.LoadedForSaveId != null
+                && commerceModel.LoadedForSaveId == active
+                && boughtModel.LoadedForSaveId != null
+                && boughtModel.LoadedForSaveId == active;
         }
 
         // SERVER-PARITY: go/lobbyd/route/trade/port_status.go#computePortGoods — change both sides
@@ -585,10 +657,13 @@ namespace FS1.Backend.Local
         //
         // RAW INPUTS ONLY (locked design — trade-price-transport-redesign.md): the response no longer
         // carries computed prices. Each PortGoods emits only the 시세 Percent (the per-(port, goods) raw
-        // input the client computes the buy/sell price from) + a phase-3 BuyableCount placeholder (100).
-        // The per-port 총독 tax rides the enclosing response's TaxPermille, NOT per goods. A port with no
-        // tradable goods and an empty cargo yields an empty list.
-        private List<PortGoods> ComputePortGoods(CmsPortRow port)
+        // input the client computes the buy/sell price from) + the per-user BuyableCount (구매 가능 수량 /
+        // 재입고, phase 3 — STOCK − bought this restock window, floored at 0; base 0 ⇒ stock 0 / SOLD
+        // OUT; 0 also for a cargo-only sell goods not stocked here). The per-port 총독 tax rides the
+        // enclosing response's TaxPermille, NOT per goods. A port with no tradable goods and an empty
+        // cargo yields an empty list. `nowSec` is the restock-window clock sampled once by the caller so
+        // every goods' BuyableCount reads against the same now.
+        private List<PortGoods> ComputePortGoods(CmsPortRow port, long nowSec)
         {
             var goods = new List<PortGoods>();
             var portNo = new PortNo(port.No);
@@ -605,7 +680,7 @@ namespace FS1.Backend.Local
                 {
                     GoodsNo = no,
                     Percent = economy.GetPercent(portNo, no),
-                    BuyableCount = economy.GetBuyableCount(no),
+                    BuyableCount = economy.GetBuyableCount(portNo, no, nowSec),
                 });
             }
 

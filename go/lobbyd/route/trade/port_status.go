@@ -57,7 +57,7 @@ func handlePortStatus(c *gin.Context) {
 
 	c.JSON(http.StatusOK, &l2c.FTradePortStatus{
 		PortNo:      packet.PortNo,
-		Goods:       computePortGoods(c, s.ServerId(), packet.PortNo, cargo),
+		Goods:       computePortGoods(c, s.ServerId(), s.UserId(), packet.PortNo, cargo, nowFn().Unix()),
 		TaxPermille: genv.TradeStore.GetTaxPermille(c, s.ServerId(), packet.PortNo),
 	})
 }
@@ -84,12 +84,21 @@ func handlePortStatus(c *gin.Context) {
 // longer sends computed prices. It emits the 시세 Percent (the per-(port,goods) raw
 // input) and the CLIENT computes the buy/sell prices from CMS + Percent + the
 // per-port TaxPermille (set on the enclosing response, not per goods). `ctx` is the
-// request-scoped context threaded into the Redis read; `cargo` is the first fleet's
-// cargo (nil-safe). BuyableCount is a phase-3 placeholder (always 100). A port with no
-// tradable goods and an empty cargo yields an empty slice.
-func computePortGoods(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, cargo []genv.FFleetCargo) []co.FPortGoods {
+// request-scoped context threaded into the Redis reads; `userId` keys the per-user
+// buyableCount (구매 가능 수량); `cargo` is the first fleet's cargo (nil-safe); `nowUnix` is
+// the request clock for the buyableCount restock-window check. BuyableCount is the per-user
+// remaining buy allowance this restock window (phase 3) — stock − bought, or 0 when
+// BaseBuyableAmount is 0 (SOLD OUT — not buyable) or for a goods not stocked here (a
+// cargo-only sell goods). A port with no tradable goods and an empty cargo yields an empty
+// slice.
+func computePortGoods(ctx context.Context, serverId cms.FServerId, userId cms.FUserId, portNo cms.FPortNo, cargo []genv.FFleetCargo, nowUnix int64) []co.FPortGoods {
 	goods := make([]co.FPortGoods, 0)
 	seen := make(map[cms.FGoodsNo]bool)
+	// Load the buyableCount inputs (the port's commerce level + the user's bought tally) ONCE
+	// — both are port-constant, so reading them per goods would issue 3 redundant Redis reads
+	// per goods. BuyableCountAt then computes each goods' remaining in memory. (Percent stays
+	// per-goods — it is genuinely per-(port,goods).)
+	buyableSnap := genv.TradeStore.LoadBuyableSnapshot(ctx, serverId, userId, portNo)
 	add := func(goodsRow *cms.FGoodsRow) {
 		if goodsRow == nil || !goodsRow.IsTradable || seen[goodsRow.No] {
 			return
@@ -98,7 +107,7 @@ func computePortGoods(ctx context.Context, serverId cms.FServerId, portNo cms.FP
 		goods = append(goods, co.FPortGoods{
 			GoodsNo:      goodsRow.No,
 			Percent:      genv.TradeStore.GetPercent(ctx, serverId, portNo, goodsRow.No),
-			BuyableCount: 100,
+			BuyableCount: genv.TradeStore.BuyableCountAt(buyableSnap, portNo, goodsRow.No, nowUnix),
 		})
 	}
 

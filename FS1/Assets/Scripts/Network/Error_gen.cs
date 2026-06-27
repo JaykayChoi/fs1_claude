@@ -95,6 +95,7 @@ namespace FS1.Network.Errors
         InnExpired = 72,
         PortLoadFailed = 73,
         PortSaveFailed = 74,
+        TradeNotEnoughStock = 75,
     }
 
     [Serializable]
@@ -199,6 +200,7 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.InnExpired, CodeStr = "InnExpired", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.PortLoadFailed, CodeStr = "PortLoadFailed", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.PortSaveFailed, CodeStr = "PortSaveFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.TradeNotEnoughStock, CodeStr = "TradeNotEnoughStock", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

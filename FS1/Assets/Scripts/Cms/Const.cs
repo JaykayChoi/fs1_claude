@@ -133,6 +133,14 @@ namespace FS1.Cms
     {
         public const int Value = 500;
     }
+    public static class TradeGoodsRefillCycleSec
+    {
+        public const int Value = 1800;
+    }
+    public static class TradeBuyableAmountCommerceLevelWeight
+    {
+        public const int Value = 100;
+    }
     
     
     

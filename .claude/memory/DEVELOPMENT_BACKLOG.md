@@ -79,9 +79,11 @@ tax. **phase 1** (per-port 시세 + static buy & sell geography), **the per-port
 formula + WRITER), **the raw-inputs / client-computes / total-price transport**, and **phase 2** (시세
 mean reversion — a scheduled mean-reverting recovery to 100, recomputed **hourly** by a realmd cron (go)
 + a login wall-clock catch-up (localbackend); plus the per-port commerce-level READ seam, default
-lv1/exp0) are all **built and verified on both runtimes**. The 시세 now MOVES — the realmd cron /
-localbackend catch-up is the writer; a (port, goods) with no stored percent still reads the default 100.
-Remaining work: **phase 3** buyableCount; **phase 4** the **immediate** buy/sell-volume 시세 reaction
+lv1/exp0), and **phase 3** (buyableCount: per-(port,item) stock = `Market.BaseBuyableAmount` × commerce
+weight, minus a per-user bought tally that restocks every `TradeGoodsRefillCycleSec`) are all **built
+and verified on both runtimes**. The 시세 now MOVES — the realmd cron / localbackend catch-up is the
+writer; a (port, goods) with no stored percent still reads the default 100.
+Remaining work: **phase 4** the **immediate** buy/sell-volume 시세 reaction
 (inline at trade time, not a schedule job); **phase 5** market events (폭등/폭락/유행/과잉); **phase 6**
 the commerce-level lifecycle (exp gain + time-decay → level drop). Ported from the UWO reference.
 
@@ -93,12 +95,12 @@ the commerce-level lifecycle (exp gain + time-decay → level drop). Ported from
 | tax | per-port 총독 tariff: buy add-on + sell customs-on-fraction (read + formula + WRITER) | ✅ **done** — both runtimes (`SetTaxPermille` with write-time clamp; no in-game caller yet) |
 | transport | raw-inputs / client-computes / tax-included total-price / port_status market∪cargo | ✅ **done** — both runtimes |
 | phase 2 (2차) | 시세 **mean reversion**: scheduled mean-reverting recovery to 100 (realmd hourly + localbackend catch-up), pivot-recovery speed per-port by commerce level × `Port.TradePower` × server CCU + the 총독 tax writer + the commerce-level **read** seam (Redis, default lv1/exp0) | ✅ **done** — both runtimes, verified |
-| phase 3 (3차) | buyableCount (구매 가능 수량 / 재입고) | ⬜ not started |
+| phase 3 (3차) | buyableCount (구매 가능 수량 / 재입고): per-(port,item) stock (`Market.BaseBuyableAmount` × commerce-level weight) − per-user bought tally, timed restock per `TradeGoodsRefillCycleSec`; buy gate + `BuyableCount` on port_status | ✅ **done** — both runtimes, verified (weighted by commerce level only; 시세-weighting + paid manual reset dropped from scope) |
 | phase 4 (4차) | **immediate** buy/sell-volume 시세 reaction — applied inline at trade time in lobbyd buy/sell (not a schedule job); per-trade method TBD | ⬜ not started |
 | phase 5 (5차) | market events (폭등/폭락/유행/과잉) + per-event recovery-speed modifier | ⬜ not started |
 | phase 6 (6차) | port commerce-level **lifecycle** (상업 레벨): exp gain + exp time-decay → level can drop, via a schedule job; feeds the phase-2 recovery speed | ⬜ not started |
 
-Verified by: `go run fs1/cmd/serverparity` (clean) · the shared go↔localbackend parity fixture · go `genv` + route trade + `realmd/schedule` + `cvar` tests · localbackend `RunLocalTradeTests` (parity, mean-reversion SHAPE + catch-up + persistence round-trip, market∪cargo, `SellPricePercents` positional-width) + `RunSaveMigrationTests` + `RunBootDiSmoke` · integration `TestJ1_TradePricePercentMeanReversion_RealmdToBuySell`.
+Verified by: `go run fs1/cmd/serverparity` (clean) · the shared go↔localbackend parity fixture · go `genv` (incl. `trade_bought_test`: stock formula + window/reset) + route trade (incl. the buy stock-gate + `TestTradeBuyCargoFull` two-goods isolation) + `realmd/schedule` + `cvar` tests · localbackend `RunLocalTradeTests` (parity, mean-reversion SHAPE + catch-up + persistence round-trip, market∪cargo, `SellPricePercents` positional-width, + the phase-3 buyableCount cases: stock formula, stock−bought, window reset, over-stock reject, records-bought round-trip) + `RunSaveMigrationTests` + `RunBootDiSmoke` · integration `TestJ1_TradePricePercentMeanReversion_RealmdToBuySell`.
 
 ### Implemented (phase 1 + tax + transport)
 
@@ -290,18 +292,37 @@ here — phase 4.)
 - **CMS (user):** none new — the per-goods band (`Goods.Upper/LowerLimitPricePercent`) + `Port.TradePower`
   are authored & codegen'd; tuning is cvar.
 
-### phase 3 (3차) — buyableCount (구매 가능 수량 / 재입고) — ⬜ NOT STARTED
+### phase 3 (3차) — buyableCount (구매 가능 수량 / 재입고) — ✅ DONE (both runtimes, verified)
 
-Per-user purchase-quantity limit + restock. **UWO** = per-port stock (base `tradeGoodsQuantity`
-weighted by 시세 / commerce-development / season / 동맹 / fleet WPE) − a per-user bought cache
-(`loadBoughtTradeGoods`) on a timed restock (`TradeGoodsRefillCycle`) + a paid manual reset
-(`tradeResetBought`, `TradeGoodsRefillDayLimit`/day).
+Per-user purchase-quantity limit + timed restock. The buy gate enforces it; port_status/buy/sell carry
+the per-user remaining on each `co.FPortGoods.BuyableCount`. The client already uses `BuyableCount` to
+cap the buy quantity (`MarketBuyPopupViewModel`) — no client change needed.
 
-- **Build:** back `GetBuyableCount` with stock + a per-user bought cache + timed restock; turn buy
-  gate 3.3 from a no-op into a real check (both runtimes).
-- **Scope TBD at phase 3 start:** much UWO weighting depends on FS1 systems that may not exist yet
-  (fleet WPE, town development, season/climate) — minimal vs full port.
-- **CMS (user):** per-(port,goods) `tradeGoodsQuantity`, the restock Const (Prerequisites — User).
+- **Stock formula (shared go↔localbackend, integer):**
+  `stock = floor( Market.BaseBuyableAmount × (1000 + (commerceLevel−1) × TradeBuyableAmountCommerceLevelWeight) / 1000 )`.
+  `commerceLevel` from the phase-2 commerce read seam (default 1 ⇒ ×1.0; lv2 ⇒ +10% at weight 100). FS1
+  kept **only the commerce-level weight** — UWO's 시세/season/동맹/fleet-WPE weights were dropped (시세
+  must not move the stock; season/nation systems don't exist).
+- **Sold out at base 0:** `BaseBuyableAmount == 0` ⇒ stock 0 ⇒ `GetBuyableCount` returns 0, so the
+  goods is **not buyable** (the buy gate rejects any count). There is no "unlimited" sentinel — a port
+  that should stock plenty sets a high `BaseBuyableAmount`.
+- **Per-user bought tally + restock window:** `remaining = max(0, stock − boughtThisWindow)`. A window
+  starts at the first buy and restocks (tally → 0) every `TradeGoodsRefillCycleSec`; expiry is computed
+  lazily on read (no write on the read path) and persisted lazily on the next buy. Buy over `remaining`
+  ⇒ `CodeTradeNotEnoughStock` (handle:toast). **No paid manual reset** (UWO `tradeResetBought` — dropped
+  from scope).
+- **Storage (INTENTIONAL DIVERGENCE, same as 시세/tax/commerce):** go = Redis hash
+  `tradeBought:{serverId}:{userId}:{portNo}` (one `state` field, JSON `{"reset":N,"items":{itemNo:count}}`),
+  read per request, written best-effort post-commit (mirrors UWO's post-commit `updateBoughtTradeGoods`).
+  localbackend = an in-memory `Secure*` model (`LocalTradeBoughtModel`, bought counts `SecureInt`) backed
+  by the SQLite `redis` table under the SAME key string + JSON shape; wall-clock window check. The bought
+  VALUES never match across runtimes — only the formula + window logic + key encoding are mirrored.
+- **Files (source of truth — read the header comments):** go `genv/trade_bought.go` (the seam),
+  `route/trade/{buy,port_status}.go` (gate 3.3 + post-commit `AddBought`); localbackend
+  `LocalTradeBought{Model,Database,Loader}.cs` + `LocalBackendTradeEconomy.GetBuyableCount` +
+  `LocalTradeBackend` (gate 7 + post-commit). No new migration (reuses the `redis` table).
+- **CMS (user — DONE):** `Market.BaseBuyableAmount` column + `Const.TradeGoodsRefillCycleSec` (1800) +
+  `Const.TradeBuyableAmountCommerceLevelWeight` (100).
 
 ### phase 4 (4차) — 거래량 즉시 반영 (immediate buy/sell-volume reaction) — ⬜ NOT STARTED
 
@@ -513,10 +534,10 @@ per the 4-event decision:
 |---|---|
 | TradeGoods (→ goods) | `basisDucat` = existing **`Goods.BasePrice`** (reuse — phase 1, DONE) · **`Goods.UpperLimitPricePercent` / `Goods.LowerLimitPricePercent`** (per-goods 시세 clamp band — phase 2, **DONE: added + codegen'd**; FS1 names for UWO `marketPriceTop/BottomPercent`) · `marketPriceVolumeBase` (volume reaction — phase 4) · category · `eventTimeMin/Max` · season (events — phase 5) |
 | Town (→ port) | **`Port.TradePower` (1~100)** (per-port 시세-recovery weight — phase 2, **DONE: added + codegen'd**) · `rtc` (timezone, mean reversion stagger — phase 2) · `townSize` / `nationId` / region (events — phase 5). The per-port **commerce level (상업 레벨)** is runtime Redis state (read-with-default in phase 2; lifecycle in phase 6), NOT a CMS column. |
-| **`Market` table** (PortNo × ItemNo) — phase 1, **DECIDED: make** | `No, PortNo, ItemNo, BuyPricePercent`. `BuyPricePercent` = per-port static **buyPrice** modifier (**구매가 전용**, not in sellPrice; **100 = ×1.0**). Item→goods is **1:N** (one item → multiple goods via `ItemNoRow.GoodsNoRows`): buy + port_status fan a market item out to all its tradable goods, and the goods-keyed seam resolves goods→item unambiguously. **Rows = market membership → `Port.MarketItemNos` is retired** (single source). `cms_test.go::testTradeCms` validates each `Market.ItemNo` resolves to tradable goods. (phase 3: add a `Quantity` column here for buyableCount — same key.) |
+| **`Market` table** (PortNo × ItemNo) — phase 1, **DECIDED: make** | `No, PortNo, ItemNo, BuyPricePercent`. `BuyPricePercent` = per-port static **buyPrice** modifier (**구매가 전용**, not in sellPrice; **100 = ×1.0**). Item→goods is **1:N** (one item → multiple goods via `ItemNoRow.GoodsNoRows`): buy + port_status fan a market item out to all its tradable goods, and the goods-keyed seam resolves goods→item unambiguously. **Rows = market membership → `Port.MarketItemNos` is retired** (single source). `cms_test.go::testTradeCms` validates each `Market.ItemNo` resolves to tradable goods. (phase 3 **DONE**: the `BaseBuyableAmount` column here is the per-(port,item) base stock for buyableCount — `0` = sold out / not buyable.) |
 | TradeEvent (4 events) **— phase 5** | `tradeEventType`, per-event band (high/low hold %), the FS1 recovery-speed modifier (유행/과잉), 폭등/폭락 fire threshold, `eventTimeMin/Max` |
 | TradeEventCategoryPrice **— phase 5** | per-category event price bands (유행 / 과잉 slightly-high / slightly-low min-max) — if 유행/과잉 are per-category |
-| Trade quantity / restock **— phase 3** | per-(port, goods) `tradeGoodsQuantity` (base stock), `TradeGoodsRefillCycle`, `TradeGoodsRefillDayLimit`, refill-reset point cost consts |
+| Trade quantity / restock **— phase 3, DONE** | `Market.BaseBuyableAmount` (per-(port,item) base stock; `0` = sold out / not buyable) + `Const.TradeGoodsRefillCycleSec` (restock period) + `Const.TradeBuyableAmountCommerceLevelWeight` (commerce-level stock weight). Dropped vs UWO: the 시세/season/동맹/WPE stock weights and the paid manual reset (`TradeGoodsRefillDayLimit` + refill-reset point cost). |
 | MarketPriceDateVolume **— phase 4** | day 1..30 → volume rate (launch ramp) |
 | Commerce level **— phase 6** | a `TownDevelopExp`-equivalent exp→level table (`accumulateExp` thresholds) + the decay const (UWO `InvestDevelopExpMinusPer` = 0.001) + the max-level source (UWO `MaxDevelopLvOfTownSize{size}` = 10). FS1 keeps **only commerce** (no industry/armory). |
 | `Port.SellPricePercents` (sell matrix) **— phase 1** | per-(port, goods) static **sellPrice** modifier (default **100 = ×1.0**; like `Market.BuyPricePercent`). **Dense** (all goods, default 100) because sell is NOT port-restricted. Carries the whole sell geography (distance/taste baked in). = UWO's `TradeGoodsTownMatrix`, row-wise on `Port`. |

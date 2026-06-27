@@ -52,7 +52,7 @@ func TestComputePortGoods_IncludesCargoGoods(t *testing.T) {
 
 	// Cargo holds the non-market goods → it must be in the 시세 list alongside the market goods.
 	cargo := []genv.FFleetCargo{{ItemNo: itemCargo, Amount: 5}}
-	out := computePortGoods(ctx, 1, portNo, cargo)
+	out := computePortGoods(ctx, 1, 1, portNo, cargo, 0)
 	got := map[cms.FGoodsNo]int{}
 	for _, pg := range out {
 		got[pg.GoodsNo]++
@@ -66,7 +66,7 @@ func TestComputePortGoods_IncludesCargoGoods(t *testing.T) {
 
 	// A goods in BOTH the market and the cargo appears exactly once (dedup).
 	both := []genv.FFleetCargo{{ItemNo: itemMkt, Amount: 3}}
-	out2 := computePortGoods(ctx, 1, portNo, both)
+	out2 := computePortGoods(ctx, 1, 1, portNo, both, 0)
 	count := 0
 	for _, pg := range out2 {
 		if pg.GoodsNo == gMkt.No {
@@ -78,7 +78,7 @@ func TestComputePortGoods_IncludesCargoGoods(t *testing.T) {
 	}
 
 	// Empty cargo → only the market goods (cargo union is purely additive).
-	out3 := computePortGoods(ctx, 1, portNo, nil)
+	out3 := computePortGoods(ctx, 1, 1, portNo, nil, 0)
 	for _, pg := range out3 {
 		if pg.GoodsNo == gCargo.No {
 			t.Fatalf("cargo-only goods %d leaked into an empty-cargo result", gCargo.No)

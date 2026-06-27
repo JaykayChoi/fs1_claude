@@ -993,6 +993,18 @@ namespace FS1.Core.DI
             builder.Register<LocalTradeCommerceDatabase>(Lifetime.Singleton).As<ILocalTradeCommerceDatabase>();
             builder.Register<LocalTradeCommerceLoader>(Lifetime.Singleton).As<ILocalStatusLoader>();
 
+            // Trade per-(port, user) buyableCount (구매 가능 수량 / 재입고) authority — the phase-3 buy-gate
+            // input (STOCK − bought this restock window) the economy seam reads and LocalTradeBackend
+            // WRITES after each buy commit. SAME SERVER-PARITY (INTENTIONAL DIVERGENCE) as 시세/tax/commerce
+            // (go reads/writes persistent Redis per request, no in-memory model; the localbackend keeps a
+            // Secure* model loaded at game-load + write-through on each buy), reusing the SAME generic
+            // redis table (no new migration). The model is a SHARED singleton the economy reads; the
+            // loader (Order 10, after 시세 6 / tax 7 / commerce 8 / catch-up 9) fills it and publishes
+            // nothing.
+            builder.Register<LocalTradeBoughtModel>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalTradeBoughtDatabase>(Lifetime.Singleton).As<ILocalTradeBoughtDatabase>();
+            builder.Register<LocalTradeBoughtLoader>(Lifetime.Singleton).As<ILocalStatusLoader>();
+
             // Trade 시세 wall-clock CATCH-UP — advances the mean reversion over the real time elapsed
             // since the last advance. SERVER-PARITY (INTENTIONAL DIVERGENCE): go advances via a realmd
             // hourly cron; the localbackend has no cron, so it catches up on wall-clock elapsed at login

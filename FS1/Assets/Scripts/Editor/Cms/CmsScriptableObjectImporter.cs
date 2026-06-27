@@ -1979,7 +1979,7 @@ namespace FS1.Editor.Cms
         
         private static CmsMarketRow ParseMarketRow(string[] values)
         {
-            // market.csv format: no,port_no,item_no,buy_price_percent
+            // market.csv format: no,port_no,item_no,buy_price_percent,base_buyable_amount
             var row = new CmsMarketRow
             {
                 
@@ -1994,6 +1994,9 @@ namespace FS1.Editor.Cms
                 
                 
                 BuyPricePercent = ParseInt(values[4]),
+                
+                
+                BaseBuyableAmount = ParseInt(values[5]),
                 
                 
             };

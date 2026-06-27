@@ -429,8 +429,21 @@ permille, default 0; absent ⇒ untaxed), loaded by `LocalTradeTaxLoader` / `Loc
 No tax rows until a 총독 tariff is set. (The go side stores this as a Redis hash
 `tradeTaxPermille:{serverId}` field=portNo.)
 
-**NOT user-partitioned** (no `user_id` / FK): each localbackend DB is already one user, and the keys
-are server-scoped. The table is generic so further Redis-shaped keys (phase-2 시세 mean reversion, …) reuse it.
+The same generic table ALSO backs the phase-3 trade **buyableCount** (구매 가능 수량 / 재입고) per-user
+bought tally + restock window: key `tradeBought:{serverId}:{userId}:{portNo}` (serverId 1, userId = the
+active save's user_id — this is the one trade key that IS user-scoped, matching the go server's per-user
+Redis key), value = a JSON object `{"reset":<windowStartUnixSec>,"items":{"<itemNo>":<count>}}`. Its
+in-memory authority is `LocalTradeBoughtModel` (bought counts `SecureInt`, window-start `reset`
+`SecureLong` — a RAM rollback of the anchor forces an early restock), loaded by
+`LocalTradeBoughtLoader` / `LocalTradeBoughtDatabase`, advanced by wall-clock on
+read (restock when `now ≥ reset + TradeGoodsRefillCycleSec`) and write-through best-effort on buy. No rows
+until a buy. The go side stores the SAME key string as a Redis hash (one `state` field holding the same
+JSON). Per-(port,item) stock = `Market.BaseBuyableAmount × commerce-level weight`; `0` base ⇒ stock 0 (sold out).
+
+**NOT user-partitioned at the TABLE level** (no `user_id` column / FK): each localbackend DB is already
+one user, and the 시세/tax/commerce keys are server-scoped. (The `tradeBought:` keys embed the user_id in
+the KEY string for go-key parity, not as a table column.) The table is generic so further Redis-shaped
+keys (phase-2 시세 mean reversion, phase-3 bought, …) reuse it.
 
 ```sql
 CREATE TABLE redis (

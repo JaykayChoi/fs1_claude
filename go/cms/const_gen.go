@@ -39,6 +39,8 @@ const (
 	CrewPortResetCycleHours                    int32 = 2
 	TradeLocalGoodsBuybackPermille             int32 = 500
 	TradeSellCustomsValueFactorPermille        int32 = 500
+	TradeGoodsRefillCycleSec                   int32 = 1800
+	TradeBuyableAmountCommerceLevelWeight      int32 = 100
 )
 
 // Float32

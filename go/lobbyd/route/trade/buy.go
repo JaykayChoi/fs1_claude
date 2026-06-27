@@ -2,6 +2,7 @@ package trade
 
 import (
 	"fs1/cms"
+	"fs1/common/zapper"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
@@ -51,7 +52,8 @@ func RestoreNowFn() { nowFn = time.Now }
 //  4. fleet        — FirstFleet nil → CodeInvalidState
 //  5. distance 3.1 — fleet too far from port → CodePortTooFar
 //  6. market 3.2   — goods not sold here / not tradable → CodeInvalidParam
-//  7. count 3.3    — buyable-count check (TODO, no-op this pass)
+//  7. count 3.3    — buyable-count check: req.count exceeds the per-user restock-window
+//                    remaining → CodeTradeNotEnoughStock
 //  8. price 3.4    — req.totalPrice != server total → CodeTradePriceChanged
 //  9. capacity 3.5 — fleet cargo would overflow → CodeFleetCargoFull
 //  10. gold        — insufficient gold → CodeInsufficientItem
@@ -122,7 +124,17 @@ func handleBuy(c *gin.Context) {
 		return
 	}
 
-	// 3.3 — TODO trade: req.count 만큼 구매 가능한지 검증 (buyableCount). No-op this pass.
+	// 3.3 stock — the port's per-restock-window buyable count for this goods must cover
+	// req.count (구매 가능 수량 / 재입고, phase 3). GetBuyableCount returns the per-user remaining
+	// (stock − units already bought this window; 0 when this goods' Market.BaseBuyableAmount
+	// is 0 = SOLD OUT). Read the clock ONCE here and reuse it for the post-commit AddBought so
+	// the gate and the record agree on the window. Over-count (incl. any buy of a 0-base goods) ⇒
+	// CodeTradeNotEnoughStock (handle:toast — the player is told the port is out, game runs on).
+	buyableNow := nowFn().Unix()
+	if packet.Count > genv.TradeStore.GetBuyableCount(c, s.ServerId(), s.UserId(), port.No, packet.GoodsNo, buyableNow) {
+		rtutil.JsonSerr(c, serr.CodeTradeNotEnoughStock)
+		return
+	}
 
 	// 3.4 price — the server's TAX-INCLUDED TOTAL for `count` is authoritative; if the
 	// client's displayed total drifted from it, reject so the client can re-fetch and
@@ -196,13 +208,28 @@ func handleBuy(c *gin.Context) {
 	witem.ApplyToInventory(s, itemDiff)
 	fleet.Cargo = newCargo
 
+	// Record the purchase against the per-user restock-window allowance (phase 3 buyableCount).
+	// AFTER the commit + best-effort, mirroring UWO's post-commit updateBoughtTradeGoods: a
+	// failure here only lets the user buy slightly past the cap until the window resets — never
+	// a gold/cargo inconsistency (that is the tx above). Uses the SAME clock as gate 3.3 so the
+	// restock window is consistent within the request. (A 0-base SOLD-OUT goods never reaches
+	// here — gate 3.3 already rejected it.)
+	if err := genv.TradeStore.AddBought(c, s.ServerId(), s.UserId(), port.No, goods.ItemNo, packet.Count, buyableNow); err != nil {
+		zapper.Error("TradeBuy AddBought failed",
+			"UserId", s.NumUserId(),
+			"PortNo", int(port.No),
+			"ItemNo", int(goods.ItemNo),
+			"Count", int(packet.Count),
+			"Err", err.Error())
+	}
+
 	// port_no + goods mirror handlePortStatus so the client can key the port's
 	// 시세 list off this buy response too (computePortGoods is the shared walk).
 	out := &l2c.FTradeBuy{
 		PortNo:      packet.PortNo,
 		Fleet:       wfleet.ToProtoFleet(fleet, nowFn()),
 		ItemDiff:    witem.ItemDiffToProtoItems(s, itemDiff),
-		Goods:       computePortGoods(c, s.ServerId(), port.No, fleet.Cargo),
+		Goods:       computePortGoods(c, s.ServerId(), s.UserId(), port.No, fleet.Cargo, buyableNow),
 		TaxPermille: genv.TradeStore.GetTaxPermille(c, s.ServerId(), port.No),
 	}
 	if trackDiff.HasChange() {

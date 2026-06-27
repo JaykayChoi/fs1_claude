@@ -184,12 +184,16 @@ func handleSell(c *gin.Context) {
 	fleet.Cargo = newCargo
 
 	// port_no + goods mirror handlePortStatus/handleBuy so the client keys the
-	// port's 시세 list off this sell response too.
+	// port's 시세 list off this sell response too. Sample the clock ONCE for both the fleet
+	// ETA and the buyableCount restock-window check (consistent with buy.go/port_status.go's
+	// single-read practice; sell has no stock gate so no same-window invariant, but one read
+	// avoids any drift between the two).
+	now := nowFn()
 	out := &l2c.FTradeSell{
 		PortNo:      packet.PortNo,
-		Fleet:       wfleet.ToProtoFleet(fleet, nowFn()),
+		Fleet:       wfleet.ToProtoFleet(fleet, now),
 		ItemDiff:    witem.ItemDiffToProtoItems(s, itemDiff),
-		Goods:       computePortGoods(c, s.ServerId(), port.No, fleet.Cargo),
+		Goods:       computePortGoods(c, s.ServerId(), s.UserId(), port.No, fleet.Cargo, now.Unix()),
 		TaxPermille: genv.TradeStore.GetTaxPermille(c, s.ServerId(), port.No),
 	}
 	if trackDiff.HasChange() {

@@ -17,1627 +17,2034 @@ MonoBehaviour:
     PortNo: 2
     ItemNo: 3122
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 2
     PortNo: 2
     ItemNo: 3081
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 3
     PortNo: 2
     ItemNo: 3056
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 4
     PortNo: 2
     ItemNo: 3033
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 5
     PortNo: 2
     ItemNo: 3042
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 6
     PortNo: 2
     ItemNo: 3050
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 7
     PortNo: 2
     ItemNo: 3055
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 8
     PortNo: 2
     ItemNo: 3025
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 9
     PortNo: 3
     ItemNo: 3069
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 10
     PortNo: 3
     ItemNo: 3080
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 11
     PortNo: 3
     ItemNo: 3119
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 12
     PortNo: 3
     ItemNo: 3127
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 13
     PortNo: 3
     ItemNo: 3024
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 14
     PortNo: 3
     ItemNo: 3059
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 15
     PortNo: 3
     ItemNo: 3056
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 16
     PortNo: 3
     ItemNo: 3092
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 17
     PortNo: 3
     ItemNo: 3046
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 18
     PortNo: 4
     ItemNo: 3091
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 19
     PortNo: 4
     ItemNo: 3092
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 20
     PortNo: 4
     ItemNo: 3118
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 21
     PortNo: 4
     ItemNo: 3098
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 22
     PortNo: 4
     ItemNo: 3090
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 23
     PortNo: 4
     ItemNo: 3107
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 24
     PortNo: 4
     ItemNo: 3057
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 25
     PortNo: 4
     ItemNo: 3080
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 26
     PortNo: 4
     ItemNo: 3069
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 27
     PortNo: 4
     ItemNo: 3056
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 28
     PortNo: 4
     ItemNo: 3025
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 29
     PortNo: 5
     ItemNo: 3081
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 30
     PortNo: 5
     ItemNo: 3119
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 31
     PortNo: 5
     ItemNo: 3127
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 32
     PortNo: 5
     ItemNo: 3133
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 33
     PortNo: 5
     ItemNo: 3056
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 34
     PortNo: 5
     ItemNo: 3042
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 35
     PortNo: 5
     ItemNo: 3055
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 36
     PortNo: 5
     ItemNo: 3029
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 37
     PortNo: 5
     ItemNo: 3046
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 38
     PortNo: 6
     ItemNo: 3072
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 39
     PortNo: 6
     ItemNo: 3069
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 40
     PortNo: 6
     ItemNo: 3048
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 41
     PortNo: 6
     ItemNo: 3029
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 42
     PortNo: 6
     ItemNo: 3036
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 43
     PortNo: 6
     ItemNo: 3094
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 44
     PortNo: 6
     ItemNo: 3093
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 45
     PortNo: 6
     ItemNo: 3073
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 46
     PortNo: 6
     ItemNo: 3044
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 47
     PortNo: 6
     ItemNo: 3041
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 48
     PortNo: 7
     ItemNo: 3094
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 49
     PortNo: 7
     ItemNo: 3093
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 50
     PortNo: 7
     ItemNo: 3072
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 51
     PortNo: 7
     ItemNo: 3069
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 52
     PortNo: 7
     ItemNo: 3119
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 53
     PortNo: 7
     ItemNo: 3127
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 54
     PortNo: 7
     ItemNo: 3058
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 55
     PortNo: 7
     ItemNo: 3044
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 56
     PortNo: 7
     ItemNo: 3046
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 57
     PortNo: 8
     ItemNo: 3098
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 58
     PortNo: 8
     ItemNo: 3067
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 59
     PortNo: 8
     ItemNo: 3092
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 60
     PortNo: 8
     ItemNo: 3091
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 61
     PortNo: 8
     ItemNo: 3118
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 62
     PortNo: 8
     ItemNo: 3071
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 63
     PortNo: 8
     ItemNo: 3090
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 64
     PortNo: 8
     ItemNo: 3057
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 65
     PortNo: 8
     ItemNo: 3086
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 66
     PortNo: 8
     ItemNo: 3079
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 67
     PortNo: 8
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 68
     PortNo: 9
     ItemNo: 3057
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 69
     PortNo: 9
     ItemNo: 3058
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 70
     PortNo: 9
     ItemNo: 3086
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 71
     PortNo: 9
     ItemNo: 3093
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 72
     PortNo: 9
     ItemNo: 3093
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 73
     PortNo: 9
     ItemNo: 3094
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 74
     PortNo: 9
     ItemNo: 3075
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 75
     PortNo: 9
     ItemNo: 3096
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 76
     PortNo: 9
     ItemNo: 3035
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 77
     PortNo: 9
     ItemNo: 3074
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 78
     PortNo: 9
     ItemNo: 3037
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 79
     PortNo: 10
     ItemNo: 3096
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 80
     PortNo: 10
     ItemNo: 3097
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 81
     PortNo: 10
     ItemNo: 3089
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 82
     PortNo: 10
     ItemNo: 3075
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 83
     PortNo: 10
     ItemNo: 3076
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 84
     PortNo: 10
     ItemNo: 3035
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 85
     PortNo: 10
     ItemNo: 3074
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 86
     PortNo: 10
     ItemNo: 3038
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 87
     PortNo: 10
     ItemNo: 3057
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 88
     PortNo: 10
     ItemNo: 3038
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 89
     PortNo: 10
     ItemNo: 3037
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 90
     PortNo: 11
     ItemNo: 3098
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 91
     PortNo: 11
     ItemNo: 3067
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 92
     PortNo: 11
     ItemNo: 3071
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 93
     PortNo: 11
     ItemNo: 3087
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 94
     PortNo: 11
     ItemNo: 3073
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 95
     PortNo: 11
     ItemNo: 3036
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 96
     PortNo: 11
     ItemNo: 3072
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 97
     PortNo: 11
     ItemNo: 3094
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 98
     PortNo: 11
     ItemNo: 3048
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 99
     PortNo: 12
     ItemNo: 3105
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 100
     PortNo: 12
     ItemNo: 3094
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 101
     PortNo: 12
     ItemNo: 3093
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 102
     PortNo: 12
     ItemNo: 3067
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 103
     PortNo: 12
     ItemNo: 3099
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 104
     PortNo: 12
     ItemNo: 3103
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 105
     PortNo: 12
     ItemNo: 3079
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 106
     PortNo: 12
     ItemNo: 3071
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 107
     PortNo: 12
     ItemNo: 3048
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 108
     PortNo: 12
     ItemNo: 3059
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 109
     PortNo: 13
     ItemNo: 3098
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 110
     PortNo: 13
     ItemNo: 3067
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 111
     PortNo: 13
     ItemNo: 3048
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 112
     PortNo: 13
     ItemNo: 3101
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 113
     PortNo: 13
     ItemNo: 3071
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 114
     PortNo: 13
     ItemNo: 3039
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 115
     PortNo: 13
     ItemNo: 3096
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 116
     PortNo: 13
     ItemNo: 3122
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 117
     PortNo: 13
     ItemNo: 3074
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 118
     PortNo: 13
     ItemNo: 3004
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 119
     PortNo: 13
     ItemNo: 3037
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 120
     PortNo: 14
     ItemNo: 3061
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 121
     PortNo: 14
     ItemNo: 3098
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 122
     PortNo: 14
     ItemNo: 3012
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 123
     PortNo: 14
     ItemNo: 3088
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 124
     PortNo: 14
     ItemNo: 3091
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 125
     PortNo: 14
     ItemNo: 3046
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 126
     PortNo: 14
     ItemNo: 3107
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 127
     PortNo: 14
     ItemNo: 3025
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 128
     PortNo: 14
     ItemNo: 3054
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 129
     PortNo: 14
     ItemNo: 3041
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 130
     PortNo: 14
     ItemNo: 3119
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 131
     PortNo: 15
     ItemNo: 3029
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 132
     PortNo: 15
     ItemNo: 3133
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 133
     PortNo: 15
     ItemNo: 3041
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 134
     PortNo: 15
     ItemNo: 3082
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 135
     PortNo: 15
     ItemNo: 3080
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 136
     PortNo: 15
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 137
     PortNo: 15
     ItemNo: 3033
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 138
     PortNo: 15
     ItemNo: 3000
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 139
     PortNo: 16
     ItemNo: 3080
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 140
     PortNo: 16
     ItemNo: 3069
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 141
     PortNo: 16
     ItemNo: 3119
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 142
     PortNo: 16
     ItemNo: 3041
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 143
     PortNo: 16
     ItemNo: 3024
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 144
     PortNo: 16
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 145
     PortNo: 16
     ItemNo: 3044
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 146
     PortNo: 16
     ItemNo: 3040
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 147
     PortNo: 17
     ItemNo: 3069
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 148
     PortNo: 17
     ItemNo: 3064
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 149
     PortNo: 17
     ItemNo: 3109
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 150
     PortNo: 17
     ItemNo: 3059
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 151
     PortNo: 17
     ItemNo: 3062
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 152
     PortNo: 17
     ItemNo: 3061
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 153
     PortNo: 17
     ItemNo: 3077
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 154
     PortNo: 17
     ItemNo: 3039
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 155
     PortNo: 17
     ItemNo: 3054
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 156
     PortNo: 17
     ItemNo: 3044
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 157
     PortNo: 18
     ItemNo: 3104
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 158
     PortNo: 18
     ItemNo: 3109
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 159
     PortNo: 18
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 160
     PortNo: 18
     ItemNo: 3080
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 161
     PortNo: 18
     ItemNo: 3069
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 162
     PortNo: 18
     ItemNo: 3111
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 163
     PortNo: 18
     ItemNo: 3110
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 164
     PortNo: 18
     ItemNo: 3119
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 165
     PortNo: 18
     ItemNo: 3127
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 166
     PortNo: 19
     ItemNo: 3029
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 167
     PortNo: 19
     ItemNo: 3080
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 168
     PortNo: 19
     ItemNo: 3057
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 169
     PortNo: 19
     ItemNo: 3133
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 170
     PortNo: 19
     ItemNo: 3086
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 171
     PortNo: 19
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 172
     PortNo: 19
     ItemNo: 3000
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 173
     PortNo: 19
     ItemNo: 3040
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 174
     PortNo: 19
     ItemNo: 3041
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 175
     PortNo: 20
     ItemNo: 3064
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 176
     PortNo: 20
     ItemNo: 3062
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 177
     PortNo: 20
     ItemNo: 3061
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 178
     PortNo: 20
     ItemNo: 3114
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 179
     PortNo: 20
     ItemNo: 3058
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 180
     PortNo: 20
     ItemNo: 3100
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 181
     PortNo: 20
     ItemNo: 3099
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 182
     PortNo: 20
     ItemNo: 3054
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 183
     PortNo: 21
     ItemNo: 3057
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 184
     PortNo: 21
     ItemNo: 3104
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 185
     PortNo: 21
     ItemNo: 3080
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 186
     PortNo: 21
     ItemNo: 3061
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 187
     PortNo: 21
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 188
     PortNo: 21
     ItemNo: 3133
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 189
     PortNo: 21
     ItemNo: 3054
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 190
     PortNo: 22
     ItemNo: 3059
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 191
     PortNo: 22
     ItemNo: 3102
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 192
     PortNo: 22
     ItemNo: 3107
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 193
     PortNo: 22
     ItemNo: 3058
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 194
     PortNo: 22
     ItemNo: 3053
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 195
     PortNo: 22
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 196
     PortNo: 22
     ItemNo: 3080
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 197
     PortNo: 22
     ItemNo: 3025
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 198
     PortNo: 23
     ItemNo: 3064
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 199
     PortNo: 23
     ItemNo: 3062
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 200
     PortNo: 23
     ItemNo: 3105
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 201
     PortNo: 23
     ItemNo: 3061
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 202
     PortNo: 23
     ItemNo: 3103
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 203
     PortNo: 23
     ItemNo: 3111
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 204
     PortNo: 23
     ItemNo: 3110
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 205
     PortNo: 23
     ItemNo: 3120
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 206
     PortNo: 23
     ItemNo: 3108
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 207
     PortNo: 23
     ItemNo: 3026
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 208
     PortNo: 23
     ItemNo: 3080
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 209
     PortNo: 24
     ItemNo: 3029
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 210
     PortNo: 24
     ItemNo: 3120
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 211
     PortNo: 24
     ItemNo: 3120
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 212
     PortNo: 24
     ItemNo: 3108
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 213
     PortNo: 24
     ItemNo: 3026
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 214
     PortNo: 24
     ItemNo: 3119
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 215
     PortNo: 24
     ItemNo: 3127
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 216
     PortNo: 25
     ItemNo: 3079
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 217
     PortNo: 25
     ItemNo: 3112
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 218
     PortNo: 25
     ItemNo: 3113
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 219
     PortNo: 25
     ItemNo: 3103
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 220
     PortNo: 25
     ItemNo: 3064
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 221
     PortNo: 25
     ItemNo: 3060
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 222
     PortNo: 25
     ItemNo: 3062
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 223
     PortNo: 25
     ItemNo: 3054
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 224
     PortNo: 25
     ItemNo: 3111
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 225
     PortNo: 25
     ItemNo: 3110
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 226
     PortNo: 26
     ItemNo: 3099
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 227
     PortNo: 26
     ItemNo: 3100
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 228
     PortNo: 26
     ItemNo: 3046
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 229
     PortNo: 26
     ItemNo: 3119
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 230
     PortNo: 26
     ItemNo: 3082
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 231
     PortNo: 26
     ItemNo: 3122
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 232
     PortNo: 26
     ItemNo: 3080
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 233
     PortNo: 26
     ItemNo: 3033
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 234
     PortNo: 27
     ItemNo: 3021
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 235
     PortNo: 27
     ItemNo: 3004
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 236
     PortNo: 27
     ItemNo: 3057
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 237
     PortNo: 27
     ItemNo: 3041
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 238
     PortNo: 27
     ItemNo: 3046
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 239
     PortNo: 27
     ItemNo: 3127
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 240
     PortNo: 27
     ItemNo: 3119
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 241
     PortNo: 27
     ItemNo: 3133
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 242
     PortNo: 28
     ItemNo: 3044
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 243
     PortNo: 28
     ItemNo: 3069
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 244
     PortNo: 28
     ItemNo: 3080
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 245
     PortNo: 28
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 246
     PortNo: 28
     ItemNo: 3082
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 247
     PortNo: 28
     ItemNo: 3026
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 248
     PortNo: 28
     ItemNo: 3033
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 249
     PortNo: 28
     ItemNo: 3133
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 250
     PortNo: 29
     ItemNo: 3104
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 251
     PortNo: 29
     ItemNo: 3095
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 252
     PortNo: 29
     ItemNo: 3120
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 253
     PortNo: 29
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 254
     PortNo: 29
     ItemNo: 3082
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 255
     PortNo: 29
     ItemNo: 3033
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 256
     PortNo: 29
     ItemNo: 3080
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 257
     PortNo: 29
     ItemNo: 3086
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 258
     PortNo: 29
     ItemNo: 3041
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 259
     PortNo: 30
     ItemNo: 3097
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 260
     PortNo: 30
     ItemNo: 3076
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 261
     PortNo: 30
     ItemNo: 3120
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 262
     PortNo: 30
     ItemNo: 3059
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 263
     PortNo: 30
     ItemNo: 3053
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 264
     PortNo: 30
     ItemNo: 3061
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 265
     PortNo: 30
     ItemNo: 3133
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 266
     PortNo: 30
     ItemNo: 3041
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 267
     PortNo: 30
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 268
     PortNo: 30
     ItemNo: 3035
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 269
     PortNo: 30
     ItemNo: 3038
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 270
     PortNo: 31
     ItemNo: 3065
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 271
     PortNo: 31
     ItemNo: 3063
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 272
     PortNo: 31
     ItemNo: 3098
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 273
     PortNo: 31
     ItemNo: 3061
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 274
     PortNo: 31
     ItemNo: 3062
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 275
     PortNo: 31
     ItemNo: 3120
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 276
     PortNo: 31
     ItemNo: 3122
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 277
     PortNo: 31
     ItemNo: 3000
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 278
     PortNo: 31
     ItemNo: 3057
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 279
     PortNo: 31
     ItemNo: 3054
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 280
     PortNo: 31
     ItemNo: 3133
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 281
     PortNo: 32
     ItemNo: 3114
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 282
     PortNo: 32
     ItemNo: 3089
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 283
     PortNo: 32
     ItemNo: 3075
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 284
     PortNo: 32
     ItemNo: 3058
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 285
     PortNo: 32
     ItemNo: 3059
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 286
     PortNo: 32
     ItemNo: 3096
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 287
     PortNo: 32
     ItemNo: 3074
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 288
     PortNo: 32
     ItemNo: 3037
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 289
     PortNo: 32
     ItemNo: 3053
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 290
     PortNo: 32
     ItemNo: 3012
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 291
     PortNo: 33
     ItemNo: 3059
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 292
     PortNo: 33
     ItemNo: 3075
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 293
     PortNo: 33
     ItemNo: 3084
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 294
     PortNo: 33
     ItemNo: 3069
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 295
     PortNo: 33
     ItemNo: 3026
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 296
     PortNo: 33
     ItemNo: 3053
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 297
     PortNo: 33
     ItemNo: 3035
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 298
     PortNo: 33
     ItemNo: 3038
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 299
     PortNo: 34
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 300
     PortNo: 34
     ItemNo: 3120
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 301
     PortNo: 34
     ItemNo: 3053
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 302
     PortNo: 34
     ItemNo: 3025
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 303
     PortNo: 34
     ItemNo: 3026
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 304
     PortNo: 34
     ItemNo: 3075
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 305
     PortNo: 34
     ItemNo: 3076
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 306
     PortNo: 34
     ItemNo: 3035
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 307
     PortNo: 34
     ItemNo: 3038
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 308
     PortNo: 34
     ItemNo: 3037
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 309
     PortNo: 35
     ItemNo: 3061
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 310
     PortNo: 35
     ItemNo: 3059
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 311
     PortNo: 35
     ItemNo: 3069
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 312
     PortNo: 35
     ItemNo: 3080
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 313
     PortNo: 35
     ItemNo: 3122
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 314
     PortNo: 35
     ItemNo: 3026
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 315
     PortNo: 35
     ItemNo: 3054
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 316
     PortNo: 35
     ItemNo: 3053
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 317
     PortNo: 36
     ItemNo: 3122
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 318
     PortNo: 36
     ItemNo: 3057
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 319
     PortNo: 36
     ItemNo: 3086
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 320
     PortNo: 36
     ItemNo: 3041
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 321
     PortNo: 36
     ItemNo: 3066
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 322
     PortNo: 36
     ItemNo: 3004
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 323
     PortNo: 36
     ItemNo: 3036
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 324
     PortNo: 36
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 325
     PortNo: 36
     ItemNo: 3003
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 326
     PortNo: 36
     ItemNo: 3133
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 327
     PortNo: 37
     ItemNo: 3122
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 328
     PortNo: 37
     ItemNo: 3078
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 329
     PortNo: 37
     ItemNo: 3116
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 330
     PortNo: 37
     ItemNo: 3073
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 331
     PortNo: 37
     ItemNo: 3041
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 332
     PortNo: 37
     ItemNo: 3057
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 333
     PortNo: 37
     ItemNo: 3133
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 334
     PortNo: 37
     ItemNo: 3040
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 335
     PortNo: 37
     ItemNo: 3053
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 336
     PortNo: 37
     ItemNo: 3036
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 337
     PortNo: 38
     ItemNo: 3092
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 338
     PortNo: 38
     ItemNo: 3067
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 339
     PortNo: 38
     ItemNo: 3071
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 340
     PortNo: 38
     ItemNo: 3120
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 341
     PortNo: 38
     ItemNo: 3040
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 342
     PortNo: 38
     ItemNo: 3041
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 343
     PortNo: 38
     ItemNo: 3093
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 344
     PortNo: 38
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 345
     PortNo: 38
     ItemNo: 3004
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 346
     PortNo: 38
     ItemNo: 3059
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 347
     PortNo: 38
     ItemNo: 3053
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 348
     PortNo: 39
     ItemNo: 3067
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 349
     PortNo: 39
     ItemNo: 3122
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 350
     PortNo: 39
     ItemNo: 3048
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 351
     PortNo: 39
     ItemNo: 3004
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 352
     PortNo: 39
     ItemNo: 3039
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 353
     PortNo: 39
     ItemNo: 3127
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 354
     PortNo: 39
     ItemNo: 3119
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 355
     PortNo: 39
     ItemNo: 3041
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 356
     PortNo: 40
     ItemNo: 3129
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 357
     PortNo: 40
     ItemNo: 3067
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 358
     PortNo: 40
     ItemNo: 3004
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 359
     PortNo: 40
     ItemNo: 3122
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 360
     PortNo: 40
     ItemNo: 3058
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 361
     PortNo: 40
     ItemNo: 3041
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 362
     PortNo: 40
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 363
     PortNo: 41
     ItemNo: 3078
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 364
     PortNo: 41
     ItemNo: 3116
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 365
     PortNo: 41
     ItemNo: 3036
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 366
     PortNo: 41
     ItemNo: 3075
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 367
     PortNo: 41
     ItemNo: 3122
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 368
     PortNo: 41
     ItemNo: 3057
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 369
     PortNo: 41
     ItemNo: 3035
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 370
     PortNo: 41
     ItemNo: 3096
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 371
     PortNo: 41
     ItemNo: 3133
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 372
     PortNo: 41
     ItemNo: 3074
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 373
     PortNo: 41
     ItemNo: 3037
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 374
     PortNo: 42
     ItemNo: 3066
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 375
     PortNo: 42
     ItemNo: 3129
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 376
     PortNo: 42
     ItemNo: 3006
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 377
     PortNo: 42
     ItemNo: 3122
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 378
     PortNo: 42
     ItemNo: 3058
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 379
     PortNo: 42
     ItemNo: 3056
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 380
     PortNo: 43
     ItemNo: 3041
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 381
     PortNo: 43
     ItemNo: 3122
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 382
     PortNo: 43
     ItemNo: 3040
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 383
     PortNo: 43
     ItemNo: 3122
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 384
     PortNo: 43
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 385
     PortNo: 44
     ItemNo: 3119
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 386
     PortNo: 44
     ItemNo: 3133
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 387
     PortNo: 44
     ItemNo: 3122
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 388
     PortNo: 44
     ItemNo: 3073
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 389
     PortNo: 44
     ItemNo: 3075
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 390
     PortNo: 44
     ItemNo: 3096
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 391
     PortNo: 44
     ItemNo: 3036
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 392
     PortNo: 44
     ItemNo: 3035
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 393
     PortNo: 44
     ItemNo: 3074
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 394
     PortNo: 44
     ItemNo: 3037
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 395
     PortNo: 45
     ItemNo: 3057
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 396
     PortNo: 45
     ItemNo: 3059
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 397
     PortNo: 45
     ItemNo: 3053
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 398
     PortNo: 45
     ItemNo: 3133
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 399
     PortNo: 45
     ItemNo: 3035
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 400
     PortNo: 46
     ItemNo: 3120
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 401
     PortNo: 46
     ItemNo: 3122
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 402
     PortNo: 46
     ItemNo: 3082
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 403
     PortNo: 46
     ItemNo: 3041
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 404
     PortNo: 46
     ItemNo: 3044
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 405
     PortNo: 46
     ItemNo: 3119
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 406
     PortNo: 46
     ItemNo: 3106
     BuyPricePercent: 100
+    BaseBuyableAmount: 100
   - No: 407
     PortNo: 46
     ItemNo: 3033
     BuyPricePercent: 100
+    BaseBuyableAmount: 100

@@ -438,6 +438,7 @@ namespace FS1.Cms
         public int PortNo;
         public int ItemNo;
         public int BuyPricePercent;
+        public int BaseBuyableAmount;
         
         // Foreign Key References
         [System.NonSerialized]

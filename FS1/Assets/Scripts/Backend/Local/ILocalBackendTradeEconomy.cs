@@ -75,10 +75,14 @@ namespace FS1.Backend.Local
         // Unknown goods => 0.
         int GetSellTotal(PortNo portNo, GoodsNo goodsNo, int count);
 
-        // How many units of the given goods the user may still buy — the localbackend mirror of
-        // TradeStore's BuyableCount. Phase-3 placeholder: always 100 (the buy gate's buyableCount
-        // check is a no-op this pass, matching buy.go's TODO). Independent of port/user this pass.
-        int GetBuyableCount(GoodsNo goodsNo);
+        // How many MORE units of goodsNo the user may buy at portNo this restock window — the
+        // localbackend mirror of go TradeStore.GetBuyableCount: the per-(port, item) STOCK
+        // (BaseBuyableAmount scaled by the port's commerce level) minus the units already bought in the
+        // current window (LocalTradeBoughtModel.GetEffectiveBought), floored at 0. A goods NOT stocked at
+        // this port (no Market row) ⇒ 0 (not buyable here — it can still appear in port_status for
+        // selling). BaseBuyableAmount 0 ⇒ stock 0 ⇒ 0 (SOLD OUT — not buyable). nowSec is the request's
+        // wall-clock (LocalTradeBoughtModel.NowSec) for the window-expiry check.
+        int GetBuyableCount(PortNo portNo, GoodsNo goodsNo, long nowSec);
     }
 }
 #endif

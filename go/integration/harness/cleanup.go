@@ -210,11 +210,12 @@ func cleanupRedis() error {
 	defer cancel()
 
 	// FS1-CLEANUP: trade 시세 percent hashes (tradePricePercents:*), per-port 총독 tax
-	// hashes (tradeTaxPermille:*), and per-port commerce-level hashes (tradeCommerce:*)
-	// are server_id-namespaced and persist across runs (no TTL); drain them so a dev
-	// Redis does not accumulate stale 시세 / tax / commerce. The hourly mean reversion job
-	// writes tradePricePercents:* and reads tradeCommerce:* (phase 2).
-	patterns := []string{"live:lobbyd:*", "live:pushd:*", "live:pushd-notify:*", "tradePricePercents:*", "tradeTaxPermille:*", "tradeCommerce:*"}
+	// hashes (tradeTaxPermille:*), per-port commerce-level hashes (tradeCommerce:*), and the
+	// per-user buyableCount restock-window state (tradeBought:* — phase 3) are id-namespaced
+	// and persist across runs (no TTL); drain them so a dev Redis does not accumulate stale
+	// 시세 / tax / commerce / bought. The hourly mean reversion job writes tradePricePercents:*
+	// and reads tradeCommerce:* (phase 2); buy.go writes tradeBought:* (phase 3).
+	patterns := []string{"live:lobbyd:*", "live:pushd:*", "live:pushd-notify:*", "tradePricePercents:*", "tradeTaxPermille:*", "tradeCommerce:*", "tradeBought:*"}
 	for _, pat := range patterns {
 		var cursor uint64
 		for {

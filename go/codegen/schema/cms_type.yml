@@ -266,6 +266,8 @@ market:
       type: ref.id.item
     - name: buy_price_percent
       type: int32
+    - name: base_buyable_amount
+      type: int32
 
 port:
   export: all
