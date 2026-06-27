@@ -553,28 +553,37 @@ numbers from the CMS export.)
 
 ### Prerequisites — Claude (during implementation)
 
-- **DB schema (go):** UWO keeps **all live price state in Redis** (per-server) — no MySQL price/
-  volume/event tables. MySQL is touched only for the buy/sell side-effects (gold / cargo) + a
-  per-user restock cache (`user_*_bought` for buyableCount). → only a restock-cache migration is
-  needed (and even that is Redis-backed at runtime in UWO; see undecided).
+- **DB schema (go):** all live price state lives in Redis (per-server) — no MySQL price/volume/event
+  tables. MySQL is touched only for the buy/sell side-effects (gold / cargo). **phase 3 buyableCount
+  added NO MySQL table** (done): the per-user restock cache is the Redis hash
+  `tradeBought:{server}:{user}:{port}` on go / the SQLite `redis` table on localbackend (Redis keys +
+  localbackend store below).
 - **Redis keys (go):** `tradePricePercents:{server}:{port}` hash field=goodsNo (current 시세, **done**)
   + `tradeTaxPermille:{server}` hash field=portNo (총독 tax, **done**); **phase 2** mean reversion mutates
   `tradePricePercents` in place (no new key) AND adds the per-port commerce **read** key
   `tradeCommerce:{serverId}:{portNo}` hash fields `exp`+`level` (absent ⇒ default lv1/exp0; mirror of
   UWO `townDevelopments:{town}` `commerce`/`commerceLevel`) — the read seam in phase 2, the writer/decay
-  in **phase 6**; **phase 4** (immediate volume reaction) likely needs no UWO `tradeTransactionCounts`
-  accumulation hash (applied per trade) — **TBD**; **phase 5** adds `tradeEvents` + `…EventExpirations`. **No chart-history / prePrice keys** (chart permanently out). Namespaced by
+  in **phase 6**. **phase 3** adds the per-USER buyableCount key `tradeBought:{serverId}:{userId}:{portNo}`
+  (the ONLY per-user trade key — the rest are per-world): a hash with a single field `state` = JSON
+  `{"reset":<windowStartUnixSec>,"items":{"<itemNo>":<count>}}`, read per request, written best-effort
+  post-commit (**done**). **phase 4** (immediate volume reaction) likely needs no UWO
+  `tradeTransactionCounts` accumulation hash (applied per trade) — **TBD**; **phase 5** adds `tradeEvents`
+  + `…EventExpirations`. **No chart-history / prePrice keys** (chart permanently out). Namespaced by
   `serverId` (single realmd owns all servers; `wredis` keys use `server_id`). The integration
-  `cleanupRedis` already drains `tradePricePercents:*` + `tradeTaxPermille:*`.
-- **localbackend store (INTENTIONAL DIVERGENCE from go):** the runtime authority is an in-memory
-  `Secure*` 시세 model (read/written during gameplay); a SQLite **`redis(key, value)` table** (value =
-  JSON, mirroring go's Redis keys 1:1) is the persistence backing — loaded into the model at
-  game-load, write-through on change, never reloaded mid-session. (phase 2's catch-up tick advances
-  the model + writes through.) Mark `// SERVER-PARITY (INTENTIONAL DIVERGENCE)` + record in
-  `STEAM_BUILD_MODE.md` / `LOCALBACKEND_NO_COUNTERPART.md`.
-- **Proto / CMS schema / codegen:** the real read packet + the pubsub event packets + the new CMS
-  descriptors are all part of this feature (the scaffold's `co.FPortGoods` is a placeholder shape,
-  not a commitment); design them per the per-port model, then run codegen.
+  `cleanupRedis` drains `tradePricePercents:*` + `tradeTaxPermille:*` + `tradeCommerce:*` + `tradeBought:*`.
+- **localbackend store (INTENTIONAL DIVERGENCE from go):** the runtime authority is a set of in-memory
+  `Secure*` models — `LocalTradePricePercentModel` (시세) + `LocalTradeTaxModel` (tax) +
+  `LocalTradeCommerceModel` (commerce) + (**phase 3**) `LocalTradeBoughtModel` (per-user buyableCount
+  tally + restock window; counts `SecureInt`, window anchor `SecureLong`) — read/written during
+  gameplay; a SQLite **`redis(key, value)` table** (value = JSON, mirroring go's Redis key strings 1:1)
+  is the persistence backing — loaded into the models at game-load, write-through on change, never
+  reloaded mid-session. (phase 2's catch-up tick advances the 시세 model; phase 3's bought write-through
+  persists on buy.) Each site carries `// SERVER-PARITY (INTENTIONAL DIVERGENCE)`; recorded in
+  `STEAM_BUILD_MODE.md` § Trade 시세, `LOCALBACKEND_NO_COUNTERPART.md`, and `SQLITE_SCHEMA.md` § redis.
+- **Proto / CMS schema / codegen:** the read packets (port_status/buy/sell) + the CMS descriptors are
+  **done** (phase 1–3); `co.FPortGoods` is now the committed shape `{GoodsNo, Percent, BuyableCount}`.
+  The pubsub event packets are **phase 5** (events). New descriptors are designed per the per-port
+  model, then codegen'd.
 
 ### Notes
 
