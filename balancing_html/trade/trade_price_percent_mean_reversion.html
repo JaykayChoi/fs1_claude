@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>교역 시세 회복 공식 — 설명서 + 시뮬</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#171e2e; --panel2:#1e2738; --line:#2b3650;
+    --ink:#e6ecf7; --muted:#9aa7c2; --accent:#4fd1c5; --accent2:#7c9cff;
+    --warn:#f6b73c; --good:#5ad19a; --bad:#ff7a7a;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.65;
+    font-family:-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;}
+  .page{max-width:980px;margin:0 auto;padding:0 22px 80px}
+  header{padding:26px 0 14px}
+  h1{font-size:23px;margin:0 0 6px}
+  h2{font-size:18px;margin:30px 0 4px;color:var(--accent)}
+  h3{font-size:13px;margin:14px 0 4px;color:var(--accent2)}
+  .lead{color:var(--muted);font-size:14px}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:16px 0}
+  .stepno{display:inline-block;background:var(--accent);color:#06231f;font-weight:800;font-size:12px;
+    border-radius:999px;padding:2px 11px;margin-bottom:8px}
+  p{margin:8px 0}
+  code{font-family:var(--mono);background:var(--panel2);padding:1px 6px;border-radius:5px;font-size:12.5px;color:#cfe0ff}
+  .formula{font-family:var(--mono);font-size:14px;background:#10182a;border:1px solid var(--line);
+    border-left:3px solid var(--accent);border-radius:8px;padding:12px 14px;margin:10px 0;overflow-x:auto;white-space:pre}
+  .formula .res{color:var(--good);font-weight:700}
+  .formula .kv{color:var(--warn)}
+  .muted{color:var(--muted)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;
+    font-size:13px;cursor:pointer;color:var(--ink);user-select:none}
+  .chip.on{background:var(--accent);color:#06231f;border-color:var(--accent);font-weight:700}
+  .chip .star{color:var(--warn)}
+  .chip.on .star{color:#7a4d00}
+  .pane{display:none;margin-top:10px}
+  .pane.on{display:block}
+  .inputs{position:sticky;top:0;z-index:5;background:rgba(15,20,32,.92);backdrop-filter:blur(6px);
+    border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:6px 0 4px;
+    display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+  .inputs .f{display:flex;flex-direction:column;gap:2px}
+  .inputs label{font-size:11px;color:var(--muted)}
+  .inputs .rowv{display:flex;align-items:center;gap:8px}
+  .inputs input[type=range]{width:120px;accent-color:var(--accent)}
+  .inputs .val{font-family:var(--mono);color:var(--accent);font-weight:700;min-width:34px}
+  .hint{font-size:12px;color:var(--muted);background:var(--panel2);border:1px dashed var(--line);
+    border-radius:8px;padding:8px 11px;margin:8px 0}
+  .big{font-size:15px}
+  .final{background:#10182a;border:1px solid var(--accent);border-radius:10px;padding:12px 14px;font-family:var(--mono);
+    font-size:13px;white-space:pre;overflow-x:auto}
+  .final b{color:var(--accent)}
+  .kgroup{margin-bottom:6px}
+  .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:4px 0 8px}
+  .kf{display:flex;flex-direction:column;gap:2px;cursor:help}
+  .kf label{font-size:11px;color:var(--muted);display:inline-block;text-decoration:underline dotted #4a5878;text-underline-offset:2px}
+  #tt{position:fixed;z-index:9999;max-width:330px;background:#0b1322;border:1px solid var(--accent);
+    color:var(--ink);font-size:12.5px;line-height:1.55;padding:8px 11px;border-radius:8px;
+    pointer-events:none;display:none;box-shadow:0 6px 20px rgba(0,0,0,.55)}
+  .kf input{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:6px;
+    padding:5px 7px;font-family:var(--mono);font-size:12px}
+  canvas{width:100%;height:auto;background:var(--panel2);border-radius:10px;border:1px solid var(--line);margin-top:6px}
+  .simctrl{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
+  .simctrl .f{display:flex;flex-direction:column;gap:2px}
+  .simctrl label.l{font-size:11px;color:var(--muted)}
+  .simctrl input[type=range]{width:120px;accent-color:var(--accent)}
+  .simctrl input[type=number]{width:62px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:6px;padding:4px 6px;font-family:var(--mono);font-size:12px}
+  .simctrl .val{font-family:var(--mono);color:var(--accent);font-weight:700}
+  .simctrl .cb{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--ink);cursor:help}
+  .radio{display:flex;gap:8px}
+  .radio label{display:flex;gap:6px;align-items:center;font-size:12.5px;background:var(--panel2);
+    border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
+  button{background:var(--accent);color:#06231f;border:none;border-radius:8px;padding:7px 13px;font-weight:700;cursor:pointer;font-size:12.5px}
+  button.sec{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+  .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  .siminfo{font-size:12.5px;color:var(--muted);background:#10182a;border:1px solid var(--line);
+    border-radius:8px;padding:8px 11px;margin-top:8px}
+  .siminfo b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <h1>교역 시세 회복 공식 — 단계별 설명서 + 시뮬 <span class="muted" style="font-size:13px">phase 2 설계</span></h1>
+  <div class="lead">
+    각 단계마다 <b>여러 안</b>을 골라 식을 보고, 시뮬 아래 <b>상수</b>를 직접 바꿔가며 확인합니다.
+    상수에 마우스를 올리면 설명이 뜹니다. 설정은 <b>복사/붙여넣기(import)</b>로 저장·재적용할 수 있습니다.
+    <br><span class="muted">기본 선택: 안정도=선형+시너지 · 동접=기울기+클램프 · 회귀=확률 편향 (결정된 설계).</span>
+  </div>
+</header>
+
+<div class="inputs">
+  <span class="muted big" style="font-weight:700">예시/시작 입력 ▸</span>
+  <div class="f" title="이 항구의 상업 레벨(1~10). 시간에 따라 오르내리는 동적 값(phase 5). 안정도의 한 축."><label>상업 레벨 C (1~10)</label><div class="rowv"><input type="range" id="C" min="1" max="10" value="1"><span class="val" id="vC">1</span></div></div>
+  <div class="f" title="이 항구의 TradePower(1~100). CMS 정적 값. 회복 잠재력/영향력의 한 축."><label>TradePower T (1~100)</label><div class="rowv"><input type="range" id="T" min="1" max="100" value="81"><span class="val" id="vT">81</span></div></div>
+  <div class="f" title="현재 서버 전체 동접 수. 많을수록 전 항구 회복 배수(ccuFactor)↑."><label>서버 동접 CCU</label><div class="rowv"><input type="range" id="CCU" min="0" max="5000" step="50" value="1500"><span class="val" id="vCCU">1500</span></div></div>
+  <div class="f" title="시작 시세 percent(기준 100). 시뮬 시작점이자 예시 delta(=percent−100)의 기준."><label>현재/시작 시세 percent</label><div class="rowv"><input type="range" id="P" min="50" max="150" value="135"><span class="val" id="vP">135</span></div></div>
+</div>
+
+<div class="hint">
+  <b>단위 bp:</b> 1bp = 1/10000, 즉 <code>10000 = 100% = ×1.0</code>. 예: <code>revertBp 2200</code> = "매시간 22% 회귀".
+</div>
+
+<!-- STEP 1 -->
+<div class="step">
+  <span class="stepno">STEP 1</span>
+  <h2>정규화 — 범위가 다른 두 값을 같은 자(0~1000)로</h2>
+  <p>상업 레벨 <b>1~10</b>, TradePower <b>1~100</b> 으로 범위가 달라, 먼저 <b>0~1000 척도</b>로 바꿉니다.</p>
+  <div class="formula">cNorm = (C − 1) × 1000 / 9  = (<span id="e_C">5</span>−1)×1000/9 = <span class="res" id="e_cNorm">444</span>
+tNorm = (T − 1) × 1000 / 99 = (<span id="e_T">50</span>−1)×1000/99 = <span class="res" id="e_tNorm">494</span></div>
+  <div class="hint"><b>읽는 법:</b> <code id="e_cNorm2">444</code> = "상업레벨이 만렙 대비 <b><span id="e_cPct">44.4</span>%</b> 지점". <code>(값−최소)</code>=0점 맞춤, <code>×1000</code>=척도확대, <code>/(최대−최소)</code>=비율화.</div>
+</div>
+
+<!-- STEP 2 -->
+<div class="step">
+  <span class="stepno">STEP 2</span>
+  <h2>안정도(stability) — 두 점수를 하나로</h2>
+  <div class="chips" id="chips-stab">
+    <div class="chip" data-k="lin">안1. 선형 가중합</div>
+    <div class="chip on" data-k="syn">안2. 선형+시너지 <span class="star">★추천</span></div>
+    <div class="chip" data-k="ceil">안3. TradePower=상한</div>
+  </div>
+  <div class="pane" data-k="lin">
+    <div class="formula">stability = (<span class="kv fk_cw">60</span>·cNorm + <span class="kv fk_tw">40</span>·tNorm) / <span class="kv fk_cwtw">100</span> = <span class="res" id="r_lin">464</span></div>
+  </div>
+  <div class="pane on" data-k="syn">
+    <div class="formula">linear  = (<span class="kv fk_cw">60</span>·cNorm + <span class="kv fk_tw">40</span>·tNorm)/<span class="kv fk_cwtw">100</span>      = <span class="res" id="r_syn_lin">464</span>
+synergy = cNorm·tNorm / 1000             = <span class="res" id="r_syn_syn">219</span>
+stability = (<span class="kv fk_synL">70</span>·linear + <span class="kv fk_synS">30</span>·synergy)/<span class="kv fk_synSum">100</span> = <span class="res" id="r_syn">390</span></div>
+    <div class="hint muted">synergy(곱)은 둘 다 높아야 커짐 → 발달 거점 항구를 강하게 보상.</div>
+  </div>
+  <div class="pane" data-k="ceil">
+    <div class="formula">tradeCeiling = <span class="kv fk_ceilBase">500</span> + tNorm/2            = <span class="res" id="r_ceil_tc">747</span>
+stability    = cNorm·tradeCeiling/1000  = <span class="res" id="r_ceil">331</span></div>
+  </div>
+</div>
+
+<!-- STEP 3 -->
+<div class="step">
+  <span class="stepno">STEP 3</span>
+  <h2>안정도 → 회귀율(revertBp)</h2>
+  <div class="formula">revertBp = minRevertBp + stability × (maxRevertBp − minRevertBp) / 1000
+        = <span class="kv fk_minR">250</span> + <span class="s_stab">390</span> × (<span class="kv fk_maxR">2200</span> − <span class="kv fk_minR">250</span>)/1000 = <span class="res" id="r_revert">1010</span></div>
+  <div class="hint">현재 <code id="r_revert2">1010</code>bp = <b><span id="r_revert_pct">10.1</span>%/시간</b>, 편차 반감기 ≈ <b><span id="r_half">6.5</span>시간</b>.<br>
+  <span class="muted">※ <b>확률편향</b> 안은 revertBp를 안 쓰고, stability(항구별)와 ccuFactor(서버 동접)를 <b>각각</b> 곱해 확률·이동량을 조절 — top 항구도 동접 효과를 계속 받습니다(STEP5 참고).</span></div>
+</div>
+
+<!-- STEP 4 -->
+<div class="step">
+  <span class="stepno">STEP 4</span>
+  <h2>서버 동접(CCU) → 회귀 배수(ccuFactor)</h2>
+  <div class="chips" id="chips-ccu">
+    <div class="chip" data-k="A">방법A. 단순 비례</div>
+    <div class="chip on" data-k="B">방법B. 기울기+클램프 <span class="star">★추천</span></div>
+    <div class="chip" data-k="C">방법C. 구간</div>
+    <div class="chip" data-k="D">방법D. 로그</div>
+  </div>
+  <div class="pane" data-k="A">
+    <div class="formula">ccuFactor = CCU × 10000 / ccuBase = <span class="se_ccu">1100</span>×10000/<span class="kv fk_ccuBase">1000</span> = <span class="res" id="rA_ccu">11000</span> (<span id="rA_x">×1.10</span>)</div>
+  </div>
+  <div class="pane on" data-k="B">
+    <div class="formula">ccuFactor = clamp( 10000 + (CCU−ccuBase)×ccuSlopeBp/ccuBase , ccuMin, ccuMax )
+          = clamp( 10000 + (<span class="se_ccu">1100</span>−<span class="kv fk_ccuBase">1000</span>)×<span class="kv fk_ccuSlope">10000</span>/<span class="kv fk_ccuBase">1000</span> , <span class="kv fk_ccuLo">5000</span>,<span class="kv fk_ccuHi">20000</span> ) = <span class="res" id="rB_ccu">11000</span> (<span id="rB_x">×1.10</span>)</div>
+  </div>
+  <div class="pane" data-k="C">
+    <div class="formula">CCU&lt;500→×0.80   500~1499→×1.00   CCU≥1500→×1.30
+현재 CCU=<span class="se_ccu">1100</span> → <span class="res" id="rC_ccu">10000</span> (<span id="rC_x">×1.00</span>)</div>
+    <div class="hint muted">구간 표는 고정 예시(편집 상수 없음).</div>
+  </div>
+  <div class="pane" data-k="D">
+    <div class="formula">개념: ccuFactor ≈ 10000 × √(CCU/ccuBase)
+현재 CCU=<span class="se_ccu">1100</span> → 약 <span class="res" id="rD_ccu">10488</span> (<span id="rD_x">×1.05</span>)</div>
+  </div>
+</div>
+
+<!-- STEP 5 -->
+<div class="step">
+  <span class="stepno">STEP 5</span>
+  <h2>최종 회귀율 + 당기는 방식</h2>
+  <div class="formula">revertBp_eff = clamp( revertBp × ccuFactor / 10000 , 0, maxRevertHardBp )
+            = clamp( <span class="s_revert">1010</span> × <span class="s_ccuB">11000</span>/10000 , 0,<span class="kv fk_hard">3000</span> ) = <span class="res" id="r_eff">1111</span></div>
+  <div class="chips" id="chips-rev">
+    <div class="chip" data-k="drift">안2. 명시적 drift</div>
+    <div class="chip" data-k="decay">안1. 사후 감쇠</div>
+    <div class="chip" data-k="ar1">안5. AR(1)/OU</div>
+    <div class="chip on" data-k="prob">안3. 확률 편향 <span class="star">★선택</span></div>
+  </div>
+  <div class="pane" data-k="drift">
+    <div class="formula">delta     = percent − 100                    = <span class="s_delta">35</span>
+revertAbs = min( |delta| , |delta|×revertBp_eff/10000 ) = min(35, 35×<span class="s_eff">1111</span>/10000) = <span class="res" id="rv_abs">3</span>
+revert    = −sign(delta) × revertAbs         = <span class="res" id="rv_rev">−3</span>
+newPercent= clamp( percent + revert + noise , band )</div>
+    <div class="hint muted"><b>min(|delta|,…)</b> 덕에 회귀는 100을 절대 지나치지 않음(넘나듦은 noise만). 정수 절삭은 시뮬에서 <b>잔여(remainder) 누적</b>으로 보존·수렴. <b>maxRevertHardBp</b>가 동접에 의한 가속 상한.</div>
+  </div>
+  <div class="pane" data-k="decay">
+    <div class="formula">newPercent = 100 + (rawWalk−100) × (10000 − revertBp_eff)/10000
+예: raw=<span class="s_percent">135</span> → 100 + 35×(10000−<span class="s_eff">1111</span>)/10000 = <span class="res" id="rv_decay">131</span></div>
+  </div>
+  <div class="pane" data-k="ar1">
+    <div class="formula">rho = 10000 − revertBp_eff = <span class="res" id="rv_rho">8889</span>
+newDelta = delta×rho/10000 + noise = 35×<span class="s_rho">8889</span>/10000 + noise = <span class="res" id="rv_ar">31</span> + noise</div>
+  </div>
+  <div class="pane on" data-k="prob">
+    <div class="formula">// stability(항구별) 와 ccuFactor(서버 동접) 를 각각 곱 — top 항구도 동접 효과 유지
+pBonus = stability×<span class="kv fk_pBonus">30</span>/1000 × ccuFactor/10000              = <span class="res" id="rv_pbonus">9</span> %p
+asym   = clamp( stability×<span class="kv fk_pAsymBp">4000</span>/1000 × ccuFactor/10000 , 0, 9000 ) = <span class="res" id="rv_asym">5400</span> bp
+pToward = clamp( <span class="kv fk_pBase">55</span> + |delta|/<span class="kv fk_pDiv">2</span> + pBonus , 50, <span class="kv fk_pCap">92</span> ) %
+step    = random(0,S) × (1 ± asym/10000)     // toward ×<span id="rv_mt">1.54</span> / away ×<span id="rv_ma">0.46</span></div>
+    <div class="hint muted">확률은 <b>probPCap</b>에서 잘리므로, top 항구에서 동접(CCU)의 주 효과는 <b>이동량 비대칭(asym)</b>으로 나타남. asym은 away 스텝이 음수가 되지 않게 9000(×0.1)에서 클램프.</div>
+  </div>
+</div>
+
+<!-- SIM -->
+<div class="step">
+  <span class="stepno">시뮬</span>
+  <h2>고른 안 그대로 — 시세 회복 시뮬레이션</h2>
+  <div class="simctrl">
+    <div class="f" title="시뮬레이션을 몇 시간(틱) 진행할지."><label class="l">시뮬 시간(h)</label><div class="rowv"><input type="range" id="simHours" min="12" max="240" step="6" value="72"><span class="val" id="vSimHours">72</span></div></div>
+    <div class="f" title="TimeRatio — 한 틱 랜덤 충격(noise)의 기본 크기. 확률편향에선 이동량 random(0,S)에도 쓰임."><label class="l">S (TimeRatio)</label><input type="number" id="simS" value="5"></div>
+    <div class="f" title="교역품 시세 percent의 하한. 이 밑으로는 clamp."><label class="l">band 하한</label><input type="number" id="simBandLow" value="50"></div>
+    <div class="f" title="교역품 시세 percent의 상한. 이 위로는 clamp."><label class="l">band 상한</label><input type="number" id="simBandHigh" value="150"></div>
+    <label class="cb" title="랜덤 충격(noise) 적용 여부. 끄면 순수 회귀만(결정적)."><input type="checkbox" id="simNoise" checked> 노이즈 적용</label>
+    <label class="cb" title="켜면 안정 항구일수록 랜덤 변동성도 함께 줄임(접근4). minNoiseScaleBp~maxNoiseScaleBp 사용."><input type="checkbox" id="simNoise4" checked> 안정항구 변동성↓(접근4)</label>
+  </div>
+  <div class="simctrl">
+    <div class="radio">
+      <label><input type="radio" name="simmode" value="single" checked> 단일</label>
+      <label><input type="radio" name="simmode" value="compare"> 항구 비교(변방/중간/거점)</label>
+    </div>
+    <button id="simReroll">🎲 노이즈 재생성</button>
+    <button class="sec" id="simReset">시뮬 기본값</button>
+  </div>
+  <canvas id="simCanvas" width="900" height="360"></canvas>
+  <div class="legend" id="simLegend"></div>
+  <div class="siminfo" id="simInfo"></div>
+</div>
+
+<!-- CONST PANEL -->
+<div class="step">
+  <span class="stepno">상수</span>
+  <h2>튜닝 상수 — 바꾸면 결과·시뮬에 즉시 반영 <span class="muted" style="font-size:12px">(각 항목에 마우스 올리면 설명)</span></h2>
+  <p class="muted" style="margin:2px 0 8px;font-size:12px">현재 고른 안에 <b>실제로 적용되는 상수만</b> 표시됩니다.</p>
+
+  <div class="kgroup" id="grp-revert">
+    <h3>회귀율 (drift·사후감쇠·AR1)</h3>
+    <div class="kgrid">
+      <div class="kf" title="안정도 0(최하 항구)의 시간당 회귀율(bp). 낮을수록 변방이 더 천천히 회복. 예 250 = 2.5%/h."><label>minRevertBp</label><input id="k_minRevertBp" value="250"></div>
+      <div class="kf" title="안정도 1000(최고 항구)의 시간당 회귀율(bp). 높을수록 거점이 더 빨리 회복. 예 2200 = 22%/h."><label>maxRevertBp</label><input id="k_maxRevertBp" value="2200"></div>
+      <div class="kf" title="revertBp_eff(최종 회귀율)의 상한(bp). 동접에 의한 거점 가속의 천장 — 올리면 거점이 동접으로 더 빨라질 수 있음."><label>maxRevertHardBp</label><input id="k_maxRevertHardBp" value="3000"></div>
+    </div>
+  </div>
+
+  <div class="kgroup" id="grp-ccu">
+    <h3>동접 ccuFactor</h3>
+    <div class="kgrid">
+      <div class="kf" title="기준 동접 수. 현재 동접이 이 값이면 회복 배수 ×1.0. 이보다 많으면 회복↑, 적으면↓."><label>ccuBase</label><input id="k_ccuBase" value="1000"></div>
+      <div class="kf" title="동접 민감도(bp). 10000이면 '동접이 기준 대비 +10% → 회복 +10%'. 낮추면 동접 영향이 완만."><label>ccuSlopeBp</label><input id="k_ccuSlopeBp" value="10000"></div>
+      <div class="kf" title="동접 회복 배수의 하한(bp). 예 5000 = ×0.5. 동접이 적어도 이 밑으로는 안 내려감."><label>ccuMinFactorBp</label><input id="k_ccuMinFactorBp" value="5000"></div>
+      <div class="kf" title="동접 회복 배수의 상한(bp). 예 20000 = ×2.0. 동접이 많아도 이 위로는 안 올라감(폭주 방지)."><label>ccuMaxFactorBp</label><input id="k_ccuMaxFactorBp" value="20000"></div>
+    </div>
+  </div>
+
+  <div class="kgroup" id="grp-noise">
+    <h3>노이즈 (접근4 변동성 배수)</h3>
+    <div class="kgrid">
+      <div class="kf" title="안정 항구(안정도 1000)의 랜덤 변동성 배수(bp). 예 7500 = 기본 S의 75%. 낮을수록 안정항구가 덜 출렁."><label>minNoiseScaleBp</label><input id="k_minNoiseScaleBp" value="7500"></div>
+      <div class="kf" title="불안정 항구(안정도 0)의 랜덤 변동성 배수(bp). 예 12500 = 기본 S의 125%. 높을수록 변방이 더 출렁."><label>maxNoiseScaleBp</label><input id="k_maxNoiseScaleBp" value="12500"></div>
+    </div>
+  </div>
+
+  <div class="kgroup" id="grp-stab">
+    <h3>안정도 결합</h3>
+    <div class="kgrid">
+      <div class="kf" title="안정도에서 상업레벨(cNorm)의 비중. tradePowerWeight와의 비율로 작동(기본 60:40)."><label>commerceWeight (cw)</label><input id="k_cw" value="60"></div>
+      <div class="kf" title="안정도에서 TradePower(tNorm)의 비중. commerceWeight와의 비율(기본 60:40)."><label>tradePowerWeight (tw)</label><input id="k_tw" value="40"></div>
+      <div class="kf" title="시너지안에서 선형항(linear)의 비중. synSynWeight와 합으로 정규화(기본 70:30)."><label>synLinWeight</label><input id="k_synLinW" value="70"></div>
+      <div class="kf" title="시너지안에서 시너지(곱)항의 비중. 높일수록 '둘 다 높아야' 안정도가 커지는 성향↑."><label>synSynWeight</label><input id="k_synSynW" value="30"></div>
+      <div class="kf" title="TradePower=상한 안에서 천장의 하한값(0~1000). 예 500이면 천장이 500~1000 범위."><label>ceilBase (안3)</label><input id="k_ceilBase" value="500"></div>
+    </div>
+  </div>
+
+  <div class="kgroup" id="grp-prob">
+    <h3>확률편향 (안3)</h3>
+    <div class="kgrid">
+      <div class="kf" title="확률편향: 100쪽으로 갈 기본 확률(%). 여기에 거리·안정도×동접 보너스가 더해짐."><label>probBase (%)</label><input id="k_probBase" value="55"></div>
+      <div class="kf" title="확률편향: |편차|를 확률에 더할 때 나누는 값. 클수록 거리 영향↓(상한 포화 방지). 예 2 = |delta|/2."><label>probDistDiv (|delta|÷n)</label><input id="k_probDistDiv" value="2"></div>
+      <div class="kf" title="확률편향: stability·ccuFactor가 100쪽 확률에 더하는 최대 보너스(%p, stability·ccuFactor=×1 기준). 클수록 거점이 더 자주 회귀."><label>probPortBonus (%p)</label><input id="k_probPortBonus" value="30"></div>
+      <div class="kf" title="확률편향: 100쪽으로 갈 확률의 상한(%). 너무 높이면 거의 결정적."><label>probPCap (%)</label><input id="k_probPCap" value="92"></div>
+      <div class="kf" title="확률편향: 이동량 비대칭 기준(bp, stability·ccuFactor=×1 기준). 4000이면 거점은 100쪽 ×1.4·반대 ×0.6. 동접이 곱해져 더 커짐(asym은 9000에서 클램프). 변방/거점·동접 차이의 핵심."><label>probStepAsym (bp)</label><input id="k_probStepAsym" value="4000"></div>
+    </div>
+  </div>
+
+  <div class="simctrl" style="margin-top:6px"><button class="sec" id="kReset">상수 기본값으로</button></div>
+</div>
+
+<!-- 전체 -->
+<div class="step">
+  <span class="stepno">전체</span>
+  <h2>전체 흐름 + 설정 저장</h2>
+  <div class="final" id="flow"></div>
+  <p class="muted" style="margin-top:10px">선택: 안정도=<b id="sel_stab">선형+시너지</b>, 동접=<b id="sel_ccu">기울기+클램프</b>, 회귀=<b id="sel_rev">drift</b></p>
+
+  <h3>설정 저장</h3>
+  <div class="simctrl"><button id="saveBtn">💾 설정 저장</button><span class="muted" id="saveMsg"></span></div>
+  <div class="hint muted">현재 모든 입력·선택·상수를 같은 폴더의 <code>trade_price_percent_mean_reversion_config.js</code> 에 저장합니다. 다음에 새로고침하면 그 값으로 시작합니다. (File System Access 지원 브라우저는 파일 직접 갱신, 아니면 동일 이름으로 다운로드되니 폴더에 덮어쓰세요.)</div>
+</div>
+
+</div>
+
+<!-- 설정값 파일: 같은 폴더의 trade_price_percent_mean_reversion_config.js 가
+     window.MEAN_REVERSION_CONFIG 를 정의. 새로고침 때 이 값으로 초기화됨. "설정 저장" 버튼이 갱신/다운로드. -->
+<script src="trade_price_percent_mean_reversion_config.js"></script>
+<script>
+"use strict";
+const idiv=(a,b)=>Math.trunc(a/b), clampi=(x,lo,hi)=>x<lo?lo:x>hi?hi:x, sgn=x=>x>0?1:x<0?-1:0;
+const $=id=>document.getElementById(id);
+function setAll(cls,v){document.querySelectorAll('.'+cls).forEach(e=>e.textContent=v);}
+
+let selStab='syn', selCcu='B', selRev='prob', seed=12345;
+let K={};
+
+function readK(){
+  const g=(id,d)=>{const el=$(id);if(!el)return d;const v=parseInt(el.value,10);return isNaN(v)?d:v;};
+  return {
+    minRevertBp:g('k_minRevertBp',250), maxRevertBp:g('k_maxRevertBp',2200), hard:g('k_maxRevertHardBp',3000),
+    ccuBase:Math.max(1,g('k_ccuBase',1000)), ccuSlope:g('k_ccuSlopeBp',10000),
+    ccuLo:g('k_ccuMinFactorBp',5000), ccuHi:g('k_ccuMaxFactorBp',20000),
+    minN:g('k_minNoiseScaleBp',7500), maxN:g('k_maxNoiseScaleBp',12500),
+    cw:g('k_cw',60), tw:g('k_tw',40), synLinW:g('k_synLinW',70), synSynW:g('k_synSynW',30), ceilBase:g('k_ceilBase',500),
+    probBase:g('k_probBase',55), probDistDiv:Math.max(1,g('k_probDistDiv',2)), probPortBonus:g('k_probPortBonus',30),
+    probPCap:g('k_probPCap',92), probStepAsym:g('k_probStepAsym',4000),
+  };
+}
+
+function mulberry32(s){let a=s>>>0;return function(){a|=0;a=(a+0x6D2B79F5)|0;
+  let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;
+  return ((t^(t>>>14))>>>0)/4294967296;};}
+
+const normC=C=>clampi(idiv((C-1)*1000,9),0,1000);
+const normT=T=>clampi(idiv((T-1)*1000,99),0,1000);
+function stabilityOf(C,T,sel){
+  const c=normC(C),t=normT(T), cw=K.cw,tw=K.tw,sum=Math.max(1,cw+tw);
+  if(sel==='lin')  return idiv(cw*c+tw*t,sum);
+  if(sel==='ceil') return idiv(c*(K.ceilBase+idiv(t,2)),1000);
+  const lin=idiv(cw*c+tw*t,sum), syn=idiv(c*t,1000), s2=Math.max(1,K.synLinW+K.synSynW);
+  return idiv(K.synLinW*lin+K.synSynW*syn,s2);
+}
+function ccuOf(CCU,sel){
+  if(sel==='A') return Math.trunc(CCU*10000/K.ccuBase);
+  if(sel==='C') return CCU<500?8000:CCU<1500?10000:13000;
+  if(sel==='D') return Math.round(10000*Math.sqrt(CCU/K.ccuBase));
+  return clampi(10000+idiv((CCU-K.ccuBase)*K.ccuSlope,K.ccuBase),K.ccuLo,K.ccuHi);
+}
+const revertBpOf=stab=>K.minRevertBp+idiv(stab*(K.maxRevertBp-K.minRevertBp),1000);
+const effOf=(C,T,CCU)=>clampi(idiv(revertBpOf(stabilityOf(C,T,selStab))*ccuOf(CCU,selCcu),10000),0,K.hard);
+const probBonusOf=(stab,ccu)=>idiv(idiv(stab*K.probPortBonus,1000)*ccu,10000);
+const probAsymOf =(stab,ccu)=>clampi(idiv(idiv(stab*K.probStepAsym,1000)*ccu,10000),0,9000);
+const halfLife=eff=>{const r=eff/10000;return r<=0?'∞':(Math.log(0.5)/Math.log(1-r)).toFixed(1)+'h';};
+const labStab=()=>selStab==='lin'?'선형 가중합':selStab==='ceil'?'TradePower=상한':'선형+시너지';
+const labCcu =()=>selCcu==='A'?'단순 비례':selCcu==='C'?'구간':selCcu==='D'?'로그':'기울기+클램프';
+const labRev =()=>selRev==='decay'?'사후 감쇠':selRev==='ar1'?'AR(1)/OU':selRev==='prob'?'확률 편향':'drift';
+
+function simulate(C,T,CCU,start,hours,useNoise,rng){
+  const stab=stabilityOf(C,T,selStab), eff=effOf(C,T,CCU), ccuF=ccuOf(CCU,selCcu);
+  const pBonus=probBonusOf(stab,ccuF), pAsym=probAsymOf(stab,ccuF);
+  const S=+$('simS').value||5, bandLow=+$('simBandLow').value, bandHigh=+$('simBandHigh').value;
+  const noiseScaleBp=$('simNoise4').checked ? (K.maxN-idiv(stab*(K.maxN-K.minN),1000)) : 10000;
+  const S_eff=S*noiseScaleBp/10000;
+  // 시세는 double로 누적 — 반올림/잔여(rem) 없이 소수부를 그대로 보존(레디스 저장값 = double).
+  // eff·pBonus·pAsym 등 계수는 정수 bp 그대로 두고, 누적되는 percent와 이동량/노이즈만 double.
+  let percent=clampi(start,bandLow,bandHigh); const series=[percent];
+  for(let h=0;h<hours;h++){
+    const delta=percent-100, ad=Math.abs(delta);
+    const noise=useNoise?(rng()*2-1)*S_eff:0;
+    if(selRev==='drift'){
+      const rabs=Math.min(ad, ad*eff/10000);
+      percent=clampi(percent-sgn(delta)*rabs+noise,bandLow,bandHigh);
+    }else if(selRev==='decay'){
+      const raw=percent+noise;
+      percent=clampi(100+(raw-100)*(10000-eff)/10000,bandLow,bandHigh);
+    }else if(selRev==='ar1'){
+      percent=clampi(100+delta*(10000-eff)/10000+noise,bandLow,bandHigh);
+    }else{ // prob
+      const baseStep=rng()*S;
+      if(ad<1e-9){
+        percent=clampi(percent+(rng()<0.5?1:-1)*baseStep,bandLow,bandHigh);
+      }else{
+        const pT=clampi(K.probBase+idiv(ad,K.probDistDiv)+pBonus,50,K.probPCap);
+        const toward=(rng()*100)<pT;
+        const mult=toward?(10000+pAsym):(10000-pAsym);
+        const step=Math.max(0,baseStep*mult/10000);
+        percent=clampi(percent+(toward?-sgn(delta):sgn(delta))*step,bandLow,bandHigh);
+      }
+    }
+    series.push(percent);
+  }
+  return {series,eff,stab,pBonus,pAsym,S_eff};
+}
+
+function drawChart(lines,bandLow,bandHigh,hours){
+  const cv=$('simCanvas'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,padL=44,padR=14,padT=14,padB=24;
+  const yLo=Math.min(bandLow,90)-4,yHi=Math.max(bandHigh,110)+4;
+  const x=i=>padL+(W-padL-padR)*(i/hours), y=v=>padT+(H-padT-padB)*(1-(v-yLo)/(yHi-yLo));
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle="rgba(124,156,255,0.07)";ctx.fillRect(padL,y(bandHigh),W-padL-padR,y(bandLow)-y(bandHigh));
+  ctx.strokeStyle="#39456a";ctx.setLineDash([4,4]);ctx.lineWidth=1;
+  [bandLow,bandHigh].forEach(v=>{ctx.beginPath();ctx.moveTo(padL,y(v));ctx.lineTo(W-padR,y(v));ctx.stroke();});
+  ctx.setLineDash([]);
+  ctx.strokeStyle="#f6b73c";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(padL,y(100));ctx.lineTo(W-padR,y(100));ctx.stroke();
+  ctx.fillStyle="#9aa7c2";ctx.font="11px monospace";ctx.textAlign="right";
+  [yLo,bandLow,100,bandHigh,yHi].forEach(v=>{if(v>=yLo&&v<=yHi)ctx.fillText(v,padL-6,y(v)+3);});
+  ctx.textAlign="center";const step=Math.max(6,Math.round(hours/8/6)*6);
+  for(let h=0;h<=hours;h+=step)ctx.fillText(h+"h",x(h),H-7);
+  lines.forEach(L=>{ctx.strokeStyle=L.color;ctx.lineWidth=L.w||2;ctx.setLineDash(L.dash||[]);
+    ctx.beginPath();L.series.forEach((v,i)=>{const px=x(i),py=y(v);i?ctx.lineTo(px,py):ctx.moveTo(px,py);});ctx.stroke();});
+  ctx.setLineDash([]);
+}
+function setLegend(items){$('simLegend').innerHTML=items.map(it=>`<span><i style="background:${it.color}"></i>${it.label}</span>`).join("");}
+
+function drawSim(){
+  K=readK();
+  const C=+$('C').value,T=+$('T').value,CCU=+$('CCU').value,start=+$('P').value;
+  const hours=+$('simHours').value; $('vSimHours').textContent=hours;
+  const useNoise=$('simNoise').checked, mode=document.querySelector('input[name=simmode]:checked').value;
+  const bandLow=+$('simBandLow').value,bandHigh=+$('simBandHigh').value;
+  const lines=[],legend=[];
+  const metric=s=>selRev==='prob'?`asym ×${(1+s.pAsym/10000).toFixed(2)}/×${(1-s.pAsym/10000).toFixed(2)}`:`${(s.eff/100).toFixed(1)}%/h`;
+  if(mode==='single'){
+    const s=simulate(C,T,CCU,start,hours,useNoise,mulberry32(seed));
+    lines.push({series:s.series,color:'#4fd1c5',w:2.4});
+    legend.push({color:'#4fd1c5',label:`시세 C${C}/T${T} (${useNoise?'노이즈':'결정적'})`});
+    if(useNoise&&selRev!=='prob'){
+      const det=simulate(C,T,CCU,start,hours,false,()=>0.5);
+      lines.push({series:det.series,color:'#7c9cff',w:1.6,dash:[5,4]});
+      legend.push({color:'#7c9cff',label:'노이즈 없는 순수 회귀선'});
+    }
+    const tail=selRev==='prob'
+      ?`확률 +${s.pBonus}%p · 이동량 ×${(1+s.pAsym/10000).toFixed(2)}/×${(1-s.pAsym/10000).toFixed(2)} (동접 반영)`
+      :`revertBp_eff=<b>${s.eff}</b> (${(s.eff/100).toFixed(1)}%/h, 반감기 ${halfLife(s.eff)}) · S_eff=±${s.S_eff}`;
+    $('simInfo').innerHTML=`적용: <b>${labStab()} · ${labCcu()} · ${labRev()}</b> &nbsp;|&nbsp; ${tail}`;
+  }else{
+    const presets=[{C:1,T:10,c:'#ff7a7a',n:'변방 C1/T10'},{C:5,T:50,c:'#f6b73c',n:'중간 C5/T50'},{C:10,T:100,c:'#5ad19a',n:'거점 C10/T100'}];
+    const useN=selRev==='prob';
+    presets.forEach((p,i)=>{
+      const s=simulate(p.C,p.T,CCU,start,hours,useN,mulberry32((seed+i*7919)>>>0));
+      lines.push({series:s.series,color:p.c,w:2.2});
+      legend.push({color:p.c,label:`${p.n} (${metric(s)})`});
+    });
+    $('simInfo').innerHTML=`적용: <b>${labStab()} · ${labCcu()} · ${labRev()}</b> &nbsp;|&nbsp; 비교 모드(노이즈 끔${useN?', 단 확률편향은 확률적':''}) · CCU=${CCU}`;
+  }
+  legend.push({color:'#f6b73c',label:'기준선 100'});
+  drawChart(lines,bandLow,bandHigh,hours); setLegend(legend);
+}
+
+function applyConstVis(){
+  const all=false; // 항상 "적용되는 상수만" 표시
+  const showG=(id,on)=>{const e=$(id);if(e)e.style.display=(all||on)?'':'none';};
+  const showF=(id,on)=>{const el=$(id);if(el){const e=el.closest('.kf');if(e)e.style.display=(all||on)?'':'none';}};
+  showG('grp-revert', selRev!=='prob');
+  showG('grp-noise',  selRev!=='prob');
+  showG('grp-prob',   selRev==='prob');
+  showG('grp-ccu',    selCcu!=='C');
+  showG('grp-stab',   true);
+  showF('k_cw', selStab!=='ceil');
+  showF('k_tw', selStab!=='ceil');
+  showF('k_synLinW', selStab==='syn');
+  showF('k_synSynW', selStab==='syn');
+  showF('k_ceilBase', selStab==='ceil');
+  showF('k_ccuBase', selCcu!=='C');
+  showF('k_ccuSlopeBp', selCcu==='B');
+  showF('k_ccuMinFactorBp', selCcu==='B');
+  showF('k_ccuMaxFactorBp', selCcu==='B');
+}
+
+function syncChips(){
+  const sync=(boxId,val)=>{const box=$(boxId);box.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.k===val));
+    box.closest('.step').querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.dataset.k===val));};
+  sync('chips-stab',selStab);sync('chips-ccu',selCcu);sync('chips-rev',selRev);
+}
+
+function calc(){
+  K=readK();
+  const C=+$('C').value,T=+$('T').value,CCU=+$('CCU').value,P=+$('P').value;
+  $('vC').textContent=C;$('vT').textContent=T;$('vCCU').textContent=CCU;$('vP').textContent=P;
+  setAll('fk_cw',K.cw);setAll('fk_tw',K.tw);setAll('fk_cwtw',K.cw+K.tw);
+  setAll('fk_synL',K.synLinW);setAll('fk_synS',K.synSynW);setAll('fk_synSum',K.synLinW+K.synSynW);
+  setAll('fk_ceilBase',K.ceilBase);
+  setAll('fk_minR',K.minRevertBp);setAll('fk_maxR',K.maxRevertBp);setAll('fk_hard',K.hard);
+  setAll('fk_ccuBase',K.ccuBase);setAll('fk_ccuSlope',K.ccuSlope);setAll('fk_ccuLo',K.ccuLo);setAll('fk_ccuHi',K.ccuHi);
+  setAll('fk_pBase',K.probBase);setAll('fk_pDiv',K.probDistDiv);setAll('fk_pBonus',K.probPortBonus);
+  setAll('fk_pCap',K.probPCap);setAll('fk_pAsymBp',K.probStepAsym);
+  const c=normC(C),t=normT(T);
+  $('e_C').textContent=C;$('e_T').textContent=T;$('e_cNorm').textContent=c;$('e_tNorm').textContent=t;
+  $('e_cNorm2').textContent=c;$('e_cPct').textContent=(c/10).toFixed(1);
+  setAll('se_ccu',CCU);
+  const sum=Math.max(1,K.cw+K.tw),s2=Math.max(1,K.synLinW+K.synSynW);
+  const lin=idiv(K.cw*c+K.tw*t,sum),syn=idiv(c*t,1000),stabSyn=idiv(K.synLinW*lin+K.synSynW*syn,s2);
+  const tc=K.ceilBase+idiv(t,2),stabCeil=idiv(c*tc,1000);
+  $('r_lin').textContent=lin;$('r_syn_lin').textContent=lin;$('r_syn_syn').textContent=syn;$('r_syn').textContent=stabSyn;
+  $('r_ceil_tc').textContent=tc;$('r_ceil').textContent=stabCeil;
+  const stability=stabilityOf(C,T,selStab); setAll('s_stab',stability);
+  const revertBp=revertBpOf(stability);
+  $('r_revert').textContent=revertBp;$('r_revert2').textContent=revertBp;$('r_revert_pct').textContent=(revertBp/100).toFixed(1);
+  $('r_half').textContent=halfLife(revertBp).replace('h','');setAll('s_revert',revertBp);
+  const A=ccuOf(CCU,'A'),B=ccuOf(CCU,'B'),Cc=ccuOf(CCU,'C'),D=ccuOf(CCU,'D');
+  $('rA_ccu').textContent=A;$('rA_x').textContent='×'+(A/10000).toFixed(2);
+  $('rB_ccu').textContent=B;$('rB_x').textContent='×'+(B/10000).toFixed(2);
+  $('rC_ccu').textContent=Cc;$('rC_x').textContent='×'+(Cc/10000).toFixed(2);
+  $('rD_ccu').textContent=D;$('rD_x').textContent='×'+(D/10000).toFixed(2);
+  const ccuFactor=ccuOf(CCU,selCcu);setAll('s_ccuB',ccuFactor);
+  const eff=clampi(idiv(revertBp*ccuFactor,10000),0,K.hard);$('r_eff').textContent=eff;setAll('s_eff',eff);
+  const pBonus=probBonusOf(stability,ccuFactor), pAsym=probAsymOf(stability,ccuFactor);
+  $('rv_pbonus').textContent=pBonus;$('rv_asym').textContent=pAsym;
+  $('rv_mt').textContent=(1+pAsym/10000).toFixed(2);$('rv_ma').textContent=(1-pAsym/10000).toFixed(2);
+  const delta=P-100;setAll('s_delta',delta);setAll('s_percent',P);
+  const rabs=Math.min(Math.abs(delta),idiv(Math.abs(delta)*eff,10000)),rev=-sgn(delta)*rabs;
+  $('rv_abs').textContent=rabs;$('rv_rev').textContent=(rev>0?'+':'')+rev;
+  $('rv_decay').textContent=100+idiv((P-100)*(10000-eff),10000);
+  const rho=10000-eff;$('rv_rho').textContent=rho;setAll('s_rho',rho);
+  $('rv_ar').textContent=idiv(delta*rho,10000);
+  $('sel_stab').textContent=labStab();$('sel_ccu').textContent=labCcu();$('sel_rev').textContent=labRev();
+  let step5;
+  if(selRev==='prob'){
+    step5=`STEP5  <b>확률 편향</b> — 100쪽 확률 +${pBonus}%p, 이동량 ×${(1+pAsym/10000).toFixed(2)}/×${(1-pAsym/10000).toFixed(2)}  (stability=${stability}, ccuFactor=×${(ccuFactor/10000).toFixed(2)} 반영)`;
+  }else{
+    step5=`STEP5  <b>revertBp_eff=${eff}</b> (${(eff/100).toFixed(1)}%/h)  (${labRev()})`;
+  }
+  $('flow').innerHTML=
+`입력 ▸ C=${C}  T=${T}  CCU=${CCU}  percent=${P}
+
+STEP1  cNorm=${c}   tNorm=${t}
+STEP2  <b>stability=${stability}</b>   (${labStab()})
+STEP3  <b>revertBp=${revertBp}</b>  (${(revertBp/100).toFixed(1)}%/h, 반감기 ${halfLife(revertBp)})${selRev==='prob'?'   // 확률편향 미사용':''}
+STEP4  <b>ccuFactor=${ccuFactor}</b> (×${(ccuFactor/10000).toFixed(2)})  (${labCcu()})
+${step5}`;
+  applyConstVis();
+  drawSim();
+}
+
+// ── 설정값 파일(trade_price_percent_mean_reversion_config.js)과의 직렬화 ──
+// 저장 대상 = 상단 입력 + 시뮬 컨트롤 + 모든 튜닝 상수(숫자 input id). 선택 안(칩)·라디오·체크박스는 별도.
+const CFG_NUM_IDS=['C','T','CCU','P','simHours','simS','simBandLow','simBandHigh',
+  'k_minRevertBp','k_maxRevertBp','k_maxRevertHardBp','k_ccuBase','k_ccuSlopeBp','k_ccuMinFactorBp',
+  'k_ccuMaxFactorBp','k_minNoiseScaleBp','k_maxNoiseScaleBp','k_cw','k_tw','k_synLinW','k_synSynW',
+  'k_ceilBase','k_probBase','k_probDistDiv','k_probPortBonus','k_probPCap','k_probStepAsym'];
+
+// 현재 UI 상태 → 평면 객체(설정 파일에 그대로 직렬화).
+function collectConfig(){
+  const o={
+    stab:selStab, ccu:selCcu, rev:selRev,
+    simmode:document.querySelector('input[name=simmode]:checked').value,
+    simNoise:$('simNoise').checked, simNoise4:$('simNoise4').checked,
+  };
+  CFG_NUM_IDS.forEach(id=>{const el=$(id); if(el) o[id]=el.value;});
+  return o;
+}
+
+// 설정 객체 → UI 반영(없는 키는 기본값 유지). 마지막에 syncChips+calc로 전체 재계산.
+function applyConfig(cfg){
+  if(!cfg){ syncChips(); calc(); return; }
+  if(cfg.stab) selStab=cfg.stab;
+  if(cfg.ccu) selCcu=cfg.ccu;
+  if(cfg.rev) selRev=cfg.rev;
+  CFG_NUM_IDS.forEach(id=>{ if(cfg[id]!==undefined && $(id)) $(id).value=cfg[id]; });
+  if(typeof cfg.simNoise==='boolean' && $('simNoise')) $('simNoise').checked=cfg.simNoise;
+  if(typeof cfg.simNoise4==='boolean' && $('simNoise4')) $('simNoise4').checked=cfg.simNoise4;
+  const setRadio=(name,val)=>{ if(val){const r=document.querySelector(`input[name=${name}][value=${val}]`); if(r) r.checked=true;} };
+  setRadio('simmode',cfg.simmode);
+  syncChips(); calc();
+}
+
+// "설정 저장" — 설정값 파일을 갱신. File System Access 지원 시 파일을 직접 덮어쓰고, 아니면 같은
+// 이름으로 다운로드(폴더에 교체). file:// 로 직접 연 페이지는 보안상 소리 없는 덮어쓰기가 불가.
+async function saveConfig(){
+  const text='window.MEAN_REVERSION_CONFIG = '+JSON.stringify(collectConfig(),null,2)+';\n';
+  const fname='trade_price_percent_mean_reversion_config.js';
+  const msg=(t)=>{$('saveMsg').textContent=' '+t; setTimeout(()=>$('saveMsg').textContent='',4000);};
+  if(window.showSaveFilePicker){
+    try{
+      const h=await window.showSaveFilePicker({suggestedName:fname,
+        types:[{description:'JS config',accept:{'text/javascript':['.js']}}]});
+      const w=await h.createWritable(); await w.write(text); await w.close();
+      msg('✓ 저장됨 — 파일 갱신 완료'); return;
+    }catch(e){ if(e&&e.name==='AbortError'){ return; } /* 미지원/거부 → 다운로드 폴백 */ }
+  }
+  const blob=new Blob([text],{type:'text/javascript'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fname; a.click();
+  URL.revokeObjectURL(a.href);
+  msg('⬇ 다운로드됨 — 같은 폴더의 '+fname+' 에 덮어쓰세요');
+}
+
+function bindChips(boxId,setter){
+  const box=$(boxId);
+  box.querySelectorAll('.chip').forEach(ch=>ch.addEventListener('click',()=>{
+    box.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));ch.classList.add('on');
+    setter(ch.dataset.k);
+    box.closest('.step').querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.dataset.k===ch.dataset.k));
+    calc();
+  }));
+}
+bindChips('chips-stab',k=>selStab=k);
+bindChips('chips-ccu',k=>selCcu=k);
+bindChips('chips-rev',k=>selRev=k);
+document.querySelectorAll('.inputs input').forEach(el=>el.addEventListener('input',calc));
+document.querySelectorAll('.kgrid input').forEach(el=>el.addEventListener('input',calc));
+['simHours','simS','simBandLow','simBandHigh','simNoise','simNoise4'].forEach(id=>{
+  $(id).addEventListener('input',calc);$(id).addEventListener('change',calc);});
+document.querySelectorAll('input[name=simmode]').forEach(r=>r.addEventListener('change',drawSim));
+$('simReroll').addEventListener('click',()=>{seed=(seed*1664525+1013904223)>>>0;drawSim();});
+$('simReset').addEventListener('click',()=>{
+  $('simHours').value=72;$('simS').value=5;$('simBandLow').value=50;$('simBandHigh').value=150;
+  $('simNoise').checked=true;$('simNoise4').checked=true;
+  document.querySelector('input[name=simmode][value=single]').checked=true;seed=12345;calc();
+});
+const K_DEF={k_minRevertBp:250,k_maxRevertBp:2200,k_maxRevertHardBp:3000,k_ccuBase:1000,k_ccuSlopeBp:10000,
+  k_ccuMinFactorBp:5000,k_ccuMaxFactorBp:20000,k_minNoiseScaleBp:7500,k_maxNoiseScaleBp:12500,
+  k_cw:60,k_tw:40,k_synLinW:70,k_synSynW:30,k_ceilBase:500,k_probBase:55,k_probDistDiv:2,
+  k_probPortBonus:30,k_probPCap:92,k_probStepAsym:4000};
+$('kReset').addEventListener('click',()=>{for(const id in K_DEF)$(id).value=K_DEF[id];calc();});
+$('saveBtn').addEventListener('click',saveConfig);
+// 초기화: 설정 파일이 있으면 그 값으로, 없으면 기본값으로(applyConfig 내부에서 syncChips+calc).
+applyConfig(typeof window.MEAN_REVERSION_CONFIG!=='undefined' ? window.MEAN_REVERSION_CONFIG : null);
+
+// 커스텀 툴팁 — 기존 title 을 data-tip 으로 옮겨(네이티브 작은 툴팁 중복 방지) 텍스트/필드에 호버하면
+// 즉시 큰 툴팁을 띄움. label 텍스트 위에서도 (가장 가까운 [data-tip] 조상을 찾아) 동작.
+(function(){
+  const box=document.createElement('div'); box.id='tt'; document.body.appendChild(box);
+  document.querySelectorAll('[title]').forEach(el=>{
+    const t=el.getAttribute('title'); if(t){ el.setAttribute('data-tip',t); el.removeAttribute('title'); }
+  });
+  let cur=null;
+  document.addEventListener('mouseover',e=>{
+    const el=e.target.closest('[data-tip]'); if(!el) return;
+    cur=el; box.textContent=el.getAttribute('data-tip'); box.style.display='block';
+  });
+  document.addEventListener('mousemove',e=>{
+    if(box.style.display!=='block') return;
+    const x=Math.min(e.clientX+14, window.innerWidth-box.offsetWidth-8);
+    const y=Math.min(e.clientY+16, window.innerHeight-box.offsetHeight-8);
+    box.style.left=Math.max(8,x)+'px'; box.style.top=Math.max(8,y)+'px';
+  });
+  document.addEventListener('mouseout',e=>{
+    const el=e.target.closest('[data-tip]'); if(el && el===cur){ cur=null; box.style.display='none'; }
+  });
+})();
+</script>
+</body>
+</html>

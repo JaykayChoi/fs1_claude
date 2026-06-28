@@ -75,6 +75,18 @@ namespace FS1.Backend.Local
         // Unknown goods => 0.
         int GetSellTotal(PortNo portNo, GoodsNo goodsNo, int count);
 
+        // Moves one (port, goods) 시세 percent by ONE trade's 거래량 즉시 반영 (phase 4) — the localbackend
+        // mirror of go genv.TradeStore.ApplyImpact. A buy (side +1) raises the 시세, a sell (side -1)
+        // lowers it, proportional to `count` (notional core → log shape → edge damp), accumulated as a
+        // DOUBLE into the in-memory Secure* 시세 model and CLAMPED to the per-goods band. percentAtGate is
+        // the percent the caller already read for pricing (reused for the edge-damp room). Returns true
+        // iff the model was mutated (so the caller persists the port's snapshot); a non-positive count,
+        // unknown port/goods, unset/inverted band, or a zero magnitude (no room) is a false no-op. The
+        // caller (LocalTradeBackend) owns the write-through persist + the freshness/lock, mirroring the
+        // localbackend "world flips the model, backend persists" split. Single-player CCU == CcuBase ⇒
+        // ccuFactor ×1.0.
+        bool ApplyImpact(PortNo portNo, GoodsNo goodsNo, int count, int side, int percentAtGate);
+
         // How many MORE units of goodsNo the user may buy at portNo this restock window — the
         // localbackend mirror of go TradeStore.GetBuyableCount: the per-(port, item) STOCK
         // (BaseBuyableAmount scaled by the port's commerce level) minus the units already bought in the

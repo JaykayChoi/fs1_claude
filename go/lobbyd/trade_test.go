@@ -4,8 +4,11 @@ import (
 	"context"
 	"fs1/cms"
 	"fs1/common/color"
+	"fs1/common/wredis"
+	"fs1/cvar"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/fleet"
+	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wfleet"
 	"fs1/proto/l2c"
 	"fs1/serr"
@@ -58,6 +61,51 @@ func findReachableTradablePort(t *testing.T) (*cms.FPortRow, *cms.FGoodsRow, int
 			}
 			for _, g := range marketRow.ItemNoRow.GoodsNoRows {
 				if g != nil && g.IsTradable {
+					goods = g
+					break
+				}
+			}
+			if goods != nil {
+				break
+			}
+		}
+		if goods == nil {
+			continue
+		}
+		dx, dy, ok := genv.OceanPathfinder.TrySnapToNavigable(port.PosX, port.PosY, 20, tilemap)
+		if !ok {
+			continue
+		}
+		probe := &genv.FFleetItem{PosX: dx, PosY: dy}
+		if wfleet.RoughPortDistance(probe, port) <= wfleet.FLEET_PORT_ENTER_MAX_TILES {
+			return port, goods, dx, dy
+		}
+	}
+	return nil, nil, 0, 0
+}
+
+// findReachableTradablePortWithBand is findReachableTradablePort plus the trade-impact
+// precondition: the goods must have a NON-DEGENERATE 시세 band (lower>0, upper>lower) so
+// ApplyImpact actually moves it (its band guard skips a degenerate band). Not every CMS
+// goods has a band set, so the impact-wiring test needs this stricter pick.
+func findReachableTradablePortWithBand(t *testing.T) (*cms.FPortRow, *cms.FGoodsRow, int32, int32) {
+	tilemap := genv.GOceanTilemap
+	if tilemap == nil {
+		t.Skip("ocean tilemap not loaded in this test env")
+	}
+	for _, port := range cms.PortArr {
+		var goods *cms.FGoodsRow
+		for _, marketRow := range cms.MarketByPortItem[port.No] {
+			if marketRow == nil || marketRow.ItemNoRow == nil {
+				continue
+			}
+			for _, g := range marketRow.ItemNoRow.GoodsNoRows {
+				// Band must STRADDLE the default pivot 100 (lower<100<upper) so a buy AND a sell
+				// both have room at the default percent — otherwise ApplyImpact's room check
+				// (side>0 ? upper-p : p-lower) is non-positive at p=100 and no-ops.
+				if g != nil && g.IsTradable &&
+					g.LowerLimitPricePercent > 0 &&
+					g.LowerLimitPricePercent < 100 && g.UpperLimitPricePercent > 100 {
 					goods = g
 					break
 				}
@@ -399,6 +447,121 @@ func TestTradeBuyHappy(t *testing.T) {
 	wantAvg := serverBuyPrice(port, goods)
 	if avg != wantAvg {
 		t.Fatalf(color.Red("cargo AverageCost: want pre-tax unit %d, got %d"), wantAvg, avg)
+	}
+}
+
+// TestTradeImpactMovesSise verifies the phase-4 거래량 즉시 반영 WIRING through the real
+// handlers (handleBuy / handleSell), not just the genv ApplyImpact unit: a buy RAISES the
+// (port, goods) 시세 and a sell LOWERS it, the move is persisted to the 시세 hash under the
+// bot's OWN serverId, and the buy response carries the moved (rounded) percent. An in-memory
+// hash backend captures the write so the assertion does not need a live Redis (and is
+// deterministic). This catches a handler-level regression the genv/wredis unit tests cannot —
+// e.g. handleBuy not calling ApplyImpact, passing the wrong side, or omitting an arg — which
+// is exactly the class of bug that made the impact a silent no-op once before.
+func TestTradeImpactMovesSise(t *testing.T) {
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	port, goods, dx, dy := findReachableTradablePortWithBand(t)
+	if port == nil {
+		t.Skip("no reachable tradable port with a non-degenerate 시세 band")
+	}
+	idx := firstFleetIdx(t, k)
+	parkFleetAtDock(t, k, idx, dx, dy)
+
+	// Capture the 시세 hash writes in-memory so the move is observable + deterministic without a
+	// live Redis. Installed AFTER boot/login so only the trade hash ops route here; the bot's
+	// real serverId keys the hash, so reads below use k.ServerId(), not a hardcoded 1.
+	defer wredis.UseInMemoryHashBackendForTest()()
+
+	// ApplyImpact reads its tuning from cvar; the in-process harness does not load the cvar file,
+	// so install the saved-config values (same as default_cvar.yml) for the duration. Without
+	// this cvar.Var() is nil and ApplyImpact no-ops.
+	prevCvar := cvar.Var()
+	cvar.SetVar(&cvar.FConfigVar{
+		TradePricePercent: cvar.FTradePricePercentCvar{
+			CommerceWeight: 60, TradePowerWeight: 40, SynLinWeight: 70, SynSynWeight: 30,
+			CcuBase: 1000, CcuSlopeBp: 10000, CcuMinFactorBp: 5000, CcuMaxFactorBp: 20000,
+		},
+		TradeImpact: cvar.FTradeImpactCvar{
+			DevSpreadBp: 30000, DevImpactWeightBp: 7000, VolBp: 10000, CoinDepth: 100000,
+			EdgeStartPercent: 20, ShapeScale: 5,
+		},
+	})
+	defer cvar.SetVar(prevCvar)
+
+	ctx := context.Background()
+	// The handler keys the 시세 hash by the session's s.ServerId(); the bot mirror's k.ServerId() is
+	// not populated in-process, so read the user's real server_id straight from MySQL (the same row
+	// the session loads) to read back what the handler wrote.
+	var sidRaw int
+	if err := wdb.GetDbe().QueryRow(
+		"SELECT server_id FROM users WHERE user_id = ?", k.NumUserId()).Scan(&sidRaw); err != nil {
+		t.Fatalf(color.Red("read user server_id: %v"), err)
+	}
+	sid := cms.FServerId(sidRaw)
+
+	// Baseline: no 시세 written yet ⇒ the default 100.
+	if before := genv.TradeStore.GetPercentRaw(ctx, sid, port.No, goods.No); before != 100 {
+		t.Fatalf(color.Red("baseline 시세: want 100, got %v"), before)
+	}
+
+	// --- BUY raises the 시세 (priced at the bot's own serverId so the drift gate passes). ---
+	const buyCount int32 = 5
+	buyTotal := genv.TradeStore.GetBuyTotal(ctx, sid, port.No, goods.No, buyCount)
+	k.CheatItem(cms.ItemNoGold, int(buyTotal)+1000)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("cheat gold failed: %v"), k.GetLastErr())
+	}
+	k.ReqTradeBuy(port.No, goods.No, buyTotal, buyCount)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("trade/buy failed: %v"), k.GetLastErr())
+	}
+	afterBuy := genv.TradeStore.GetPercentRaw(ctx, sid, port.No, goods.No)
+	if afterBuy <= 100 {
+		t.Fatalf(color.Red("buy did not raise the 시세: 100 -> %v (handler not applying impact?)"), afterBuy)
+	}
+
+	// The buy response must carry the MOVED 시세 (computePortGoods reads it fresh post-impact):
+	// the wire percent equals the rounded stored value.
+	if resp, ok := k.LastL2cPacket().(*l2c.FTradeBuy); ok {
+		wantWire := genv.TradeStore.GetPercent(ctx, sid, port.No, goods.No)
+		var saw bool
+		for _, g := range resp.Goods {
+			if g.GoodsNo == goods.No {
+				saw = true
+				if g.Percent != wantWire {
+					t.Fatalf(color.Red("buy response 시세: want moved %d, got %d"), wantWire, g.Percent)
+				}
+			}
+		}
+		if !saw {
+			t.Fatalf(color.Red("buy response missing goods %d"), int(goods.No))
+		}
+	} else {
+		t.Fatal(color.Red("buy response: unexpected packet type"))
+	}
+
+	// --- SELL lowers the 시세 from its post-buy level (priced at the current moved percent). ---
+	const sellCount int32 = 2
+	sellTotal := genv.TradeStore.GetSellTotal(ctx, sid, port.No, goods.No, sellCount)
+	k.ReqTradeSell(port.No, goods.No, sellTotal, sellCount)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("trade/sell failed: %v"), k.GetLastErr())
+	}
+	afterSell := genv.TradeStore.GetPercentRaw(ctx, sid, port.No, goods.No)
+	if afterSell >= afterBuy {
+		t.Fatalf(color.Red("sell did not lower the 시세: %v -> %v"), afterBuy, afterSell)
+	}
+	// The move stays within the goods' band at all times (the atomic clamp).
+	if afterSell < float64(goods.LowerLimitPricePercent) || afterSell > float64(goods.UpperLimitPricePercent) {
+		t.Fatalf(color.Red("post-sell 시세 %v escaped band [%d,%d]"),
+			afterSell, goods.LowerLimitPricePercent, goods.UpperLimitPricePercent)
 	}
 }
 

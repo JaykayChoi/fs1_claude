@@ -180,6 +180,12 @@ namespace FS1.Editor.Diagnostics
                 TestParityFixture, v => passed += v, e => failed += e);
             await Run("(30) LocalTrade_PricePercentPersist_RoundTrip: non-100 percent survives DB reopen",
                 TestPricePercentPersistRoundTrip, v => passed += v, e => failed += e);
+            await Run("(30b) LocalTrade_Impact_BuyRaisesSellLowers: 거래량 즉시 반영 moves the 시세 (phase 4)",
+                TestTradeImpactBuyRaisesSellLowers, v => passed += v, e => failed += e);
+            await Run("(30c) LocalTrade_ImpactFormula_Pure: TradeImpactCalculator units + go-parity constants",
+                TestTradeImpactFormulaPure, v => passed += v, e => failed += e);
+            await Run("(30d) LocalTrade_Impact_ClampsToBand: economy.ApplyImpact never exceeds the band edge",
+                TestTradeImpactClampsToBand, v => passed += v, e => failed += e);
 
             // §tax phase-1 trade-tax tests (총독 per-port tariff mirrored from go GetTaxPermille).
             await Run("(31) LocalTrade_BuyTax_AddedOnTop: tax raises buy price (UWO-identical)",
@@ -1653,6 +1659,9 @@ namespace FS1.Editor.Diagnostics
             await pricePercentDb.SavePortPercentsAsync(portNo, writeModel.SnapshotPort(portNo));
 
             // Assert the persisted redis.value JSON shape directly (raw read) — {"<goodsNo>": <pct>}.
+            // The percent is stored as a DOUBLE (unrounded) so the mean reversion / phase-4 trade impact
+            // accumulate sub-1%p moves; an integer write like 137 serializes as 137.0, so deserialize as
+            // double here (deserializing as int would throw on the "137.0" form).
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
             string key = LocalTradePricePercentDatabase.PortKey(LocalTradePricePercentModel.LocalServerId, portNo);
             string value;
@@ -1664,8 +1673,8 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"pricePercent round-trip: no redis row for key {key}");
             }
-            var parsed = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, int>>(value);
-            if (parsed == null || !parsed.TryGetValue(goodsNo.ToString(), out int storedPct)
+            var parsed = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, double>>(value);
+            if (parsed == null || !parsed.TryGetValue(goodsNo.ToString(), out double storedPct)
                 || storedPct != writtenPercent)
             {
                 throw new Exception(
@@ -1687,6 +1696,275 @@ namespace FS1.Editor.Diagnostics
             }
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (30b) trade impact: a buy raises the (port, goods) 시세 and a sell lowers it (거래량 즉시 반영,
+        // phase 4) — the localbackend mirror of go genv.TradeStore.ApplyImpact applied post-commit by
+        // LocalTradeBackend. Asserts the RAW (unrounded) stored percent MOVES — robust regardless of the
+        // port's CMS TradePower (which scales the magnitude via stability), since even a sub-1%p move
+        // accumulates into the double. The formula NUMBERS are pinned by the go genv test; this asserts
+        // the localbackend WIRES it (buy up, sell down) + the model write-through round-trips.
+        private static async UniTask TestTradeImpactBuyRaisesSellLowers()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                // Ample gold for a multi-unit buy (basePrice × count, whatever the CMS price is).
+                SetItemAmountCost(raw, userId, GoldItemNo, 100000000, averageCost: 0);
+            }
+            TradeCtx ctx = await BuildTradeBackend(backend);
+
+            // A fresh save has no stored 시세 → the default 100 (unrounded).
+            double before = ctx.TradePricePercentModel.GetPercentRaw(tradePortNo, tradeGoodsNo);
+            if (before != 100.0)
+            {
+                throw new Exception($"impact: baseline raw percent {before}, want 100");
+            }
+
+            // Buy: the gate prices at the pre-impact percent (100), so the empty-model ExpectedBuyTotal
+            // is the right request total. The impact is applied AFTER the commit and raises the 시세.
+            const int buyCount = 50;
+            NetworkResponse<TradeBuy> buy = await ctx.Trade.BuyAsync(
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo),
+                ExpectedBuyTotal(tradePortNo, tradeGoodsNo, buyCount), buyCount);
+            if (!buy.IsSuccess)
+            {
+                throw new Exception($"impact buy rejected, Code={CodeOfBuy(buy)}");
+            }
+            double afterBuy = ctx.TradePricePercentModel.GetPercentRaw(tradePortNo, tradeGoodsNo);
+            if (afterBuy <= before)
+            {
+                throw new Exception($"impact: buy did not raise the 시세: {before} -> {afterBuy}");
+            }
+            // The buy response carries the moved 시세 (rounded) via its port_goods walk.
+            PortGoods buyPg = FindGoods(buy.Data.Goods, tradeGoodsNo);
+            if (buyPg == null || buyPg.Percent != ctx.Economy.GetPercent(new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo)))
+            {
+                throw new Exception("impact: buy response 시세 does not match the moved economy percent");
+            }
+
+            // Sell some back: the price gate now uses the MOVED percent, so the request total must come
+            // from the ctx economy (NOT the empty-model ExpectedSellTotal, which still prices at 100).
+            // The impact then lowers the 시세 from its post-buy level.
+            const int sellCount = 25;
+            int sellTotal = ctx.Economy.GetSellTotal(new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), sellCount);
+            NetworkResponse<TradeSell> sell = await ctx.Trade.SellAsync(
+                new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), sellTotal, sellCount);
+            if (!sell.IsSuccess)
+            {
+                throw new Exception("impact sell rejected");
+            }
+            double afterSell = ctx.TradePricePercentModel.GetPercentRaw(tradePortNo, tradeGoodsNo);
+            if (afterSell >= afterBuy)
+            {
+                throw new Exception($"impact: sell did not lower the 시세: {afterBuy} -> {afterSell}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (30c) trade-impact pure formula units + go↔C# parity constants. Exercises
+        // TradeImpactCalculator (the ungated C# mirror of go genv/trade_impact.go) directly:
+        // impactDevBp / coreMag / shapeLog / dampEdge / clamp, plus the canonical pipeline value
+        // 5*ln(1.2) that the go genv test (TestApplyImpact_BuyRaisesSellLowers) also asserts — so a
+        // formula drift between the runtimes fails here. Uses the LocalTrade*Cvar consts where the
+        // value must equal the go cvar, so a const mismatch also fails. Pure math, no DB.
+        private static UniTask TestTradeImpactFormulaPure()
+        {
+            // impactDevBp: pivot S at ccuFactor==S & stability 0; rises with ccuFactor; monotonic.
+            if (TradeImpactCalculator.ImpactDevBp(0, 10000, 30000, 7000) != 10000)
+            {
+                throw new Exception("impactDevBp pivot: want 10000");
+            }
+            if (TradeImpactCalculator.ImpactDevBp(0, 5000, 30000, 7000) != 6500)
+            {
+                throw new Exception("impactDevBp ccuFactor 5000: want 6500");
+            }
+            if (TradeImpactCalculator.ImpactDevBp(0, 20000, 30000, 7000) != 17000)
+            {
+                throw new Exception("impactDevBp ccuFactor 20000: want 17000");
+            }
+            if (TradeImpactCalculator.ImpactDevBp(1000, 10000, 30000, 7000) <= 10000)
+            {
+                throw new Exception("impactDevBp must rise with stability");
+            }
+
+            // coreMag (notional): linear in count & basePrice, inverse in impactDevBp; count<=0 ⇒ 0.
+            double core = TradeImpactCalculator.CoreMagNotional(100, 1000, 10000, 10000, 100000);
+            if (Math.Abs(core - 1.0) > 1e-9)
+            {
+                throw new Exception($"coreMag canonical: want 1.0, got {core}");
+            }
+            if (Math.Abs(TradeImpactCalculator.CoreMagNotional(200, 1000, 10000, 10000, 100000) - 2.0) > 1e-9)
+            {
+                throw new Exception("coreMag 2x count: want 2.0");
+            }
+            if (Math.Abs(TradeImpactCalculator.CoreMagNotional(100, 2000, 10000, 10000, 100000) - 2.0) > 1e-9)
+            {
+                throw new Exception("coreMag 2x basePrice: want 2.0");
+            }
+            if (Math.Abs(TradeImpactCalculator.CoreMagNotional(100, 1000, 20000, 10000, 100000) - 0.5) > 1e-9)
+            {
+                throw new Exception("coreMag 2x impactDevBp: want 0.5");
+            }
+            if (TradeImpactCalculator.CoreMagNotional(0, 1000, 10000, 10000, 100000) != 0)
+            {
+                throw new Exception("coreMag count 0: want 0");
+            }
+
+            // shapeLog: 0 at 0; 5*ln(1.2) at coreMag 1; concave (diminishing).
+            if (TradeImpactCalculator.ShapeLog(0, 5) != 0)
+            {
+                throw new Exception("shapeLog(0): want 0");
+            }
+            if (Math.Abs(TradeImpactCalculator.ShapeLog(1, 5) - 5 * Math.Log(1.2)) > 1e-9)
+            {
+                throw new Exception("shapeLog(1,5): want 5*ln(1.2)");
+            }
+            double inc1 = TradeImpactCalculator.ShapeLog(40, 5);
+            double inc2 = TradeImpactCalculator.ShapeLog(80, 5) - inc1;
+            if (inc2 >= inc1)
+            {
+                throw new Exception("shapeLog must be concave: f(80)-f(40) < f(40)");
+            }
+
+            // dampEdge: 0 at the edge; full move with ample room; scaled under edgeStart; clamped to room.
+            if (TradeImpactCalculator.DampEdge(5, 200, +1, 50, 200, 20) != 0)
+            {
+                throw new Exception("dampEdge at upper edge: want 0");
+            }
+            if (Math.Abs(TradeImpactCalculator.DampEdge(5, 100, +1, 50, 200, 20) - 5) > 1e-9)
+            {
+                throw new Exception("dampEdge full room: want 5");
+            }
+            if (Math.Abs(TradeImpactCalculator.DampEdge(5, 190, +1, 50, 200, 20) - 2.5) > 1e-9)
+            {
+                throw new Exception("dampEdge room 10 (<edgeStart 20): want 5*10/20 = 2.5");
+            }
+            if (Math.Abs(TradeImpactCalculator.DampEdge(30, 100, +1, 50, 110, 20) - 10) > 1e-9)
+            {
+                throw new Exception("dampEdge room clamp: want 10");
+            }
+
+            // clampDouble.
+            if (TradeImpactCalculator.ClampDouble(250, 50, 200) != 200 ||
+                TradeImpactCalculator.ClampDouble(10, 50, 200) != 50 ||
+                TradeImpactCalculator.ClampDouble(120, 50, 200) != 120)
+            {
+                throw new Exception("clampDouble bounds");
+            }
+
+            // go↔C# PARITY: the canonical pipeline (count 100, basePrice 1000, stability 0 via
+            // TradePower 1 + commerce 1, single-player CCU == CcuBase ⇒ ccuFactor ×1.0) must equal
+            // 5*ln(1.2) — the exact magnitude the go genv test asserts. Uses the LocalTrade*Cvar
+            // consts so a value diverging from the go cvar also fails here.
+            int stability = TradePricePercentMeanReversion.ComputeStability(
+                1, 1, LocalTradePricePercentCvar.CommerceWeight, LocalTradePricePercentCvar.TradePowerWeight,
+                LocalTradePricePercentCvar.SynLinWeight, LocalTradePricePercentCvar.SynSynWeight);
+            int ccuFactor = TradePricePercentMeanReversion.ComputeCcuFactor(
+                LocalTradePricePercentCvar.CcuBase, LocalTradePricePercentCvar.CcuBase,
+                LocalTradePricePercentCvar.CcuSlopeBp, LocalTradePricePercentCvar.CcuMinFactorBp,
+                LocalTradePricePercentCvar.CcuMaxFactorBp);
+            int idb = TradeImpactCalculator.ImpactDevBp(
+                stability, ccuFactor, LocalTradeImpactCvar.DevSpreadBp, LocalTradeImpactCvar.DevImpactWeightBp);
+            double shapedBase = TradeImpactCalculator.ShapeLog(
+                TradeImpactCalculator.CoreMagNotional(100, 1000, idb, LocalTradeImpactCvar.VolBp, LocalTradeImpactCvar.CoinDepth),
+                LocalTradeImpactCvar.ShapeScale);
+            double magBase = TradeImpactCalculator.DampEdge(shapedBase, 100, +1, 50, 200, LocalTradeImpactCvar.EdgeStartPercent);
+            if (Math.Abs(magBase - 5 * Math.Log(1.2)) > 1e-9)
+            {
+                throw new Exception($"go-parity canonical magnitude: want 5*ln(1.2)={5 * Math.Log(1.2)}, got {magBase}");
+            }
+
+            // Developed port (higher TradePower ⇒ higher stability) moves LESS for the same trade.
+            int stabHi = TradePricePercentMeanReversion.ComputeStability(
+                1, 100, LocalTradePricePercentCvar.CommerceWeight, LocalTradePricePercentCvar.TradePowerWeight,
+                LocalTradePricePercentCvar.SynLinWeight, LocalTradePricePercentCvar.SynSynWeight);
+            int idbHi = TradeImpactCalculator.ImpactDevBp(
+                stabHi, ccuFactor, LocalTradeImpactCvar.DevSpreadBp, LocalTradeImpactCvar.DevImpactWeightBp);
+            double shapedDeveloped = TradeImpactCalculator.ShapeLog(
+                TradeImpactCalculator.CoreMagNotional(100, 1000, idbHi, LocalTradeImpactCvar.VolBp, LocalTradeImpactCvar.CoinDepth),
+                LocalTradeImpactCvar.ShapeScale);
+            if (!(shapedDeveloped < shapedBase))
+            {
+                throw new Exception($"developed port should move less: base={shapedBase}, developed={shapedDeveloped}");
+            }
+
+            // Higher CCU ⇒ higher ccuFactor ⇒ higher impactDevBp ⇒ SMALLER move (matches the go ccu test).
+            int ccuHi = TradePricePercentMeanReversion.ComputeCcuFactor(
+                1500, LocalTradePricePercentCvar.CcuBase, LocalTradePricePercentCvar.CcuSlopeBp,
+                LocalTradePricePercentCvar.CcuMinFactorBp, LocalTradePricePercentCvar.CcuMaxFactorBp);
+            int idbCcuHi = TradeImpactCalculator.ImpactDevBp(
+                0, ccuHi, LocalTradeImpactCvar.DevSpreadBp, LocalTradeImpactCvar.DevImpactWeightBp);
+            double shapedCcuHi = TradeImpactCalculator.ShapeLog(
+                TradeImpactCalculator.CoreMagNotional(100, 1000, idbCcuHi, LocalTradeImpactCvar.VolBp, LocalTradeImpactCvar.CoinDepth),
+                LocalTradeImpactCvar.ShapeScale);
+            if (!(shapedCcuHi < shapedBase))
+            {
+                throw new Exception($"higher CCU should move less: base={shapedBase}, ccu1500={shapedCcuHi}");
+            }
+
+            return UniTask.CompletedTask;
+        }
+
+        // (30d) economy.ApplyImpact never pushes the 시세 past the band edge: seed just under the
+        // resolved goods' upper band, a buy lands exactly on the ceiling (the in-process clamp,
+        // mirror of the go atomic Lua clamp). Skips if the resolved goods' band does not straddle
+        // 100 (no buy room at the seed). Builds a fresh economy so the percent model is observable.
+        private static UniTask TestTradeImpactClampsToBand()
+        {
+            var cms = new CmsProvider();
+            CmsGoodsRow goods = cms.GetGoods(new GoodsNo(tradeGoodsNo));
+            if (goods == null)
+            {
+                throw new Exception("clamp test: resolved goods not found in CMS");
+            }
+            int upper = goods.UpperLimitPricePercent;
+            int lower = goods.LowerLimitPricePercent;
+            if (lower <= 0 || lower >= 100 || upper <= 100)
+            {
+                Debug.Log("[RunLocalTradeTests] impact clamp test skipped (resolved goods band does not straddle 100)");
+                return UniTask.CompletedTask;
+            }
+
+            var pricePercent = new LocalTradePricePercentModel();
+            pricePercent.LoadFrom(new List<TradePricePercentRow>(), new SaveId(0L));
+            var tax = new LocalTradeTaxModel();
+            tax.LoadFrom(new List<TradeTaxPermilleRow>(), new SaveId(0L));
+            var commerce = new LocalTradeCommerceModel();
+            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
+            var bought = new LocalTradeBoughtModel();
+            bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
+            var economy = new LocalBackendTradeEconomy(cms, pricePercent, tax, commerce, bought);
+
+            // Seed the stored 시세 EXACTLY at the ceiling, then apply a buy with percentAtGate=100 (far
+            // from the edge ⇒ a FULL, undamped delta). Any positive move added to the ceiling must clamp
+            // back to exactly the ceiling — basePrice-independent (a broken clamp would land above upper).
+            pricePercent.SetPercent(tradePortNo, tradeGoodsNo, upper);
+            bool moved = economy.ApplyImpact(new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), 100, +1, 100);
+            if (!moved)
+            {
+                throw new Exception("impact clamp: ApplyImpact reported no move (expected a full delta at p=100)");
+            }
+            double after = pricePercent.GetPercentRaw(tradePortNo, tradeGoodsNo);
+            if (after != upper)
+            {
+                throw new Exception($"impact clamp (buy at ceiling): want exactly {upper}, got {after}");
+            }
+
+            // Symmetrically: seed EXACTLY at the floor, a sell clamps back to exactly the floor.
+            pricePercent.SetPercent(tradePortNo, tradeGoodsNo, lower);
+            economy.ApplyImpact(new PortNo(tradePortNo), new GoodsNo(tradeGoodsNo), 100, -1, 100);
+            double afterSell = pricePercent.GetPercentRaw(tradePortNo, tradeGoodsNo);
+            if (afterSell != lower)
+            {
+                throw new Exception($"impact clamp (sell at floor): want exactly {lower}, got {afterSell}");
+            }
+
+            return UniTask.CompletedTask;
         }
 
         // =====================================================================
@@ -2123,30 +2401,30 @@ namespace FS1.Editor.Diagnostics
         {
             const int lower = 50;
             const int upper = 200;
-            int Tick(int percent, int pBonus, int asym, ScriptedRng rng) =>
+            double Tick(double percent, int pBonus, int asym, ScriptedRng rng) =>
                 TradePricePercentMeanReversion.AdvanceTick(
                     percent, lower, upper, pBonus, asym, LocalTradePricePercentCvar.TimeRatio,
                     LocalTradePricePercentCvar.ProbBase, LocalTradePricePercentCvar.ProbDistDiv, LocalTradePricePercentCvar.ProbPCap, rng);
 
             // Pivot ± noise (Sign then UpTo).
-            int up = Tick(100, 0, 0, new ScriptedRng(sign: 1, upTo: 3, pct: 0));
+            double up = Tick(100, 0, 0, new ScriptedRng(sign: 1, upTo: 3, pct: 0));
             if (up != 103)
             {
                 throw new Exception($"pivot +noise={up}, want 103");
             }
-            int down = Tick(100, 0, 0, new ScriptedRng(sign: -1, upTo: 3, pct: 0));
+            double down = Tick(100, 0, 0, new ScriptedRng(sign: -1, upTo: 3, pct: 0));
             if (down != 97)
             {
                 throw new Exception($"pivot -noise={down}, want 97");
             }
 
             // toward (pct 0 < 92): mult 14000, step 7, 130-7=123. away (pct 95 >= 92): mult 6000, step 3, 133.
-            int toward = Tick(130, 30, 4000, new ScriptedRng(sign: 0, upTo: 5, pct: 0));
+            double toward = Tick(130, 30, 4000, new ScriptedRng(sign: 0, upTo: 5, pct: 0));
             if (toward != 123)
             {
                 throw new Exception($"toward step={toward}, want 123 (130-7)");
             }
-            int away = Tick(130, 30, 4000, new ScriptedRng(sign: 0, upTo: 5, pct: 95));
+            double away = Tick(130, 30, 4000, new ScriptedRng(sign: 0, upTo: 5, pct: 95));
             if (away != 133)
             {
                 throw new Exception($"away step={away}, want 133 (130+3)");
@@ -2157,19 +2435,19 @@ namespace FS1.Editor.Diagnostics
             }
 
             // Below the pivot the toward direction is UPWARD: 70 -> 77.
-            int belowToward = Tick(70, 30, 4000, new ScriptedRng(sign: 0, upTo: 5, pct: 0));
+            double belowToward = Tick(70, 30, 4000, new ScriptedRng(sign: 0, upTo: 5, pct: 0));
             if (belowToward != 77)
             {
                 throw new Exception($"below-pivot toward={belowToward}, want 77 (70+7)");
             }
 
             // Band clamp: 199 away +3 -> 202 clamp 200; 51 away -3 -> 48 clamp 50.
-            int hi = Tick(199, 30, 4000, new ScriptedRng(sign: 0, upTo: 5, pct: 95));
+            double hi = Tick(199, 30, 4000, new ScriptedRng(sign: 0, upTo: 5, pct: 95));
             if (hi != upper)
             {
                 throw new Exception($"upper clamp={hi}, want {upper}");
             }
-            int lo = Tick(51, 30, 4000, new ScriptedRng(sign: 0, upTo: 5, pct: 95));
+            double lo = Tick(51, 30, 4000, new ScriptedRng(sign: 0, upTo: 5, pct: 95));
             if (lo != lower)
             {
                 throw new Exception($"lower clamp={lo}, want {lower}");
@@ -3295,7 +3573,7 @@ namespace FS1.Editor.Diagnostics
             var trade = new LocalTradeBackend(
                 backend, new LocalTradeDatabase(backend), bus, cms,
                 itemModel, fleetModel, economy,
-                new LocalItemWorld(itemModel, cms), pricePercentModel, taxModel, catchup,
+                new LocalItemWorld(itemModel, cms), pricePercentModel, taxModel, pricePercentDb, catchup,
                 boughtModel, boughtDb, commerceModel);
 
             return new TradeCtx

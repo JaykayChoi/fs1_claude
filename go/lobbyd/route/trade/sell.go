@@ -2,9 +2,11 @@ package trade
 
 import (
 	"fs1/cms"
+	"fs1/common/zapper"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
+	"fs1/lobbyd/social/server"
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wfleet"
 	"fs1/lobbyd/world/witem"
@@ -182,6 +184,23 @@ func handleSell(c *gin.Context) {
 	// session builds against this state).
 	witem.ApplyToInventory(s, itemDiff)
 	fleet.Cargo = newCargo
+
+	// Move the (port, goods) 시세 DOWN by this sale's volume (거래량 즉시 반영, phase 4), AFTER the
+	// commit + BEST-EFFORT (mirror of buy.go's post-commit ApplyImpact): a 시세-write failure only
+	// skips the price move, never a gold/cargo inconsistency. side -1 = sell lowers the 시세. Sell
+	// keeps no `percent` local (no AverageCost reblend), so read the current percent fresh for the
+	// edge-damp room; the live server CCU comes from server.GetCcu. The atomic Lua read-add-clamp
+	// makes lobbyd a race-safe second writer alongside the realmd mean-reversion cron.
+	// computePortGoods below reads the percent FRESH, so the response carries the moved 시세.
+	sellPercent := genv.TradeStore.GetPercent(c, s.ServerId(), port.No, packet.GoodsNo)
+	if _, err := genv.TradeStore.ApplyImpact(c, s.ServerId(), port, goods, packet.Count, -1, sellPercent, int32(server.GetCcu(s.ServerId()))); err != nil {
+		zapper.Error("TradeSell ApplyImpact failed",
+			"UserId", s.NumUserId(),
+			"PortNo", int(port.No),
+			"GoodsNo", int(packet.GoodsNo),
+			"Count", int(packet.Count),
+			"Err", err.Error())
+	}
 
 	// port_no + goods mirror handlePortStatus/handleBuy so the client keys the
 	// port's 시세 list off this sell response too. Sample the clock ONCE for both the fleet

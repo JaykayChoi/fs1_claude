@@ -44,6 +44,9 @@ type FConfigVar struct {
 	// 교역 시세의 시간 회복(평균회귀) 튜닝. cvar 핫리로드로 런타임 조정 가능(phase 2에서 소비).
 	TradePricePercent FTradePricePercentCvar `yaml:"tradePricePercent"`
 
+	// 교역 시세의 거래량 즉시 반영(trade impact) 튜닝. cvar 핫리로드로 런타임 조정 가능(phase 4에서 소비).
+	TradeImpact FTradeImpactCvar `yaml:"tradeImpact"`
+
 	// converted fields
 	ProtoClientCacheJsons []co.FClientCacheJson `yaml:"-"`
 }
@@ -71,6 +74,37 @@ type FTradePricePercentCvar struct {
 	ProbPCap         int    `yaml:"probPCap"`         // 확률편향: 100쪽 확률 상한(%)
 	ProbStepAsym     int    `yaml:"probStepAsym"`     // 확률편향: 이동량 비대칭 기준(bp)
 	ProbAsymCapBp    int    `yaml:"probAsymCapBp"`    // 확률편향: 이동량 비대칭 상한(bp; away 음수 방지)
+}
+
+// FTradeImpactCvar — 한 거래(매수/매도)가 그 (항구,교역품) 시세를 거래량에 비례해 즉시 움직이는
+// 폭(trade impact, phase 4)의 전역 튜닝 상수. 매수는 시세를 올리고 매도는 내리며, 거래 커밋 시점에
+// lobbyd buy/sell 핸들러(+ localbackend 트윈)에서 인라인으로 적용된다(스케줄 잡 아님).
+//
+// 발전도(stability)·동접(ccuFactor) 계산은 phase-2 `tradePricePercent` cvar의 상수(commerceWeight/
+// tradePowerWeight/synLinWeight/synSynWeight, ccuBase/ccuSlopeBp/ccuMin/MaxFactorBp)를 그대로 재사용한다.
+// 여기에는 impact 고유 상수만 둔다. 항구별 입력은 CMS/런타임:
+// basePrice=Goods.BasePrice, 시세 밴드=Goods.Upper/LowerLimitPricePercent, TradePower=Port.TradePower,
+// 상업 레벨=런타임 Redis. 선택된 설계: 발전도완화=가중(weight) / 본식=거래대금(notional) /
+// 거래량 곡선=로그(log) / 위치감쇠=밴드 가장자리(edge).
+// localbackend 미러: FS1 `LocalTradeImpactCvar.cs`(라이브 리로드 없는 const) — SERVER-PARITY (INTENTIONAL DIVERGENCE).
+//
+// 파이프라인(S=10000 고정):
+//
+//	devBp       = S + stability*devSpreadBp/1000                     # 발전도 → 안정화 bp
+//	ccuFactor   = clamp(S + (ccu-ccuBase)*ccuSlopeBp/ccuBase, …)     # phase-2 식 재사용
+//	rawBp       = devBp*ccuFactor/S
+//	impactDevBp = S + (rawBp-S)*devImpactWeightBp/S                  # 가중완화
+//	coreMag     = count*basePrice*volBp / (coinDepth*impactDevBp)    # 거래대금 본식(double)
+//	shaped      = shapeScale*ln(1 + coreMag/shapeScale)             # 로그 곡선(double)
+//	mag         = (room<edgeStartPercent) ? shaped*room/edgeStartPercent : shaped; mag=min(mag,room)
+//	newPercent  = clamp(p + side*mag, lower, upper)                  # side: 매수 +1 / 매도 -1, double 누적
+type FTradeImpactCvar struct {
+	DevSpreadBp       int `yaml:"devSpreadBp"`       // 발전도 안정화 폭(bp; stability 1000일 때 devBp=S+이 값)
+	DevImpactWeightBp int `yaml:"devImpactWeightBp"` // 발전도 가중완화(bp; impactDevBp가 rawBp 편차를 얼마나 반영하는지; 10000=완화없음)
+	VolBp             int `yaml:"volBp"`             // 거래량 민감도(bp; 본식 분자 계수)
+	CoinDepth         int `yaml:"coinDepth"`         // 거래대금 깊이(본식 분모 스케일; 클수록 충격 작아짐; >=1)
+	EdgeStartPercent  int `yaml:"edgeStartPercent"`  // 밴드 가장자리 감쇠 시작 여유(%p; 남은 room이 이 값 미만이면 비례 감쇠; >=1)
+	ShapeScale        int `yaml:"shapeScale"`        // 로그 곡선 스케일(%p; 이 값 아래선 ~선형, 위로 갈수록 완만; >=1)
 }
 
 var gExposeConfigVar atomic.Pointer[FConfigVar]
@@ -176,6 +210,7 @@ func loadCvarFile() error {
 		"RequestBodyThresholdToLog", cvar.RequestBodyThresholdToLog,
 		"ClientCacheJsons", cvar.ClientCacheJsons,
 		"TradePricePercent", cvar.TradePricePercent,
+		"TradeImpact", cvar.TradeImpact,
 	)
 
 	gExposeConfigVar.Store(cvar)

@@ -14,10 +14,12 @@ namespace FS1.Backend
     // keeps the single-formula discipline TradePriceCalculator established. It depends on no
     // Unity/CMS/backend types — pure integer math over caller-supplied tuning params.
     //
-    // EVERY operation is integer with truncation-toward-zero division. Go `/` and C# integer `/`
-    // agree on truncation toward zero for both signs, so this is a DIRECT transcription of
-    // price_percent_mean_reversion.go — int (32-bit) throughout to match go int32 (the mean reversion has no int64; all
-    // percents/scalars fit int). Do NOT widen to long here.
+    // The 시세 percent ACCUMULATES as a double (NOT rounded) — the stored value keeps its fractional
+    // part so sub-1%p moves never truncate away (the same float storage phase-4 trade impact shares).
+    // Only the percent + its per-tick step/noise are double; the tuning COEFFICIENTS (stability,
+    // pBonus, asym, mult, ccuFactor) stay int bp. IEEE-754 double +−×/ are identical across Go and C#,
+    // so this is a DIRECT transcription of price_percent_mean_reversion.go (go float64 ↔ C# double); the
+    // wire/price path stays integer (LocalTradePricePercentModel.GetPercent rounds the stored double).
     //
     // Tuning constants come from cvar cvar.Var().TradePricePercent (go) / LocalTradePricePercentCvar (localbackend);
     // the pure functions below take them as explicit int params so the core has zero config
@@ -108,47 +110,68 @@ namespace FS1.Backend
         // RNG CALL ORDER is part of the contract (tests script a fake to assert exact toward/away/step):
         //   - delta == 0 branch: Sign() then UpTo(timeRatio)
         //   - delta != 0 branch: Pct() then UpTo(timeRatio)
-        public static int AdvanceTick(
-            int percent, int lower, int upper, int pBonus, int asym,
+        public static double AdvanceTick(
+            double percent, int lower, int upper, int pBonus, int asym,
             int timeRatio, int probBase, int probDistDiv, int probPCap, IMeanReversionRng rng)
         {
-            int delta = percent - 100;
+            double delta = percent - 100;
 
             if (delta == 0)
             {
-                percent += rng.Sign() * rng.UpTo(timeRatio);
-                return Clamp(percent, lower, upper);
+                percent += (double)rng.Sign() * rng.UpTo(timeRatio);
+                return ClampDouble(percent, lower, upper);
             }
 
-            int absDelta = delta;
+            double absDelta = delta;
             if (absDelta < 0)
             {
                 absDelta = -absDelta;
             }
 
-            int pToward = Clamp(probBase + absDelta / probDistDiv + pBonus, 50, probPCap);
+            // pToward stays an integer whole-percent probability (compared to rng.Pct() 0..99); the
+            // percent's fractional part is truncated only for this probability lookup, NOT for the
+            // stored value, which keeps its fraction. Mirror of go AdvanceTick's int32(absDelta).
+            int pToward = Clamp(probBase + (int)absDelta / probDistDiv + pBonus, 50, probPCap);
             bool toward = rng.Pct() < pToward;
 
+            double sgnDelta = delta < 0 ? -1.0 : 1.0;
             int mult;
-            int dir;
+            double dir;
             if (toward)
             {
                 mult = 10000 + asym;
-                dir = -Sign(delta); // toward 100 = opposite the current deviation
+                dir = -sgnDelta; // toward 100 = opposite the current deviation
             }
             else
             {
                 mult = 10000 - asym;
-                dir = Sign(delta); // away from 100 = same as the current deviation
+                dir = sgnDelta; // away from 100 = same as the current deviation
             }
-            int step = rng.UpTo(timeRatio) * mult / 10000;
+            // step keeps its fraction (double division, not int truncation) so a sub-1%p move
+            // accumulates into the double percent instead of rounding to 0.
+            double step = (double)rng.UpTo(timeRatio) * mult / 10000;
 
             percent += dir * step;
-            return Clamp(percent, lower, upper);
+            return ClampDouble(percent, lower, upper);
         }
 
         // Clamp returns v clamped to [lo, hi]. Mirror of go schedule.clampI32.
         public static int Clamp(int v, int lo, int hi)
+        {
+            if (v < lo)
+            {
+                return lo;
+            }
+            if (v > hi)
+            {
+                return hi;
+            }
+            return v;
+        }
+
+        // ClampDouble returns v clamped to [lo, hi] — the band clamp for the double percent
+        // accumulator (lo/hi are the per-goods int band, widened to double). Mirror of go clampF64.
+        public static double ClampDouble(double v, double lo, double hi)
         {
             if (v < lo)
             {

@@ -73,6 +73,71 @@ namespace FS1.Backend.Local
             return taxModel.GetTaxPermille(portNo.Value);
         }
 
+        // Moves one (port, goods) 시세 by ONE trade's 거래량 즉시 반영 (phase 4) — the localbackend mirror of
+        // go genv.TradeStore.ApplyImpact. Computes the signed delta through the SAME pipeline (stability →
+        // impactDevBp → notional core → log shape → edge damp), then accumulates it into the in-memory
+        // Secure* 시세 model CLAMPED to the per-goods band. Returns true iff the model moved (the caller
+        // then persists the port snapshot). Pure model mutation — NO DB write, NO publish (the
+        // LocalTradeBackend owns persist/lock, the "world flips the model, backend persists" split).
+        //
+        // The go side reads the current percent + accumulates atomically in a Lua script (lobbyd is a
+        // second writer alongside the realmd cron); the localbackend has a SINGLE writer under the trade
+        // mutationLock, so a plain model read-add-clamp is already atomic. ccu is fixed at CcuBase
+        // (single-player) ⇒ ccuFactor ×1.0, mirroring the mean-reversion catch-up. 발전도/동접 constants
+        // come from LocalTradePricePercentCvar (shared with phase 2); impact constants from
+        // LocalTradeImpactCvar. percentAtGate is the caller's already-read percent (edge-damp room).
+        public bool ApplyImpact(PortNo portNo, GoodsNo goodsNo, int count, int side, int percentAtGate)
+        {
+            if (count <= 0 || side == 0)
+            {
+                return false;
+            }
+            CmsGoodsRow goods = cms.GetGoods(goodsNo);
+            CmsPortRow port = cms.GetPort(portNo);
+            if (goods == null || port == null)
+            {
+                return false;
+            }
+            int lower = goods.LowerLimitPricePercent;
+            int upper = goods.UpperLimitPricePercent;
+            // Misconfigured/zero band guard (mirror the mean-reversion cycle + go ApplyImpact): an
+            // unset/inverted band has no meaningful 시세 movement — skip rather than write nonsense.
+            if (lower <= 0 || upper < lower)
+            {
+                return false;
+            }
+
+            int commerceLevel = commerceModel.GetLevel(portNo.Value);
+            int stability = TradePricePercentMeanReversion.ComputeStability(
+                commerceLevel, port.TradePower,
+                LocalTradePricePercentCvar.CommerceWeight, LocalTradePricePercentCvar.TradePowerWeight,
+                LocalTradePricePercentCvar.SynLinWeight, LocalTradePricePercentCvar.SynSynWeight);
+            // Single-player CCU == CcuBase ⇒ exactly 10000 (×1.0), mirroring the catch-up.
+            int ccuFactor = TradePricePercentMeanReversion.ComputeCcuFactor(
+                LocalTradePricePercentCvar.CcuBase, LocalTradePricePercentCvar.CcuBase,
+                LocalTradePricePercentCvar.CcuSlopeBp, LocalTradePricePercentCvar.CcuMinFactorBp,
+                LocalTradePricePercentCvar.CcuMaxFactorBp);
+            int idb = TradeImpactCalculator.ImpactDevBp(
+                stability, ccuFactor, LocalTradeImpactCvar.DevSpreadBp, LocalTradeImpactCvar.DevImpactWeightBp);
+
+            double core = TradeImpactCalculator.ShapeLog(
+                TradeImpactCalculator.CoreMagNotional(
+                    count, goods.BasePrice, idb, LocalTradeImpactCvar.VolBp, LocalTradeImpactCvar.CoinDepth),
+                LocalTradeImpactCvar.ShapeScale);
+            double mag = TradeImpactCalculator.DampEdge(
+                core, percentAtGate, side, lower, upper, LocalTradeImpactCvar.EdgeStartPercent);
+            if (mag <= 0)
+            {
+                return false; // no room / zero magnitude — nothing to move.
+            }
+
+            double delta = side * mag;
+            double cur = pricePercentModel.GetPercentRaw(portNo.Value, goodsNo.Value);
+            double next = TradeImpactCalculator.ClampDouble(cur + delta, lower, upper);
+            pricePercentModel.SetPercent(portNo.Value, goodsNo.Value, next);
+            return true;
+        }
+
         // PRE-TAX per-unit BUY price (go GetBuyPrice) — TradePriceCalculator.BuyUnitPreTax over CMS
         // BasePrice + Market.BuyPricePercent + the 시세 percent. NO tax (tax only on GetBuyTotal).
         public int GetBuyPrice(PortNo portNo, GoodsNo goodsNo)

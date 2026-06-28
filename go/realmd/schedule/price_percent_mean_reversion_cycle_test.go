@@ -102,7 +102,7 @@ func TestRunMeanReversionCycle_RecoversTowardPivot(t *testing.T) {
 
 	// Seed the mean-reversion port's band goods far above the pivot (190, within [50,200]).
 	if err := genv.TradeStore.SetPortPercents(ctx, tcServerId, tcWalkPort,
-		map[cms.FGoodsNo]int32{tcGoodsBand: 190}); err != nil {
+		map[cms.FGoodsNo]float64{tcGoodsBand: 190}); err != nil {
 		t.Fatalf("seed percent: %v", err)
 	}
 
@@ -131,7 +131,7 @@ func TestRunMeanReversionCycle_ExcludesSettlementPort(t *testing.T) {
 	cv := cycleCvar()
 
 	if err := genv.TradeStore.SetPortPercents(ctx, tcServerId, tcSettlePort,
-		map[cms.FGoodsNo]int32{tcGoodsBand: 177}); err != nil {
+		map[cms.FGoodsNo]float64{tcGoodsBand: 177}); err != nil {
 		t.Fatalf("seed settlement sentinel: %v", err)
 	}
 

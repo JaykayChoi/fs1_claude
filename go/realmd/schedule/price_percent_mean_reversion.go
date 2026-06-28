@@ -1,5 +1,7 @@
 package schedule
 
+import "fs1/lobbyd/genv"
+
 // Trade 시세 mean reversion — the phase-2 mean-reverting recovery toward 100.
 //
 // This is the AUTHORITATIVE integer implementation of the LOCKED recovery formula
@@ -8,11 +10,14 @@ package schedule
 // mirrors this math bit-for-bit. Chosen design: stability = 선형+시너지 ; 동접 배수 =
 // 기울기+클램프 ; mean reversion = 확률 편향 (probability bias).
 //
-// EVERY operation is integer with truncation-toward-zero division (Go `/` and C#
-// integer `/` agree on this for both signs), so the two runtimes compute identical
-// values given identical inputs + RNG draws. RNG draws DIFFER across runtimes
-// (independent worlds, independent seeds) — only the formula SHAPE is parity-tested;
-// determinism within one runtime is via an injected IRng (see tests).
+// The 시세 percent ACCUMULATES as a float64 (NOT rounded) — the stored value keeps its
+// fractional part so sub-1%p moves never truncate away (the same float storage phase-4
+// trade impact shares). Only the percent + its per-tick step/noise are float; the tuning
+// COEFFICIENTS (stability, pBonus, asym, mult, ccuFactor) stay integer bp. IEEE-754
+// float64 +−×/ are identical across Go and C#, so the C# twin transcribes this directly;
+// the wire/price path stays integer (genv.GetPercent rounds the stored float to int32).
+// RNG draws DIFFER across runtimes (independent worlds, independent seeds) — only the
+// formula SHAPE is parity-tested; determinism within one runtime is via an injected IRng.
 //
 // Tuning constants come from cvar cvar.Var().TradePricePercent (go) /
 // LocalTradePricePercentCvar (localbackend); the pure functions below take them as
@@ -33,51 +38,18 @@ type IRng interface {
 	Pct() int32
 }
 
-// ComputeStability maps a port's commerce level (C, 1..10) and Port.TradePower
-// (T, 1..100) to a 0..1000 stability score: higher = recovers toward 100 faster.
-// linear = weighted average of the two normalized axes; synergy = their product
-// (rewards ports strong on BOTH); stability = weighted blend of linear + synergy.
-// All weights are cvar (commerceWeight/tradePowerWeight, synLinWeight/synSynWeight).
+// ComputeStability forwards to genv.ComputeStability — the body lives in genv because
+// BOTH this mean reversion AND the phase-4 trade impact (lobbyd route/trade) share it,
+// and genv is the one package below both consumers (genv can't import schedule; this
+// would cycle). Kept as a forwarder so the phase-2 call sites + tests here are unchanged.
 func ComputeStability(commerceLevel, tradePower, commerceWeight, tradePowerWeight, synLinWeight, synSynWeight int32) int32 {
-	cNorm := clampI32((commerceLevel-1)*1000/9, 0, 1000) // C in [1,10] -> [0,1000]
-	tNorm := clampI32((tradePower-1)*1000/99, 0, 1000)   // T in [1,100] -> [0,1000]
-
-	linWeightSum := commerceWeight + tradePowerWeight
-	if linWeightSum == 0 {
-		linWeightSum = 1 // defensive: a 0/0 cvar must not divide-by-zero
-	}
-	linear := (commerceWeight*cNorm + tradePowerWeight*tNorm) / linWeightSum
-
-	synergy := cNorm * tNorm / 1000
-
-	synWeightSum := synLinWeight + synSynWeight
-	if synWeightSum == 0 {
-		synWeightSum = 1
-	}
-	return (synLinWeight*linear + synSynWeight*synergy) / synWeightSum
+	return genv.ComputeStability(commerceLevel, tradePower, commerceWeight, tradePowerWeight, synLinWeight, synSynWeight)
 }
 
-// ComputeCcuFactor maps the server's current CCU to a basis-point multiplier on the
-// recovery push: 10000 (×1.0) at ccuBase, sloped by ccuSlopeBp per unit of relative
-// CCU deviation, clamped to [ccuMinFactorBp, ccuMaxFactorBp]. localbackend is
-// single-player so it passes CCU=ccuBase ⇒ exactly 10000 (×1.0).
+// ComputeCcuFactor forwards to genv.ComputeCcuFactor — shared with the trade impact (see
+// ComputeStability above for why the body lives in genv).
 func ComputeCcuFactor(ccu, ccuBase, ccuSlopeBp, ccuMinFactorBp, ccuMaxFactorBp int32) int32 {
-	base := int64(ccuBase)
-	if base == 0 {
-		base = 1 // defensive divide-by-zero guard (cvar misconfig)
-	}
-	// int64 intermediate: (ccu-ccuBase)*ccuSlopeBp overflows int32 at a per-server CCU
-	// of ~215k (with ccuSlopeBp 10000). The factor saturates at ccuMaxFactorBp far below
-	// that, so this only matters for a hypothetical very-popular server — but widen so an
-	// extreme population can never wrap the intermediate to a wrong (lower) factor.
-	factor := int64(10000) + int64(ccu-ccuBase)*int64(ccuSlopeBp)/base
-	if factor < int64(ccuMinFactorBp) {
-		return ccuMinFactorBp
-	}
-	if factor > int64(ccuMaxFactorBp) {
-		return ccuMaxFactorBp
-	}
-	return int32(factor)
+	return genv.ComputeCcuFactor(ccu, ccuBase, ccuSlopeBp, ccuMinFactorBp, ccuMaxFactorBp)
 }
 
 // ComputePBonus is the toward-100 probability bonus in percentage POINTS:
@@ -107,12 +79,12 @@ func ComputeAsym(stability, probStepAsym, ccuFactor, probAsymCapBp int32) int32 
 // pBonus/asym are the per-port scalars from ComputePBonus/ComputeAsym; passing them
 // in (rather than recomputing per goods) keeps the per-port work out of the per-goods
 // loop. See the IRng call-order contract above.
-func AdvanceTick(percent, lower, upper, pBonus, asym, timeRatio, probBase, probDistDiv, probPCap int32, rng IRng) int32 {
+func AdvanceTick(percent float64, lower, upper, pBonus, asym, timeRatio, probBase, probDistDiv, probPCap int32, rng IRng) float64 {
 	delta := percent - 100
 
 	if delta == 0 {
-		percent += rng.Sign() * rng.UpTo(timeRatio)
-		return clampI32(percent, lower, upper)
+		percent += float64(rng.Sign()) * float64(rng.UpTo(timeRatio))
+		return clampF64(percent, float64(lower), float64(upper))
 	}
 
 	absDelta := delta
@@ -120,26 +92,47 @@ func AdvanceTick(percent, lower, upper, pBonus, asym, timeRatio, probBase, probD
 		absDelta = -absDelta
 	}
 
-	pToward := clampI32(probBase+absDelta/probDistDiv+pBonus, 50, probPCap)
+	// pToward stays an integer whole-percent probability (compared to rng.Pct() 0..99);
+	// the percent's fractional part is truncated only for this probability lookup (int32),
+	// NOT for the stored value, which keeps its fraction.
+	pToward := clampI32(probBase+int32(absDelta)/probDistDiv+pBonus, 50, probPCap)
 	toward := rng.Pct() < pToward
 
+	sgnDelta := 1.0
+	if delta < 0 {
+		sgnDelta = -1.0
+	}
 	var mult int32
-	var dir int32
+	var dir float64
 	if toward {
 		mult = 10000 + asym
-		dir = -signI32(delta) // toward 100 = opposite the current deviation
+		dir = -sgnDelta // toward 100 = opposite the current deviation
 	} else {
 		mult = 10000 - asym
-		dir = signI32(delta) // away from 100 = same as the current deviation
+		dir = sgnDelta // away from 100 = same as the current deviation
 	}
-	step := rng.UpTo(timeRatio) * mult / 10000
+	// step keeps its fraction (float division, not int truncation) so a sub-1%p move
+	// accumulates into the float percent instead of rounding to 0.
+	step := float64(rng.UpTo(timeRatio)) * float64(mult) / 10000
 
 	percent += dir * step
-	return clampI32(percent, lower, upper)
+	return clampF64(percent, float64(lower), float64(upper))
 }
 
 // clampI32 returns v clamped to [lo, hi]. Used throughout the mean-reversion math.
 func clampI32(v, lo, hi int32) int32 {
+	if v < lo {
+		return lo
+	}
+	if v > hi {
+		return hi
+	}
+	return v
+}
+
+// clampF64 returns v clamped to [lo, hi] — the band clamp for the float64 percent
+// accumulator (lo/hi are the per-goods band, widened from int32 by the caller).
+func clampF64(v, lo, hi float64) float64 {
 	if v < lo {
 		return lo
 	}

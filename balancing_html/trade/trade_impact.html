@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>교역 거래량 즉시반영(trade impact) 공식 — 설명서 + 시뮬</title>
+<style>
+  :root{
+    --bg:#0f1420; --panel:#171e2e; --panel2:#1e2738; --line:#2b3650;
+    --ink:#e6ecf7; --muted:#9aa7c2; --accent:#4fd1c5; --accent2:#7c9cff;
+    --warn:#f6b73c; --good:#5ad19a; --bad:#ff7a7a;
+    --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);line-height:1.65;
+    font-family:-apple-system,"Segoe UI",Roboto,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;}
+  .page{max-width:980px;margin:0 auto;padding:0 22px 80px}
+  header{padding:26px 0 14px}
+  h1{font-size:23px;margin:0 0 6px}
+  h2{font-size:18px;margin:30px 0 4px;color:var(--accent)}
+  h3{font-size:13px;margin:14px 0 4px;color:var(--accent2)}
+  .lead{color:var(--muted);font-size:14px}
+  .step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:16px 0}
+  .stepno{display:inline-block;background:var(--accent);color:#06231f;font-weight:800;font-size:12px;
+    border-radius:999px;padding:2px 11px;margin-bottom:8px}
+  p{margin:8px 0}
+  code{font-family:var(--mono);background:var(--panel2);padding:1px 6px;border-radius:5px;font-size:12.5px;color:#cfe0ff}
+  .formula{font-family:var(--mono);font-size:14px;background:#10182a;border:1px solid var(--line);
+    border-left:3px solid var(--accent);border-radius:8px;padding:12px 14px;margin:10px 0;overflow-x:auto;white-space:pre}
+  .formula .res{color:var(--good);font-weight:700}
+  .formula .kv{color:var(--warn);cursor:help;text-decoration:underline dotted rgba(246,183,60,.5);text-underline-offset:2px}
+  .muted{color:var(--muted)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+  .chip{background:var(--panel2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;
+    font-size:13px;cursor:pointer;color:var(--ink);user-select:none}
+  .chip.on{background:var(--accent);color:#06231f;border-color:var(--accent);font-weight:700}
+  .chip .star{color:var(--warn)}
+  .chip.on .star{color:#7a4d00}
+  .pane{display:none;margin-top:10px}
+  .pane.on{display:block}
+  .reswrap{margin-top:10px;background:#10182a;border:1px solid var(--accent);border-radius:8px;
+    padding:9px 13px;font-family:var(--mono);font-size:13px}
+  .reswrap b{color:var(--accent)}
+  .inputs{position:sticky;top:0;z-index:5;background:rgba(15,20,32,.92);backdrop-filter:blur(6px);
+    border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:6px 0 4px;
+    display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+  .inputs .f{display:flex;flex-direction:column;gap:2px}
+  .inputs label{font-size:11px;color:var(--muted)}
+  .inputs .rowv{display:flex;align-items:center;gap:8px}
+  .inputs input[type=range]{width:120px;accent-color:var(--accent)}
+  .inputs .val{font-family:var(--mono);color:var(--accent);font-weight:700;min-width:34px}
+  .hint{font-size:12px;color:var(--muted);background:var(--panel2);border:1px dashed var(--line);
+    border-radius:8px;padding:8px 11px;margin:8px 0}
+  .pc{font-size:12.5px;margin:8px 0 2px;background:var(--panel2);border:1px solid var(--line);
+    border-radius:8px;padding:8px 11px}
+  .pc div{margin:2px 0;line-height:1.55}
+  .pc .p{color:var(--good);font-weight:700;margin-right:5px}
+  .pc .c{color:var(--bad);font-weight:700;margin-right:5px}
+  .big{font-size:15px}
+  .final{background:#10182a;border:1px solid var(--accent);border-radius:10px;padding:12px 14px;font-family:var(--mono);
+    font-size:13px;white-space:pre;overflow-x:auto}
+  .final b{color:var(--accent)}
+  .kgroup{margin-bottom:6px}
+  .kgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin:4px 0 8px}
+  .kf{display:flex;flex-direction:column;gap:2px;cursor:help}
+  .kf label{font-size:11px;color:var(--muted);display:inline-block;text-decoration:underline dotted #4a5878;text-underline-offset:2px}
+  #tt{position:fixed;z-index:9999;max-width:330px;background:#0b1322;border:1px solid var(--accent);
+    color:var(--ink);font-size:12.5px;line-height:1.55;padding:8px 11px;border-radius:8px;
+    pointer-events:none;display:none;box-shadow:0 6px 20px rgba(0,0,0,.55)}
+  .kf input{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:6px;
+    padding:5px 7px;font-family:var(--mono);font-size:12px}
+  canvas{width:100%;height:auto;background:var(--panel2);border-radius:10px;border:1px solid var(--line);margin-top:6px}
+  .simctrl{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
+  .simctrl .f{display:flex;flex-direction:column;gap:2px}
+  .simctrl label.l{font-size:11px;color:var(--muted)}
+  .simctrl input[type=range]{width:120px;accent-color:var(--accent)}
+  .simctrl input[type=number]{width:62px;background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:6px;padding:4px 6px;font-family:var(--mono);font-size:12px}
+  .simctrl select{background:var(--panel2);border:1px solid var(--line);color:var(--ink);
+    border-radius:6px;padding:4px 6px;font-size:12.5px}
+  .simctrl .val{font-family:var(--mono);color:var(--accent);font-weight:700}
+  .simctrl .cb{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--ink);cursor:help}
+  .radio{display:flex;gap:8px}
+  .radio label{display:flex;gap:6px;align-items:center;font-size:12.5px;background:var(--panel2);
+    border:1px solid var(--line);border-radius:8px;padding:5px 10px;cursor:pointer}
+  button{background:var(--accent);color:#06231f;border:none;border-radius:8px;padding:7px 13px;font-weight:700;cursor:pointer;font-size:12.5px}
+  button.sec{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px}
+  .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  .siminfo{font-size:12.5px;color:var(--muted);background:#10182a;border:1px solid var(--line);
+    border-radius:8px;padding:8px 11px;margin-top:8px}
+  .siminfo b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="page">
+<header>
+  <h1>교역 거래량 즉시반영 — <b>trade impact</b> 공식 설명서 + 시뮬 <span class="muted" style="font-size:13px">phase 4 설계</span></h1>
+  <div class="lead">
+    구매하면 산 개수만큼 그 (항구,교역품) 시세가 <b>즉시 오르고</b>, 판매하면 판 개수만큼 <b>즉시 내립니다</b>.
+    상업이 발달한 항구(상업레벨·TradePower↑)일수록 <b>덜 흔들립니다</b>.
+    각 단계마다 <b>여러 안</b>을 골라 식을 보고, 아래 <b>상수</b>를 바꿔가며 확인하세요. 설정은 <b>복사/붙여넣기(import)</b>로 저장·복원됩니다.
+    <br><span class="muted">기본 선택: 발전도완화=가중완화 · 본식=선형 · 위치감쇠=밴드 가장자리 (추천 조합).</span>
+  </div>
+</header>
+
+<div class="inputs">
+  <span class="muted big" style="font-weight:700">예시/시작 입력 ▸</span>
+  <div class="f" title="이 항구의 상업 레벨(1~10). 발달한 항구일수록 시세가 덜 흔들림(안정도의 한 축)."><label>상업 레벨 CL (1~10)</label><div class="rowv"><input type="range" id="CL" min="1" max="10" value="1"><span class="val" id="vCL">1</span></div></div>
+  <div class="f" title="이 항구의 TradePower(1~100). CMS 정적 값. 안정도의 한 축."><label>TradePower TP (1~100)</label><div class="rowv"><input type="range" id="TP" min="1" max="100" value="50"><span class="val" id="vTP">50</span></div></div>
+  <div class="f" title="현재 서버 전체 동접 수. mean reversion과 동일 — 많을수록 시장이 깊어 거래 충격↓(ccuFactor). localbackend 단일플레이어는 ccuBase=×1.0."><label>서버 동접 CCU</label><div class="rowv"><input type="range" id="CCU" min="0" max="5000" step="50" value="1500"><span class="val" id="vCCU">1500</span></div></div>
+  <div class="f" title="현재 시세 percent(기준 100). 위치 감쇠/밴드 룸 계산의 기준점이자 예시 거래의 시작점."><label>현재 시세 percent</label><div class="rowv"><input type="range" id="P" min="50" max="200" value="100"><span class="val" id="vP">100</span></div></div>
+  <div class="f" title="예시 1회 거래 수량(50~300)."><label>거래 수량 q</label><div class="rowv"><input type="range" id="Q" min="0" max="300" step="10" value="200"><span class="val" id="vQ">200</span></div></div>
+  <div class="f" title="교역품 가격(Goods.BasePrice). STEP3 '거래대금' 본식의 notional = q × 교역품가격 에 사용."><label>교역품 가격</label><input type="number" id="BP" value="100" style="width:72px"></div>
+  <div class="f" title="예시 거래 방향. 매수=시세 상승(+), 매도=시세 하락(−)."><label>방향</label>
+    <div class="radio"><label><input type="radio" name="exside" value="buy" checked> 매수</label><label><input type="radio" name="exside" value="sell"> 매도</label></div>
+  </div>
+</div>
+
+<div class="hint">
+  <b>저장 모델:</b> 시세는 내부적으로 <b>double로 누적</b>(반올림 안 함)해 1% 미만 거래도 사라지지 않게 하고(치팅 방지), <b>유저에게 적용/표시할 때만 반올림</b>합니다. 유저에게 전달되는 percent(가격 계산용)는 그 반올림 정수라 Go↔C# 가격은 그대로 동일합니다. <b>아래 식·시뮬은 내부 double을 그대로 보여줍니다.</b>
+  <br><b>단위 bp:</b> 1bp = 1/10000, 즉 <code>S = 10000 = ×1.0</code> (발전도·동접 계수 표현).
+</div>
+
+<!-- STEP 1 -->
+<div class="step">
+  <span class="stepno">STEP 1</span>
+  <h2>발전도 → 안정도(stability) — phase 2와 동일</h2>
+  <p>상업 레벨 <b>1~10</b>, TradePower <b>1~100</b> 을 같은 척도(0~1000)로 정규화한 뒤, phase 2의 <b>선형+시너지</b> 식으로 안정도를 만듭니다.</p>
+  <div class="formula">cNorm = (CL−1)×1000/9   = <span class="res" id="e_cNorm">0</span>
+tNorm = (TP−1)×1000/99  = <span class="res" id="e_tNorm">494</span>
+linear  = (<span class="kv fk_cw">60</span>·cNorm + <span class="kv fk_tw">40</span>·tNorm)/<span class="kv fk_cwtw">100</span>      = <span class="res" id="e_linear">197</span>
+synergy = cNorm·tNorm / 1000              = <span class="res" id="e_synergy">0</span>
+stability = (<span class="kv fk_synL">70</span>·linear + <span class="kv fk_synS">30</span>·synergy)/<span class="kv fk_synSum">100</span> = <span class="res" id="e_stab">137</span></div>
+  <div class="hint muted">stability ∈ 0~1000. 둘 다 높아야 커지는 synergy(곱)가 발달 거점을 강하게 보상. 이 값이 클수록 아래 모든 안에서 거래 충격이 작아집니다.</div>
+</div>
+
+<!-- STEP 2 -->
+<div class="step">
+  <span class="stepno">STEP 2</span>
+  <h2>발전도 + 서버 동접 → 안정화 분모(impactDevBp)</h2>
+  <p>발전도(stability)와 <b>서버 동접(CCU)</b> 둘 다 높을수록 시장이 깊어 충격이 작아지도록 <b>분모</b>를 키웁니다. CCU는 mean reversion과 <b>동일한 ccuFactor(기울기+클램프)</b> 식을 그대로 씁니다. 단, 평균회귀에도 둘 다 들어가므로 거래 충격까지 100% 넣으면 <b>제곱(dev²·ccu²)</b>으로 과안정 → <b>완화</b>가 필요합니다.</p>
+  <div class="formula">devBp     = S + stability × <span class="kv fk_devSpread">30000</span>/1000        = <span class="res" id="e_devBp">14110</span>   (×<span id="e_devX">1.41</span>)
+ccuFactor = clamp( S + (CCU−<span class="kv fk_ccuBase">1000</span>)×<span class="kv fk_ccuSlope">10000</span>/<span class="kv fk_ccuBase">1000</span> , <span class="kv fk_ccuLo">5000</span>,<span class="kv fk_ccuHi">20000</span> ) = <span class="res" id="e_ccuF">15000</span> (×<span id="e_ccuX">1.50</span>)
+rawBp     = devBp × ccuFactor / S                  = <span class="res" id="e_rawBp">21165</span>   (발전도×동접 원시 안정화)</div>
+  <div class="chips" id="chips-dev">
+    <div class="chip" data-k="weight">가중완화 <span class="star">★추천</span></div>
+    <div class="chip" data-k="sqrt">sqrt 완화</div>
+    <div class="chip" data-k="full">완화없음(full)</div>
+  </div>
+  <div class="pane on" data-k="weight">
+    <div class="formula">impactDevBp = S + (rawBp − S) × <span class="kv fk_devW">7000</span> / S</div>
+    <div class="pc">
+      <div><span class="p">장점</span>발전도·동접 안정화의 <b>일부만</b> 거래 충격에 적용(7000=70%) → dev²·ccu² 과안정을 가장 단순하게 방지. 적용률을 상수 하나로 직관적 조절.</div>
+      <div><span class="c">단점</span>완화율(devImpactWeightBp)을 따로 튜닝해야 하는 상수가 하나 늘어남.</div>
+    </div>
+  </div>
+  <div class="pane" data-k="sqrt">
+    <div class="formula">impactDevBp = IntSqrt( rawBp × S )</div>
+    <div class="pc">
+      <div><span class="p">장점</span>평균회귀에도 발전도·동접이 들어갈 때 제곱(dev²·ccu²) → 1차로 수학적으로 자연 상쇄. 추가 튜닝 상수 없음.</div>
+      <div><span class="c">단점</span>제곱근이라 "몇 % 적용" 같은 직관적 손잡이가 없어 devSpreadBp로만 간접 조절. 곡선 감이 비선형.</div>
+    </div>
+  </div>
+  <div class="pane" data-k="full">
+    <div class="formula">impactDevBp = rawBp</div>
+    <div class="pc">
+      <div><span class="p">장점</span>식이 가장 단순하고, 발전 항구·고동접을 확실하게 안정시킴.</div>
+      <div><span class="c">단점</span>평균회귀와 합쳐져 거점·고동접이 <b>제곱으로 과안정</b> → 시세가 거의 안 움직일 수 있음(권장 안 함).</div>
+    </div>
+  </div>
+  <div class="reswrap">현재 <b>impactDevBp = <span id="e_impactDevBp">12877</span></b> &nbsp;(×<span id="e_impactX">1.29</span> 충격 둔화) &nbsp;<span class="muted">localbackend 단일플레이어: CCU=ccuBase → ccuFactor ×1.0 (동접 효과 없음)</span></div>
+</div>
+
+<!-- STEP 3 -->
+<div class="step">
+  <span class="stepno">STEP 3</span>
+  <h2>거래 충격 본식 — 거래량 → 변화량 크기(mag)</h2>
+  <div class="chips" id="chips-core">
+    <div class="chip on" data-k="linear">A. 선형 <span class="star">★추천</span></div>
+    <div class="chip" data-k="notional">E. 거래대금</div>
+    <div class="chip" data-k="lot">D. lot/tick</div>
+    <div class="chip" data-k="premium">F. 대량 프리미엄</div>
+    <div class="chip" data-k="saturate">G. 포화형</div>
+    <div class="chip" data-k="amm">H. AMM/유동성</div>
+  </div>
+  <div class="pane on" data-k="linear">
+    <div class="formula">mag = q × <span class="kv fk_volBp">10000</span> / ( <span class="kv fk_depth">100</span> × impactDevBp )   <span class="muted">// double 유지</span></div>
+    <div class="pc">
+      <div><span class="p">장점</span>거의 선형 → <b>분할 거래 차이 최소</b>(300 한 번 ≈ 100 세 번). 평균회귀와 가장 잘 공존, 밸런싱이 직관적(<code>volBp</code>=교역품 변동성, <code>depthUnits</code>=발전도1.0에서 1% 움직이는 수량).</div>
+      <div><span class="c">단점</span>거의 없음 — double 누적이라 작은 수량도 0%로 사라지지 않음. (큰 단점이 없어 기본 추천.)</div>
+    </div>
+  </div>
+  <div class="pane" data-k="notional">
+    <div class="formula">notional = q × basePrice
+mag = notional × <span class="kv fk_volBp">10000</span> / ( <span class="kv fk_coinDepth">15000</span> × impactDevBp )</div>
+    <div class="pc">
+      <div><span class="p">장점</span>수량이 아닌 <b>거래대금</b> 기준 → 고가/사치품이 더 민감. "들어온 돈 크기"로 움직이는 경제감. 거래대금은 수량에 선형이라 분할 안정성도 좋음.</div>
+      <div><span class="c">단점</span>기본가 높은 상품이 과민해지기 쉬워 <code>coinDepth</code>를 상품별로 잘 잡아야 함. 곱이 커져 Go/C# 모두 int64 주의.</div>
+    </div>
+  </div>
+  <div class="pane" data-k="lot">
+    <div class="formula">lotUnits = <span class="kv fk_depth">100</span> × impactDevBp / <span class="kv fk_volBp">10000</span>
+mag = q / lotUnits</div>
+    <div class="pc">
+      <div><span class="p">장점</span>"몇 개당 1%"가 명확 → 디자이너가 이해·조정하기 쉽고 로그 분석 친화적.</div>
+      <div><span class="c">단점</span>본질이 선형과 거의 같음(double 누적이라 "정확히 N개당 1%"의 딱 떨어지는 맛은 약해짐). 디자이너 설명용 표현 이점만 남음.</div>
+    </div>
+  </div>
+  <div class="pane" data-k="premium">
+    <div class="formula">qScore = q × (q + <span class="kv fk_Q0">500</span>) / (<span class="kv fk_qRef">100</span> + <span class="kv fk_Q0">500</span>)
+mag = qScore × <span class="kv fk_volBp">10000</span> / ( <span class="kv fk_depth">100</span> × impactDevBp )</div>
+    <div class="pc">
+      <div><span class="p">장점</span>대량 단일 거래의 존재감↑ — "한 번에 크게 사면 시장이 놀란다"는 매집/투매 감각.</div>
+      <div><span class="c">단점</span>대량 페널티를 피하려 <b>분할 회피 유인</b>이 생김 → "분할 차이 최소" 요구와 정면 충돌(자유 분할 가능하면 우선순위↓).</div>
+    </div>
+  </div>
+  <div class="pane" data-k="saturate">
+    <div class="formula">effHalf = <span class="kv fk_halfQty">300</span> × impactDevBp / S
+mag = <span class="kv fk_maxImpact">5</span> × q / ( q + effHalf )
+mag = mag × <span class="kv fk_volBp">10000</span> / S</div>
+    <div class="pc">
+      <div><span class="p">장점</span>한 거래의 변화량이 <code>maxImpact</code> 근처에서 포화 → 시세 폭주 방지. 서버·경제 안정성 안전장치로 유용.</div>
+      <div><span class="c">단점</span>거래량에 오목함수라 <b>분할이 총충격↑</b>(f(150)+f(150) &gt; f(300)) → 자유 분할 시 exploit. 기본 경제식보단 상한 장치 성격.</div>
+    </div>
+  </div>
+  <div class="pane" data-k="amm">
+    <div class="formula">V    = <span class="kv fk_baseLiq">10000</span> × impactDevBp / S
+qEff = q × <span class="kv fk_volBp">10000</span> / S
+매수: newP = p × V / ( V − qEff ) ;  mag = newP − p
+매도: newP = p × V / ( V + qEff ) ;  mag = p − newP</div>
+    <div class="pc">
+      <div><span class="p">장점</span>가상 유동성 V 기반 — 현재가가 높을수록 더 크게 움직이는 <b>거래소 곡선</b> 느낌. 매수/매도가 구조적으로 대칭적.</div>
+      <div><span class="c">단점</span>유동성 V 개념이 추가돼 밸런싱 난도↑. 재고를 갱신하지 않아 분할 차이가 선형보다 큼.</div>
+    </div>
+  </div>
+  <div class="reswrap">본식 결과(감쇠 전) <b>coreMag = <span id="e_coreMag">1</span></b> %p &nbsp;<span class="muted">(q=<span id="e_q2">200</span>, p=<span id="e_p2">100</span>, <span id="e_sideTxt">매수</span>)</span></div>
+</div>
+
+<!-- STEP 3.5 -->
+<div class="step">
+  <span class="stepno">STEP 3.5</span>
+  <h2>거래량 곡선 (shape) — 본식 크기가 커질수록 둔화/가속</h2>
+  <p class="muted" style="font-size:13px;margin:2px 0 6px">거래대금에 그대로 비례하면 큰 거래가 과하게 튑니다. <b>shapeScale</b>(기준 %p)을 넘어서면 완만해지게(로그/포화) 하거나, 거듭제곱(지수)으로 둔화/가속을 자유롭게 조절하세요. (본식 coreMag → 이 곡선 → 위치감쇠 순.)</p>
+  <div class="chips" id="chips-shape">
+    <div class="chip on" data-k="linear">1차(선형)</div>
+    <div class="chip" data-k="power">거듭제곱(지수) <span class="star">★추천</span></div>
+    <div class="chip" data-k="log">로그</div>
+    <div class="chip" data-k="sat">포화(상한)</div>
+  </div>
+  <div class="pane on" data-k="linear">
+    <div class="formula">out = coreMag   <span class="muted">// 변형 없음(거래대금에 그대로 비례)</span></div>
+    <div class="pc"><div><span class="p">장점</span>가장 단순·예측 가능.</div><div><span class="c">단점</span>고가/대량 거래가 과하게 튐(거래대금 본식에서 특히).</div></div>
+  </div>
+  <div class="pane" data-k="power">
+    <div class="formula">out = <span class="kv fk_shapeScale">5</span> × ( coreMag / <span class="kv fk_shapeScale">5</span> ) ^ (<span class="kv fk_shapeExp">700</span>/1000)</div>
+    <div class="pc"><div><span class="p">장점</span>지수 하나로 1차(1.0)·둔화(&lt;1.0)·가속(&gt;1.0) 자유 조절. shapeScale에서 1차와 교차.</div><div><span class="c">단점</span>지수의 의미가 직관적이진 않음(여러 값 시험 필요).</div></div>
+  </div>
+  <div class="pane" data-k="log">
+    <div class="formula">out = <span class="kv fk_shapeScale">5</span> × ln( 1 + coreMag / <span class="kv fk_shapeScale">5</span> )</div>
+    <div class="pc"><div><span class="p">장점</span>shapeScale 아래선 거의 선형, 위로 갈수록 강하게 완만 → 폭등 억제.</div><div><span class="c">단점</span>아주 큰 거래도 천천히 계속 오름(완전 상한은 없음).</div></div>
+  </div>
+  <div class="pane" data-k="sat">
+    <div class="formula">out = <span class="kv fk_shapeMax">15</span> × coreMag / ( coreMag + <span class="kv fk_shapeMax">15</span> )</div>
+    <div class="pc"><div><span class="p">장점</span>원점 기울기 1(작은 거래는 그대로), 1회 변화량이 <b>shapeMax</b>에 점근 → 한 거래의 충격 상한.</div><div><span class="c">단점</span>상한에 가까워지면 추가 거래가 거의 무의미.</div></div>
+  </div>
+  <div class="reswrap">곡선 적용 후 <b><span id="e_shapedMag">1</span></b> %p <span class="muted">(coreMag=<span id="e_coreMag2">1</span> → shape: <span id="e_shapeTxt">1차</span>)</span></div>
+</div>
+
+<!-- STEP 4 -->
+<div class="step">
+  <span class="stepno">STEP 4</span>
+  <h2>위치 감쇠 + 밴드 클램프 — 최종 변화량</h2>
+  <p>밴드 <code>[lo, hi]</code> 까지 남은 공간 <code>room</code> 으로 끝을 막고, 선택한 방식으로 가장자리/극단에서 충격을 줄입니다.</p>
+  <div class="formula">room = 매수면 hi − p, 매도면 p − lo      = <span class="res" id="e_room">100</span>
+(room ≤ 0 이면 delta = 0)</div>
+  <div class="chips" id="chips-edge">
+    <div class="chip" data-k="none">없음</div>
+    <div class="chip on" data-k="edge">밴드 가장자리 감쇠 <span class="star">★추천</span></div>
+    <div class="chip" data-k="away">pivot 멀어짐 감쇠</div>
+  </div>
+  <div class="pane" data-k="none">
+    <div class="formula">mag = min( coreMag , room )</div>
+    <div class="pc">
+      <div><span class="p">장점</span>가장 단순 — 거래 충격이 그대로 반영되고 밴드에서만 막음.</div>
+      <div><span class="c">단점</span>시세가 상/하한에 <b>잘 달라붙음</b>(극단가 양산), 가장자리 완충이 없음.</div>
+    </div>
+  </div>
+  <div class="pane on" data-k="edge">
+    <div class="formula">if room < <span class="kv fk_edge">20</span> :  mag = coreMag × room / <span class="kv fk_edge">20</span>
+mag = min( mag , room )</div>
+    <div class="pc">
+      <div><span class="p">장점</span>밴드 끝 가까이서 부드럽게 둔화 → 극단가는 만들기 어렵고 시간이 회귀로 당겨옴. 거래량 부분은 선형 유지.</div>
+      <div><span class="c">단점</span>거래 후 room이 바뀌어 분할 차이가 순수 선형보다 약간↑(밴드 끝 부근 한정).</div>
+    </div>
+  </div>
+  <div class="pane" data-k="away">
+    <div class="formula">away = 매수면 max(0, p−100), 매도면 max(0, 100−p)
+halfBand = 매수면 hi−100, 매도면 100−lo
+dampBp = away>0 ? <span class="kv fk_awayMin">4000</span> + (S−<span class="kv fk_awayMin">4000</span>)×(halfBand−away)/halfBand : S
+mag = coreMag × dampBp / S ; mag = min(mag, room)</div>
+    <div class="pc">
+      <div><span class="p">장점</span>100에서 <b>더 멀어지는</b> 방향 거래일수록 약하게 → 평균회귀와 호흡, 극단가 억제. 매수/매도 대칭성 좋음.</div>
+      <div><span class="c">단점</span>"비싼데 더 사면 폭등" 투기맛이 약해짐. 현재 p에 따라 감쇠가 달라져 분할 거래 결과 차이 발생.</div>
+    </div>
+  </div>
+  <div class="reswrap">최종 <b>delta = <span id="e_finalSigned">+0.74</span></b> %p (double)  →  저장(double) <b><span id="e_storedP">100.74</span></b>  →  유저 표시(반올림) <b><span id="e_newP">101</span></b> &nbsp;<span class="muted">— 1% 미만도 내부 double에 누적되어 사라지지 않음</span></div>
+</div>
+
+<!-- SIM -->
+<div class="step">
+  <span class="stepno">시뮬</span>
+  <h2>고른 안 그대로 — 거래 시뮬레이션</h2>
+  <div class="simctrl">
+    <div class="radio" title="차트 종류">
+      <label><input type="radio" name="chart" value="seq" checked> 거래 시퀀스(누적)</label>
+      <label><input type="radio" name="chart" value="curve"> 거래량→변화량 곡선</label>
+    </div>
+    <div class="radio" title="단일 항구 / 항구 3종 비교">
+      <label><input type="radio" name="simmode" value="single" checked> 단일</label>
+      <label><input type="radio" name="simmode" value="compare"> 항구 비교(변방/중간/거점)</label>
+    </div>
+  </div>
+  <div class="simctrl">
+    <div class="f" title="교역품 시세 percent의 하한. 이 밑으로는 clamp."><label class="l">band 하한</label><input type="number" id="simBandLow" value="50"></div>
+    <div class="f" title="교역품 시세 percent의 상한. 이 위로는 clamp."><label class="l">band 상한</label><input type="number" id="simBandHigh" value="200"></div>
+    <div class="f c_seq" title="시퀀스 모드: 거래 횟수."><label class="l">거래 횟수</label><div class="rowv"><input type="range" id="simTrades" min="10" max="200" step="2" value="60"><span class="val" id="vSimTrades">60</span></div></div>
+    <div class="f c_seq" title="시퀀스 모드: 1회 거래 수량."><label class="l">거래당 q</label><input type="number" id="simQ" value="200"></div>
+    <div class="f c_seq" title="시퀀스 모드: 거래 방향 패턴."><label class="l">방향 패턴</label>
+      <select id="simPattern"><option value="buy">매수만</option><option value="sell">매도만</option><option value="alt">번갈아</option><option value="rand">랜덤</option></select></div>
+    <label class="cb c_seq" title="시퀀스 모드: 거래량 q에 ±무작위 변동을 줘 더 현실적으로."><input type="checkbox" id="simNoise" checked> 수량 노이즈</label>
+    <div class="f c_curve" title="곡선 모드: x축 최대 거래 수량." style="display:none"><label class="l">곡선 q 최대</label><input type="number" id="simCurveMax" value="300"></div>
+  </div>
+  <div class="simctrl">
+    <button id="simReroll">🎲 노이즈 재생성</button>
+    <button class="sec" id="simReset">시뮬 기본값</button>
+  </div>
+  <canvas id="simCanvas" width="900" height="360"></canvas>
+  <div class="legend" id="simLegend"></div>
+  <div class="siminfo" id="simInfo"></div>
+</div>
+
+<!-- CONST PANEL -->
+<div class="step">
+  <span class="stepno">상수</span>
+  <h2>튜닝 상수 — 바꾸면 결과·시뮬에 즉시 반영 <span class="muted" style="font-size:12px">(각 항목에 마우스 올리면 설명)</span></h2>
+  <p class="muted" style="margin:2px 0 8px;font-size:12px">현재 고른 안에 <b>실제로 적용되는 상수만</b> 표시됩니다.</p>
+
+  <div class="kgroup" id="grp-stab">
+    <h3>안정도 결합 (phase 2 공유)</h3>
+    <div class="kgrid">
+      <div class="kf" title="안정도에서 상업레벨(cNorm)의 비중. tradePowerWeight와의 비율(기본 60:40)."><label>commerceWeight (cw)</label><input id="k_cw" value="60"></div>
+      <div class="kf" title="안정도에서 TradePower(tNorm)의 비중. commerceWeight와의 비율(기본 60:40)."><label>tradePowerWeight (tw)</label><input id="k_tw" value="40"></div>
+      <div class="kf" title="시너지안에서 선형항(linear)의 비중. synSynWeight와 합으로 정규화(기본 70:30)."><label>synLinWeight</label><input id="k_synLinW" value="70"></div>
+      <div class="kf" title="시너지안에서 시너지(곱)항의 비중. 높일수록 '둘 다 높아야' 안정도가 커짐."><label>synSynWeight</label><input id="k_synSynW" value="30"></div>
+    </div>
+  </div>
+
+  <div class="kgroup" id="grp-dev">
+    <h3>발전도 안정화 (STEP 2)</h3>
+    <div class="kgrid">
+      <div class="kf" title="발전도 분모 스프레드(bp). devBp = S + stability×spread/1000. 30000이면 만렙 항구 원시 devBp=40000(×4.0)."><label>devSpreadBp</label><input id="k_devSpreadBp" value="30000"></div>
+      <div class="kf" title="가중완화안: 발전도·동접 안정화를 거래 충격에 몇 % 적용할지(bp). 7000=70% 적용(추천). 5000~10000."><label>devImpactWeightBp</label><input id="k_devImpactWeightBp" value="7000"></div>
+    </div>
+  </div>
+
+  <div class="kgroup" id="grp-ccu">
+    <h3>동접 ccuFactor (mean reversion 공유)</h3>
+    <div class="kgrid">
+      <div class="kf" title="기준 동접 수. 현재 동접이 이 값이면 ccuFactor ×1.0. localbackend 단일플레이어는 항상 이 값(동접 효과 없음)."><label>ccuBase</label><input id="k_ccuBase" value="1000"></div>
+      <div class="kf" title="동접 민감도(bp). 10000이면 '동접이 기준 대비 +10% → 충격 -10%'. 낮추면 동접 영향 완만."><label>ccuSlopeBp</label><input id="k_ccuSlopeBp" value="10000"></div>
+      <div class="kf" title="ccuFactor 하한(bp). 예 5000 = ×0.5. 동접이 적어도 이 밑으로는 안 내려감(저동접 항구 충격 상한)."><label>ccuMinFactorBp</label><input id="k_ccuMinFactorBp" value="5000"></div>
+      <div class="kf" title="ccuFactor 상한(bp). 예 20000 = ×2.0. 동접이 많아도 이 위로는 안 올라감(과안정 방지)."><label>ccuMaxFactorBp</label><input id="k_ccuMaxFactorBp" value="20000"></div>
+    </div>
+  </div>
+
+  <div class="kgroup" id="grp-core">
+    <h3>거래 충격 본식 (STEP 3)</h3>
+    <div class="kgrid">
+      <div class="kf" title="교역품 변동성 배율(bp). 10000=기본. 투기/희귀 상품↑, 안정 대량 상품↓."><label>volBp</label><input id="k_volBp" value="10000"></div>
+      <div class="kf k_depthUnits" title="(선형 / lot / 대량 프리미엄 전용) 발전도1.0에서 시세 1% 움직이는 수량. 클수록 둔감. 50~300. 거래대금·포화·AMM 본식에서는 사용하지 않음."><label>depthUnits</label><input id="k_depthUnits" value="100"></div>
+      <div class="kf k_coinDepth" title="(거래대금안) 시세 1% 움직이는 거래대금(코인)."><label>coinDepth</label><input id="k_coinDepth" value="15000"></div>
+      <div class="kf k_qRef" title="(대량 프리미엄안) 기준 수량. qScore 정규화 기준."><label>qRef</label><input id="k_qRef" value="100"></div>
+      <div class="kf k_Q0" title="(대량 프리미엄안) 완만화 상수. 클수록 선형에 가까움(300~1000)."><label>Q0</label><input id="k_Q0" value="500"></div>
+      <div class="kf k_maxImpact" title="(포화형안) 1회 거래 최대 변화량(%p)."><label>maxImpact</label><input id="k_maxImpact" value="5"></div>
+      <div class="kf k_halfQty" title="(포화형안) maxImpact의 절반 충격이 나는 기준 수량."><label>halfQty</label><input id="k_halfQty" value="300"></div>
+      <div class="kf k_baseLiq" title="(AMM안) 가상 유동성. 클수록 같은 수량으로 가격이 덜 움직임."><label>baseLiquidity</label><input id="k_baseLiq" value="10000"></div>
+      <div class="kf k_shapeScale" title="(거래량 곡선: 거듭제곱/로그 전용) 기준 크기(%p). 이 값 근처에서 1차와 교차하고, 위로 갈수록 곡선이 완만/가속해짐. 작게=일찍 둔화."><label>shapeScale</label><input id="k_shapeScale" value="5"></div>
+      <div class="kf k_shapeExp" title="(거래량 곡선: 거듭제곱 전용) 지수 ×1000. 1000=1차(변화없음), &lt;1000=둔화(예 700=0.7), &gt;1000=가속."><label>shapeExp(×1000)</label><input id="k_shapeExp" value="700"></div>
+      <div class="kf k_shapeMax" title="(거래량 곡선: 포화 전용) 1회 거래 변화량의 점근 상한(%p). 작은 거래는 그대로, 커질수록 이 값에 수렴."><label>shapeMax</label><input id="k_shapeMax" value="15"></div>
+    </div>
+  </div>
+
+  <div class="kgroup" id="grp-edge">
+    <h3>위치 감쇠 (STEP 4)</h3>
+    <div class="kgrid">
+      <div class="kf k_edge" title="(밴드 가장자리안) 밴드까지 남은 공간이 이 값보다 작으면 비례 감쇠 시작. 10~30."><label>edgeStart</label><input id="k_edgeStart" value="20"></div>
+      <div class="kf k_awayMin" title="(pivot 멀어짐안) 극단부에서 남기는 충격 비율(bp). 2500=25%만, 6000=60%."><label>awayMinDampBp</label><input id="k_awayMinDampBp" value="4000"></div>
+    </div>
+  </div>
+
+  <div class="simctrl" style="margin-top:6px"><button class="sec" id="kReset">상수 기본값으로</button></div>
+</div>
+
+<!-- 전체 -->
+<div class="step">
+  <span class="stepno">전체</span>
+  <h2>전체 흐름 + 설정 저장</h2>
+  <div class="final" id="flow"></div>
+  <p class="muted" style="margin-top:10px">선택: 발전도완화=<b id="sel_dev">가중완화</b>, 본식=<b id="sel_core">선형</b>, 위치감쇠=<b id="sel_edge">밴드 가장자리</b></p>
+
+  <h3>설정 저장</h3>
+  <div class="simctrl"><button id="saveBtn">💾 설정 저장</button><span class="muted" id="saveMsg"></span></div>
+  <div class="hint muted">현재 모든 입력·선택·상수를 같은 폴더의 <code>trade_impact_config.js</code> 에 저장합니다. 다음에 이 HTML을 새로고침하면 그 값으로 시작합니다. (File System Access를 지원하는 브라우저는 파일을 직접 갱신, 아니면 동일 이름으로 다운로드되니 폴더에 덮어쓰세요.)</div>
+</div>
+
+</div>
+
+<!-- 설정값 파일: 같은 폴더의 trade_impact_config.js 가 window.TRADE_IMPACT_CONFIG 를 정의.
+     새로고침 때 이 값으로 초기화됨. "설정 저장" 버튼이 이 파일을 갱신(또는 동일 이름으로 다운로드). -->
+<script src="trade_impact_config.js"></script>
+<script>
+"use strict";
+const idiv=(a,b)=>Math.trunc(a/b), clampi=(x,lo,hi)=>x<lo?lo:x>hi?hi:x, sgn=x=>x>0?1:x<0?-1:0;
+const $=id=>document.getElementById(id);
+function setAll(cls,v){document.querySelectorAll('.'+cls).forEach(e=>e.textContent=v);}
+const S=10000;
+const rnd=(n,d)=> d<=0?0:idiv(n+idiv(d,2),d);            // DivRound, 양수 기준
+const isqrt=n=>{if(n<=0)return 0;let x=Math.floor(Math.sqrt(n));while(x*x>n)x--;while((x+1)*(x+1)<=n)x++;return x;};
+
+let selDev='weight', selCore='linear', selEdge='edge', selShape='linear', seed=12345;
+let K={};
+let G=null; // 마지막으로 그린 그래프 상태(시퀀스/곡선) — 캔버스 hover 툴팁이 사용.
+
+function readK(){
+  const g=(id,d)=>{const el=$(id);if(!el)return d;const v=parseInt(el.value,10);return isNaN(v)?d:v;};
+  return {
+    cw:g('k_cw',60), tw:g('k_tw',40), synLinW:g('k_synLinW',70), synSynW:g('k_synSynW',30),
+    devSpreadBp:g('k_devSpreadBp',30000), devW:g('k_devImpactWeightBp',7000),
+    ccuBase:Math.max(1,g('k_ccuBase',1000)), ccuSlope:g('k_ccuSlopeBp',10000),
+    ccuLo:g('k_ccuMinFactorBp',5000), ccuHi:g('k_ccuMaxFactorBp',20000),
+    volBp:g('k_volBp',10000), depth:Math.max(1,g('k_depthUnits',100)),
+    basePrice:Math.max(1,g('BP',100)), coinDepth:Math.max(1,g('k_coinDepth',15000)),
+    qRef:g('k_qRef',100), Q0:g('k_Q0',500), maxImpact:g('k_maxImpact',5),
+    halfQty:Math.max(1,g('k_halfQty',300)), baseLiq:Math.max(1,g('k_baseLiq',10000)),
+    edgeStart:Math.max(1,g('k_edgeStart',20)), awayMin:g('k_awayMinDampBp',4000),
+    shapeScale:Math.max(1,g('k_shapeScale',5)), shapeExp:g('k_shapeExp',700), shapeMax:Math.max(1,g('k_shapeMax',15)),
+  };
+}
+
+function mulberry32(s){let a=s>>>0;return function(){a|=0;a=(a+0x6D2B79F5)|0;
+  let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;
+  return ((t^(t>>>14))>>>0)/4294967296;};}
+
+const normC=CL=>clampi(idiv((CL-1)*1000,9),0,1000);
+const normT=TP=>clampi(idiv((TP-1)*1000,99),0,1000);
+function stabilityOf(CL,TP){
+  const c=normC(CL),t=normT(TP),sum=Math.max(1,K.cw+K.tw),s2=Math.max(1,K.synLinW+K.synSynW);
+  const lin=idiv(K.cw*c+K.tw*t,sum), syn=idiv(c*t,1000);
+  return idiv(K.synLinW*lin+K.synSynW*syn,s2);
+}
+function devBpOf(stab){return S+idiv(stab*K.devSpreadBp,1000);}
+// 서버 동접 → ccuFactor (mean reversion 방법B와 동일: 기울기+클램프). bp, S=×1.0.
+function ccuFactorOf(CCU){return clampi(S+idiv((CCU-K.ccuBase)*K.ccuSlope,K.ccuBase),K.ccuLo,K.ccuHi);}
+function impactDevBpOf(stab,CCU){
+  const raw=idiv(devBpOf(stab)*ccuFactorOf(CCU),S);      // 발전도 × 동접 원시 안정화
+  if(selDev==='full') return raw;
+  if(selDev==='sqrt') return Math.max(1,isqrt(raw*S));
+  return S+idiv((raw-S)*K.devW,S);                       // weight
+}
+
+// 본식: 양수 mag(감쇠 전). p는 현재 시세(AMM/일부에서 사용).
+// 본식 — 시세 변화 크기(양수). double 그대로 반환(반올림 없음 → 1% 미만도 누적에 보존).
+function coreMagOf(q,p,side,impactDevBp){
+  if(q<=0) return 0;
+  if(selCore==='linear')   return q*K.volBp/(K.depth*impactDevBp);
+  if(selCore==='notional') return q*K.basePrice*K.volBp/(K.coinDepth*impactDevBp);
+  if(selCore==='lot'){const lot=Math.max(1,K.depth*impactDevBp/K.volBp);return q/lot;}
+  if(selCore==='premium'){const qs=q*(q+K.Q0)/(K.qRef+K.Q0);return qs*K.volBp/(K.depth*impactDevBp);}
+  if(selCore==='saturate'){const eff=K.halfQty*impactDevBp/S; return (K.maxImpact*q/(q+eff))*K.volBp/S;}
+  // amm
+  const V=K.baseLiq*impactDevBp/S, qEff=q*K.volBp/S;
+  if(side>0){const den=V-qEff; if(den<=0) return 1e9; const newP=p*V/den; return Math.max(0,newP-p);}
+  const newP=p*V/(V+qEff); return Math.max(0,p-newP);
+}
+
+// 위치 감쇠 + room 클램프. 반환: 양수 mag(최종).
+function dampMag(coreMag,p,side,lo,hi){
+  const room=side>0?hi-p:p-lo;
+  if(room<=0) return 0;
+  let mag=coreMag;
+  if(selEdge==='edge'){ if(room<K.edgeStart) mag=coreMag*room/K.edgeStart; }
+  else if(selEdge==='away'){
+    const away=side>0?Math.max(0,p-100):Math.max(0,100-p);
+    const halfBand=side>0?(hi-100):(100-lo);
+    if(away>0&&halfBand>0){const dampBp=K.awayMin+(S-K.awayMin)*(halfBand-away)/halfBand;mag=coreMag*dampBp/S;}
+  }
+  return Math.min(mag,room);
+}
+
+// 거래량 곡선(shape) — 본식이 낸 크기 m(%p)을 거래대금/수량 증가에 따라 어떻게 키울지 변형.
+// 거래대금에 그대로 비례(선형)하면 큰 거래가 과하게 튀므로, 일정 수치(shapeScale)를 넘으면
+// 완만해지게(로그/포화) 하거나 거듭제곱(지수<1=둔화, >1=가속)으로 자유롭게 조절. m≤0이면 0.
+function shapeMag(m){
+  if(m<=0) return 0;
+  const sc=Math.max(1e-6, K.shapeScale);
+  if(selShape==='power') return sc*Math.pow(m/sc, K.shapeExp/1000); // sc에서 1차 통과, 지수 e<1 둔화·>1 가속
+  if(selShape==='log')   return sc*Math.log(1+m/sc);               // sc 아래선 ~선형, 위로 갈수록 로그로 완만
+  if(selShape==='sat')   return K.shapeMax*m/(m+K.shapeMax);       // 원점 기울기 1, shapeMax 로 점근(1회 상한)
+  return m;                                                        // linear(1차)
+}
+
+// 한 거래의 부호있는 delta. 본식(coreMag) → 곡선(shapeMag) → 위치감쇠(dampMag) 순.
+function deltaOf(CL,TP,CCU,p,q,side,lo,hi){
+  const stab=stabilityOf(CL,TP), idb=impactDevBpOf(stab,CCU);
+  const core=shapeMag(coreMagOf(q,p,side,idb));
+  const mag=dampMag(core,p,side,lo,hi);
+  return {delta:side*mag, core, mag, stab, idb};
+}
+
+const labDev =()=>selDev==='full'?'완화없음':selDev==='sqrt'?'sqrt 완화':'가중완화';
+const labCore=()=>({linear:'선형',notional:'거래대금',lot:'lot/tick',premium:'대량 프리미엄',saturate:'포화형',amm:'AMM/유동성'})[selCore];
+const labEdge=()=>selEdge==='none'?'없음':selEdge==='away'?'pivot 멀어짐':'밴드 가장자리';
+const labShape=()=>({linear:'1차(선형)',power:'거듭제곱(지수)',log:'로그',sat:'포화(상한)'})[selShape];
+const PRESETS=[{CL:1,TP:10,c:'#ff7a7a',n:'변방 CL1/TP10'},{CL:5,TP:50,c:'#f6b73c',n:'중간 CL5/TP50'},{CL:10,TP:100,c:'#5ad19a',n:'거점 CL10/TP100'}];
+
+// ── 시퀀스 시뮬: 거래만 누적 (순수 trade impact, 회귀 없음) ──
+function simSeq(CL,TP,CCU,start,trades,q,pattern,useNoise,lo,hi,rng){
+  let p=clampi(start,lo,hi); const series=[p];
+  for(let i=0;i<trades;i++){
+    let side = pattern==='buy'?1 : pattern==='sell'?-1 : pattern==='alt'?(i%2?-1:1) : (rng()<0.5?1:-1);
+    let qq=q; if(useNoise){qq=Math.round(q*(0.6+rng()*0.8));} qq=Math.max(0,qq);
+    const d=deltaOf(CL,TP,CCU,p,qq,side,lo,hi).delta;
+    p=clampi(p+d,lo,hi);
+    series.push(p);
+  }
+  return series;
+}
+// ── 곡선 시뮬: q 0..max 에서 단일 거래 delta ──
+function simCurve(CL,TP,CCU,p,side,maxQ,lo,hi){
+  const pts=[]; const stepN=Math.max(1,Math.round(maxQ/120));
+  for(let q=0;q<=maxQ;q+=stepN){ pts.push({q, d:deltaOf(CL,TP,CCU,p,q,side,lo,hi).delta}); }
+  return pts;
+}
+
+function drawAxes(ctx,W,H,padL,padR,padT,padB,xMax,yLo,yHi,xUnit){
+  const x=t=>padL+(W-padL-padR)*(t/xMax), y=v=>padT+(H-padT-padB)*(1-(v-yLo)/(yHi-yLo));
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle="#39456a";ctx.setLineDash([4,4]);ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(padL,y(0<yHi&&0>yLo?0:yLo));ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle="#9aa7c2";ctx.font="11px monospace";
+  ctx.textAlign="center";const step=Math.max(1,Math.round(xMax/8));
+  for(let t=0;t<=xMax;t+=step)ctx.fillText(t+xUnit,x(t),H-7);
+  return {x,y};
+}
+
+function drawSeq(lines,lo,hi,trades){
+  const cv=$('simCanvas'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,padL=44,padR=14,padT=14,padB=24;
+  const yLo=Math.min(lo,90)-4,yHi=Math.max(hi,110)+4;
+  const x=i=>padL+(W-padL-padR)*(i/trades), y=v=>padT+(H-padT-padB)*(1-(v-yLo)/(yHi-yLo));
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle="rgba(124,156,255,0.07)";ctx.fillRect(padL,y(hi),W-padL-padR,y(lo)-y(hi));
+  ctx.strokeStyle="#39456a";ctx.setLineDash([4,4]);ctx.lineWidth=1;
+  [lo,hi].forEach(v=>{ctx.beginPath();ctx.moveTo(padL,y(v));ctx.lineTo(W-padR,y(v));ctx.stroke();});
+  ctx.setLineDash([]);
+  ctx.strokeStyle="#f6b73c";ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(padL,y(100));ctx.lineTo(W-padR,y(100));ctx.stroke();
+  ctx.fillStyle="#9aa7c2";ctx.font="11px monospace";ctx.textAlign="right";
+  [yLo,lo,100,hi,yHi].forEach(v=>{if(v>=yLo&&v<=yHi)ctx.fillText(v,padL-6,y(v)+3);});
+  ctx.textAlign="center";const step=Math.max(4,Math.round(trades/8/2)*2);
+  for(let h=0;h<=trades;h+=step)ctx.fillText(h,x(h),H-7);
+  lines.forEach(L=>{ctx.strokeStyle=L.color;ctx.lineWidth=L.w||2;ctx.beginPath();
+    L.series.forEach((v,i)=>{const px=x(i),py=y(v);i?ctx.lineTo(px,py):ctx.moveTo(px,py);});ctx.stroke();});
+  G={kind:'seq',lines,trades,W,H,padL,padR,padT,padB};
+}
+
+function drawCurve(curves,maxQ,frameLo,frameHi){
+  const cv=$('simCanvas'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,padL=44,padR=14,padT=14,padB=24;
+  // 세로축은 호출자가 준 FIXED 프레임(최저발전 worst-case)으로 시작 — 이러면 CL/TP를 올렸을 때
+  // 선이 프레임 안에서 낮아져(차이가 보임). 자동 스케일이면 단일 선형 곡선은 늘 0→max 직선이라
+  // 꽉 차 보여서 CL/TP 변화가 안 보였음. 실측이 프레임을 넘으면 안전하게만 확장.
+  let yHi=frameHi||0,yLo=frameLo||0;
+  curves.forEach(c=>c.pts.forEach(p=>{if(p.d>yHi)yHi=p.d;if(p.d<yLo)yLo=p.d;}));
+  yHi=Math.max(0.5,yHi*1.08); yLo=Math.min(0,yLo*1.08);
+  const {x,y}=drawAxes(ctx,W,H,padL,padR,padT,padB,maxQ,yLo,yHi," ");
+  ctx.fillStyle="#9aa7c2";ctx.font="11px monospace";ctx.textAlign="right";
+  const fmt=v=>Math.abs(v)>=10?v.toFixed(0):v.toFixed(2);
+  const yticks=[yLo,0,yHi/2,yHi];[...new Set(yticks)].forEach(v=>{if(v>=yLo&&v<=yHi)ctx.fillText(fmt(v)+"%p",padL-6,y(v)+3);});
+  curves.forEach(C=>{ctx.strokeStyle=C.color;ctx.lineWidth=C.w||2.2;ctx.beginPath();
+    C.pts.forEach((p,i)=>{const px=x(p.q),py=y(p.d);i?ctx.lineTo(px,py):ctx.moveTo(px,py);});ctx.stroke();});
+  G={kind:'curve',curves,maxQ,W,H,padL,padR,padT,padB};
+}
+
+function setLegend(items){$('simLegend').innerHTML=items.map(it=>`<span><i style="background:${it.color}"></i>${it.label}</span>`).join("");}
+
+function drawSim(){
+  K=readK();
+  const CL=+$('CL').value,TP=+$('TP').value,CCU=+$('CCU').value,start=+$('P').value,side=document.querySelector('input[name=exside]:checked').value==='buy'?1:-1;
+  const chart=document.querySelector('input[name=chart]:checked').value;
+  const mode=document.querySelector('input[name=simmode]:checked').value;
+  const lo=+$('simBandLow').value,hi=+$('simBandHigh').value;
+  document.querySelectorAll('.c_seq').forEach(e=>e.style.display=chart==='seq'?'':'none');
+  document.querySelectorAll('.c_curve').forEach(e=>e.style.display=chart==='curve'?'':'none');
+
+  if(chart==='seq'){
+    const trades=+$('simTrades').value; $('vSimTrades').textContent=trades;
+    const q=+$('simQ').value, pattern=$('simPattern').value, useNoise=$('simNoise').checked;
+    const lines=[],legend=[];
+    if(mode==='single'){
+      lines.push({series:simSeq(CL,TP,CCU,start,trades,q,pattern,useNoise,lo,hi,mulberry32(seed)),color:'#4fd1c5',w:2.4,label:`CL${CL}/TP${TP}`});
+      legend.push({color:'#4fd1c5',label:`시세 CL${CL}/TP${TP} (${pattern}, q${q})`});
+    }else{
+      PRESETS.forEach((pr,i)=>{
+        lines.push({series:simSeq(pr.CL,pr.TP,CCU,start,trades,q,pattern,useNoise,lo,hi,mulberry32((seed+i*7919)>>>0)),color:pr.c,w:2.2,label:pr.n});
+        legend.push({color:pr.c,label:pr.n});
+      });
+      // 현재 CL/TP를 흰 선으로 추가 — 비교 모드에서도 상단 슬라이더가 반영되고, 그 값이 세 프리셋
+      // 사이 어디에 위치하는지 한눈에 보임.
+      lines.push({series:simSeq(CL,TP,CCU,start,trades,q,pattern,useNoise,lo,hi,mulberry32((seed+99991)>>>0)),color:'#ffffff',w:2.8,label:`현재 CL${CL}/TP${TP}`});
+      legend.push({color:'#ffffff',label:`현재 CL${CL}/TP${TP}`});
+    }
+    legend.push({color:'#f6b73c',label:'기준선 100'});
+    drawSeq(lines,lo,hi,trades);setLegend(legend);
+    const seqNote = mode==='compare' ? ' · 흰 선=현재 CL/TP(슬라이더 반영) · 색선=고정 프리셋' : '';
+    $('simInfo').innerHTML=`적용: <b>${labDev()} · ${labCore()} · ${labEdge()}</b> &nbsp;|&nbsp; 거래 ${trades}회 · ${({buy:'매수만',sell:'매도만',alt:'번갈아',rand:'랜덤'})[pattern]} · q≈${q}${useNoise?'(±노이즈)':''} · 회귀 없음(순수 거래) · CCU=${CCU}${seqNote}`;
+  }else{
+    const maxQ=Math.max(10,+$('simCurveMax').value);
+    // 세로축 프레임을 최저발전(stability 0 = CL1/TP1) worst-case 곡선에 고정 — 같은 CCU/방향/시작가에서
+    // 가장 크게 움직이는 상한이라, CL/TP를 올리면 선이 이 프레임 안에서 낮아져 차이가 한눈에 보임.
+    const refPts=simCurve(1,1,CCU,start,side,maxQ,lo,hi);
+    let frameLo=0,frameHi=0; refPts.forEach(p=>{if(p.d>frameHi)frameHi=p.d;if(p.d<frameLo)frameLo=p.d;});
+    const curves=[],legend=[];
+    if(mode==='single'){
+      curves.push({pts:simCurve(CL,TP,CCU,start,side,maxQ,lo,hi),color:'#4fd1c5',w:2.6,label:`CL${CL}/TP${TP}`});
+      legend.push({color:'#4fd1c5',label:`CL${CL}/TP${TP} ${side>0?'매수(+)':'매도(−)'} @p${start}`});
+    }else{
+      PRESETS.forEach(pr=>{
+        curves.push({pts:simCurve(pr.CL,pr.TP,CCU,start,side,maxQ,lo,hi),color:pr.c,w:2.2,label:pr.n});
+        legend.push({color:pr.c,label:pr.n});
+      });
+      // 현재 CL/TP를 흰 선으로 추가 — 비교 모드에서도 상단 슬라이더가 반영됨.
+      curves.push({pts:simCurve(CL,TP,CCU,start,side,maxQ,lo,hi),color:'#ffffff',w:2.8,label:`현재 CL${CL}/TP${TP}`});
+      legend.push({color:'#ffffff',label:`현재 CL${CL}/TP${TP}`});
+    }
+    drawCurve(curves,maxQ,frameLo,frameHi);setLegend(legend);
+    const curveNote = mode==='single'
+      ? ' · 세로축=최저발전 항구 기준 고정(CL/TP↑면 선이 낮아짐)'
+      : ' · 흰 선=현재 CL/TP(슬라이더 반영) · 색선=고정 프리셋';
+    $('simInfo').innerHTML=`적용: <b>${labDev()} · ${labCore()} · ${labEdge()}</b> &nbsp;|&nbsp; x=거래 수량 → y=1회 거래 시세 변화량(%p) @ 시작 시세 ${start}, ${side>0?'매수':'매도'}, CCU=${CCU}${curveNote}`;
+  }
+}
+
+function applyConstVis(){
+  const all=false; // 항상 "적용되는 상수만" 표시
+  const showG=(id,on)=>{const e=$(id);if(e)e.style.display=(all||on)?'':'none';};
+  const showF=(cls,on)=>{document.querySelectorAll('.'+cls).forEach(e=>e.style.display=(all||on)?'':'none');};
+  showG('grp-stab',true); showG('grp-dev',true); showG('grp-ccu',true);
+  showG('grp-core',true); showG('grp-edge',true);
+  showF('k_depthUnits', selCore==='linear'||selCore==='lot'||selCore==='premium');
+  showF('k_coinDepth', selCore==='notional');
+  showF('k_qRef', selCore==='premium');
+  showF('k_Q0', selCore==='premium');
+  showF('k_maxImpact', selCore==='saturate');
+  showF('k_halfQty', selCore==='saturate');
+  showF('k_baseLiq', selCore==='amm');
+  showF('k_edge', selEdge==='edge');
+  showF('k_awayMin', selEdge==='away');
+  showF('k_shapeScale', selShape==='power'||selShape==='log');
+  showF('k_shapeExp', selShape==='power');
+  showF('k_shapeMax', selShape==='sat');
+  // devImpactWeightBp는 가중완화일 때만 의미
+  const dw=$('k_devImpactWeightBp');if(dw){const e=dw.closest('.kf');if(e)e.style.display=(all||selDev==='weight')?'':'none';}
+}
+
+function syncChips(){
+  const sync=(boxId,val)=>{const box=$(boxId);box.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.k===val));
+    box.closest('.step').querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.dataset.k===val));};
+  sync('chips-dev',selDev);sync('chips-core',selCore);sync('chips-edge',selEdge);sync('chips-shape',selShape);
+}
+
+function calc(){
+  K=readK();
+  const CL=+$('CL').value,TP=+$('TP').value,CCU=+$('CCU').value,P=+$('P').value,Q=+$('Q').value;
+  const sideBuy=document.querySelector('input[name=exside]:checked').value==='buy', side=sideBuy?1:-1;
+  $('vCL').textContent=CL;$('vTP').textContent=TP;$('vCCU').textContent=CCU;$('vP').textContent=P;$('vQ').textContent=Q;
+  setAll('fk_cw',K.cw);setAll('fk_tw',K.tw);setAll('fk_cwtw',K.cw+K.tw);
+  setAll('fk_synL',K.synLinW);setAll('fk_synS',K.synSynW);setAll('fk_synSum',K.synLinW+K.synSynW);
+  setAll('fk_devSpread',K.devSpreadBp);setAll('fk_devW',K.devW);
+  setAll('fk_ccuBase',K.ccuBase);setAll('fk_ccuSlope',K.ccuSlope);setAll('fk_ccuLo',K.ccuLo);setAll('fk_ccuHi',K.ccuHi);
+  setAll('fk_volBp',K.volBp);setAll('fk_depth',K.depth);setAll('fk_coinDepth',K.coinDepth);
+  setAll('fk_qRef',K.qRef);setAll('fk_Q0',K.Q0);setAll('fk_maxImpact',K.maxImpact);setAll('fk_halfQty',K.halfQty);
+  setAll('fk_baseLiq',K.baseLiq);setAll('fk_edge',K.edgeStart);setAll('fk_awayMin',K.awayMin);
+  setAll('fk_shapeScale',K.shapeScale);setAll('fk_shapeExp',K.shapeExp);setAll('fk_shapeMax',K.shapeMax);
+
+  const c=normC(CL),t=normT(TP),sum=Math.max(1,K.cw+K.tw),s2=Math.max(1,K.synLinW+K.synSynW);
+  const lin=idiv(K.cw*c+K.tw*t,sum),syn=idiv(c*t,1000),stab=idiv(K.synLinW*lin+K.synSynW*syn,s2);
+  $('e_cNorm').textContent=c;$('e_tNorm').textContent=t;$('e_linear').textContent=lin;
+  $('e_synergy').textContent=syn;$('e_stab').textContent=stab;
+
+  const devBp=devBpOf(stab), ccuF=ccuFactorOf(CCU), rawBp=idiv(devBp*ccuF,S), idb=impactDevBpOf(stab,CCU);
+  $('e_devBp').textContent=devBp;$('e_devX').textContent=(devBp/S).toFixed(2);
+  $('e_ccuF').textContent=ccuF;$('e_ccuX').textContent=(ccuF/S).toFixed(2);
+  $('e_rawBp').textContent=rawBp;
+  $('e_impactDevBp').textContent=idb;$('e_impactX').textContent=(idb/S).toFixed(2);
+
+  const core=coreMagOf(Q,P,side,idb);
+  const shaped=shapeMag(core);
+  $('e_coreMag').textContent=core.toFixed(2);$('e_q2').textContent=Q;$('e_p2').textContent=P;$('e_sideTxt').textContent=sideBuy?'매수':'매도';
+  $('e_coreMag2').textContent=core.toFixed(2);$('e_shapedMag').textContent=shaped.toFixed(2);$('e_shapeTxt').textContent=labShape();
+
+  const lo2=+$('simBandLow').value, hi2=+$('simBandHigh').value;
+  const room=side>0?hi2-P:P-lo2;
+  $('e_room').textContent=room;
+  const finalMag=dampMag(shaped,P,side,lo2,hi2);
+  const signed=side*finalMag;
+  const stored=clampi(P+signed,lo2,hi2);
+  $('e_finalSigned').textContent=(signed>=0?'+':'')+signed.toFixed(2);
+  $('e_storedP').textContent=stored.toFixed(2);
+  $('e_newP').textContent=Math.round(stored);
+
+  $('sel_dev').textContent=labDev();$('sel_core').textContent=labCore();$('sel_edge').textContent=labEdge();
+  $('flow').innerHTML=
+`입력 ▸ CL=${CL}  TP=${TP}  CCU=${CCU}  percent=${P}  q=${Q}  방향=${sideBuy?'매수(+)':'매도(−)'}
+
+STEP1  cNorm=${c}  tNorm=${t}  →  stability=<b>${stab}</b>
+STEP2  devBp=${devBp} (×${(devBp/S).toFixed(2)}) · ccuFactor=${ccuF} (×${(ccuF/S).toFixed(2)}) → rawBp=${rawBp} → impactDevBp=<b>${idb}</b> (×${(idb/S).toFixed(2)}, ${labDev()})
+STEP3  본식(${labCore()}) coreMag=<b>${core.toFixed(2)}</b> %p (double)
+STEP3.5 곡선(${labShape()}) → <b>${shaped.toFixed(2)}</b> %p
+STEP4  room=${room}, 위치감쇠(${labEdge()})  →  최종 delta=<b>${(signed>=0?'+':'')+signed.toFixed(2)}</b> %p  →  저장(double) ${stored.toFixed(2)} → 유저 표시(반올림) ${Math.round(stored)}`;
+
+  applyConstVis();
+  drawSim();
+}
+
+// ── 설정값 파일(trade_impact_config.js)과의 직렬화 ──
+// 저장 대상 = 상단 입력 + 시뮬 컨트롤 + 모든 튜닝 상수(숫자 input id). 선택 안(칩)·라디오·체크박스·셀렉트는 별도.
+const CFG_NUM_IDS=['CL','TP','CCU','P','Q','BP','simBandLow','simBandHigh','simTrades','simQ','simCurveMax',
+  'k_cw','k_tw','k_synLinW','k_synSynW','k_devSpreadBp','k_devImpactWeightBp','k_ccuBase','k_ccuSlopeBp',
+  'k_ccuMinFactorBp','k_ccuMaxFactorBp','k_volBp','k_depthUnits','k_coinDepth','k_qRef','k_Q0',
+  'k_maxImpact','k_halfQty','k_baseLiq','k_edgeStart','k_awayMinDampBp','k_shapeScale','k_shapeExp','k_shapeMax'];
+
+// 현재 UI 상태 → 평면 객체(설정 파일에 그대로 직렬화).
+function collectConfig(){
+  const o={
+    dev:selDev, core:selCore, edge:selEdge, shape:selShape,
+    exside:document.querySelector('input[name=exside]:checked').value,
+    simmode:document.querySelector('input[name=simmode]:checked').value,
+    chart:document.querySelector('input[name=chart]:checked').value,
+    simPattern:$('simPattern').value, simNoise:$('simNoise').checked,
+  };
+  CFG_NUM_IDS.forEach(id=>{const el=$(id); if(el) o[id]=el.value;});
+  return o;
+}
+
+// 설정 객체 → UI 반영(없는 키는 기존 기본값 유지). 마지막에 syncChips+calc로 전체 재계산.
+function applyConfig(cfg){
+  if(!cfg){ syncChips(); calc(); return; }
+  if(cfg.dev) selDev=cfg.dev;
+  if(cfg.core) selCore=cfg.core;
+  if(cfg.edge) selEdge=cfg.edge;
+  if(cfg.shape) selShape=cfg.shape;
+  CFG_NUM_IDS.forEach(id=>{ if(cfg[id]!==undefined && $(id)) $(id).value=cfg[id]; });
+  if(cfg.simPattern && $('simPattern')) $('simPattern').value=cfg.simPattern;
+  if(typeof cfg.simNoise==='boolean' && $('simNoise')) $('simNoise').checked=cfg.simNoise;
+  const setRadio=(name,val)=>{ if(val){const r=document.querySelector(`input[name=${name}][value=${val}]`); if(r) r.checked=true;} };
+  setRadio('exside',cfg.exside); setRadio('simmode',cfg.simmode); setRadio('chart',cfg.chart);
+  syncChips(); calc();
+}
+
+// "설정 저장" — 설정값 파일을 갱신. File System Access 지원 시 파일을 직접 덮어쓰고, 아니면 같은
+// 이름으로 다운로드(폴더에 교체). file:// 로 직접 연 페이지는 보안상 소리 없는 덮어쓰기가 불가하므로
+// 이 2단 방식이 최선.
+async function saveConfig(){
+  const text='window.TRADE_IMPACT_CONFIG = '+JSON.stringify(collectConfig(),null,2)+';\n';
+  const fname='trade_impact_config.js';
+  const msg=(t)=>{$('saveMsg').textContent=' '+t; setTimeout(()=>$('saveMsg').textContent='',4000);};
+  if(window.showSaveFilePicker){
+    try{
+      const h=await window.showSaveFilePicker({suggestedName:fname,
+        types:[{description:'JS config',accept:{'text/javascript':['.js']}}]});
+      const w=await h.createWritable(); await w.write(text); await w.close();
+      msg('✓ 저장됨 — 파일 갱신 완료'); return;
+    }catch(e){ if(e&&e.name==='AbortError'){ return; } /* 미지원/거부 → 다운로드로 폴백 */ }
+  }
+  const blob=new Blob([text],{type:'text/javascript'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fname; a.click();
+  URL.revokeObjectURL(a.href);
+  msg('⬇ 다운로드됨 — 같은 폴더의 '+fname+' 에 덮어쓰세요');
+}
+
+function bindChips(boxId,setter){
+  const box=$(boxId);
+  box.querySelectorAll('.chip').forEach(ch=>ch.addEventListener('click',()=>{
+    box.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));ch.classList.add('on');
+    setter(ch.dataset.k);
+    box.closest('.step').querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.dataset.k===ch.dataset.k));
+    calc();
+  }));
+}
+bindChips('chips-dev',k=>selDev=k);
+bindChips('chips-core',k=>selCore=k);
+bindChips('chips-edge',k=>selEdge=k);
+bindChips('chips-shape',k=>selShape=k);
+document.querySelectorAll('.inputs input').forEach(el=>el.addEventListener('input',calc));
+document.querySelectorAll('input[name=exside]').forEach(r=>r.addEventListener('change',calc));
+document.querySelectorAll('.kgrid input').forEach(el=>el.addEventListener('input',calc));
+['simBandLow','simBandHigh','simTrades','simQ','simPattern','simNoise','simCurveMax'].forEach(id=>{
+  $(id).addEventListener('input',calc);$(id).addEventListener('change',calc);});
+document.querySelectorAll('input[name=simmode]').forEach(r=>r.addEventListener('change',drawSim));
+document.querySelectorAll('input[name=chart]').forEach(r=>r.addEventListener('change',drawSim));
+// 그래프 hover — 커서가 가리키는 x(거래수/q)와 각 선의 y(%) 를 #tt 툴팁으로 표시.
+(function(){
+  const cv=$('simCanvas');
+  const fmt=v=>Math.abs(v)>=100?v.toFixed(0):v.toFixed(2);
+  cv.addEventListener('mousemove',e=>{
+    const box=$('tt'); if(!box||!G) return;
+    const rect=cv.getBoundingClientRect();
+    const px=(e.clientX-rect.left)*(G.W/rect.width), py=(e.clientY-rect.top)*(G.H/rect.height);
+    if(px<G.padL||px>G.W-G.padR||py<G.padT||py>G.H-G.padB){ box.style.display='none'; return; }
+    const frac=(px-G.padL)/(G.W-G.padL-G.padR);
+    let html='';
+    if(G.kind==='seq'){
+      const idx=Math.max(0,Math.min(G.trades,Math.round(frac*G.trades)));
+      html=`거래 <b>${idx}</b>회<br>`;
+      G.lines.forEach(L=>{ const v=L.series[idx];
+        if(v!==undefined) html+=`<span style="color:${L.color}">■</span> ${L.label||''}: <b>${fmt(v)}</b>%<br>`; });
+    }else{
+      const q=Math.max(0,Math.min(G.maxQ,Math.round(frac*G.maxQ)));
+      html=`q = <b>${q}</b><br>`;
+      G.curves.forEach(C=>{ let best=null,bd=1e9;
+        C.pts.forEach(p=>{const d=Math.abs(p.q-q); if(d<bd){bd=d;best=p;}});
+        if(best) html+=`<span style="color:${C.color}">■</span> ${C.label||''}: <b>${fmt(best.d)}</b>%p<br>`; });
+    }
+    box.innerHTML=html; box.style.display='block';
+    const x=Math.min(e.clientX+14, window.innerWidth-box.offsetWidth-8);
+    const y=Math.min(e.clientY+16, window.innerHeight-box.offsetHeight-8);
+    box.style.left=Math.max(8,x)+'px'; box.style.top=Math.max(8,y)+'px';
+  });
+  cv.addEventListener('mouseout',()=>{ const box=$('tt'); if(box) box.style.display='none'; });
+})();
+$('simReroll').addEventListener('click',()=>{seed=(seed*1664525+1013904223)>>>0;drawSim();});
+$('simReset').addEventListener('click',()=>{
+  $('simBandLow').value=50;$('simBandHigh').value=200;$('simTrades').value=60;$('simQ').value=200;
+  $('simPattern').value='buy';$('simNoise').checked=true;$('simCurveMax').value=300;
+  document.querySelector('input[name=simmode][value=single]').checked=true;
+  document.querySelector('input[name=chart][value=seq]').checked=true;seed=12345;calc();
+});
+const K_DEF={k_cw:60,k_tw:40,k_synLinW:70,k_synSynW:30,k_devSpreadBp:30000,k_devImpactWeightBp:7000,
+  k_ccuBase:1000,k_ccuSlopeBp:10000,k_ccuMinFactorBp:5000,k_ccuMaxFactorBp:20000,
+  k_volBp:10000,k_depthUnits:100,k_coinDepth:15000,k_qRef:100,k_Q0:500,
+  k_maxImpact:5,k_halfQty:300,k_baseLiq:10000,k_edgeStart:20,k_awayMinDampBp:4000,
+  k_shapeScale:5,k_shapeExp:700,k_shapeMax:15};
+$('kReset').addEventListener('click',()=>{for(const id in K_DEF)$(id).value=K_DEF[id];calc();});
+$('saveBtn').addEventListener('click',saveConfig);
+// 초기화: 설정 파일이 있으면 그 값으로, 없으면 기본값으로(applyConfig 내부에서 syncChips+calc).
+applyConfig(typeof window.TRADE_IMPACT_CONFIG!=='undefined' ? window.TRADE_IMPACT_CONFIG : null);
+
+// 커스텀 툴팁 — 기존 title 을 data-tip 으로 옮겨(네이티브 작은 툴팁 중복 방지) 텍스트/필드에 호버하면
+// 즉시 큰 툴팁을 띄움. label 텍스트 위에서도 (가장 가까운 [data-tip] 조상을 찾아) 동작.
+(function(){
+  const box=document.createElement('div'); box.id='tt'; document.body.appendChild(box);
+  // 식 속 상수 숫자(.kv)에 변수 이름 툴팁 부여 — fk_ 클래스 → 실제 상수명 매핑.
+  const KVNAME={fk_cw:'commerceWeight',fk_tw:'tradePowerWeight',fk_cwtw:'commerceWeight + tradePowerWeight',
+    fk_synL:'synLinWeight',fk_synS:'synSynWeight',fk_synSum:'synLinWeight + synSynWeight',
+    fk_devSpread:'devSpreadBp',fk_devW:'devImpactWeightBp',fk_ccuBase:'ccuBase',fk_ccuSlope:'ccuSlopeBp',
+    fk_ccuLo:'ccuMinFactorBp',fk_ccuHi:'ccuMaxFactorBp',fk_volBp:'volBp',fk_depth:'depthUnits',
+    fk_coinDepth:'coinDepth',fk_qRef:'qRef',fk_Q0:'Q0',fk_maxImpact:'maxImpact',fk_halfQty:'halfQty',
+    fk_baseLiq:'baseLiquidity',fk_shapeScale:'shapeScale',fk_shapeExp:'shapeExp (×1000)',fk_shapeMax:'shapeMax',
+    fk_edge:'edgeStart',fk_awayMin:'awayMinDampBp'};
+  document.querySelectorAll('.formula .kv').forEach(el=>{
+    for(const cls in KVNAME){ if(el.classList.contains(cls)){ el.setAttribute('data-tip','상수: '+KVNAME[cls]); break; } }
+  });
+  document.querySelectorAll('[title]').forEach(el=>{
+    const t=el.getAttribute('title'); if(t){ el.setAttribute('data-tip',t); el.removeAttribute('title'); }
+  });
+  let cur=null;
+  document.addEventListener('mouseover',e=>{
+    const el=e.target.closest('[data-tip]'); if(!el) return;
+    cur=el; box.textContent=el.getAttribute('data-tip'); box.style.display='block';
+  });
+  document.addEventListener('mousemove',e=>{
+    if(box.style.display!=='block') return;
+    const x=Math.min(e.clientX+14, window.innerWidth-box.offsetWidth-8);
+    const y=Math.min(e.clientY+16, window.innerHeight-box.offsetHeight-8);
+    box.style.left=Math.max(8,x)+'px'; box.style.top=Math.max(8,y)+'px';
+  });
+  document.addEventListener('mouseout',e=>{
+    const el=e.target.closest('[data-tip]'); if(el && el===cur){ cur=null; box.style.display='none'; }
+  });
+})();
+</script>
+</body>
+</html>

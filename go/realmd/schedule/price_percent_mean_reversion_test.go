@@ -134,12 +134,12 @@ func TestAdvanceTick_PivotNoise(t *testing.T) {
 	up := AdvanceTick(100, lower, upper, 0, 0, twTimeRatio, twProbBase, twProbDistDiv, twProbPCap,
 		scriptedRng{sign: 1, upTo: 3})
 	if up != 103 {
-		t.Fatalf("pivot +noise: want 103, got %d", up)
+		t.Fatalf("pivot +noise: want 103, got %g", up)
 	}
 	down := AdvanceTick(100, lower, upper, 0, 0, twTimeRatio, twProbBase, twProbDistDiv, twProbPCap,
 		scriptedRng{sign: -1, upTo: 3})
 	if down != 97 {
-		t.Fatalf("pivot -noise: want 97, got %d", down)
+		t.Fatalf("pivot -noise: want 97, got %g", down)
 	}
 }
 
@@ -153,17 +153,17 @@ func TestAdvanceTick_TowardBiggerThanAway(t *testing.T) {
 	toward := AdvanceTick(130, lower, upper, 30, 4000, twTimeRatio, twProbBase, twProbDistDiv, twProbPCap,
 		scriptedRng{pct: 0, upTo: 5})
 	if toward != 123 {
-		t.Fatalf("toward step: want 123 (130-7), got %d", toward)
+		t.Fatalf("toward step: want 123 (130-7), got %g", toward)
 	}
 	away := AdvanceTick(130, lower, upper, 30, 4000, twTimeRatio, twProbBase, twProbDistDiv, twProbPCap,
 		scriptedRng{pct: 95, upTo: 5})
 	if away != 133 {
-		t.Fatalf("away step: want 133 (130+3), got %d", away)
+		t.Fatalf("away step: want 133 (130+3), got %g", away)
 	}
 	towardMove := 130 - toward // 7
 	awayMove := away - 130     // 3
 	if towardMove <= awayMove {
-		t.Fatalf("toward move (%d) must exceed away move (%d) — asymmetry broken", towardMove, awayMove)
+		t.Fatalf("toward move (%g) must exceed away move (%g) — asymmetry broken", towardMove, awayMove)
 	}
 }
 
@@ -175,7 +175,7 @@ func TestAdvanceTick_BelowPivotTowardIncreases(t *testing.T) {
 	got := AdvanceTick(70, lower, upper, 30, 4000, twTimeRatio, twProbBase, twProbDistDiv, twProbPCap,
 		scriptedRng{pct: 0, upTo: 5})
 	if got != 77 {
-		t.Fatalf("below-pivot toward: want 77 (70+7), got %d", got)
+		t.Fatalf("below-pivot toward: want 77 (70+7), got %g", got)
 	}
 }
 
@@ -185,14 +185,14 @@ func TestAdvanceTick_ClampToBand(t *testing.T) {
 	// Upper: percent 199, away (dir +1), step 3 ⇒ 202 ⇒ clamp 200.
 	hi := AdvanceTick(199, lower, upper, 30, 4000, twTimeRatio, twProbBase, twProbDistDiv, twProbPCap,
 		scriptedRng{pct: 95, upTo: 5})
-	if hi != upper {
-		t.Fatalf("upper clamp: want %d, got %d", upper, hi)
+	if hi != float64(upper) {
+		t.Fatalf("upper clamp: want %d, got %g", upper, hi)
 	}
 	// Lower: percent 51 (delta -49), away (dir -1), step 3 ⇒ 48 ⇒ clamp 50.
 	lo := AdvanceTick(51, lower, upper, 30, 4000, twTimeRatio, twProbBase, twProbDistDiv, twProbPCap,
 		scriptedRng{pct: 95, upTo: 5})
-	if lo != lower {
-		t.Fatalf("lower clamp: want %d, got %d", lower, lo)
+	if lo != float64(lower) {
+		t.Fatalf("lower clamp: want %d, got %g", lower, lo)
 	}
 }
 
@@ -207,16 +207,16 @@ func TestAdvanceTick_SeededCycleConverges(t *testing.T) {
 	asym := ComputeAsym(stab, twProbStepAsm, ccuFactor, twProbAsymCap)
 
 	rng := NewRng(42)
-	percent := int32(250) // far above the pivot
+	percent := float64(250) // far above the pivot
 	for range 2000 {
 		percent = AdvanceTick(percent, lower, upper, pBonus, asym, twTimeRatio,
 			twProbBase, twProbDistDiv, twProbPCap, rng)
 	}
 	// After many ticks it should have recovered well below the start, near the pivot.
 	if percent > 160 {
-		t.Fatalf("seeded convergence: want percent recovered near 100 (<=160) after 2000 ticks, got %d", percent)
+		t.Fatalf("seeded convergence: want percent recovered near 100 (<=160) after 2000 ticks, got %g", percent)
 	}
-	if percent < lower || percent > upper {
-		t.Fatalf("seeded convergence: percent %d escaped band [%d,%d]", percent, lower, upper)
+	if percent < float64(lower) || percent > float64(upper) {
+		t.Fatalf("seeded convergence: percent %g escaped band [%d,%d]", percent, lower, upper)
 	}
 }

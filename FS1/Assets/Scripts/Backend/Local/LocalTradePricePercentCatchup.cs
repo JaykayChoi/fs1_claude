@@ -228,8 +228,10 @@ namespace FS1.Backend.Local
                     {
                         continue;
                     }
-                    int cur = pricePercentModel.GetPercent(port.No, goods.No);
-                    int next = TradePricePercentMeanReversion.AdvanceTick(
+                    // Read/write the RAW double percent so fractional moves accumulate across cycles
+                    // (GetPercentRaw, not GetPercent which rounds for the wire). Mirror of the go cycle.
+                    double cur = pricePercentModel.GetPercentRaw(port.No, goods.No);
+                    double next = TradePricePercentMeanReversion.AdvanceTick(
                         cur, lower, upper, pBonus, asym,
                         LocalTradePricePercentCvar.TimeRatio, LocalTradePricePercentCvar.ProbBase,
                         LocalTradePricePercentCvar.ProbDistDiv, LocalTradePricePercentCvar.ProbPCap, rng);

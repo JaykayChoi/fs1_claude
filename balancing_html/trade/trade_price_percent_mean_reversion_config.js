@@ -1,0 +1,38 @@
+// 시세 회복(mean reversion) 시뮬 설정값 — trade_price_percent_mean_reversion.html 이 새로고침 때 이 값으로 초기화함.
+// "설정 저장" 버튼이 이 파일을 갱신(File System Access) 하거나 동일 이름으로 다운로드함.
+// 직접 손으로 편집해도 됨(숫자는 문자열/숫자 모두 허용).
+window.MEAN_REVERSION_CONFIG = {
+  "stab": "syn",
+  "ccu": "B",
+  "rev": "prob",
+  "simmode": "single",
+  "simNoise": true,
+  "simNoise4": true,
+  "C": "1",
+  "T": "81",
+  "CCU": "1500",
+  "P": "135",
+  "simHours": "72",
+  "simS": "5",
+  "simBandLow": "50",
+  "simBandHigh": "150",
+  "k_minRevertBp": "250",
+  "k_maxRevertBp": "2200",
+  "k_maxRevertHardBp": "3000",
+  "k_ccuBase": "1000",
+  "k_ccuSlopeBp": "10000",
+  "k_ccuMinFactorBp": "5000",
+  "k_ccuMaxFactorBp": "20000",
+  "k_minNoiseScaleBp": "7500",
+  "k_maxNoiseScaleBp": "12500",
+  "k_cw": "60",
+  "k_tw": "40",
+  "k_synLinW": "70",
+  "k_synSynW": "30",
+  "k_ceilBase": "500",
+  "k_probBase": "55",
+  "k_probDistDiv": "2",
+  "k_probPortBonus": "30",
+  "k_probPCap": "92",
+  "k_probStepAsym": "4000"
+};

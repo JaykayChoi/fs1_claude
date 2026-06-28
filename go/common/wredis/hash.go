@@ -3,6 +3,7 @@ package wredis
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"sync"
 
 	"github.com/redis/go-redis/v9"
@@ -102,6 +103,161 @@ func HMSet(ctx context.Context, key string, fields map[string]string) error {
 	return client.HSet(ctx, key, pairs...).Err()
 }
 
+// accumClampScript is the ATOMIC read-modify-write the trade-impact (phase 4) writer
+// uses on the 시세 hash. lobbyd becomes the SECOND writer of tradePricePercents (the
+// realmd hourly mean-reversion cron is the first), so a plain HGET→add→HSET from
+// lobbyd could lose a concurrent cron write between its read and its write. This Lua
+// runs server-side as ONE atomic step: read the field (or a caller-supplied default
+// when absent), add the caller-computed signed delta, clamp to the per-goods band
+// [lo, hi], write it back, and return the new value.
+//
+// The DELTA is computed in Go (the float64 impact pipeline) and passed in; the script
+// only does the atomic accumulate+clamp, so the impact formula lives in exactly ONE
+// place (genv) and is never re-implemented in Lua. KEYS[1]=hash key, ARGV: [1]=field,
+// [2]=delta, [3]=lo, [4]=hi, [5]=default-when-absent. A corrupt (non-numeric) stored
+// value also falls back to the default rather than erroring (mirrors GetPercentRaw's
+// parse-fail default). string.format('%.17g', v) writes 17 significant digits — NOT the
+// shortest form, but the fixed precision guaranteed to round-trip a float64 exactly. (The
+// wire path rounds to int anyway, so a coarser format would also be harmless; %.17g keeps
+// storage exact + uniform. The in-memory test backend formats with Go's shortest 'f'/-1 —
+// a different STRING but the same float64 on ParseFloat, so values never diverge.)
+var accumClampScript = redis.NewScript(`
+local cur = redis.call('HGET', KEYS[1], ARGV[1])
+local v = tonumber(cur)
+if v == nil then v = tonumber(ARGV[5]) end
+v = v + tonumber(ARGV[2])
+local lo = tonumber(ARGV[3])
+local hi = tonumber(ARGV[4])
+if v < lo then v = lo end
+if v > hi then v = hi end
+redis.call('HSET', KEYS[1], ARGV[1], string.format('%.17g', v))
+return string.format('%.17g', v)
+`)
+
+// HAccumulateClampFloat atomically adds delta to one hash field (defaulting an absent
+// field to def), clamps the result to [lo, hi], writes it back, and returns the new
+// value — the phase-4 trade-impact 시세 writer. Atomic via a Lua script so it cannot
+// race the realmd mean-reversion cron (the other writer of the same hash). Returns
+// ErrNoClient when Init was not called and no test backend is installed (a write
+// genuinely cannot happen without a client). ctx is the caller's request-scoped context.
+func HAccumulateClampFloat(ctx context.Context, key, field string, delta, lo, hi, def float64) (float64, error) {
+	if be := hashBackend(); be != nil {
+		return be.accumulateClamp(key, field, delta, lo, hi, def), nil
+	}
+	client := Client()
+	if client == nil {
+		return 0, ErrNoClient
+	}
+	// ARGV order MUST match accumClampScript: [1]=field, [2]=delta, [3]=lo, [4]=hi, [5]=def.
+	res, err := accumClampScript.Run(ctx, client, []string{key},
+		field,
+		strconv.FormatFloat(delta, 'f', -1, 64),
+		strconv.FormatFloat(lo, 'f', -1, 64),
+		strconv.FormatFloat(hi, 'f', -1, 64),
+		strconv.FormatFloat(def, 'f', -1, 64),
+	).Result()
+	if err != nil {
+		return 0, err
+	}
+	s, ok := res.(string)
+	if !ok {
+		return 0, fmt.Errorf("wredis: HAccumulateClampFloat unexpected result type %T", res)
+	}
+	v, perr := strconv.ParseFloat(s, 64)
+	if perr != nil {
+		return 0, fmt.Errorf("wredis: HAccumulateClampFloat parse %q: %w", s, perr)
+	}
+	return v, nil
+}
+
+// FAccumClampItem is one hash field's additive-clamp request for the BATCHED writer — the
+// realmd mean-reversion cron's per-port writeback (each goods is one item). Delta is the
+// signed move computed in Go (next − cur, AdvanceTick unchanged); Lo/Hi are that goods' own
+// band. The cron applies a whole port's items in ONE atomic Lua step so it composes with
+// concurrent lobbyd impact writes instead of clobbering them (it is now ADDITIVE, not an
+// absolute overwrite).
+type FAccumClampItem struct {
+	Field string  // goodsNo as a decimal string
+	Delta float64 // signed move to add (next − cur)
+	Lo    float64 // per-goods band lower
+	Hi    float64 // per-goods band upper
+}
+
+// accumClampBatchScript is the ATOMIC batched read-add-clamp-write over one port's hash —
+// the mean-reversion cron's writeback. It is the multi-field sibling of accumClampScript:
+// it applies per-goods DELTAS additively in one atomic step so the cron composes with
+// concurrent lobbyd impact writes instead of clobbering them. (An absolute overwrite would
+// discard an impact write that lands between the cron's read and its write — which is why the
+// cron writes deltas, not absolute values.) Both writers are additive over the live value ⇒
+// no lost updates, and AdvanceTick stays in Go (no formula duplication into Lua).
+//
+// KEYS[1]=port hash key. ARGV[1]=default-when-absent. ARGV[2..]=repeating quads
+// (field, delta, lo, hi). PARSE-FIRST then write: a malformed numeric arg (or a nil default)
+// returns an error BEFORE any HSET, so the script can never leave a partial apply (Redis is
+// atomic but not rollback-transactional). A corrupt stored value falls back to the default
+// (as the single script does).
+var accumClampBatchScript = redis.NewScript(`
+local def = tonumber(ARGV[1])
+if def == nil then
+  return redis.error_reply('accumClampBatch: bad default arg')
+end
+local n = #ARGV
+local i = 2
+while i + 3 <= n do
+  if tonumber(ARGV[i+1]) == nil or tonumber(ARGV[i+2]) == nil or tonumber(ARGV[i+3]) == nil then
+    return redis.error_reply('accumClampBatch: bad numeric arg')
+  end
+  i = i + 4
+end
+i = 2
+while i + 3 <= n do
+  local field = ARGV[i]
+  local delta = tonumber(ARGV[i+1])
+  local lo = tonumber(ARGV[i+2])
+  local hi = tonumber(ARGV[i+3])
+  local cur = redis.call('HGET', KEYS[1], field)
+  local v = tonumber(cur)
+  if v == nil then v = def end
+  v = v + delta
+  if v < lo then v = lo end
+  if v > hi then v = hi end
+  redis.call('HSET', KEYS[1], field, string.format('%.17g', v))
+  i = i + 4
+end
+return 'OK'
+`)
+
+// HAccumulateClampFloatBatch atomically applies a whole port's additive-clamp items in ONE
+// Lua step (the mean-reversion cron's writeback). Each item adds its Delta to the live field
+// (defaulting an absent/corrupt field to def), clamps to its own [Lo, Hi], and writes back.
+// Because it re-reads the live value inside the atomic block and ADDS, it composes with a
+// concurrent lobbyd impact write instead of clobbering it. An empty items slice is a no-op.
+// Returns ErrNoClient when Init was not called and no test backend is installed.
+func HAccumulateClampFloatBatch(ctx context.Context, key string, items []FAccumClampItem, def float64) error {
+	if len(items) == 0 {
+		return nil
+	}
+	if be := hashBackend(); be != nil {
+		be.accumulateClampBatch(key, items, def)
+		return nil
+	}
+	client := Client()
+	if client == nil {
+		return ErrNoClient
+	}
+	argv := make([]any, 0, 1+len(items)*4)
+	argv = append(argv, strconv.FormatFloat(def, 'f', -1, 64))
+	for _, it := range items {
+		argv = append(argv,
+			it.Field,
+			strconv.FormatFloat(it.Delta, 'f', -1, 64),
+			strconv.FormatFloat(it.Lo, 'f', -1, 64),
+			strconv.FormatFloat(it.Hi, 'f', -1, 64),
+		)
+	}
+	return accumClampBatchScript.Run(ctx, client, []string{key}, argv...).Err()
+}
+
 // fInMemoryHash is a minimal map-backed hash store used only by tests (installed
 // via UseInMemoryHashBackendForTest). It implements exactly the HGET/HSET
 // semantics the trade seam relies on — nothing else.
@@ -130,6 +286,66 @@ func (this *fInMemoryHash) hset(key, field, value string) {
 		this.data[key] = h
 	}
 	h[field] = value
+}
+
+// accumulateClamp is the in-memory mirror of accumClampScript — the SAME read-or-default
+// → add → clamp → write the Lua does, so tests exercise the real HAccumulateClampFloat
+// code path without a live Redis. The whole op is under the mutex (the Lua's atomicity).
+func (this *fInMemoryHash) accumulateClamp(key, field string, delta, lo, hi, def float64) float64 {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	v := def
+	if h, ok := this.data[key]; ok {
+		if cur, ok := h[field]; ok {
+			if parsed, err := strconv.ParseFloat(cur, 64); err == nil {
+				v = parsed
+			}
+		}
+	}
+	v += delta
+	if v < lo {
+		v = lo
+	}
+	if v > hi {
+		v = hi
+	}
+	h := this.data[key]
+	if h == nil {
+		h = map[string]string{}
+		this.data[key] = h
+	}
+	h[field] = strconv.FormatFloat(v, 'f', -1, 64)
+	return v
+}
+
+// accumulateClampBatch is the in-memory mirror of accumClampBatchScript — it applies ALL
+// items under ONE mutex acquisition (the Lua's single atomic step), so a test sees the same
+// all-or-nothing atomicity the real batched script gives. Each item adds its Delta to the
+// live field (defaulting absent/corrupt to def) and clamps to its own [Lo, Hi].
+func (this *fInMemoryHash) accumulateClampBatch(key string, items []FAccumClampItem, def float64) {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	h := this.data[key]
+	if h == nil {
+		h = map[string]string{}
+		this.data[key] = h
+	}
+	for _, it := range items {
+		v := def
+		if cur, ok := h[it.Field]; ok {
+			if parsed, err := strconv.ParseFloat(cur, 64); err == nil {
+				v = parsed
+			}
+		}
+		v += it.Delta
+		if v < it.Lo {
+			v = it.Lo
+		}
+		if v > it.Hi {
+			v = it.Hi
+		}
+		h[it.Field] = strconv.FormatFloat(v, 'f', -1, 64)
+	}
 }
 
 // UseInMemoryHashBackendForTest installs an in-memory hash store as the backend

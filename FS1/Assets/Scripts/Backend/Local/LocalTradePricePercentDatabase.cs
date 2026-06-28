@@ -18,9 +18,11 @@ namespace FS1.Backend.Local
     //
     // KEY ENCODING (frozen, must match go + LocalTradePricePercentModel): key =
     // "tradePricePercents:{serverId}:{portNo}" (serverId fixed at LocalServerId == 1). VALUE = a JSON
-    // object mapping the goods_no (as the JSON string key) to the percent int, e.g.
-    // {"12":130,"45":80}. Loaded into the model at game-load; write-through on change; never reloaded
-    // mid-session.
+    // object mapping the goods_no (as the JSON string key) to the percent FLOAT, e.g.
+    // {"12":130.37,"45":80}. The percent is stored unrounded (double) so the mean reversion / phase-4
+    // trade impact accumulate sub-1%p moves; the wire rounds it (LocalTradePricePercentModel.GetPercent).
+    // Old integer values ("130") deserialize as 130.0, so no migration is needed. Loaded into the model
+    // at game-load; write-through on change; never reloaded mid-session.
     //
     // The interface lets the trade backend / loader be tested against a fake DB (no SQLite) — the
     // shared static async-pool crash hazard in tests (LOCALBACKEND.md Testing). The concrete impl is
@@ -36,7 +38,7 @@ namespace FS1.Backend.Local
         // Write-through one port's whole goods->percent map as the single redis row's JSON value
         // (key = tradePricePercents:{LocalServerId}:{portNo}). Upsert: a present key is overwritten.
         // Its own single-row tx. The caller has already mutated the in-memory model to match.
-        UniTask SavePortPercentsAsync(int portNo, IReadOnlyDictionary<int, int> goodsPercents);
+        UniTask SavePortPercentsAsync(int portNo, IReadOnlyDictionary<int, double> goodsPercents);
 
         // Reads the wall-clock catch-up "last advanced" unix-SECONDS stamp (scalar redis key
         // "tradePricePercentLastAdvanced:{LocalServerId}"), or null when absent (a brand-new save). The
@@ -93,13 +95,13 @@ namespace FS1.Backend.Local
                 {
                     continue;
                 }
-                Dictionary<string, int> goodsPercents =
-                    JsonConvert.DeserializeObject<Dictionary<string, int>>(kv.Value);
+                Dictionary<string, double> goodsPercents =
+                    JsonConvert.DeserializeObject<Dictionary<string, double>>(kv.Value);
                 if (goodsPercents == null)
                 {
                     continue;
                 }
-                foreach (KeyValuePair<string, int> gp in goodsPercents)
+                foreach (KeyValuePair<string, double> gp in goodsPercents)
                 {
                     if (int.TryParse(gp.Key, out int goodsNo))
                     {
@@ -110,15 +112,15 @@ namespace FS1.Backend.Local
             return rows;
         }
 
-        public async UniTask SavePortPercentsAsync(int portNo, IReadOnlyDictionary<int, int> goodsPercents)
+        public async UniTask SavePortPercentsAsync(int portNo, IReadOnlyDictionary<int, double> goodsPercents)
         {
             // Serialize goods_no -> percent as a JSON object with STRING keys (the frozen value
             // shape, mirroring the go Redis hash fields). An empty map still writes "{}" so the row
             // exists deterministically (the round-trip test reads back exactly this shape).
-            var asStringKeys = new Dictionary<string, int>();
+            var asStringKeys = new Dictionary<string, double>();
             if (goodsPercents != null)
             {
-                foreach (KeyValuePair<int, int> gp in goodsPercents)
+                foreach (KeyValuePair<int, double> gp in goodsPercents)
                 {
                     asStringKeys[gp.Key.ToString()] = gp.Value;
                 }

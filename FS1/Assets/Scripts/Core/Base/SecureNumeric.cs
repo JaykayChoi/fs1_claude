@@ -279,4 +279,85 @@ namespace FS1.Core.Base
         public override int GetHashCode() => value.GetHashCode();
 #endif
     }
+
+
+    /// <summary>
+    /// Obfuscated <see cref="double"/>. Store with <c>(SecureDouble)value</c>, read with
+    /// <c>(double)secure</c>. Like <see cref="SecureFloat"/> it masks the BIT PATTERN (not the
+    /// numeric value), so NaN and full double precision survive the round-trip. The
+    /// <c>==</c>/<c>!=</c> operators follow IEEE (NaN != NaN); <c>Equals</c>/<c>GetHashCode</c>
+    /// follow <see cref="double"/> semantics so the type stays dictionary-safe. Used for the
+    /// trade 시세 percent, which accumulates fractional mean-reversion / trade-impact moves and
+    /// must keep full precision (the go twin stores float64).
+    /// </summary>
+    public readonly struct SecureDouble : IEquatable<SecureDouble>
+    {
+#if FS1_INCLUDE_LOCALBACKEND
+        private readonly long key;
+        private readonly long maskedBits;
+
+        private SecureDouble(long key, long maskedBits)
+        {
+            this.key = key;
+            this.maskedBits = maskedBits;
+        }
+
+        // Mask the reinterpreted long bits, never the double value: XOR-ing a double's numeric
+        // value would corrupt NaN/precision, whereas the bit pattern round-trips losslessly.
+        // default(SecureDouble) -> bits 0 -> +0.0.
+        private double Plain => BitConverter.Int64BitsToDouble(maskedBits ^ key);
+
+        public static explicit operator SecureDouble(double value)
+        {
+            long bits = BitConverter.DoubleToInt64Bits(value);
+            long key = SecureKey.NextLong();
+            return new SecureDouble(key, bits ^ key);
+        }
+
+        public static implicit operator double(SecureDouble secure) => secure.Plain;
+
+        public static bool operator ==(SecureDouble left, SecureDouble right)
+        {
+            return left.Plain == right.Plain;
+        }
+
+        public static bool operator !=(SecureDouble left, SecureDouble right)
+        {
+            return left.Plain != right.Plain;
+        }
+
+        public bool Equals(SecureDouble other) => Plain.Equals(other.Plain);
+
+        public override bool Equals(object obj) => obj is SecureDouble other && Plain.Equals(other.Plain);
+
+        public override int GetHashCode() => Plain.GetHashCode();
+#else
+        private readonly double value;
+
+        private SecureDouble(double value)
+        {
+            this.value = value;
+        }
+
+        public static explicit operator SecureDouble(double value) => new SecureDouble(value);
+
+        public static implicit operator double(SecureDouble secure) => secure.value;
+
+        public static bool operator ==(SecureDouble left, SecureDouble right)
+        {
+            return left.value == right.value;
+        }
+
+        public static bool operator !=(SecureDouble left, SecureDouble right)
+        {
+            return left.value != right.value;
+        }
+
+        public bool Equals(SecureDouble other) => value.Equals(other.value);
+
+        public override bool Equals(object obj) => obj is SecureDouble other && value.Equals(other.value);
+
+        public override int GetHashCode() => value.GetHashCode();
+#endif
+    }
 }

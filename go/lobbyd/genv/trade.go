@@ -3,6 +3,7 @@ package genv
 import (
 	"context"
 	"fmt"
+	"math"
 	"strconv"
 
 	"fs1/cms"
@@ -21,13 +22,17 @@ import (
 // any future world code without an import cycle. wredis lives in common/ (an
 // external-shared module) so genv may import it without inverting the layer order.
 //
-// FROZEN ENCODING CONTRACT (phase-2 readiness — do NOT reshape):
+// FROZEN ENCODING CONTRACT (do NOT reshape):
 //   - Redis hash KEY   = "tradePricePercents:{serverId}:{portNo}"
 //   - hash FIELD       = the goodsNo as a DECIMAL string ("12", not hex/padded)
-//   - hash VALUE       = the percent as a DECIMAL string ("130")
+//   - hash VALUE       = the percent as a DECIMAL FLOAT string ("130", "130.37")
 //
-// Phase 1 only READS this hash (absent/nil-client/parse-fail ⇒ 100). Phase 2's
-// 시세 mean reversion is the first writer and MUST write the SAME shape (HMSET/HINCRBY/DEL).
+// The stored percent is a float64 (NOT rounded): the mean reversion (and phase-4 trade
+// impact) accumulate sub-1%p moves into it so small movements never truncate away. The
+// WIRE/price path stays integer — GetPercent rounds the stored float to int32 so the
+// client and the buy/sell price math remain integer (Go↔C# price parity). The mean
+// reversion reads/writes the raw float via GetPercentRaw / SetPortPercents. Old integer
+// values ("130") parse as 130.0, so no storage migration is needed.
 //
 // SERVER-PARITY (INTENTIONAL DIVERGENCE): the localbackend twin
 // (FS1/Assets/Scripts/Backend/Local/LocalBackendTradeEconomy.cs) mirrors this
@@ -79,41 +84,69 @@ func tradePricePercentsKey(serverId cms.FServerId, portNo cms.FPortNo) string {
 // silently assumes — so a future 시세 mean reversion may move ANY (port, goods) 시세 freely,
 // market or not, with no client divergence.
 func (this *FTradeStore) GetPercent(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) int32 {
+	// Round the raw stored float to the integer the wire + price math use. math.Round is
+	// half-away-from-zero; the rounding happens ONCE on the authority (the client never
+	// re-derives it), so it sets the integer percent the price formula consumes.
+	return int32(math.Round(this.GetPercentRaw(ctx, serverId, portNo, goodsNo)))
+}
+
+// GetPercentRaw returns the UNROUNDED per-(port, goods) 시세 percent as a float64 — the raw
+// stored value the mean reversion (and phase-4 trade impact) read/accumulate so sub-1%p
+// moves are not truncated away. Reads the frozen Redis hash field. ANY of: nil Redis
+// client, absent field, or a parse failure ⇒ the 100.0 default. Callers that price for the
+// wire use GetPercent (the rounded int32) instead.
+func (this *FTradeStore) GetPercentRaw(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) float64 {
 	key := tradePricePercentsKey(serverId, portNo)
 	field := strconv.Itoa(int(goodsNo))
 	raw, err := wredis.HGet(ctx, key, field)
 	if err != nil {
-		// redis.Nil (absent field OR uninit client, normalized by wredis.HGet) and
-		// any transport error both fall back to the baseline — phase 1 treats a
-		// missing 시세 as "no change".
-		return defaultPricePercent
+		// redis.Nil (absent field OR uninit client, normalized by wredis.HGet) and any
+		// transport error both fall back to the baseline — a missing 시세 is "no change".
+		return float64(defaultPricePercent)
 	}
-	v, perr := strconv.Atoi(raw)
+	v, perr := strconv.ParseFloat(raw, 64)
 	if perr != nil {
-		return defaultPricePercent
+		return float64(defaultPricePercent)
 	}
-	return int32(v)
+	return v
 }
 
-// SetPortPercents writes one port's updated 시세 percents back to the frozen Redis
-// hash (key=tradePricePercents:{serverId}:{portNo}, field=<goodsNo decimal>,
-// value=<percent decimal>) in ONE HMSET round-trip. It is the phase-2 mean reversion's
-// writer — the first non-test writer of this hash. A nil/empty map is a no-op.
+// SetPortPercents writes one port's 시세 percents back to the frozen Redis hash
+// (key=tradePricePercents:{serverId}:{portNo}, field=<goodsNo decimal>, value=<percent
+// decimal>) in ONE HMSET round-trip, writing ABSOLUTE values. A nil/empty map is a no-op.
 //
-// ATOMICITY (phase-2 note): the hourly mean-reversion cycle reads each percent, computes the next,
-// then HMSETs — NOT atomic with a concurrent writer. This is safe in phase 2 because
-// the only writer is this single-realmd hourly job (one process, sequential ports).
-// Phase 4 (immediate buy/sell-volume reaction) adds a second writer on the SAME hash
-// from lobbyd; the read→compute→write must become atomic (Lua / WATCH-MULTI) THEN.
-func (this *FTradeStore) SetPortPercents(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, updates map[cms.FGoodsNo]int32) error {
+// Use this only where there is NO concurrent writer: test seeding and single-writer/admin
+// absolute overwrites. The mean-reversion cron does NOT use it — it writes per-goods DELTAS
+// atomically via AccumulatePortPercents (below) so it composes with, instead of clobbering,
+// lobbyd's concurrent phase-4 trade-impact writes (an absolute overwrite would discard an
+// impact write landing between the cron's read and its write).
+func (this *FTradeStore) SetPortPercents(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, updates map[cms.FGoodsNo]float64) error {
 	if len(updates) == 0 {
 		return nil
 	}
 	fields := make(map[string]string, len(updates))
 	for goodsNo, percent := range updates {
-		fields[strconv.Itoa(int(goodsNo))] = strconv.Itoa(int(percent))
+		// FormatFloat 'f'/-1: shortest decimal that round-trips ("130", "130.37") — keeps
+		// the value's fractional precision in storage. ParseFloat reads it back exactly.
+		fields[strconv.Itoa(int(goodsNo))] = strconv.FormatFloat(percent, 'f', -1, 64)
 	}
 	return wredis.HMSet(ctx, tradePricePercentsKey(serverId, portNo), fields)
+}
+
+// AccumulatePortPercents applies one port's mean-reversion moves as additive per-goods DELTAS
+// in ONE atomic Lua step (the realmd cron's writeback). It is the concurrency-safe replacement
+// for SetPortPercents on the cron path: lobbyd's phase-4 trade impact is a second concurrent
+// writer of this hash, so the cron can no longer read→compute→absolute-HMSET (that window
+// clobbers an impact write that lands between the read and the write). Instead the cron computes
+// delta = next − cur per goods (AdvanceTick unchanged) and this re-reads the live value INSIDE
+// the atomic block and adds the delta, so a concurrent impact write is composed with, never
+// lost. Each item carries its own goods band; an absent/corrupt field defaults to 100. A nil/
+// empty slice is a no-op.
+func (this *FTradeStore) AccumulatePortPercents(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, items []wredis.FAccumClampItem) error {
+	if len(items) == 0 {
+		return nil
+	}
+	return wredis.HAccumulateClampFloatBatch(ctx, tradePricePercentsKey(serverId, portNo), items, float64(defaultPricePercent))
 }
 
 // tradeTaxPermilleKey builds the frozen Redis hash key for a server's per-port trade

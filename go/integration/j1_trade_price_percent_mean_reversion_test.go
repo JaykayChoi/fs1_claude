@@ -6,9 +6,11 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"testing"
 	"time"
 
@@ -205,19 +207,16 @@ func TestJ1_TradePricePercentMeanReversion_RealmdToBuySell(t *testing.T) {
 	// --- Freeze it: kill realmd so no writer can move the percent between lobbyd's read and
 	//     the test's authoritative read (race-free), then snapshot the FINAL percent P. ---
 	realmd.KillNow()
-	pRaw, err := wredis.HGet(ctx, key, field)
-	if err != nil {
-		t.Fatalf("read final percent: %v", err)
+	// The stored percent is a FLOAT (the mean reversion accumulates fractional moves); parse it
+	// as a float and derive the WIRE int the way lobbyd's GetPercent does (half-away-from-zero
+	// round) for the port_status compare below.
+	pFloat := j1ReadPercentFloat(t, ctx, key, field)
+	pWire := int32(math.Round(pFloat))
+	if pFloat == float64(seedPercent) {
+		t.Fatalf("final percent %v unexpectedly equals seed (movement lost)", pFloat)
 	}
-	var p int32
-	if _, err := fmt.Sscanf(pRaw, "%d", &p); err != nil {
-		t.Fatalf("parse final percent %q: %v", pRaw, err)
-	}
-	if p == seedPercent {
-		t.Fatalf("final percent %d unexpectedly equals seed (movement lost)", p)
-	}
-	if p < lower || p > upper {
-		t.Fatalf("recomputed percent %d escaped band [%d,%d]", p, lower, upper)
+	if pFloat < float64(lower) || pFloat > float64(upper) {
+		t.Fatalf("recomputed percent %v escaped band [%d,%d]", pFloat, lower, upper)
 	}
 
 	// --- lobbyd must report the SAME recomputed percent P through port_status. ---
@@ -233,8 +232,8 @@ func TestJ1_TradePricePercentMeanReversion_RealmdToBuySell(t *testing.T) {
 	for _, g := range resp.Goods {
 		if g.GoodsNo == goods.No {
 			sawGoods = true
-			if g.Percent != p {
-				t.Fatalf("port_status percent for goods %d: want recomputed %d, got %d", int(goods.No), p, g.Percent)
+			if g.Percent != pWire {
+				t.Fatalf("port_status percent for goods %d: want recomputed %d, got %d", int(goods.No), pWire, g.Percent)
 			}
 		}
 	}
@@ -264,6 +263,20 @@ func TestJ1_TradePricePercentMeanReversion_RealmdToBuySell(t *testing.T) {
 		t.Fatalf("cargo after buy: want %d, got %d", cargoBeforeBuy+int64(count), got)
 	}
 
+	// Phase-4 trade impact: the buy must have RAISED the (port,goods) 시세 in REAL Redis
+	// (best-effort post-commit, applied via the atomic Lua). realmd is dead so nothing else
+	// moves it. The raw move can be sub-1%p, so assert the unrounded float. Guard on room
+	// (pFloat < upper) so a percent already pinned at the band ceiling — where edge-damp
+	// legitimately yields no move — does not false-fail. This assertion is what catches a
+	// silently-no-op impact writer (e.g. a Go↔Lua ARGV mismatch).
+	afterBuyRaw := j1ReadPercentFloat(t, ctx, key, field)
+	if pFloat < float64(upper) && afterBuyRaw <= pFloat {
+		t.Fatalf("trade impact: buy did not raise 시세 (room existed): %v -> %v", pFloat, afterBuyRaw)
+	}
+	if afterBuyRaw < float64(lower) || afterBuyRaw > float64(upper) {
+		t.Fatalf("trade impact: post-buy 시세 %v escaped band [%d,%d]", afterBuyRaw, lower, upper)
+	}
+
 	// --- SELL at the mean-reverted 시세: credit must equal the authoritative GetSellTotal at P. ---
 	sellTotal := genv.TradeStore.GetSellTotal(ctx, serverId, port.No, goods.No, count)
 	goldBeforeSell := k.CountItem(cms.ItemNoGold)
@@ -278,6 +291,16 @@ func TestJ1_TradePricePercentMeanReversion_RealmdToBuySell(t *testing.T) {
 	}
 	if got := j1CargoAmount(k, fleetIdx, goods.ItemNo); got != cargoBeforeSell-int64(count) {
 		t.Fatalf("cargo after sell: want %d, got %d", cargoBeforeSell-int64(count), got)
+	}
+
+	// Phase-4 trade impact: the sell must have LOWERED the 시세 from its post-buy level
+	// (room guarded against the lower band edge, mirroring the buy assertion).
+	afterSellRaw := j1ReadPercentFloat(t, ctx, key, field)
+	if afterBuyRaw > float64(lower) && afterSellRaw >= afterBuyRaw {
+		t.Fatalf("trade impact: sell did not lower 시세 (room existed): %v -> %v", afterBuyRaw, afterSellRaw)
+	}
+	if afterSellRaw < float64(lower) || afterSellRaw > float64(upper) {
+		t.Fatalf("trade impact: post-sell 시세 %v escaped band [%d,%d]", afterSellRaw, lower, upper)
 	}
 
 	// Clean up the temp cvar file (Teardown drains the Redis 시세 keys + kills procs).
@@ -469,6 +492,22 @@ func j1WaitPercentMoved(t *testing.T, ctx context.Context, key, field string, se
 		time.Sleep(250 * time.Millisecond)
 	}
 	return false
+}
+
+// j1ReadPercentFloat reads the (port,goods) 시세 from REAL Redis and parses it as a float —
+// the stored value is unrounded (the mean reversion + trade impact accumulate fractional
+// moves), so reads use ParseFloat, never an int scan.
+func j1ReadPercentFloat(t *testing.T, ctx context.Context, key, field string) float64 {
+	t.Helper()
+	raw, err := wredis.HGet(ctx, key, field)
+	if err != nil {
+		t.Fatalf("read percent %s/%s: %v", key, field, err)
+	}
+	v, perr := strconv.ParseFloat(raw, 64)
+	if perr != nil {
+		t.Fatalf("parse percent %q: %v", raw, perr)
+	}
+	return v
 }
 
 func j1OpenDB(t *testing.T) *sql.DB {

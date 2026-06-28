@@ -98,6 +98,13 @@ namespace FS1.Backend.Local
         private readonly LocalTradePricePercentModel pricePercentModel;
         private readonly LocalTradeTaxModel taxModel;
 
+        // The 시세 persistence — write-through for the trade-impact (phase 4) percent move. After each
+        // buy/sell commit the economy seam flips the in-memory 시세 model (ApplyImpact); this persists
+        // the moved port's whole goods->percent blob, BEST-EFFORT (a failure only lets the on-disk 시세
+        // lag the in-memory authority until the next 시세 write / catch-up). Same write-through the
+        // mean-reversion catch-up uses (SavePortPercentsAsync).
+        private readonly ILocalTradePricePercentDatabase pricePercentDb;
+
         // The commerce level authority the economy's buyableCount STOCK reads
         // (LocalBackendTradeEconomy.GetBuyableCount → commerceModel.GetLevel). Held ONLY for its
         // LoadedForSaveId in the freshness guard — like 시세/tax. (Without it the guard relied on the
@@ -143,7 +150,7 @@ namespace FS1.Backend.Local
             ICmsProvider cms, LocalItemModel itemModel, LocalFleetModel fleetModel,
             ILocalBackendTradeEconomy economy, LocalItemWorld itemWorld,
             LocalTradePricePercentModel pricePercentModel, LocalTradeTaxModel taxModel,
-            LocalTradePricePercentCatchup catchup,
+            ILocalTradePricePercentDatabase pricePercentDb, LocalTradePricePercentCatchup catchup,
             LocalTradeBoughtModel boughtModel, ILocalTradeBoughtDatabase boughtDb,
             LocalTradeCommerceModel commerceModel)
         {
@@ -157,6 +164,7 @@ namespace FS1.Backend.Local
             this.itemWorld = itemWorld;
             this.pricePercentModel = pricePercentModel;
             this.taxModel = taxModel;
+            this.pricePercentDb = pricePercentDb;
             this.catchup = catchup;
             this.boughtModel = boughtModel;
             this.boughtDb = boughtDb;
@@ -414,6 +422,12 @@ namespace FS1.Backend.Local
                     // gate stays correct this session; only the on-disk record lags until the next buy.
                 }
 
+                // Move the (port, goods) 시세 UP by this purchase's volume (거래량 즉시 반영, phase 4) — mirror
+                // of go genv.TradeStore.ApplyImpact in buy.go, post-commit + best-effort. side +1 = buy
+                // raises the 시세. Reuses the SAME `percent` read at gate 8 for the edge-damp room. Runs
+                // BEFORE the ComputePortGoods below so the response carries the moved 시세.
+                await ApplyImpactAndPersistAsync(portNo, goodsNo, count, +1, percent);
+
                 // Wire-shape Fleet DTO (go ToProtoFleet parity), NOT the internal calculator-feed
                 // ToDto. A trade only ever runs on a DOCKED (stationary) fleet, so ToWireDto takes
                 // the stationary short-circuit and never touches the tilemap — null is safe.
@@ -582,6 +596,14 @@ namespace FS1.Backend.Local
                     itemDiff.Add(goldCreditItem);
                 }
 
+                // Move the (port, goods) 시세 DOWN by this sale's volume (거래량 즉시 반영, phase 4) — mirror of
+                // go genv.TradeStore.ApplyImpact in sell.go, post-commit + best-effort. side -1 = sell
+                // lowers the 시세. Sell keeps no `percent` local (no AverageCost reblend), so read the
+                // current percent fresh for the edge-damp room. Runs BEFORE ComputePortGoods below so the
+                // response carries the moved 시세.
+                int sellPercent = economy.GetPercent(portNo, goodsNo);
+                await ApplyImpactAndPersistAsync(portNo, goodsNo, count, -1, sellPercent);
+
                 // Wire-shape Fleet DTO (stationary short-circuit — see BuyAsync).
                 Fleet fleetDto = fleetModel.ToWireDto(fleet, null);
                 // Sell does NOT gate on stock, but the response's port_goods still carries each goods'
@@ -718,6 +740,30 @@ namespace FS1.Backend.Local
                 }
             }
             return goods;
+        }
+
+        // Applies the trade-impact 시세 move (거래량 즉시 반영, phase 4) and write-through persists it —
+        // the shared post-commit path for BuyAsync (side +1) and SellAsync (side -1). economy.ApplyImpact
+        // flips the in-memory Secure* 시세 model (compute delta → accumulate → clamp to band); when it
+        // moved, the port's whole goods->percent blob is persisted BEST-EFFORT (a failure only lets the
+        // on-disk 시세 lag the in-memory authority until the next 시세 write / catch-up — never a
+        // gold/cargo inconsistency, that committed in the tx). Mirrors the go handlers' post-commit
+        // best-effort ApplyImpact + the AddBought persist pattern.
+        private async UniTask ApplyImpactAndPersistAsync(PortNo portNo, GoodsNo goodsNo, int count, int side, int percentAtGate)
+        {
+            if (!economy.ApplyImpact(portNo, goodsNo, count, side, percentAtGate))
+            {
+                return; // no move (no room / zero magnitude / invalid band) — nothing to persist.
+            }
+            try
+            {
+                await pricePercentDb.SavePortPercentsAsync(portNo.Value, pricePercentModel.SnapshotPort(portNo.Value));
+            }
+            catch
+            {
+                // Best-effort persist — swallow. The in-memory 시세 already advanced (the model is the
+                // session authority); only the on-disk record lags until the next 시세 write / catch-up.
+            }
         }
 
         // Typed reject helpers — thin wrappers over the shared LocalReject.Create, one per L2C

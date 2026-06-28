@@ -6,6 +6,7 @@ import (
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
+	"fs1/lobbyd/social/server"
 	"fs1/lobbyd/wdb"
 	"fs1/lobbyd/world/wfleet"
 	"fs1/lobbyd/world/witem"
@@ -219,6 +220,23 @@ func handleBuy(c *gin.Context) {
 			"UserId", s.NumUserId(),
 			"PortNo", int(port.No),
 			"ItemNo", int(goods.ItemNo),
+			"Count", int(packet.Count),
+			"Err", err.Error())
+	}
+
+	// Move the (port, goods) 시세 UP by this purchase's volume (거래량 즉시 반영, phase 4),
+	// AFTER the commit + BEST-EFFORT — mirror of the AddBought post-commit pattern: a 시세-write
+	// failure only skips the price move (the gold/cargo already committed in the tx above), never
+	// a data inconsistency. side +1 = buy raises the 시세. Reuses the SAME `percent` read at gate
+	// 3.4 (for the edge-damp room) and the live server CCU (server.GetCcu — genv may not import the
+	// L5 social layer, so the handler supplies it). The atomic Lua read-add-clamp makes lobbyd a
+	// race-safe second writer alongside the realmd mean-reversion cron. computePortGoods below reads
+	// the percent FRESH, so the response carries the moved 시세 with no extra plumbing.
+	if _, err := genv.TradeStore.ApplyImpact(c, s.ServerId(), port, goods, packet.Count, +1, percent, int32(server.GetCcu(s.ServerId()))); err != nil {
+		zapper.Error("TradeBuy ApplyImpact failed",
+			"UserId", s.NumUserId(),
+			"PortNo", int(port.No),
+			"GoodsNo", int(packet.GoodsNo),
 			"Count", int(packet.Count),
 			"Err", err.Error())
 	}
