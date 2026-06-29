@@ -1,8 +1,9 @@
 package cvar
 
 // Verifies the phase-5 Schedule.TradeEvent block parses from BOTH shipped cvar files with the
-// locked values (occurProbBp/retainProbBp + the four event bands + Glut.ImpactMultBp). Guards
-// against a yaml-tag typo or a value drift between default_cvar.yml and kr_live_cvar.yml.
+// locked values (occurProbBp/retainProbBp + the four event bands + Glut.ImpactMultBp + the
+// Shortage/Glut buyableMultBp 구매가능수량 배수). Guards against a yaml-tag typo or a value drift
+// between default_cvar.yml and kr_live_cvar.yml.
 
 import (
 	"os"
@@ -49,6 +50,13 @@ func TestTradeEventCvarParses(t *testing.T) {
 			}
 			if te.Glut.ImpactMultBp != 20000 {
 				t.Fatalf("%s glut.impactMultBp: want 20000, got %d", name, te.Glut.ImpactMultBp)
+			}
+			// buyableCount 배수: 품귀 ×0.3(3000), 과잉 ×2.0(20000) — in-market 구매가능수량 stock 에 곱하는 bp.
+			if te.Shortage.BuyableMultBp != 3000 {
+				t.Fatalf("%s shortage.buyableMultBp: want 3000, got %d", name, te.Shortage.BuyableMultBp)
+			}
+			if te.Glut.BuyableMultBp != 20000 {
+				t.Fatalf("%s glut.buyableMultBp: want 20000, got %d", name, te.Glut.BuyableMultBp)
 			}
 		})
 	}

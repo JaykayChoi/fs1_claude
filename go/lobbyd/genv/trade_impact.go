@@ -205,8 +205,9 @@ func (this *FTradeStore) ApplyImpact(ctx context.Context, serverId cms.FServerId
 	// 교역 이벤트(phase 5) impact 보정 — applies ONLY to a NOT-in-market goods (buy is market-restricted
 	// at the handler, so a not-in-market goods is reachable only via SELL). Shortage → skip the 시세
 	// move entirely (selling a 품귀 goods the port doesn't stock has no price effect); Glut → over-apply
-	// by the cvar bp multiplier (과잉 비시장 매도 과적용). in-market goods are UNCHANGED this phase — their
-	// Shortage↓ / Glut↑ effect is the buyableCount change of the next phase.
+	// by the cvar bp multiplier (과잉 비시장 매도 과적용). in-market goods are UNCHANGED here — impact is a 시세
+	// move, and the in-market Shortage↓ / Glut↑ effect is the buyableCount stock change in
+	// applyEventBuyableMod (trade_bought.go), NOT a 시세 move.
 	// S5 (timescale): while the event is active the mean-reversion override re-rolls this 시세 into the
 	// event band every tick, so this impact effect persists at most until the next tick (≤10 min). It
 	// is NOT pointless — it is the immediate inter-tick feedback (directionally consistent: the Glut

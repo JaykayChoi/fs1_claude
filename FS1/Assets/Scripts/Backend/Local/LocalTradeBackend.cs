@@ -323,9 +323,11 @@ namespace FS1.Backend.Local
                 // (7) buyableCount — the port's per-user restock-window remaining must cover count (구매
                 // 가능 수량 / 재입고, phase 3 — go buy gate 7 / 3.3). GetBuyableCount returns the remaining
                 // (STOCK − units already bought this window), floored at 0; base 0 ⇒ stock 0 (SOLD OUT).
-                // Uses the SAME nowSec sampled above, reused by the post-commit AddBought so the gate
-                // and the record agree on the window. Over-count → TradeNotEnoughStock (handle:toast —
-                // the player is told the port is out, the game runs on).
+                // An active phase-5 교역 이벤트 (품귀/과잉) also scales the stock ceiling here — GetBuyableCount
+                // reads eventModel.GetEvent and applies ApplyEventBuyableMod, so a 품귀 can shrink this
+                // remaining (and gate a buy) while active. Uses the SAME nowSec sampled above, reused by the
+                // post-commit AddBought so the gate and the record agree on the window. Over-count →
+                // TradeNotEnoughStock (handle:toast — the player is told the port is out, the game runs on).
                 if (count > economy.GetBuyableCount(portNo, goodsNo, nowSec))
                 {
                     return RejectBuy(EErrorCode.TradeNotEnoughStock, onError);

@@ -45,16 +45,25 @@ namespace FS1.Backend.Local
                 public const int RetainProbBp = 8000; // 이미 발생한 이벤트가 이번 pass 에 유지될 확률 (bp; 8000=80%)
 
                 // 4종 이벤트 시세 밴드[Lower,Upper]. 이벤트 활성 시 MeanReversion 이 이 밴드 내 랜덤으로 매 틱 재설정.
-                public static class Soar     { public const int Lower = 130; public const int Upper = 200; } // 폭등
-                public static class Slump    { public const int Lower = 50;  public const int Upper = 80;  } // 폭락
-                public static class Shortage { public const int Lower = 110; public const int Upper = 180; } // 품귀
+                public static class Soar  { public const int Lower = 130; public const int Upper = 200; } // 폭등
+                public static class Slump { public const int Lower = 50;  public const int Upper = 80;  } // 폭락
 
-                // 과잉: 시세 밴드 + 비시장 상품 매도 시 impact 과적용 배수(bp; 20000=×2.0).
+                // 품귀: 시세 밴드 + 시장 판매 중인 상품(in-market)의 구매가능수량(buyableCount) 축소 배수.
+                // BuyableMultBp 는 재입고 stock 에 곱하는 bp 배수(3000=×0.3). go FTradeShortageCvar 미러.
+                public static class Shortage
+                {
+                    public const int Lower = 110;
+                    public const int Upper = 180;
+                    public const int BuyableMultBp = 3000; // 품귀 시 in-market stock 배수(bp; 3000=×0.3)
+                }
+
+                // 과잉: 시세 밴드 + 비시장 상품 매도 시 impact 과적용 배수 + 시장 판매 중인 상품의 구매가능수량 증가 배수.
                 public static class Glut
                 {
                     public const int Lower = 60;
                     public const int Upper = 90;
-                    public const int ImpactMultBp = 20000;
+                    public const int ImpactMultBp = 20000;  // 비시장 매도 impact mag 배수(bp; 20000=×2.0)
+                    public const int BuyableMultBp = 20000; // 과잉 시 in-market stock 배수(bp; 20000=×2.0)
                 }
             }
 

@@ -7,6 +7,7 @@ import (
 
 	"fs1/cms"
 	"fs1/common/wredis"
+	"fs1/cvar"
 )
 
 // Trade buyableCount (phase 3 — 구매 가능 수량 / 재입고). The per-user purchase allowance
@@ -73,6 +74,40 @@ func computeBuyableStock(base, commerceLevel int32) int32 {
 	return int32(int64(base) * weight / 1000)
 }
 
+// applyEventBuyableMod applies the active 교역 이벤트(phase 5) modifier to a (port, goods)'s per-window
+// STOCK: 품귀(Shortage) shrinks it, 과잉(Glut) grows it, by the cvar bp multiplier (floor). It is a LIVE
+// OVERLAY read on every buyableCount request — the modifier touches ONLY the stock ceiling here; the
+// per-user bought tally + its TradeGoodsRefillCycleSec window are event-AGNOSTIC. That is what keeps the
+// 10-min event cadence decoupled from the 30-min restock window: when the event clears, the next request
+// simply prices the unmodified stock again (no window bookkeeping). Soar/Slump are price-only events and
+// leave the stock unchanged.
+//
+// INVARIANTS: stock <= 0 (e.g. BaseBuyableAmount 0 = SOLD OUT) is returned as-is — no event, not even
+// Glut, conjures stock where the port stocks none (floor(0 × mult) would be 0 anyway, but the early return
+// makes it explicit). A multBp <= 0 (unset / misconfigured) is IGNORED (×1.0) rather than zeroing the
+// stock, mirroring EventBand's "misconfigured band → leave on the normal path" fail-safe — an accidental 0
+// must not silently make a port unbuyable.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalBackendTradeEconomy.cs#ApplyEventBuyableMod — change both sides.
+func applyEventBuyableMod(stock int32, event cms.ETradeEventType) int32 {
+	if stock <= 0 {
+		return stock
+	}
+	var multBp int
+	switch event {
+	case cms.TradeEventTypeShortage:
+		multBp = cvar.Var().TradePricePercent.Schedule.TradeEvent.Shortage.BuyableMultBp
+	case cms.TradeEventTypeGlut:
+		multBp = cvar.Var().TradePricePercent.Schedule.TradeEvent.Glut.BuyableMultBp
+	default:
+		return stock // None / Soar / Slump — no stock effect (cvar not read, so a config-less unit test is safe).
+	}
+	if multBp <= 0 {
+		return stock // unset / misconfigured multiplier — ignore (fail-safe; never zero a port out by accident).
+	}
+	return int32(int64(stock) * int64(multBp) / 10000)
+}
+
 // readBoughtState reads + parses the JSON bought blob for one (server, user, port). A nil
 // client, an absent key, or a parse failure ⇒ a zero-value state (Reset 0, no items) — a
 // missing bought tally never panics and reads as "nothing bought yet".
@@ -135,10 +170,12 @@ func (this *FTradeStore) LoadBuyableSnapshot(ctx context.Context, serverId cms.F
 
 // BuyableCountAt computes how many more units of goodsNo the user may BUY at portNo this
 // window FROM A PRELOADED SNAPSHOT — pure in-memory (cms map reads only, NO Redis). Same
-// result as GetBuyableCount for the same (port, goods, now); the only difference is the
+// result as GetBuyableCount for the same (port, goods, now, event); the only difference is the
 // commerce/bought inputs come from snap instead of a fresh read. A goods not stocked here ⇒
-// 0; BaseBuyableAmount 0 ⇒ stock 0 ⇒ 0 (SOLD OUT).
-func (this *FTradeStore) BuyableCountAt(snap FBuyableSnapshot, portNo cms.FPortNo, goodsNo cms.FGoodsNo, nowUnix int64) int32 {
+// 0; BaseBuyableAmount 0 ⇒ stock 0 ⇒ 0 (SOLD OUT). `event` is the goods' active 교역 이벤트(phase 5)
+// — Shortage shrinks / Glut grows the stock ceiling (applyEventBuyableMod); a multi-goods caller
+// (computePortGoods) passes the already-loaded GetPortEvents value, so no extra Redis read per goods.
+func (this *FTradeStore) BuyableCountAt(snap FBuyableSnapshot, portNo cms.FPortNo, goodsNo cms.FGoodsNo, nowUnix int64, event cms.ETradeEventType) int32 {
 	goods := cms.Goods[goodsNo]
 	if goods == nil {
 		return 0
@@ -148,6 +185,7 @@ func (this *FTradeStore) BuyableCountAt(snap FBuyableSnapshot, portNo cms.FPortN
 		return 0
 	}
 	stock := computeBuyableStock(row.BaseBuyableAmount, snap.commerceLevel)
+	stock = applyEventBuyableMod(stock, event) // 교역 이벤트: 품귀↓ / 과잉↑ in-market stock (live overlay).
 	bought := boughtInWindow(snap.bought, goods.ItemNo, nowUnix)
 	return max(stock-bought, 0)
 }
@@ -163,7 +201,10 @@ func (this *FTradeStore) BuyableCountAt(snap FBuyableSnapshot, portNo cms.FPortN
 // MULTI-goods caller must use LoadBuyableSnapshot + BuyableCountAt to avoid re-reading the
 // port-constant commerce + bought state per goods.
 func (this *FTradeStore) GetBuyableCount(ctx context.Context, serverId cms.FServerId, userId cms.FUserId, portNo cms.FPortNo, goodsNo cms.FGoodsNo, nowUnix int64) int32 {
-	return this.BuyableCountAt(this.LoadBuyableSnapshot(ctx, serverId, userId, portNo), portNo, goodsNo, nowUnix)
+	// Read the goods' active 교역 이벤트(phase 5) once (the single-field read the buy gate path uses) so
+	// the stock ceiling reflects 품귀↓ / 과잉↑ just like the multi-goods port_status walk.
+	event := this.GetEvent(ctx, serverId, portNo, goodsNo)
+	return this.BuyableCountAt(this.LoadBuyableSnapshot(ctx, serverId, userId, portNo), portNo, goodsNo, nowUnix, event)
 }
 
 // AddBought records `count` units of (port, item) bought by the user, lazily advancing the

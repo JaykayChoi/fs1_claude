@@ -35,8 +35,8 @@ tradePricePercent:
       retainProbBp: 8000    # 이미 발생한 이벤트가 이번 fire 에 유지될 확률 (bp; 8000=80%)
       soar:     { lower: 130, upper: 200 }  # 폭등 시세 밴드
       slump:    { lower: 50,  upper: 80  }  # 폭락 시세 밴드
-      shortage: { lower: 110, upper: 180 }  # 품귀 시세 밴드
-      glut:     { lower: 60,  upper: 90, impactMultBp: 20000 }  # 과잉 시세 밴드 + 비시장 매도 impact 배수(20000=×2.0)
+      shortage: { lower: 110, upper: 180, buyableMultBp: 3000 }  # 품귀 시세 밴드 + 구매가능수량 배수(3000=×0.3)
+      glut:     { lower: 60,  upper: 90, impactMultBp: 20000, buyableMultBp: 20000 }  # 과잉 시세 밴드 + 비시장 매도 impact 배수 + 구매가능수량 배수(둘 다 ×2.0)
     meanReversion:
       stepSize: 2         # 한 틱 랜덤 충격 기본 크기 S. ÷√6 캐이던스 스케일(원 5).
       probBase: 52        # 확률편향: 100쪽 기본 확률(%). 50기준 ÷√6 (원 55).

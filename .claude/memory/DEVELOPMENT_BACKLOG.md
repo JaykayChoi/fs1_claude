@@ -87,7 +87,8 @@ trade commit, not a schedule job) is also **built and verified on both runtimes*
 (port, goods) 시세, a sell lowers it, proportional to quantity.
 **phase 5** (market events 폭등/폭락/품귀/과잉) is also **built on both runtimes**: per-(port,goods) random
 events folded into the 10-min schedule (event pass → mean reversion), forcing the 시세 into the event's
-band while active, plus the 품귀/과잉 trade-impact modifier on a not-in-market sell.
+band while active, plus the 품귀/과잉 trade-impact modifier on a not-in-market sell and the 품귀/과잉 in-market
+buyableCount STOCK modifier (Shortage↓ / Glut↑, a live overlay leaving the bought window event-agnostic).
 Remaining work: **phase 6** the commerce-level lifecycle (exp gain + time-decay → level drop). Ported
 from the UWO reference (events simplified to a uniform per-(port,goods) dice — see phase 5).
 
@@ -101,7 +102,7 @@ from the UWO reference (events simplified to a uniform per-(port,goods) dice —
 | phase 2 (2차) | 시세 **mean reversion**: scheduled mean-reverting recovery to 100 (realmd hourly + localbackend catch-up), pivot-recovery speed per-port by commerce level × `Port.TradePower` × server CCU + the 총독 tax writer + the commerce-level **read** seam (Redis, default lv1/exp0) | ✅ **done** — both runtimes, verified |
 | phase 3 (3차) | buyableCount (구매 가능 수량 / 재입고): per-(port,item) stock (`Market.BaseBuyableAmount` × commerce-level weight) − per-user bought tally, timed restock per `TradeGoodsRefillCycleSec`; buy gate + `BuyableCount` on port_status | ✅ **done** — both runtimes, verified (weighted by commerce level only; 시세-weighting + paid manual reset dropped from scope) |
 | phase 4 (4차) | **거래량 즉시 반영 (trade impact)**: immediate buy/sell-volume 시세 reaction applied inline POST-COMMIT in lobbyd buy/sell + the localbackend twin (not a schedule job). Chosen design (tuned in `balancing_html/trade/trade_impact.html`): 가중완화 dev / 거래대금(notional) core / 로그 shape / 밴드-가장자리 edge damp; 발전도·동접은 phase-2 cvar 재사용. 시세 stored as unrounded double (wire rounds); atomic Lua read-add-clamp makes lobbyd a race-safe 2nd writer alongside the realmd cron (both additive-delta, no lost update) | ✅ **done** — both runtimes, verified |
-| phase 5 (5차) | market events (폭등 Soar/폭락 Slump/품귀 Shortage/과잉 Glut): per-(port,goods) random occurrence/retention dice in the schedule's `tradeEvent` task (before mean reversion, no catch-up); an active event forces the 시세 into its cvar band each mean-reversion tick; 품귀/과잉 also modify a not-in-market sell's trade impact (skip / ×mult) | ✅ **done** — both runtimes |
+| phase 5 (5차) | market events (폭등 Soar/폭락 Slump/품귀 Shortage/과잉 Glut): per-(port,goods) random occurrence/retention dice in the schedule's `tradeEvent` task (before mean reversion, no catch-up); an active event forces the 시세 into its cvar band each mean-reversion tick; 품귀/과잉 also modify a not-in-market sell's trade impact (skip / ×mult) AND scale an in-market goods' buyableCount stock (Shortage ×0.3 / Glut ×2.0, live overlay) | ✅ **done** — both runtimes |
 | phase 6 (6차) | port commerce-level **lifecycle** (상업 레벨): exp gain + exp time-decay → level can drop, via a schedule job; feeds the phase-2 recovery speed | ⬜ not started |
 | phase 6 (6차) | port commerce-level **lifecycle** (상업 레벨): exp gain + exp time-decay → level can drop, via a schedule job; feeds the phase-2 recovery speed | ⬜ not started |
 
@@ -389,17 +390,25 @@ truth — read the header comments before touching:
   with the concurrent impact writer); localbackend (single writer) sets the absolute value. go
   `genv.EventBand` + `RunMeanReversionCycle` (per-fire event snapshot threaded in); localbackend
   `LocalTradePricePercentCatchup.RunOneCycle`.
-- **Impact modifier (품귀/과잉, this phase):** applies ONLY to a NOT-in-market goods (reachable via sell).
+- **Impact modifier (품귀/과잉, 시세):** applies ONLY to a NOT-in-market goods (reachable via sell).
   Shortage → the sell skips the 시세 impact entirely; Glut → the impact is over-applied ×`glut.impactMultBp`.
-  in-market goods are unchanged this phase. go `genv.TradeStore.ApplyImpact`; localbackend
-  `LocalBackendTradeEconomy.ApplyImpact`.
+  in-market goods get no 시세 impact modifier (their 품귀/과잉 effect is the buyableCount one below). go
+  `genv.TradeStore.ApplyImpact`; localbackend `LocalBackendTradeEconomy.ApplyImpact`.
+- **buyableCount modifier (품귀/과잉, in-market 구매 가능 수량):** for an IN-market goods the active event scales
+  the per-window STOCK ceiling by a cvar bp multiplier — Shortage ×`shortage.buyableMultBp` (3000=×0.3),
+  Glut ×`glut.buyableMultBp` (20000=×2.0) — as a LIVE OVERLAY read on every buyableCount request. The
+  modifier touches ONLY the stock ceiling; the per-user bought tally + its `TradeGoodsRefillCycleSec` window
+  stay event-agnostic, so the 10-min event cadence is decoupled from the 30-min restock window (when the
+  event clears, the next request prices the unmodified stock again). `stock <= 0` (SOLD OUT) is immune; a
+  `multBp <= 0` (unset) is ignored (×1.0 fail-safe — never zero a port out). Soar/Slump leave stock
+  unchanged. Covers BOTH the buy gate and the port_status/buy/sell display through the one shared seam. go
+  `genv.applyEventBuyableMod` (in `BuyableCountAt`/`GetBuyableCount`, trade_bought.go); localbackend
+  `LocalBackendTradeEconomy.ApplyEventBuyableMod` (in `GetBuyableCount`).
 - **Client:** `co.FPortGoods.EventType` (enum `trade_event_type`, codegen) carries the active event per
   goods on port_status/buy/sell (populated by `computePortGoods` / `ComputePortGoods`) so the client shows
   a per-goods indicator; the client does NOT recompute price from it (the moved percent already reflects
-  the band).
-- **NEXT phase (buyableCount, deferred — recorded only):** for an IN-market goods, Shortage should reduce
-  the purchasable count and Glut should increase it. Not built this phase (it belongs with the phase-3
-  buyableCount mechanic); no code yet.
+  the band). `BuyableCount` on the same `FPortGoods` already carries the event-modified remaining, so the
+  client's buy-quantity cap follows automatically (no client change).
 
 ### phase 6 (6차) — port commerce-level lifecycle (상업 레벨) — ⬜ NOT STARTED
 
@@ -558,9 +567,9 @@ unit display helpers carry no tax). This is FS1's variant, deliberately NOT UWO'
   (`retainProbBp`), run once per schedule fire in the `tradeEvent` task (no catch-up). The event store
   decides only occurrence/deletion; while active, the mean reversion re-rolls the 시세 into the event's
   cvar band each tick (replacing the recovery), clamped to that band. 품귀/과잉 additionally modify a
-  NOT-in-market sell's trade impact (Shortage skips, Glut over-applies ×`glut.impactMultBp`); the
-  in-market buyableCount effect (Shortage↓ / Glut↑) is a deferred next-phase item. Full description: the
-  phase 5 section above.
+  NOT-in-market sell's trade impact (Shortage skips, Glut over-applies ×`glut.impactMultBp`) AND scale an
+  IN-market goods' buyableCount STOCK ceiling (Shortage ×`shortage.buyableMultBp`, Glut ×`glut.buyableMultBp`)
+  as a live overlay leaving the bought window event-agnostic. Full description: the phase 5 section above.
 
 - **Reference source (UWO):** scheduler `reference/old_uwo/server/node/src/realmd/schedule/townTrade.ts`
   (registered in `schedule/index.ts`); price formula `formula/index.ts:622-648`; Lua under

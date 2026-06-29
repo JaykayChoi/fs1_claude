@@ -138,7 +138,9 @@ namespace FS1.Backend.Local
             // ONLY to a NOT-in-market goods (buy is market-restricted at the handler, so a not-in-market
             // goods is reachable only via SELL). Shortage → skip the 시세 move entirely (selling a 품귀 goods
             // the port doesn't stock has no price effect); Glut → over-apply by the cvar bp multiplier
-            // (과잉 비시장 매도 과적용 ×2.0). in-market goods are UNCHANGED this phase. S5 (timescale): while the
+            // (과잉 비시장 매도 과적용 ×2.0). in-market goods are UNCHANGED here — impact is a 시세 move; the in-market
+            // Shortage↓ / Glut↑ effect is the buyableCount stock change in GetBuyableCount/ApplyEventBuyableMod, not
+            // a 시세 move. S5 (timescale): while the
             // event is active the mean-reversion override re-rolls this 시세 into the event band every tick,
             // so this impact effect persists ≤1 tick — it is the immediate inter-tick feedback (the Glut
             // band 60–90 and a sell both push the price down), NOT pointless; do not delete it as "washed".
@@ -288,8 +290,47 @@ namespace FS1.Backend.Local
                 return 0;
             }
             int stock = ComputeBuyableStock(row.BaseBuyableAmount, commerceModel.GetLevel(portNo.Value));
+            // 교역 이벤트(phase 5): 품귀↓ / 과잉↑ in-market stock — a LIVE overlay on the stock ceiling read on
+            // every request, so the 10-min event cadence never couples to the 30-min restock window.
+            stock = ApplyEventBuyableMod(stock, eventModel.GetEvent(portNo.Value, goodsNo.Value));
             int bought = boughtModel.GetEffectiveBought(portNo.Value, goods.ItemNo, nowSec);
             return Math.Max(0, stock - bought);
+        }
+
+        // Applies the active 교역 이벤트 modifier to a (port, goods)'s per-window STOCK: 품귀(Shortage) shrinks
+        // it, 과잉(Glut) grows it, by the cvar bp multiplier (floor). The modifier touches ONLY the stock
+        // ceiling — the per-user bought tally + its restock window are event-AGNOSTIC, which is what keeps the
+        // 10-min event cadence decoupled from the 30-min window: when the event clears, the next request prices
+        // the unmodified stock again. Soar/Slump are price-only events and leave the stock unchanged.
+        //
+        // INVARIANTS (mirror go applyEventBuyableMod): stock <= 0 (SOLD OUT) is returned as-is — no event, not
+        // even Glut, conjures stock where the port stocks none. A multBp <= 0 (unset/misconfigured) is IGNORED
+        // (×1.0) rather than zeroing the stock, so an accidental config 0 can never make a port unbuyable.
+        //
+        // SERVER-PARITY: go/lobbyd/genv/trade_bought.go#applyEventBuyableMod — change both sides.
+        private static int ApplyEventBuyableMod(int stock, ETradeEventType eventType)
+        {
+            if (stock <= 0)
+            {
+                return stock;
+            }
+            int multBp;
+            switch (eventType)
+            {
+                case ETradeEventType.Shortage:
+                    multBp = LocalTradePricePercentCvar.Schedule.TradeEvent.Shortage.BuyableMultBp;
+                    break;
+                case ETradeEventType.Glut:
+                    multBp = LocalTradePricePercentCvar.Schedule.TradeEvent.Glut.BuyableMultBp;
+                    break;
+                default:
+                    return stock; // None / Soar / Slump — no stock effect.
+            }
+            if (multBp <= 0)
+            {
+                return stock; // unset / misconfigured multiplier — ignore (fail-safe).
+            }
+            return (int)((long)stock * multBp / 10000);
         }
 
         // The per-restock-window STOCK for a (port, item): the CMS BaseBuyableAmount scaled by the port's

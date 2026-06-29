@@ -95,24 +95,38 @@ type FTradeEventCvar struct {
 	RetainProbBp int                 `yaml:"retainProbBp"` // 이미 발생한 이벤트가 이번 fire 에 유지될 확률(bp; 8000=80%)
 	Soar         FTradeEventBandCvar `yaml:"soar"`         // 폭등 시세 밴드(예 130~200)
 	Slump        FTradeEventBandCvar `yaml:"slump"`        // 폭락 시세 밴드(예 50~80)
-	Shortage     FTradeEventBandCvar `yaml:"shortage"`     // 품귀 시세 밴드(예 110~180)
-	Glut         FTradeGlutCvar      `yaml:"glut"`         // 과잉 시세 밴드 + 비시장 매도 impact 과적용 배수
+	Shortage     FTradeShortageCvar  `yaml:"shortage"`     // 품귀 시세 밴드 + 시장 판매 상품 구매가능수량 축소 배수
+	Glut         FTradeGlutCvar      `yaml:"glut"`         // 과잉 시세 밴드 + 비시장 매도 impact 과적용 배수 + 구매가능수량 증가 배수
 }
 
 // FTradeEventBandCvar — 이벤트 활성 시 시세가 머무는 밴드[Lower,Upper]. MeanReversion 이 이 밴드 내 랜덤으로
-// 매 틱 시세를 재설정한다(평균회귀 대신).
+// 매 틱 시세를 재설정한다(평균회귀 대신). 시세 효과만 있는 이벤트(폭등/폭락)용.
 type FTradeEventBandCvar struct {
 	Lower int `yaml:"lower"`
 	Upper int `yaml:"upper"`
 }
 
-// FTradeGlutCvar — 과잉(Glut) 이벤트. 시세 밴드 + 비시장 상품 매도 시 trade impact 를 과하게 적용하는 배수.
-// ImpactMultBp 는 phase-4 impact mag 에 곱하는 bp 배수(20000=×2.0). 시장 판매 중인 상품의 구매가능수량 증가
-// 효과는 다음 phase(buyableCount).
+// FTradeShortageCvar — 품귀(Shortage) 이벤트. 시세 밴드 + 시장 판매 중인 상품(in-market)의 구매가능수량
+// (buyableCount) 축소 배수. BuyableMultBp 는 항구 재입고 stock 에 곱하는 bp 배수(3000=×0.3): 이벤트는 매 요청
+// 라이브 오버레이로 stock 상한에만 곱하고 bought 윈도우(30분)는 건드리지 않는다 — 이벤트가 10분마다 바뀌어도
+// 윈도우 경계와 커플링되지 않는다. 비시장 매도 impact 는 건너뛰므로(시세 변화 없음) impact 배수는 없다.
+// 0 또는 미설정이면 무시(×1.0)되어 사고로 항구가 잠기지 않는다(applyEventBuyableMod 의 fail-safe).
+type FTradeShortageCvar struct {
+	Lower         int `yaml:"lower"`
+	Upper         int `yaml:"upper"`
+	BuyableMultBp int `yaml:"buyableMultBp"` // 품귀 시 in-market stock 배수(bp; 3000=×0.3)
+}
+
+// FTradeGlutCvar — 과잉(Glut) 이벤트. 시세 밴드 + 비시장 상품 매도 시 trade impact 를 과하게 적용하는 배수 +
+// 시장 판매 중인 상품(in-market)의 구매가능수량(buyableCount) 증가 배수.
+// ImpactMultBp 는 phase-4 impact mag 에 곱하는 bp 배수(20000=×2.0; 비시장 매도 한정).
+// BuyableMultBp 는 재입고 stock 에 곱하는 bp 배수(20000=×2.0; 시장 판매 상품 구매가능수량 증가). Shortage 와
+// 동일한 라이브 오버레이 방식 — stock 상한에만 곱하고 bought 윈도우는 건드리지 않는다.
 type FTradeGlutCvar struct {
-	Lower        int `yaml:"lower"`
-	Upper        int `yaml:"upper"`
-	ImpactMultBp int `yaml:"impactMultBp"` // 과잉+비시장 매도 시 impact mag 배수(bp; 20000=×2.0)
+	Lower         int `yaml:"lower"`
+	Upper         int `yaml:"upper"`
+	ImpactMultBp  int `yaml:"impactMultBp"`  // 과잉+비시장 매도 시 impact mag 배수(bp; 20000=×2.0)
+	BuyableMultBp int `yaml:"buyableMultBp"` // 과잉 시 in-market stock 배수(bp; 20000=×2.0)
 }
 
 // FMeanReversionCvar — mean reversion task 고유 튜닝. 값은 schedule.cron 캐이던스에 맞춰 스케일됨

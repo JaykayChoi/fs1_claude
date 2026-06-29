@@ -283,6 +283,16 @@ namespace FS1.Editor.Diagnostics
             await Run("(63) Buy_RecordsBought: a buy reduces the response + persisted buyableCount",
                 TestBuyRecordsBought, v => passed += v, e => failed += e);
 
+            // §buyableCount × events (phase 5): 품귀↓ / 과잉↑ the in-market stock as a LIVE overlay; the bought
+            // tally + 30-min window stay event-agnostic. Mirror of go TestApplyEventBuyableMod /
+            // TestGetBuyableCount_EventStockMod.
+            await Run("(63b) BuyableCount_EventShortageGlut: 품귀 ×0.3 ↓ / 과잉 ×2.0 ↑ stock; Soar/Slump unchanged",
+                TestBuyableCountEventShortageGlut, v => passed += v, e => failed += e);
+            await Run("(63c) BuyableCount_EventFreezeRecover: bought past 품귀 cap reads 0; clears to stock−bought",
+                TestBuyableCountEventFreezeRecover, v => passed += v, e => failed += e);
+            await Run("(63d) BuyableCount_EventSoldOutImmune: base 0 + 과잉 ⇒ still 0 (no stock conjured)",
+                TestBuyableCountEventSoldOutImmune, v => passed += v, e => failed += e);
+
             // §events phase-5 (교역 이벤트 Soar/Slump/Shortage/Glut) — the catch-up occurrence/retention/type
             // pass + the mean-reversion band override + the impact 보정 + persist + the wire EventType. The
             // pass cases drive RunCatchupAsync with a SCRIPTED rng (mirror of the go fakeEventRng idea — the
@@ -3697,6 +3707,146 @@ namespace FS1.Editor.Diagnostics
                     $"reloaded BuyableCount={(pg2 == null ? "missing" : pg2.BuyableCount.ToString())}, " +
                     $"want {stock - C} (the bought tally did not persist)");
             }
+        }
+
+        // (63b) The active 교역 이벤트 shrinks (Shortage ×0.3) / grows (Glut ×2.0) the in-market buyableCount
+        // stock by the cvar bp multiplier (floor), applied as a LIVE overlay; Soar/Slump (price-only) leave it
+        // unchanged. Mirror of go TestApplyEventBuyableMod, exercised through the economy seam's
+        // GetBuyableCount on the resolved CMS (port, goods). Skipped if the resolved goods has base 0.
+        private static UniTask TestBuyableCountEventShortageGlut()
+        {
+            int baseAmt = ResolvedBaseBuyableAmount();
+            if (baseAmt <= 0)
+            {
+                Debug.Log("[RunLocalTradeTests] event buyableCount skipped (resolved goods base 0 / SOLD OUT)");
+                return UniTask.CompletedTask;
+            }
+            var port = new PortNo(tradePortNo);
+            var goods = new GoodsNo(tradeGoodsNo);
+            long now = LocalTradeBoughtModel.NowSec();
+            (ILocalBackendTradeEconomy economy, LocalTradeEventModel ev, LocalTradeBoughtModel _) =
+                BuildEventBuyableEconomy();
+
+            // No event / Soar / Slump ⇒ unchanged base (lv1 ⇒ stock == base; price-only events do not move stock).
+            foreach (ETradeEventType noop in new[] { ETradeEventType.None, ETradeEventType.Soar, ETradeEventType.Slump })
+            {
+                ev.SetEvent(tradePortNo, tradeGoodsNo, noop);
+                int got = economy.GetBuyableCount(port, goods, now);
+                if (got != baseAmt)
+                {
+                    throw new Exception($"event {noop}: buyableCount {got}, want {baseAmt} (no stock effect)");
+                }
+            }
+
+            // Shortage ⇒ floor(base × 3000/10000).
+            ev.SetEvent(tradePortNo, tradeGoodsNo, ETradeEventType.Shortage);
+            int wantShortage = ExpectedEventStock(baseAmt, LocalTradePricePercentCvar.Schedule.TradeEvent.Shortage.BuyableMultBp);
+            int gotShortage = economy.GetBuyableCount(port, goods, now);
+            if (gotShortage != wantShortage)
+            {
+                throw new Exception($"Shortage buyableCount {gotShortage}, want {wantShortage} (floor(base×0.3))");
+            }
+
+            // Glut ⇒ floor(base × 20000/10000) = base × 2.
+            ev.SetEvent(tradePortNo, tradeGoodsNo, ETradeEventType.Glut);
+            int wantGlut = ExpectedEventStock(baseAmt, LocalTradePricePercentCvar.Schedule.TradeEvent.Glut.BuyableMultBp);
+            int gotGlut = economy.GetBuyableCount(port, goods, now);
+            if (gotGlut != wantGlut)
+            {
+                throw new Exception($"Glut buyableCount {gotGlut}, want {wantGlut} (base×2.0)");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (63c) The 품귀 freeze-then-recover: the bought tally + restock window are event-AGNOSTIC, so when the
+        // user has already bought past the shrunken shortage cap the remaining reads 0 while 품귀 is active, and
+        // clearing the event returns it to stock−bought (the 30-min window never coupled to the 10-min event).
+        // Buys exactly the shortage-cap amount, then asserts 0 under Shortage and base−cap once cleared. Mirror
+        // of go TestGetBuyableCount_EventStockMod. Skipped when the shortage cap is < 1 (base too small).
+        private static UniTask TestBuyableCountEventFreezeRecover()
+        {
+            int baseAmt = ResolvedBaseBuyableAmount();
+            int shortCap = ExpectedEventStock(baseAmt, LocalTradePricePercentCvar.Schedule.TradeEvent.Shortage.BuyableMultBp);
+            if (baseAmt <= 0 || shortCap < 1 || shortCap >= baseAmt)
+            {
+                Debug.Log("[RunLocalTradeTests] event freeze-recover skipped (resolved goods base too small for a 품귀 cap)");
+                return UniTask.CompletedTask;
+            }
+            var port = new PortNo(tradePortNo);
+            var goods = new GoodsNo(tradeGoodsNo);
+            const long now = 1_000_000;
+            (ILocalBackendTradeEconomy economy, LocalTradeEventModel ev, LocalTradeBoughtModel bought) =
+                BuildEventBuyableEconomy();
+
+            // Buy exactly the shortage cap (no event active during the buy).
+            bought.AddBought(tradePortNo, tradeGoodsItemNo, shortCap, now);
+
+            // Shortage active: effectiveStock == shortCap, bought == shortCap ⇒ remaining 0 (frozen).
+            ev.SetEvent(tradePortNo, tradeGoodsNo, ETradeEventType.Shortage);
+            int frozen = economy.GetBuyableCount(port, goods, now);
+            if (frozen != 0)
+            {
+                throw new Exception($"Shortage freeze: buyableCount {frozen}, want 0 (bought==cap {shortCap})");
+            }
+
+            // Event cleared: the tally is untouched, so remaining returns to base − shortCap.
+            ev.SetEvent(tradePortNo, tradeGoodsNo, ETradeEventType.None);
+            int recovered = economy.GetBuyableCount(port, goods, now);
+            if (recovered != baseAmt - shortCap)
+            {
+                throw new Exception($"after clear: buyableCount {recovered}, want {baseAmt - shortCap} (tally preserved)");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // (63d) A SOLD-OUT (base 0) goods stays 0 under a Glut event — no event conjures stock where the port
+        // stocks none (floor(0 × mult) == 0; the invariant is explicit in ApplyEventBuyableMod). Mirror of the
+        // go applyEventBuyableMod stock<=0 early return. Skipped when CMS has no base-0 market goods.
+        private static UniTask TestBuyableCountEventSoldOutImmune()
+        {
+            (int portNo, int goodsNo) = ResolveZeroBaseMarketGoods();
+            if (portNo == 0)
+            {
+                Debug.Log("[RunLocalTradeTests] event sold-out skipped (no CMS market goods has BaseBuyableAmount 0)");
+                return UniTask.CompletedTask;
+            }
+            (ILocalBackendTradeEconomy economy, LocalTradeEventModel ev, LocalTradeBoughtModel _) =
+                BuildEventBuyableEconomy();
+            long now = LocalTradeBoughtModel.NowSec();
+
+            ev.SetEvent(portNo, goodsNo, ETradeEventType.Glut);
+            int got = economy.GetBuyableCount(new PortNo(portNo), new GoodsNo(goodsNo), now);
+            if (got != 0)
+            {
+                throw new Exception($"sold-out + Glut: buyableCount {got}, want 0 (no stock conjured)");
+            }
+            return UniTask.CompletedTask;
+        }
+
+        // floor(stock × multBp / 10000) — the SAME integer bp formula LocalBackendTradeEconomy.ApplyEventBuyableMod
+        // (go applyEventBuyableMod) applies, recomputed here so the test asserts the contract, not the impl.
+        private static int ExpectedEventStock(int stock, int multBp)
+        {
+            return (int)((long)stock * multBp / 10000);
+        }
+
+        // A CMS-only economy over EMPTY 시세/tax models + a fresh commerce(lv1)/bought/EVENT model — the
+        // deterministic subject for the buyableCount×event tests. Returns the event + bought models so a test
+        // can seed an event / record a buy and re-price through the same economy.
+        private static (ILocalBackendTradeEconomy, LocalTradeEventModel, LocalTradeBoughtModel) BuildEventBuyableEconomy()
+        {
+            var pricePercent = new LocalTradePricePercentModel();
+            pricePercent.LoadFrom(new List<TradePricePercentRow>(), new SaveId(0L));
+            var tax = new LocalTradeTaxModel();
+            tax.LoadFrom(new List<TradeTaxPermilleRow>(), new SaveId(0L));
+            var commerce = new LocalTradeCommerceModel();
+            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L)); // lv1 ⇒ stock == base.
+            var bought = new LocalTradeBoughtModel();
+            bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
+            var ev = new LocalTradeEventModel();
+            ev.LoadFrom(new List<TradeEventRow>(), new SaveId(0L));
+            var economy = new LocalBackendTradeEconomy(new CmsProvider(), pricePercent, tax, commerce, bought, ev);
+            return (economy, ev, bought);
         }
 
         // The resolved (tradePortNo, tradeGoodsItemNo)'s CMS Market.BaseBuyableAmount — the per-window

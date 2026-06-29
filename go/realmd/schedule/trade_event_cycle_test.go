@@ -53,8 +53,8 @@ func eventCvar() cvar.FTradePricePercentCvar {
 		RetainProbBp: 5000,
 		Soar:         cvar.FTradeEventBandCvar{Lower: 130, Upper: 200},
 		Slump:        cvar.FTradeEventBandCvar{Lower: 50, Upper: 80},
-		Shortage:     cvar.FTradeEventBandCvar{Lower: 110, Upper: 180},
-		Glut:         cvar.FTradeGlutCvar{Lower: 60, Upper: 90, ImpactMultBp: 20000},
+		Shortage:     cvar.FTradeShortageCvar{Lower: 110, Upper: 180, BuyableMultBp: 3000},
+		Glut:         cvar.FTradeGlutCvar{Lower: 60, Upper: 90, ImpactMultBp: 20000, BuyableMultBp: 20000},
 	}
 	return cv
 }

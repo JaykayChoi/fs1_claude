@@ -6,6 +6,7 @@ import (
 
 	"fs1/cms"
 	"fs1/common/wredis"
+	"fs1/cvar"
 )
 
 // Phase-3 buyableCount (구매 가능 수량 / 재입고) seam tests — the stock formula, the per-user
@@ -187,5 +188,118 @@ func TestAddBought_MultiCycleResetAnchor(t *testing.T) {
 	// At t0+4*cycle the new window has expired → restocked (reads bought 0 → 100).
 	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, t0+4*cycle); got != 100 {
 		t.Fatalf("at next restock boundary: want 100, got %d", got)
+	}
+}
+
+// TestApplyEventBuyableMod pins the phase-5 buyableCount event modifier (구매 가능 수량 stock 보정): 품귀
+// shrinks / 과잉 grows the per-window stock by the cvar bp multiplier (floor); 폭등/폭락/무이벤트 leave it
+// unchanged; stock 0 (SOLD OUT) is immune (no event conjures stock). The cvar is set to the shipped values
+// (Shortage ×0.3 = 3000bp, Glut ×2.0 = 20000bp) via the shared tImpactCvar helper.
+func TestApplyEventBuyableMod(t *testing.T) {
+	prev := cvar.Var()
+	cvar.SetVar(tImpactCvar())
+	defer cvar.SetVar(prev)
+
+	// None / Soar / Slump are price-only (or no) events — the stock is untouched (and cvar is never read).
+	for _, ev := range []cms.ETradeEventType{cms.TradeEventTypeNone, cms.TradeEventTypeSoar, cms.TradeEventTypeSlump} {
+		if got := applyEventBuyableMod(100, ev); got != 100 {
+			t.Fatalf("applyEventBuyableMod(100, %v) = %d, want 100 (no stock effect)", ev, got)
+		}
+	}
+	// Shortage ×0.3 (floor); Glut ×2.0.
+	if got := applyEventBuyableMod(100, cms.TradeEventTypeShortage); got != 30 {
+		t.Fatalf("Shortage: got %d, want 30 (floor(100×3000/10000))", got)
+	}
+	if got := applyEventBuyableMod(55, cms.TradeEventTypeShortage); got != 16 {
+		t.Fatalf("Shortage floor: got %d, want 16 (floor(55×0.3)=16.5→16)", got)
+	}
+	if got := applyEventBuyableMod(100, cms.TradeEventTypeGlut); got != 200 {
+		t.Fatalf("Glut: got %d, want 200 (100×2.0)", got)
+	}
+	// SOLD OUT (stock 0) is immune to EVERY event — Glut never conjures stock from nothing.
+	if got := applyEventBuyableMod(0, cms.TradeEventTypeGlut); got != 0 {
+		t.Fatalf("Glut on sold-out stock: got %d, want 0", got)
+	}
+	if got := applyEventBuyableMod(0, cms.TradeEventTypeShortage); got != 0 {
+		t.Fatalf("Shortage on sold-out stock: got %d, want 0", got)
+	}
+}
+
+// TestApplyEventBuyableMod_ZeroMultIgnored — a misconfigured/unset multiplier (0) is IGNORED (×1.0)
+// rather than zeroing the stock, so an accidental config 0 cannot silently make a port unbuyable
+// (the EventBand-style fail-safe).
+func TestApplyEventBuyableMod_ZeroMultIgnored(t *testing.T) {
+	prev := cvar.Var()
+	cv := tImpactCvar()
+	cv.TradePricePercent.Schedule.TradeEvent.Shortage.BuyableMultBp = 0
+	cv.TradePricePercent.Schedule.TradeEvent.Glut.BuyableMultBp = 0
+	cvar.SetVar(cv)
+	defer cvar.SetVar(prev)
+
+	if got := applyEventBuyableMod(100, cms.TradeEventTypeShortage); got != 100 {
+		t.Fatalf("Shortage zero-mult: got %d, want 100 (ignored)", got)
+	}
+	if got := applyEventBuyableMod(100, cms.TradeEventTypeGlut); got != 100 {
+		t.Fatalf("Glut zero-mult: got %d, want 100 (ignored)", got)
+	}
+}
+
+// TestGetBuyableCount_EventStockMod — end-to-end through GetBuyableCount: the active 교역 이벤트 shrinks
+// (Shortage) / grows (Glut) the buyableCount as a LIVE overlay on the stock ceiling, while the bought tally
+// + its restock window stay event-AGNOSTIC. Demonstrates the 품귀 freeze-then-recover: when bought already
+// exceeds the shrunken shortage cap the remaining reads 0, and clearing the event returns it to
+// stock−bought with the tally untouched (the 30-min window is never coupled to the 10-min event).
+func TestGetBuyableCount_EventStockMod(t *testing.T) {
+	defer wredis.UseInMemoryHashBackendForTest()()
+	defer seedBuyableCms(t, 100)()
+	prev := cvar.Var()
+	cvar.SetVar(tImpactCvar()) // Shortage 3000(×0.3), Glut 20000(×2.0).
+	defer cvar.SetVar(prev)
+	ctx := context.Background()
+	const now int64 = 1_000_000
+
+	// No event ⇒ full stock 100.
+	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 100 {
+		t.Fatalf("no event: want 100, got %d", got)
+	}
+
+	// Shortage ⇒ stock ×0.3 = 30 (nothing bought yet).
+	if err := TradeStore.SetEvent(ctx, tbServerId, tbPortNo, tbGoodsNo, cms.TradeEventTypeShortage); err != nil {
+		t.Fatalf("SetEvent Shortage: %v", err)
+	}
+	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 30 {
+		t.Fatalf("Shortage fresh: want 30 (floor(100×0.3)), got %d", got)
+	}
+
+	// Glut ⇒ stock ×2.0 = 200.
+	if err := TradeStore.SetEvent(ctx, tbServerId, tbPortNo, tbGoodsNo, cms.TradeEventTypeGlut); err != nil {
+		t.Fatalf("SetEvent Glut: %v", err)
+	}
+	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 200 {
+		t.Fatalf("Glut fresh: want 200 (100×2.0), got %d", got)
+	}
+
+	// Buy 40 (the tally is event-agnostic). Under Glut: 200 − 40 = 160.
+	if err := TradeStore.AddBought(ctx, tbServerId, tbUserId, tbPortNo, tbItemNo, 40, now); err != nil {
+		t.Fatalf("AddBought: %v", err)
+	}
+	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 160 {
+		t.Fatalf("Glut after buying 40: want 160, got %d", got)
+	}
+
+	// Shortage FREEZE: effective stock 30 < 40 bought ⇒ remaining clamped at 0 (no further buying during 품귀).
+	if err := TradeStore.SetEvent(ctx, tbServerId, tbPortNo, tbGoodsNo, cms.TradeEventTypeShortage); err != nil {
+		t.Fatalf("SetEvent Shortage: %v", err)
+	}
+	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 0 {
+		t.Fatalf("Shortage freeze (bought 40 > cap 30): want 0, got %d", got)
+	}
+
+	// Event CLEARS: the bought tally is untouched, so remaining returns to 100 − 40 = 60.
+	if err := TradeStore.DeleteEvent(ctx, tbServerId, tbPortNo, tbGoodsNo); err != nil {
+		t.Fatalf("DeleteEvent: %v", err)
+	}
+	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 60 {
+		t.Fatalf("after event clear: want 60 (100−40, tally preserved), got %d", got)
 	}
 }

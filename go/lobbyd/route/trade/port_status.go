@@ -111,7 +111,9 @@ func computePortGoods(ctx context.Context, serverId cms.FServerId, userId cms.FU
 		goods = append(goods, co.FPortGoods{
 			GoodsNo:      goodsRow.No,
 			Percent:      genv.TradeStore.GetPercent(ctx, serverId, portNo, goodsRow.No),
-			BuyableCount: genv.TradeStore.BuyableCountAt(buyableSnap, portNo, goodsRow.No, nowUnix),
+			// events[goodsRow.No] (absent ⇒ None) feeds BOTH the wire EventType AND the buyableCount
+			// stock modifier (품귀↓ / 과잉↑) — already loaded once via GetPortEvents, so no extra read.
+			BuyableCount: genv.TradeStore.BuyableCountAt(buyableSnap, portNo, goodsRow.No, nowUnix, events[goodsRow.No]),
 			EventType:    events[goodsRow.No], // absent ⇒ TradeEventTypeNone(0) = no event
 		})
 	}

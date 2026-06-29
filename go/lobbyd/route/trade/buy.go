@@ -128,9 +128,12 @@ func handleBuy(c *gin.Context) {
 	// 3.3 stock — the port's per-restock-window buyable count for this goods must cover
 	// req.count (구매 가능 수량 / 재입고, phase 3). GetBuyableCount returns the per-user remaining
 	// (stock − units already bought this window; 0 when this goods' Market.BaseBuyableAmount
-	// is 0 = SOLD OUT). Read the clock ONCE here and reuse it for the post-commit AddBought so
-	// the gate and the record agree on the window. Over-count (incl. any buy of a 0-base goods) ⇒
-	// CodeTradeNotEnoughStock (handle:toast — the player is told the port is out, game runs on).
+	// is 0 = SOLD OUT). An active phase-5 교역 이벤트 (품귀/과잉) also scales the stock ceiling here —
+	// GetBuyableCount issues one extra GetEvent read and applies applyEventBuyableMod (trade_bought.go),
+	// so a 품귀 can shrink this remaining (and gate a buy) while active. Read the clock ONCE here and
+	// reuse it for the post-commit AddBought so the gate and the record agree on the window. Over-count
+	// (incl. any buy of a 0-base goods) ⇒ CodeTradeNotEnoughStock (handle:toast — the player is told the
+	// port is out, game runs on).
 	buyableNow := nowFn().Unix()
 	if packet.Count > genv.TradeStore.GetBuyableCount(c, s.ServerId(), s.UserId(), port.No, packet.GoodsNo, buyableNow) {
 		rtutil.JsonSerr(c, serr.CodeTradeNotEnoughStock)
