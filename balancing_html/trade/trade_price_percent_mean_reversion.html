@@ -220,7 +220,8 @@ step    = random(0,S) × (1 ± asym/10000)     // toward ×<span id="rv_mt">1.54
   <h2>고른 안 그대로 — 시세 회복 시뮬레이션</h2>
   <div class="simctrl">
     <div class="f" title="시뮬레이션을 몇 시간(틱) 진행할지."><label class="l">시뮬 시간(h)</label><div class="rowv"><input type="range" id="simHours" min="12" max="240" step="6" value="72"><span class="val" id="vSimHours">72</span></div></div>
-    <div class="f" title="TimeRatio — 한 틱 랜덤 충격(noise)의 기본 크기. 확률편향에선 이동량 random(0,S)에도 쓰임."><label class="l">S (TimeRatio)</label><input type="number" id="simS" value="5"></div>
+    <div class="f" title="stepSize — 한 틱 랜덤 충격(noise)의 기본 크기 S. 확률편향에선 이동량 random(0,S)에도 쓰임."><label class="l">S (stepSize)</label><input type="number" id="simS" value="2"></div>
+    <div class="f" title="cvar tradePricePercent.recomputeCron — 시세 재계산 cron(5필드). 분 필드로 '시간당 틱 수'를 정함: */10=시간당 6틱, 0=시간당 1틱, *=시간당 60틱. 시뮬은 1시간을 이 틱 수로 쪼개 각 틱마다 1회 회복을 진행."><label class="l">recomputeCron</label><input type="text" id="recomputeCron" value="*/10 * * * *" style="width:118px"></div>
     <div class="f" title="교역품 시세 percent의 하한. 이 밑으로는 clamp."><label class="l">band 하한</label><input type="number" id="simBandLow" value="50"></div>
     <div class="f" title="교역품 시세 percent의 상한. 이 위로는 clamp."><label class="l">band 상한</label><input type="number" id="simBandHigh" value="150"></div>
     <label class="cb" title="랜덤 충격(noise) 적용 여부. 끄면 순수 회귀만(결정적)."><input type="checkbox" id="simNoise" checked> 노이즈 적용</label>
@@ -286,11 +287,11 @@ step    = random(0,S) × (1 ± asym/10000)     // toward ×<span id="rv_mt">1.54
   <div class="kgroup" id="grp-prob">
     <h3>확률편향 (안3)</h3>
     <div class="kgrid">
-      <div class="kf" title="확률편향: 100쪽으로 갈 기본 확률(%). 여기에 거리·안정도×동접 보너스가 더해짐."><label>probBase (%)</label><input id="k_probBase" value="55"></div>
-      <div class="kf" title="확률편향: |편차|를 확률에 더할 때 나누는 값. 클수록 거리 영향↓(상한 포화 방지). 예 2 = |delta|/2."><label>probDistDiv (|delta|÷n)</label><input id="k_probDistDiv" value="2"></div>
-      <div class="kf" title="확률편향: stability·ccuFactor가 100쪽 확률에 더하는 최대 보너스(%p, stability·ccuFactor=×1 기준). 클수록 거점이 더 자주 회귀."><label>probPortBonus (%p)</label><input id="k_probPortBonus" value="30"></div>
-      <div class="kf" title="확률편향: 100쪽으로 갈 확률의 상한(%). 너무 높이면 거의 결정적."><label>probPCap (%)</label><input id="k_probPCap" value="92"></div>
-      <div class="kf" title="확률편향: 이동량 비대칭 기준(bp, stability·ccuFactor=×1 기준). 4000이면 거점은 100쪽 ×1.4·반대 ×0.6. 동접이 곱해져 더 커짐(asym은 9000에서 클램프). 변방/거점·동접 차이의 핵심."><label>probStepAsym (bp)</label><input id="k_probStepAsym" value="4000"></div>
+      <div class="kf" title="확률편향: 100쪽으로 갈 기본 확률(%). 여기에 거리·안정도×동접 보너스가 더해짐. (10분 캐이던스용으로 50 기준 ÷√6 축소: 원래 55)"><label>probBase (%)</label><input id="k_probBase" value="52"></div>
+      <div class="kf" title="확률편향: |편차|를 확률에 더할 때 나누는 값. 클수록 거리 영향↓(상한 포화 방지). (10분 캐이던스용으로 ×√6: 원래 2)"><label>probDistDiv (|delta|÷n)</label><input id="k_probDistDiv" value="5"></div>
+      <div class="kf" title="확률편향: stability·ccuFactor가 100쪽 확률에 더하는 최대 보너스(%p, stability·ccuFactor=×1 기준). 클수록 거점이 더 자주 회귀. (10분 캐이던스용으로 ÷√6: 원래 30)"><label>probPortBonus (%p)</label><input id="k_probPortBonus" value="12"></div>
+      <div class="kf" title="확률편향: 100쪽으로 갈 확률의 상한(%). 너무 높이면 거의 결정적. (10분 캐이던스용으로 50 기준 ÷√6 축소: 원래 92)"><label>probPCap (%)</label><input id="k_probPCap" value="67"></div>
+      <div class="kf" title="확률편향: 이동량 비대칭 기준(bp, stability·ccuFactor=×1 기준). 동접이 곱해져 더 커짐(asym은 9000에서 클램프). 변방/거점·동접 차이의 핵심. (10분 캐이던스용으로 ÷√6: 원래 4000)"><label>probStepAsym (bp)</label><input id="k_probStepAsym" value="1633"></div>
     </div>
   </div>
 
@@ -331,8 +332,8 @@ function readK(){
     ccuLo:g('k_ccuMinFactorBp',5000), ccuHi:g('k_ccuMaxFactorBp',20000),
     minN:g('k_minNoiseScaleBp',7500), maxN:g('k_maxNoiseScaleBp',12500),
     cw:g('k_cw',60), tw:g('k_tw',40), synLinW:g('k_synLinW',70), synSynW:g('k_synSynW',30), ceilBase:g('k_ceilBase',500),
-    probBase:g('k_probBase',55), probDistDiv:Math.max(1,g('k_probDistDiv',2)), probPortBonus:g('k_probPortBonus',30),
-    probPCap:g('k_probPCap',92), probStepAsym:g('k_probStepAsym',4000),
+    probBase:g('k_probBase',52), probDistDiv:Math.max(1,g('k_probDistDiv',5)), probPortBonus:g('k_probPortBonus',12),
+    probPCap:g('k_probPCap',67), probStepAsym:g('k_probStepAsym',1633),
   };
 }
 
@@ -364,16 +365,30 @@ const labStab=()=>selStab==='lin'?'선형 가중합':selStab==='ceil'?'TradePowe
 const labCcu =()=>selCcu==='A'?'단순 비례':selCcu==='C'?'구간':selCcu==='D'?'로그':'기울기+클램프';
 const labRev =()=>selRev==='decay'?'사후 감쇠':selRev==='ar1'?'AR(1)/OU':selRev==='prob'?'확률 편향':'drift';
 
-function simulate(C,T,CCU,start,hours,useNoise,rng){
+// recomputeCron(5필드)의 분 필드로 "시간당 틱 수"를 추정. 시세 회복 cron은 분 단위 주기만 쓰므로
+// 분 필드만 본다: "*/N"=시간당 floor(60/N)회, "*"=시간당 60회, 단일 분값("0","30")=시간당 1회.
+function cronCyclesPerHour(cron){
+  if(!cron) return 1;
+  const m=(String(cron).trim().split(/\s+/)[0])||'0';
+  if(m==='*') return 60;
+  const step=m.match(/^\*\/(\d+)$/);
+  if(step){ const n=parseInt(step[1],10); return n>0?Math.max(1,Math.floor(60/n)):1; }
+  if(/^\d+$/.test(m)) return 1;
+  const parts=m.split(',').filter(Boolean); return parts.length||1; // 콤마 목록은 항목 수로 근사
+}
+
+function simulate(C,T,CCU,start,hours,useNoise,rng,cph){
   const stab=stabilityOf(C,T,selStab), eff=effOf(C,T,CCU), ccuF=ccuOf(CCU,selCcu);
   const pBonus=probBonusOf(stab,ccuF), pAsym=probAsymOf(stab,ccuF);
-  const S=+$('simS').value||5, bandLow=+$('simBandLow').value, bandHigh=+$('simBandHigh').value;
+  const S=+$('simS').value||1, bandLow=+$('simBandLow').value, bandHigh=+$('simBandHigh').value;
   const noiseScaleBp=$('simNoise4').checked ? (K.maxN-idiv(stab*(K.maxN-K.minN),1000)) : 10000;
   const S_eff=S*noiseScaleBp/10000;
   // 시세는 double로 누적 — 반올림/잔여(rem) 없이 소수부를 그대로 보존(레디스 저장값 = double).
   // eff·pBonus·pAsym 등 계수는 정수 bp 그대로 두고, 누적되는 percent와 이동량/노이즈만 double.
+  // 1 틱 = recomputeCron 1회 발화(예: 10분). hours*cph 만큼 틱을 돌려 cron 캐이던스를 시뮬에 반영.
+  const ticks=Math.max(1,Math.round(hours*cph));
   let percent=clampi(start,bandLow,bandHigh); const series=[percent];
-  for(let h=0;h<hours;h++){
+  for(let h=0;h<ticks;h++){
     const delta=percent-100, ad=Math.abs(delta);
     const noise=useNoise?(rng()*2-1)*S_eff:0;
     if(selRev==='drift'){
@@ -398,13 +413,16 @@ function simulate(C,T,CCU,start,hours,useNoise,rng){
     }
     series.push(percent);
   }
-  return {series,eff,stab,pBonus,pAsym,S_eff};
+  return {series,eff,stab,pBonus,pAsym,S_eff,ticks};
 }
 
-function drawChart(lines,bandLow,bandHigh,hours){
+function drawChart(lines,bandLow,bandHigh,hours,cph){
   const cv=$('simCanvas'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height,padL=44,padR=14,padT=14,padB=24;
   const yLo=Math.min(bandLow,90)-4,yHi=Math.max(bandHigh,110)+4;
-  const x=i=>padL+(W-padL-padR)*(i/hours), y=v=>padT+(H-padT-padB)*(1-(v-yLo)/(yHi-yLo));
+  // x축은 시(hour) 기준이지만 series 인덱스는 틱(=hours*cph). 인덱스 i를 총틱으로 나눠 폭에 매핑하고,
+  // 시각 눈금/라벨은 x(h*cph) 위치에 찍어 cron 캐이던스와 무관하게 시간축이 유지되게 한다.
+  const ticks=Math.max(1,Math.round(hours*cph));
+  const x=i=>padL+(W-padL-padR)*(i/ticks), y=v=>padT+(H-padT-padB)*(1-(v-yLo)/(yHi-yLo));
   ctx.clearRect(0,0,W,H);
   ctx.fillStyle="rgba(124,156,255,0.07)";ctx.fillRect(padL,y(bandHigh),W-padL-padR,y(bandLow)-y(bandHigh));
   ctx.strokeStyle="#39456a";ctx.setLineDash([4,4]);ctx.lineWidth=1;
@@ -414,7 +432,7 @@ function drawChart(lines,bandLow,bandHigh,hours){
   ctx.fillStyle="#9aa7c2";ctx.font="11px monospace";ctx.textAlign="right";
   [yLo,bandLow,100,bandHigh,yHi].forEach(v=>{if(v>=yLo&&v<=yHi)ctx.fillText(v,padL-6,y(v)+3);});
   ctx.textAlign="center";const step=Math.max(6,Math.round(hours/8/6)*6);
-  for(let h=0;h<=hours;h+=step)ctx.fillText(h+"h",x(h),H-7);
+  for(let h=0;h<=hours;h+=step)ctx.fillText(h+"h",x(h*cph),H-7);
   lines.forEach(L=>{ctx.strokeStyle=L.color;ctx.lineWidth=L.w||2;ctx.setLineDash(L.dash||[]);
     ctx.beginPath();L.series.forEach((v,i)=>{const px=x(i),py=y(v);i?ctx.lineTo(px,py):ctx.moveTo(px,py);});ctx.stroke();});
   ctx.setLineDash([]);
@@ -427,33 +445,35 @@ function drawSim(){
   const hours=+$('simHours').value; $('vSimHours').textContent=hours;
   const useNoise=$('simNoise').checked, mode=document.querySelector('input[name=simmode]:checked').value;
   const bandLow=+$('simBandLow').value,bandHigh=+$('simBandHigh').value;
+  const cronStr=$('recomputeCron').value, cph=cronCyclesPerHour(cronStr);
+  const cadence=`재계산 <b>${cronStr}</b> (시간당 ${cph}틱)`;
   const lines=[],legend=[];
   const metric=s=>selRev==='prob'?`asym ×${(1+s.pAsym/10000).toFixed(2)}/×${(1-s.pAsym/10000).toFixed(2)}`:`${(s.eff/100).toFixed(1)}%/h`;
   if(mode==='single'){
-    const s=simulate(C,T,CCU,start,hours,useNoise,mulberry32(seed));
+    const s=simulate(C,T,CCU,start,hours,useNoise,mulberry32(seed),cph);
     lines.push({series:s.series,color:'#4fd1c5',w:2.4});
     legend.push({color:'#4fd1c5',label:`시세 C${C}/T${T} (${useNoise?'노이즈':'결정적'})`});
     if(useNoise&&selRev!=='prob'){
-      const det=simulate(C,T,CCU,start,hours,false,()=>0.5);
+      const det=simulate(C,T,CCU,start,hours,false,()=>0.5,cph);
       lines.push({series:det.series,color:'#7c9cff',w:1.6,dash:[5,4]});
       legend.push({color:'#7c9cff',label:'노이즈 없는 순수 회귀선'});
     }
     const tail=selRev==='prob'
       ?`확률 +${s.pBonus}%p · 이동량 ×${(1+s.pAsym/10000).toFixed(2)}/×${(1-s.pAsym/10000).toFixed(2)} (동접 반영)`
       :`revertBp_eff=<b>${s.eff}</b> (${(s.eff/100).toFixed(1)}%/h, 반감기 ${halfLife(s.eff)}) · S_eff=±${s.S_eff}`;
-    $('simInfo').innerHTML=`적용: <b>${labStab()} · ${labCcu()} · ${labRev()}</b> &nbsp;|&nbsp; ${tail}`;
+    $('simInfo').innerHTML=`적용: <b>${labStab()} · ${labCcu()} · ${labRev()}</b> &nbsp;|&nbsp; ${cadence} &nbsp;|&nbsp; ${tail}`;
   }else{
     const presets=[{C:1,T:10,c:'#ff7a7a',n:'변방 C1/T10'},{C:5,T:50,c:'#f6b73c',n:'중간 C5/T50'},{C:10,T:100,c:'#5ad19a',n:'거점 C10/T100'}];
     const useN=selRev==='prob';
     presets.forEach((p,i)=>{
-      const s=simulate(p.C,p.T,CCU,start,hours,useN,mulberry32((seed+i*7919)>>>0));
+      const s=simulate(p.C,p.T,CCU,start,hours,useN,mulberry32((seed+i*7919)>>>0),cph);
       lines.push({series:s.series,color:p.c,w:2.2});
       legend.push({color:p.c,label:`${p.n} (${metric(s)})`});
     });
-    $('simInfo').innerHTML=`적용: <b>${labStab()} · ${labCcu()} · ${labRev()}</b> &nbsp;|&nbsp; 비교 모드(노이즈 끔${useN?', 단 확률편향은 확률적':''}) · CCU=${CCU}`;
+    $('simInfo').innerHTML=`적용: <b>${labStab()} · ${labCcu()} · ${labRev()}</b> &nbsp;|&nbsp; ${cadence} &nbsp;|&nbsp; 비교 모드(노이즈 끔${useN?', 단 확률편향은 확률적':''}) · CCU=${CCU}`;
   }
   legend.push({color:'#f6b73c',label:'기준선 100'});
-  drawChart(lines,bandLow,bandHigh,hours); setLegend(legend);
+  drawChart(lines,bandLow,bandHigh,hours,cph); setLegend(legend);
 }
 
 function applyConstVis(){
@@ -554,6 +574,7 @@ function collectConfig(){
     stab:selStab, ccu:selCcu, rev:selRev,
     simmode:document.querySelector('input[name=simmode]:checked').value,
     simNoise:$('simNoise').checked, simNoise4:$('simNoise4').checked,
+    recomputeCron:$('recomputeCron').value,
   };
   CFG_NUM_IDS.forEach(id=>{const el=$(id); if(el) o[id]=el.value;});
   return o;
@@ -568,6 +589,7 @@ function applyConfig(cfg){
   CFG_NUM_IDS.forEach(id=>{ if(cfg[id]!==undefined && $(id)) $(id).value=cfg[id]; });
   if(typeof cfg.simNoise==='boolean' && $('simNoise')) $('simNoise').checked=cfg.simNoise;
   if(typeof cfg.simNoise4==='boolean' && $('simNoise4')) $('simNoise4').checked=cfg.simNoise4;
+  if(cfg.recomputeCron!==undefined && $('recomputeCron')) $('recomputeCron').value=cfg.recomputeCron;
   const setRadio=(name,val)=>{ if(val){const r=document.querySelector(`input[name=${name}][value=${val}]`); if(r) r.checked=true;} };
   setRadio('simmode',cfg.simmode);
   syncChips(); calc();
@@ -607,19 +629,20 @@ bindChips('chips-ccu',k=>selCcu=k);
 bindChips('chips-rev',k=>selRev=k);
 document.querySelectorAll('.inputs input').forEach(el=>el.addEventListener('input',calc));
 document.querySelectorAll('.kgrid input').forEach(el=>el.addEventListener('input',calc));
-['simHours','simS','simBandLow','simBandHigh','simNoise','simNoise4'].forEach(id=>{
+['simHours','simS','simBandLow','simBandHigh','simNoise','simNoise4','recomputeCron'].forEach(id=>{
   $(id).addEventListener('input',calc);$(id).addEventListener('change',calc);});
 document.querySelectorAll('input[name=simmode]').forEach(r=>r.addEventListener('change',drawSim));
 $('simReroll').addEventListener('click',()=>{seed=(seed*1664525+1013904223)>>>0;drawSim();});
 $('simReset').addEventListener('click',()=>{
-  $('simHours').value=72;$('simS').value=5;$('simBandLow').value=50;$('simBandHigh').value=150;
+  $('simHours').value=72;$('simS').value=2;$('simBandLow').value=50;$('simBandHigh').value=150;
+  $('recomputeCron').value='*/10 * * * *';
   $('simNoise').checked=true;$('simNoise4').checked=true;
   document.querySelector('input[name=simmode][value=single]').checked=true;seed=12345;calc();
 });
 const K_DEF={k_minRevertBp:250,k_maxRevertBp:2200,k_maxRevertHardBp:3000,k_ccuBase:1000,k_ccuSlopeBp:10000,
   k_ccuMinFactorBp:5000,k_ccuMaxFactorBp:20000,k_minNoiseScaleBp:7500,k_maxNoiseScaleBp:12500,
-  k_cw:60,k_tw:40,k_synLinW:70,k_synSynW:30,k_ceilBase:500,k_probBase:55,k_probDistDiv:2,
-  k_probPortBonus:30,k_probPCap:92,k_probStepAsym:4000};
+  k_cw:60,k_tw:40,k_synLinW:70,k_synSynW:30,k_ceilBase:500,k_probBase:52,k_probDistDiv:5,
+  k_probPortBonus:12,k_probPCap:67,k_probStepAsym:1633};
 $('kReset').addEventListener('click',()=>{for(const id in K_DEF)$(id).value=K_DEF[id];calc();});
 $('saveBtn').addEventListener('click',saveConfig);
 // 초기화: 설정 파일이 있으면 그 값으로, 없으면 기본값으로(applyConfig 내부에서 syncChips+calc).

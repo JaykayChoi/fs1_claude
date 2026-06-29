@@ -52,8 +52,8 @@ func RunMeanReversionCycle(ctx context.Context, serverId cms.FServerId, ccu int3
 		commerce := genv.TradeStore.GetCommerce(ctx, serverId, port.No)
 		stability := ComputeStability(commerce.Level, port.TradePower,
 			int32(cv.CommerceWeight), int32(cv.TradePowerWeight), int32(cv.SynLinWeight), int32(cv.SynSynWeight))
-		pBonus := ComputePBonus(stability, int32(cv.ProbPortBonus), ccuFactor)
-		asym := ComputeAsym(stability, int32(cv.ProbStepAsym), ccuFactor, int32(cv.ProbAsymCapBp))
+		pBonus := ComputePBonus(stability, int32(cv.Schedule.MeanReversion.ProbPortBonus), ccuFactor)
+		asym := ComputeAsym(stability, int32(cv.Schedule.MeanReversion.ProbStepAsym), ccuFactor, int32(cv.Schedule.MeanReversion.ProbAsymCapBp))
 
 		items := make([]wredis.FAccumClampItem, 0, len(cms.GoodsArr))
 		for _, goods := range cms.GoodsArr {
@@ -74,7 +74,7 @@ func RunMeanReversionCycle(ctx context.Context, serverId cms.FServerId, ccu int3
 			// CONCURRENCY note on this func).
 			cur := genv.TradeStore.GetPercentRaw(ctx, serverId, port.No, goods.No)
 			next := AdvanceTick(cur, lower, upper, pBonus, asym,
-				int32(cv.TimeRatio), int32(cv.ProbBase), int32(cv.ProbDistDiv), int32(cv.ProbPCap), rng)
+				int32(cv.Schedule.MeanReversion.StepSize), int32(cv.Schedule.MeanReversion.ProbBase), int32(cv.Schedule.MeanReversion.ProbDistDiv), int32(cv.Schedule.MeanReversion.ProbPCap), rng)
 			if next == cur {
 				continue // no move → no delta → leave any concurrent impact write untouched
 			}

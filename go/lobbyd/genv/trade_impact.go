@@ -188,7 +188,7 @@ func (this *FTradeStore) ApplyImpact(ctx context.Context, serverId cms.FServerId
 		return 0, nil // cvar.Load not called (e.g. a unit test without config) — no-op.
 	}
 	tp := cv.TradePricePercent
-	ti := cv.TradeImpact
+	ti := cv.TradePricePercent.Impact
 
 	commerce := this.GetCommerce(ctx, serverId, port.No)
 	stability := ComputeStability(commerce.Level, port.TradePower,

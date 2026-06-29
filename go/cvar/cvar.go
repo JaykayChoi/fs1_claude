@@ -41,39 +41,56 @@ type FConfigVar struct {
 	RequestBodyThresholdToLog int             `yaml:"requestBodyThresholdToLog"`
 	ClientCacheJsons          map[string]bool `yaml:"clientCacheJsons"`
 
-	// 교역 시세의 시간 회복(평균회귀) 튜닝. cvar 핫리로드로 런타임 조정 가능(phase 2에서 소비).
+	// 교역 시세(%) 도메인 튜닝. cvar 핫리로드로 런타임 조정 가능. 공유(발전도/동접) + schedule(주기 task,
+	// phase 2 mean reversion) + impact(매수/매도 인라인, phase 4)를 한 우산 아래 둔다. schedule.cron 변경만
+	// realmd 재시작 필요(잡 등록 시 1회만 읽음); 나머지 필드는 핫리로드.
 	TradePricePercent FTradePricePercentCvar `yaml:"tradePricePercent"`
-
-	// 교역 시세의 거래량 즉시 반영(trade impact) 튜닝. cvar 핫리로드로 런타임 조정 가능(phase 4에서 소비).
-	TradeImpact FTradeImpactCvar `yaml:"tradeImpact"`
 
 	// converted fields
 	ProtoClientCacheJsons []co.FClientCacheJson `yaml:"-"`
 }
 
-// FTradePricePercentCvar — 교역 시세가 매시각 100(기준)으로 평균회귀하는 속도의 전역 튜닝 상수.
-// 선택된 설계: 안정도=선형+시너지 / 동접 배수=기울기+클램프 / 당기는 방식=확률 편향.
+// FTradePricePercentCvar — 교역 시세(%) 도메인의 전역 튜닝 상수 우산. 세 부분:
+//   - 공유(발전도 stability / 동접 ccuFactor): schedule task 와 impact 가 함께 사용.
+//   - Schedule: 주기적으로 시세를 100(기준)으로 당기는 스케줄 잡(현재 task=mean reversion).
+//   - Impact: 매수/매도 시 거래량을 시세에 즉시 반영(인라인; 스케줄 아님).
+//
+// 선택된 설계(mean reversion): 안정도=선형+시너지 / 동접 배수=기울기+클램프 / 당기는 방식=확률 편향.
 // 항구별 입력은 여기 cvar가 아니라 CMS/런타임 상태에 있다:
-// 시세 밴드=Goods.Upper/LowerLimitPricePercent, TradePower=Port.TradePower,
-// 상업 레벨=런타임 Redis(phase 5). 여기에는 전역 튜닝 상수만 둔다.
+// 시세 밴드=Goods.Upper/LowerLimitPricePercent, TradePower=Port.TradePower, 상업 레벨=런타임 Redis(phase 5).
 // localbackend 미러: FS1 `LocalTradePricePercentCvar.cs`(라이브 리로드 없는 const) — SERVER-PARITY (INTENTIONAL DIVERGENCE).
 type FTradePricePercentCvar struct {
-	RecomputeCron    string `yaml:"recomputeCron"`    // 시간워크 재계산 cron (5필드, 예 "0 * * * *" = 매시 정각). realmd 전용; localbackend는 로그인 catch-up.
-	TimeRatio        int    `yaml:"timeRatio"`        // 한 틱 랜덤 충격(noise) 기본 크기 S
-	CommerceWeight   int    `yaml:"commerceWeight"`   // 안정도: 상업레벨 비중(tradePowerWeight와 비율)
-	TradePowerWeight int    `yaml:"tradePowerWeight"` // 안정도: TradePower 비중
-	SynLinWeight     int    `yaml:"synLinWeight"`     // 안정도: 선형항 비중(synSynWeight와 합으로 정규화)
-	SynSynWeight     int    `yaml:"synSynWeight"`     // 안정도: 시너지(곱)항 비중
-	CcuBase          int    `yaml:"ccuBase"`          // 동접 배수 기준 인원(이 값이면 ×1.0; 반드시 >=1 — ComputeCcuFactor의 분모/기준 차감값)
-	CcuSlopeBp       int    `yaml:"ccuSlopeBp"`       // 동접 민감도(bp; 10000=기준대비 변화율 1:1)
-	CcuMinFactorBp   int    `yaml:"ccuMinFactorBp"`   // 동접 배수 하한(bp; 5000=×0.5)
-	CcuMaxFactorBp   int    `yaml:"ccuMaxFactorBp"`   // 동접 배수 상한(bp; 20000=×2.0)
-	ProbBase         int    `yaml:"probBase"`         // 확률편향: 100쪽 기본 확률(%)
-	ProbDistDiv      int    `yaml:"probDistDiv"`      // 확률편향: |편차| 나눔값(상한 포화 방지)
-	ProbPortBonus    int    `yaml:"probPortBonus"`    // 확률편향: 안정도·동접 확률 보너스 최대(%p)
-	ProbPCap         int    `yaml:"probPCap"`         // 확률편향: 100쪽 확률 상한(%)
-	ProbStepAsym     int    `yaml:"probStepAsym"`     // 확률편향: 이동량 비대칭 기준(bp)
-	ProbAsymCapBp    int    `yaml:"probAsymCapBp"`    // 확률편향: 이동량 비대칭 상한(bp; away 음수 방지)
+	// 공유: 발전도(stability)/동접(ccuFactor). schedule task + impact 둘 다 사용.
+	CommerceWeight   int `yaml:"commerceWeight"`   // 안정도: 상업레벨 비중(tradePowerWeight와 비율)
+	TradePowerWeight int `yaml:"tradePowerWeight"` // 안정도: TradePower 비중
+	SynLinWeight     int `yaml:"synLinWeight"`     // 안정도: 선형항 비중(synSynWeight와 합으로 정규화)
+	SynSynWeight     int `yaml:"synSynWeight"`     // 안정도: 시너지(곱)항 비중
+	CcuBase          int `yaml:"ccuBase"`          // 동접 배수 기준 인원(이 값이면 ×1.0; 반드시 >=1 — ComputeCcuFactor의 분모/기준 차감값)
+	CcuSlopeBp       int `yaml:"ccuSlopeBp"`       // 동접 민감도(bp; 10000=기준대비 변화율 1:1)
+	CcuMinFactorBp   int `yaml:"ccuMinFactorBp"`   // 동접 배수 하한(bp; 5000=×0.5)
+	CcuMaxFactorBp   int `yaml:"ccuMaxFactorBp"`   // 동접 배수 상한(bp; 20000=×2.0)
+
+	Schedule FTradePriceScheduleCvar `yaml:"schedule"` // 주기 스케줄 잡(트리거 1개 + 하위 task)
+	Impact   FTradeImpactCvar        `yaml:"impact"`   // 매수/매도 인라인 거래량 반영(스케줄 아님)
+}
+
+// FTradePriceScheduleCvar — 10분 주기 스케줄 잡의 공용 트리거 + 하위 task 튜닝. 미래 task 는
+// MeanReversion 형제로 추가(각자 stamp/주기로 every-Nth-fire 가능).
+type FTradePriceScheduleCvar struct {
+	Cron          string             `yaml:"cron"`          // 공용 wake-up cron(5필드). realmd 전용; 이 값 변경은 realmd 재시작 후 적용(잡 등록 시 1회만 읽음).
+	MeanReversion FMeanReversionCvar `yaml:"meanReversion"` // task: 시세 100 평균회귀
+}
+
+// FMeanReversionCvar — mean reversion task 고유 튜닝. 값은 schedule.cron 캐이던스에 맞춰 스케일됨
+// (default_cvar.yml 헤더의 캐이던스 스케일 주석 참고). localbackend 미러는 LocalTradePricePercentCvar.Schedule.MeanReversion.
+type FMeanReversionCvar struct {
+	StepSize      int `yaml:"stepSize"`      // 한 틱 랜덤 충격(이동) 기본 크기 S
+	ProbBase      int `yaml:"probBase"`      // 확률편향: 100쪽 기본 확률(%)
+	ProbDistDiv   int `yaml:"probDistDiv"`   // 확률편향: |편차| 나눔값(상한 포화 방지)
+	ProbPortBonus int `yaml:"probPortBonus"` // 확률편향: 안정도·동접 확률 보너스 최대(%p)
+	ProbPCap      int `yaml:"probPCap"`      // 확률편향: 100쪽 확률 상한(%)
+	ProbStepAsym  int `yaml:"probStepAsym"`  // 확률편향: 이동량 비대칭 기준(bp)
+	ProbAsymCapBp int `yaml:"probAsymCapBp"` // 확률편향: 이동량 비대칭 상한(bp; away 음수 방지)
 }
 
 // FTradeImpactCvar — 한 거래(매수/매도)가 그 (항구,교역품) 시세를 거래량에 비례해 즉시 움직이는
@@ -86,7 +103,8 @@ type FTradePricePercentCvar struct {
 // basePrice=Goods.BasePrice, 시세 밴드=Goods.Upper/LowerLimitPricePercent, TradePower=Port.TradePower,
 // 상업 레벨=런타임 Redis. 선택된 설계: 발전도완화=가중(weight) / 본식=거래대금(notional) /
 // 거래량 곡선=로그(log) / 위치감쇠=밴드 가장자리(edge).
-// localbackend 미러: FS1 `LocalTradeImpactCvar.cs`(라이브 리로드 없는 const) — SERVER-PARITY (INTENTIONAL DIVERGENCE).
+// cvar 위치: `tradePricePercent.impact` (FTradePricePercentCvar.Impact). 공유 발전도/동접은 부모(tradePricePercent)에서 읽음.
+// localbackend 미러: FS1 `LocalTradePricePercentCvar.Impact`(라이브 리로드 없는 const) — SERVER-PARITY (INTENTIONAL DIVERGENCE).
 //
 // 파이프라인(S=10000 고정):
 //
@@ -210,7 +228,6 @@ func loadCvarFile() error {
 		"RequestBodyThresholdToLog", cvar.RequestBodyThresholdToLog,
 		"ClientCacheJsons", cvar.ClientCacheJsons,
 		"TradePricePercent", cvar.TradePricePercent,
-		"TradeImpact", cvar.TradeImpact,
 	)
 
 	gExposeConfigVar.Store(cvar)

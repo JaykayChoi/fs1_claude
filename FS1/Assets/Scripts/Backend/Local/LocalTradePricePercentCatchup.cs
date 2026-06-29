@@ -11,16 +11,16 @@ namespace FS1.Backend.Local
     // The localbackend 시세 (market-price percent) wall-clock CATCH-UP engine — it advances the
     // mean reversion (FS1.Backend.TradePricePercentMeanReversion) over the REAL time elapsed since the last advance, at login
     // AND lazily before each trade/port_status/buy/sell. It is the localbackend driver of the SAME mean reversion
-    // math the go server drives from its realmd hourly cron.
+    // math the go server drives from its realmd cron every 10 minutes.
     //
-    // SERVER-PARITY (INTENTIONAL DIVERGENCE): the go server advances 시세 from a realmd hourly cron
-    // (schedule.RunMeanReversionCycle, one cycle per real hour, server-side). The localbackend has no server
-    // and no cron, so it advances by WALL-CLOCK catch-up: at login (and lazily) it computes how many
-    // whole hours elapsed since the persisted "last advanced" stamp and runs that many cycles, capped.
+    // SERVER-PARITY (INTENTIONAL DIVERGENCE): the go server advances 시세 from a realmd cron every 10 minutes
+    // (schedule.RunMeanReversionCycle, one cycle per 10 real minutes, server-side). The localbackend has no server
+    // and no cron, so it advances by WALL-CLOCK catch-up: at login (and lazily) it computes how many whole
+    // IntervalSec spans elapsed since the persisted "last advanced" stamp and runs that many cycles, capped.
     // Wall-clock (DateTimeOffset.UtcNow) is the localbackend convention for time-elapsed-while-not-
     // playing (LOCALBACKEND.md; same basis as mail expiry) — a system-clock rollback simply yields a
-    // non-positive elapsed and no advance, an accepted casual-cheat hole. The cron cadence (1 hour) is
-    // mirrored as IntervalSec; the go-only cvar tradePricePercent.recomputeCron is NOT read here. The produced
+    // non-positive elapsed and no advance, an accepted casual-cheat hole. The cron cadence (10 minutes) is
+    // mirrored as IntervalSec; the go-only cvar tradePricePercent.schedule.cron is NOT read here. The produced
     // 시세 VALUES never match go (independent worlds; independent RNG) — only the mean-reversion SHAPE is parity-
     // tested. See STEAM_BUILD_MODE.md § Trade 시세 + LOCALBACKEND_NO_COUNTERPART.md.
     //
@@ -32,20 +32,21 @@ namespace FS1.Backend.Local
     // (independent draws), mirroring the go cycle's shared rng.
     public sealed class LocalTradePricePercentCatchup
     {
-        // The catch-up cadence in seconds — ONE mean-reversion cycle per real hour, mirroring the go realmd cron
-        // running hourly. A new save's stamp is initialized to "now" so there is no retro-advance on the
-        // first login; thereafter floor(elapsed / IntervalSec) cycles are applied.
-        public const int IntervalSec = 3600;
+        // The catch-up cadence in seconds — ONE mean-reversion cycle per 10 real minutes (= 6 per hour),
+        // matching the go realmd cron "*/10 * * * *" so go and localbackend run the SAME effective cadence with
+        // the SAME scaled cvar values (no value divergence). A new save's stamp is initialized to "now" so there
+        // is no retro-advance on the first login; thereafter floor(elapsed / IntervalSec) cycles are applied.
+        public const int IntervalSec = 600;
 
-        // The catch-up cap: at most this many cycles are applied per run, bounding login cost. 720 ==
-        // 30 days of hourly cycles. The percent MEAN-REVERTS toward 100, so a percent left for far longer
+        // The catch-up cap: at most this many cycles are applied per run, bounding login cost. 4320 ==
+        // 30 days of 10-minute cycles. The percent MEAN-REVERTS toward 100, so a percent left for far longer
         // than the cap is already at/near 100 anyway — capping just stops paying for cycles whose net
         // effect is nil. When the elapsed steps exceed the cap, the stamp advances by ONLY cap*Interval
-        // (NOT to "now"), so the leftover whole-hours are NOT dropped — the stamp still trails now, so the
+        // (NOT to "now"), so the leftover whole-intervals are NOT dropped — the stamp still trails now, so the
         // next catch-up call (lazily before the next port_status/buy/sell, or the next login) applies the
-        // next batch, and so on until fully caught up. The SUB-hour remainder is always preserved by the
+        // next batch, and so on until fully caught up. The SUB-interval remainder is always preserved by the
         // appliedSteps*IntervalSec advance.
-        public const int MaxCatchupSteps = 720;
+        public const int MaxCatchupSteps = 4320;
 
         private readonly LocalBackend backend;
         private readonly ICmsProvider cms;
@@ -88,14 +89,14 @@ namespace FS1.Backend.Local
         }
 
         // Advances the mean reversion over (nowUnixSec - lastAdvanced). Split out so tests can drive a controlled
-        // "now" to simulate elapsed hours deterministically (the production overload passes wall-clock).
+        // "now" to simulate elapsed time deterministically (the production overload passes wall-clock).
         //
         // IDEMPOTENT + FRESHNESS-GUARDED: a no-active-save or a stale/never-loaded 시세/commerce model
         // (a save switch before the trade loaders re-populated) is a no-op — the lazy trade-path calls
         // must never advance against the wrong save's models. A brand-new save (absent stamp)
         // initializes the stamp to now and does NOT retro-advance. Otherwise it applies
         // min(floor(elapsed/IntervalSec), MaxCatchupSteps) cycles, write-through's every moved port's
-        // percents, advances the stamp by appliedSteps*IntervalSec (keeping the sub-hour remainder),
+        // percents, advances the stamp by appliedSteps*IntervalSec (keeping the sub-interval remainder),
         // and refreshes the backup once for the whole run.
         public async UniTask<int> RunCatchupAsync(long nowUnixSec)
         {
@@ -123,7 +124,7 @@ namespace FS1.Backend.Local
             long elapsed = nowUnixSec - lastAdvanced.Value;
             if (elapsed < IntervalSec)
             {
-                return 0; // not yet a whole hour since the last advance (a clock rollback lands here too)
+                return 0; // not yet a whole interval since the last advance (a clock rollback lands here too)
             }
 
             long steps = elapsed / IntervalSec; // floor (both non-negative here)
@@ -154,7 +155,7 @@ namespace FS1.Backend.Local
                 await pricePercentDb.SavePortPercentsAsync(portNo, pricePercentModel.SnapshotPort(portNo));
             }
 
-            // Advance the stamp by the APPLIED whole-hours only (keep the sub-hour remainder; any hours
+            // Advance the stamp by the APPLIED whole-intervals only (keep the sub-interval remainder; any intervals
             // beyond the cap are DEFERRED, not dropped — the stamp still trails now, so the next catch-up
             // call applies them incrementally). NEVER set to now.
             long newLastAdvanced = lastAdvanced.Value + (long)applied * IntervalSec;
@@ -209,9 +210,9 @@ namespace FS1.Backend.Local
                     LocalTradePricePercentCvar.CommerceWeight, LocalTradePricePercentCvar.TradePowerWeight,
                     LocalTradePricePercentCvar.SynLinWeight, LocalTradePricePercentCvar.SynSynWeight);
                 int pBonus = TradePricePercentMeanReversion.ComputePBonus(
-                    stability, LocalTradePricePercentCvar.ProbPortBonus, ccuFactor);
+                    stability, LocalTradePricePercentCvar.Schedule.MeanReversion.ProbPortBonus, ccuFactor);
                 int asym = TradePricePercentMeanReversion.ComputeAsym(
-                    stability, LocalTradePricePercentCvar.ProbStepAsym, ccuFactor, LocalTradePricePercentCvar.ProbAsymCapBp);
+                    stability, LocalTradePricePercentCvar.Schedule.MeanReversion.ProbStepAsym, ccuFactor, LocalTradePricePercentCvar.Schedule.MeanReversion.ProbAsymCapBp);
 
                 foreach (CmsGoodsRow goods in cms.GetAllGoodsRows())
                 {
@@ -233,8 +234,8 @@ namespace FS1.Backend.Local
                     double cur = pricePercentModel.GetPercentRaw(port.No, goods.No);
                     double next = TradePricePercentMeanReversion.AdvanceTick(
                         cur, lower, upper, pBonus, asym,
-                        LocalTradePricePercentCvar.TimeRatio, LocalTradePricePercentCvar.ProbBase,
-                        LocalTradePricePercentCvar.ProbDistDiv, LocalTradePricePercentCvar.ProbPCap, rng);
+                        LocalTradePricePercentCvar.Schedule.MeanReversion.StepSize, LocalTradePricePercentCvar.Schedule.MeanReversion.ProbBase,
+                        LocalTradePricePercentCvar.Schedule.MeanReversion.ProbDistDiv, LocalTradePricePercentCvar.Schedule.MeanReversion.ProbPCap, rng);
                     if (next != cur)
                     {
                         pricePercentModel.SetPercent(port.No, goods.No, next);

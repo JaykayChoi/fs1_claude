@@ -18,10 +18,10 @@ func tImpactCvar() *cvar.FConfigVar {
 		TradePricePercent: cvar.FTradePricePercentCvar{
 			CommerceWeight: 60, TradePowerWeight: 40, SynLinWeight: 70, SynSynWeight: 30,
 			CcuBase: 1000, CcuSlopeBp: 10000, CcuMinFactorBp: 5000, CcuMaxFactorBp: 20000,
-		},
-		TradeImpact: cvar.FTradeImpactCvar{
-			DevSpreadBp: 30000, DevImpactWeightBp: 7000, VolBp: 10000, CoinDepth: 100000,
-			EdgeStartPercent: 20, ShapeScale: 5,
+			Impact: cvar.FTradeImpactCvar{
+				DevSpreadBp: 30000, DevImpactWeightBp: 7000, VolBp: 10000, CoinDepth: 100000,
+				EdgeStartPercent: 20, ShapeScale: 5,
+			},
 		},
 	}
 }

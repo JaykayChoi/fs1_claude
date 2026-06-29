@@ -11,12 +11,18 @@ Tests live under build tag `integration` so they do NOT run as part of `go test 
 
 ## Running
 
-**Recommended (fixed-path test binary)** — to avoid the Windows firewall prompting on every run, use the `run.ps1` / `run.sh` wrappers. Both the test binary and the four server binaries are built into the same fixed `.bin/` directory, so a one-time firewall allow covers every subsequent run.
+**ALWAYS run integration tests through the `run.ps1` / `run.sh` wrapper — never `go test -tags integration`
+directly.** This applies to AI agents too: do not invoke `go test -tags integration ...` from the Bash
+tool. The wrapper builds the test binary to a FIXED path (`go/integration/.bin/integration.test.exe`) and
+the harness builds the four server binaries into the same `.bin/`, so a **one-time** Windows-firewall allow
+covers every subsequent run (firewall rules are keyed by path, so they survive rebuilds). Calling `go test
+-tags integration` directly builds the test binary to a NEW `%TEMP%\go-buildXXX\...` path every invocation,
+which re-triggers the firewall prompt **on every run** — forcing the user to click "allow" each time.
 
 ```powershell
 # Windows
-go\integration\run.ps1
-go\integration\run.ps1 -Run TestA1 -V
+go\integration\run.ps1                 # all scenarios
+go\integration\run.ps1 -Run TestA1 -V  # one scenario (regex), verbose
 ```
 
 ```bash
@@ -25,11 +31,13 @@ go/integration/run.sh
 go/integration/run.sh -run TestA1 -v
 ```
 
-**Direct (convenient, but Windows will prompt the firewall on every invocation because the test binary lands in a new temp path each time):**
+From within a Claude session you can run it via the `!` prefix, e.g. `! go\integration\run.ps1 -Run TestJ1`.
 
-```bash
-go test -tags integration -count=1 -v ./go/integration/...
-```
+**Do NOT use `go test -tags integration ... ./go/integration/...` directly** — it re-prompts the firewall
+every run (temp-path test binary). The only sanctioned exception is **compile-only** verification, which
+builds no listening binary and never prompts: `go vet -tags integration ./integration/...` (or
+`go test -tags integration -c -o ./integration/.bin/integration.test.exe ./integration/` to build to the
+fixed path without running).
 
 ## Prerequisites
 

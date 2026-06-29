@@ -178,7 +178,7 @@ func TestJ1_TradePricePercentMeanReversion_RealmdToBuySell(t *testing.T) {
 		t.Fatalf("seed 시세 percent: %v", err)
 	}
 
-	// --- Write a temp cvar file = a copy of lobbyd's default_cvar.yml with ONLY recomputeCron
+	// --- Write a temp cvar file = a copy of lobbyd's default_cvar.yml with ONLY the schedule.cron
 	//     replaced by "@every 1s" (robfig cron v3 default parser supports @every; other fields,
 	//     incl. clientCacheJsons which the loader validates against cms enums, are preserved). ---
 	cvarPath := j1WriteFastCronCvar(t)
@@ -445,20 +445,47 @@ func j1CargoAmount(k *kaiju.FKaiju, fleetIdx cms.FDefaultFleetNo, itemNo cms.FIt
 	return total
 }
 
-// j1WriteFastCronCvar copies lobbyd's default_cvar.yml verbatim except recomputeCron, which
-// becomes "@every 1s" so realmd's hourly job fires every second. Returns the abs temp path.
-// Only the cron value is rewritten so the loader's other validations (clientCacheJsons vs cms
-// enums) still pass. The test runs from go/integration, so lobbyd's cvar is at ../lobbyd/config.
+// j1WriteFastCronCvar copies lobbyd's default_cvar.yml and rewrites THREE mean-reversion fields for
+// the test: (1) schedule.cron → "@every 1s" so realmd fires every second; (2) stepSize → a large
+// value and (3) probPCap → ~certain, so a SINGLE recompute cycle moves the seeded percent decisively.
+// WHY (2)/(3): this test verifies the realmd→Redis→buy/sell PIPELINE, not the shipped tuning magnitude
+// (that is the MC equivalence test's job). The shipped scaled stepSize (2, tuned for the 10-min
+// cadence) moves a single cycle too little to reliably register at this "@every 1s" fast cadence within
+// the poll window — and the seed sits at the band EDGE where away-steps clamp (no move). A strong
+// stepSize + high probPCap make the toward-100 pull dominate and move the seed each cycle, decoupling
+// the pipeline test from the cadence-scaled tuning values. Only these values change so the loader's
+// other validations (clientCacheJsons vs cms enums) still pass. Test runs from go/integration, so
+// lobbyd's cvar is at ../lobbyd/config.
 func j1WriteFastCronCvar(t *testing.T) string {
 	t.Helper()
 	src, err := os.ReadFile("../lobbyd/config/default_cvar.yml")
 	if err != nil {
 		t.Fatalf("read default_cvar.yml: %v", err)
 	}
-	re := regexp.MustCompile(`recomputeCron:\s*"[^"]*"`)
-	out := re.ReplaceAll(src, []byte(`recomputeCron: "@every 1s"`))
+	re := regexp.MustCompile(`cron:\s*"[^"]*"`)
+	// Guard: there must be EXACTLY ONE cron: key (tradePricePercent.schedule.cron). ReplaceAll would
+	// silently rewrite every cron: value, so a second cron: key added later must fail loudly here, not
+	// misconfigure the harness (the out==src check below only catches zero matches, not multiple).
+	if n := len(re.FindAll(src, -1)); n != 1 {
+		t.Fatalf("expected exactly 1 cron: key in default_cvar.yml, found %d — fast-cron override ambiguous", n)
+	}
+	out := re.ReplaceAll(src, []byte(`cron: "@every 1s"`))
 	if string(out) == string(src) {
-		t.Fatal("recomputeCron not found in default_cvar.yml — fast-cron override failed")
+		t.Fatal("schedule.cron not found in default_cvar.yml — fast-cron override failed")
+	}
+	// Strong, reliable per-cycle movement for the pipeline assertion (see doc above). Each is a unique
+	// key under schedule.meanReversion; assert exactly one match so a future rename fails loudly.
+	for _, sub := range []struct {
+		re  *regexp.Regexp
+		rep string
+	}{
+		{regexp.MustCompile(`stepSize:\s*\d+`), "stepSize: 80"},
+		{regexp.MustCompile(`probPCap:\s*\d+`), "probPCap: 99"},
+	} {
+		if n := len(sub.re.FindAll(out, -1)); n != 1 {
+			t.Fatalf("expected exactly 1 %q match in default_cvar.yml, found %d", sub.re.String(), n)
+		}
+		out = sub.re.ReplaceAll(out, []byte(sub.rep))
 	}
 	f, err := os.CreateTemp(t.TempDir(), "j1_cvar_*.yml")
 	if err != nil {

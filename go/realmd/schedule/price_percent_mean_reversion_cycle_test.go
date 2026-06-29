@@ -28,12 +28,19 @@ const (
 	tcGoodsNoBnd cms.FGoodsNo  = 880201 // tradable goods with an INVALID band (skipped)
 )
 
-// cycleCvar mirrors the staged tradePricePercent cvar defaults (default_cvar.yml).
+// cycleCvar returns canonical per-hour reference tuning values for the cycle/catch-up tests —
+// independent of the shipped scaled cvar (default_cvar.yml carries the ÷√6-scaled values). These
+// tests pin the formula SHAPE with chosen values, so they need not track the shipped cvar numbers.
 func cycleCvar() cvar.FTradePricePercentCvar {
 	return cvar.FTradePricePercentCvar{
-		TimeRatio: 5, CommerceWeight: 60, TradePowerWeight: 40, SynLinWeight: 70, SynSynWeight: 30,
+		CommerceWeight: 60, TradePowerWeight: 40, SynLinWeight: 70, SynSynWeight: 30,
 		CcuBase: 1000, CcuSlopeBp: 10000, CcuMinFactorBp: 5000, CcuMaxFactorBp: 20000,
-		ProbBase: 55, ProbDistDiv: 2, ProbPortBonus: 30, ProbPCap: 92, ProbStepAsym: 4000, ProbAsymCapBp: 9000,
+		Schedule: cvar.FTradePriceScheduleCvar{
+			Cron: "0 * * * *",
+			MeanReversion: cvar.FMeanReversionCvar{
+				StepSize: 5, ProbBase: 55, ProbDistDiv: 2, ProbPortBonus: 30, ProbPCap: 92, ProbStepAsym: 4000, ProbAsymCapBp: 9000,
+			},
+		},
 	}
 }
 

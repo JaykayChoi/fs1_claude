@@ -170,10 +170,10 @@ worlds; localbackend single-player has no 총독, so tax is effectively always 0
 
 The 시세 mean reversion (the phase-2 mean-reverting drift toward 100) ADVANCES differently per runtime —
 the same recovery FORMULA (`FS1.Backend.TradePricePercentMeanReversion`, the byte-mirror of `realmd/schedule/price_percent_mean_reversion.go`), different
-clock: the go server runs one cycle per hour from a **realmd cron**; the localbackend has no server/cron,
+clock: the go server runs one cycle per 10 minutes from a **realmd cron** (`*/10 * * * *`); the localbackend has no server/cron,
 so it advances by **wall-clock catch-up** (`LocalTradePricePercentCatchup`) — at login and lazily before each
-trade/port_status/buy/sell it applies `floor((now − lastAdvanced) / 3600)` cycles (capped), advancing
-the persisted `tradePricePercentLastAdvanced` stamp by the applied whole-hours (keeping the sub-hour remainder).
+trade/port_status/buy/sell it applies `floor((now − lastAdvanced) / 600)` cycles (capped), advancing
+the persisted `tradePricePercentLastAdvanced` stamp by the applied whole-intervals (keeping the sub-interval remainder).
 Single-player CCU == CcuBase ⇒ ccuFactor 10000 (×1.0). The produced 시세 VALUES never match go (independent
 worlds + RNG); only the mean-reversion SHAPE is parity-tested. The per-port commerce level feeding the mean reversion's
 stability is the localbackend `LocalTradeCommerceModel` (mirror of `genv.GetCommerce`), backed by the same

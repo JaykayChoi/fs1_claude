@@ -1869,11 +1869,11 @@ namespace FS1.Editor.Diagnostics
                 LocalTradePricePercentCvar.CcuSlopeBp, LocalTradePricePercentCvar.CcuMinFactorBp,
                 LocalTradePricePercentCvar.CcuMaxFactorBp);
             int idb = TradeImpactCalculator.ImpactDevBp(
-                stability, ccuFactor, LocalTradeImpactCvar.DevSpreadBp, LocalTradeImpactCvar.DevImpactWeightBp);
+                stability, ccuFactor, LocalTradePricePercentCvar.Impact.DevSpreadBp, LocalTradePricePercentCvar.Impact.DevImpactWeightBp);
             double shapedBase = TradeImpactCalculator.ShapeLog(
-                TradeImpactCalculator.CoreMagNotional(100, 1000, idb, LocalTradeImpactCvar.VolBp, LocalTradeImpactCvar.CoinDepth),
-                LocalTradeImpactCvar.ShapeScale);
-            double magBase = TradeImpactCalculator.DampEdge(shapedBase, 100, +1, 50, 200, LocalTradeImpactCvar.EdgeStartPercent);
+                TradeImpactCalculator.CoreMagNotional(100, 1000, idb, LocalTradePricePercentCvar.Impact.VolBp, LocalTradePricePercentCvar.Impact.CoinDepth),
+                LocalTradePricePercentCvar.Impact.ShapeScale);
+            double magBase = TradeImpactCalculator.DampEdge(shapedBase, 100, +1, 50, 200, LocalTradePricePercentCvar.Impact.EdgeStartPercent);
             if (Math.Abs(magBase - 5 * Math.Log(1.2)) > 1e-9)
             {
                 throw new Exception($"go-parity canonical magnitude: want 5*ln(1.2)={5 * Math.Log(1.2)}, got {magBase}");
@@ -1884,10 +1884,10 @@ namespace FS1.Editor.Diagnostics
                 1, 100, LocalTradePricePercentCvar.CommerceWeight, LocalTradePricePercentCvar.TradePowerWeight,
                 LocalTradePricePercentCvar.SynLinWeight, LocalTradePricePercentCvar.SynSynWeight);
             int idbHi = TradeImpactCalculator.ImpactDevBp(
-                stabHi, ccuFactor, LocalTradeImpactCvar.DevSpreadBp, LocalTradeImpactCvar.DevImpactWeightBp);
+                stabHi, ccuFactor, LocalTradePricePercentCvar.Impact.DevSpreadBp, LocalTradePricePercentCvar.Impact.DevImpactWeightBp);
             double shapedDeveloped = TradeImpactCalculator.ShapeLog(
-                TradeImpactCalculator.CoreMagNotional(100, 1000, idbHi, LocalTradeImpactCvar.VolBp, LocalTradeImpactCvar.CoinDepth),
-                LocalTradeImpactCvar.ShapeScale);
+                TradeImpactCalculator.CoreMagNotional(100, 1000, idbHi, LocalTradePricePercentCvar.Impact.VolBp, LocalTradePricePercentCvar.Impact.CoinDepth),
+                LocalTradePricePercentCvar.Impact.ShapeScale);
             if (!(shapedDeveloped < shapedBase))
             {
                 throw new Exception($"developed port should move less: base={shapedBase}, developed={shapedDeveloped}");
@@ -1898,10 +1898,10 @@ namespace FS1.Editor.Diagnostics
                 1500, LocalTradePricePercentCvar.CcuBase, LocalTradePricePercentCvar.CcuSlopeBp,
                 LocalTradePricePercentCvar.CcuMinFactorBp, LocalTradePricePercentCvar.CcuMaxFactorBp);
             int idbCcuHi = TradeImpactCalculator.ImpactDevBp(
-                0, ccuHi, LocalTradeImpactCvar.DevSpreadBp, LocalTradeImpactCvar.DevImpactWeightBp);
+                0, ccuHi, LocalTradePricePercentCvar.Impact.DevSpreadBp, LocalTradePricePercentCvar.Impact.DevImpactWeightBp);
             double shapedCcuHi = TradeImpactCalculator.ShapeLog(
-                TradeImpactCalculator.CoreMagNotional(100, 1000, idbCcuHi, LocalTradeImpactCvar.VolBp, LocalTradeImpactCvar.CoinDepth),
-                LocalTradeImpactCvar.ShapeScale);
+                TradeImpactCalculator.CoreMagNotional(100, 1000, idbCcuHi, LocalTradePricePercentCvar.Impact.VolBp, LocalTradePricePercentCvar.Impact.CoinDepth),
+                LocalTradePricePercentCvar.Impact.ShapeScale);
             if (!(shapedCcuHi < shapedBase))
             {
                 throw new Exception($"higher CCU should move less: base={shapedBase}, ccu1500={shapedCcuHi}");
@@ -2369,26 +2369,27 @@ namespace FS1.Editor.Diagnostics
         // TestComputePBonusAndAsym.
         private static UniTask TestWalkPBonusAndAsym()
         {
-            if (TradePricePercentMeanReversion.ComputePBonus(1000, LocalTradePricePercentCvar.ProbPortBonus, 10000) != 30)
+            // fixed canonical literals — decoupled from LocalTradePricePercentCvar so the SHAPE test is independent of cadence-scaled tuning values (mirrors go price_percent_mean_reversion_test.go tw* constants).
+            if (TradePricePercentMeanReversion.ComputePBonus(1000, 30, 10000) != 30)
             {
                 throw new Exception("pBonus base != 30");
             }
-            if (TradePricePercentMeanReversion.ComputePBonus(1000, LocalTradePricePercentCvar.ProbPortBonus, 20000) != 60)
+            if (TradePricePercentMeanReversion.ComputePBonus(1000, 30, 20000) != 60)
             {
                 throw new Exception("pBonus ×2 ccu != 60");
             }
-            if (TradePricePercentMeanReversion.ComputeAsym(1000, LocalTradePricePercentCvar.ProbStepAsym, 10000, LocalTradePricePercentCvar.ProbAsymCapBp) != 4000)
+            if (TradePricePercentMeanReversion.ComputeAsym(1000, 4000, 10000, 9000) != 4000)
             {
                 throw new Exception("asym base != 4000");
             }
-            if (TradePricePercentMeanReversion.ComputeAsym(1000, LocalTradePricePercentCvar.ProbStepAsym, 20000, LocalTradePricePercentCvar.ProbAsymCapBp) != 8000)
+            if (TradePricePercentMeanReversion.ComputeAsym(1000, 4000, 20000, 9000) != 8000)
             {
                 throw new Exception("asym ×2 ccu != 8000");
             }
-            if (TradePricePercentMeanReversion.ComputeAsym(1000, LocalTradePricePercentCvar.ProbStepAsym, 30000, LocalTradePricePercentCvar.ProbAsymCapBp)
-                != LocalTradePricePercentCvar.ProbAsymCapBp)
+            if (TradePricePercentMeanReversion.ComputeAsym(1000, 4000, 30000, 9000)
+                != 9000)
             {
-                throw new Exception($"asym cap != {LocalTradePricePercentCvar.ProbAsymCapBp}");
+                throw new Exception("asym cap != 9000");
             }
             return UniTask.CompletedTask;
         }
@@ -2401,10 +2402,11 @@ namespace FS1.Editor.Diagnostics
         {
             const int lower = 50;
             const int upper = 200;
+            // fixed canonical literals — decoupled from LocalTradePricePercentCvar so the SHAPE test is independent of cadence-scaled tuning values (mirrors go price_percent_mean_reversion_test.go tw* constants).
             double Tick(double percent, int pBonus, int asym, ScriptedRng rng) =>
                 TradePricePercentMeanReversion.AdvanceTick(
-                    percent, lower, upper, pBonus, asym, LocalTradePricePercentCvar.TimeRatio,
-                    LocalTradePricePercentCvar.ProbBase, LocalTradePricePercentCvar.ProbDistDiv, LocalTradePricePercentCvar.ProbPCap, rng);
+                    percent, lower, upper, pBonus, asym, 5,
+                    55, 2, 92, rng);
 
             // Pivot ± noise (Sign then UpTo).
             double up = Tick(100, 0, 0, new ScriptedRng(sign: 1, upTo: 3, pct: 0));
@@ -2698,15 +2700,15 @@ namespace FS1.Editor.Diagnostics
             pricePercentModel.SetPercent(1, walkGoodsNo, settlementSentinel);
 
             const long nowSec = 1_700_000_000L;
-            const int elapsedHours = 300;       // < MaxCatchupSteps so all steps apply.
-            const int remainderSec = 1800;      // half hour — must survive the advance.
-            long lastAdvanced = nowSec - ((long)elapsedHours * 3600 + remainderSec);
+            const int elapsedIntervals = 300;   // < MaxCatchupSteps so all steps apply.
+            const long remainderSec = 300;      // sub-interval (< IntervalSec) — must survive the advance.
+            long lastAdvanced = nowSec - ((long)elapsedIntervals * LocalTradePricePercentCatchup.IntervalSec + remainderSec);
             await pricePercentDb.SetTradePricePercentLastAdvancedAsync(lastAdvanced);
 
             int applied = await catchup.RunCatchupAsync(nowSec);
-            if (applied != elapsedHours)
+            if (applied != elapsedIntervals)
             {
-                throw new Exception($"catch-up applied={applied}, want {elapsedHours}");
+                throw new Exception($"catch-up applied={applied}, want {elapsedIntervals}");
             }
 
             int end = pricePercentModel.GetPercent(walkPortNo, walkGoodsNo);
@@ -2730,7 +2732,7 @@ namespace FS1.Editor.Diagnostics
                     $"{pricePercentModel.GetPercent(1, walkGoodsNo)}");
             }
 
-            // Stamp advanced by exactly applied*interval (sub-hour remainder preserved, NOT set to now).
+            // Stamp advanced by exactly applied*interval (sub-interval remainder preserved, NOT set to now).
             long newStamp = (await pricePercentDb.GetTradePricePercentLastAdvancedAsync()).Value;
             if (newStamp != lastAdvanced + (long)applied * LocalTradePricePercentCatchup.IntervalSec)
             {
@@ -2746,7 +2748,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // (51) An elapsed time far beyond the cap applies EXACTLY MaxCatchupSteps cycles, and the stamp
-        // advances by only cap*interval (the leftover whole-hours are dropped for the next login to
+        // advances by only cap*interval (the leftover whole-intervals are dropped for the next login to
         // re-cap). Bounds login cost.
         private static async UniTask TestCatchupStepsCapped()
         {
@@ -2764,8 +2766,8 @@ namespace FS1.Editor.Diagnostics
             pricePercentModel.SetPercent(walkPortNo, walkGoodsNo, FarStartPercent());
 
             const long nowSec = 1_700_000_000L;
-            const int overshoot = 50; // whole hours beyond the cap that must be dropped.
-            long lastAdvanced = nowSec - (long)(LocalTradePricePercentCatchup.MaxCatchupSteps + overshoot) * 3600;
+            const int overshoot = 50; // whole intervals beyond the cap that must be dropped.
+            long lastAdvanced = nowSec - (long)(LocalTradePricePercentCatchup.MaxCatchupSteps + overshoot) * LocalTradePricePercentCatchup.IntervalSec;
             await pricePercentDb.SetTradePricePercentLastAdvancedAsync(lastAdvanced);
 
             int applied = await catchup.RunCatchupAsync(nowSec);
@@ -2779,10 +2781,10 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception($"catch-up cap stamp={newStamp}, want {wantStamp} (cap*interval only)");
             }
-            // The overshoot whole-hours remain unapplied (the next login re-caps them).
-            if (nowSec - newStamp != (long)overshoot * 3600)
+            // The overshoot whole-intervals remain unapplied (the next login re-caps them).
+            if (nowSec - newStamp != (long)overshoot * LocalTradePricePercentCatchup.IntervalSec)
             {
-                throw new Exception($"catch-up cap leftover={nowSec - newStamp}, want {(long)overshoot * 3600}");
+                throw new Exception($"catch-up cap leftover={nowSec - newStamp}, want {(long)overshoot * LocalTradePricePercentCatchup.IntervalSec}");
             }
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
@@ -2851,14 +2853,14 @@ namespace FS1.Editor.Diagnostics
             pricePercentModel.SetPercent(walkPortNo, walkGoodsNo, start);
 
             const long nowSec = 1_700_000_000L;
-            const int elapsedHours = 100;
-            long lastAdvanced = nowSec - (long)elapsedHours * 3600;
+            const int elapsedIntervals = 100;
+            long lastAdvanced = nowSec - (long)elapsedIntervals * LocalTradePricePercentCatchup.IntervalSec;
             await pricePercentDb.SetTradePricePercentLastAdvancedAsync(lastAdvanced);
 
             int applied = await catchup.RunCatchupAsync(nowSec);
-            if (applied != elapsedHours)
+            if (applied != elapsedIntervals)
             {
-                throw new Exception($"catch-up persist applied={applied}, want {elapsedHours}");
+                throw new Exception($"catch-up persist applied={applied}, want {elapsedIntervals}");
             }
             int inMemory = pricePercentModel.GetPercent(walkPortNo, walkGoodsNo);
             if (inMemory == start)

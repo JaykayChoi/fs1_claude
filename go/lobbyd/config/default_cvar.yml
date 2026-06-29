@@ -7,12 +7,17 @@ clientCacheJsons:
   monStatAccCache: false
   monStatIncCache: false
 
-# 교역 시세 시간 회복(평균회귀) 튜닝 — 런타임 cvar 핫리로드 가능 (phase 2에서 소비).
-# 항구별 입력은 CMS/런타임: 시세 밴드=Goods.Upper/LowerLimitPricePercent, TradePower=Port.TradePower,
-# 상업 레벨=Redis(phase 5). 여기는 전역 튜닝 상수만.
+# 교역 시세(%) 도메인 튜닝 — 런타임 cvar 핫리로드 가능 (단 schedule.cron 은 realmd 재시작 시 적용).
+# 구성: 공유(발전도/동접) + schedule(10분 주기 task: mean reversion 등) + impact(매수/매도 인라인).
+# 항구별 입력은 CMS/런타임: 시세 밴드=Goods.Upper/LowerLimitPricePercent, TradePower=Port.TradePower, 상업 레벨=Redis(phase 5).
+# 캐이던스 스케일: schedule.cron 이 10분(시간당 6틱)이라, "시간당 1틱" 등가 기준과 시간당 회귀속도+노이즈가
+# 둘 다 비슷하도록 mean reversion 이동량(stepSize)과 편향(probBase/probPortBonus/probPCap/probStepAsym)을
+# 1/√6 로 스케일함 — 노이즈는 √(틱수), 드리프트는 (틱수)로 누적되므로 둘 다 보존하려면 ÷√N (probDistDiv 는 나눔값이라 ×√6).
+# 시간당 1틱 등가 기준값: stepSize 5 / probBase 55 / probDistDiv 2 / probPortBonus 30 / probPCap 92 / probStepAsym 4000.
+#   → in-code normalization(D, 2번째 스케줄 task 시점)으로 가면 위 canonical 값으로 되돌리고 공식이 캐이던스 자동 환산.
+# localbackend(LocalTradePricePercentCvar.cs)도 동일 값·동일 캐이던스(IntervalSec 600=시간당 6틱) — go 와 값 분기 없음.
 tradePricePercent:
-  recomputeCron: "0 * * * *"  # 시간워크 재계산 cron(5필드, 매시 정각). realmd 전용; localbackend는 로그인 catch-up. 이 값 변경은 realmd 재시작 후 적용(잡 등록 시 1회만 읽음; 나머지 tradePricePercent 필드는 핫리로드).
-  timeRatio: 5          # 한 틱 랜덤 충격 기본 크기 S
+  # 공유: 발전도(stability)/동접(ccuFactor). schedule task + impact 둘 다 사용.
   commerceWeight: 60    # 안정도: 상업레벨 비중 (tradePowerWeight와 비율)
   tradePowerWeight: 40  # 안정도: TradePower 비중
   synLinWeight: 70      # 안정도: 선형항 비중 (synSynWeight와 합으로 정규화)
@@ -21,21 +26,22 @@ tradePricePercent:
   ccuSlopeBp: 10000     # 동접 민감도 (bp; 10000=기준대비 변화율 1:1)
   ccuMinFactorBp: 5000  # 동접 배수 하한 (bp; 5000=×0.5)
   ccuMaxFactorBp: 20000 # 동접 배수 상한 (bp; 20000=×2.0)
-  probBase: 55          # 확률편향: 100쪽 기본 확률(%)
-  probDistDiv: 2        # 확률편향: |편차| 나눔값 (상한 포화 방지)
-  probPortBonus: 30     # 확률편향: 안정도·동접 확률 보너스 최대(%p)
-  probPCap: 92          # 확률편향: 100쪽 확률 상한(%)
-  probStepAsym: 4000    # 확률편향: 이동량 비대칭 기준(bp)
-  probAsymCapBp: 9000   # 확률편향: 이동량 비대칭 상한(bp; away 음수 방지)
-
-# 교역 시세 거래량 즉시 반영(trade impact) 튜닝 — 런타임 cvar 핫리로드 가능 (phase 4에서 소비).
-# 발전도/동접 계산은 위 tradePricePercent 의 상수를 재사용; 여기는 impact 고유 상수만.
-# 선택된 설계: 발전도완화=가중 / 본식=거래대금 / 거래량 곡선=로그 / 위치감쇠=밴드 가장자리.
-# 항구별 입력은 CMS/런타임: basePrice=Goods.BasePrice, 밴드=Goods.Upper/LowerLimitPricePercent.
-tradeImpact:
-  devSpreadBp: 30000       # 발전도 안정화 폭 (bp; stability 1000일 때 devBp=10000+이 값)
-  devImpactWeightBp: 7000  # 발전도 가중완화 (bp; 10000=완화없음, 작을수록 발전도 영향 약화)
-  volBp: 10000             # 거래량 민감도 (bp; 본식 분자 계수)
-  coinDepth: 100000        # 거래대금 깊이 (본식 분모 스케일; 클수록 충격 작아짐; >=1)
-  edgeStartPercent: 20     # 밴드 가장자리 감쇠 시작 여유 (%p; 남은 room이 이 값 미만이면 비례 감쇠; >=1)
-  shapeScale: 5            # 로그 곡선 스케일 (%p; 이 값 아래선 ~선형, 위로 갈수록 완만; >=1)
+  # 10분 주기 스케줄 잡 (트리거 1개 + 하위 task). 미래 task 는 meanReversion 형제로 추가.
+  schedule:
+    cron: "*/10 * * * *"  # 공용 wake-up cron(5필드, 10분마다 = 시간당 6회). realmd 전용; localbackend는 catch-up. 이 값 변경은 realmd 재시작 후 적용(잡 등록 시 1회만 읽음).
+    meanReversion:
+      stepSize: 2         # 한 틱 랜덤 충격 기본 크기 S. ÷√6 캐이던스 스케일(원 5).
+      probBase: 52        # 확률편향: 100쪽 기본 확률(%). 50기준 ÷√6 (원 55).
+      probDistDiv: 5      # 확률편향: |편차| 나눔값 (상한 포화 방지). ×√6 (원 2).
+      probPortBonus: 12   # 확률편향: 안정도·동접 확률 보너스 최대(%p). ÷√6 (원 30).
+      probPCap: 67        # 확률편향: 100쪽 확률 상한(%). 50기준 ÷√6 (원 92).
+      probStepAsym: 1633  # 확률편향: 이동량 비대칭 기준(bp). ÷√6 (원 4000).
+      probAsymCapBp: 9000 # 확률편향: 이동량 비대칭 상한(bp; away 음수 방지). 비스케일(안전레일; scaled asym 최대≈1633 ≪ 9000 이라 안 걸림).
+  # 거래량 즉시 반영(impact): 매수/매도 인라인. 스케줄 아님(cron 무관). 위 공유 발전도/동접 사용.
+  impact:
+    devSpreadBp: 30000       # 발전도 안정화 폭 (bp; stability 1000일 때 devBp=10000+이 값)
+    devImpactWeightBp: 7000  # 발전도 가중완화 (bp; 10000=완화없음, 작을수록 발전도 영향 약화)
+    volBp: 10000             # 거래량 민감도 (bp; 본식 분자 계수)
+    coinDepth: 100000        # 거래대금 깊이 (본식 분모 스케일; 클수록 충격 작아짐; >=1)
+    edgeStartPercent: 20     # 밴드 가장자리 감쇠 시작 여유 (%p; 남은 room이 이 값 미만이면 비례 감쇠; >=1)
+    shapeScale: 5            # 로그 곡선 스케일 (%p; 이 값 아래선 ~선형, 위로 갈수록 완만; >=1)

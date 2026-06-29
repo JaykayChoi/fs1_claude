@@ -210,12 +210,14 @@ func cleanupRedis() error {
 	defer cancel()
 
 	// FS1-CLEANUP: trade 시세 percent hashes (tradePricePercents:*), per-port 총독 tax
-	// hashes (tradeTaxPermille:*), per-port commerce-level hashes (tradeCommerce:*), and the
-	// per-user buyableCount restock-window state (tradeBought:* — phase 3) are id-namespaced
-	// and persist across runs (no TTL); drain them so a dev Redis does not accumulate stale
-	// 시세 / tax / commerce / bought. The hourly mean reversion job writes tradePricePercents:*
-	// and reads tradeCommerce:* (phase 2); buy.go writes tradeBought:* (phase 3).
-	patterns := []string{"live:lobbyd:*", "live:pushd:*", "live:pushd-notify:*", "tradePricePercents:*", "tradeTaxPermille:*", "tradeCommerce:*", "tradeBought:*"}
+	// hashes (tradeTaxPermille:*), per-port commerce-level hashes (tradeCommerce:*), the
+	// per-user buyableCount restock-window state (tradeBought:* — phase 3), and the per-server
+	// mean-reversion last-advanced stamp (tradePricePercentLastAdvanced) are id-namespaced and
+	// persist across runs (no TTL); drain them so a dev Redis does not accumulate stale state and
+	// a leftover stamp does not make the next run's first cron fire run a huge catch-up. The mean
+	// reversion job writes tradePricePercents:* + tradePricePercentLastAdvanced and reads
+	// tradeCommerce:* (phase 2); buy.go writes tradeBought:* (phase 3).
+	patterns := []string{"live:lobbyd:*", "live:pushd:*", "live:pushd-notify:*", "tradePricePercents:*", "tradePricePercentLastAdvanced", "tradeTaxPermille:*", "tradeCommerce:*", "tradeBought:*"}
 	for _, pat := range patterns {
 		var cursor uint64
 		for {

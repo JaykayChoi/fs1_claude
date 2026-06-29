@@ -83,8 +83,10 @@ lv1/exp0), and **phase 3** (buyableCount: per-(port,item) stock = `Market.BaseBu
 weight, minus a per-user bought tally that restocks every `TradeGoodsRefillCycleSec`) are all **built
 and verified on both runtimes**. The 시세 now MOVES — the realmd cron / localbackend catch-up is the
 writer; a (port, goods) with no stored percent still reads the default 100.
-Remaining work: **phase 4** the **immediate** buy/sell-volume 시세 reaction
-(inline at trade time, not a schedule job); **phase 5** market events (폭등/폭락/유행/과잉); **phase 6**
+**phase 4** (거래량 즉시 반영 / trade impact — the **immediate** buy/sell-volume 시세 reaction applied inline at
+trade commit, not a schedule job) is also **built and verified on both runtimes**: a buy raises the
+(port, goods) 시세, a sell lowers it, proportional to quantity.
+Remaining work: **phase 5** market events (폭등/폭락/유행/과잉); **phase 6**
 the commerce-level lifecycle (exp gain + time-decay → level drop). Ported from the UWO reference.
 
 ### Phase progress
@@ -96,11 +98,11 @@ the commerce-level lifecycle (exp gain + time-decay → level drop). Ported from
 | transport | raw-inputs / client-computes / tax-included total-price / port_status market∪cargo | ✅ **done** — both runtimes |
 | phase 2 (2차) | 시세 **mean reversion**: scheduled mean-reverting recovery to 100 (realmd hourly + localbackend catch-up), pivot-recovery speed per-port by commerce level × `Port.TradePower` × server CCU + the 총독 tax writer + the commerce-level **read** seam (Redis, default lv1/exp0) | ✅ **done** — both runtimes, verified |
 | phase 3 (3차) | buyableCount (구매 가능 수량 / 재입고): per-(port,item) stock (`Market.BaseBuyableAmount` × commerce-level weight) − per-user bought tally, timed restock per `TradeGoodsRefillCycleSec`; buy gate + `BuyableCount` on port_status | ✅ **done** — both runtimes, verified (weighted by commerce level only; 시세-weighting + paid manual reset dropped from scope) |
-| phase 4 (4차) | **immediate** buy/sell-volume 시세 reaction — applied inline at trade time in lobbyd buy/sell (not a schedule job); per-trade method TBD | ⬜ not started |
+| phase 4 (4차) | **거래량 즉시 반영 (trade impact)**: immediate buy/sell-volume 시세 reaction applied inline POST-COMMIT in lobbyd buy/sell + the localbackend twin (not a schedule job). Chosen design (tuned in `balancing_html/trade/trade_impact.html`): 가중완화 dev / 거래대금(notional) core / 로그 shape / 밴드-가장자리 edge damp; 발전도·동접은 phase-2 cvar 재사용. 시세 stored as unrounded double (wire rounds); atomic Lua read-add-clamp makes lobbyd a race-safe 2nd writer alongside the realmd cron (both additive-delta, no lost update) | ✅ **done** — both runtimes, verified |
 | phase 5 (5차) | market events (폭등/폭락/유행/과잉) + per-event recovery-speed modifier | ⬜ not started |
 | phase 6 (6차) | port commerce-level **lifecycle** (상업 레벨): exp gain + exp time-decay → level can drop, via a schedule job; feeds the phase-2 recovery speed | ⬜ not started |
 
-Verified by: `go run fs1/cmd/serverparity` (clean) · the shared go↔localbackend parity fixture · go `genv` (incl. `trade_bought_test`: stock formula + window/reset) + route trade (incl. the buy stock-gate + `TestTradeBuyCargoFull` two-goods isolation) + `realmd/schedule` + `cvar` tests · localbackend `RunLocalTradeTests` (parity, mean-reversion SHAPE + catch-up + persistence round-trip, market∪cargo, `SellPricePercents` positional-width, + the phase-3 buyableCount cases: stock formula, stock−bought, window reset, over-stock reject, records-bought round-trip) + `RunSaveMigrationTests` + `RunBootDiSmoke` · integration `TestJ1_TradePricePercentMeanReversion_RealmdToBuySell`.
+Verified by: `go run fs1/cmd/serverparity` (clean) · the shared go↔localbackend parity fixture · go `genv` (incl. `trade_bought_test`: stock formula + window/reset) + route trade (incl. the buy stock-gate + `TestTradeBuyCargoFull` two-goods isolation) + `realmd/schedule` + `cvar` tests · localbackend `RunLocalTradeTests` (parity, mean-reversion SHAPE + catch-up + persistence round-trip, market∪cargo, `SellPricePercents` positional-width, + the phase-3 buyableCount cases: stock formula, stock−bought, window reset, over-stock reject, records-bought round-trip) + `RunSaveMigrationTests` + `RunBootDiSmoke` · integration `TestJ1_TradePricePercentMeanReversion_RealmdToBuySell` (also asserts a buy raises / a sell lowers the 시세 in real Redis). **phase-4 trade impact:** go `genv/trade_impact_test` (pipeline + ApplyImpact: stability/CCU/commerce/count effects + band clamp), `common/wredis` (`hash_test` in-memory + `hash_lua_test` REAL-Lua via miniredis: single + batch + corrupt-fallback + cron↔impact lost-update composition), the in-process handler-wiring `TestTradeImpactMovesSise` (buy raises/sell lowers via the real handlers), `realmd/schedule` cron delta-batch, + localbackend `RunLocalTradeTests` (30b economy buy/sell, 30c `TradeImpactCalculator` units + go↔C# parity constant, 30d band clamp).
 
 ### Implemented (phase 1 + tax + transport)
 
@@ -172,8 +174,8 @@ header comments at these sites before touching the domain:
     upper-bound clamp), AND the commerce-level **read** seam (Redis `tradeCommerce:{serverId}:{portNo}` →
     default lv1/exp0; the writer/decay is phase 6). See the phase 2 section.
   - **phase 3 (3차)** = buyableCount (구매 가능 수량 / 재입고).
-  - **phase 4 (4차)** = the **immediate** buy/sell-volume 시세 reaction (inline at trade time in lobbyd
-    `route/trade/{buy,sell}.go`, NOT a schedule job). Per-trade percent-delta method TBD.
+  - **phase 4 (4차)** = 거래량 즉시 반영 (trade impact): the **immediate** buy/sell-volume 시세 reaction applied
+    post-commit in lobbyd `route/trade/{buy,sell}.go` + the localbackend twin (NOT a schedule job).
   - **phase 5 (5차)** = the 4 market events (폭등/폭락/유행/과잉) + the FS1 per-event recovery-speed modifier.
   - **phase 6 (6차)** = port commerce-level lifecycle (상업 레벨): exp gain + exp time-decay → level can
     drop, via a schedule job (login catch-up on localbackend); feeds the phase-2 recovery speed. FS1 keeps
@@ -280,10 +282,10 @@ here — phase 4.)
   round-trip cases); integration `TestJ1_TradePricePercentMeanReversion_RealmdToBuySell` (realmd moves a
   real-Redis percent → a docked bot buys & sells at the moved 시세).
 - **Known follow-ups (open).**
-  - **Read the 시세 percent once per request.** buy/sell read `GetPercent` twice (total gate
-    `GetBuyTotal`/`GetSellTotal` + cost basis `GetBuyPrice`); the hourly writer makes a mid-request
-    mutation window theoretically possible (tiny — the cron fires 1×/hour and reads are sub-ms). Compute
-    the percent once and thread it through when phase 4's per-trade writer lands (which makes the window real).
+  - **Read the 시세 percent once per request — done.** `buy.go` reads `GetPercent` once at the price gate and
+    threads that same value through both the total (`BuyTotalWithPercent`) and the AverageCost basis
+    (`BuyPriceWithPercent`), so the charged total and recorded cargo cost cannot disagree. phase-4's
+    `ApplyImpact` is a SEPARATE post-commit writer (its own atomic Lua), not a within-gate read.
   - **Client tax-cache staleness.** `TradeStore` caches per-port `tax_permille` with no TTL; a mid-session
     change is absorbed by the price-drift gate + refetch — revisit once an in-game 총독 tax setter exists.
   - **Price-helper duplication.** `BuyPricePercentOf`/`SellPricePercentOf`/`IsHomeMarket` exist in go, the
@@ -324,20 +326,35 @@ cap the buy quantity (`MarketBuyPopupViewModel`) — no client change needed.
 - **CMS (user — DONE):** `Market.BaseBuyableAmount` column + `Const.TradeGoodsRefillCycleSec` (1800) +
   `Const.TradeBuyableAmountCommerceLevelWeight` (100).
 
-### phase 4 (4차) — 거래량 즉시 반영 (immediate buy/sell-volume reaction) — ⬜ NOT STARTED
+### phase 4 (4차) — 거래량 즉시 반영 (immediate buy/sell-volume reaction / trade impact) — ✅ DONE (both runtimes)
 
-The buy/sell-volume effect on 시세 is applied **inline the moment a trade commits** in lobbyd
-`route/trade/{buy,sell}.go` (and the localbackend twin), **NOT** batched into a schedule job — a
-deliberate divergence from UWO's `tradeTransactionSchedule`.
+A buy raises the (port, goods) 시세, a sell lowers it, proportional to quantity — applied **inline the
+moment a trade commits** (POST-COMMIT, best-effort, mirroring the phase-3 `AddBought`) in lobbyd
+`route/trade/{buy,sell}.go` and the localbackend `LocalTradeBackend.Buy/SellAsync`, **NOT** batched into a
+schedule job (a deliberate divergence from UWO's `tradeTransactionSchedule`, which only accumulated
+counts per trade and moved the price in the cron).
 
-- **Concrete method TBD (design at phase 4 start):** how a single trade's net quantity maps onto the
-  percent delta, exactly where in the buy/sell flow it applies, per-trade atomicity (Redis INCR vs
-  WATCH/MULTI / Lua), and how it composes with the phase-2 hourly mean reversion.
-- **Reference:** UWO `tradeTransactionSchedule.lua` — `addition = floor(volumeRatio × netQty /
-  marketPriceVolume)` (`marketPriceVolume` scales with population × a 30-day launch ramp). FS1 applies
-  the equivalent **per trade** instead of batching net volume into a cycle.
-- **CMS (user):** per-goods `marketPriceVolumeBase`, `MarketPriceDateVolume` (launch ramp), the volume
-  Const (Prerequisites — User).
+- **Pipeline (chosen design, tuned in `balancing_html/trade/trade_impact.html`):** `stability →
+  impactDevBp → 거래대금(notional) core → 로그(log) shape → 밴드-가장자리(edge) damp → clamp`. 발전도(stability)
+  + 동접(ccuFactor) reuse the phase-2 `tradePricePercent` cvar (`ComputeStability`/`ComputeCcuFactor`, now
+  hosted in `genv/trade_impact.go`, shared by the mean reversion + impact). Impact-only constants live in
+  a new `tradeImpact` cvar block (`devSpreadBp`, `devImpactWeightBp`, `volBp`, `coinDepth`,
+  `edgeStartPercent`, `shapeScale`). `basePrice` = `Goods.BasePrice`; band = `Goods.Lower/UpperLimitPricePercent`.
+  Integer bp coefficients are bit-parity go↔C#; the `coreMag/shape/damp` magnitude is double (`ln` is
+  transcendental → SHAPE-parity only, authority-local).
+- **Storage + atomicity:** the 시세 accumulates as an **unrounded double** in the SAME hash the mean
+  reversion uses (wire rounds via `GetPercent`). lobbyd is the **2nd concurrent writer** of
+  `tradePricePercents` (the realmd cron is the 1st), so the read→add→clamp→write is ONE atomic Lua step
+  (`wredis.HAccumulateClampFloat`); the cron's writeback was switched to an **additive-delta batch**
+  (`HAccumulateClampFloatBatch`) so the two writers compose instead of clobbering (no lost update). The
+  delta is computed in Go/C# and only accumulated in Lua (formula not duplicated into Lua).
+- **Apply seam:** go `genv.TradeStore.ApplyImpact` (reads commerce, computes the delta, atomic write) ↔
+  C# `LocalBackendTradeEconomy.ApplyImpact` (mutates the in-memory `Secure*` model; `LocalTradeBackend`
+  write-throughs). The pure pipeline mirror is `TradeImpactCalculator.cs`. localbackend is single-threaded
+  under `mutationLock` (single-player) so it needs no Lua — the GO-server-only race.
+- **CMS:** uses the global cvar `tradeImpact` (`volBp`/`coinDepth`), NOT per-goods CMS columns. The UWO
+  per-goods `marketPriceVolumeBase` + `MarketPriceDateVolume` (30-day launch ramp) are NOT implemented — a
+  possible future per-goods refinement (would layer over the cvar as per-goods overrides).
 
 ### phase 5 (5차) — events (폭등/폭락/유행/과잉) — ⬜ NOT STARTED
 
@@ -429,11 +446,12 @@ unit display helpers carry no tax). This is FS1's variant, deliberately NOT UWO'
   `[Goods.LowerLimitPricePercent, Goods.UpperLimitPricePercent]` or the active event band.
   Mean-reverts to 100. **FS1 modulates the recovery speed per port by commerce level × `Port.TradePower`
   × server CCU (formula DECIDED — 확률편향; see phase 2); UWO had no per-port modulation.**
-- **Volume reaction** (phase 4) — FS1 applies this **immediately at trade time**, not as UWO's batched
-  `tradeTransactionSchedule` cycle: `addition = floor(volumeRatio × netQty / marketPriceVolume)`
-  (`marketPriceVolume` scales with population × a 30-day launch ramp). The exact per-trade mapping +
-  application point is **TBD** (phase-4 design). UWO accumulated net buy(+)/sell(−) via `HINCRBY` and
-  DEL'd each cycle; FS1's immediate model likely folds the delta straight into the percent per trade.
+- **Volume reaction** (phase 4 — DONE) — FS1 applies this **immediately at trade commit** (post-commit
+  per trade), not as UWO's batched `tradeTransactionSchedule` cycle. UWO accumulated net buy(+)/sell(−)
+  via `HINCRBY townTradeTransactionCounts` per trade and moved the price in the cron (`addition =
+  floor(volumeRatio × netQty / marketPriceVolume)`); FS1 folds the per-trade delta straight into the
+  percent (pipeline: stability → impactDevBp → 거래대금(notional) → 로그(log) → 밴드-가장자리 damp, an additive
+  delta atomically accumulated — see the phase-4 section). So FS1 needs no `tradeTransactionCounts` hash.
 - **Mean-reversion formula (phase 2, LOCKED — integer, server↔client parity).** This block + the shipped
   code (`price_percent_mean_reversion.go` ↔ `TradePricePercentMeanReversion.cs`) are the AUTHORITATIVE
   spec. (The interactive simulator `reference/trade_price_percent_mean_reversion.html` is **gitignored /
@@ -532,13 +550,13 @@ per the 4-event decision:
 
 | CMS table (UWO → FS1) | Key columns the price job uses |
 |---|---|
-| TradeGoods (→ goods) | `basisDucat` = existing **`Goods.BasePrice`** (reuse — phase 1, DONE) · **`Goods.UpperLimitPricePercent` / `Goods.LowerLimitPricePercent`** (per-goods 시세 clamp band — phase 2, **DONE: added + codegen'd**; FS1 names for UWO `marketPriceTop/BottomPercent`) · `marketPriceVolumeBase` (volume reaction — phase 4) · category · `eventTimeMin/Max` · season (events — phase 5) |
+| TradeGoods (→ goods) | `basisDucat` = existing **`Goods.BasePrice`** (reuse — phase 1, DONE) · **`Goods.UpperLimitPricePercent` / `Goods.LowerLimitPricePercent`** (per-goods 시세 clamp band — phase 2, **DONE: added + codegen'd**; FS1 names for UWO `marketPriceTop/BottomPercent`) · `marketPriceVolumeBase` (volume reaction — NOT adopted; phase 4 uses the global cvar `tradeImpact` `volBp`/`coinDepth` instead) · category · `eventTimeMin/Max` · season (events — phase 5) |
 | Town (→ port) | **`Port.TradePower` (1~100)** (per-port 시세-recovery weight — phase 2, **DONE: added + codegen'd**) · `rtc` (timezone, mean reversion stagger — phase 2) · `townSize` / `nationId` / region (events — phase 5). The per-port **commerce level (상업 레벨)** is runtime Redis state (read-with-default in phase 2; lifecycle in phase 6), NOT a CMS column. |
 | **`Market` table** (PortNo × ItemNo) — phase 1, **DECIDED: make** | `No, PortNo, ItemNo, BuyPricePercent`. `BuyPricePercent` = per-port static **buyPrice** modifier (**구매가 전용**, not in sellPrice; **100 = ×1.0**). Item→goods is **1:N** (one item → multiple goods via `ItemNoRow.GoodsNoRows`): buy + port_status fan a market item out to all its tradable goods, and the goods-keyed seam resolves goods→item unambiguously. **Rows = market membership → `Port.MarketItemNos` is retired** (single source). `cms_test.go::testTradeCms` validates each `Market.ItemNo` resolves to tradable goods. (phase 3 **DONE**: the `BaseBuyableAmount` column here is the per-(port,item) base stock for buyableCount — `0` = sold out / not buyable.) |
 | TradeEvent (4 events) **— phase 5** | `tradeEventType`, per-event band (high/low hold %), the FS1 recovery-speed modifier (유행/과잉), 폭등/폭락 fire threshold, `eventTimeMin/Max` |
 | TradeEventCategoryPrice **— phase 5** | per-category event price bands (유행 / 과잉 slightly-high / slightly-low min-max) — if 유행/과잉 are per-category |
 | Trade quantity / restock **— phase 3, DONE** | `Market.BaseBuyableAmount` (per-(port,item) base stock; `0` = sold out / not buyable) + `Const.TradeGoodsRefillCycleSec` (restock period) + `Const.TradeBuyableAmountCommerceLevelWeight` (commerce-level stock weight). Dropped vs UWO: the 시세/season/동맹/WPE stock weights and the paid manual reset (`TradeGoodsRefillDayLimit` + refill-reset point cost). |
-| MarketPriceDateVolume **— phase 4** | day 1..30 → volume rate (launch ramp) |
+| MarketPriceDateVolume **— NOT adopted** | day 1..30 → volume rate (launch ramp): phase 4 ships without a launch ramp (uses the flat global cvar `tradeImpact`); a possible future per-goods/time refinement |
 | Commerce level **— phase 6** | a `TownDevelopExp`-equivalent exp→level table (`accumulateExp` thresholds) + the decay const (UWO `InvestDevelopExpMinusPer` = 0.001) + the max-level source (UWO `MaxDevelopLvOfTownSize{size}` = 10). FS1 keeps **only commerce** (no industry/armory). |
 | `Port.SellPricePercents` (sell matrix) **— phase 1** | per-(port, goods) static **sellPrice** modifier (default **100 = ×1.0**; like `Market.BuyPricePercent`). **Dense** (all goods, default 100) because sell is NOT port-restricted. Carries the whole sell geography (distance/taste baked in). = UWO's `TradeGoodsTownMatrix`, row-wise on `Port`. |
 | Tax — **DONE** (built with phase 1) | The CMS piece is `Const.TradeSellCustomsValueFactorPermille` (=500, the sell-tax taxable-base fraction). The per-port 총독 tax **rate** is runtime state (go Redis hash `tradeTaxPermille:{server}` / localbackend Secure* `LocalTradeTaxModel`), NOT a CMS table — it is set by the future 총독 tax writer (phase 2). |
@@ -566,8 +584,9 @@ numbers from the CMS export.)
   in **phase 6**. **phase 3** adds the per-USER buyableCount key `tradeBought:{serverId}:{userId}:{portNo}`
   (the ONLY per-user trade key — the rest are per-world): a hash with a single field `state` = JSON
   `{"reset":<windowStartUnixSec>,"items":{"<itemNo>":<count>}}`, read per request, written best-effort
-  post-commit (**done**). **phase 4** (immediate volume reaction) likely needs no UWO
-  `tradeTransactionCounts` accumulation hash (applied per trade) — **TBD**; **phase 5** adds `tradeEvents`
+  post-commit (**done**). **phase 4** (immediate volume reaction, **done**) mutates `tradePricePercents`
+  in place per trade (atomic Lua accumulate-clamp) — no new key, and no UWO `tradeTransactionCounts`
+  accumulation hash (the impact is applied straight per trade, not batched); **phase 5** adds `tradeEvents`
   + `…EventExpirations`. **No chart-history / prePrice keys** (chart permanently out). Namespaced by
   `serverId` (single realmd owns all servers; `wredis` keys use `server_id`). The integration
   `cleanupRedis` drains `tradePricePercents:*` + `tradeTaxPermille:*` + `tradeCommerce:*` + `tradeBought:*`.

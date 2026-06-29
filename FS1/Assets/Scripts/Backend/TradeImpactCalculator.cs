@@ -21,8 +21,8 @@ namespace FS1.Backend
     // applied on the AUTHORITY only (go applies its own, localbackend its own — independent worlds;
     // the client never recomputes the delta), so only the formula SHAPE is parity-relevant.
     //
-    // Tuning constants: go cvar tradeImpact + tradePricePercent / localbackend LocalTradeImpactCvar +
-    // LocalTradePricePercentCvar; the pure functions take them as explicit int params so the two
+    // Tuning constants: go cvar tradeImpact + tradePricePercent / localbackend LocalTradePricePercentCvar
+    // (Impact + shared); the pure functions take them as explicit int params so the two
     // runtimes transcribe identically.
     public static class TradeImpactCalculator
     {

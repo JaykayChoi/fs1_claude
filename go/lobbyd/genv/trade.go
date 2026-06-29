@@ -149,6 +149,45 @@ func (this *FTradeStore) AccumulatePortPercents(ctx context.Context, serverId cm
 	return wredis.HAccumulateClampFloatBatch(ctx, tradePricePercentsKey(serverId, portNo), items, float64(defaultPricePercent))
 }
 
+// tradePricePercentLastAdvancedKey is the frozen Redis hash holding each server's
+// mean-reversion "last advanced" stamp (unix seconds). It is ONE hash keyed per SERVER via the
+// FIELD — realmd's recompute cron fans out per server and each server's 시세 advances
+// independently, so a newly added server anchors its OWN stamp instead of inheriting a global
+// one. The realmd recompute job reads/writes it to run the cycles MISSED while realmd was down
+// (robfig/cron never replays missed fires on its own). FROZEN ENCODING (do NOT reshape):
+//   - key   = "tradePricePercentLastAdvanced"
+//   - field = the serverId as a DECIMAL string
+//   - value = the unix-seconds stamp as a DECIMAL string
+//
+// SERVER-PARITY (INTENTIONAL DIVERGENCE): the localbackend twin keeps the same "last advanced"
+// concept but stamps it in its SQLite save (LocalTradePricePercentCatchup) by WALL-CLOCK, not in
+// Redis by cron-scheduled fires — single-player has no realmd/cron. Both catch up missed time;
+// only the clock + the store differ.
+const tradePricePercentLastAdvancedKey = "tradePricePercentLastAdvanced"
+
+// GetTradePricePercentLastAdvanced returns the unix-seconds stamp of the last mean-reversion
+// cycle applied for this server, or 0 when absent / unparsable / Redis uninitialized — the
+// realmd recompute job treats 0 as "first run: anchor to now, run one cycle".
+func (this *FTradeStore) GetTradePricePercentLastAdvanced(ctx context.Context, serverId cms.FServerId) int64 {
+	raw, err := wredis.HGet(ctx, tradePricePercentLastAdvancedKey, strconv.Itoa(int(serverId)))
+	if err != nil {
+		return 0
+	}
+	v, perr := strconv.ParseInt(raw, 10, 64)
+	if perr != nil {
+		return 0
+	}
+	return v
+}
+
+// SetTradePricePercentLastAdvanced writes this server's last-advanced stamp (unix seconds) to the
+// frozen Redis hash. The recompute job writes it AFTER applying the cycle(s), so a crash
+// mid-catch-up just re-runs the un-stamped cycles on the next fire (at worst a few extra reverting
+// steps — the percent mean-reverts to 100, so the over-application is self-correcting).
+func (this *FTradeStore) SetTradePricePercentLastAdvanced(ctx context.Context, serverId cms.FServerId, unixSec int64) error {
+	return wredis.HSet(ctx, tradePricePercentLastAdvancedKey, strconv.Itoa(int(serverId)), strconv.FormatInt(unixSec, 10))
+}
+
 // tradeTaxPermilleKey builds the frozen Redis hash key for a server's per-port trade
 // tax. Trade tax is a per-PORT scalar (the 총독 sets ONE tariff for the whole port),
 // so — unlike the per-(port,goods) 시세 hash which is keyed per port — this is ONE hash

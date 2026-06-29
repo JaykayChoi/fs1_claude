@@ -81,7 +81,7 @@ go·localbackend 가 저장 경로를 미러링하지 않는 유일 도메인):
   가격/세금 공식: `DEVELOPMENT_BACKLOG.md` → Trade goods price + `genv.TradeStore`/`LocalBackendTradeEconomy`
   헤더 주석.
 - 시세 mean-reversion ADVANCEMENT (same `TradePricePercentMeanReversion` formula, different clock): the go server advances 시세
-  from a realmd hourly cron; the localbackend has no cron, so `LocalTradePricePercentCatchup` advances it by
+  from a realmd cron every 10 minutes; the localbackend has no cron, so `LocalTradePricePercentCatchup` advances it by
   wall-clock catch-up at login + lazily before each trade call (the go `realmd` cron handler + the
   `LocalTradePricePercentCatchup`/`LocalTradePricePercentCatchupLoader` have no file twin on the other side). The shared
   mean-reversion formula (`FS1.Backend.TradePricePercentMeanReversion` ↔ `realmd/schedule/price_percent_mean_reversion.go`) is mirrored; only the SHAPE is parity-tested.

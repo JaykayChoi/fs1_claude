@@ -85,7 +85,7 @@ namespace FS1.Backend.Local
         // mutationLock, so a plain model read-add-clamp is already atomic. ccu is fixed at CcuBase
         // (single-player) ⇒ ccuFactor ×1.0, mirroring the mean-reversion catch-up. 발전도/동접 constants
         // come from LocalTradePricePercentCvar (shared with phase 2); impact constants from
-        // LocalTradeImpactCvar. percentAtGate is the caller's already-read percent (edge-damp room).
+        // LocalTradePricePercentCvar.Impact. percentAtGate is the caller's already-read percent (edge-damp room).
         public bool ApplyImpact(PortNo portNo, GoodsNo goodsNo, int count, int side, int percentAtGate)
         {
             if (count <= 0 || side == 0)
@@ -118,14 +118,14 @@ namespace FS1.Backend.Local
                 LocalTradePricePercentCvar.CcuSlopeBp, LocalTradePricePercentCvar.CcuMinFactorBp,
                 LocalTradePricePercentCvar.CcuMaxFactorBp);
             int idb = TradeImpactCalculator.ImpactDevBp(
-                stability, ccuFactor, LocalTradeImpactCvar.DevSpreadBp, LocalTradeImpactCvar.DevImpactWeightBp);
+                stability, ccuFactor, LocalTradePricePercentCvar.Impact.DevSpreadBp, LocalTradePricePercentCvar.Impact.DevImpactWeightBp);
 
             double core = TradeImpactCalculator.ShapeLog(
                 TradeImpactCalculator.CoreMagNotional(
-                    count, goods.BasePrice, idb, LocalTradeImpactCvar.VolBp, LocalTradeImpactCvar.CoinDepth),
-                LocalTradeImpactCvar.ShapeScale);
+                    count, goods.BasePrice, idb, LocalTradePricePercentCvar.Impact.VolBp, LocalTradePricePercentCvar.Impact.CoinDepth),
+                LocalTradePricePercentCvar.Impact.ShapeScale);
             double mag = TradeImpactCalculator.DampEdge(
-                core, percentAtGate, side, lower, upper, LocalTradeImpactCvar.EdgeStartPercent);
+                core, percentAtGate, side, lower, upper, LocalTradePricePercentCvar.Impact.EdgeStartPercent);
             if (mag <= 0)
             {
                 return false; // no room / zero magnitude — nothing to move.
