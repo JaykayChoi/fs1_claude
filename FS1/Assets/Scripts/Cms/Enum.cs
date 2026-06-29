@@ -1393,6 +1393,69 @@ namespace FS1.Cms
     }
     
 
+    public enum ETradeEventType : byte
+    {
+        None = 0,
+        Soar = 1,
+        Slump = 2,
+        Shortage = 3,
+        Glut = 4,
+        Max = 5
+    }
+
+    public static class ETradeEventTypeExtensions
+    {
+        private static readonly Dictionary<string, ETradeEventType> nameToValue = new Dictionary<string, ETradeEventType>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "None", ETradeEventType.None },
+            { "Soar", ETradeEventType.Soar },
+            { "Slump", ETradeEventType.Slump },
+            { "Shortage", ETradeEventType.Shortage },
+            { "Glut", ETradeEventType.Glut },
+        };
+        
+        private static readonly Dictionary<ETradeEventType, string> valueToName = new Dictionary<ETradeEventType, string>
+        {
+            { ETradeEventType.None, "None" },
+            { ETradeEventType.Soar, "Soar" },
+            { ETradeEventType.Slump, "Slump" },
+            { ETradeEventType.Shortage, "Shortage" },
+            { ETradeEventType.Glut, "Glut" },
+        };
+        
+        public const int Max = 5;
+        
+        public static bool IsValid(this ETradeEventType value)
+        {
+            return value < ETradeEventType.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this ETradeEventType value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out ETradeEventType value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static ETradeEventType Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
     public enum EUnlockType : byte
     {
         MainQuest = 0,

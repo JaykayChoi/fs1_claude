@@ -35,6 +35,30 @@ namespace FS1.Backend.Local
             public const string Cron = "*/10 * * * *";
 
             /// <summary>
+            /// 교역 이벤트(phase 5) task 고유 튜닝. go <c>FTradeEventCvar</c> 미러 (값 동일).
+            /// MeanReversion 보다 먼저 수행(이벤트 발생/삭제만 결정; 시세는 MeanReversion 이 이벤트 밴드 내 랜덤으로 정함).
+            /// 확률은 bp(1/10000): 10=0.1%, 8000=80%. localbackend 는 fire 당이 아니라 catch-up pass 당 1회 굴린다(catch-up 없음).
+            /// </summary>
+            public static class TradeEvent
+            {
+                public const int OccurProbBp = 10;    // (port,goods) 당 이벤트 발생 확률 (bp; 10=0.1%)
+                public const int RetainProbBp = 8000; // 이미 발생한 이벤트가 이번 pass 에 유지될 확률 (bp; 8000=80%)
+
+                // 4종 이벤트 시세 밴드[Lower,Upper]. 이벤트 활성 시 MeanReversion 이 이 밴드 내 랜덤으로 매 틱 재설정.
+                public static class Soar     { public const int Lower = 130; public const int Upper = 200; } // 폭등
+                public static class Slump    { public const int Lower = 50;  public const int Upper = 80;  } // 폭락
+                public static class Shortage { public const int Lower = 110; public const int Upper = 180; } // 품귀
+
+                // 과잉: 시세 밴드 + 비시장 상품 매도 시 impact 과적용 배수(bp; 20000=×2.0).
+                public static class Glut
+                {
+                    public const int Lower = 60;
+                    public const int Upper = 90;
+                    public const int ImpactMultBp = 20000;
+                }
+            }
+
+            /// <summary>
             /// mean reversion task 고유 튜닝. go <c>FMeanReversionCvar</c> 미러 (값·캐이던스 동일).
             /// 캐이던스 스케일: 10분(시간당 6틱)이라 "시간당 1틱" 등가 기준과 회귀속도+노이즈가 둘 다 비슷하도록
             /// 이동량(StepSize)과 편향(ProbBase/ProbPortBonus/ProbPCap/ProbStepAsym)을 1/√6 로 스케일, ProbDistDiv 는 ×√6.

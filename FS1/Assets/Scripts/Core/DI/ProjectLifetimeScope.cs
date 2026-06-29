@@ -993,6 +993,19 @@ namespace FS1.Core.DI
             builder.Register<LocalTradeCommerceDatabase>(Lifetime.Singleton).As<ILocalTradeCommerceDatabase>();
             builder.Register<LocalTradeCommerceLoader>(Lifetime.Singleton).As<ILocalStatusLoader>();
 
+            // Trade per-(port, goods) 교역 이벤트(phase 5) authority — the 폭등/폭락/품귀/과잉 market event that
+            // OVERRIDES the 시세 band (the mean-reversion catch-up forces an evented goods into the event
+            // band) + biases the impact (품귀/과잉 비시장 매도). The localbackend mirror of go's genv.TradeStore
+            // event seam (genv/trade_event.go). SAME SERVER-PARITY (INTENTIONAL DIVERGENCE) as 시세/tax/
+            // commerce (go reads/writes persistent Redis per request, no in-memory model; the localbackend
+            // keeps a Secure* model loaded at game-load + write-through on the event pass), reusing the SAME
+            // generic redis table (no new migration). The model is a SHARED singleton the economy seam +
+            // the catch-up read/mutate; the loader (Order 8, beside commerce, BEFORE the catch-up 9 — the
+            // catch-up's event pass mutates+persists it) fills it and publishes nothing.
+            builder.Register<LocalTradeEventModel>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalTradeEventDatabase>(Lifetime.Singleton).As<ILocalTradeEventDatabase>();
+            builder.Register<LocalTradeEventLoader>(Lifetime.Singleton).As<ILocalStatusLoader>();
+
             // Trade per-(port, user) buyableCount (구매 가능 수량 / 재입고) authority — the phase-3 buy-gate
             // input (STOCK − bought this restock window) the economy seam reads and LocalTradeBackend
             // WRITES after each buy commit. SAME SERVER-PARITY (INTENTIONAL DIVERGENCE) as 시세/tax/commerce

@@ -27,7 +27,10 @@ namespace FS1.Backend
     public static class TradeImpactCalculator
     {
         // The fixed-point pivot S (= ×1.0) for all bp coefficients (10000 == 1.0). Mirror of go impactScale.
-        private const long ImpactScale = 10000;
+        // internal so the event impact-mod (LocalBackendTradeEconomy.ApplyImpact's Glut over-apply) divides
+        // its bp multiplier by the SAME named scale instead of a magic literal, matching go where
+        // ApplyImpact references the shared `impactScale` const.
+        internal const long ImpactScale = 10000;
 
         // ImpactDevBp is the 발전도 × 동접 stabilization coefficient (bp) the magnitude divides by — a
         // more developed / busier port has a LARGER value and thus a smaller per-trade move. Mirror of

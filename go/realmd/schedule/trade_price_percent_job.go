@@ -90,10 +90,23 @@ func runTradePricePercentForServer(srv *wdb.FServer, sched cron.Schedule, now ti
 	seed := now.UnixNano() ^ (int64(serverId) << 32)
 	rng := NewRng(seed)
 
-	totalMoved := 0
 	var firstErr error
+
+	// 교역 이벤트(phase 5): run the occurrence/retention pass EXACTLY ONCE per fire (NO catch-up —
+	// events are a live coin-flip, not an accumulator), BEFORE the N mean-reversion cycles, sharing
+	// the per-fire rng (event dice drawn first). Its returned snapshot is threaded into every
+	// mean-reversion cycle so the event set is read ONCE per fire, not re-read per cycle (S2).
+	// NOTE (S6): localbackend's first login on a brand-new save anchors its stamp and runs 0 catch-up
+	// cycles, while go's first fire runs event ×1 + meanRev ×1 — the inherited phase-2 first-fire
+	// divergence, not a bug.
+	portEvents, evtErr := RunTradeEventCycle(ctx, serverId, cv, rng)
+	if evtErr != nil {
+		firstErr = evtErr
+	}
+
+	totalMoved := 0
 	for i := 0; i < cycles; i++ {
-		moved, err := RunMeanReversionCycle(ctx, serverId, int32(srv.Population), cv, rng)
+		moved, err := RunMeanReversionCycle(ctx, serverId, int32(srv.Population), cv, rng, portEvents)
 		totalMoved += moved
 		if err != nil && firstErr == nil {
 			firstErr = err

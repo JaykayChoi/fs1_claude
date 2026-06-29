@@ -18,6 +18,16 @@ func tImpactCvar() *cvar.FConfigVar {
 		TradePricePercent: cvar.FTradePricePercentCvar{
 			CommerceWeight: 60, TradePowerWeight: 40, SynLinWeight: 70, SynSynWeight: 30,
 			CcuBase: 1000, CcuSlopeBp: 10000, CcuMinFactorBp: 5000, CcuMaxFactorBp: 20000,
+			Schedule: cvar.FTradePriceScheduleCvar{
+				// phase-5 events: ApplyImpact reads Glut.ImpactMultBp for the 과잉 over-apply.
+				TradeEvent: cvar.FTradeEventCvar{
+					OccurProbBp: 10, RetainProbBp: 8000,
+					Soar:     cvar.FTradeEventBandCvar{Lower: 130, Upper: 200},
+					Slump:    cvar.FTradeEventBandCvar{Lower: 50, Upper: 80},
+					Shortage: cvar.FTradeEventBandCvar{Lower: 110, Upper: 180},
+					Glut:     cvar.FTradeGlutCvar{Lower: 60, Upper: 90, ImpactMultBp: 20000},
+				},
+			},
 			Impact: cvar.FTradeImpactCvar{
 				DevSpreadBp: 30000, DevImpactWeightBp: 7000, VolBp: 10000, CoinDepth: 100000,
 				EdgeStartPercent: 20, ShapeScale: 5,
@@ -121,6 +131,81 @@ func TestApplyImpact_BuyRaisesSellLowers(t *testing.T) {
 	}
 	if got2 >= got {
 		t.Fatalf("sell did not lower the 시세: before %v, after %v", got, got2)
+	}
+}
+
+// TestApplyImpact_EventModifiers — the phase-5 event impact rule, all on a SELL (side -1):
+//   - baseline (no event, not-in-market): normal magnitude M.
+//   - Shortage + not-in-market: skipped — 시세 unchanged.
+//   - Glut + not-in-market: over-applied — magnitude ≈ 2×M (Glut.ImpactMultBp 20000).
+//   - Glut + IN-market: unchanged this phase — magnitude == M (the buyableCount effect is next phase).
+func TestApplyImpact_EventModifiers(t *testing.T) {
+	defer wredis.UseInMemoryHashBackendForTest()()
+	prev := cvar.Var()
+	cvar.SetVar(tImpactCvar())
+	defer cvar.SetVar(prev)
+	ctx := context.Background()
+
+	const serverId cms.FServerId = 1
+	const portNo cms.FPortNo = 991001
+	port := &cms.FPortRow{No: portNo, TradePower: 1}
+
+	// Four distinct goods (distinct ItemNos so market membership is per-goods), same band/base.
+	mkGoods := func(no cms.FGoodsNo, itemNo cms.FItemNo) *cms.FGoodsRow {
+		return &cms.FGoodsRow{No: no, ItemNo: itemNo, IsTradable: true, BasePrice: 1000,
+			LowerLimitPricePercent: 50, UpperLimitPricePercent: 200}
+	}
+	gBase := mkGoods(991002, 991102)
+	gShortage := mkGoods(991003, 991103)
+	gGlut := mkGoods(991004, 991104)
+	gGlutMkt := mkGoods(991005, 991105)
+
+	// Only gGlutMkt is in this port's market; the other three are not-in-market (sell-only).
+	prevMkt := cms.MarketByPortItem
+	cms.MarketByPortItem = map[cms.FPortNo]map[cms.FItemNo]*cms.FMarketRow{
+		portNo: {gGlutMkt.ItemNo: {No: 1, PortNo: portNo, ItemNo: gGlutMkt.ItemNo}},
+	}
+	defer func() { cms.MarketByPortItem = prevMkt }()
+
+	if err := TradeStore.SetEvent(ctx, serverId, portNo, gShortage.No, cms.TradeEventTypeShortage); err != nil {
+		t.Fatalf("seed shortage: %v", err)
+	}
+	if err := TradeStore.SetEvent(ctx, serverId, portNo, gGlut.No, cms.TradeEventTypeGlut); err != nil {
+		t.Fatalf("seed glut: %v", err)
+	}
+	if err := TradeStore.SetEvent(ctx, serverId, portNo, gGlutMkt.No, cms.TradeEventTypeGlut); err != nil {
+		t.Fatalf("seed glut-mkt: %v", err)
+	}
+
+	sell := func(g *cms.FGoodsRow) float64 {
+		got, err := TradeStore.ApplyImpact(ctx, serverId, port, g, 100, -1, 100, 1000)
+		if err != nil {
+			t.Fatalf("ApplyImpact sell goods %d: %v", int(g.No), err)
+		}
+		return got
+	}
+
+	base := sell(gBase) // no event → normal drop from 100
+	dropBase := 100 - base
+	if dropBase <= 0 {
+		t.Fatalf("baseline sell must lower 시세, got %v", base)
+	}
+
+	// Shortage + not-in-market → no move.
+	if got := sell(gShortage); got != 100 {
+		t.Fatalf("Shortage not-in-market sell must skip impact (stay 100), got %v", got)
+	}
+
+	// Glut + not-in-market → ~2× the baseline drop (room on the low side is ample, no edge scaling).
+	dropGlut := 100 - sell(gGlut)
+	if dropGlut < 1.5*dropBase {
+		t.Fatalf("Glut not-in-market must over-apply (~2×): baseline drop %v, glut drop %v", dropBase, dropGlut)
+	}
+
+	// Glut + IN-market → unchanged this phase (normal drop == baseline).
+	dropMkt := 100 - sell(gGlutMkt)
+	if math.Abs(dropMkt-dropBase) > 1e-6 {
+		t.Fatalf("Glut in-market must be unchanged this phase: baseline drop %v, in-market drop %v", dropBase, dropMkt)
 	}
 }
 

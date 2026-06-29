@@ -76,9 +76,43 @@ type FTradePricePercentCvar struct {
 
 // FTradePriceScheduleCvar — 10분 주기 스케줄 잡의 공용 트리거 + 하위 task 튜닝. 미래 task 는
 // MeanReversion 형제로 추가(각자 stamp/주기로 every-Nth-fire 가능).
+//
+// 한 fire 의 task 수행 순서 = 선언 순서: TradeEvent(이벤트 발생/삭제) 먼저, 그다음 MeanReversion(시세 갱신).
+// TradeEvent 는 발생/삭제만 결정하고 시세는 MeanReversion 이 정한다(이벤트 중이면 이벤트 밴드 내 랜덤).
 type FTradePriceScheduleCvar struct {
 	Cron          string             `yaml:"cron"`          // 공용 wake-up cron(5필드). realmd 전용; 이 값 변경은 realmd 재시작 후 적용(잡 등록 시 1회만 읽음).
+	TradeEvent    FTradeEventCvar    `yaml:"tradeEvent"`    // task: 교역 이벤트 발생/유지 주사위(폭등/폭락/품귀/과잉). MeanReversion 보다 먼저, catch-up 없이 fire 당 1회.
 	MeanReversion FMeanReversionCvar `yaml:"meanReversion"` // task: 시세 100 평균회귀
+}
+
+// FTradeEventCvar — 교역 이벤트(phase 5) task 고유 튜닝. 매 fire 마다 (port,goods) 마다 발생 주사위를
+// 굴려(occurProbBp) 당첨되면 4종(폭등 Soar/폭락 Slump/품귀 Shortage/과잉 Glut) 중 1/4 균등으로 발생,
+// 이미 이벤트가 있는 키는 유지 주사위(retainProbBp)만 굴린다. 이벤트 발생/삭제만 여기서 결정하고 시세는
+// MeanReversion 이 각 이벤트 밴드[Lower,Upper] 내 랜덤으로 정한다. 확률은 bp(1/10000): 10=0.1%, 8000=80%.
+// localbackend 미러: FS1 `LocalTradePricePercentCvar.Schedule.TradeEvent`.
+type FTradeEventCvar struct {
+	OccurProbBp  int                 `yaml:"occurProbBp"`  // (port,goods) 당 이벤트 발생 확률(bp; 10=0.1%)
+	RetainProbBp int                 `yaml:"retainProbBp"` // 이미 발생한 이벤트가 이번 fire 에 유지될 확률(bp; 8000=80%)
+	Soar         FTradeEventBandCvar `yaml:"soar"`         // 폭등 시세 밴드(예 130~200)
+	Slump        FTradeEventBandCvar `yaml:"slump"`        // 폭락 시세 밴드(예 50~80)
+	Shortage     FTradeEventBandCvar `yaml:"shortage"`     // 품귀 시세 밴드(예 110~180)
+	Glut         FTradeGlutCvar      `yaml:"glut"`         // 과잉 시세 밴드 + 비시장 매도 impact 과적용 배수
+}
+
+// FTradeEventBandCvar — 이벤트 활성 시 시세가 머무는 밴드[Lower,Upper]. MeanReversion 이 이 밴드 내 랜덤으로
+// 매 틱 시세를 재설정한다(평균회귀 대신).
+type FTradeEventBandCvar struct {
+	Lower int `yaml:"lower"`
+	Upper int `yaml:"upper"`
+}
+
+// FTradeGlutCvar — 과잉(Glut) 이벤트. 시세 밴드 + 비시장 상품 매도 시 trade impact 를 과하게 적용하는 배수.
+// ImpactMultBp 는 phase-4 impact mag 에 곱하는 bp 배수(20000=×2.0). 시장 판매 중인 상품의 구매가능수량 증가
+// 효과는 다음 phase(buyableCount).
+type FTradeGlutCvar struct {
+	Lower        int `yaml:"lower"`
+	Upper        int `yaml:"upper"`
+	ImpactMultBp int `yaml:"impactMultBp"` // 과잉+비시장 매도 시 impact mag 배수(bp; 20000=×2.0)
 }
 
 // FMeanReversionCvar — mean reversion task 고유 튜닝. 값은 schedule.cron 캐이던스에 맞춰 스케일됨

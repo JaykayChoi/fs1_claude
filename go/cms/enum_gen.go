@@ -1307,6 +1307,65 @@ func IsValidTrackingType(val int32) bool {
 	return val >= int32(TrackingTypeProduction) && val < int32(TrackingTypeMax)
 }
 
+// ETradeEventType is enumeration
+type ETradeEventType uint8
+
+const (
+	TradeEventTypeNone     ETradeEventType = 0
+	TradeEventTypeSoar     ETradeEventType = 1
+	TradeEventTypeSlump    ETradeEventType = 2
+	TradeEventTypeShortage ETradeEventType = 3
+	TradeEventTypeGlut     ETradeEventType = 4
+)
+const TradeEventTypeMax ETradeEventType = 5
+
+var gTradeEventTypeValues = map[string]ETradeEventType{
+	"None":     TradeEventTypeNone,
+	"Soar":     TradeEventTypeSoar,
+	"Slump":    TradeEventTypeSlump,
+	"Shortage": TradeEventTypeShortage,
+	"Glut":     TradeEventTypeGlut,
+}
+
+var gTradeEventTypeNames = map[ETradeEventType]string{
+	TradeEventTypeNone:     "None",
+	TradeEventTypeSoar:     "Soar",
+	TradeEventTypeSlump:    "Slump",
+	TradeEventTypeShortage: "Shortage",
+	TradeEventTypeGlut:     "Glut",
+}
+
+func (this ETradeEventType) String() string {
+	if s, ok := gTradeEventTypeNames[this]; ok {
+		return s
+	}
+	return "ETradeEventType(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *ETradeEventType) Set(name string) error {
+	if e, ok := gTradeEventTypeValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("ETradeEventType: undefined enum name")
+}
+
+func (this ETradeEventType) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *ETradeEventType) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidTradeEventType(val int32) bool {
+	return val >= int32(TradeEventTypeNone) && val < int32(TradeEventTypeMax)
+}
+
 // EUnlockType is enumeration
 type EUnlockType uint8
 

@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"fs1/cms"
+	"fs1/common/wredis"
 	"fs1/lobbyd/genv"
 )
 
@@ -83,5 +84,57 @@ func TestComputePortGoods_IncludesCargoGoods(t *testing.T) {
 		if pg.GoodsNo == gCargo.No {
 			t.Fatalf("cargo-only goods %d leaked into an empty-cargo result", gCargo.No)
 		}
+	}
+}
+
+// TestComputePortGoods_CarriesEventType — an active 교역 이벤트(phase 5) at a (port, goods) is
+// surfaced on co.FPortGoods.EventType for the client indicator; a goods with no event reads None.
+func TestComputePortGoods_CarriesEventType(t *testing.T) {
+	defer wredis.UseInMemoryHashBackendForTest()()
+	const (
+		serverId cms.FServerId = 1
+		portNo   cms.FPortNo   = 992001
+		itemA    cms.FItemNo   = 992002
+		itemB    cms.FItemNo   = 992003
+	)
+	gEvt := &cms.FGoodsRow{No: 992010, ItemNo: itemA, IsTradable: true, BasePrice: 100}
+	gNone := &cms.FGoodsRow{No: 992011, ItemNo: itemB, IsTradable: true, BasePrice: 100}
+	itemARow := &cms.FItemRow{No: itemA, GoodsNoRows: []*cms.FGoodsRow{gEvt}}
+	itemBRow := &cms.FItemRow{No: itemB, GoodsNoRows: []*cms.FGoodsRow{gNone}}
+
+	cms.Goods[gEvt.No] = gEvt
+	cms.Goods[gNone.No] = gNone
+	cms.Item[itemA] = itemARow
+	cms.Item[itemB] = itemBRow
+	prevMByPort := cms.MarketByPortItem
+	cms.MarketByPortItem = map[cms.FPortNo]map[cms.FItemNo]*cms.FMarketRow{
+		portNo: {
+			itemA: {No: 992020, PortNo: portNo, ItemNo: itemA, ItemNoRow: itemARow},
+			itemB: {No: 992021, PortNo: portNo, ItemNo: itemB, ItemNoRow: itemBRow},
+		},
+	}
+	defer func() {
+		delete(cms.Goods, gEvt.No)
+		delete(cms.Goods, gNone.No)
+		delete(cms.Item, itemA)
+		delete(cms.Item, itemB)
+		cms.MarketByPortItem = prevMByPort
+	}()
+
+	ctx := context.Background()
+	if err := genv.TradeStore.SetEvent(ctx, serverId, portNo, gEvt.No, cms.TradeEventTypeShortage); err != nil {
+		t.Fatalf("seed event: %v", err)
+	}
+
+	out := computePortGoods(ctx, serverId, 1, portNo, nil, 0)
+	byGoods := map[cms.FGoodsNo]cms.ETradeEventType{}
+	for _, pg := range out {
+		byGoods[pg.GoodsNo] = pg.EventType
+	}
+	if byGoods[gEvt.No] != cms.TradeEventTypeShortage {
+		t.Fatalf("evented goods: want EventType Shortage on the wire, got %d", byGoods[gEvt.No])
+	}
+	if byGoods[gNone.No] != cms.TradeEventTypeNone {
+		t.Fatalf("non-evented goods: want EventType None, got %d", byGoods[gNone.No])
 	}
 }

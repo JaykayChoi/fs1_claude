@@ -112,6 +112,13 @@ namespace FS1.Backend.Local
         // that fragility, matching how 시세/tax are guarded.)
         private readonly LocalTradeCommerceModel commerceModel;
 
+        // The SHARED in-memory 교역 이벤트(phase 5) authority — the economy seam reads it in ApplyImpact (the
+        // 품귀/과잉 비시장-매도 보정) and ComputePortGoods surfaces each goods' EventType on the wire. Held for its
+        // LoadedForSaveId in the freshness guard (a save switch where item/fleet reloaded but the event
+        // loader, Order 8, had not yet repopulated would otherwise read the PREVIOUS save's events) AND
+        // read directly for the per-goods EventType. NEVER the Store.
+        private readonly LocalTradeEventModel eventModel;
+
         // The SHARED in-memory per-(port, user) bought authority (the SAME DI singleton the bought
         // loader, Order 10, populates) — the buyableCount allowance the economy seam reads (STOCK −
         // bought) AND this backend writes after every buy commit. Its LoadedForSaveId is part of the
@@ -152,7 +159,7 @@ namespace FS1.Backend.Local
             LocalTradePricePercentModel pricePercentModel, LocalTradeTaxModel taxModel,
             ILocalTradePricePercentDatabase pricePercentDb, LocalTradePricePercentCatchup catchup,
             LocalTradeBoughtModel boughtModel, ILocalTradeBoughtDatabase boughtDb,
-            LocalTradeCommerceModel commerceModel)
+            LocalTradeCommerceModel commerceModel, LocalTradeEventModel eventModel)
         {
             this.backend = backend;
             this.db = db;
@@ -169,6 +176,7 @@ namespace FS1.Backend.Local
             this.boughtModel = boughtModel;
             this.boughtDb = boughtDb;
             this.commerceModel = commerceModel;
+            this.eventModel = eventModel;
         }
 
         // SERVER-PARITY: go/lobbyd/route/trade/port_status.go#handlePortStatus — change both sides
@@ -655,7 +663,9 @@ namespace FS1.Backend.Local
                 && commerceModel.LoadedForSaveId != null
                 && commerceModel.LoadedForSaveId == active
                 && boughtModel.LoadedForSaveId != null
-                && boughtModel.LoadedForSaveId == active;
+                && boughtModel.LoadedForSaveId == active
+                && eventModel.LoadedForSaveId != null
+                && eventModel.LoadedForSaveId == active;
         }
 
         // SERVER-PARITY: go/lobbyd/route/trade/port_status.go#computePortGoods — change both sides
@@ -691,6 +701,12 @@ namespace FS1.Backend.Local
             var portNo = new PortNo(port.No);
             var seen = new HashSet<int>();
 
+            // Load this port's active 교역 이벤트(phase 5) ONCE and surface each goods' event type on the wire
+            // so the client can show a per-goods indicator (mirror of go computePortGoods' one GetPortEvents
+            // read). The client does NOT recompute price from it — the moved Percent already reflects the
+            // event band; EventType is display-only. Absent ⇒ None(0).
+            IReadOnlyDictionary<int, ETradeEventType> events = eventModel.GetPortEvents(port.No);
+
             void Add(CmsGoodsRow goodsRow)
             {
                 if (goodsRow == null || !goodsRow.IsTradable || !seen.Add(goodsRow.No))
@@ -703,6 +719,7 @@ namespace FS1.Backend.Local
                     GoodsNo = no,
                     Percent = economy.GetPercent(portNo, no),
                     BuyableCount = economy.GetBuyableCount(portNo, no, nowSec),
+                    EventType = events.TryGetValue(goodsRow.No, out ETradeEventType evt) ? evt : ETradeEventType.None,
                 });
             }
 

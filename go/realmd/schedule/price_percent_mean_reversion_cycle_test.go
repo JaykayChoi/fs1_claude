@@ -115,7 +115,7 @@ func TestRunMeanReversionCycle_RecoversTowardPivot(t *testing.T) {
 
 	rng := NewRng(7)
 	for range 500 {
-		if _, err := RunMeanReversionCycle(ctx, tcServerId, int32(cv.CcuBase), cv, rng); err != nil {
+		if _, err := RunMeanReversionCycle(ctx, tcServerId, int32(cv.CcuBase), cv, rng, nil); err != nil {
 			t.Fatalf("cycle: %v", err)
 		}
 	}
@@ -144,7 +144,7 @@ func TestRunMeanReversionCycle_ExcludesSettlementPort(t *testing.T) {
 
 	rng := NewRng(7)
 	for range 50 {
-		if _, err := RunMeanReversionCycle(ctx, tcServerId, int32(cv.CcuBase), cv, rng); err != nil {
+		if _, err := RunMeanReversionCycle(ctx, tcServerId, int32(cv.CcuBase), cv, rng, nil); err != nil {
 			t.Fatalf("cycle: %v", err)
 		}
 	}
@@ -164,7 +164,7 @@ func TestRunMeanReversionCycle_SkipsInvalidBandGoods(t *testing.T) {
 
 	rng := NewRng(7)
 	for range 50 {
-		if _, err := RunMeanReversionCycle(ctx, tcServerId, int32(cv.CcuBase), cv, rng); err != nil {
+		if _, err := RunMeanReversionCycle(ctx, tcServerId, int32(cv.CcuBase), cv, rng, nil); err != nil {
 			t.Fatalf("cycle: %v", err)
 		}
 	}

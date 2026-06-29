@@ -259,6 +259,12 @@ protocols:
         type: int32
       - name: buyable_count
         type: int32
+      # event_type = the active trade 시세 event at this (port,goods) (phase 5). none(0) = no event;
+      # soar/slump/shortage/glut otherwise. The client shows a per-goods indicator; it does NOT
+      # recompute price from it (the moved percent already reflects the event band). Set by
+      # computePortGoods (port_status/buy/sell) on both runtimes.
+      - name: event_type
+        type: enum.trade_event_type
   - name: pushd_event
     fields:
       - name: category

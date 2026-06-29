@@ -103,6 +103,39 @@ func HMSet(ctx context.Context, key string, fields map[string]string) error {
 	return client.HSet(ctx, key, pairs...).Err()
 }
 
+// HGetAll reads every field of a Redis hash in one round-trip (field → value). It is
+// FAIL-SAFE like HGet: an uninitialized client returns an EMPTY map + nil error (not
+// ErrNoClient), so a reader that batch-loads a per-port hash (e.g. the trade-event store)
+// degrades to "no entries" rather than aborting — the same treat-absent-as-empty contract
+// the trade seam relies on. A genuinely absent key also returns an empty (non-nil) map.
+func HGetAll(ctx context.Context, key string) (map[string]string, error) {
+	if be := hashBackend(); be != nil {
+		return be.hgetall(key), nil
+	}
+	client := Client()
+	if client == nil {
+		// Uninitialized client → behave like an empty hash so the caller's
+		// "no entries" path applies (mirrors HGet's redis.Nil → default).
+		return map[string]string{}, nil
+	}
+	return client.HGetAll(ctx, key).Result()
+}
+
+// HDel removes one field from a Redis hash. Returns ErrNoClient when Init was not called
+// (a write cannot happen without a client — same contract as HSet). Deleting an absent
+// field is a no-op (nil error).
+func HDel(ctx context.Context, key, field string) error {
+	if be := hashBackend(); be != nil {
+		be.hdel(key, field)
+		return nil
+	}
+	client := Client()
+	if client == nil {
+		return ErrNoClient
+	}
+	return client.HDel(ctx, key, field).Err()
+}
+
 // accumClampScript is the ATOMIC read-modify-write the trade-impact (phase 4) writer
 // uses on the 시세 hash. lobbyd becomes the SECOND writer of tradePricePercents (the
 // realmd hourly mean-reversion cron is the first), so a plain HGET→add→HSET from
@@ -286,6 +319,28 @@ func (this *fInMemoryHash) hset(key, field, value string) {
 		this.data[key] = h
 	}
 	h[field] = value
+}
+
+// hgetall returns a COPY of the key's field→value map (empty map when absent), so a
+// caller iterating the result cannot race a concurrent hset/hdel mutating the backing map.
+func (this *fInMemoryHash) hgetall(key string) map[string]string {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	out := map[string]string{}
+	if h, ok := this.data[key]; ok {
+		for f, v := range h {
+			out[f] = v
+		}
+	}
+	return out
+}
+
+func (this *fInMemoryHash) hdel(key, field string) {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	if h, ok := this.data[key]; ok {
+		delete(h, field)
+	}
 }
 
 // accumulateClamp is the in-memory mirror of accumClampScript — the SAME read-or-default

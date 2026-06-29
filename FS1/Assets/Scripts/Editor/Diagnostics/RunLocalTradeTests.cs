@@ -283,6 +283,23 @@ namespace FS1.Editor.Diagnostics
             await Run("(63) Buy_RecordsBought: a buy reduces the response + persisted buyableCount",
                 TestBuyRecordsBought, v => passed += v, e => failed += e);
 
+            // §events phase-5 (교역 이벤트 Soar/Slump/Shortage/Glut) — the catch-up occurrence/retention/type
+            // pass + the mean-reversion band override + the impact 보정 + persist + the wire EventType. The
+            // pass cases drive RunCatchupAsync with a SCRIPTED rng (mirror of the go fakeEventRng idea — the
+            // catch-up's rng is constructor-injectable, so the pass is controlled at that seam).
+            await Run("(64) Event_OccurrenceAndType_AndBandOverride: scripted occurrence ⇒ Soar + 시세 forced into band",
+                TestEventOccurrenceAndBandOverride, v => passed += v, e => failed += e);
+            await Run("(65) Event_RetentionDelete: an active event fails the retention dice ⇒ cleared",
+                TestEventRetentionDelete, v => passed += v, e => failed += e);
+            await Run("(66) Event_RetentionKeep: an active event passes the retention dice ⇒ kept",
+                TestEventRetentionKeep, v => passed += v, e => failed += e);
+            await Run("(67) Event_Impact_ShortageSkip_GlutMult_InMarketUnchanged: 비시장 매도 보정 + in-market unchanged",
+                TestEventImpactBoost, v => passed += v, e => failed += e);
+            await Run("(68) Event_PersistRoundTrip: a stored event survives a real DB reopen",
+                TestEventPersistRoundTrip, v => passed += v, e => failed += e);
+            await Run("(69) Event_ComputePortGoods_CarriesEventType: port_status surfaces each goods' EventType",
+                TestEventComputePortGoodsCarriesEventType, v => passed += v, e => failed += e);
+
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             string summary = $"=== LocalTrade 테스트 완료: {passed} passed, {failed} failed ===";
@@ -1938,7 +1955,7 @@ namespace FS1.Editor.Diagnostics
             commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
             var bought = new LocalTradeBoughtModel();
             bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
-            var economy = new LocalBackendTradeEconomy(cms, pricePercent, tax, commerce, bought);
+            var economy = new LocalBackendTradeEconomy(cms, pricePercent, tax, commerce, bought, EmptyEventModel());
 
             // Seed the stored 시세 EXACTLY at the ceiling, then apply a buy with percentAtGate=100 (far
             // from the edge ⇒ a FULL, undamped delta). Any positive move added to the ceiling must clamp
@@ -1991,7 +2008,7 @@ namespace FS1.Editor.Diagnostics
             commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
             var bought = new LocalTradeBoughtModel();
             bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
-            return new LocalBackendTradeEconomy(new CmsProvider(), pricePercent, tax, commerce, bought);
+            return new LocalBackendTradeEconomy(new CmsProvider(), pricePercent, tax, commerce, bought, EmptyEventModel());
         }
 
         // (31) LocalTrade_BuyTax_AddedOnTop: the 총독 tax RAISES the buy TOTAL (UWO-identical, added on
@@ -2660,8 +2677,15 @@ namespace FS1.Editor.Diagnostics
             {
                 commerceModel.SetCommerce(walkPortNo, commerceLevelForWalkPort, 0);
             }
+            // An empty (no active event), active-save-stamped event model + its DB — the catch-up's event
+            // pass freshness guard needs it loaded; with a real MeanReversionRng the 0.1% occurrence rarely
+            // fires, so the mean-reversion recovery assertions stay deterministic for these seeds.
+            var eventModel = new LocalTradeEventModel();
+            eventModel.LoadFrom(new List<TradeEventRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            var eventDb = new LocalTradeEventDatabase(backend);
             var catchup = new LocalTradePricePercentCatchup(
-                backend, new CmsProvider(), pricePercentModel, commerceModel, pricePercentDb, new MeanReversionRng(seed));
+                backend, new CmsProvider(), pricePercentModel, commerceModel, pricePercentDb,
+                new MeanReversionRng(seed), eventModel, eventDb);
             return (pricePercentModel, pricePercentDb, catchup);
         }
 
@@ -2913,6 +2937,312 @@ namespace FS1.Editor.Diagnostics
                     break;
                 }
             }
+        }
+
+        // =====================================================================
+        // §events — 교역 이벤트(phase 5) occurrence/retention/band + impact + persist + wire
+        // =====================================================================
+
+        // Builds a catch-up subject wired to an INJECTED rng (a ScriptedRng for the event pass tests) +
+        // a fresh, active-save-stamped event + 시세 + commerce model, returning the event model/db + the
+        // 시세 model/db + the catch-up. Lets the occurrence/retention/type/band-override dice be pinned.
+        private static async UniTask<(LocalTradeEventModel, ILocalTradeEventDatabase, LocalTradePricePercentModel, LocalTradePricePercentDatabase, LocalTradePricePercentCatchup)>
+            BuildEventCatchupSubject(LocalBackendImpl backend, IMeanReversionRng rng)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var pricePercentDb = new LocalTradePricePercentDatabase(backend);
+            var pricePercentModel = new LocalTradePricePercentModel();
+            pricePercentModel.LoadFrom(new List<TradePricePercentRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            var commerceModel = new LocalTradeCommerceModel();
+            commerceModel.LoadFrom(new List<TradeCommerceRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            var eventDb = new LocalTradeEventDatabase(backend);
+            var eventModel = new LocalTradeEventModel();
+            eventModel.LoadFrom(new List<TradeEventRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            var catchup = new LocalTradePricePercentCatchup(
+                backend, new CmsProvider(), pricePercentModel, commerceModel, pricePercentDb, rng, eventModel, eventDb);
+            return (eventModel, eventDb, pricePercentModel, pricePercentDb, catchup);
+        }
+
+        // (64) A scripted rng forcing every occurrence dice to hit (UpTo always 0 < OccurProbBp) makes the
+        // catch-up's event pass set Soar (type = Soar + UpTo(3)=0) on the mean-reversion goods, and the
+        // following mean-reversion cycle then FORCES the 시세 into the Soar band (next = Soar.Lower +
+        // UpTo(span)=Soar.Lower). Pins both the occurrence/type pass AND the band override.
+        private static async UniTask TestEventOccurrenceAndBandOverride()
+        {
+            if (walkPortNo == 0 || walkGoodsNo == 0)
+            {
+                Debug.Log("[RunLocalTradeTests] event occurrence skipped (no mean-reversion port/goods in CMS)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+            (LocalTradeEventModel eventModel, ILocalTradeEventDatabase _, LocalTradePricePercentModel pricePercentModel,
+                LocalTradePricePercentDatabase pricePercentDb, LocalTradePricePercentCatchup catchup) =
+                await BuildEventCatchupSubject(backend, new ScriptedRng(sign: 0, upTo: 0, pct: 0));
+
+            const long nowSec = 1_700_000_000L;
+            long lastAdvanced = nowSec - LocalTradePricePercentCatchup.IntervalSec; // exactly one interval ⇒ 1 cycle.
+            await pricePercentDb.SetTradePricePercentLastAdvancedAsync(lastAdvanced);
+
+            int applied = await catchup.RunCatchupAsync(nowSec);
+            if (applied != 1)
+            {
+                throw new Exception($"event pass: applied={applied}, want 1");
+            }
+            if (eventModel.GetEvent(walkPortNo, walkGoodsNo) != ETradeEventType.Soar)
+            {
+                throw new Exception(
+                    $"event occurrence: (walkPort,walkGoods) got {eventModel.GetEvent(walkPortNo, walkGoodsNo)}, want Soar");
+            }
+            int percent = pricePercentModel.GetPercent(walkPortNo, walkGoodsNo);
+            int lo = LocalTradePricePercentCvar.Schedule.TradeEvent.Soar.Lower;
+            int hi = LocalTradePricePercentCvar.Schedule.TradeEvent.Soar.Upper;
+            if (percent < lo || percent > hi)
+            {
+                throw new Exception($"event band override: 시세 {percent} escaped Soar band [{lo},{hi}]");
+            }
+            if (percent != lo)
+            {
+                throw new Exception($"event band override: 시세 {percent}, want {lo} (Soar.Lower + UpTo(0))");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (65) An already-active event whose retention dice FAILS (UpTo(9999)=9999 >= RetainProbBp) is
+        // cleared by the pass; the same scripted value makes every occurrence dice miss, so only the
+        // pre-seeded event is touched.
+        private static async UniTask TestEventRetentionDelete()
+        {
+            if (walkPortNo == 0 || walkGoodsNo == 0)
+            {
+                Debug.Log("[RunLocalTradeTests] event retention-delete skipped (no mean-reversion port/goods in CMS)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+            (LocalTradeEventModel eventModel, ILocalTradeEventDatabase _, LocalTradePricePercentModel _,
+                LocalTradePricePercentDatabase pricePercentDb, LocalTradePricePercentCatchup catchup) =
+                await BuildEventCatchupSubject(backend, new ScriptedRng(sign: 0, upTo: 9999, pct: 0));
+
+            eventModel.SetEvent(walkPortNo, walkGoodsNo, ETradeEventType.Slump);
+
+            const long nowSec = 1_700_000_000L;
+            await pricePercentDb.SetTradePricePercentLastAdvancedAsync(nowSec - LocalTradePricePercentCatchup.IntervalSec);
+            await catchup.RunCatchupAsync(nowSec);
+
+            if (eventModel.GetEvent(walkPortNo, walkGoodsNo) != ETradeEventType.None)
+            {
+                throw new Exception(
+                    $"retention-delete: event still {eventModel.GetEvent(walkPortNo, walkGoodsNo)}, want None (deleted)");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (66) An already-active event whose retention dice PASSES (UpTo(9999)=100 < RetainProbBp) is kept;
+        // the same scripted value makes every occurrence dice miss (100 >= OccurProbBp), so nothing else
+        // changes.
+        private static async UniTask TestEventRetentionKeep()
+        {
+            if (walkPortNo == 0 || walkGoodsNo == 0)
+            {
+                Debug.Log("[RunLocalTradeTests] event retention-keep skipped (no mean-reversion port/goods in CMS)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+            (LocalTradeEventModel eventModel, ILocalTradeEventDatabase _, LocalTradePricePercentModel _,
+                LocalTradePricePercentDatabase pricePercentDb, LocalTradePricePercentCatchup catchup) =
+                await BuildEventCatchupSubject(backend, new ScriptedRng(sign: 0, upTo: 100, pct: 0));
+
+            eventModel.SetEvent(walkPortNo, walkGoodsNo, ETradeEventType.Slump);
+
+            const long nowSec = 1_700_000_000L;
+            await pricePercentDb.SetTradePricePercentLastAdvancedAsync(nowSec - LocalTradePricePercentCatchup.IntervalSec);
+            await catchup.RunCatchupAsync(nowSec);
+
+            if (eventModel.GetEvent(walkPortNo, walkGoodsNo) != ETradeEventType.Slump)
+            {
+                throw new Exception(
+                    $"retention-keep: event {eventModel.GetEvent(walkPortNo, walkGoodsNo)}, want Slump (kept)");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (67) The impact 보정 for a NOT-in-market goods (reachable only via SELL): Shortage SKIPS the move
+        // (ApplyImpact returns false, 시세 unchanged); Glut OVER-APPLIES by ×ImpactMultBp/10000 (a strictly
+        // larger move, exactly ×2 of the no-event move in the undamped interior); an IN-market goods with
+        // the SAME Glut event is UNCHANGED (the 보정 is not-in-market only). No DB — pure economy.
+        private static UniTask TestEventImpactBoost()
+        {
+            if (notInMarketGoodsNo == 0)
+            {
+                Debug.Log("[RunLocalTradeTests] event impact skipped (no not-in-market goods in CMS)");
+                return UniTask.CompletedTask;
+            }
+            var cms = new CmsProvider();
+            CmsGoodsRow nim = cms.GetGoods(new GoodsNo(notInMarketGoodsNo));
+            if (nim == null || nim.BasePrice <= 0
+                || nim.LowerLimitPricePercent <= 0 || nim.UpperLimitPricePercent <= nim.LowerLimitPricePercent)
+            {
+                Debug.Log("[RunLocalTradeTests] event impact skipped (not-in-market goods has no usable band/price)");
+                return UniTask.CompletedTask;
+            }
+            int lower = nim.LowerLimitPricePercent;
+            int upper = nim.UpperLimitPricePercent;
+
+            var pricePercent = new LocalTradePricePercentModel();
+            pricePercent.LoadFrom(new List<TradePricePercentRow>(), new SaveId(0L));
+            var tax = new LocalTradeTaxModel();
+            tax.LoadFrom(new List<TradeTaxPermilleRow>(), new SaveId(0L));
+            var commerce = new LocalTradeCommerceModel();
+            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
+            var bought = new LocalTradeBoughtModel();
+            bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
+            var eventModel = new LocalTradeEventModel();
+            eventModel.LoadFrom(new List<TradeEventRow>(), new SaveId(0L));
+            var economy = new LocalBackendTradeEconomy(cms, pricePercent, tax, commerce, bought, eventModel);
+
+            var port = new PortNo(tradePortNo);
+            var goods = new GoodsNo(notInMarketGoodsNo);
+
+            // Baseline (no event): a sell from the band ceiling (max room below) moves by `dBase`.
+            pricePercent.SetPercent(tradePortNo, notInMarketGoodsNo, upper);
+            bool movedBase = economy.ApplyImpact(port, goods, 1, -1, upper);
+            double dBase = upper - pricePercent.GetPercentRaw(tradePortNo, notInMarketGoodsNo);
+            if (!movedBase || dBase <= 0)
+            {
+                Debug.Log("[RunLocalTradeTests] event impact skipped (baseline sell produced no move for this goods)");
+                return UniTask.CompletedTask;
+            }
+
+            // Shortage + not-in-market ⇒ the move is SKIPPED entirely (returns false, 시세 untouched).
+            pricePercent.SetPercent(tradePortNo, notInMarketGoodsNo, upper);
+            eventModel.SetEvent(tradePortNo, notInMarketGoodsNo, ETradeEventType.Shortage);
+            bool movedShortage = economy.ApplyImpact(port, goods, 1, -1, upper);
+            if (movedShortage || pricePercent.GetPercentRaw(tradePortNo, notInMarketGoodsNo) != upper)
+            {
+                throw new Exception(
+                    $"event impact Shortage: expected SKIP (no move), moved={movedShortage}, 시세={pricePercent.GetPercentRaw(tradePortNo, notInMarketGoodsNo)} (want {upper})");
+            }
+
+            // Glut + not-in-market ⇒ over-applied: exactly ×ImpactMultBp/10000 of the baseline move (the
+            // seed is far from the floor so neither move clamps).
+            pricePercent.SetPercent(tradePortNo, notInMarketGoodsNo, upper);
+            eventModel.SetEvent(tradePortNo, notInMarketGoodsNo, ETradeEventType.Glut);
+            economy.ApplyImpact(port, goods, 1, -1, upper);
+            double dGlut = upper - pricePercent.GetPercentRaw(tradePortNo, notInMarketGoodsNo);
+            double mult = LocalTradePricePercentCvar.Schedule.TradeEvent.Glut.ImpactMultBp / 10000.0;
+            if (!(dGlut > dBase) || System.Math.Abs(dGlut - dBase * mult) > 1e-6)
+            {
+                throw new Exception(
+                    $"event impact Glut: dGlut={dGlut}, want dBase×{mult}={dBase * mult} (and > dBase={dBase})");
+            }
+
+            // In-market goods with the SAME Glut event ⇒ UNCHANGED (보정 is not-in-market only). Compare the
+            // in-market move with vs without the event — they must be identical.
+            var inMarketGoods = new GoodsNo(tradeGoodsNo);
+            if (tradeBasePrice > 0 && cms.GetGoods(inMarketGoods) is CmsGoodsRow im
+                && im.LowerLimitPricePercent > 0 && im.UpperLimitPricePercent > im.LowerLimitPricePercent)
+            {
+                int imUpper = im.UpperLimitPricePercent;
+                pricePercent.SetPercent(tradePortNo, tradeGoodsNo, imUpper);
+                economy.ApplyImpact(port, inMarketGoods, 1, -1, imUpper);
+                double dInNoEvent = imUpper - pricePercent.GetPercentRaw(tradePortNo, tradeGoodsNo);
+
+                pricePercent.SetPercent(tradePortNo, tradeGoodsNo, imUpper);
+                eventModel.SetEvent(tradePortNo, tradeGoodsNo, ETradeEventType.Glut);
+                economy.ApplyImpact(port, inMarketGoods, 1, -1, imUpper);
+                double dInEvent = imUpper - pricePercent.GetPercentRaw(tradePortNo, tradeGoodsNo);
+
+                if (System.Math.Abs(dInEvent - dInNoEvent) > 1e-9)
+                {
+                    throw new Exception(
+                        $"event impact in-market: Glut changed the move ({dInNoEvent} -> {dInEvent}); in-market must be unchanged");
+                }
+            }
+
+            return UniTask.CompletedTask;
+        }
+
+        // (68) A stored event is WRITE-THROUGH-persisted and survives a REAL DB reopen (the localbackend
+        // twin of the go SetEvent HSET). Seeds an event, persists the port blob, reopens the DB, reloads a
+        // fresh event model, and asserts it matches.
+        private static async UniTask TestEventPersistRoundTrip()
+        {
+            if (walkPortNo == 0 || walkGoodsNo == 0)
+            {
+                Debug.Log("[RunLocalTradeTests] event persist skipped (no mean-reversion port/goods in CMS)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var eventDb = new LocalTradeEventDatabase(backend);
+            var eventModel = new LocalTradeEventModel();
+            eventModel.LoadFrom(new List<TradeEventRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            eventModel.SetEvent(walkPortNo, walkGoodsNo, ETradeEventType.Glut);
+            await eventDb.SavePortEventsAsync(walkPortNo, eventModel.SnapshotPort(walkPortNo));
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var reopenDb = new LocalTradeEventDatabase(backend);
+            List<TradeEventRow> reopened = await reopenDb.GetActiveSaveTradeEventRowsAsync();
+            var reopenModel = new LocalTradeEventModel();
+            reopenModel.LoadFrom(reopened, backend.ActiveSaveId.GetValueOrDefault());
+            if (reopenModel.GetEvent(walkPortNo, walkGoodsNo) != ETradeEventType.Glut)
+            {
+                throw new Exception(
+                    $"event persist: after reopen GetEvent({walkPortNo},{walkGoodsNo})={reopenModel.GetEvent(walkPortNo, walkGoodsNo)}, want Glut");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (69) port_status surfaces each goods' active event on the wire (PortGoods.EventType) — the
+        // localbackend twin of go computePortGoods setting co.FPortGoods.EventType. Seeds an event on the
+        // trade goods (the fresh-save lazy catch-up only anchors the stamp, so the seed survives) and
+        // asserts the published port_goods entry carries it.
+        private static async UniTask TestEventComputePortGoodsCarriesEventType()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+
+            TradeCtx ctx = await BuildTradeBackend(backend);
+            ctx.EventModel.SetEvent(tradePortNo, tradeGoodsNo, ETradeEventType.Shortage);
+
+            NetworkResponse<TradePortStatus> resp =
+                await ctx.Trade.GetPortStatusAsync(new PortNo(tradePortNo));
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"event wire: port_status rejected, Code={CodeOfPortStatus(resp)}");
+            }
+            PortGoods pg = FindGoods(resp.Data.Goods, tradeGoodsNo);
+            if (pg == null)
+            {
+                throw new Exception($"event wire: no PortGoods entry for goods {tradeGoodsNo}");
+            }
+            if (pg.EventType != ETradeEventType.Shortage)
+            {
+                throw new Exception($"event wire: PortGoods.EventType={pg.EventType}, want Shortage");
+            }
+            // A goods with NO event must carry None (default), proving the field is per-goods, not blanket.
+            if (notInMarketGoodsNo != 0)
+            {
+                PortGoods other = FindGoods(resp.Data.Goods, notInMarketGoodsNo);
+                if (other != null && other.EventType != ETradeEventType.None)
+                {
+                    throw new Exception($"event wire: un-evented goods {notInMarketGoodsNo} EventType={other.EventType}, want None");
+                }
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
         }
 
         // =====================================================================
@@ -3425,7 +3755,16 @@ namespace FS1.Editor.Diagnostics
             pricePercent.LoadFrom(new List<TradePricePercentRow>(), new SaveId(0L));
             var tax = new LocalTradeTaxModel();
             tax.LoadFrom(new List<TradeTaxPermilleRow>(), new SaveId(0L));
-            return new LocalBackendTradeEconomy(new CmsProvider(), pricePercent, tax, commerce, bought);
+            return new LocalBackendTradeEconomy(new CmsProvider(), pricePercent, tax, commerce, bought, EmptyEventModel());
+        }
+
+        // An empty, save-0-stamped 교역 이벤트 model for the pure-economy builders (no event seeded ⇒ the
+        // impact path's event 보정 is inert, so the existing tax/buyableCount/clamp tests are unaffected).
+        private static LocalTradeEventModel EmptyEventModel()
+        {
+            var m = new LocalTradeEventModel();
+            m.LoadFrom(new List<TradeEventRow>(), new SaveId(0L));
+            return m;
         }
 
         // =====================================================================
@@ -3444,6 +3783,7 @@ namespace FS1.Editor.Diagnostics
             public LocalTradeTaxModel TaxModel;
             public LocalTradeCommerceModel CommerceModel;
             public LocalTradeBoughtModel BoughtModel;
+            public LocalTradeEventModel EventModel;
             public ILocalBackendTradeEconomy Economy;
             public LocalTradePricePercentCatchup Catchup;
         }
@@ -3562,21 +3902,32 @@ namespace FS1.Editor.Diagnostics
             List<TradeBoughtRow> boughtRows = await boughtDb.GetActiveSaveBoughtRowsAsync();
             boughtModel.LoadFrom(boughtRows, tradeModelStamp);
 
+            // The 교역 이벤트 model — loaded from the redis table (empty in the all-None default, unless a
+            // test wrote an event) and stamped with tradeModelStamp (so the M2 stale-model case marks it
+            // stale too, like 시세/tax/bought). The economy reads it in ApplyImpact; ComputePortGoods
+            // surfaces it; the catch-up's event pass mutates+persists it.
+            var eventDb = new LocalTradeEventDatabase(backend);
+            var eventModel = new LocalTradeEventModel();
+            List<TradeEventRow> eventRows = await eventDb.GetActiveSaveTradeEventRowsAsync();
+            eventModel.LoadFrom(eventRows, tradeModelStamp);
+
             var economy = new LocalBackendTradeEconomy(
-                cms, pricePercentModel, taxModel, commerceModel, boughtModel);
+                cms, pricePercentModel, taxModel, commerceModel, boughtModel, eventModel);
 
             // The wall-clock catch-up wired into the trade backend (run lazily before each
             // port_status/buy/sell). On a fresh save its stamp is absent, so the first trade op just
-            // anchors the stamp to "now" and runs NO mean reversion — every existing trade test still sees the
-            // phase-1 default percent 100. A SEEDED MeanReversionRng keeps any mean reversion deterministic.
+            // anchors the stamp to "now" and runs NO mean reversion / event pass — every existing trade
+            // test still sees the phase-1 default percent 100. A SEEDED MeanReversionRng keeps any mean
+            // reversion deterministic.
             var catchup = new LocalTradePricePercentCatchup(
-                backend, cms, pricePercentModel, commerceModel, pricePercentDb, new MeanReversionRng(12345));
+                backend, cms, pricePercentModel, commerceModel, pricePercentDb, new MeanReversionRng(12345),
+                eventModel, eventDb);
 
             var trade = new LocalTradeBackend(
                 backend, new LocalTradeDatabase(backend), bus, cms,
                 itemModel, fleetModel, economy,
                 new LocalItemWorld(itemModel, cms), pricePercentModel, taxModel, pricePercentDb, catchup,
-                boughtModel, boughtDb, commerceModel);
+                boughtModel, boughtDb, commerceModel, eventModel);
 
             return new TradeCtx
             {
@@ -3588,6 +3939,7 @@ namespace FS1.Editor.Diagnostics
                 TaxModel = taxModel,
                 CommerceModel = commerceModel,
                 BoughtModel = boughtModel,
+                EventModel = eventModel,
                 Economy = economy,
                 Catchup = catchup,
             };
@@ -4198,7 +4550,7 @@ namespace FS1.Editor.Diagnostics
                 var bought = new LocalTradeBoughtModel();
                 bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
                 sharedEconomy = new LocalBackendTradeEconomy(
-                    new CmsProvider(), pricePercent, tax, commerce, bought);
+                    new CmsProvider(), pricePercent, tax, commerce, bought, EmptyEventModel());
             }
             return sharedEconomy;
         }

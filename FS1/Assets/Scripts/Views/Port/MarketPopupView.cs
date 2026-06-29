@@ -283,6 +283,8 @@ namespace FS1.Views.Port
             trend.AddToClassList("market-popup__trend");
             meta.Add(trend);
 
+            AppendEventBadge(meta, data.EventType);
+
             row.Add(meta);
 
             // Price — real server price.
@@ -402,6 +404,8 @@ namespace FS1.Views.Port
             trend.AddToClassList("market-popup__trend");
             meta.Add(trend);
 
+            AppendEventBadge(meta, data.EventType);
+
             row.Add(meta);
 
             var priceWrap = new VisualElement();
@@ -430,6 +434,38 @@ namespace FS1.Views.Port
             row.Add(sellBtn);
 
             return row;
+        }
+
+        // Appends a small 교역 이벤트(phase 5) badge to a row's meta block when an event is active at this
+        // (port, goods). Display-only — the price already reflects the event band; this just flags WHY the
+        // 시세 is extreme. The label text goes through the code-driven localization table (CmsLocalization.Get
+        // with a KO fallback, the same pattern the 구매/판매 buttons use) so no display string is hardcoded;
+        // a per-type USS modifier colors it (폭등/품귀 up-tinted, 폭락/과잉 down-tinted). None ⇒ no badge.
+        private static void AppendEventBadge(VisualElement meta, ETradeEventType eventType)
+        {
+            if (eventType == ETradeEventType.None)
+            {
+                return;
+            }
+
+            (string locKey, string fallback, string modifier) = eventType switch
+            {
+                ETradeEventType.Soar => ("Loc_TradeEvent_Soar", "폭등", "market-popup__event-badge--soar"),
+                ETradeEventType.Slump => ("Loc_TradeEvent_Slump", "폭락", "market-popup__event-badge--slump"),
+                ETradeEventType.Shortage => ("Loc_TradeEvent_Shortage", "품귀", "market-popup__event-badge--shortage"),
+                ETradeEventType.Glut => ("Loc_TradeEvent_Glut", "과잉", "market-popup__event-badge--glut"),
+                _ => (null, null, null),
+            };
+            if (locKey == null)
+            {
+                return;
+            }
+
+            var badge = new Label { text = CmsLocalization.Get("CommonUI", locKey, fallback) };
+            badge.pickingMode = PickingMode.Ignore;
+            badge.AddToClassList("market-popup__event-badge");
+            badge.AddToClassList(modifier);
+            meta.Add(badge);
         }
 
         // Localized inventory category, shown as the tooltip's type subtitle (same source

@@ -66,12 +66,25 @@ namespace FS1.Backend.Local
 
         // The mean-reversion RNG (production MeanReversionRng in DI; a scripted/seeded fake in tests). Shared across the
         // run's cycles, mirroring the go cycle's shared rng. The produced VALUES differ from go by
-        // design — only the formula SHAPE is parity-tested.
+        // design — only the formula SHAPE is parity-tested. The event pass (RunTradeEventPass) draws
+        // FROM THE SAME rng FIRST (occurrence/retention/type dice before any AdvanceTick draw), mirroring
+        // the go cycle's shared-rng draw order.
         private readonly IMeanReversionRng rng;
+
+        // The SHARED in-memory 교역 이벤트(phase 5) authority the catch-up's event pass MUTATES (the SAME DI
+        // singleton the economy seam reads in ApplyImpact + ComputePortGoods surfaces + the event loader
+        // fills). NEVER the Store. RunTradeEventPass rolls occurrence/retention into it; RunOneCycle then
+        // forces an evented goods' 시세 into the event band.
+        private readonly LocalTradeEventModel eventModel;
+
+        // The 교역 이벤트 persistence — write-through for the event pass (per dirty port). Same redis-table
+        // store the loader reads at game-load.
+        private readonly ILocalTradeEventDatabase eventDb;
 
         public LocalTradePricePercentCatchup(
             LocalBackend backend, ICmsProvider cms, LocalTradePricePercentModel pricePercentModel,
-            LocalTradeCommerceModel commerceModel, ILocalTradePricePercentDatabase pricePercentDb, IMeanReversionRng rng)
+            LocalTradeCommerceModel commerceModel, ILocalTradePricePercentDatabase pricePercentDb, IMeanReversionRng rng,
+            LocalTradeEventModel eventModel, ILocalTradeEventDatabase eventDb)
         {
             this.backend = backend;
             this.cms = cms;
@@ -79,6 +92,8 @@ namespace FS1.Backend.Local
             this.commerceModel = commerceModel;
             this.pricePercentDb = pricePercentDb;
             this.rng = rng;
+            this.eventModel = eventModel;
+            this.eventDb = eventDb;
         }
 
         // Advances the mean reversion over the elapsed real time using the wall-clock NOW. The production entry
@@ -105,10 +120,13 @@ namespace FS1.Backend.Local
                 return 0;
             }
             SaveId active = backend.ActiveSaveId.Value;
-            // Both models must be loaded for the ACTIVE save (the catch-up reads commerce + mutates
-            // 시세). A stale stamp would otherwise advance the previous save's percents into this save.
+            // All three models must be loaded for the ACTIVE save (the catch-up reads commerce + mutates
+            // 시세 AND mutates+persists the event model in RunTradeEventPass). A stale stamp would
+            // otherwise advance the previous save's percents/events into this save — a save-switch with a
+            // stale event model would corrupt the wrong save (the event pass writes the redis blob).
             if (pricePercentModel.LoadedForSaveId == null || pricePercentModel.LoadedForSaveId != active
-                || commerceModel.LoadedForSaveId == null || commerceModel.LoadedForSaveId != active)
+                || commerceModel.LoadedForSaveId == null || commerceModel.LoadedForSaveId != active
+                || eventModel.LoadedForSaveId == null || eventModel.LoadedForSaveId != active)
             {
                 return 0;
             }
@@ -140,8 +158,18 @@ namespace FS1.Backend.Local
                 LocalTradePricePercentCvar.CcuBase, LocalTradePricePercentCvar.CcuBase, LocalTradePricePercentCvar.CcuSlopeBp,
                 LocalTradePricePercentCvar.CcuMinFactorBp, LocalTradePricePercentCvar.CcuMaxFactorBp);
 
+            // 교역 이벤트(phase 5) occurrence/retention pass — run ONCE per catch-up pass (NOT per cycle),
+            // BEFORE the mean-reversion cycles, mirroring the go fire order (RunTradeEventCycle first, then
+            // the N RunMeanReversionCycle). The localbackend has no cron, so "once per fire" maps to "once
+            // per catch-up pass" — a missed fire is not replayed (events are a live coin-flip, not an
+            // accumulator), the same no-catch-up semantics as go. A brand-new save's first login runs 0
+            // catch-up cycles (the inherited phase-2 first-fire divergence — it returns above at the absent
+            // stamp before reaching here, so no event pass runs on a fresh save either; not a bug).
+            await RunTradeEventPass(ports);
+
             // Run `applied` cycles, accumulating which ports moved so each dirty port is persisted ONCE
-            // (not once per cycle). The 시세 model is mutated in place during the cycles.
+            // (not once per cycle). The 시세 model is mutated in place during the cycles (an evented goods
+            // is forced into its event band by RunOneCycle).
             var dirtyPorts = new HashSet<int>();
             for (int i = 0; i < applied; i++)
             {
@@ -194,6 +222,118 @@ namespace FS1.Backend.Local
             return ports;
         }
 
+        // SERVER-PARITY (INTENTIONAL DIVERGENCE): mirror of go/realmd/schedule/trade_event_cycle.go#RunTradeEventCycle —
+        // change both sides. The LOGIC (occurrence/retention/type dice + the iterated port/goods set) is
+        // mirrored; the SCHEDULING diverges (go runs this ONCE per realmd cron fire; the localbackend has
+        // no cron so it runs it ONCE per wall-clock catch-up pass — NOT per cycle). go/realmd is outside
+        // the serverparity scan roots (go/lobbyd + FS1/.../Backend/Local), so this is a prose anchor, not a
+        // checker edge (same as the mean-reversion catch-up's realmd twin).
+        //
+        // One 교역 이벤트 occurrence/retention pass over the whole server's non-settlement ports — per port,
+        // per tradable + valid-band goods:
+        //   - if an event is already active: roll the RETENTION dice (rng.UpTo(9999) < RetainProbBp keep,
+        //     else delete) and continue REGARDLESS (one event per key, never re-roll occurrence on it);
+        //   - else: roll the OCCURRENCE dice (rng.UpTo(9999) < OccurProbBp); on a hit pick a type 1/4
+        //     uniform (Soar/Slump/Shortage/Glut = Soar + rng.UpTo(3)) and store it.
+        // Mutates ONLY the event model (the 시세 is moved by the mean-reversion cycles that follow, which
+        // force an evented goods into its band). Each port whose events changed is persisted ONCE (its
+        // whole goods->eventType blob). The rng is SHARED with the cycles and consumed HERE FIRST (event
+        // dice before any AdvanceTick draw), mirroring the go cycle's draw order.
+        private async UniTask RunTradeEventPass(List<CmsPortRow> ports)
+        {
+            int occurProbBp = LocalTradePricePercentCvar.Schedule.TradeEvent.OccurProbBp;
+            int retainProbBp = LocalTradePricePercentCvar.Schedule.TradeEvent.RetainProbBp;
+
+            var dirtyEventPorts = new HashSet<int>();
+            foreach (CmsPortRow port in ports)
+            {
+                bool portDirty = false;
+                foreach (CmsGoodsRow goods in cms.GetAllGoodsRows())
+                {
+                    if (goods == null || !goods.IsTradable)
+                    {
+                        continue;
+                    }
+                    // Same valid-band guard as the mean-reversion cycle, so the two passes iterate the
+                    // identical goods set (a goods whose 시세 can't move shouldn't receive an event).
+                    if (goods.LowerLimitPricePercent <= 0
+                        || goods.UpperLimitPricePercent < goods.LowerLimitPricePercent)
+                    {
+                        continue;
+                    }
+
+                    if (eventModel.GetEvent(port.No, goods.No) != ETradeEventType.None)
+                    {
+                        // Already evented → retention dice ONLY; keep on success, delete on failure, and
+                        // continue REGARDLESS of the outcome.
+                        if (rng.UpTo(9999) >= retainProbBp)
+                        {
+                            eventModel.DeleteEvent(port.No, goods.No);
+                            portDirty = true;
+                        }
+                        continue;
+                    }
+
+                    // No event → occurrence dice; on a hit pick a type 1/4 uniform and store it.
+                    if (rng.UpTo(9999) < occurProbBp)
+                    {
+                        var eventType = (ETradeEventType)((int)ETradeEventType.Soar + rng.UpTo(3)); // [Soar..Glut]
+                        eventModel.SetEvent(port.No, goods.No, eventType);
+                        portDirty = true;
+                    }
+                }
+                if (portDirty)
+                {
+                    dirtyEventPorts.Add(port.No);
+                }
+            }
+
+            // Write-through every changed port's whole goods->eventType blob (the economy already sees the
+            // mutated model in RAM; this persists it). The percent + stamp persists ride the caller's run.
+            foreach (int portNo in dirtyEventPorts)
+            {
+                await eventDb.SavePortEventsAsync(portNo, eventModel.SnapshotPort(portNo));
+            }
+        }
+
+        // Maps an active event type to its cvar 시세 band [lower, upper] — the range the override re-rolls
+        // into while the event is active. Returns false for None / an unknown type / an unset (≤0 or
+        // inverted) band (the caller then leaves the goods on the normal recovery path). Mirror of go
+        // genv.EventBand; the type→band switch lives ONLY here.
+        private static bool TryEventBand(ETradeEventType eventType, out int lower, out int upper)
+        {
+            switch (eventType)
+            {
+                case ETradeEventType.Soar:
+                    lower = LocalTradePricePercentCvar.Schedule.TradeEvent.Soar.Lower;
+                    upper = LocalTradePricePercentCvar.Schedule.TradeEvent.Soar.Upper;
+                    break;
+                case ETradeEventType.Slump:
+                    lower = LocalTradePricePercentCvar.Schedule.TradeEvent.Slump.Lower;
+                    upper = LocalTradePricePercentCvar.Schedule.TradeEvent.Slump.Upper;
+                    break;
+                case ETradeEventType.Shortage:
+                    lower = LocalTradePricePercentCvar.Schedule.TradeEvent.Shortage.Lower;
+                    upper = LocalTradePricePercentCvar.Schedule.TradeEvent.Shortage.Upper;
+                    break;
+                case ETradeEventType.Glut:
+                    lower = LocalTradePricePercentCvar.Schedule.TradeEvent.Glut.Lower;
+                    upper = LocalTradePricePercentCvar.Schedule.TradeEvent.Glut.Upper;
+                    break;
+                default:
+                    lower = 0;
+                    upper = 0;
+                    return false;
+            }
+            if (lower <= 0 || upper < lower)
+            {
+                lower = 0;
+                upper = 0;
+                return false; // misconfigured band — leave the goods on normal mean reversion
+            }
+            return true;
+        }
+
         // One mean-reversion cycle over the whole server's ports — the localbackend mirror of
         // schedule.RunMeanReversionCycle. The sorted non-settlement port list and the constant ccuFactor
         // (single-player CCU == CcuBase ⇒ 10000) are computed once per run and passed in; per port
@@ -214,6 +354,11 @@ namespace FS1.Backend.Local
                 int asym = TradePricePercentMeanReversion.ComputeAsym(
                     stability, LocalTradePricePercentCvar.Schedule.MeanReversion.ProbStepAsym, ccuFactor, LocalTradePricePercentCvar.Schedule.MeanReversion.ProbAsymCapBp);
 
+                // Load this port's active events ONCE per cycle (an in-memory snapshot; the event pass
+                // mutated the model before this cycle and nothing changes it during the cycle). An
+                // evented goods takes the event-band override below instead of the normal recovery.
+                IReadOnlyDictionary<int, ETradeEventType> portEvents = eventModel.GetPortEvents(port.No);
+
                 foreach (CmsGoodsRow goods in cms.GetAllGoodsRows())
                 {
                     if (goods == null || !goods.IsTradable)
@@ -232,6 +377,29 @@ namespace FS1.Backend.Local
                     // Read/write the RAW double percent so fractional moves accumulate across cycles
                     // (GetPercentRaw, not GetPercent which rounds for the wire). Mirror of the go cycle.
                     double cur = pricePercentModel.GetPercentRaw(port.No, goods.No);
+
+                    // 교역 이벤트(phase 5) override: an active event forces the 시세 into its cvar band, a fresh
+                    // random value in [eLo, eHi] re-rolled each tick (so the price drifts within the event
+                    // band while the event is active). EventBand returns false for a misconfigured event
+                    // band → fall through to the normal recovery below.
+                    if (portEvents.TryGetValue(goods.No, out ETradeEventType evt)
+                        && TryEventBand(evt, out int eLo, out int eHi))
+                    {
+                        // SERVER-PARITY (INTENTIONAL DIVERGENCE): single writer, absolute set. The go cycle
+                        // submits the target as an additive DELTA into its atomic batch (Option A — a
+                        // concurrent lobbyd impact writer); the localbackend has a SINGLE writer under the
+                        // trade lock, so it sets the ABSOLUTE value directly. Same band, same re-roll.
+                        // UpTo(n) is inclusive [0,n], so eLo + UpTo(eHi-eLo) already lands in [eLo, eHi] — no
+                        // clamp needed (matches the go cycle's unclamped `eLo + rng.UpTo(eHi-eLo)`).
+                        double randInBand = eLo + rng.UpTo(eHi - eLo);
+                        if (randInBand != cur)
+                        {
+                            pricePercentModel.SetPercent(port.No, goods.No, randInBand);
+                            dirty.Add(port.No);
+                        }
+                        continue; // evented goods never takes the normal recovery path
+                    }
+
                     double next = TradePricePercentMeanReversion.AdvanceTick(
                         cur, lower, upper, pBonus, asym,
                         LocalTradePricePercentCvar.Schedule.MeanReversion.StepSize, LocalTradePricePercentCvar.Schedule.MeanReversion.ProbBase,

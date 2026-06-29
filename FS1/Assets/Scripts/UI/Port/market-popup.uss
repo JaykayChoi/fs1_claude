@@ -176,6 +176,46 @@
     color: var(--ink-muted);                          /* flat "— 0%" placeholder tone */
 }
 
+/* 교역 이벤트(phase 5) badge — sits under the 시세 percent in the meta column. A small bordered pill
+   flagging WHY the 시세 is at an extreme (the price already reflects the event band). Per-type color:
+   high-price events (폭등/품귀, band 110-200) tint --red (hot/up), low-price events (폭락/과잉, band
+   50-90) tint --green (cool/down). Text-only fill keeps it light over the row surface. */
+.market-popup__event-badge {
+    margin-top: 4px;
+    font-size: 18px;
+    -unity-font-style: bold;
+    padding-left: 8px;
+    padding-right: 8px;
+    padding-top: 1px;
+    padding-bottom: 1px;
+    border-radius: 10px;                              /* ~height/2 for the pill (≈20px tall) */
+    border-width: 1px;
+}
+
+/* 폭등 — 시세 spike up (band 130-200). */
+.market-popup__event-badge--soar {
+    color: var(--red);
+    border-color: var(--red);
+}
+
+/* 품귀 — scarcity-driven high 시세 (band 110-180). */
+.market-popup__event-badge--shortage {
+    color: var(--red);
+    border-color: var(--red);
+}
+
+/* 폭락 — 시세 crash down (band 50-80). */
+.market-popup__event-badge--slump {
+    color: var(--green);
+    border-color: var(--green);
+}
+
+/* 과잉 — oversupply-driven low 시세 (band 60-90). */
+.market-popup__event-badge--glut {
+    color: var(--green);
+    border-color: var(--green);
+}
+
 /* Price column — gold-coin placeholder + value (placeholder "—" today). */
 .market-popup__item-price {
     width: 200px;

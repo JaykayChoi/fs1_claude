@@ -172,6 +172,7 @@ type FPortGoods struct {
 	GoodsNo      cms.FGoodsNo
 	Percent      int32
 	BuyableCount int32
+	EventType    cms.ETradeEventType
 }
 
 type FPushdEvent struct {

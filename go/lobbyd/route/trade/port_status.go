@@ -99,6 +99,10 @@ func computePortGoods(ctx context.Context, serverId cms.FServerId, userId cms.FU
 	// per goods. BuyableCountAt then computes each goods' remaining in memory. (Percent stays
 	// per-goods — it is genuinely per-(port,goods).)
 	buyableSnap := genv.TradeStore.LoadBuyableSnapshot(ctx, serverId, userId, portNo)
+	// Load this port's active 교역 이벤트(phase 5) ONCE (one HGETALL) and surface each goods' event
+	// type on the wire so the client can show a per-goods indicator. The client does NOT recompute
+	// price from it — the moved Percent already reflects the event band; EventType is display-only.
+	events := genv.TradeStore.GetPortEvents(ctx, serverId, portNo)
 	add := func(goodsRow *cms.FGoodsRow) {
 		if goodsRow == nil || !goodsRow.IsTradable || seen[goodsRow.No] {
 			return
@@ -108,6 +112,7 @@ func computePortGoods(ctx context.Context, serverId cms.FServerId, userId cms.FU
 			GoodsNo:      goodsRow.No,
 			Percent:      genv.TradeStore.GetPercent(ctx, serverId, portNo, goodsRow.No),
 			BuyableCount: genv.TradeStore.BuyableCountAt(buyableSnap, portNo, goodsRow.No, nowUnix),
+			EventType:    events[goodsRow.No], // absent ⇒ TradeEventTypeNone(0) = no event
 		})
 	}
 

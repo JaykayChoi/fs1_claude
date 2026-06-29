@@ -50,15 +50,22 @@ namespace FS1.Backend.Local
         // boughtInWindow read.
         private readonly LocalTradeBoughtModel boughtModel;
 
+        // The in-memory per-(port, goods) 교역 이벤트(phase 5) authority — read by ApplyImpact for the impact
+        // 보정 (품귀 비시장 매도는 skip, 과잉 비시장 매도는 과적용). NEVER the Store. Mirror of the go GetEvent read in
+        // genv.TradeStore.ApplyImpact.
+        private readonly LocalTradeEventModel eventModel;
+
         public LocalBackendTradeEconomy(
             ICmsProvider cms, LocalTradePricePercentModel pricePercentModel, LocalTradeTaxModel taxModel,
-            LocalTradeCommerceModel commerceModel, LocalTradeBoughtModel boughtModel)
+            LocalTradeCommerceModel commerceModel, LocalTradeBoughtModel boughtModel,
+            LocalTradeEventModel eventModel)
         {
             this.cms = cms;
             this.pricePercentModel = pricePercentModel;
             this.taxModel = taxModel;
             this.commerceModel = commerceModel;
             this.boughtModel = boughtModel;
+            this.eventModel = eventModel;
         }
 
         public int GetPercent(PortNo portNo, GoodsNo goodsNo)
@@ -126,6 +133,34 @@ namespace FS1.Backend.Local
                 LocalTradePricePercentCvar.Impact.ShapeScale);
             double mag = TradeImpactCalculator.DampEdge(
                 core, percentAtGate, side, lower, upper, LocalTradePricePercentCvar.Impact.EdgeStartPercent);
+
+            // 교역 이벤트(phase 5) impact 보정 — mirror of go genv.TradeStore.ApplyImpact's event tail. Applies
+            // ONLY to a NOT-in-market goods (buy is market-restricted at the handler, so a not-in-market
+            // goods is reachable only via SELL). Shortage → skip the 시세 move entirely (selling a 품귀 goods
+            // the port doesn't stock has no price effect); Glut → over-apply by the cvar bp multiplier
+            // (과잉 비시장 매도 과적용 ×2.0). in-market goods are UNCHANGED this phase. S5 (timescale): while the
+            // event is active the mean-reversion override re-rolls this 시세 into the event band every tick,
+            // so this impact effect persists ≤1 tick — it is the immediate inter-tick feedback (the Glut
+            // band 60–90 and a sell both push the price down), NOT pointless; do not delete it as "washed".
+            if (!IsHomeMarket(portNo, goods.ItemNo))
+            {
+                switch (eventModel.GetEvent(portNo.Value, goodsNo.Value))
+                {
+                    case ETradeEventType.Shortage:
+                        return false; // 품귀 + 비시장: 시세 변화 없음 (skip the model write)
+                    case ETradeEventType.Glut:
+                        // over-apply: scale mag by the cvar bp multiplier (20000 == ×2.0). The band clamp
+                        // below still applies, so this fills the remaining room faster, never overshoots.
+                        // Divide by the shared bp pivot (TradeImpactCalculator.ImpactScale, == go impactScale)
+                        // rather than a magic 10000 literal.
+                        mag = mag * LocalTradePricePercentCvar.Schedule.TradeEvent.Glut.ImpactMultBp
+                            / TradeImpactCalculator.ImpactScale;
+                        break;
+                    default:
+                        break;
+                }
+            }
+
             if (mag <= 0)
             {
                 return false; // no room / zero magnitude — nothing to move.

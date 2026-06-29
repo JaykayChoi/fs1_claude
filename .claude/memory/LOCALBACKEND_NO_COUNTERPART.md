@@ -1,9 +1,14 @@
 # LocalBackend ↔ go 서버 — 대응물 없는 파일 카탈로그
 
-go 서버(`go/lobbyd/`)와 localbackend LocalBackend(`FS1/Assets/Scripts/Backend/Local/`) 사이의
-SERVER-PARITY(같이 수정해야 하는 대응) 관계에서, **한쪽에만 존재하고 반대쪽에 대응 파일/클래스가
-없는** 것들을 정리한다. 여기 적힌 것은 인라인 `// SERVER-PARITY:` 앵커를 달지 않는다(상대가 없어
-달 수 없다). 양쪽에 트윈이 있는 파일들은 각 파일 헤더의 인라인 앵커로 관리한다.
+go 서버(`go/lobbyd/`)와 localbackend(`FS1/Assets/Scripts/Backend/Local/`) 사이의 **비대칭 카탈로그**다.
+SERVER-PARITY(같이 수정해야 하는 대응) 관계에서 어긋나는 두 종류를 모은다: (1) **한쪽에만 존재**하고
+반대쪽에 대응 파일/클래스가 없는 것(§1, §2) — 상대가 없어 인라인 `// SERVER-PARITY:` 앵커를 못 단다,
+(2) 양쪽에 다 있지만 **다르게 구현**된 의도적 분기(§의도적 분기 — 저장·클럭 등). 양쪽에 트윈이 있고
+**동일하게 미러된** 파일은 여기 적지 않는다 — 각 파일 헤더의 인라인 앵커로 관리한다.
+
+**여기 적지 말 것.** 미러된 기능/메커니즘, 기능의 전체 설명·동작은 적지 않는다(코드 주석(원천)이 source
+of truth). 한 기능을 통째로 옮기지 말고 **차이(분기/무대응)만** 기록한다. 추가 전 자문: *go와
+localbackend가 어긋나는 지점인가?* 아니면 이 파일이 아니다.
 
 > 1차 작성본 — 전체 마스터 대응표 감사(Batch B Phase 1)에서 교차 검증 예정. 새 도메인/파일이
 > 추가되면 여기에 같이 갱신할 것.
@@ -78,8 +83,7 @@ go·localbackend 가 저장 경로를 미러링하지 않는 유일 도메인):
   권위가 필요. go 는 서버 권위라 Redis 요청당 read 로 충분. *값*은 어차피 양쪽이 안 맞음(독립 월드; 단일
   플레이어엔 총독이 없어 세금은 사실상 항상 0) → *로직*(가격공식+seam)만 미러, 저장은 미러 안 함.
 - 각 코드 위치에 `// SERVER-PARITY (INTENTIONAL DIVERGENCE)` 주석 + `STEAM_BUILD_MODE.md` 에 기재.
-  가격/세금 공식: `DEVELOPMENT_BACKLOG.md` → Trade goods price + `genv.TradeStore`/`LocalBackendTradeEconomy`
-  헤더 주석.
+  가격/세금 공식: `genv.TradeStore`/`LocalBackendTradeEconomy` 헤더 주석.
 - 시세 mean-reversion ADVANCEMENT (same `TradePricePercentMeanReversion` formula, different clock): the go server advances 시세
   from a realmd cron every 10 minutes; the localbackend has no cron, so `LocalTradePricePercentCatchup` advances it by
   wall-clock catch-up at login + lazily before each trade call (the go `realmd` cron handler + the

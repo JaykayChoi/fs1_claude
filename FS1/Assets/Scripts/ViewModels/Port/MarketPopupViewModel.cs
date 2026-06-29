@@ -121,7 +121,7 @@ namespace FS1.ViewModels.Port
 
                     int unitPreTax = ComputeBuyUnitPreTax(port, goodsRow, pg.Percent);
                     result.Add(new MarketGoodsRow(goodsNo, unitPreTax, pg.Percent,
-                        pg.BuyableCount, itemRow));
+                        pg.BuyableCount, itemRow, pg.EventType));
                 }
             }
 
@@ -193,9 +193,10 @@ namespace FS1.ViewModels.Port
                     // port_status (a fetch race), matching the server's absent-시세 default.
                     PortGoods pg = FindPortGoods(portGoods, goodsNo);
                     int percent = pg != null ? pg.Percent : 100;
+                    ETradeEventType eventType = pg != null ? pg.EventType : ETradeEventType.None;
                     int sellPrice = ComputeSellUnitPreTax(port, goodsRow, percent);
 
-                    result.Add(new MarketSellRow(goodsNo, sellPrice, percent, held, itemRow));
+                    result.Add(new MarketSellRow(goodsNo, sellPrice, percent, held, itemRow, eventType));
                 }
             }
 
@@ -298,14 +299,19 @@ namespace FS1.ViewModels.Port
         public int BuyableCount { get; }
         public CmsItemRow Item { get; }
 
+        // The active 교역 이벤트(phase 5) at this (port, goods), or None. Display-only: the View shows a
+        // per-goods badge; the price is already in Percent (an active event forces the 시세 into its band).
+        public ETradeEventType EventType { get; }
+
         public MarketGoodsRow(GoodsNo goodsNo, int price, int percent, int buyableCount,
-            CmsItemRow item)
+            CmsItemRow item, ETradeEventType eventType)
         {
             GoodsNo = goodsNo;
             Price = price;
             Percent = percent;
             BuyableCount = buyableCount;
             Item = item;
+            EventType = eventType;
         }
     }
 
@@ -321,14 +327,18 @@ namespace FS1.ViewModels.Port
         public long CargoAmount { get; }
         public CmsItemRow Item { get; }
 
+        // The active 교역 이벤트(phase 5) at this (port, goods), or None — same display-only badge as the buy row.
+        public ETradeEventType EventType { get; }
+
         public MarketSellRow(GoodsNo goodsNo, int price, int percent, long cargoAmount,
-            CmsItemRow item)
+            CmsItemRow item, ETradeEventType eventType)
         {
             GoodsNo = goodsNo;
             Price = price;
             Percent = percent;
             CargoAmount = cargoAmount;
             Item = item;
+            EventType = eventType;
         }
     }
 }

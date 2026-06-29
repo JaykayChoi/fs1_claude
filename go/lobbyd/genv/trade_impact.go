@@ -201,6 +201,28 @@ func (this *FTradeStore) ApplyImpact(ctx context.Context, serverId cms.FServerId
 		impactCoreMagNotional(count, goods.BasePrice, idb, int32(ti.VolBp), int32(ti.CoinDepth)),
 		int32(ti.ShapeScale))
 	mag := impactDampEdge(core, float64(percentAtGate), side, lower, upper, int32(ti.EdgeStartPercent))
+
+	// 교역 이벤트(phase 5) impact 보정 — applies ONLY to a NOT-in-market goods (buy is market-restricted
+	// at the handler, so a not-in-market goods is reachable only via SELL). Shortage → skip the 시세
+	// move entirely (selling a 품귀 goods the port doesn't stock has no price effect); Glut → over-apply
+	// by the cvar bp multiplier (과잉 비시장 매도 과적용). in-market goods are UNCHANGED this phase — their
+	// Shortage↓ / Glut↑ effect is the buyableCount change of the next phase.
+	// S5 (timescale): while the event is active the mean-reversion override re-rolls this 시세 into the
+	// event band every tick, so this impact effect persists at most until the next tick (≤10 min). It
+	// is NOT pointless — it is the immediate inter-tick feedback (directionally consistent: the Glut
+	// band 60–90 and a sell both push the price down); do not delete it as "washed".
+	if _, inMarket := homeMarketRow(port.No, goods.ItemNo); !inMarket {
+		switch this.GetEvent(ctx, serverId, port.No, goods.No) {
+		case cms.TradeEventTypeShortage:
+			return float64(percentAtGate), nil // 품귀 + 비시장: 시세 변화 없음 (skip the atomic write)
+		case cms.TradeEventTypeGlut:
+			// over-apply: scale mag by the cvar bp multiplier (20000 == ×2.0). The band clamp in
+			// HAccumulateClampFloat still applies, so this fills the remaining room faster, never
+			// overshoots the band edge.
+			mag = mag * float64(tp.Schedule.TradeEvent.Glut.ImpactMultBp) / float64(impactScale)
+		}
+	}
+
 	if mag <= 0 {
 		// No room / zero magnitude — nothing to move; skip the atomic write entirely.
 		return float64(percentAtGate), nil

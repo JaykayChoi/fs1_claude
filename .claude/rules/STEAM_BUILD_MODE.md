@@ -6,6 +6,9 @@ paths:
 
 # Steam Build Mode — Feature Gating
 
+> **Scope.** Steam-build-specific characteristics and cautions only — NOT a place to document every
+> feature implemented in the Steam build.
+
 Steam build mode is fully localbackend (no lobby server). Some server-dependent
 features are HIDDEN and must NOT be developed for the Steam build. This is a
 **cross-cutting policy**: it applies to **any** new feature, server (`go/`) or
@@ -155,9 +158,9 @@ localbackend do NOT mirror the storage path):
   field=portNo.
 - **localbackend** = the runtime authority is an **in-memory `Secure*` model** (read/written during
   gameplay): `LocalTradePricePercentModel` (per-(port,goods) percent) + `LocalTradeTaxModel` (per-port tax
-  permille). A SQLite **`redis(key, value)` table** (value = JSON, mirroring go's Redis key STRINGS,
-  but collapsing each go hash's FIELDs into one JSON VALUE row) is the persistence backing — **loaded
-  into the models at game-load, write-through on every change, never reloaded mid-session.**
+  permille). A SQLite **`redis(key, value)` table** (value = JSON, mirroring go's Redis key STRINGS, but
+  collapsing each go hash's FIELDs into one JSON VALUE row) is the persistence backing — **loaded into the
+  models at game-load, write-through on every change, never reloaded mid-session.**
 
 Why diverge: localbackend is **client-side single-player**, so the 시세 + tax (which set buy/sell
 prices) need an in-memory `Secure*` authority for hacking defense; go is server-authoritative so a
@@ -165,10 +168,9 @@ per-request Redis read is already safe. The *values* never match across runtimes
 worlds; localbackend single-player has no 총독, so tax is effectively always 0) — only the *logic*
 (price formula + seam) is mirrored, not the storage. Each site is marked
 `// SERVER-PARITY (INTENTIONAL DIVERGENCE): <reason>`; also recorded in `LOCALBACKEND_NO_COUNTERPART.md`
-(의도적 분기). Price/tax formulas: `DEVELOPMENT_BACKLOG.md` → Trade goods price + the header comment on
-`genv.TradeStore` / `LocalBackendTradeEconomy`.
+(의도적 분기). Price/tax formulas: the header comment on `genv.TradeStore` / `LocalBackendTradeEconomy`.
 
-The 시세 mean reversion (the phase-2 mean-reverting drift toward 100) ADVANCES differently per runtime —
+The 시세 mean reversion (the mean-reverting drift toward 100) ADVANCES differently per runtime —
 the same recovery FORMULA (`FS1.Backend.TradePricePercentMeanReversion`, the byte-mirror of `realmd/schedule/price_percent_mean_reversion.go`), different
 clock: the go server runs one cycle per 10 minutes from a **realmd cron** (`*/10 * * * *`); the localbackend has no server/cron,
 so it advances by **wall-clock catch-up** (`LocalTradePricePercentCatchup`) — at login and lazily before each

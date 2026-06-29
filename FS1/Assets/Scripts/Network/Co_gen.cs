@@ -223,6 +223,7 @@ namespace FS1.Network
         public GoodsNo GoodsNo { get; set; }
         public int Percent { get; set; }
         public int BuyableCount { get; set; }
+        public ETradeEventType EventType { get; set; }
     }
 
     [Serializable]
