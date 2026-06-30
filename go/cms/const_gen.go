@@ -55,22 +55,7 @@ const (
 
 // Float32
 const (
-	GameSpeedX2            float32 = 1.5
-	GameSpeedX3            float32 = 2.0
-	AttackSpeedDefault     float32 = 1.0
-	AttackSpeedMax         float32 = 15.0
-	AttackSpeedCoefficient float32 = 1.0
-	MoveSpeedDefault       float32 = 672.0
-	MoveSpeedMax           float32 = 1000.0
-	SkillDodgeConst        float32 = 5.0
-	SkillDefanceConst      float32 = 8000.0
-	AttackAccuracyConst    float32 = 0.0
-	FxdepthForeground      float32 = 210.0
-	DarkPowerStatRatio     float32 = 0.003
-	BaseStatAccuracyRatio  float32 = 1.0
-	BattlefieldTimeLimit   float32 = 60.0
-	AccuracyConstPvp       float32 = 0.3
-	AccuracyConstPve       float32 = 0.8
+	UserExpPerProductionSec float32 = 0.1
 )
 
 // Int64

@@ -184,69 +184,9 @@ namespace FS1.Cms
     
     
     
-    public static class GameSpeedX2
+    public static class UserExpPerProductionSec
     {
-        public const float Value = 1.5f;
-    }
-    public static class GameSpeedX3
-    {
-        public const float Value = 2.0f;
-    }
-    public static class AttackSpeedDefault
-    {
-        public const float Value = 1.0f;
-    }
-    public static class AttackSpeedMax
-    {
-        public const float Value = 15.0f;
-    }
-    public static class AttackSpeedCoefficient
-    {
-        public const float Value = 1.0f;
-    }
-    public static class MoveSpeedDefault
-    {
-        public const float Value = 672.0f;
-    }
-    public static class MoveSpeedMax
-    {
-        public const float Value = 1000.0f;
-    }
-    public static class SkillDodgeConst
-    {
-        public const float Value = 5.0f;
-    }
-    public static class SkillDefanceConst
-    {
-        public const float Value = 8000.0f;
-    }
-    public static class AttackAccuracyConst
-    {
-        public const float Value = 0.0f;
-    }
-    public static class FxdepthForeground
-    {
-        public const float Value = 210.0f;
-    }
-    public static class DarkPowerStatRatio
-    {
-        public const float Value = 0.003f;
-    }
-    public static class BaseStatAccuracyRatio
-    {
-        public const float Value = 1.0f;
-    }
-    public static class BattlefieldTimeLimit
-    {
-        public const float Value = 60.0f;
-    }
-    public static class AccuracyConstPvp
-    {
-        public const float Value = 0.3f;
-    }
-    public static class AccuracyConstPve
-    {
-        public const float Value = 0.8f;
+        public const float Value = 0.1f;
     }
     
     
