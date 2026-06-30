@@ -25,10 +25,6 @@ namespace FS1.Backend.Local
     // STEAM_BUILD_MODE.md § Trade 시세 + LocalTradePricePercentModel / LocalTradeTaxModel.
     public sealed class LocalBackendTradeEconomy : ILocalBackendTradeEconomy
     {
-        // The 시세 baseline pivot (100 == no change). The fallback for a not-offered goods'
-        // BuyPricePercent and an empty/out-of-range SellPricePercent — mirrors go's defaultPricePercent.
-        private const int DefaultPercent = 100;
-
         private readonly ICmsProvider cms;
 
         // The in-memory 시세 authority — the per-(port, goods) percent source. NEVER the Store. The
@@ -368,47 +364,23 @@ namespace FS1.Backend.Local
             return (int)((long)baseAmount * weight / 1000);
         }
 
-        // Market.BuyPricePercent for (port, item), or 100 when the item is not in the port's market
-        // (the computed-but-not-offered path; go buyPricePercentOf).
+        // The per-(port, goods) percent-SELECTION lookups delegate to the shared
+        // TradePriceCalculator.Pick* helpers (the ONE place this lives — UI ViewModels call the same).
+        // These thin wrappers just resolve the CmsPortRow/CmsGoodsRow from the typed ids the call sites
+        // already hold; the selection logic + default/clamp guards live in the calculator.
         private int BuyPricePercentOf(PortNo portNo, int itemNo)
         {
-            if (CmsEx.MarketByPortItem.TryGetValue(portNo.Value, out var byItem)
-                && byItem.TryGetValue(itemNo, out CmsMarketRow row)
-                && row != null)
-            {
-                return row.BuyPricePercent;
-            }
-            return DefaultPercent;
+            return TradePriceCalculator.PickBuyPricePercent(cms.GetPort(portNo), itemNo);
         }
 
-        // Port.SellPricePercents[GoodsIndexByNo[goods]], clamped to 100 when the port has no sell
-        // matrix, the goods has no index, or the index is out of range. The clamp runs BEFORE any
-        // buyback (the calculator applies the buyback after this) — go sellPricePercentOf.
         private int SellPricePercentOf(PortNo portNo, GoodsNo goodsNo)
         {
-            CmsPortRow port = cms.GetPort(portNo);
-            if (port == null || port.SellPricePercents == null || port.SellPricePercents.Count == 0)
-            {
-                return DefaultPercent;
-            }
-            if (!CmsEx.GoodsIndexByNo.TryGetValue(goodsNo.Value, out int idx))
-            {
-                return DefaultPercent;
-            }
-            if (idx < 0 || idx >= port.SellPricePercents.Count)
-            {
-                return DefaultPercent;
-            }
-            return port.SellPricePercents[idx];
+            return TradePriceCalculator.PickSellPricePercent(cms.GetPort(portNo), cms.GetGoods(goodsNo));
         }
 
-        // Whether (port, item) is a Market membership pair (the docked port is a home/buying port for
-        // that item) — the sell buyback gate (go homeMarketRow's ok). Same map the buy membership +
-        // BuyPricePercent read from.
         private bool IsHomeMarket(PortNo portNo, int itemNo)
         {
-            return CmsEx.MarketByPortItem.TryGetValue(portNo.Value, out var byItem)
-                && byItem.ContainsKey(itemNo);
+            return TradePriceCalculator.IsHomeMarket(cms.GetPort(portNo), itemNo);
         }
 
         // SERVER-PARITY: go/lobbyd/genv/town.go#Invest — change both sides

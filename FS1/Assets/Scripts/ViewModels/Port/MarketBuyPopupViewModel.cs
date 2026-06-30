@@ -177,7 +177,7 @@ namespace FS1.ViewModels.Port
             {
                 return (int)((long)goods.Price * qty);
             }
-            int buyPricePercent = BuyPricePercentOf(port, goodsRow.ItemNo);
+            int buyPricePercent = TradePriceCalculator.PickBuyPricePercent(port, goodsRow.ItemNo);
             int taxPermille = tradeStore.GetTaxPermilleForPort(port?.No ?? -1);
             return TradePriceCalculator.BuyTotal(
                 goodsRow.BasePrice, goods.Percent, buyPricePercent, taxPermille, qty);
@@ -193,20 +193,6 @@ namespace FS1.ViewModels.Port
             CmsPortRow port = portHudState.CurrentPort;
             var portNo = new PortNo(port?.No ?? -1);
             return tradeBackend.BuyAsync(portNo, goods.GoodsNo, TotalPriceFor(qty), qty);
-        }
-
-        // Market.BuyPricePercent for (port, item), or 100 when not offered — mirror of the economy
-        // seam's BuyPricePercentOf. The buy row only lists in-market goods, so this normally hits.
-        private static int BuyPricePercentOf(CmsPortRow port, int itemNo)
-        {
-            if (port != null
-                && CmsEx.MarketByPortItem.TryGetValue(port.No, out var byItem)
-                && byItem.TryGetValue(itemNo, out CmsMarketRow row)
-                && row != null)
-            {
-                return row.BuyPricePercent;
-            }
-            return 100;
         }
 
         // Build the open-time snapshot for the shared ItemQuantityPopupView. Reads every live

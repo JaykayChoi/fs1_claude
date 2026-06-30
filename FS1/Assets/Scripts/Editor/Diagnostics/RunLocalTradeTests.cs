@@ -5213,34 +5213,22 @@ namespace FS1.Editor.Diagnostics
         // --- §6.5 helpers (CMS modifiers, multi-goods resolution, parity fixture) ---
 
         // Market.BuyPricePercent for the resolved (tradePortNo, resolved goods' item) — the per-item
-        // buy modifier the buy-price math multiplies by. Defaults to 100 when not in the market (the
+        // buy modifier the buy-price math multiplies by. Delegates to the shared selection helper (the
         // resolved goods IS in the market by construction, so this returns the real row value).
         private static int BuyPricePercentForResolved(CmsProvider cms)
         {
             CmsGoodsRow goods = cms.GetGoods(new GoodsNo(tradeGoodsNo));
-            if (CmsEx.MarketByPortItem.TryGetValue(tradePortNo, out var byItem)
-                && byItem.TryGetValue(goods.ItemNo, out CmsMarketRow row) && row != null)
-            {
-                return row.BuyPricePercent;
-            }
-            return 100;
+            return TradePriceCalculator.PickBuyPricePercent(
+                cms.GetPort(new PortNo(tradePortNo)), goods.ItemNo);
         }
 
         // Port.SellPricePercents[GoodsIndexByNo[tradeGoodsNo]] for the resolved port, clamped to 100
         // when empty/out-of-range — the per-goods sell modifier the sell-price math multiplies by.
+        // Delegates to the shared selection helper.
         private static int SellPricePercentForResolved(CmsProvider cms)
         {
-            CmsPortRow port = cms.GetPort(new PortNo(tradePortNo));
-            if (port?.SellPricePercents == null || port.SellPricePercents.Count == 0)
-            {
-                return 100;
-            }
-            if (!CmsEx.GoodsIndexByNo.TryGetValue(tradeGoodsNo, out int idx)
-                || idx < 0 || idx >= port.SellPricePercents.Count)
-            {
-                return 100;
-            }
-            return port.SellPricePercents[idx];
+            return TradePriceCalculator.PickSellPricePercent(
+                cms.GetPort(new PortNo(tradePortNo)), cms.GetGoods(new GoodsNo(tradeGoodsNo)));
         }
 
         // Finds a (port, market-item) whose item_no maps to ≥2 TRADABLE goods (item→goods 1:N), and

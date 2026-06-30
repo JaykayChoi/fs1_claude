@@ -205,9 +205,10 @@ func tradeTaxPermilleKey(serverId cms.FServerId) string {
 // 총독-set tariff is untaxed, so buy/sell price exactly as without tax. ctx is the
 // caller's request-scoped context.
 //
-// Phase note: there is no WRITER yet (총독 tax-setting is a future feature). The read
-// path + default-0 ship now so GetBuyPrice/GetSellPrice already honor a tariff the
-// moment one is stored, with no later reshaping.
+// Caller note: the WRITER is SetTaxPermille (below, with its write-time clamp). There is no
+// in-game CALLER yet — no 총독 UI/route sets a per-port tax — so the tax is effectively 0 in
+// play. The read path + default-0 + the writer all ship, so GetBuyTotal/GetSellTotal honor a
+// tariff the moment a future 총독 setter stores one, with no later reshaping.
 func (this *FTradeWorldStore) GetTaxPermille(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo) int32 {
 	raw, err := wredis.HGet(ctx, tradeTaxPermilleKey(serverId), strconv.Itoa(int(portNo)))
 	if err != nil {

@@ -136,38 +136,13 @@ namespace FS1.ViewModels.Port
             {
                 return (int)((long)goods.Price * qty);
             }
-            int sellPricePercent = SellPricePercentOf(port, goodsRow);
-            bool isHome = IsHomeMarket(port, goodsRow.ItemNo);
+            int sellPricePercent = TradePriceCalculator.PickSellPricePercent(port, goodsRow);
+            bool isHome = TradePriceCalculator.IsHomeMarket(port, goodsRow.ItemNo);
             int taxPermille = tradeStore.GetTaxPermilleForPort(port?.No ?? -1);
             return TradePriceCalculator.SellTotal(
                 goodsRow.BasePrice, goods.Percent, sellPricePercent, isHome,
                 TradeLocalGoodsBuybackPermille.Value, TradeSellCustomsValueFactorPermille.Value,
                 taxPermille, qty);
-        }
-
-        // Port.SellPricePercents[GoodsIndexByNo[goods]], clamped to 100 when empty/out-of-range —
-        // mirror of the economy seam's SellPricePercentOf.
-        private static int SellPricePercentOf(CmsPortRow port, CmsGoodsRow goods)
-        {
-            if (port?.SellPricePercents == null || port.SellPricePercents.Count == 0)
-            {
-                return 100;
-            }
-            if (!CmsEx.GoodsIndexByNo.TryGetValue(goods.No, out int idx)
-                || idx < 0 || idx >= port.SellPricePercents.Count)
-            {
-                return 100;
-            }
-            return port.SellPricePercents[idx];
-        }
-
-        // Whether (port, item) is a Market membership pair (the docked port is the goods' home/buying
-        // port) — the sell buyback gate, mirror of go homeMarketRow's ok.
-        private static bool IsHomeMarket(CmsPortRow port, int itemNo)
-        {
-            return port != null
-                && CmsEx.MarketByPortItem.TryGetValue(port.No, out var byItem)
-                && byItem.ContainsKey(itemNo);
         }
 
         // Build the open-time snapshot for the shared ItemQuantityPopupView. Header + Quantity +

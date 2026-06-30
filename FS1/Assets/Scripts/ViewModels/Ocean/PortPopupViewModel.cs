@@ -144,54 +144,18 @@ namespace FS1.ViewModels.Ocean
                 // (BasePrice × Market.BuyPricePercent / Port.SellPricePercents × buyback) + the
                 // port_status 시세 pg.Percent — the go server no longer sends computed prices.
                 int buyPrice = TradePriceCalculator.BuyUnitPreTax(
-                    goodsRow.BasePrice, pg.Percent, BuyPricePercentOf(Port, goodsRow.ItemNo));
+                    goodsRow.BasePrice, pg.Percent,
+                    TradePriceCalculator.PickBuyPricePercent(Port, goodsRow.ItemNo));
                 int sellPrice = TradePriceCalculator.SellUnitPreTax(
-                    goodsRow.BasePrice, pg.Percent, SellPricePercentOf(Port, goodsRow),
-                    IsHomeMarket(Port, goodsRow.ItemNo), TradeLocalGoodsBuybackPermille.Value);
+                    goodsRow.BasePrice, pg.Percent,
+                    TradePriceCalculator.PickSellPricePercent(Port, goodsRow),
+                    TradePriceCalculator.IsHomeMarket(Port, goodsRow.ItemNo),
+                    TradeLocalGoodsBuybackPermille.Value);
                 result.Add(new PortGoodsRow(
                     buyPrice, sellPrice, pg.Percent, pg.BuyableCount, itemRow));
             }
 
             return result;
-        }
-
-        // Market.BuyPricePercent for (port, item), or 100 when not offered — mirror of the economy
-        // seam's BuyPricePercentOf.
-        private static int BuyPricePercentOf(CmsPortRow port, int itemNo)
-        {
-            if (port != null
-                && CmsEx.MarketByPortItem.TryGetValue(port.No, out var byItem)
-                && byItem.TryGetValue(itemNo, out CmsMarketRow row)
-                && row != null)
-            {
-                return row.BuyPricePercent;
-            }
-            return 100;
-        }
-
-        // Port.SellPricePercents[GoodsIndexByNo[goods]], clamped to 100 when empty/out-of-range —
-        // mirror of the economy seam's SellPricePercentOf.
-        private static int SellPricePercentOf(CmsPortRow port, CmsGoodsRow goods)
-        {
-            if (port?.SellPricePercents == null || port.SellPricePercents.Count == 0)
-            {
-                return 100;
-            }
-            if (!CmsEx.GoodsIndexByNo.TryGetValue(goods.No, out int idx)
-                || idx < 0 || idx >= port.SellPricePercents.Count)
-            {
-                return 100;
-            }
-            return port.SellPricePercents[idx];
-        }
-
-        // Whether (port, item) is a Market membership pair (the docked port is the goods' home/buying
-        // port) — the sell buyback gate, mirror of go homeMarketRow's ok.
-        private static bool IsHomeMarket(CmsPortRow port, int itemNo)
-        {
-            return port != null
-                && CmsEx.MarketByPortItem.TryGetValue(port.No, out var byItem)
-                && byItem.ContainsKey(itemNo);
         }
 
         public void RefreshLocalizedName()
