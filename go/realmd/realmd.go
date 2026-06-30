@@ -121,6 +121,11 @@ func main() {
 		zapper.Fatal("RegisterTradePricePercentJob failed", "Error", err)
 		return
 	}
+	// Register the phase-6 PortLevel commerce-exp decay — a SEPARATE cron (8h) from the 시세 job.
+	if err := schedule.RegisterPortLevelExpDecayJob(gScheduler); err != nil {
+		zapper.Fatal("RegisterPortLevelExpDecayJob failed", "Error", err)
+		return
+	}
 	gScheduler.Start()
 
 	serve()

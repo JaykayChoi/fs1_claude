@@ -119,6 +119,12 @@ namespace FS1.Cms
         public virtual bool ContainsPort(PortNo id) => throw new System.NotImplementedException();
         public virtual bool ContainsPort(int id) => throw new System.NotImplementedException();
 
+        public virtual CmsPortLevelRow GetPortLevel(PortLevelNo id) => throw new System.NotImplementedException();
+        public virtual CmsPortLevelRow GetPortLevel(int id) => throw new System.NotImplementedException();
+        public virtual IEnumerable<CmsPortLevelRow> GetAllPortLevelRows() => throw new System.NotImplementedException();
+        public virtual bool ContainsPortLevel(PortLevelNo id) => throw new System.NotImplementedException();
+        public virtual bool ContainsPortLevel(int id) => throw new System.NotImplementedException();
+
         public virtual CmsProductionRow GetProduction(ProductionNo id) => throw new System.NotImplementedException();
         public virtual CmsProductionRow GetProduction(int id) => throw new System.NotImplementedException();
         public virtual IEnumerable<CmsProductionRow> GetAllProductionRows() => throw new System.NotImplementedException();

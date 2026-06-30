@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode verification method that uses AssetDatabase (not Resources.Load)
         /// Called from command line after asset creation to verify assets were created correctly
-        /// AUTO-GENERATED from schema: 23 tables
+        /// AUTO-GENERATED from schema: 24 tables
         /// </summary>
         public static void VerifyAssets()
         {
@@ -514,8 +514,36 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 18. Verify ProductionTable asset
-                Debug.Log("18. Verifying CmsProductionTable asset...");
+                // 18. Verify PortLevelTable asset
+                Debug.Log("18. Verifying CmsPortLevelTable asset...");
+                var portLevelTablePath = "Assets/Scripts/Cms/Tables/CmsPortLevelTable.asset";
+                var portLevelTable = AssetDatabase.LoadAssetAtPath<CmsPortLevelTable>(portLevelTablePath);
+                
+                if (portLevelTable == null)
+                {
+                    Debug.LogError("✗ CmsPortLevelTable not found at: " + portLevelTablePath);
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                Debug.Log("   ✓ CmsPortLevelTable asset found at: " + portLevelTablePath);
+                Debug.Log("   Asset file size: " + GetFileSize(portLevelTablePath) + " bytes");
+                
+                // Initialize and check rows
+                portLevelTable.Initialize();
+                var portLevelRows = portLevelTable.GetAllRows().ToList();
+                Debug.Log("   ✓ CmsPortLevelTable initialized: " + portLevelRows.Count + " rows");
+                
+                if (portLevelRows.Count == 0)
+                {
+                    Debug.LogError("✗ CmsPortLevelTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 19. Verify ProductionTable asset
+                Debug.Log("19. Verifying CmsProductionTable asset...");
                 var productionTablePath = "Assets/Scripts/Cms/Tables/CmsProductionTable.asset";
                 var productionTable = AssetDatabase.LoadAssetAtPath<CmsProductionTable>(productionTablePath);
                 
@@ -542,8 +570,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 19. Verify RegionTable asset
-                Debug.Log("19. Verifying CmsRegionTable asset...");
+                // 20. Verify RegionTable asset
+                Debug.Log("20. Verifying CmsRegionTable asset...");
                 var regionTablePath = "Assets/Scripts/Cms/Tables/CmsRegionTable.asset";
                 var regionTable = AssetDatabase.LoadAssetAtPath<CmsRegionTable>(regionTablePath);
                 
@@ -570,8 +598,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 20. Verify ShipTable asset
-                Debug.Log("20. Verifying CmsShipTable asset...");
+                // 21. Verify ShipTable asset
+                Debug.Log("21. Verifying CmsShipTable asset...");
                 var shipTablePath = "Assets/Scripts/Cms/Tables/CmsShipTable.asset";
                 var shipTable = AssetDatabase.LoadAssetAtPath<CmsShipTable>(shipTablePath);
                 
@@ -598,8 +626,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 21. Verify StorageLevelTable asset
-                Debug.Log("21. Verifying CmsStorageLevelTable asset...");
+                // 22. Verify StorageLevelTable asset
+                Debug.Log("22. Verifying CmsStorageLevelTable asset...");
                 var storageLevelTablePath = "Assets/Scripts/Cms/Tables/CmsStorageLevelTable.asset";
                 var storageLevelTable = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>(storageLevelTablePath);
                 
@@ -626,8 +654,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 22. Verify UnlockTable asset
-                Debug.Log("22. Verifying CmsUnlockTable asset...");
+                // 23. Verify UnlockTable asset
+                Debug.Log("23. Verifying CmsUnlockTable asset...");
                 var unlockTablePath = "Assets/Scripts/Cms/Tables/CmsUnlockTable.asset";
                 var unlockTable = AssetDatabase.LoadAssetAtPath<CmsUnlockTable>(unlockTablePath);
                 
@@ -654,8 +682,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 23. Verify UserLevelTable asset
-                Debug.Log("23. Verifying CmsUserLevelTable asset...");
+                // 24. Verify UserLevelTable asset
+                Debug.Log("24. Verifying CmsUserLevelTable asset...");
                 var userLevelTablePath = "Assets/Scripts/Cms/Tables/CmsUserLevelTable.asset";
                 var userLevelTable = AssetDatabase.LoadAssetAtPath<CmsUserLevelTable>(userLevelTablePath);
                 
@@ -683,9 +711,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific data for each table
-                Debug.Log("24. Checking specific data...");
+                Debug.Log("25. Checking specific data...");
                 // Check specific data for each table
-                Debug.Log("24. Checking specific data...");
+                Debug.Log("25. Checking specific data...");
                 
                 var sampleChatCategory = chatCategoryTable.GetRow(1); // Using ID 1 as sample
                 if (sampleChatCategory == null)
@@ -1153,6 +1181,26 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                var samplePortLevel = portLevelTable.GetRow(1); // Using ID 1 as sample
+                if (samplePortLevel == null)
+                {
+                    Debug.LogError("✗ PortLevel 1 not found in CmsPortLevelTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ PortLevel 1 found");
+                
+                
                 var sampleProduction = productionTable.GetRow(1); // Using ID 1 as sample
                 if (sampleProduction == null)
                 {
@@ -1299,9 +1347,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("25. Verifying asset GUIDs...");
+                Debug.Log("26. Verifying asset GUIDs...");
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("25. Verifying asset GUIDs...");
+                Debug.Log("26. Verifying asset GUIDs...");
                 
                 var chatCategoryTableGuid = AssetDatabase.AssetPathToGUID(chatCategoryTablePath);
                 Debug.Log("   CmsChatCategoryTable GUID: " + chatCategoryTableGuid);
@@ -1469,6 +1517,16 @@ namespace FS1.Editor.Cms
                 if (portTableGuid == "0000000000000000f000000000000000")
                 {
                     Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsPortTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var portLevelTableGuid = AssetDatabase.AssetPathToGUID(portLevelTablePath);
+                Debug.Log("   CmsPortLevelTable GUID: " + portLevelTableGuid);
+                
+                if (portLevelTableGuid == "0000000000000000f000000000000000")
+                {
+                    Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsPortLevelTable");
                     EditorApplication.Exit(1);
                     return;
                 }

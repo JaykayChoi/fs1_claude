@@ -131,7 +131,7 @@ func handleSell(c *gin.Context) {
 	// home, customs tax applied once on the total — see genv.GetSellTotal), so it is
 	// credited below AS-IS, never × count again. The request context `c` threads the
 	// request-scoped ctx into the Redis read.
-	serverTotal := genv.TradeStore.GetSellTotal(c, s.ServerId(), port.No, packet.GoodsNo, packet.Count)
+	serverTotal := genv.TradeWorldStore.GetSellTotal(c, s.ServerId(), port.No, packet.GoodsNo, packet.Count)
 	if packet.TotalPrice != serverTotal {
 		rtutil.JsonSerr(c, serr.CodeTradePriceChanged)
 		return
@@ -192,8 +192,8 @@ func handleSell(c *gin.Context) {
 	// edge-damp room; the live server CCU comes from server.GetCcu. The atomic Lua read-add-clamp
 	// makes lobbyd a race-safe second writer alongside the realmd mean-reversion cron.
 	// computePortGoods below reads the percent FRESH, so the response carries the moved 시세.
-	sellPercent := genv.TradeStore.GetPercent(c, s.ServerId(), port.No, packet.GoodsNo)
-	if _, err := genv.TradeStore.ApplyImpact(c, s.ServerId(), port, goods, packet.Count, -1, sellPercent, int32(server.GetCcu(s.ServerId()))); err != nil {
+	sellPercent := genv.TradeWorldStore.GetPercent(c, s.ServerId(), port.No, packet.GoodsNo)
+	if _, err := genv.TradeWorldStore.ApplyImpact(c, s.ServerId(), port, goods, packet.Count, -1, sellPercent, int32(server.GetCcu(s.ServerId()))); err != nil {
 		zapper.Error("TradeSell ApplyImpact failed",
 			"UserId", s.NumUserId(),
 			"PortNo", int(port.No),
@@ -213,7 +213,7 @@ func handleSell(c *gin.Context) {
 		Fleet:       wfleet.ToProtoFleet(fleet, now),
 		ItemDiff:    witem.ItemDiffToProtoItems(s, itemDiff),
 		Goods:       computePortGoods(c, s.ServerId(), s.UserId(), port.No, fleet.Cargo, now.Unix()),
-		TaxPermille: genv.TradeStore.GetTaxPermille(c, s.ServerId(), port.No),
+		TaxPermille: genv.TradeWorldStore.GetTaxPermille(c, s.ServerId(), port.No),
 	}
 	if trackDiff.HasChange() {
 		out.TrackDiff = genv.ToProtoTrackDiff(trackDiff)

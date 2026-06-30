@@ -5,7 +5,7 @@ namespace FS1.Backend.Local
 {
     // Game-load population for the per-port commerce (상업 레벨 + exp) authority. Trade itself is a PURE
     // mutation backend with no status event (LocalTradeBackend), but its in-memory Secure* commerce
-    // model (LocalTradeCommerceModel) IS persisted state that must load at login — so this thin
+    // model (LocalTownCommerceModel) IS persisted state that must load at login — so this thin
     // ILocalStatusLoader reads the redis(key,value) rows for the active save and stamps the shared
     // model, exactly as LocalTradePricePercentLoader / LocalTradeTaxLoader load their shared models.
     //
@@ -20,16 +20,16 @@ namespace FS1.Backend.Local
     // not a Store. Order is after the 시세 (6) + tax (7) loaders and BEFORE the catch-up loader (9):
     // the wall-clock catch-up reads BOTH the 시세 and the commerce models, so commerce must be loaded
     // first. Nothing depends on it during the login sweep otherwise.
-    public sealed class LocalTradeCommerceLoader : ILocalStatusLoader
+    public sealed class LocalTownCommerceLoader : ILocalStatusLoader
     {
         private const int LoadOrder = 8;
 
         private readonly LocalBackend backend;
-        private readonly ILocalTradeCommerceDatabase db;
-        private readonly LocalTradeCommerceModel commerceModel;
+        private readonly ILocalTownCommerceDatabase db;
+        private readonly LocalTownCommerceModel commerceModel;
 
-        public LocalTradeCommerceLoader(
-            LocalBackend backend, ILocalTradeCommerceDatabase db, LocalTradeCommerceModel commerceModel)
+        public LocalTownCommerceLoader(
+            LocalBackend backend, ILocalTownCommerceDatabase db, LocalTownCommerceModel commerceModel)
         {
             this.backend = backend;
             this.db = db;
@@ -43,7 +43,7 @@ namespace FS1.Backend.Local
         // it). No publish — commerce feeds the mean reversion, not a Store.
         public async UniTask LoadAndPublishAsync()
         {
-            System.Collections.Generic.List<TradeCommerceRow> rows =
+            System.Collections.Generic.List<TownCommerceRow> rows =
                 await db.GetActiveSaveCommerceRowsAsync();
             commerceModel.LoadFrom(rows, backend.ActiveSaveId.GetValueOrDefault());
         }

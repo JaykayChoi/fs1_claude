@@ -36,7 +36,7 @@ namespace FS1.Backend.Local
     //
     // ECONOMY VIA AN INJECTED SEAM — all buy/sell-price/percent/buyableCount reads go through
     // ILocalBackendTradeEconomy (LocalBackendTradeEconomy, the byte-identical mirror of go
-    // genv.TradeStore's per-(port, goods) ceil/floor math). The 시세 percent it reads comes from the
+    // genv.TradeWorldStore's per-(port, goods) ceil/floor math). The 시세 percent it reads comes from the
     // in-memory Secure* LocalTradePricePercentModel (loaded at game-load) — the SERVER-PARITY storage
     // divergence (go reads Redis; the localbackend reads the model). See STEAM_BUILD_MODE.md § Trade 시세.
     //
@@ -77,7 +77,7 @@ namespace FS1.Backend.Local
         private readonly LocalFleetModel fleetModel;
 
         // The economy seam — all buy/sell-price/percent/buyableCount reads (the byte-identical mirror
-        // of go genv.TradeStore's per-(port, goods) math, reading the in-memory Secure* 시세 model).
+        // of go genv.TradeWorldStore's per-(port, goods) math, reading the in-memory Secure* 시세 model).
         private readonly ILocalBackendTradeEconomy economy;
 
         // The 시세 wall-clock catch-up — advances the mean reversion over the real time elapsed since the
@@ -110,7 +110,7 @@ namespace FS1.Backend.Local
         // LoadedForSaveId in the freshness guard — like 시세/tax. (Without it the guard relied on the
         // transitive loader-Order guarantee commerce[8] < bought[10]; checking it explicitly removes
         // that fragility, matching how 시세/tax are guarded.)
-        private readonly LocalTradeCommerceModel commerceModel;
+        private readonly LocalTownCommerceModel commerceModel;
 
         // The SHARED in-memory 교역 이벤트(phase 5) authority — the economy seam reads it in ApplyImpact (the
         // 품귀/과잉 비시장-매도 보정) and ComputePortGoods surfaces each goods' EventType on the wire. Held for its
@@ -159,7 +159,7 @@ namespace FS1.Backend.Local
             LocalTradePricePercentModel pricePercentModel, LocalTradeTaxModel taxModel,
             ILocalTradePricePercentDatabase pricePercentDb, LocalTradePricePercentCatchup catchup,
             LocalTradeBoughtModel boughtModel, ILocalTradeBoughtDatabase boughtDb,
-            LocalTradeCommerceModel commerceModel, LocalTradeEventModel eventModel)
+            LocalTownCommerceModel commerceModel, LocalTradeEventModel eventModel)
         {
             this.backend = backend;
             this.db = db;
@@ -433,7 +433,7 @@ namespace FS1.Backend.Local
                 }
 
                 // Move the (port, goods) 시세 UP by this purchase's volume (거래량 즉시 반영, phase 4) — mirror
-                // of go genv.TradeStore.ApplyImpact in buy.go, post-commit + best-effort. side +1 = buy
+                // of go genv.TradeWorldStore.ApplyImpact in buy.go, post-commit + best-effort. side +1 = buy
                 // raises the 시세. Reuses the SAME `percent` read at gate 8 for the edge-damp room. Runs
                 // BEFORE the ComputePortGoods below so the response carries the moved 시세.
                 await ApplyImpactAndPersistAsync(portNo, goodsNo, count, +1, percent);
@@ -607,7 +607,7 @@ namespace FS1.Backend.Local
                 }
 
                 // Move the (port, goods) 시세 DOWN by this sale's volume (거래량 즉시 반영, phase 4) — mirror of
-                // go genv.TradeStore.ApplyImpact in sell.go, post-commit + best-effort. side -1 = sell
+                // go genv.TradeWorldStore.ApplyImpact in sell.go, post-commit + best-effort. side -1 = sell
                 // lowers the 시세. Sell keeps no `percent` local (no AverageCost reblend), so read the
                 // current percent fresh for the edge-damp room. Runs BEFORE ComputePortGoods below so the
                 // response carries the moved 시세.

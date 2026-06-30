@@ -235,7 +235,10 @@ func j2WriteFastEventCvar(t *testing.T) string {
 		re  *regexp.Regexp
 		rep string
 	}{
-		{regexp.MustCompile(`cron:\s*"[^"]*"`), `cron: "@every 1s"`},
+		// Target the SCHEDULE cron specifically (`schedule:` immediately followed by `cron:`): phase 6
+		// added a second cron under tradePricePercent.portLevelExpDecay, so a bare `cron:` match would
+		// hit two keys and false-fail the "exactly 1" guard.
+		{regexp.MustCompile(`(schedule:\s*cron:\s*)"[^"]*"`), `${1}"@every 1s"`},
 		{regexp.MustCompile(`occurProbBp:\s*\d+`), "occurProbBp: 10000"},
 		{regexp.MustCompile(`retainProbBp:\s*\d+`), "retainProbBp: 10000"},
 	} {

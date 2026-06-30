@@ -48,6 +48,10 @@ namespace FS1.Views.Reward
             typeof(FacilityLevelUpStorage),
             typeof(FacilityStatus),
             typeof(TradeBuy),
+            // town/invest: the ItemDiff is the invest COST (negative gold). The commerce gain rides
+            // the response's Level/Exp/Accum fields, not the ItemDiff, so the diff must NOT pop the
+            // reward popup.
+            typeof(TownInvest),
             typeof(ItemLoadCargo),
             typeof(ItemUnloadCargo),
             typeof(ItemUnloadAllCargo),

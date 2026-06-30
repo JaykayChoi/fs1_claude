@@ -7,7 +7,7 @@ namespace FS1.Backend.Local
     // Trade itself is a PURE mutation backend with no status event (LocalTradeBackend), but its
     // in-memory Secure* bought model (LocalTradeBoughtModel) IS persisted state that must load at login —
     // so this thin ILocalStatusLoader reads the redis(key,value) rows for the active save and stamps the
-    // shared model, exactly as LocalTradeCommerceLoader / LocalTradePricePercentLoader load their shared
+    // shared model, exactly as LocalTownCommerceLoader / LocalTradePricePercentLoader load their shared
     // models.
     //
     // SERVER-PARITY (INTENTIONAL DIVERGENCE): there is no go twin handler — the go server reads the

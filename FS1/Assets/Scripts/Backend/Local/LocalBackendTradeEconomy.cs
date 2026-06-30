@@ -1,11 +1,12 @@
 #if FS1_INCLUDE_LOCALBACKEND
 using System;
+using Cysharp.Threading.Tasks;
 using FS1.Cms;
 
 namespace FS1.Backend.Local
 {
     // The real per-(port, goods) trade economy seam — the byte-identical localbackend mirror of the
-    // go server's genv.TradeStore (genv/trade.go). It delegates ALL buy/sell math to the shared
+    // go server's genv.TradeWorldStore (genv/trade.go). It delegates ALL buy/sell math to the shared
     // FS1.Backend.TradePriceCalculator (the ONE C# formula the UI uses too), supplying CMS modifiers
     // (Market.BuyPricePercent, Port.SellPricePercents) + the per-(port, goods) 시세 percent + the per-port
     // 총독 tax, so the buy/sell numbers cannot drift between the UI display and this validation seam.
@@ -16,7 +17,7 @@ namespace FS1.Backend.Local
     // PRE-TAX per-unit DISPLAY values (NO tax — tax lives ONLY on the request total). GetBuyTotal/
     // GetSellTotal are the TAX-INCLUDED totals for `count` the buy/sell drift gate validates + charges.
     //
-    // SERVER-PARITY (INTENTIONAL DIVERGENCE): the price MATH mirrors genv.TradeStore exactly, but the
+    // SERVER-PARITY (INTENTIONAL DIVERGENCE): the price MATH mirrors genv.TradeWorldStore exactly, but the
     // 시세 percent + 총독 tax STORAGE path does not — the go server reads both from persistent Redis per
     // request, this reads them from the in-memory Secure* LocalTradePricePercentModel / LocalTradeTaxModel
     // (each backed by the shared SQLite redis table). The 시세/tax VALUES never match across runtimes
@@ -43,7 +44,7 @@ namespace FS1.Backend.Local
         // The in-memory commerce authority — the per-PORT 상업 level that scales a port's buyableCount
         // STOCK (BaseBuyableAmount × commerce weight). NEVER the Store. Mirror of the go GetBuyableCount's
         // GetCommerce read (default level 1 ⇒ ×1.0). SERVER-PARITY divergence: go reads Redis per request.
-        private readonly LocalTradeCommerceModel commerceModel;
+        private readonly LocalTownCommerceModel commerceModel;
 
         // The in-memory per-(port, user) bought authority — the units already bought this restock window,
         // the second buyableCount input (STOCK − bought). NEVER the Store. Mirror of the go
@@ -52,13 +53,28 @@ namespace FS1.Backend.Local
 
         // The in-memory per-(port, goods) 교역 이벤트(phase 5) authority — read by ApplyImpact for the impact
         // 보정 (품귀 비시장 매도는 skip, 과잉 비시장 매도는 과적용). NEVER the Store. Mirror of the go GetEvent read in
-        // genv.TradeStore.ApplyImpact.
+        // genv.TradeWorldStore.ApplyImpact.
         private readonly LocalTradeEventModel eventModel;
+
+        // The in-memory per-(port, user) personal-investment accumulator (상업 투자 누적치, phase 6) — the
+        // running invest-point total Invest reads + clamps + writes. NEVER the Store. Mirror of go
+        // genv.TradeWorldStore.getInvestAccum/setInvestAccum.
+        private readonly LocalTownInvestAccumModel accumModel;
+
+        // The commerce persistence (write-through for Invest's exp-gain) + the source of the decay
+        // catch-up stamp. Invest mutates the in-memory commerce model then persists the moved port here,
+        // mirroring genv.TradeWorldStore.Invest's SetCommerce Redis write.
+        private readonly ILocalTownCommerceDatabase commerceDb;
+
+        // The accumulator persistence (write-through for Invest's accum gain) — the per-(server,user)
+        // redis row the accum loader reads at game-load. Mirror of genv.TradeWorldStore.setInvestAccum.
+        private readonly ILocalTownInvestAccumDatabase accumDb;
 
         public LocalBackendTradeEconomy(
             ICmsProvider cms, LocalTradePricePercentModel pricePercentModel, LocalTradeTaxModel taxModel,
-            LocalTradeCommerceModel commerceModel, LocalTradeBoughtModel boughtModel,
-            LocalTradeEventModel eventModel)
+            LocalTownCommerceModel commerceModel, LocalTradeBoughtModel boughtModel,
+            LocalTradeEventModel eventModel, LocalTownInvestAccumModel accumModel,
+            ILocalTownCommerceDatabase commerceDb, ILocalTownInvestAccumDatabase accumDb)
         {
             this.cms = cms;
             this.pricePercentModel = pricePercentModel;
@@ -66,6 +82,9 @@ namespace FS1.Backend.Local
             this.commerceModel = commerceModel;
             this.boughtModel = boughtModel;
             this.eventModel = eventModel;
+            this.accumModel = accumModel;
+            this.commerceDb = commerceDb;
+            this.accumDb = accumDb;
         }
 
         public int GetPercent(PortNo portNo, GoodsNo goodsNo)
@@ -81,7 +100,7 @@ namespace FS1.Backend.Local
         }
 
         // Moves one (port, goods) 시세 by ONE trade's 거래량 즉시 반영 (phase 4) — the localbackend mirror of
-        // go genv.TradeStore.ApplyImpact. Computes the signed delta through the SAME pipeline (stability →
+        // go genv.TradeWorldStore.ApplyImpact. Computes the signed delta through the SAME pipeline (stability →
         // impactDevBp → notional core → log shape → edge damp), then accumulates it into the in-memory
         // Secure* 시세 model CLAMPED to the per-goods band. Returns true iff the model moved (the caller
         // then persists the port snapshot). Pure model mutation — NO DB write, NO publish (the
@@ -134,7 +153,7 @@ namespace FS1.Backend.Local
             double mag = TradeImpactCalculator.DampEdge(
                 core, percentAtGate, side, lower, upper, LocalTradePricePercentCvar.Impact.EdgeStartPercent);
 
-            // 교역 이벤트(phase 5) impact 보정 — mirror of go genv.TradeStore.ApplyImpact's event tail. Applies
+            // 교역 이벤트(phase 5) impact 보정 — mirror of go genv.TradeWorldStore.ApplyImpact's event tail. Applies
             // ONLY to a NOT-in-market goods (buy is market-restricted at the handler, so a not-in-market
             // goods is reachable only via SELL). Shortage → skip the 시세 move entirely (selling a 품귀 goods
             // the port doesn't stock has no price effect); Glut → over-apply by the cvar bp multiplier
@@ -390,6 +409,141 @@ namespace FS1.Backend.Local
         {
             return CmsEx.MarketByPortItem.TryGetValue(portNo.Value, out var byItem)
                 && byItem.ContainsKey(itemNo);
+        }
+
+        // SERVER-PARITY: go/lobbyd/genv/town.go#Invest — change both sides
+        // Applies one port-commerce INVEST for the active user — the localbackend mirror of
+        // genv.TradeWorldStore.Invest. Self-contained: it computes the math (mirror of go), mutates the shared
+        // in-memory Secure* commerce + accumulator models, and write-through persists both to the redis
+        // table (mirroring genv.Invest's SetCommerce + setInvestAccum Redis writes). It does NOT charge
+        // gold — a future invest route charges it first (the seam ships caller-less, like the go seam).
+        //
+        // SERVER-PARITY (INTENTIONAL DIVERGENCE): go derives the exp divisor from the live server CCU
+        // (investDivision(ccu)); the localbackend is single-player, so it uses the DEFAULT divisor (the go
+        // ccu<=0 path — InvestExpDivisorDefault), matching town.go Invest comment "A ccu <= 0 uses the
+        // default divisor (localbackend single-player parity)". The produced VALUES never match go
+        // (independent worlds); only the formula is mirrored.
+        public async UniTask<InvestResult> Invest(PortNo portNo, long goldCount)
+        {
+            int curExp = commerceModel.GetExp(portNo.Value);
+            long curAccum = accumModel.GetAccum(portNo.Value);
+
+            // investValue = goldCount × the gold→invest-point conversion. A goldCount <= 0 yields a
+            // non-positive value clamped to 0, so the whole call is a no-op that returns the current state
+            // (mirror of go: addedExp 0, accum unchanged).
+            long investValue = goldCount * InvestItemPointValue.Value;
+            if (investValue < 0)
+            {
+                investValue = 0;
+            }
+
+            // addedExp = floor(investValue / division). division is the DEFAULT divisor (single-player
+            // ccu=0 path) — always >= InvestExpDivisorMin (>0), so no divide-by-zero.
+            long division = InvestDivision(0);
+            long addedExp = investValue / division;
+
+            long newExp = (long)curExp + addedExp;
+            long maxExp = MaxCommerceExp(cms);
+            if (newExp > maxExp)
+            {
+                newExp = maxExp;
+            }
+            if (newExp < 0)
+            {
+                newExp = 0;
+            }
+            int newLevel = CommerceLevelForExp(cms, (int)newExp);
+
+            long newAccum = curAccum + investValue;
+            long hardCap = InvestAccumHardCap.Value;
+            if (newAccum > hardCap)
+            {
+                newAccum = hardCap;
+            }
+
+            // Mutate the in-memory authorities (commerce level+exp together so a reader never sees a
+            // level/exp mismatch), then write-through persist both — the localbackend equivalent of
+            // genv.Invest's Redis writes (single writer under the future invest route's lock, so a plain
+            // read-modify-write needs no atomic step).
+            commerceModel.SetCommerce(portNo.Value, newLevel, (int)newExp);
+            accumModel.SetAccum(portNo.Value, newAccum);
+
+            await commerceDb.SavePortCommerceAsync(portNo.Value, newLevel, (int)newExp);
+            await accumDb.SaveAccumsAsync(accumModel.Snapshot());
+
+            return new InvestResult(newLevel, (int)newExp, newAccum);
+        }
+
+        // SERVER-PARITY: go/lobbyd/genv/town.go#CommerceLevelForExp — change both sides
+        // Maps a commerce exp total to its level using the cms.PortLevel table: the HIGHEST PortLevel.No
+        // whose RequiredTotalExp the exp meets or exceeds, floored at DefaultLevel (1 — PortLevel row 1
+        // has RequiredTotalExp 0, so any exp >= 0 yields at least level 1; an empty/absent table also
+        // yields 1). Mirror of go CommerceLevelForExp. Static so both Invest (here) and the decay
+        // catch-up (LocalTradePricePercentCatchup) recompute level identically.
+        public static int CommerceLevelForExp(ICmsProvider cms, int exp)
+        {
+            int level = LocalTownCommerceModel.DefaultLevel; // 1 floor (also the empty-table result).
+            foreach (CmsPortLevelRow row in cms.GetAllPortLevelRows())
+            {
+                if (row == null)
+                {
+                    continue;
+                }
+                if (exp >= row.RequiredTotalExp && row.No > level)
+                {
+                    level = row.No;
+                }
+            }
+            return level;
+        }
+
+        // SERVER-PARITY: go/lobbyd/genv/town.go#MaxCommerceExp — change both sides
+        // The upper clamp for commerce exp: the largest RequiredTotalExp in the cms.PortLevel table (the
+        // lv-max threshold). exp is capped here on every invest so a port at max level cannot bank
+        // unbounded exp. Returns 0 only for an empty/absent table (then every port stays level 1). Mirror
+        // of go MaxCommerceExp. Static (paired with CommerceLevelForExp).
+        public static int MaxCommerceExp(ICmsProvider cms)
+        {
+            int maxExp = 0;
+            foreach (CmsPortLevelRow row in cms.GetAllPortLevelRows())
+            {
+                if (row != null && row.RequiredTotalExp > maxExp)
+                {
+                    maxExp = row.RequiredTotalExp;
+                }
+            }
+            return maxExp;
+        }
+
+        // The divisor converting invest points to commerce exp (addedExp = floor(investValue / division))
+        // — the mirror of go genv.investDivision. ccu <= 0 (the localbackend single-player case) uses the
+        // flat InvestExpDivisorDefault; a positive ccu scales the divisor by population (less exp per
+        // invest on a busy server), clamped to [Min, Max]. The result is always >= InvestExpDivisorMin
+        // (a positive CMS value), so the caller's divide is safe.
+        private static long InvestDivision(int ccu)
+        {
+            if (ccu <= 0)
+            {
+                return InvestExpDivisorDefault.Value;
+            }
+            long div = CeilDiv((long)InvestExpDivisorPopPermille.Value * ccu, 1000);
+            long lo = InvestExpDivisorMin.Value;
+            if (div < lo)
+            {
+                div = lo;
+            }
+            long hi = InvestExpDivisorMax.Value;
+            if (div > hi)
+            {
+                div = hi;
+            }
+            return div;
+        }
+
+        // ceil(a / b) for non-negative a, b > 0 — the add-(denom-1) trick (mirror of go ceilDiv).
+        private static long CeilDiv(long a, long b)
+        {
+            return (a + b - 1) / b;
         }
     }
 }

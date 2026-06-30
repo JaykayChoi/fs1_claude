@@ -102,6 +102,16 @@ namespace FS1.Network.Clients
             Action<L2C.TradeSell> onSuccess = null,
             Action<Proto> onError = null);
 
+        // town/invest — spend `goldCount` gold at `portNo` (상업 발전/투자): the gold converts to
+        // invest points (investValue = goldCount × InvestItemPointValue) that raise the port's shared
+        // commerce exp + the player's per-port accumulator. The server re-validates the per-action
+        // min/max bound + gold sufficiency and charges `goldCount` AS-IS. The L2C.TownInvest response
+        // carries the new commerce (Level/Exp/Accum) + the gold ItemDiff (cost).
+        UniTask<NetworkResponse<L2C.TownInvest>> ReqTownInvest(
+            PortNo portNo, long goldCount,
+            Action<L2C.TownInvest> onSuccess = null,
+            Action<Proto> onError = null);
+
         // item/loadCargo — move `count` of `itemNo` (goods only) from the itemstore into
         // the fleet's cargo hold. Response carries the updated Fleet + a consume ItemDiff.
         // State-mutating (cargo grows, itemstore shrinks) — NOT eligible for SendWithRetry.

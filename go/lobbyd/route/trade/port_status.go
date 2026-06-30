@@ -20,7 +20,7 @@ import (
 // handlePortStatus serves POST /secure/trade/port_status — a READ-ONLY 시세 list
 // for one port. It performs no DB write and no memory mutation; it derives the
 // goods set from the port's Market rows and reads buy/sell prices + percent
-// through the genv.TradeStore seam (Redis-backed 시세 percent, default 100).
+// through the genv.TradeWorldStore seam (Redis-backed 시세 percent, default 100).
 //
 // Goods resolution walks the CMS link chain: each Market row for the port carries
 // an item_no, and one item_no maps to MULTIPLE goods rows (1:N), so we walk
@@ -58,7 +58,7 @@ func handlePortStatus(c *gin.Context) {
 	c.JSON(http.StatusOK, &l2c.FTradePortStatus{
 		PortNo:      packet.PortNo,
 		Goods:       computePortGoods(c, s.ServerId(), s.UserId(), packet.PortNo, cargo, nowFn().Unix()),
-		TaxPermille: genv.TradeStore.GetTaxPermille(c, s.ServerId(), packet.PortNo),
+		TaxPermille: genv.TradeWorldStore.GetTaxPermille(c, s.ServerId(), packet.PortNo),
 	})
 }
 
@@ -98,11 +98,11 @@ func computePortGoods(ctx context.Context, serverId cms.FServerId, userId cms.FU
 	// — both are port-constant, so reading them per goods would issue 3 redundant Redis reads
 	// per goods. BuyableCountAt then computes each goods' remaining in memory. (Percent stays
 	// per-goods — it is genuinely per-(port,goods).)
-	buyableSnap := genv.TradeStore.LoadBuyableSnapshot(ctx, serverId, userId, portNo)
+	buyableSnap := genv.TradeWorldStore.LoadBuyableSnapshot(ctx, serverId, userId, portNo)
 	// Load this port's active 교역 이벤트(phase 5) ONCE (one HGETALL) and surface each goods' event
 	// type on the wire so the client can show a per-goods indicator. The client does NOT recompute
 	// price from it — the moved Percent already reflects the event band; EventType is display-only.
-	events := genv.TradeStore.GetPortEvents(ctx, serverId, portNo)
+	events := genv.TradeWorldStore.GetPortEvents(ctx, serverId, portNo)
 	add := func(goodsRow *cms.FGoodsRow) {
 		if goodsRow == nil || !goodsRow.IsTradable || seen[goodsRow.No] {
 			return
@@ -110,10 +110,10 @@ func computePortGoods(ctx context.Context, serverId cms.FServerId, userId cms.FU
 		seen[goodsRow.No] = true
 		goods = append(goods, co.FPortGoods{
 			GoodsNo:      goodsRow.No,
-			Percent:      genv.TradeStore.GetPercent(ctx, serverId, portNo, goodsRow.No),
+			Percent:      genv.TradeWorldStore.GetPercent(ctx, serverId, portNo, goodsRow.No),
 			// events[goodsRow.No] (absent ⇒ None) feeds BOTH the wire EventType AND the buyableCount
 			// stock modifier (품귀↓ / 과잉↑) — already loaded once via GetPortEvents, so no extra read.
-			BuyableCount: genv.TradeStore.BuyableCountAt(buyableSnap, portNo, goodsRow.No, nowUnix, events[goodsRow.No]),
+			BuyableCount: genv.TradeWorldStore.BuyableCountAt(buyableSnap, portNo, goodsRow.No, nowUnix, events[goodsRow.No]),
 			EventType:    events[goodsRow.No], // absent ⇒ TradeEventTypeNone(0) = no event
 		})
 	}

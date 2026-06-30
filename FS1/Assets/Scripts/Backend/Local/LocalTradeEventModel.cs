@@ -9,7 +9,7 @@ namespace FS1.Backend.Local
     // The in-memory per-(port, goods) 교역 이벤트(phase 5) authority for the localbackend trade economy —
     // the runtime source of truth for which market event (폭등 Soar / 폭락 Slump / 품귀 Shortage / 과잉 Glut)
     // is active at a (port, goods). It is the localbackend analog of the go server's persistent Redis
-    // hash that genv.TradeStore reads per request (genv/trade_event.go).
+    // hash that genv.TradeWorldStore reads per request (genv/trade_event.go).
     //
     // SERVER-PARITY (INTENTIONAL DIVERGENCE): the go server keeps the active event in persistent Redis
     // (hash "tradeEvents:{serverId}:{portNo}", field=<goodsNo>, value=<eventType int 1..4>) and reads it

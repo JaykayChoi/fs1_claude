@@ -229,7 +229,7 @@ namespace FS1.Editor.Diagnostics
             await Run("(44) Walk_AdvanceTick_ShapeParity: pivot noise + toward 123/away 133 + below-pivot + clamp",
                 TestWalkAdvanceTickShapeParity, v => passed += v, e => failed += e);
 
-            // §commerce read seam (LocalTradeCommerceModel/Database/Loader).
+            // §commerce read seam (LocalTownCommerceModel/Database/Loader).
             await Run("(45) Commerce_AbsentDefaults: absent (port) => level 1 / exp 0",
                 TestCommerceAbsentDefaults, v => passed += v, e => failed += e);
             await Run("(46) Commerce_PersistRoundTrip: non-default level/exp survives a real DB reopen",
@@ -309,6 +309,32 @@ namespace FS1.Editor.Diagnostics
                 TestEventPersistRoundTrip, v => passed += v, e => failed += e);
             await Run("(69) Event_ComputePortGoods_CarriesEventType: port_status surfaces each goods' EventType",
                 TestEventComputePortGoodsCarriesEventType, v => passed += v, e => failed += e);
+
+            // §invest + PortLevel exp-decay phase-6 (LocalBackendTradeEconomy.Invest + the decay catch-up).
+            // Invest gain → level → accum, the exp/accum clamps, the time-decay (drops level, settlement
+            // excluded), and the commerce+accum redis-table persistence round-trip.
+            await Run("(70) Invest_GainRaisesExpLevelAccum: goldCount → exp/level up + accum recorded",
+                TestInvestGainRaisesExpLevelAccum, v => passed += v, e => failed += e);
+            await Run("(71) Invest_ExpCap_AccumHardCap: huge invest clamps exp to MaxCommerceExp + accum to hardCap",
+                TestInvestExpCapAccumHardCap, v => passed += v, e => failed += e);
+            await Run("(72) PortLevelExpDecay_DropsLevel_SettlementExcluded: decay lowers exp/level; port 1 untouched",
+                TestPortLevelExpDecayDropsLevelSettlementExcluded, v => passed += v, e => failed += e);
+            await Run("(73) InvestCommerceAccum_PersistRoundTrip: invested commerce + accum survive a real DB reopen",
+                TestInvestCommerceAccumPersistRoundTrip, v => passed += v, e => failed += e);
+            await Run("(74) Invest_GoldCountZeroOrNegative_NoOp: goldCount <= 0 leaves commerce + accum unchanged",
+                TestInvestGoldCountZeroOrNegativeNoOp, v => passed += v, e => failed += e);
+            await Run("(75) Invest_PerPortIndependent_Accumulates: per-port keying + same-port accumulation",
+                TestInvestPerPortIndependentAndAccumulates, v => passed += v, e => failed += e);
+
+            // §town/invest route (LocalTownBackend — the gold-consuming commerce investment authority).
+            await Run("(76) TownInvest_Happy: in-band invest charges gold exactly → exp/level/accum + ItemDiff",
+                TestTownInvestHappy, v => passed += v, e => failed += e);
+            await Run("(77) TownInvest_BelowMin: investValue < per-action min → TownInvestBelowMin, gold uncharged",
+                TestTownInvestBelowMin, v => passed += v, e => failed += e);
+            await Run("(78) TownInvest_AboveMax: investValue > per-action max → TownInvestAboveMax, gold uncharged",
+                TestTownInvestAboveMax, v => passed += v, e => failed += e);
+            await Run("(79) TownInvest_InsufficientGold: in-band but gold short → InsufficientItem, gold uncharged",
+                TestTownInvestInsufficientGold, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -1726,7 +1752,7 @@ namespace FS1.Editor.Diagnostics
         }
 
         // (30b) trade impact: a buy raises the (port, goods) 시세 and a sell lowers it (거래량 즉시 반영,
-        // phase 4) — the localbackend mirror of go genv.TradeStore.ApplyImpact applied post-commit by
+        // phase 4) — the localbackend mirror of go genv.TradeWorldStore.ApplyImpact applied post-commit by
         // LocalTradeBackend. Asserts the RAW (unrounded) stored percent MOVES — robust regardless of the
         // port's CMS TradePower (which scales the magnitude via stability), since even a sub-1%p move
         // accumulates into the double. The formula NUMBERS are pinned by the go genv test; this asserts
@@ -1961,11 +1987,13 @@ namespace FS1.Editor.Diagnostics
             pricePercent.LoadFrom(new List<TradePricePercentRow>(), new SaveId(0L));
             var tax = new LocalTradeTaxModel();
             tax.LoadFrom(new List<TradeTaxPermilleRow>(), new SaveId(0L));
-            var commerce = new LocalTradeCommerceModel();
-            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
+            var commerce = new LocalTownCommerceModel();
+            commerce.LoadFrom(new List<TownCommerceRow>(), new SaveId(0L));
             var bought = new LocalTradeBoughtModel();
             bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
-            var economy = new LocalBackendTradeEconomy(cms, pricePercent, tax, commerce, bought, EmptyEventModel());
+            var economy = new LocalBackendTradeEconomy(
+                cms, pricePercent, tax, commerce, bought, EmptyEventModel(),
+                new LocalTownInvestAccumModel(), null, null); // pure-math: never calls Invest, so no persistence deps.
 
             // Seed the stored 시세 EXACTLY at the ceiling, then apply a buy with percentAtGate=100 (far
             // from the edge ⇒ a FULL, undamped delta). Any positive move added to the ceiling must clamp
@@ -2014,11 +2042,13 @@ namespace FS1.Editor.Diagnostics
             }
             // Default commerce (level 1) + an empty bought tally — the tax tests don't exercise
             // buyableCount, so the economy's stock inputs stay at their defaults.
-            var commerce = new LocalTradeCommerceModel();
-            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
+            var commerce = new LocalTownCommerceModel();
+            commerce.LoadFrom(new List<TownCommerceRow>(), new SaveId(0L));
             var bought = new LocalTradeBoughtModel();
             bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
-            return new LocalBackendTradeEconomy(new CmsProvider(), pricePercent, tax, commerce, bought, EmptyEventModel());
+            return new LocalBackendTradeEconomy(
+                new CmsProvider(), pricePercent, tax, commerce, bought, EmptyEventModel(),
+                new LocalTownInvestAccumModel(), null, null); // pure-math: never calls Invest.
         }
 
         // (31) LocalTrade_BuyTax_AddedOnTop: the 총독 tax RAISES the buy TOTAL (UWO-identical, added on
@@ -2485,22 +2515,22 @@ namespace FS1.Editor.Diagnostics
         }
 
         // =====================================================================
-        // §commerce — read seam (LocalTradeCommerceModel / Database / Loader)
+        // §commerce — read seam (LocalTownCommerceModel / Database / Loader)
         // =====================================================================
 
         // (45) An absent port reads the default level=1 / exp=0 (mirror of go GetCommerce's absent
         // fallback). Pure model check; no DB.
         private static UniTask TestCommerceAbsentDefaults()
         {
-            var model = new LocalTradeCommerceModel();
-            model.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
-            if (model.GetLevel(12345) != LocalTradeCommerceModel.DefaultLevel)
+            var model = new LocalTownCommerceModel();
+            model.LoadFrom(new List<TownCommerceRow>(), new SaveId(0L));
+            if (model.GetLevel(12345) != LocalTownCommerceModel.DefaultLevel)
             {
-                throw new Exception($"absent commerce level={model.GetLevel(12345)}, want {LocalTradeCommerceModel.DefaultLevel}");
+                throw new Exception($"absent commerce level={model.GetLevel(12345)}, want {LocalTownCommerceModel.DefaultLevel}");
             }
-            if (model.GetExp(12345) != LocalTradeCommerceModel.DefaultExp)
+            if (model.GetExp(12345) != LocalTownCommerceModel.DefaultExp)
             {
-                throw new Exception($"absent commerce exp={model.GetExp(12345)}, want {LocalTradeCommerceModel.DefaultExp}");
+                throw new Exception($"absent commerce exp={model.GetExp(12345)}, want {LocalTownCommerceModel.DefaultExp}");
             }
             return UniTask.CompletedTask;
         }
@@ -2517,12 +2547,12 @@ namespace FS1.Editor.Diagnostics
             const int level = 4;
             const int exp = 1500;
 
-            var commerceDb = new LocalTradeCommerceDatabase(backend);
+            var commerceDb = new LocalTownCommerceDatabase(backend);
             await commerceDb.SavePortCommerceAsync(portNo, level, exp);
 
             // Assert the persisted redis.value JSON shape directly (raw read).
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
-            string key = LocalTradeCommerceDatabase.PortKey(LocalTradePricePercentModel.LocalServerId, portNo);
+            string key = LocalTownCommerceDatabase.PortKey(LocalTradePricePercentModel.LocalServerId, portNo);
             string value;
             using (var raw = OpenRaw())
             {
@@ -2542,9 +2572,9 @@ namespace FS1.Editor.Diagnostics
 
             // REAL reopen: drain the async pool, reload the model, assert level + exp survive.
             await LocalBackendTestSupport.DrainAndResetPoolAsync();
-            var reopenDb = new LocalTradeCommerceDatabase(backend);
-            List<TradeCommerceRow> reopened = await reopenDb.GetActiveSaveCommerceRowsAsync();
-            var reopenModel = new LocalTradeCommerceModel();
+            var reopenDb = new LocalTownCommerceDatabase(backend);
+            List<TownCommerceRow> reopened = await reopenDb.GetActiveSaveCommerceRowsAsync();
+            var reopenModel = new LocalTownCommerceModel();
             reopenModel.LoadFrom(reopened, backend.ActiveSaveId.GetValueOrDefault());
             if (reopenModel.GetLevel(portNo) != level || reopenModel.GetExp(portNo) != exp)
             {
@@ -2681,8 +2711,8 @@ namespace FS1.Editor.Diagnostics
             var pricePercentDb = new LocalTradePricePercentDatabase(backend);
             var pricePercentModel = new LocalTradePricePercentModel();
             pricePercentModel.LoadFrom(new List<TradePricePercentRow>(), backend.ActiveSaveId.GetValueOrDefault());
-            var commerceModel = new LocalTradeCommerceModel();
-            commerceModel.LoadFrom(new List<TradeCommerceRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            var commerceModel = new LocalTownCommerceModel();
+            commerceModel.LoadFrom(new List<TownCommerceRow>(), backend.ActiveSaveId.GetValueOrDefault());
             if (commerceLevelForWalkPort > 0)
             {
                 commerceModel.SetCommerce(walkPortNo, commerceLevelForWalkPort, 0);
@@ -2693,9 +2723,10 @@ namespace FS1.Editor.Diagnostics
             var eventModel = new LocalTradeEventModel();
             eventModel.LoadFrom(new List<TradeEventRow>(), backend.ActiveSaveId.GetValueOrDefault());
             var eventDb = new LocalTradeEventDatabase(backend);
+            var commerceDb = new LocalTownCommerceDatabase(backend);
             var catchup = new LocalTradePricePercentCatchup(
                 backend, new CmsProvider(), pricePercentModel, commerceModel, pricePercentDb,
-                new MeanReversionRng(seed), eventModel, eventDb);
+                new MeanReversionRng(seed), eventModel, eventDb, commerceDb);
             return (pricePercentModel, pricePercentDb, catchup);
         }
 
@@ -2963,13 +2994,15 @@ namespace FS1.Editor.Diagnostics
             var pricePercentDb = new LocalTradePricePercentDatabase(backend);
             var pricePercentModel = new LocalTradePricePercentModel();
             pricePercentModel.LoadFrom(new List<TradePricePercentRow>(), backend.ActiveSaveId.GetValueOrDefault());
-            var commerceModel = new LocalTradeCommerceModel();
-            commerceModel.LoadFrom(new List<TradeCommerceRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            var commerceModel = new LocalTownCommerceModel();
+            commerceModel.LoadFrom(new List<TownCommerceRow>(), backend.ActiveSaveId.GetValueOrDefault());
             var eventDb = new LocalTradeEventDatabase(backend);
             var eventModel = new LocalTradeEventModel();
             eventModel.LoadFrom(new List<TradeEventRow>(), backend.ActiveSaveId.GetValueOrDefault());
+            var commerceDb = new LocalTownCommerceDatabase(backend);
             var catchup = new LocalTradePricePercentCatchup(
-                backend, new CmsProvider(), pricePercentModel, commerceModel, pricePercentDb, rng, eventModel, eventDb);
+                backend, new CmsProvider(), pricePercentModel, commerceModel, pricePercentDb, rng, eventModel, eventDb,
+                commerceDb);
             return (eventModel, eventDb, pricePercentModel, pricePercentDb, catchup);
         }
 
@@ -3110,13 +3143,15 @@ namespace FS1.Editor.Diagnostics
             pricePercent.LoadFrom(new List<TradePricePercentRow>(), new SaveId(0L));
             var tax = new LocalTradeTaxModel();
             tax.LoadFrom(new List<TradeTaxPermilleRow>(), new SaveId(0L));
-            var commerce = new LocalTradeCommerceModel();
-            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
+            var commerce = new LocalTownCommerceModel();
+            commerce.LoadFrom(new List<TownCommerceRow>(), new SaveId(0L));
             var bought = new LocalTradeBoughtModel();
             bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
             var eventModel = new LocalTradeEventModel();
             eventModel.LoadFrom(new List<TradeEventRow>(), new SaveId(0L));
-            var economy = new LocalBackendTradeEconomy(cms, pricePercent, tax, commerce, bought, eventModel);
+            var economy = new LocalBackendTradeEconomy(
+                cms, pricePercent, tax, commerce, bought, eventModel,
+                new LocalTownInvestAccumModel(), null, null); // pure-math: never calls Invest.
 
             var port = new PortNo(tradePortNo);
             var goods = new GoodsNo(notInMarketGoodsNo);
@@ -3464,8 +3499,8 @@ namespace FS1.Editor.Diagnostics
             long now = LocalTradeBoughtModel.NowSec();
             foreach (int lv in new[] { 1, 2, 5, 10 })
             {
-                var commerce = new LocalTradeCommerceModel();
-                commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
+                var commerce = new LocalTownCommerceModel();
+                commerce.LoadFrom(new List<TownCommerceRow>(), new SaveId(0L));
                 commerce.SetCommerce(tradePortNo, lv, 0);
                 var bought = new LocalTradeBoughtModel();
                 bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
@@ -3494,8 +3529,8 @@ namespace FS1.Editor.Diagnostics
             var port = new PortNo(tradePortNo);
             var goods = new GoodsNo(tradeGoodsNo);
             const long now = 1_000_000;
-            var commerce = new LocalTradeCommerceModel();
-            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L)); // lv1 ⇒ stock == base.
+            var commerce = new LocalTownCommerceModel();
+            commerce.LoadFrom(new List<TownCommerceRow>(), new SaveId(0L)); // lv1 ⇒ stock == base.
             var bought = new LocalTradeBoughtModel();
             bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
             ILocalBackendTradeEconomy economy = EconomyWithCommerceAndBought(commerce, bought);
@@ -3527,8 +3562,8 @@ namespace FS1.Editor.Diagnostics
                     "(no CMS market goods has BaseBuyableAmount 0)");
                 return UniTask.CompletedTask;
             }
-            var commerce = new LocalTradeCommerceModel();
-            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
+            var commerce = new LocalTownCommerceModel();
+            commerce.LoadFrom(new List<TownCommerceRow>(), new SaveId(0L));
             var bought = new LocalTradeBoughtModel();
             bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
             ILocalBackendTradeEconomy economy = EconomyWithCommerceAndBought(commerce, bought);
@@ -3549,8 +3584,8 @@ namespace FS1.Editor.Diagnostics
         // tradable goods is sold at the chosen port.
         private static UniTask TestBuyableCountNotBuyableHere()
         {
-            var commerce = new LocalTradeCommerceModel();
-            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
+            var commerce = new LocalTownCommerceModel();
+            commerce.LoadFrom(new List<TownCommerceRow>(), new SaveId(0L));
             var bought = new LocalTradeBoughtModel();
             bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
             ILocalBackendTradeEconomy economy = EconomyWithCommerceAndBought(commerce, bought);
@@ -3587,8 +3622,8 @@ namespace FS1.Editor.Diagnostics
             }
             var port = new PortNo(tradePortNo);
             var goods = new GoodsNo(tradeGoodsNo);
-            var commerce = new LocalTradeCommerceModel();
-            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L)); // lv1 ⇒ stock == base.
+            var commerce = new LocalTownCommerceModel();
+            commerce.LoadFrom(new List<TownCommerceRow>(), new SaveId(0L)); // lv1 ⇒ stock == base.
             var bought = new LocalTradeBoughtModel();
             bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
             ILocalBackendTradeEconomy economy = EconomyWithCommerceAndBought(commerce, bought);
@@ -3839,13 +3874,15 @@ namespace FS1.Editor.Diagnostics
             pricePercent.LoadFrom(new List<TradePricePercentRow>(), new SaveId(0L));
             var tax = new LocalTradeTaxModel();
             tax.LoadFrom(new List<TradeTaxPermilleRow>(), new SaveId(0L));
-            var commerce = new LocalTradeCommerceModel();
-            commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L)); // lv1 ⇒ stock == base.
+            var commerce = new LocalTownCommerceModel();
+            commerce.LoadFrom(new List<TownCommerceRow>(), new SaveId(0L)); // lv1 ⇒ stock == base.
             var bought = new LocalTradeBoughtModel();
             bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
             var ev = new LocalTradeEventModel();
             ev.LoadFrom(new List<TradeEventRow>(), new SaveId(0L));
-            var economy = new LocalBackendTradeEconomy(new CmsProvider(), pricePercent, tax, commerce, bought, ev);
+            var economy = new LocalBackendTradeEconomy(
+                new CmsProvider(), pricePercent, tax, commerce, bought, ev,
+                new LocalTownInvestAccumModel(), null, null); // pure-math: never calls Invest.
             return (economy, ev, bought);
         }
 
@@ -3899,13 +3936,15 @@ namespace FS1.Editor.Diagnostics
         // deterministic subject for the buyableCount tests (the price inputs stay at their defaults so only
         // the stock/bought axis varies).
         private static ILocalBackendTradeEconomy EconomyWithCommerceAndBought(
-            LocalTradeCommerceModel commerce, LocalTradeBoughtModel bought)
+            LocalTownCommerceModel commerce, LocalTradeBoughtModel bought)
         {
             var pricePercent = new LocalTradePricePercentModel();
             pricePercent.LoadFrom(new List<TradePricePercentRow>(), new SaveId(0L));
             var tax = new LocalTradeTaxModel();
             tax.LoadFrom(new List<TradeTaxPermilleRow>(), new SaveId(0L));
-            return new LocalBackendTradeEconomy(new CmsProvider(), pricePercent, tax, commerce, bought, EmptyEventModel());
+            return new LocalBackendTradeEconomy(
+                new CmsProvider(), pricePercent, tax, commerce, bought, EmptyEventModel(),
+                new LocalTownInvestAccumModel(), null, null); // pure-math: never calls Invest.
         }
 
         // An empty, save-0-stamped 교역 이벤트 model for the pure-economy builders (no event seeded ⇒ the
@@ -3915,6 +3954,607 @@ namespace FS1.Editor.Diagnostics
             var m = new LocalTradeEventModel();
             m.LoadFrom(new List<TradeEventRow>(), new SaveId(0L));
             return m;
+        }
+
+        // =====================================================================
+        // §invest + PortLevel exp-decay (phase 6)
+        // =====================================================================
+
+        // The smallest RequiredTotalExp among cms.PortLevel rows with No >= 2 (the level-2 threshold) and
+        // the largest RequiredTotalExp (MaxCommerceExp). Resolved at runtime (the FS1 PortLevel table is
+        // 0/100/300/…/4500 for No 1..10). hasLevel2 is false when CMS has only the base tier — the
+        // level-CHANGE tests then skip with a log (mirror of the walkPortNo guard).
+        private static (bool hasLevel2, int levelTwoExp, int maxExp) ResolvePortLevelThresholds()
+        {
+            bool found = false;
+            int levelTwoExp = 0;
+            int maxExp = 0;
+            foreach (CmsPortLevelRow row in new CmsProvider().GetAllPortLevelRows())
+            {
+                if (row == null)
+                {
+                    continue;
+                }
+                if (row.RequiredTotalExp > maxExp)
+                {
+                    maxExp = row.RequiredTotalExp;
+                }
+                if (row.No >= 2 && row.RequiredTotalExp > 0 && (!found || row.RequiredTotalExp < levelTwoExp))
+                {
+                    levelTwoExp = row.RequiredTotalExp;
+                    found = true;
+                }
+            }
+            return (found, levelTwoExp, maxExp);
+        }
+
+        // (70) A single invest of `goldCount` gold raises the port's commerce exp (addedExp =
+        // floor(goldCount × InvestItemPointValue / InvestExpDivisorDefault) — the single-player DEFAULT
+        // divisor), recomputes its level, and records the same investValue into the per-port accumulator.
+        // Asserts the returned InvestResult AND the shared in-memory models. Mirror of go TestInvest_Gain.
+        private static async UniTask TestInvestGainRaisesExpLevelAccum()
+        {
+            (bool hasLevel2, int levelTwoExp, int maxExp) = ResolvePortLevelThresholds();
+            if (!hasLevel2)
+            {
+                Debug.Log("[RunLocalTradeTests] invest gain skipped (CMS PortLevel has no level >= 2)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+            TradeCtx ctx = await BuildTradeBackend(backend);
+
+            // goldCount chosen so addedExp == levelTwoExp exactly (gold→points ×1, ÷ default divisor).
+            long division = InvestExpDivisorDefault.Value;
+            long pointVal = InvestItemPointValue.Value;
+            long goldCount = levelTwoExp * division / pointVal; // integer-exact (pointVal == 1).
+            long investValue = goldCount * pointVal;
+            int expectedExp = (int)System.Math.Min(investValue / division, (long)maxExp);
+            int expectedLevel = LocalBackendTradeEconomy.CommerceLevelForExp(new CmsProvider(), expectedExp);
+
+            var port = new PortNo(tradePortNo);
+            InvestResult res = await ctx.Economy.Invest(port, goldCount);
+
+            if (res.Exp != expectedExp || res.Level != expectedLevel || res.Accum != investValue)
+            {
+                throw new Exception(
+                    $"invest gain: result exp={res.Exp}/level={res.Level}/accum={res.Accum}, " +
+                    $"want {expectedExp}/{expectedLevel}/{investValue}");
+            }
+            if (expectedLevel < 2)
+            {
+                throw new Exception($"invest gain: expected level >= 2 from exp {expectedExp}, got {expectedLevel}");
+            }
+            // The shared in-memory models reflect the invest (the economy mutated them in place).
+            if (ctx.CommerceModel.GetExp(tradePortNo) != expectedExp
+                || ctx.CommerceModel.GetLevel(tradePortNo) != expectedLevel)
+            {
+                throw new Exception(
+                    $"invest gain: in-memory commerce exp={ctx.CommerceModel.GetExp(tradePortNo)}/" +
+                    $"level={ctx.CommerceModel.GetLevel(tradePortNo)}, want {expectedExp}/{expectedLevel}");
+            }
+            if (ctx.AccumModel.GetAccum(tradePortNo) != investValue)
+            {
+                throw new Exception(
+                    $"invest gain: in-memory accum={ctx.AccumModel.GetAccum(tradePortNo)}, want {investValue}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (71) A single huge invest clamps the commerce exp to MaxCommerceExp (the lv-max threshold) and
+        // the accumulator to InvestAccumHardCap. goldCount = hardCap + 5000 ⇒ addedExp far exceeds maxExp
+        // (clamped) AND investValue exceeds the hardCap (clamped). Mirror of go TestInvest_ExpCap +
+        // _AccumHardCap.
+        private static async UniTask TestInvestExpCapAccumHardCap()
+        {
+            (bool hasLevel2, int _, int maxExp) = ResolvePortLevelThresholds();
+            if (!hasLevel2 || maxExp <= 0)
+            {
+                Debug.Log("[RunLocalTradeTests] invest cap skipped (CMS PortLevel has no level >= 2)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+            TradeCtx ctx = await BuildTradeBackend(backend);
+
+            long hardCap = InvestAccumHardCap.Value;
+            long goldCount = hardCap + 5000; // investValue = goldCount × 1 > hardCap; addedExp ≫ maxExp.
+            int expectedLevel = LocalBackendTradeEconomy.CommerceLevelForExp(new CmsProvider(), maxExp);
+
+            var port = new PortNo(tradePortNo);
+            InvestResult res = await ctx.Economy.Invest(port, goldCount);
+
+            if (res.Exp != maxExp)
+            {
+                throw new Exception($"invest exp cap: result exp={res.Exp}, want clamp to MaxCommerceExp {maxExp}");
+            }
+            if (res.Accum != hardCap)
+            {
+                throw new Exception($"invest accum hardCap: result accum={res.Accum}, want clamp to {hardCap}");
+            }
+            if (res.Level != expectedLevel)
+            {
+                throw new Exception($"invest exp cap: result level={res.Level}, want {expectedLevel} (level at maxExp)");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (72) The PortLevel exp-decay catch-up lowers a non-settlement port's commerce exp over elapsed
+        // 8h cycles (exp -= ceil(exp × permille / 1000)) → its level DROPS; the settlement port (No 1) is
+        // EXCLUDED (its sentinel commerce is untouched). Mirror of go
+        // TestRunPortLevelExpDecayCycle_DecaysAndRecomputesLevel + _ExcludesSettlementPort.
+        private static async UniTask TestPortLevelExpDecayDropsLevelSettlementExcluded()
+        {
+            (bool hasLevel2, int levelTwoExp, int _) = ResolvePortLevelThresholds();
+            if (!hasLevel2)
+            {
+                Debug.Log("[RunLocalTradeTests] decay skipped (CMS PortLevel has no level >= 2)");
+                return;
+            }
+            if (walkPortNo == 0)
+            {
+                Debug.Log("[RunLocalTradeTests] decay skipped (no non-settlement port in CMS)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+            TradeCtx ctx = await BuildTradeBackend(backend);
+
+            int seedLevel = LocalBackendTradeEconomy.CommerceLevelForExp(new CmsProvider(), levelTwoExp); // == 2.
+            // Seed the non-settlement target AND a settlement (No 1) sentinel at exactly the level-2
+            // threshold (level 2). One decay cycle drops the non-settlement exp below the threshold
+            // (dec = ceil(exp/1000) >= 1) ⇒ level 1; the settlement port must stay level 2.
+            ctx.CommerceModel.SetCommerce(walkPortNo, seedLevel, levelTwoExp);
+            ctx.CommerceModel.SetCommerce(1, seedLevel, levelTwoExp);
+
+            // Drive a deterministic "now" with the decay stamp 2 whole intervals + a remainder in the past.
+            const long nowSec = 1_700_000_000L;
+            int interval = LocalTownCvar.PortLevelExpDecay.IntervalSec;
+            long decayStamp = nowSec - (2L * interval + 100L);
+            await ctx.CommerceDb.SetPortLevelExpDecayLastAdvancedAsync(decayStamp);
+
+            await ctx.Catchup.RunCatchupAsync(nowSec);
+
+            // The non-settlement port decayed below the threshold ⇒ exp dropped AND level fell to 1.
+            int walkExp = ctx.CommerceModel.GetExp(walkPortNo);
+            int walkLevel = ctx.CommerceModel.GetLevel(walkPortNo);
+            if (walkExp >= levelTwoExp)
+            {
+                throw new Exception($"decay: walk port exp={walkExp} did not drop below threshold {levelTwoExp}");
+            }
+            if (walkLevel >= seedLevel)
+            {
+                throw new Exception($"decay: walk port level={walkLevel} did not drop below seed {seedLevel}");
+            }
+
+            // The settlement port (No 1) is excluded — its sentinel is untouched.
+            if (ctx.CommerceModel.GetExp(1) != levelTwoExp || ctx.CommerceModel.GetLevel(1) != seedLevel)
+            {
+                throw new Exception(
+                    $"decay: settlement port (No 1) was decayed — exp={ctx.CommerceModel.GetExp(1)}/" +
+                    $"level={ctx.CommerceModel.GetLevel(1)}, want {levelTwoExp}/{seedLevel}");
+            }
+
+            // The decay stamp advanced by exactly the applied 2 cycles (sub-interval remainder preserved).
+            long newStamp = (await ctx.CommerceDb.GetPortLevelExpDecayLastAdvancedAsync()).Value;
+            if (newStamp != decayStamp + 2L * interval)
+            {
+                throw new Exception($"decay stamp={newStamp}, want {decayStamp + 2L * interval}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (73) An invested commerce (level+exp) AND the per-port accumulator both survive a REAL DB reopen,
+        // and the stored redis.value JSON shapes are the frozen {"level":N,"exp":M} (commerce) and
+        // {"<port>":accum} (accum) — so neither can drift from go. Mirror of TestCommercePersistRoundTrip
+        // for the phase-6 invest writers.
+        private static async UniTask TestInvestCommerceAccumPersistRoundTrip()
+        {
+            (bool hasLevel2, int levelTwoExp, int maxExp) = ResolvePortLevelThresholds();
+            if (!hasLevel2)
+            {
+                Debug.Log("[RunLocalTradeTests] invest persist skipped (CMS PortLevel has no level >= 2)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+            TradeCtx ctx = await BuildTradeBackend(backend);
+
+            long division = InvestExpDivisorDefault.Value;
+            long pointVal = InvestItemPointValue.Value;
+            long goldCount = levelTwoExp * division / pointVal;
+            long investValue = goldCount * pointVal;
+            int expectedExp = (int)System.Math.Min(investValue / division, (long)maxExp);
+            int expectedLevel = LocalBackendTradeEconomy.CommerceLevelForExp(new CmsProvider(), expectedExp);
+
+            await ctx.Economy.Invest(new PortNo(tradePortNo), goldCount);
+
+            // Raw redis.value JSON assertions (the frozen shapes the go side must agree with).
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            string commerceKey =
+                LocalTownCommerceDatabase.PortKey(LocalTradePricePercentModel.LocalServerId, tradePortNo);
+            string accumKey = LocalTownInvestAccumDatabase.UserKey(
+                LocalTradePricePercentModel.LocalServerId, backend.ActiveSaveId.Value.Value);
+            string commerceValue;
+            string accumValue;
+            using (var raw = OpenRaw())
+            {
+                commerceValue = raw.ExecuteScalar<string>("SELECT value FROM redis WHERE key = ?", commerceKey);
+                accumValue = raw.ExecuteScalar<string>("SELECT value FROM redis WHERE key = ?", accumKey);
+            }
+            var commerceParsed = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, int>>(commerceValue);
+            if (commerceParsed == null
+                || !commerceParsed.TryGetValue("level", out int storedLevel) || storedLevel != expectedLevel
+                || !commerceParsed.TryGetValue("exp", out int storedExp) || storedExp != expectedExp)
+            {
+                throw new Exception(
+                    $"invest persist: commerce redis.value '{commerceValue}' missing/wrong level:{expectedLevel} exp:{expectedExp}");
+            }
+            var accumParsed = Newtonsoft.Json.JsonConvert.DeserializeObject<Dictionary<string, long>>(accumValue);
+            if (accumParsed == null
+                || !accumParsed.TryGetValue(tradePortNo.ToString(), out long storedAccum) || storedAccum != investValue)
+            {
+                throw new Exception(
+                    $"invest persist: accum redis.value '{accumValue}' missing/wrong port {tradePortNo}:{investValue}");
+            }
+
+            // REAL reopen: drain the async pool, reload both models, assert the invested state survives.
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            var reopenCommerceDb = new LocalTownCommerceDatabase(backend);
+            var reopenCommerceModel = new LocalTownCommerceModel();
+            reopenCommerceModel.LoadFrom(
+                await reopenCommerceDb.GetActiveSaveCommerceRowsAsync(), backend.ActiveSaveId.GetValueOrDefault());
+            var reopenAccumDb = new LocalTownInvestAccumDatabase(backend);
+            var reopenAccumModel = new LocalTownInvestAccumModel();
+            reopenAccumModel.LoadFrom(
+                await reopenAccumDb.GetActiveSaveInvestAccumRowsAsync(), backend.ActiveSaveId.GetValueOrDefault());
+
+            if (reopenCommerceModel.GetLevel(tradePortNo) != expectedLevel
+                || reopenCommerceModel.GetExp(tradePortNo) != expectedExp)
+            {
+                throw new Exception(
+                    $"invest persist: after reopen commerce level={reopenCommerceModel.GetLevel(tradePortNo)}/" +
+                    $"exp={reopenCommerceModel.GetExp(tradePortNo)}, want {expectedLevel}/{expectedExp}");
+            }
+            if (reopenAccumModel.GetAccum(tradePortNo) != investValue)
+            {
+                throw new Exception(
+                    $"invest persist: after reopen accum={reopenAccumModel.GetAccum(tradePortNo)}, want {investValue}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (74) A goldCount <= 0 is a no-op: investValue clamps to 0, so the commerce exp/level and the
+        // per-port accumulator are unchanged from the prior state and the returned result reflects that
+        // unchanged state (the seam stays total — the caller rejects a non-positive count before
+        // charging). Mirror of go TestInvest_GoldCountZeroOrNegative_NoOp.
+        private static async UniTask TestInvestGoldCountZeroOrNegativeNoOp()
+        {
+            (bool hasLevel2, int levelTwoExp, int maxExp) = ResolvePortLevelThresholds();
+            if (!hasLevel2)
+            {
+                Debug.Log("[RunLocalTradeTests] invest no-op skipped (CMS PortLevel has no level >= 2)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+            TradeCtx ctx = await BuildTradeBackend(backend);
+
+            long division = InvestExpDivisorDefault.Value;
+            long pointVal = InvestItemPointValue.Value;
+            long goldCount = levelTwoExp * division / pointVal;
+            long investValue = goldCount * pointVal;
+            int baseExp = (int)System.Math.Min(investValue / division, (long)maxExp);
+            int baseLevel = LocalBackendTradeEconomy.CommerceLevelForExp(new CmsProvider(), baseExp);
+
+            var port = new PortNo(tradePortNo);
+            await ctx.Economy.Invest(port, goldCount); // baseline
+
+            foreach (long noop in new long[] { 0, -5, -goldCount })
+            {
+                InvestResult res = await ctx.Economy.Invest(port, noop);
+                if (res.Exp != baseExp || res.Level != baseLevel || res.Accum != investValue)
+                {
+                    throw new Exception(
+                        $"invest no-op gold={noop}: result exp={res.Exp}/level={res.Level}/accum={res.Accum}, " +
+                        $"want unchanged {baseExp}/{baseLevel}/{investValue}");
+                }
+            }
+            if (ctx.CommerceModel.GetExp(tradePortNo) != baseExp
+                || ctx.AccumModel.GetAccum(tradePortNo) != investValue)
+            {
+                throw new Exception(
+                    $"invest no-op: in-memory exp={ctx.CommerceModel.GetExp(tradePortNo)}/" +
+                    $"accum={ctx.AccumModel.GetAccum(tradePortNo)}, want {baseExp}/{investValue}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (75) Commerce exp/level + the accumulator are PER PORT: investing port A does not touch port B,
+        // and re-investing the SAME port ACCUMULATES (exp + accum both grow). Proves both the per-port
+        // keying and the additive accumulation in one pass. Mirror of go
+        // TestInvest_CommercePerPort_AccumPerUser (single-player ⇒ the per-user axis is the one user; the
+        // per-PORT axis is what matters here).
+        private static async UniTask TestInvestPerPortIndependentAndAccumulates()
+        {
+            (bool hasLevel2, int levelTwoExp, int maxExp) = ResolvePortLevelThresholds();
+            if (!hasLevel2)
+            {
+                Debug.Log("[RunLocalTradeTests] invest per-port skipped (CMS PortLevel has no level >= 2)");
+                return;
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long _) = await NewSaveAsync();
+            TradeCtx ctx = await BuildTradeBackend(backend);
+
+            long division = InvestExpDivisorDefault.Value;
+            long pointVal = InvestItemPointValue.Value;
+            long unitGold = levelTwoExp * division / pointVal; // one invest ⇒ addedExp == levelTwoExp.
+            long unitValue = unitGold * pointVal;
+            int portA = tradePortNo;
+            int portB = tradePortNo + 1; // a distinct, never-invested port key.
+            var cms = new CmsProvider();
+
+            // Invest A once, then B once: each is independent (same exp/accum, separate ports).
+            await ctx.Economy.Invest(new PortNo(portA), unitGold);
+            InvestResult resB = await ctx.Economy.Invest(new PortNo(portB), unitGold);
+
+            if (resB.Exp != levelTwoExp || resB.Accum != unitValue)
+            {
+                throw new Exception($"invest B: exp={resB.Exp}/accum={resB.Accum}, want {levelTwoExp}/{unitValue}");
+            }
+            if (ctx.CommerceModel.GetExp(portA) != levelTwoExp || ctx.AccumModel.GetAccum(portA) != unitValue)
+            {
+                throw new Exception(
+                    $"invest B leaked into A: A exp={ctx.CommerceModel.GetExp(portA)}/accum={ctx.AccumModel.GetAccum(portA)}, " +
+                    $"want {levelTwoExp}/{unitValue}");
+            }
+
+            // Re-invest A: exp + accum ACCUMULATE on A (exp 2×levelTwoExp capped at maxExp, accum 2×unit).
+            int expA2 = (int)System.Math.Min(2L * levelTwoExp, (long)maxExp);
+            long accumA2 = 2L * unitValue;
+            int levelA2 = LocalBackendTradeEconomy.CommerceLevelForExp(cms, expA2);
+            InvestResult resA2 = await ctx.Economy.Invest(new PortNo(portA), unitGold);
+
+            if (resA2.Exp != expA2 || resA2.Level != levelA2 || resA2.Accum != accumA2)
+            {
+                throw new Exception(
+                    $"invest A re-invest: exp={resA2.Exp}/level={resA2.Level}/accum={resA2.Accum}, " +
+                    $"want {expA2}/{levelA2}/{accumA2}");
+            }
+            // B is untouched by A's re-invest (per-port isolation).
+            if (ctx.CommerceModel.GetExp(portB) != levelTwoExp || ctx.AccumModel.GetAccum(portB) != unitValue)
+            {
+                throw new Exception(
+                    $"A re-invest leaked into B: B exp={ctx.CommerceModel.GetExp(portB)}/accum={ctx.AccumModel.GetAccum(portB)}, " +
+                    $"want {levelTwoExp}/{unitValue}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // =====================================================================
+        // §town/invest route (LocalTownBackend — the gold-consuming commerce investment authority)
+        // =====================================================================
+
+        // Builds a LocalTownBackend over the SAME freshly loaded shared graph BuildTradeBackend wires
+        // (the shared item/commerce/accum Secure* models + the economy seam + the bus), then constructs
+        // the route authority with its own LocalTownDatabase (the gold-debit tx) + a LocalItemWorld over
+        // the shared item model. The returned TradeCtx's CommerceModel/AccumModel/ItemModel ARE the
+        // models the economy mutates, so a route invest is observable on them.
+        private static async UniTask<(LocalTownBackend, TradeCtx)> BuildTownBackend(LocalBackendImpl backend)
+        {
+            TradeCtx ctx = await BuildTradeBackend(backend);
+            var cms = new CmsProvider();
+            var town = new LocalTownBackend(
+                backend, new LocalTownDatabase(backend), ctx.Bus, cms,
+                ctx.ItemModel, new LocalItemWorld(ctx.ItemModel, cms), ctx.Economy,
+                ctx.CommerceModel, ctx.AccumModel);
+            return (town, ctx);
+        }
+
+        // The per-action invest bound for a FRESH user (accum 0): min = InvestMinBase; max = min ×
+        // InvestMaxMultiple. The route gates investValue (= goldCount × InvestItemPointValue, and
+        // InvestItemPointValue == 1 ⇒ investValue == goldCount) on it.
+        private static long FreshInvestMin() => InvestMinBase.Value;
+        private static long FreshInvestMax() => (long)InvestMinBase.Value * InvestMaxMultiple.Value;
+
+        private static void AssertTownReject(
+            NetworkResponse<TownInvest> resp, EErrorCode want, string label)
+        {
+            if (resp.IsSuccess)
+            {
+                throw new Exception($"town/invest reject '{label}' succeeded, want {want}");
+            }
+            if (ErrCode(resp.ErrorData) != want)
+            {
+                throw new Exception($"town/invest reject '{label}' Code={ErrCode(resp.ErrorData)}, want {want}");
+            }
+        }
+
+        // (76) town/invest happy: a gold-funded invest inside the per-action [min, max] band SUCCEEDS —
+        // charges EXACTLY goldCount gold, raises commerce exp/level (= floor(investValue/divisor) clamped
+        // → CommerceLevelForExp), records the accumulator (= investValue), publishes L2C.TownInvest with
+        // those values + a NEGATIVE-gold ItemDiffEvent (the localbackend bridge). Mirror of go
+        // TestTownInvestHappy.
+        private static async UniTask TestTownInvestHappy()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            long goldCount = FreshInvestMin() + 50000; // comfortably inside [min, max] for a fresh user.
+            long startGold = goldCount + 500;
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SetItemAmountCost(raw, userId, GoldItemNo, startGold, averageCost: 0);
+            }
+
+            (LocalTownBackend town, TradeCtx ctx) = await BuildTownBackend(backend);
+            TownInvest published = null;
+            ItemDiffEvent diff = null;
+            Action<TownInvest> pubHandler = e => published = e;
+            Action<ItemDiffEvent> diffHandler = e => diff = e;
+            ctx.Bus.Subscribe(pubHandler);
+            ctx.Bus.Subscribe(diffHandler);
+
+            long pointVal = InvestItemPointValue.Value;
+            long division = InvestExpDivisorDefault.Value;
+            long investValue = goldCount * pointVal;
+            var cms = new CmsProvider();
+            int expectedExp = (int)System.Math.Min(investValue / division, (long)LocalBackendTradeEconomy.MaxCommerceExp(cms));
+            int expectedLevel = LocalBackendTradeEconomy.CommerceLevelForExp(cms, expectedExp);
+
+            NetworkResponse<TownInvest> resp;
+            try
+            {
+                resp = await town.InvestAsync(new PortNo(tradePortNo), goldCount);
+            }
+            finally
+            {
+                ctx.Bus.Unsubscribe(pubHandler);
+                ctx.Bus.Unsubscribe(diffHandler);
+            }
+
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"town/invest happy failed: Code={ErrCode(resp.ErrorData)}");
+            }
+            // gold charged EXACTLY goldCount.
+            long remaining = await ItemAmountFromDb(userId, GoldItemNo);
+            if (remaining != startGold - goldCount)
+            {
+                throw new Exception($"town/invest happy: gold amount={remaining}, want {startGold - goldCount}");
+            }
+            // the response carries the new commerce + accum.
+            if (resp.Data.Level != expectedLevel || resp.Data.Exp != expectedExp || (long)resp.Data.Accum != investValue)
+            {
+                throw new Exception(
+                    $"town/invest happy: resp level={resp.Data.Level}/exp={resp.Data.Exp}/accum={(long)resp.Data.Accum}, " +
+                    $"want {expectedLevel}/{expectedExp}/{investValue}");
+            }
+            // the published L2C event matches.
+            if (published == null || published.Level != expectedLevel || published.Exp != expectedExp || (long)published.Accum != investValue)
+            {
+                throw new Exception("town/invest happy: published TownInvest missing or mismatched");
+            }
+            // the shared in-memory commerce + accum advanced.
+            if (ctx.CommerceModel.GetExp(tradePortNo) != expectedExp
+                || ctx.CommerceModel.GetLevel(tradePortNo) != expectedLevel
+                || ctx.AccumModel.GetAccum(tradePortNo) != investValue)
+            {
+                throw new Exception("town/invest happy: in-memory commerce/accum did not match the invest");
+            }
+            // a NEGATIVE-gold ItemDiffEvent was published (the localbackend bridge).
+            Item gd = diff == null ? null : FindItem(new List<Item>(diff.Items), GoldItemNo);
+            if (gd == null || (long)gd.Amount != -goldCount)
+            {
+                throw new Exception(
+                    "town/invest happy: ItemDiffEvent gold amount=" +
+                    $"{(gd == null ? "missing" : ((long)gd.Amount).ToString())}, want {-goldCount}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (77) town/invest reject: investValue below the per-action minimum → TownInvestBelowMin, with
+        // the gold UNCHARGED (the gate fires before the gold debit). Mirror of go TestTownInvestBelowMin.
+        private static async UniTask TestTownInvestBelowMin()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            const long startGold = 1_000_000; // plenty — so the reject is the bound, not insufficient gold.
+            long goldCount = FreshInvestMin() - 1; // investValue just below min.
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SetItemAmountCost(raw, userId, GoldItemNo, startGold, averageCost: 0);
+            }
+
+            (LocalTownBackend town, TradeCtx _) = await BuildTownBackend(backend);
+            NetworkResponse<TownInvest> resp = await town.InvestAsync(new PortNo(tradePortNo), goldCount);
+            AssertTownReject(resp, EErrorCode.TownInvestBelowMin, "below min");
+
+            long remaining = await ItemAmountFromDb(userId, GoldItemNo);
+            if (remaining != startGold)
+            {
+                throw new Exception($"town/invest below-min: gold was charged ({remaining}), want unchanged {startGold}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (78) town/invest reject: investValue above the per-action maximum (min × InvestMaxMultiple for a
+        // fresh user) → TownInvestAboveMax, gold UNCHARGED. Mirror of go TestTownInvestAboveMax.
+        private static async UniTask TestTownInvestAboveMax()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            long goldCount = FreshInvestMax() + 1; // investValue just above max.
+            long startGold = goldCount + 1;        // enough gold so the reject is the bound, not insufficient.
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SetItemAmountCost(raw, userId, GoldItemNo, startGold, averageCost: 0);
+            }
+
+            (LocalTownBackend town, TradeCtx _) = await BuildTownBackend(backend);
+            NetworkResponse<TownInvest> resp = await town.InvestAsync(new PortNo(tradePortNo), goldCount);
+            AssertTownReject(resp, EErrorCode.TownInvestAboveMax, "above max");
+
+            long remaining = await ItemAmountFromDb(userId, GoldItemNo);
+            if (remaining != startGold)
+            {
+                throw new Exception($"town/invest above-max: gold was charged ({remaining}), want unchanged {startGold}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+        }
+
+        // (79) town/invest reject: an in-band investValue but the gold stack is short of goldCount →
+        // InsufficientItem (the witem CheckCost gate, AFTER the min/max gate), gold UNCHARGED. Mirror of
+        // go TestTownInvestInsufficientGold.
+        private static async UniTask TestTownInvestInsufficientGold()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+            (LocalBackendImpl backend, long userId) = await NewSaveAsync();
+
+            long goldCount = FreshInvestMin() + 50000; // inside [min, max].
+            long startGold = goldCount - 1;            // one short — passes the bound, fails the gold gate.
+
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                SetItemAmountCost(raw, userId, GoldItemNo, startGold, averageCost: 0);
+            }
+
+            (LocalTownBackend town, TradeCtx _) = await BuildTownBackend(backend);
+            NetworkResponse<TownInvest> resp = await town.InvestAsync(new PortNo(tradePortNo), goldCount);
+            AssertTownReject(resp, EErrorCode.InsufficientItem, "insufficient gold");
+
+            long remaining = await ItemAmountFromDb(userId, GoldItemNo);
+            if (remaining != startGold)
+            {
+                throw new Exception($"town/invest insufficient: gold changed ({remaining}), want unchanged {startGold}");
+            }
+
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
         }
 
         // =====================================================================
@@ -3931,9 +4571,12 @@ namespace FS1.Editor.Diagnostics
             public LocalFleetModel FleetModel;
             public LocalTradePricePercentModel TradePricePercentModel;
             public LocalTradeTaxModel TaxModel;
-            public LocalTradeCommerceModel CommerceModel;
+            public LocalTownCommerceModel CommerceModel;
             public LocalTradeBoughtModel BoughtModel;
             public LocalTradeEventModel EventModel;
+            public LocalTownInvestAccumModel AccumModel;
+            public ILocalTownCommerceDatabase CommerceDb;
+            public ILocalTownInvestAccumDatabase AccumDb;
             public ILocalBackendTradeEconomy Economy;
             public LocalTradePricePercentCatchup Catchup;
         }
@@ -4038,10 +4681,18 @@ namespace FS1.Editor.Diagnostics
             // The commerce model — loaded + stamped so the catch-up's freshness guard passes (it reads
             // commerce for ComputeStability) AND the economy's buyableCount STOCK scales by it. Empty in
             // the all-default level=1 state.
-            var commerceDb = new LocalTradeCommerceDatabase(backend);
-            var commerceModel = new LocalTradeCommerceModel();
-            List<TradeCommerceRow> commerceRows = await commerceDb.GetActiveSaveCommerceRowsAsync();
+            var commerceDb = new LocalTownCommerceDatabase(backend);
+            var commerceModel = new LocalTownCommerceModel();
+            List<TownCommerceRow> commerceRows = await commerceDb.GetActiveSaveCommerceRowsAsync();
             commerceModel.LoadFrom(commerceRows, backend.ActiveSaveId.GetValueOrDefault());
+
+            // The per-(port, user) personal-investment accumulator model (phase 6) — loaded + stamped so a
+            // future invest's freshness guard passes. Empty until a first invest. The economy's Invest seam
+            // reads/clamps/writes it; the accum DB is its write-through persistence.
+            var accumDb = new LocalTownInvestAccumDatabase(backend);
+            var accumModel = new LocalTownInvestAccumModel();
+            List<TownInvestAccumRow> accumRows = await accumDb.GetActiveSaveInvestAccumRowsAsync();
+            accumModel.LoadFrom(accumRows, backend.ActiveSaveId.GetValueOrDefault());
 
             // The per-(port, user) bought model — loaded + stamped with tradeModelStamp (so the M2
             // stale-model case marks it stale too, like 시세/tax). Empty until a buy records a tally. The
@@ -4062,7 +4713,8 @@ namespace FS1.Editor.Diagnostics
             eventModel.LoadFrom(eventRows, tradeModelStamp);
 
             var economy = new LocalBackendTradeEconomy(
-                cms, pricePercentModel, taxModel, commerceModel, boughtModel, eventModel);
+                cms, pricePercentModel, taxModel, commerceModel, boughtModel, eventModel,
+                accumModel, commerceDb, accumDb);
 
             // The wall-clock catch-up wired into the trade backend (run lazily before each
             // port_status/buy/sell). On a fresh save its stamp is absent, so the first trade op just
@@ -4071,7 +4723,7 @@ namespace FS1.Editor.Diagnostics
             // reversion deterministic.
             var catchup = new LocalTradePricePercentCatchup(
                 backend, cms, pricePercentModel, commerceModel, pricePercentDb, new MeanReversionRng(12345),
-                eventModel, eventDb);
+                eventModel, eventDb, commerceDb);
 
             var trade = new LocalTradeBackend(
                 backend, new LocalTradeDatabase(backend), bus, cms,
@@ -4090,6 +4742,9 @@ namespace FS1.Editor.Diagnostics
                 CommerceModel = commerceModel,
                 BoughtModel = boughtModel,
                 EventModel = eventModel,
+                AccumModel = accumModel,
+                CommerceDb = commerceDb,
+                AccumDb = accumDb,
                 Economy = economy,
                 Catchup = catchup,
             };
@@ -4695,12 +5350,13 @@ namespace FS1.Editor.Diagnostics
                 pricePercent.LoadFrom(new List<TradePricePercentRow>(), new SaveId(0L));
                 var tax = new LocalTradeTaxModel();
                 tax.LoadFrom(new List<TradeTaxPermilleRow>(), new SaveId(0L));
-                var commerce = new LocalTradeCommerceModel();
-                commerce.LoadFrom(new List<TradeCommerceRow>(), new SaveId(0L));
+                var commerce = new LocalTownCommerceModel();
+                commerce.LoadFrom(new List<TownCommerceRow>(), new SaveId(0L));
                 var bought = new LocalTradeBoughtModel();
                 bought.LoadFrom(new List<TradeBoughtRow>(), new SaveId(0L));
                 sharedEconomy = new LocalBackendTradeEconomy(
-                    new CmsProvider(), pricePercent, tax, commerce, bought, EmptyEventModel());
+                    new CmsProvider(), pricePercent, tax, commerce, bought, EmptyEventModel(),
+                    new LocalTownInvestAccumModel(), null, null); // pure-math: never calls Invest.
             }
             return sharedEconomy;
         }

@@ -66,17 +66,18 @@ const (
 	L2cRegisterChat                EL2cType = 42
 	L2cRegisterNickname            EL2cType = 43
 	L2cServiceStatus               EL2cType = 44
-	L2cTrackMainQuestAccept        EL2cType = 45
-	L2cTrackMainQuestReward        EL2cType = 46
-	L2cTrackMainQuestComplete      EL2cType = 47
-	L2cTrackStatus                 EL2cType = 48
-	L2cTradeBuy                    EL2cType = 49
-	L2cTradePortStatus             EL2cType = 50
-	L2cTradeSell                   EL2cType = 51
-	L2cVerify                      EL2cType = 52
+	L2cTownInvest                  EL2cType = 45
+	L2cTrackMainQuestAccept        EL2cType = 46
+	L2cTrackMainQuestReward        EL2cType = 47
+	L2cTrackMainQuestComplete      EL2cType = 48
+	L2cTrackStatus                 EL2cType = 49
+	L2cTradeBuy                    EL2cType = 50
+	L2cTradePortStatus             EL2cType = 51
+	L2cTradeSell                   EL2cType = 52
+	L2cVerify                      EL2cType = 53
 )
 
-const L2cMax EL2cType = 53
+const L2cMax EL2cType = 54
 
 var gL2cNames = [...]string{
 	"CheatDelUniqueItem",
@@ -124,6 +125,7 @@ var gL2cNames = [...]string{
 	"RegisterChat",
 	"RegisterNickname",
 	"ServiceStatus",
+	"TownInvest",
 	"TrackMainQuestAccept",
 	"TrackMainQuestReward",
 	"TrackMainQuestComplete",
@@ -556,6 +558,17 @@ type FServiceStatus struct {
 
 func (this *FServiceStatus) PacketType() EL2cType {
 	return L2cServiceStatus
+}
+
+type FTownInvest struct {
+	Level    int32
+	Exp      int32
+	Accum    cms.FI64Id
+	ItemDiff []co.FItem
+}
+
+func (this *FTownInvest) PacketType() EL2cType {
+	return L2cTownInvest
 }
 
 type FTrackMainQuestAccept struct {

@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 23 tables
+    /// AUTO-GENERATED from schema: 24 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,7 +42,7 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 23f; // 23 tables
+                float step = 1f / 24f; // 24 tables
                 
                 
                 // Import chat_category table
@@ -147,6 +147,12 @@ namespace FS1.Editor.Cms
                 progress += step;
                 
                 
+                // Import port_level table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing port_level table...", progress);
+                ImportCsvToScriptableObject<CmsPortLevelTable, CmsPortLevelRow>("PortLevel", ParsePortLevelRow);
+                progress += step;
+                
+                
                 // Import production table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing production table...", progress);
                 ImportCsvToScriptableObject<CmsProductionTable, CmsProductionRow>("Production", ParseProductionRow);
@@ -188,7 +194,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 23));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 24));
             }
             catch (Exception ex)
             {
@@ -344,6 +350,14 @@ namespace FS1.Editor.Cms
                         EditorUtility.SetDirty(portTable);
                     }
                     
+                    // Clear port_level table
+                    var portLevelTable = AssetDatabase.LoadAssetAtPath<CmsPortLevelTable>(ResourcesCmsPath + "CmsPortLevelTable.asset");
+                    if (portLevelTable != null)
+                    {
+                        portLevelTable.ClearRows();
+                        EditorUtility.SetDirty(portLevelTable);
+                    }
+                    
                     // Clear production table
                     var productionTable = AssetDatabase.LoadAssetAtPath<CmsProductionTable>(ResourcesCmsPath + "CmsProductionTable.asset");
                     if (productionTable != null)
@@ -396,7 +410,7 @@ namespace FS1.Editor.Cms
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 23));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 24));
                 }
                 catch (Exception ex)
                 {
@@ -582,6 +596,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ Port.csv found: {0}", portCsvPath));
+                }
+                
+                var portLevelCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "PortLevel.csv"));
+                if (!File.Exists(portLevelCsvPath))
+                {
+                    Debug.LogError(string.Format("PortLevel.csv not found at: {0}", portLevelCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ PortLevel.csv found: {0}", portLevelCsvPath));
                 }
                 
                 var productionCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Production.csv"));
@@ -817,6 +841,16 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ PortTable.asset found with {0} rows", portTable.GetAllRows().Count()));
                 }
                 
+                var portLevelTable = AssetDatabase.LoadAssetAtPath<CmsPortLevelTable>(ResourcesCmsPath + "CmsPortLevelTable.asset");
+                if (portLevelTable == null)
+                {
+                    Debug.LogError(string.Format("PortLevelTable.asset not found at: {0}CmsPortLevelTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ PortLevelTable.asset found with {0} rows", portLevelTable.GetAllRows().Count()));
+                }
+                
                 var productionTable = AssetDatabase.LoadAssetAtPath<CmsProductionTable>(ResourcesCmsPath + "CmsProductionTable.asset");
                 if (productionTable == null)
                 {
@@ -962,6 +996,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing port table...");
                 ImportCsvToScriptableObjectBatchMode<CmsPortTable, CmsPortRow>("Port", ParsePortRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing port_level table...");
+                ImportCsvToScriptableObjectBatchMode<CmsPortLevelTable, CmsPortLevelRow>("PortLevel", ParsePortLevelRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing production table...");
                 ImportCsvToScriptableObjectBatchMode<CmsProductionTable, CmsProductionRow>("Production", ParseProductionRow);
                 
@@ -984,7 +1021,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 23 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 24 tables.");
             }
             catch (Exception ex)
             {
@@ -1367,6 +1404,27 @@ namespace FS1.Editor.Cms
                     }
                 }
                 
+                // Fix script references for port_level table
+                var portLevelTablePath = ResourcesCmsPath + "CmsPortLevelTable.asset";
+                var portLevelTable = AssetDatabase.LoadAssetAtPath<CmsPortLevelTable>(portLevelTablePath);
+                
+                if (portLevelTable != null)
+                {
+                    var serializedObject = new SerializedObject(portLevelTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(portLevelTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(portLevelTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsPortLevelTable");
+                        }
+                    }
+                }
+                
                 // Fix script references for production table
                 var productionTablePath = ResourcesCmsPath + "CmsProductionTable.asset";
                 var productionTable = AssetDatabase.LoadAssetAtPath<CmsProductionTable>(productionTablePath);
@@ -1497,7 +1555,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 23 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 24 tables.");
             }
             catch (Exception ex)
             {
@@ -2030,6 +2088,27 @@ namespace FS1.Editor.Cms
                 
                 
                 SellPricePercents = ParseIntList(values[7]),
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsPortLevelRow ParsePortLevelRow(string[] values)
+        {
+            // port_level.csv format: no,exp_to_next_level,required_total_exp
+            var row = new CmsPortLevelRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                ExpToNextLevel = ParseInt(values[2]),
+                
+                
+                RequiredTotalExp = ParseInt(values[3]),
                 
                 
             };

@@ -7,7 +7,7 @@ namespace FS1.Backend.Local
     // PURE mutation backend with no status event (LocalTradeBackend), but its in-memory Secure* event
     // model (LocalTradeEventModel) IS persisted state that must load at login — so this thin
     // ILocalStatusLoader reads the redis(key,value) rows for the active save and stamps the shared
-    // model, exactly as LocalTradePricePercentLoader / LocalTradeCommerceLoader load their shared models.
+    // model, exactly as LocalTradePricePercentLoader / LocalTownCommerceLoader load their shared models.
     //
     // SERVER-PARITY (INTENTIONAL DIVERGENCE): there is no go twin handler — the go server reads events
     // from persistent Redis per request and holds NO in-memory event model, so it needs no login-time

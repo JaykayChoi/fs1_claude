@@ -74,13 +74,13 @@ func TestGetBuyableCount_StockMinusBought(t *testing.T) {
 	ctx := context.Background()
 	const now int64 = 1_000_000
 
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 100 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 100 {
 		t.Fatalf("fresh buyable: want 100, got %d", got)
 	}
-	if err := TradeStore.AddBought(ctx, tbServerId, tbUserId, tbPortNo, tbItemNo, 30, now); err != nil {
+	if err := TradeWorldStore.AddBought(ctx, tbServerId, tbUserId, tbPortNo, tbItemNo, 30, now); err != nil {
 		t.Fatalf("AddBought: %v", err)
 	}
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 70 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 70 {
 		t.Fatalf("after buying 30: want 70 remaining, got %d", got)
 	}
 }
@@ -94,7 +94,7 @@ func TestGetBuyableCount_ZeroBaseSoldOut(t *testing.T) {
 	ctx := context.Background()
 	const now int64 = 1_000_000
 
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 0 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 0 {
 		t.Fatalf("zero-base goods: want 0 (sold out), got %d", got)
 	}
 }
@@ -111,7 +111,7 @@ func TestGetBuyableCount_NotInMarket(t *testing.T) {
 	cms.Goods[other.No] = other
 	defer delete(cms.Goods, other.No)
 
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, other.No, 1_000_000); got != 0 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, other.No, 1_000_000); got != 0 {
 		t.Fatalf("non-market goods: want 0, got %d", got)
 	}
 }
@@ -125,24 +125,24 @@ func TestAddBought_WindowReset(t *testing.T) {
 	cycle := int64(cms.TradeGoodsRefillCycleSec)
 	const t0 int64 = 1_000_000
 
-	if err := TradeStore.AddBought(ctx, tbServerId, tbUserId, tbPortNo, tbItemNo, 40, t0); err != nil {
+	if err := TradeWorldStore.AddBought(ctx, tbServerId, tbUserId, tbPortNo, tbItemNo, 40, t0); err != nil {
 		t.Fatalf("AddBought t0: %v", err)
 	}
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, t0); got != 60 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, t0); got != 60 {
 		t.Fatalf("within window: want 60, got %d", got)
 	}
 
 	// One full cycle later the window has expired → restocked (reads as bought 0 → 100).
 	tNext := t0 + cycle + 1
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, tNext); got != 100 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, tNext); got != 100 {
 		t.Fatalf("after restock window: want 100, got %d", got)
 	}
 
 	// A buy in the new window resets the tally and records only the new purchase.
-	if err := TradeStore.AddBought(ctx, tbServerId, tbUserId, tbPortNo, tbItemNo, 10, tNext); err != nil {
+	if err := TradeWorldStore.AddBought(ctx, tbServerId, tbUserId, tbPortNo, tbItemNo, 10, tNext); err != nil {
 		t.Fatalf("AddBought tNext: %v", err)
 	}
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, tNext); got != 90 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, tNext); got != 90 {
 		t.Fatalf("new window after buying 10: want 90, got %d", got)
 	}
 }
@@ -160,14 +160,14 @@ func TestAddBought_MultiCycleResetAnchor(t *testing.T) {
 	const t0 int64 = 1_000_000
 
 	// First buy anchors the window at t0.
-	if err := TradeStore.AddBought(ctx, tbServerId, tbUserId, tbPortNo, tbItemNo, 40, t0); err != nil {
+	if err := TradeWorldStore.AddBought(ctx, tbServerId, tbUserId, tbPortNo, tbItemNo, 40, t0); err != nil {
 		t.Fatalf("AddBought t0: %v", err)
 	}
 
 	// Jump 3 whole cycles + a partial remainder, then buy again. The window must advance to
 	// EXACTLY t0 + 3*cycle (not to tLater), clear the old tally, and record only the new 10.
 	tLater := t0 + 3*cycle + cycle/2
-	if err := TradeStore.AddBought(ctx, tbServerId, tbUserId, tbPortNo, tbItemNo, 10, tLater); err != nil {
+	if err := TradeWorldStore.AddBought(ctx, tbServerId, tbUserId, tbPortNo, tbItemNo, 10, tLater); err != nil {
 		t.Fatalf("AddBought tLater: %v", err)
 	}
 	st := readBoughtState(ctx, tbServerId, tbUserId, tbPortNo)
@@ -179,14 +179,14 @@ func TestAddBought_MultiCycleResetAnchor(t *testing.T) {
 	}
 
 	// remaining == 90 anywhere in the NEW window [t0+3*cycle, t0+4*cycle).
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, tLater); got != 90 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, tLater); got != 90 {
 		t.Fatalf("within new window: want 90, got %d", got)
 	}
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, t0+4*cycle-1); got != 90 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, t0+4*cycle-1); got != 90 {
 		t.Fatalf("just before next restock: want 90, got %d", got)
 	}
 	// At t0+4*cycle the new window has expired → restocked (reads bought 0 → 100).
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, t0+4*cycle); got != 100 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, t0+4*cycle); got != 100 {
 		t.Fatalf("at next restock boundary: want 100, got %d", got)
 	}
 }
@@ -259,47 +259,47 @@ func TestGetBuyableCount_EventStockMod(t *testing.T) {
 	const now int64 = 1_000_000
 
 	// No event ⇒ full stock 100.
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 100 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 100 {
 		t.Fatalf("no event: want 100, got %d", got)
 	}
 
 	// Shortage ⇒ stock ×0.3 = 30 (nothing bought yet).
-	if err := TradeStore.SetEvent(ctx, tbServerId, tbPortNo, tbGoodsNo, cms.TradeEventTypeShortage); err != nil {
+	if err := TradeWorldStore.SetEvent(ctx, tbServerId, tbPortNo, tbGoodsNo, cms.TradeEventTypeShortage); err != nil {
 		t.Fatalf("SetEvent Shortage: %v", err)
 	}
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 30 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 30 {
 		t.Fatalf("Shortage fresh: want 30 (floor(100×0.3)), got %d", got)
 	}
 
 	// Glut ⇒ stock ×2.0 = 200.
-	if err := TradeStore.SetEvent(ctx, tbServerId, tbPortNo, tbGoodsNo, cms.TradeEventTypeGlut); err != nil {
+	if err := TradeWorldStore.SetEvent(ctx, tbServerId, tbPortNo, tbGoodsNo, cms.TradeEventTypeGlut); err != nil {
 		t.Fatalf("SetEvent Glut: %v", err)
 	}
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 200 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 200 {
 		t.Fatalf("Glut fresh: want 200 (100×2.0), got %d", got)
 	}
 
 	// Buy 40 (the tally is event-agnostic). Under Glut: 200 − 40 = 160.
-	if err := TradeStore.AddBought(ctx, tbServerId, tbUserId, tbPortNo, tbItemNo, 40, now); err != nil {
+	if err := TradeWorldStore.AddBought(ctx, tbServerId, tbUserId, tbPortNo, tbItemNo, 40, now); err != nil {
 		t.Fatalf("AddBought: %v", err)
 	}
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 160 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 160 {
 		t.Fatalf("Glut after buying 40: want 160, got %d", got)
 	}
 
 	// Shortage FREEZE: effective stock 30 < 40 bought ⇒ remaining clamped at 0 (no further buying during 품귀).
-	if err := TradeStore.SetEvent(ctx, tbServerId, tbPortNo, tbGoodsNo, cms.TradeEventTypeShortage); err != nil {
+	if err := TradeWorldStore.SetEvent(ctx, tbServerId, tbPortNo, tbGoodsNo, cms.TradeEventTypeShortage); err != nil {
 		t.Fatalf("SetEvent Shortage: %v", err)
 	}
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 0 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 0 {
 		t.Fatalf("Shortage freeze (bought 40 > cap 30): want 0, got %d", got)
 	}
 
 	// Event CLEARS: the bought tally is untouched, so remaining returns to 100 − 40 = 60.
-	if err := TradeStore.DeleteEvent(ctx, tbServerId, tbPortNo, tbGoodsNo); err != nil {
+	if err := TradeWorldStore.DeleteEvent(ctx, tbServerId, tbPortNo, tbGoodsNo); err != nil {
 		t.Fatalf("DeleteEvent: %v", err)
 	}
-	if got := TradeStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 60 {
+	if got := TradeWorldStore.GetBuyableCount(ctx, tbServerId, tbUserId, tbPortNo, tbGoodsNo, now); got != 60 {
 		t.Fatalf("after event clear: want 60 (100−40, tally preserved), got %d", got)
 	}
 }

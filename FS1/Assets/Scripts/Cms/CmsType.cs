@@ -826,6 +826,54 @@ namespace FS1.Cms
     }
     
     
+    public struct PortLevelNo : IEquatable<PortLevelNo>
+    {
+        public int Value { get; }
+        
+        public PortLevelNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(PortLevelNo id) => id.Value;
+        public static implicit operator PortLevelNo(int value) => new PortLevelNo(value);
+
+        public static PortLevelNo Invalid => new PortLevelNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(PortLevelNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is PortLevelNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(PortLevelNo left, PortLevelNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(PortLevelNo left, PortLevelNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
     public struct ProductionNo : IEquatable<ProductionNo>
     {
         public int Value { get; }

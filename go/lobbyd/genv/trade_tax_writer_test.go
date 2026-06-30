@@ -15,10 +15,10 @@ func TestSetTaxPermille_RoundTrip(t *testing.T) {
 	defer wredis.UseInMemoryHashBackendForTest()()
 	ctx := context.Background()
 
-	if err := TradeStore.SetTaxPermille(ctx, tServerId, tPortHome, 120); err != nil {
+	if err := TradeWorldStore.SetTaxPermille(ctx, tServerId, tPortHome, 120); err != nil {
 		t.Fatalf("SetTaxPermille: %v", err)
 	}
-	if got := TradeStore.GetTaxPermille(ctx, tServerId, tPortHome); got != 120 {
+	if got := TradeWorldStore.GetTaxPermille(ctx, tServerId, tPortHome); got != 120 {
 		t.Fatalf("tax round-trip: want 120, got %d", got)
 	}
 }
@@ -29,10 +29,10 @@ func TestSetTaxPermille_ClampsAboveMax(t *testing.T) {
 	defer wredis.UseInMemoryHashBackendForTest()()
 	ctx := context.Background()
 
-	if err := TradeStore.SetTaxPermille(ctx, tServerId, tPortHome, MaxTaxPermille+5000); err != nil {
+	if err := TradeWorldStore.SetTaxPermille(ctx, tServerId, tPortHome, MaxTaxPermille+5000); err != nil {
 		t.Fatalf("SetTaxPermille: %v", err)
 	}
-	if got := TradeStore.GetTaxPermille(ctx, tServerId, tPortHome); got != MaxTaxPermille {
+	if got := TradeWorldStore.GetTaxPermille(ctx, tServerId, tPortHome); got != MaxTaxPermille {
 		t.Fatalf("tax over-max clamp: want %d, got %d", MaxTaxPermille, got)
 	}
 }
@@ -43,10 +43,10 @@ func TestSetTaxPermille_ClampsNegativeToZero(t *testing.T) {
 	defer wredis.UseInMemoryHashBackendForTest()()
 	ctx := context.Background()
 
-	if err := TradeStore.SetTaxPermille(ctx, tServerId, tPortHome, -250); err != nil {
+	if err := TradeWorldStore.SetTaxPermille(ctx, tServerId, tPortHome, -250); err != nil {
 		t.Fatalf("SetTaxPermille: %v", err)
 	}
-	if got := TradeStore.GetTaxPermille(ctx, tServerId, tPortHome); got != 0 {
+	if got := TradeWorldStore.GetTaxPermille(ctx, tServerId, tPortHome); got != 0 {
 		t.Fatalf("tax negative clamp: want 0, got %d", got)
 	}
 }
@@ -61,9 +61,9 @@ func TestBuyTotalWithPercent_MatchesGetBuyTotal(t *testing.T) {
 	installTax(t, tPortHome, 100) // 10%
 
 	const count int32 = 7
-	percent := TradeStore.GetPercent(ctx, tServerId, tPortHome, tGoodsA)
-	viaPercent := TradeStore.BuyTotalWithPercent(ctx, tServerId, tPortHome, tGoodsA, count, percent)
-	viaRead := TradeStore.GetBuyTotal(ctx, tServerId, tPortHome, tGoodsA, count)
+	percent := TradeWorldStore.GetPercent(ctx, tServerId, tPortHome, tGoodsA)
+	viaPercent := TradeWorldStore.BuyTotalWithPercent(ctx, tServerId, tPortHome, tGoodsA, count, percent)
+	viaRead := TradeWorldStore.GetBuyTotal(ctx, tServerId, tPortHome, tGoodsA, count)
 	if viaPercent != viaRead {
 		t.Fatalf("BuyTotalWithPercent must equal GetBuyTotal: with-percent %d, read %d", viaPercent, viaRead)
 	}
@@ -76,9 +76,9 @@ func TestBuyPriceWithPercent_MatchesGetBuyPrice(t *testing.T) {
 	defer wredis.UseInMemoryHashBackendForTest()()
 	ctx := context.Background()
 
-	percent := TradeStore.GetPercent(ctx, tServerId, tPortHome, tGoodsA)
-	viaPercent := TradeStore.BuyPriceWithPercent(tPortHome, tGoodsA, percent)
-	viaRead := TradeStore.GetBuyPrice(ctx, tServerId, tPortHome, tGoodsA)
+	percent := TradeWorldStore.GetPercent(ctx, tServerId, tPortHome, tGoodsA)
+	viaPercent := TradeWorldStore.BuyPriceWithPercent(tPortHome, tGoodsA, percent)
+	viaRead := TradeWorldStore.GetBuyPrice(ctx, tServerId, tPortHome, tGoodsA)
 	if viaPercent != viaRead {
 		t.Fatalf("BuyPriceWithPercent must equal GetBuyPrice: with-percent %d, read %d", viaPercent, viaRead)
 	}

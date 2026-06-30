@@ -195,6 +195,18 @@ namespace FS1.Network.Clients
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.TownInvest>> ReqTownInvest(
+            PortNo portNo, long goldCount,
+            Action<L2C.TownInvest> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.TownInvest;
+            return SendAsync<C2L.TownInvest, L2C.TownInvest>(
+                url,
+                new C2L.TownInvest { PortNo = portNo, GoldCount = (I64Id)goldCount },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.ItemLoadCargo>> ReqItemLoadCargo(
             DefaultFleetNo fleetIdx, ItemNo itemNo, int count,
             Action<L2C.ItemLoadCargo> onSuccess = null,

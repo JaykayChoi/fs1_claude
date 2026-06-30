@@ -6,7 +6,7 @@ package schedule
 // excluded, (c) misconfigured-band goods are skipped.
 //
 // The 시세 store seam stays in genv, so this test seeds/reads through the EXPORTED
-// genv.TradeStore (SetPortPercents to seed, GetPercent to assert) rather than reaching
+// genv.TradeWorldStore (SetPortPercents to seed, GetPercent to assert) rather than reaching
 // into genv's unexported Redis-key helper.
 
 import (
@@ -108,7 +108,7 @@ func TestRunMeanReversionCycle_RecoversTowardPivot(t *testing.T) {
 	cv := cycleCvar()
 
 	// Seed the mean-reversion port's band goods far above the pivot (190, within [50,200]).
-	if err := genv.TradeStore.SetPortPercents(ctx, tcServerId, tcWalkPort,
+	if err := genv.TradeWorldStore.SetPortPercents(ctx, tcServerId, tcWalkPort,
 		map[cms.FGoodsNo]float64{tcGoodsBand: 190}); err != nil {
 		t.Fatalf("seed percent: %v", err)
 	}
@@ -120,7 +120,7 @@ func TestRunMeanReversionCycle_RecoversTowardPivot(t *testing.T) {
 		}
 	}
 
-	got := genv.TradeStore.GetPercent(ctx, tcServerId, tcWalkPort, tcGoodsBand)
+	got := genv.TradeWorldStore.GetPercent(ctx, tcServerId, tcWalkPort, tcGoodsBand)
 	if got > 150 {
 		t.Fatalf("recovery: want percent drifted toward 100 (<=150) after 500 cycles, got %d", got)
 	}
@@ -137,7 +137,7 @@ func TestRunMeanReversionCycle_ExcludesSettlementPort(t *testing.T) {
 	ctx := context.Background()
 	cv := cycleCvar()
 
-	if err := genv.TradeStore.SetPortPercents(ctx, tcServerId, tcSettlePort,
+	if err := genv.TradeWorldStore.SetPortPercents(ctx, tcServerId, tcSettlePort,
 		map[cms.FGoodsNo]float64{tcGoodsBand: 177}); err != nil {
 		t.Fatalf("seed settlement sentinel: %v", err)
 	}
@@ -149,7 +149,7 @@ func TestRunMeanReversionCycle_ExcludesSettlementPort(t *testing.T) {
 		}
 	}
 
-	if got := genv.TradeStore.GetPercent(ctx, tcServerId, tcSettlePort, tcGoodsBand); got != 177 {
+	if got := genv.TradeWorldStore.GetPercent(ctx, tcServerId, tcSettlePort, tcGoodsBand); got != 177 {
 		t.Fatalf("settlement port must be excluded: sentinel 177 changed to %d", got)
 	}
 }
@@ -170,7 +170,7 @@ func TestRunMeanReversionCycle_SkipsInvalidBandGoods(t *testing.T) {
 	}
 
 	// The invalid-band goods stays at the read default (100) — never moved/written.
-	if got := genv.TradeStore.GetPercent(ctx, tcServerId, tcWalkPort, tcGoodsNoBnd); got != 100 {
+	if got := genv.TradeWorldStore.GetPercent(ctx, tcServerId, tcWalkPort, tcGoodsNoBnd); got != 100 {
 		t.Fatalf("invalid-band goods must be skipped: want default 100, got %d", got)
 	}
 }

@@ -180,3 +180,12 @@ errors:
   # TradeGoodsRefillCycleSec.
   - name: trade_not_enough_stock         # buy exceeds the port's remaining buyable count this window
     handle: toast
+  # Town invest (상업 투자) per-action bound rejections — handle:toast so the player sees WHY and keeps
+  # playing. The bound applies to investValue (= goldCount × InvestItemPointValue): min/max are derived
+  # from the user's accumulated investment at the port (route/town/invest.go investBounds). Gold
+  # insufficiency reuses insufficient_item (the witem ValidateDiff path), mirroring the trade buy/sell
+  # gold gate — no separate not-enough-gold code.
+  - name: town_invest_below_min          # investValue is below the per-action minimum for the user's accum tier
+    handle: toast
+  - name: town_invest_above_max          # investValue exceeds the per-action maximum (min × InvestMaxMultiple)
+    handle: toast

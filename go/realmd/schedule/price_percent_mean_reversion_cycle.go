@@ -15,7 +15,7 @@ import (
 // writes the moved percents back to Redis. It is the shared core of the realmd hourly
 // cron job (the realmd handler is a thin wrapper that supplies serverId, the live CCU
 // from servers.population, the cvar tuning, and a seeded RNG). The 시세 store seam
-// (genv.TradeStore) stays in genv so it can be read per-request by lobbyd; this cycle
+// (genv.TradeWorldStore) stays in genv so it can be read per-request by lobbyd; this cycle
 // drives that seam from realmd and the localbackend twin mirrors the SAME port/goods
 // iteration.
 //
@@ -49,7 +49,7 @@ func RunMeanReversionCycle(ctx context.Context, serverId cms.FServerId, ccu int3
 
 	var firstErr error
 	for _, port := range buildSortedNonSettlementPorts() {
-		commerce := genv.TradeStore.GetCommerce(ctx, serverId, port.No)
+		commerce := genv.TownWorldStore.GetCommerce(ctx, serverId, port.No)
 		stability := ComputeStability(commerce.Level, port.TradePower,
 			int32(cv.CommerceWeight), int32(cv.TradePowerWeight), int32(cv.SynLinWeight), int32(cv.SynSynWeight))
 		pBonus := ComputePBonus(stability, int32(cv.Schedule.MeanReversion.ProbPortBonus), ccuFactor)
@@ -67,7 +67,7 @@ func RunMeanReversionCycle(ctx context.Context, serverId cms.FServerId, ccu int3
 			// the atomic apply (AdvanceTick + the seeded RNG stay in Go — not duplicated into
 			// Lua); applying next−cur as an additive DELTA keeps it concurrency-safe (see the
 			// CONCURRENCY note on this func).
-			cur := genv.TradeStore.GetPercentRaw(ctx, serverId, port.No, goods.No)
+			cur := genv.TradeWorldStore.GetPercentRaw(ctx, serverId, port.No, goods.No)
 
 			// EVENT OVERRIDE branch: an active event forces the 시세 into its band, re-rolled
 			// each tick. Option A (consensus ADR): submit the absolute target as an additive
@@ -111,7 +111,7 @@ func RunMeanReversionCycle(ctx context.Context, serverId cms.FServerId, ccu int3
 			})
 		}
 
-		if e := genv.TradeStore.AccumulatePortPercents(ctx, serverId, port.No, items); e != nil {
+		if e := genv.TradeWorldStore.AccumulatePortPercents(ctx, serverId, port.No, items); e != nil {
 			// Isolate per-port write failure: record the first error but keep iterating the
 			// remaining ports so one bad port cannot starve the rest of the cycle.
 			if firstErr == nil {

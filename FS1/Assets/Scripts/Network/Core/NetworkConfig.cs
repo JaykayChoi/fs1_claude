@@ -175,6 +175,11 @@ namespace FS1.Network.Core
             public const string TradeBuy = "/secure/trade/buy";
             public const string TradeSell = "/secure/trade/sell";
 
+            // Town routes (lobbyd /secure/town/*). invest is the gold→commerce-exp + per-port
+            // accumulator investment (상업 발전/투자); the commerce/invest economy is the TOWN domain,
+            // the trade 시세 domain reads a port's commerce level from it cross-domain.
+            public const string TownInvest = "/secure/town/invest";
+
             // gatewayd 직접 라우트 (NetworkConfig.GatewayAddress 와 조합).
             // /endpoint/status 가 multi-node 운영 시 클라에 동적 lobbyd / pushd URL 반환.
             public const string EndpointStatus = "/endpoint/status";

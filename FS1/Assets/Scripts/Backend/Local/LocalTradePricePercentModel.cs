@@ -8,7 +8,7 @@ namespace FS1.Backend.Local
 {
     // The in-memory 시세 (market-price percent) authority for the localbackend trade economy — the
     // runtime source of truth every buy/sell price is computed against, the localbackend analog of
-    // the go server's persistent Redis hash that genv.TradeStore reads per request.
+    // the go server's persistent Redis hash that genv.TradeWorldStore reads per request.
     //
     // SERVER-PARITY (INTENTIONAL DIVERGENCE): the go server keeps the 시세 percent in persistent
     // Redis (key "tradePricePercents:{serverId}:{portNo}", field=<goodsNo>, value=<percent>) and

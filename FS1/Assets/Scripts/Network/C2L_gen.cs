@@ -63,19 +63,20 @@ namespace FS1.Network.C2L
         RegisterChat = 42,
         RegisterNickname = 43,
         ServiceStatus = 44,
-        TrackMainQuestAccept = 45,
-        TrackMainQuestReward = 46,
-        TrackMainQuestComplete = 47,
-        TrackStatus = 48,
-        TradeBuy = 49,
-        TradePortStatus = 50,
-        TradeSell = 51,
-        Verify = 52,
+        TownInvest = 45,
+        TrackMainQuestAccept = 46,
+        TrackMainQuestReward = 47,
+        TrackMainQuestComplete = 48,
+        TrackStatus = 49,
+        TradeBuy = 50,
+        TradePortStatus = 51,
+        TradeSell = 52,
+        Verify = 53,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 53;
+        public const int Max = 54;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -552,6 +553,17 @@ namespace FS1.Network.C2L
         public EC2lType PacketType()
         {
             return EC2lType.ServiceStatus;
+        }
+    }
+
+    [Serializable]
+    public class TownInvest : IC2lPacket
+    {
+        public PortNo PortNo { get; set; }
+        public I64Id GoldCount { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.TownInvest;
         }
     }
 

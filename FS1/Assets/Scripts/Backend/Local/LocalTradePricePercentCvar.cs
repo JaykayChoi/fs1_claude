@@ -99,5 +99,8 @@ namespace FS1.Backend.Local
             public const int EdgeStartPercent = 20;    // 밴드 가장자리 감쇠 시작 여유 (%p; 남은 room이 이 값 미만이면 비례 감쇠; >=1)
             public const int ShapeScale = 5;           // 로그 곡선 스케일 (%p; 이 값 아래선 ~선형, 위로 갈수록 완만; >=1)
         }
+
+        // 상업 레벨(PortLevel) exp 시간 감소(phase 6)는 시세 도메인이 아니라 invest 도메인이라
+        // LocalTownCvar.PortLevelExpDecay 로 이동(go cvar 의 top-level invest 섹션 미러).
     }
 }

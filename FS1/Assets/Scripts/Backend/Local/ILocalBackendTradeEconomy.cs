@@ -1,10 +1,27 @@
 #if FS1_INCLUDE_LOCALBACKEND
+using Cysharp.Threading.Tasks;
 using FS1.Cms;
 
 namespace FS1.Backend.Local
 {
+    // The post-apply commerce + accumulator state Invest returns, so a caller can build the
+    // response/sync without a second read — the localbackend mirror of go genv.FInvestResult.
+    public readonly struct InvestResult
+    {
+        public readonly int Level;   // the port's commerce level after the invest (recomputed from Exp).
+        public readonly int Exp;     // the port's commerce exp after the invest (clamped to [0, MaxCommerceExp]).
+        public readonly long Accum;  // the user's accumulated invest at this port after (clamped to InvestAccumHardCap).
+
+        public InvestResult(int level, int exp, long accum)
+        {
+            Level = level;
+            Exp = exp;
+            Accum = accum;
+        }
+    }
+
     // The localbackend trade economy seam — the byte-identical localbackend mirror of the go server's
-    // genv.TradeStore (genv/trade.go). It delegates ALL buy/sell math to the shared
+    // genv.TradeWorldStore (genv/trade.go). It delegates ALL buy/sell math to the shared
     // FS1.Backend.TradePriceCalculator (the ONE C# formula the UI uses too), supplying the CMS-derived
     // inputs + its in-memory 시세 percent + per-port tax. The price MATH therefore lives in exactly one
     // place and both runtimes can be proven numerically identical (RunLocalTradeTests.LocalTrade_ParityFixture
@@ -19,7 +36,7 @@ namespace FS1.Backend.Local
     // lives ONLY on the request total). GetBuyTotal/GetSellTotal are the TAX-INCLUDED totals for `count`
     // the buy/sell drift gate validates + charges/credits AS-IS.
     //
-    // SERVER-PARITY (INTENTIONAL DIVERGENCE): the price MATH mirrors genv.TradeStore exactly; the
+    // SERVER-PARITY (INTENTIONAL DIVERGENCE): the price MATH mirrors genv.TradeWorldStore exactly; the
     // 시세 + 총독 tax STORAGE path does not — the go server reads persistent Redis per request, the
     // localbackend reads in-memory Secure* models (LocalTradePricePercentModel / LocalTradeTaxModel) backed by a
     // SQLite redis(key,value) table. The VALUES never match across runtimes (independent worlds); only
@@ -76,7 +93,7 @@ namespace FS1.Backend.Local
         int GetSellTotal(PortNo portNo, GoodsNo goodsNo, int count);
 
         // Moves one (port, goods) 시세 percent by ONE trade's 거래량 즉시 반영 (phase 4) — the localbackend
-        // mirror of go genv.TradeStore.ApplyImpact. A buy (side +1) raises the 시세, a sell (side -1)
+        // mirror of go genv.TradeWorldStore.ApplyImpact. A buy (side +1) raises the 시세, a sell (side -1)
         // lowers it, proportional to `count` (notional core → log shape → edge damp), accumulated as a
         // DOUBLE into the in-memory Secure* 시세 model and CLAMPED to the per-goods band. percentAtGate is
         // the percent the caller already read for pricing (reused for the edge-damp room). Returns true
@@ -95,6 +112,21 @@ namespace FS1.Backend.Local
         // selling). BaseBuyableAmount 0 ⇒ stock 0 ⇒ 0 (SOLD OUT — not buyable). nowSec is the request's
         // wall-clock (LocalTradeBoughtModel.NowSec) for the window-expiry check.
         int GetBuyableCount(PortNo portNo, GoodsNo goodsNo, long nowSec);
+
+        // Applies ONE port-commerce INVEST of `goldCount` units of gold at one port for the active user —
+        // the localbackend mirror of go genv.TradeWorldStore.Invest. It does NOT touch the player's gold (a
+        // future caller charges it first — the seam ships caller-less, like the go seam). Steps:
+        //   1. investValue = goldCount × Const.InvestItemPointValue (clamped >= 0).
+        //   2. addedExp = floor(investValue / InvestExpDivisorDefault) — localbackend single-player uses
+        //      the DEFAULT divisor (the go ccu<=0 path; CCU has no meaning in single-player).
+        //   3. exp' = clamp(curExp + addedExp, 0, MaxCommerceExp); level' = CommerceLevelForExp(exp') —
+        //      written TOGETHER to the in-memory Secure* commerce model + the redis table.
+        //   4. accum' = min(curAccum + investValue, Const.InvestAccumHardCap) — written to the in-memory
+        //      Secure* accumulator model + the redis table.
+        // A goldCount <= 0 is a no-op that still returns the current state. Returns the post-apply state.
+        // Self-contained (mutates the models AND persists), mirroring genv.TradeWorldStore.Invest's Redis
+        // writes — there is no LocalTradeBackend route yet (the invest packet API is deferred).
+        UniTask<InvestResult> Invest(PortNo portNo, long goldCount);
     }
 }
 #endif

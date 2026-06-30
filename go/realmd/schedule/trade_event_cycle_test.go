@@ -72,14 +72,14 @@ func TestRunTradeEventCycle_OccurrenceStoresRolledType(t *testing.T) {
 	if err != nil {
 		t.Fatalf("event cycle: %v", err)
 	}
-	if got := genv.TradeStore.GetEvent(ctx, tcServerId, tcWalkPort, tcGoodsBand); got != cms.TradeEventTypeShortage {
+	if got := genv.TradeWorldStore.GetEvent(ctx, tcServerId, tcWalkPort, tcGoodsBand); got != cms.TradeEventTypeShortage {
 		t.Fatalf("stored event: want Shortage(%d), got %d", cms.TradeEventTypeShortage, got)
 	}
 	if snap[tcWalkPort][tcGoodsBand] != cms.TradeEventTypeShortage {
 		t.Fatalf("snapshot: want Shortage at (walk,band), got %v", snap[tcWalkPort][tcGoodsBand])
 	}
 	// The invalid-band goods (tcGoodsNoBnd) is skipped — never evented.
-	if got := genv.TradeStore.GetEvent(ctx, tcServerId, tcWalkPort, tcGoodsNoBnd); got != cms.TradeEventTypeNone {
+	if got := genv.TradeWorldStore.GetEvent(ctx, tcServerId, tcWalkPort, tcGoodsNoBnd); got != cms.TradeEventTypeNone {
 		t.Fatalf("invalid-band goods must be skipped, got event %d", got)
 	}
 }
@@ -95,7 +95,7 @@ func TestRunTradeEventCycle_OccurrenceMissStoresNothing(t *testing.T) {
 	if _, err := RunTradeEventCycle(ctx, tcServerId, cv, rng); err != nil {
 		t.Fatalf("event cycle: %v", err)
 	}
-	if got := genv.TradeStore.GetEvent(ctx, tcServerId, tcWalkPort, tcGoodsBand); got != cms.TradeEventTypeNone {
+	if got := genv.TradeWorldStore.GetEvent(ctx, tcServerId, tcWalkPort, tcGoodsBand); got != cms.TradeEventTypeNone {
 		t.Fatalf("occurrence miss must store no event, got %d", got)
 	}
 }
@@ -109,7 +109,7 @@ func TestRunTradeEventCycle_EventedKeySkipsOccurrence_RetentionKeeps(t *testing.
 	ctx := context.Background()
 	cv := eventCvar()
 
-	if err := genv.TradeStore.SetEvent(ctx, tcServerId, tcWalkPort, tcGoodsBand, cms.TradeEventTypeSoar); err != nil {
+	if err := genv.TradeWorldStore.SetEvent(ctx, tcServerId, tcWalkPort, tcGoodsBand, cms.TradeEventTypeSoar); err != nil {
 		t.Fatalf("seed event: %v", err)
 	}
 	rng := &fakeEventRng{upto: []int32{0}} // retention keep (<5000)
@@ -117,7 +117,7 @@ func TestRunTradeEventCycle_EventedKeySkipsOccurrence_RetentionKeeps(t *testing.
 	if err != nil {
 		t.Fatalf("event cycle: %v", err)
 	}
-	if got := genv.TradeStore.GetEvent(ctx, tcServerId, tcWalkPort, tcGoodsBand); got != cms.TradeEventTypeSoar {
+	if got := genv.TradeWorldStore.GetEvent(ctx, tcServerId, tcWalkPort, tcGoodsBand); got != cms.TradeEventTypeSoar {
 		t.Fatalf("retention keep: want Soar retained, got %d", got)
 	}
 	if rng.i != 1 {
@@ -135,7 +135,7 @@ func TestRunTradeEventCycle_RetentionFailDeletes(t *testing.T) {
 	ctx := context.Background()
 	cv := eventCvar()
 
-	if err := genv.TradeStore.SetEvent(ctx, tcServerId, tcWalkPort, tcGoodsBand, cms.TradeEventTypeSoar); err != nil {
+	if err := genv.TradeWorldStore.SetEvent(ctx, tcServerId, tcWalkPort, tcGoodsBand, cms.TradeEventTypeSoar); err != nil {
 		t.Fatalf("seed event: %v", err)
 	}
 	rng := &fakeEventRng{upto: []int32{9999}} // retention fail (>=5000) → delete
@@ -143,7 +143,7 @@ func TestRunTradeEventCycle_RetentionFailDeletes(t *testing.T) {
 	if err != nil {
 		t.Fatalf("event cycle: %v", err)
 	}
-	if got := genv.TradeStore.GetEvent(ctx, tcServerId, tcWalkPort, tcGoodsBand); got != cms.TradeEventTypeNone {
+	if got := genv.TradeWorldStore.GetEvent(ctx, tcServerId, tcWalkPort, tcGoodsBand); got != cms.TradeEventTypeNone {
 		t.Fatalf("retention fail: want event deleted, got %d", got)
 	}
 	if _, has := snap[tcWalkPort]; has {
@@ -160,7 +160,7 @@ func TestRunMeanReversionCycle_EventOverridesIntoBand(t *testing.T) {
 	ctx := context.Background()
 	cv := eventCvar()
 
-	if err := genv.TradeStore.SetPortPercents(ctx, tcServerId, tcWalkPort,
+	if err := genv.TradeWorldStore.SetPortPercents(ctx, tcServerId, tcWalkPort,
 		map[cms.FGoodsNo]float64{tcGoodsBand: 100}); err != nil {
 		t.Fatalf("seed percent: %v", err)
 	}
@@ -173,7 +173,7 @@ func TestRunMeanReversionCycle_EventOverridesIntoBand(t *testing.T) {
 		t.Fatalf("cycle: %v", err)
 	}
 
-	got := genv.TradeStore.GetPercent(ctx, tcServerId, tcWalkPort, tcGoodsBand)
+	got := genv.TradeWorldStore.GetPercent(ctx, tcServerId, tcWalkPort, tcGoodsBand)
 	if got < 130 || got > 200 {
 		t.Fatalf("event override: want 시세 in Soar band [130,200] after one cycle, got %d", got)
 	}

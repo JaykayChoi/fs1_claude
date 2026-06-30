@@ -25,7 +25,7 @@ namespace FS1.Backend.Local
     //
     // The interface lets the loader/backend be tested against a fake DB (no SQLite) — the shared static
     // async-pool crash hazard in tests (LOCALBACKEND.md Testing). The concrete impl is SQLite over the
-    // shared LocalBackend connection (mirrors ILocalTradeCommerceDatabase).
+    // shared LocalBackend connection (mirrors ILocalTownCommerceDatabase).
     public interface ILocalTradeBoughtDatabase
     {
         // Reads EVERY tradeBought row for the active save and parses each (server, user, port) key's

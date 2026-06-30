@@ -125,19 +125,19 @@ func TestTradePriceParityFixture(t *testing.T) {
 			sellPort := parityPort(row.IsHome)
 
 			// PRE-TAX unit helpers (display/parity) — no tax, count-agnostic.
-			if got := TradeStore.GetBuyPrice(ctx, tServerId, tPortHome, tGoodsA); got != row.ExpectBuyUnitPreTax {
+			if got := TradeWorldStore.GetBuyPrice(ctx, tServerId, tPortHome, tGoodsA); got != row.ExpectBuyUnitPreTax {
 				t.Fatalf("buyUnitPreTax: want %d, got %d", row.ExpectBuyUnitPreTax, got)
 			}
-			if got := TradeStore.GetSellPrice(ctx, tServerId, sellPort, tGoodsA); got != row.ExpectSellUnitPreTax {
+			if got := TradeWorldStore.GetSellPrice(ctx, tServerId, sellPort, tGoodsA); got != row.ExpectSellUnitPreTax {
 				t.Fatalf("sellUnitPreTax: want %d, got %d", row.ExpectSellUnitPreTax, got)
 			}
 
 			// TAX-INCLUDED totals for `count` — quantity inside the pre-tax rounding,
 			// tax applied once on the total.
-			if got := TradeStore.GetBuyTotal(ctx, tServerId, tPortHome, tGoodsA, row.Count); got != row.ExpectBuyTotal {
+			if got := TradeWorldStore.GetBuyTotal(ctx, tServerId, tPortHome, tGoodsA, row.Count); got != row.ExpectBuyTotal {
 				t.Fatalf("buyTotal(count=%d): want %d, got %d", row.Count, row.ExpectBuyTotal, got)
 			}
-			if got := TradeStore.GetSellTotal(ctx, tServerId, sellPort, tGoodsA, row.Count); got != row.ExpectSellTotal {
+			if got := TradeWorldStore.GetSellTotal(ctx, tServerId, sellPort, tGoodsA, row.Count); got != row.ExpectSellTotal {
 				t.Fatalf("sellTotal(count=%d): want %d, got %d", row.Count, row.ExpectSellTotal, got)
 			}
 		})

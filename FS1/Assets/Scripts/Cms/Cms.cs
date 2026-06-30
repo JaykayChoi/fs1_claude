@@ -486,6 +486,24 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsPortLevelRow
+    {
+        public int No;
+        public int ExpToNextLevel;
+        public int RequiredTotalExp;
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public PortLevelNo GetCmsType()
+        {
+            return new PortLevelNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsProductionRow
     {
         public int No;
@@ -678,6 +696,9 @@ namespace FS1.Cms
         private static CmsPortTable portTable;
         public static CmsPortTable PortTable => portTable;
         
+        private static CmsPortLevelTable portLevelTable;
+        public static CmsPortLevelTable PortLevelTable => portLevelTable;
+        
         private static CmsProductionTable productionTable;
         public static CmsProductionTable ProductionTable => productionTable;
         
@@ -740,6 +761,7 @@ namespace FS1.Cms
                 async UniTask LoadMainQuest() { mainQuestTable = await LoadTableAsync<CmsMainQuestTable>(loader, "CmsMainQuestTable", ct); }
                 async UniTask LoadMarket() { marketTable = await LoadTableAsync<CmsMarketTable>(loader, "CmsMarketTable", ct); }
                 async UniTask LoadPort() { portTable = await LoadTableAsync<CmsPortTable>(loader, "CmsPortTable", ct); }
+                async UniTask LoadPortLevel() { portLevelTable = await LoadTableAsync<CmsPortLevelTable>(loader, "CmsPortLevelTable", ct); }
                 async UniTask LoadProduction() { productionTable = await LoadTableAsync<CmsProductionTable>(loader, "CmsProductionTable", ct); }
                 async UniTask LoadRegion() { regionTable = await LoadTableAsync<CmsRegionTable>(loader, "CmsRegionTable", ct); }
                 async UniTask LoadShip() { shipTable = await LoadTableAsync<CmsShipTable>(loader, "CmsShipTable", ct); }
@@ -766,6 +788,7 @@ namespace FS1.Cms
                     LoadMainQuest(),
                     LoadMarket(),
                     LoadPort(),
+                    LoadPortLevel(),
                     LoadProduction(),
                     LoadRegion(),
                     LoadShip(),
@@ -826,6 +849,9 @@ namespace FS1.Cms
                 
                 portTable.Initialize();
                 Debug.Log($"Loaded PortTable with {portTable.GetAllRows().Count()} rows");
+                
+                portLevelTable.Initialize();
+                Debug.Log($"Loaded PortLevelTable with {portLevelTable.GetAllRows().Count()} rows");
                 
                 productionTable.Initialize();
                 Debug.Log($"Loaded ProductionTable with {productionTable.GetAllRows().Count()} rows");
@@ -1025,6 +1051,14 @@ namespace FS1.Cms
                 }
                 portTable.Initialize();
                 Debug.Log($"Loaded PortTable with {portTable.GetAllRows().Count()} rows");
+                
+                portLevelTable = AssetDatabase.LoadAssetAtPath<CmsPortLevelTable>(TablesAssetFolder + "CmsPortLevelTable.asset");
+                if (portLevelTable == null)
+                {
+                    throw new Exception($"Failed to load PortLevelTable at {TablesAssetFolder}CmsPortLevelTable.asset");
+                }
+                portLevelTable.Initialize();
+                Debug.Log($"Loaded PortLevelTable with {portLevelTable.GetAllRows().Count()} rows");
                 
                 productionTable = AssetDatabase.LoadAssetAtPath<CmsProductionTable>(TablesAssetFolder + "CmsProductionTable.asset");
                 if (productionTable == null)
@@ -1582,6 +1616,35 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsPortLevelTable GetPortLevelTable()
+        {
+            EnsureInitialized();
+            return portLevelTable;
+        }
+
+        public static CmsPortLevelRow GetPortLevel(int id)
+        {
+            var table = GetPortLevelTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsPortLevelRow GetPortLevel(PortLevelNo id)
+        {
+            return GetPortLevel(id.Value);
+        }
+
+        public static IEnumerable<CmsPortLevelRow> GetAllPortLevelRows()
+        {
+            var table = GetPortLevelTable();
+            return table?.GetAllRows() ?? new List<CmsPortLevelRow>();
+        }
+
+        public static bool ContainsPortLevel(int id)
+        {
+            var table = GetPortLevelTable();
+            return table?.Contains(id) ?? false;
+        }
+        
         public static CmsProductionTable GetProductionTable()
         {
             EnsureInitialized();
@@ -1990,6 +2053,8 @@ namespace FS1.Cms
             marketTable = null;
             
             portTable = null;
+            
+            portLevelTable = null;
             
             productionTable = null;
             

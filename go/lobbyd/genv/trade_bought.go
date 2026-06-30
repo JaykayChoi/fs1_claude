@@ -161,9 +161,9 @@ type FBuyableSnapshot struct {
 // (the two port-constant Redis reads behind GetBuyableCount). A multi-goods walk loads this
 // once and reuses it for every goods via BuyableCountAt — turning the per-goods 3 Redis reads
 // (2 commerce + 1 bought) into 2 total for the whole port. ctx threads the reads.
-func (this *FTradeStore) LoadBuyableSnapshot(ctx context.Context, serverId cms.FServerId, userId cms.FUserId, portNo cms.FPortNo) FBuyableSnapshot {
+func (this *FTradeWorldStore) LoadBuyableSnapshot(ctx context.Context, serverId cms.FServerId, userId cms.FUserId, portNo cms.FPortNo) FBuyableSnapshot {
 	return FBuyableSnapshot{
-		commerceLevel: this.GetCommerce(ctx, serverId, portNo).Level,
+		commerceLevel: TownWorldStore.GetCommerce(ctx, serverId, portNo).Level, // commerce re-homed to the town domain (town.go)
 		bought:        readBoughtState(ctx, serverId, userId, portNo),
 	}
 }
@@ -175,7 +175,7 @@ func (this *FTradeStore) LoadBuyableSnapshot(ctx context.Context, serverId cms.F
 // 0; BaseBuyableAmount 0 ⇒ stock 0 ⇒ 0 (SOLD OUT). `event` is the goods' active 교역 이벤트(phase 5)
 // — Shortage shrinks / Glut grows the stock ceiling (applyEventBuyableMod); a multi-goods caller
 // (computePortGoods) passes the already-loaded GetPortEvents value, so no extra Redis read per goods.
-func (this *FTradeStore) BuyableCountAt(snap FBuyableSnapshot, portNo cms.FPortNo, goodsNo cms.FGoodsNo, nowUnix int64, event cms.ETradeEventType) int32 {
+func (this *FTradeWorldStore) BuyableCountAt(snap FBuyableSnapshot, portNo cms.FPortNo, goodsNo cms.FGoodsNo, nowUnix int64, event cms.ETradeEventType) int32 {
 	goods := cms.Goods[goodsNo]
 	if goods == nil {
 		return 0
@@ -200,7 +200,7 @@ func (this *FTradeStore) BuyableCountAt(snap FBuyableSnapshot, portNo cms.FPortN
 // This is the SINGLE-goods entry point (the buy gate) — it loads its own snapshot. A
 // MULTI-goods caller must use LoadBuyableSnapshot + BuyableCountAt to avoid re-reading the
 // port-constant commerce + bought state per goods.
-func (this *FTradeStore) GetBuyableCount(ctx context.Context, serverId cms.FServerId, userId cms.FUserId, portNo cms.FPortNo, goodsNo cms.FGoodsNo, nowUnix int64) int32 {
+func (this *FTradeWorldStore) GetBuyableCount(ctx context.Context, serverId cms.FServerId, userId cms.FUserId, portNo cms.FPortNo, goodsNo cms.FGoodsNo, nowUnix int64) int32 {
 	// Read the goods' active 교역 이벤트(phase 5) once (the single-field read the buy gate path uses) so
 	// the stock ceiling reflects 품귀↓ / 과잉↑ just like the multi-goods port_status walk.
 	event := this.GetEvent(ctx, serverId, portNo, goodsNo)
@@ -216,7 +216,7 @@ func (this *FTradeStore) GetBuyableCount(ctx context.Context, serverId cms.FServ
 // reset by whole elapsed cycles AND clear every item's tally (the JSON-blob overwrite); the
 // active window ⇒ keep reset, accumulate. Then items[itemNo] += count. nowUnix is the
 // caller's request clock.
-func (this *FTradeStore) AddBought(ctx context.Context, serverId cms.FServerId, userId cms.FUserId, portNo cms.FPortNo, itemNo cms.FItemNo, count int32, nowUnix int64) error {
+func (this *FTradeWorldStore) AddBought(ctx context.Context, serverId cms.FServerId, userId cms.FUserId, portNo cms.FPortNo, itemNo cms.FItemNo, count int32, nowUnix int64) error {
 	cycle := int64(cms.TradeGoodsRefillCycleSec)
 	st := readBoughtState(ctx, serverId, userId, portNo)
 

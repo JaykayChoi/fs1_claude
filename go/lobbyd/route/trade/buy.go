@@ -135,7 +135,7 @@ func handleBuy(c *gin.Context) {
 	// (incl. any buy of a 0-base goods) ⇒ CodeTradeNotEnoughStock (handle:toast — the player is told the
 	// port is out, game runs on).
 	buyableNow := nowFn().Unix()
-	if packet.Count > genv.TradeStore.GetBuyableCount(c, s.ServerId(), s.UserId(), port.No, packet.GoodsNo, buyableNow) {
+	if packet.Count > genv.TradeWorldStore.GetBuyableCount(c, s.ServerId(), s.UserId(), port.No, packet.GoodsNo, buyableNow) {
 		rtutil.JsonSerr(c, serr.CodeTradeNotEnoughStock)
 		return
 	}
@@ -152,8 +152,8 @@ func handleBuy(c *gin.Context) {
 	// charged total and the recorded cargo cost disagree (phase-2 review follow-up;
 	// latent until a mid-request writer exists — phase 4). The request context `c`
 	// threads the request-scoped ctx into the seam's Redis read.
-	percent := genv.TradeStore.GetPercent(c, s.ServerId(), port.No, packet.GoodsNo)
-	serverTotal := genv.TradeStore.BuyTotalWithPercent(c, s.ServerId(), port.No, packet.GoodsNo, packet.Count, percent)
+	percent := genv.TradeWorldStore.GetPercent(c, s.ServerId(), port.No, packet.GoodsNo)
+	serverTotal := genv.TradeWorldStore.BuyTotalWithPercent(c, s.ServerId(), port.No, packet.GoodsNo, packet.Count, percent)
 	if packet.TotalPrice != serverTotal {
 		rtutil.JsonSerr(c, serr.CodeTradePriceChanged)
 		return
@@ -190,7 +190,7 @@ func handleBuy(c *gin.Context) {
 	// AverageCost is a PER-UNIT basis, so it uses the PRE-TAX unit buy price — NOT
 	// serverTotal (a quantity total incl. tax). Uses the SAME percent read above so the
 	// cost basis matches the charged total exactly (see the percent note at gate 3.4).
-	unitBuyPrice := genv.TradeStore.BuyPriceWithPercent(port.No, packet.GoodsNo, percent)
+	unitBuyPrice := genv.TradeWorldStore.BuyPriceWithPercent(port.No, packet.GoodsNo, percent)
 	newCargo := genv.MergeCargo(fleet.Cargo, goods.ItemNo, int64(packet.Count), unitBuyPrice)
 
 	// trackDiff is built for response symmetry but intentionally NOT accumulated:
@@ -218,7 +218,7 @@ func handleBuy(c *gin.Context) {
 	// a gold/cargo inconsistency (that is the tx above). Uses the SAME clock as gate 3.3 so the
 	// restock window is consistent within the request. (A 0-base SOLD-OUT goods never reaches
 	// here — gate 3.3 already rejected it.)
-	if err := genv.TradeStore.AddBought(c, s.ServerId(), s.UserId(), port.No, goods.ItemNo, packet.Count, buyableNow); err != nil {
+	if err := genv.TradeWorldStore.AddBought(c, s.ServerId(), s.UserId(), port.No, goods.ItemNo, packet.Count, buyableNow); err != nil {
 		zapper.Error("TradeBuy AddBought failed",
 			"UserId", s.NumUserId(),
 			"PortNo", int(port.No),
@@ -235,7 +235,7 @@ func handleBuy(c *gin.Context) {
 	// L5 social layer, so the handler supplies it). The atomic Lua read-add-clamp makes lobbyd a
 	// race-safe second writer alongside the realmd mean-reversion cron. computePortGoods below reads
 	// the percent FRESH, so the response carries the moved 시세 with no extra plumbing.
-	if _, err := genv.TradeStore.ApplyImpact(c, s.ServerId(), port, goods, packet.Count, +1, percent, int32(server.GetCcu(s.ServerId()))); err != nil {
+	if _, err := genv.TradeWorldStore.ApplyImpact(c, s.ServerId(), port, goods, packet.Count, +1, percent, int32(server.GetCcu(s.ServerId()))); err != nil {
 		zapper.Error("TradeBuy ApplyImpact failed",
 			"UserId", s.NumUserId(),
 			"PortNo", int(port.No),
@@ -251,7 +251,7 @@ func handleBuy(c *gin.Context) {
 		Fleet:       wfleet.ToProtoFleet(fleet, nowFn()),
 		ItemDiff:    witem.ItemDiffToProtoItems(s, itemDiff),
 		Goods:       computePortGoods(c, s.ServerId(), s.UserId(), port.No, fleet.Cargo, buyableNow),
-		TaxPermille: genv.TradeStore.GetTaxPermille(c, s.ServerId(), port.No),
+		TaxPermille: genv.TradeWorldStore.GetTaxPermille(c, s.ServerId(), port.No),
 	}
 	if trackDiff.HasChange() {
 		out.TrackDiff = genv.ToProtoTrackDiff(trackDiff)

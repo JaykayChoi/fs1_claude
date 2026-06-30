@@ -12,7 +12,7 @@ namespace FS1.Backend.Local
     // bought in the current window. Stock is the CMS BaseBuyableAmount scaled by the port's commerce
     // level (LocalBackendTradeEconomy.GetBuyableCount); the window restocks (the bought tally resets to
     // 0) every TradeGoodsRefillCycleSec. It is the localbackend analog of the go server's
-    // genv.FTradeStore bought state (genv/trade_bought.go).
+    // genv.FTradeWorldStore bought state (genv/trade_bought.go).
     //
     // SERVER-PARITY (INTENTIONAL DIVERGENCE): the go server keeps the bought tally + window anchor in
     // persistent Redis and reads/writes it per request (hash "tradeBought:{serverId}:{userId}:{portNo}",

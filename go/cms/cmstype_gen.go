@@ -401,6 +401,29 @@ func (this *FPortNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
+// port_level
+type FPortLevelNo int32
+
+const PortLevelNoInvalid FPortLevelNo = 0
+
+func (this FPortLevelNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FPortLevelNo) IsInvalid() bool {
+	return this == PortLevelNoInvalid
+}
+
+func (this FPortLevelNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FPortLevelNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FPortLevelNo(n)
+	return err
+}
+
 // production
 type FProductionNo int32
 

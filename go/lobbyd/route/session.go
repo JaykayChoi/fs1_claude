@@ -22,6 +22,7 @@ import (
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/route/user"
 
+	"fs1/lobbyd/route/town"
 	"fs1/lobbyd/route/track"
 	"fs1/lobbyd/route/trade"
 	"fs1/lobbyd/session"
@@ -51,6 +52,7 @@ func RouteSession(w *websvc.FWebSvc) {
 		port.Route(secure) // MUST be immediately before track.Route — port/status loads before track/status in the sweep
 		track.Route(secure)
 		trade.Route(secure)
+		town.Route(secure)
 
 		if gconf.CheatEnabled {
 			cheat.Route(secure)

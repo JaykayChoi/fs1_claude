@@ -16,7 +16,7 @@ import (
 // WHY THIS LIVES IN genv: ComputeStability/ComputeCcuFactor are needed by BOTH the
 // realmd hourly mean-reversion cron (realmd/schedule) AND lobbyd's per-trade impact
 // (route/trade applies it inline). realmd/schedule already imports genv (it drives
-// genv.TradeStore), and route/trade imports genv too, so genv is the one package below
+// genv.TradeWorldStore), and route/trade imports genv too, so genv is the one package below
 // both consumers — hosting the shared pure math here lets each reuse it with no import
 // cycle and no duplicated formula. realmd/schedule keeps thin forwarders for its phase-2
 // call sites (price_percent_mean_reversion.go).
@@ -172,7 +172,7 @@ func impactDampEdge(shaped, p float64, side, lower, upper, edgeStart int32) floa
 // edge-damp room so no second read is needed); `ccu` is the live server CCU the handler
 // supplies (server.GetCcu — genv may not import the L5 social layer). A nil cvar snapshot,
 // an unknown port/goods, a non-positive count, or an unset/inverted band is a no-op.
-func (this *FTradeStore) ApplyImpact(ctx context.Context, serverId cms.FServerId, port *cms.FPortRow, goods *cms.FGoodsRow, count, side, percentAtGate, ccu int32) (float64, error) {
+func (this *FTradeWorldStore) ApplyImpact(ctx context.Context, serverId cms.FServerId, port *cms.FPortRow, goods *cms.FGoodsRow, count, side, percentAtGate, ccu int32) (float64, error) {
 	if port == nil || goods == nil || count <= 0 || side == 0 {
 		return 0, nil
 	}
@@ -190,7 +190,7 @@ func (this *FTradeStore) ApplyImpact(ctx context.Context, serverId cms.FServerId
 	tp := cv.TradePricePercent
 	ti := cv.TradePricePercent.Impact
 
-	commerce := this.GetCommerce(ctx, serverId, port.No)
+	commerce := TownWorldStore.GetCommerce(ctx, serverId, port.No) // commerce re-homed to the town domain (town.go)
 	stability := ComputeStability(commerce.Level, port.TradePower,
 		int32(tp.CommerceWeight), int32(tp.TradePowerWeight), int32(tp.SynLinWeight), int32(tp.SynSynWeight))
 	ccuFactor := ComputeCcuFactor(ccu,

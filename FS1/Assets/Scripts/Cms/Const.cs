@@ -141,6 +141,46 @@ namespace FS1.Cms
     {
         public const int Value = 100;
     }
+    public static class InvestItemPointValue
+    {
+        public const int Value = 1;
+    }
+    public static class InvestExpDivisorPopPermille
+    {
+        public const int Value = 200;
+    }
+    public static class InvestExpDivisorDefault
+    {
+        public const int Value = 2000;
+    }
+    public static class InvestExpDivisorMin
+    {
+        public const int Value = 400;
+    }
+    public static class InvestExpDivisorMax
+    {
+        public const int Value = 20000;
+    }
+    public static class InvestMinBase
+    {
+        public const int Value = 50000;
+    }
+    public static class InvestMinPerAccumStep
+    {
+        public const int Value = 1000;
+    }
+    public static class InvestAccumStep
+    {
+        public const int Value = 100000;
+    }
+    public static class InvestMinLimit
+    {
+        public const int Value = 5000000;
+    }
+    public static class InvestMaxMultiple
+    {
+        public const int Value = 20;
+    }
     
     
     
@@ -214,6 +254,10 @@ namespace FS1.Cms
     public static class DateTimeZeroUnixSec
     {
         public const long Value = -62135596800L;
+    }
+    public static class InvestAccumHardCap
+    {
+        public const long Value = 900000000000000L;
     }
     
     

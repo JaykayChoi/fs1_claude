@@ -4,7 +4,7 @@ using Cysharp.Threading.Tasks;
 namespace FS1.Backend.Local
 {
     // The 총독 trade-tax WRITER for the localbackend — the byte-mirror of the go server's
-    // genv.TradeStore.SetTaxPermille (genv/trade.go). The CLAMP semantics are identical; change both
+    // genv.TradeWorldStore.SetTaxPermille (genv/trade.go). The CLAMP semantics are identical; change both
     // sides if either moves. (No change-both link anchor here: genv is the un-anchored DB/Model tier
     // per LOCALBACKEND.md — this is a descriptive pointer only, not a checker-linked anchor.)
     // It clamps the value to [0, MaxTaxPermille] at WRITE time, mutates

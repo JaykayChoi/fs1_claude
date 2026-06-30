@@ -46,6 +46,10 @@ type FConfigVar struct {
 	// realmd 재시작 필요(잡 등록 시 1회만 읽음); 나머지 필드는 핫리로드.
 	TradePricePercent FTradePricePercentCvar `yaml:"tradePricePercent"`
 
+	// town(상업 발전/투자) 도메인 튜닝 — tradePricePercent 와 별개의 top-level 섹션. 현재는
+	// PortLevel exp 시간 감소(decay) 스케줄(전용 cron)만; decay 는 10분 시세 스케줄과 무관한 독립 cron.
+	Town FTownCvar `yaml:"town"`
+
 	// converted fields
 	ProtoClientCacheJsons []co.FClientCacheJson `yaml:"-"`
 }
@@ -72,6 +76,26 @@ type FTradePricePercentCvar struct {
 
 	Schedule FTradePriceScheduleCvar `yaml:"schedule"` // 주기 스케줄 잡(트리거 1개 + 하위 task)
 	Impact   FTradeImpactCvar        `yaml:"impact"`   // 매수/매도 인라인 거래량 반영(스케줄 아님)
+}
+
+// FTownCvar — town(상업 발전 + 투자) 도메인 cvar 튜닝 우산. invest 액션의 밸런스 스칼라
+// (골드→point 환산·exp divisor·누적 상한)는 CMS Const 에 있고, cvar 에는 PortLevel exp 시간 감소(decay)
+// 스케줄만 둔다. tradePricePercent 와 별개의 top-level 섹션 — decay 는 10분 시세 스케줄과 무관한 독립
+// cron 이라 시세 도메인이 아닌 town 도메인에 속한다. localbackend 미러: FS1 `LocalInvestCvar`.
+type FTownCvar struct {
+	PortLevelExpDecay FPortLevelExpDecayCvar `yaml:"portLevelExpDecay"`
+}
+
+// FPortLevelExpDecayCvar — 항구 상업 레벨(PortLevel) exp 의 시간 감소(decay) 전용 스케줄 잡(phase 6) 튜닝.
+// schedule(10분 mean reversion) 과 별개의 cron 으로 도는 별도 realmd 잡: 발화마다 모든 비정착 항구의
+// commerce exp 를 permille 비율로 깎고 레벨을 재계산한다(레벨 하락 가능). 감소된 exp 는 phase-2 시세
+// 회복속도(stability)를 낮춘다. invest(상업 투자)로 오른 exp 를 시간이 다시 깎는 수명주기의 감소 측.
+// catch-up: realmd 다운타임에 누락된 fire 만큼 따라잡는다(phase 2 mean reversion 과 동일 패턴).
+// localbackend 는 cron 이 없어 wall-clock catch-up 으로 같은 간격(IntervalSec)을 적용한다.
+// localbackend 미러: FS1 `LocalInvestCvar.PortLevelExpDecay`(permille) + 코드 상수 IntervalSec.
+type FPortLevelExpDecayCvar struct {
+	Cron     string `yaml:"cron"`     // 전용 wake-up cron(5필드, 예 "0 0,8,16 * * *" = 8h·하루 3회). realmd 전용; 변경은 재시작 후 적용(잡 등록 시 1회만 읽음).
+	Permille int    `yaml:"permille"` // 발화당 exp 감소율(permille; 1=0.001). exp -= ceil(exp × permille / 1000)
 }
 
 // FTradePriceScheduleCvar — 10분 주기 스케줄 잡의 공용 트리거 + 하위 task 튜닝. 미래 task 는

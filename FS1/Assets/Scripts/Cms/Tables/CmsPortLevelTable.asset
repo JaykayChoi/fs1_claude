@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 44f3a408e6ca24f40b7c496f8aa3db7c, type: 3}
+  m_Name: CmsPortLevelTable
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsPortLevelTable
+  rows:
+  - No: 1
+    ExpToNextLevel: 100
+    RequiredTotalExp: 0
+  - No: 2
+    ExpToNextLevel: 200
+    RequiredTotalExp: 100
+  - No: 3
+    ExpToNextLevel: 300
+    RequiredTotalExp: 300
+  - No: 4
+    ExpToNextLevel: 400
+    RequiredTotalExp: 600
+  - No: 5
+    ExpToNextLevel: 500
+    RequiredTotalExp: 1000
+  - No: 6
+    ExpToNextLevel: 600
+    RequiredTotalExp: 1500
+  - No: 7
+    ExpToNextLevel: 700
+    RequiredTotalExp: 2100
+  - No: 8
+    ExpToNextLevel: 800
+    RequiredTotalExp: 2800
+  - No: 9
+    ExpToNextLevel: 900
+    RequiredTotalExp: 3600
+  - No: 10
+    ExpToNextLevel: 0
+    RequiredTotalExp: 4500

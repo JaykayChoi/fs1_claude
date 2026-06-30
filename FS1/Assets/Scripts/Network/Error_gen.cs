@@ -96,6 +96,8 @@ namespace FS1.Network.Errors
         PortLoadFailed = 73,
         PortSaveFailed = 74,
         TradeNotEnoughStock = 75,
+        TownInvestBelowMin = 76,
+        TownInvestAboveMax = 77,
     }
 
     [Serializable]
@@ -201,6 +203,8 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.PortLoadFailed, CodeStr = "PortLoadFailed", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.PortSaveFailed, CodeStr = "PortSaveFailed", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.TradeNotEnoughStock, CodeStr = "TradeNotEnoughStock", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.TownInvestBelowMin, CodeStr = "TownInvestBelowMin", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.TownInvestAboveMax, CodeStr = "TownInvestAboveMax", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

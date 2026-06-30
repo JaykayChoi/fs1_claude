@@ -66,17 +66,18 @@ const (
 	C2lRegisterChat                EC2lType = 42
 	C2lRegisterNickname            EC2lType = 43
 	C2lServiceStatus               EC2lType = 44
-	C2lTrackMainQuestAccept        EC2lType = 45
-	C2lTrackMainQuestReward        EC2lType = 46
-	C2lTrackMainQuestComplete      EC2lType = 47
-	C2lTrackStatus                 EC2lType = 48
-	C2lTradeBuy                    EC2lType = 49
-	C2lTradePortStatus             EC2lType = 50
-	C2lTradeSell                   EC2lType = 51
-	C2lVerify                      EC2lType = 52
+	C2lTownInvest                  EC2lType = 45
+	C2lTrackMainQuestAccept        EC2lType = 46
+	C2lTrackMainQuestReward        EC2lType = 47
+	C2lTrackMainQuestComplete      EC2lType = 48
+	C2lTrackStatus                 EC2lType = 49
+	C2lTradeBuy                    EC2lType = 50
+	C2lTradePortStatus             EC2lType = 51
+	C2lTradeSell                   EC2lType = 52
+	C2lVerify                      EC2lType = 53
 )
 
-const C2lMax EC2lType = 53
+const C2lMax EC2lType = 54
 
 var gC2lNames = [...]string{
 	"CheatDelUniqueItem",
@@ -124,6 +125,7 @@ var gC2lNames = [...]string{
 	"RegisterChat",
 	"RegisterNickname",
 	"ServiceStatus",
+	"TownInvest",
 	"TrackMainQuestAccept",
 	"TrackMainQuestReward",
 	"TrackMainQuestComplete",
@@ -516,6 +518,15 @@ type FServiceStatus struct {
 
 func (this *FServiceStatus) PacketType() EC2lType {
 	return C2lServiceStatus
+}
+
+type FTownInvest struct {
+	PortNo    cms.FPortNo
+	GoldCount cms.FI64Id
+}
+
+func (this *FTownInvest) PacketType() EC2lType {
+	return C2lTownInvest
 }
 
 type FTrackMainQuestAccept struct {

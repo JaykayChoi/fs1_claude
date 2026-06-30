@@ -302,6 +302,17 @@ protocols:
     fields:
       - name: client_cache_jsons
         type: array.co.client_cache_json
+  # 상업 투자(town/invest) 결과 — 투자 후 항구 commerce 상태(레벨/exp) + 유저 누적 투자(accum) + 골드 차감 델타.
+  - name: town_invest
+    fields:
+      - name: level # 투자 후 항구 commerce 레벨 (exp 로부터 재계산)
+        type: int32
+      - name: exp # 투자 후 항구 commerce exp (0..MaxCommerceExp 클램프)
+        type: int32
+      - name: accum # 투자 후 이 유저의 이 항구 누적 투자 포인트 (InvestAccumHardCap 클램프)
+        type: cms.i64_id
+      - name: item_diff # 차감된 골드 델타(음수)
+        type: array.co.item
   # accept 후 메인 퀘스트 스냅샷 — TrackStore 가 구독해 MainQuest 를 교체한다
   - name: track_main_quest_accept
     fields:

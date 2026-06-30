@@ -122,7 +122,7 @@ func TestComputePortGoods_CarriesEventType(t *testing.T) {
 	}()
 
 	ctx := context.Background()
-	if err := genv.TradeStore.SetEvent(ctx, serverId, portNo, gEvt.No, cms.TradeEventTypeShortage); err != nil {
+	if err := genv.TradeWorldStore.SetEvent(ctx, serverId, portNo, gEvt.No, cms.TradeEventTypeShortage); err != nil {
 		t.Fatalf("seed event: %v", err)
 	}
 

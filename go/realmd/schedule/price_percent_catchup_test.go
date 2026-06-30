@@ -33,7 +33,7 @@ func TestCatchupCycles_FirstRunAnchors(t *testing.T) {
 	sched := mustSched(t, "*/10 * * * *")
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.Local)
 
-	cycles, newStamp := catchupCycles(sched, 0, now)
+	cycles, newStamp := catchupCycles(sched, 0, now, maxCatchupCycles)
 	if cycles != 1 {
 		t.Fatalf("first-run cycles = %d, want 1", cycles)
 	}
@@ -48,7 +48,7 @@ func TestCatchupCycles_SteadyStateOne(t *testing.T) {
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.Local)
 	last := now.Add(-10 * time.Minute)
 
-	cycles, newStamp := catchupCycles(sched, last.Unix(), now)
+	cycles, newStamp := catchupCycles(sched, last.Unix(), now, maxCatchupCycles)
 	if cycles != 1 {
 		t.Fatalf("steady cycles = %d, want 1", cycles)
 	}
@@ -64,7 +64,7 @@ func TestCatchupCycles_DowntimeCatchesUpMissed(t *testing.T) {
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.Local)
 	last := now.Add(-60 * time.Minute) // 11:00 → slots 11:10..12:00 = 6
 
-	cycles, newStamp := catchupCycles(sched, last.Unix(), now)
+	cycles, newStamp := catchupCycles(sched, last.Unix(), now, maxCatchupCycles)
 	if cycles != 6 {
 		t.Fatalf("downtime cycles = %d, want 6", cycles)
 	}
@@ -81,7 +81,7 @@ func TestCatchupCycles_CapsLongOutage(t *testing.T) {
 	// Far enough back that the due count exceeds the cap.
 	last := now.Add(-time.Duration(maxCatchupCycles+100) * 10 * time.Minute)
 
-	cycles, newStamp := catchupCycles(sched, last.Unix(), now)
+	cycles, newStamp := catchupCycles(sched, last.Unix(), now, maxCatchupCycles)
 	if cycles != maxCatchupCycles {
 		t.Fatalf("capped cycles = %d, want %d", cycles, maxCatchupCycles)
 	}
@@ -117,19 +117,19 @@ func TestRunTradePricePercentForServer_CatchesUpMissedCycles(t *testing.T) {
 	// The same `now` for both runs ⇒ the same wall-clock RNG seed, so the 6-cycle run's first
 	// cycle is identical to the 1-cycle run's only cycle — the extra 5 cycles are the catch-up.
 	runOnce := func(minutesAgo int) (percent int32, stamp int64) {
-		if err := genv.TradeStore.SetPortPercents(ctx, tcServerId, tcWalkPort,
+		if err := genv.TradeWorldStore.SetPortPercents(ctx, tcServerId, tcWalkPort,
 			map[cms.FGoodsNo]float64{tcGoodsBand: 190}); err != nil {
 			t.Fatalf("seed percent: %v", err)
 		}
-		if err := genv.TradeStore.SetTradePricePercentLastAdvanced(ctx, tcServerId,
+		if err := genv.TradeWorldStore.SetTradePricePercentLastAdvanced(ctx, tcServerId,
 			now.Add(-time.Duration(minutesAgo)*time.Minute).Unix()); err != nil {
 			t.Fatalf("seed stamp: %v", err)
 		}
 		if err := runTradePricePercentForServer(srv, sched, now); err != nil {
 			t.Fatalf("handler: %v", err)
 		}
-		return genv.TradeStore.GetPercent(ctx, tcServerId, tcWalkPort, tcGoodsBand),
-			genv.TradeStore.GetTradePricePercentLastAdvanced(ctx, tcServerId)
+		return genv.TradeWorldStore.GetPercent(ctx, tcServerId, tcWalkPort, tcGoodsBand),
+			genv.TradeWorldStore.GetTradePricePercentLastAdvanced(ctx, tcServerId)
 	}
 
 	onePct, oneStamp := runOnce(10) // 1 cycle due
@@ -166,7 +166,7 @@ func TestRunTradePricePercentForServer_FirstRunAnchors(t *testing.T) {
 	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.Local)
 	srv := &wdb.FServer{ServerId: tcServerId, Population: int(cycleCvar().CcuBase)}
 
-	if err := genv.TradeStore.SetPortPercents(ctx, tcServerId, tcWalkPort,
+	if err := genv.TradeWorldStore.SetPortPercents(ctx, tcServerId, tcWalkPort,
 		map[cms.FGoodsNo]float64{tcGoodsBand: 190}); err != nil {
 		t.Fatalf("seed percent: %v", err)
 	}
@@ -174,7 +174,7 @@ func TestRunTradePricePercentForServer_FirstRunAnchors(t *testing.T) {
 	if err := runTradePricePercentForServer(srv, sched, now); err != nil {
 		t.Fatalf("handler: %v", err)
 	}
-	if stamp := genv.TradeStore.GetTradePricePercentLastAdvanced(ctx, tcServerId); stamp != now.Unix() {
+	if stamp := genv.TradeWorldStore.GetTradePricePercentLastAdvanced(ctx, tcServerId); stamp != now.Unix() {
 		t.Fatalf("first-run stamp = %d, want now %d (anchored, one cycle)", stamp, now.Unix())
 	}
 }

@@ -58,7 +58,7 @@ namespace FS1.Backend.Local
         // The SHARED in-memory commerce authority feeding ComputeStability (the SAME DI singleton the
         // commerce loader fills). Single-player has no commerce growth yet (phase 6), so every port
         // reads the default level=1 — the recovery floor.
-        private readonly LocalTradeCommerceModel commerceModel;
+        private readonly LocalTownCommerceModel commerceModel;
 
         // The 시세 persistence — write-through for the moved percents (per dirty port) + the
         // last-advanced unix-seconds stamp.
@@ -81,10 +81,16 @@ namespace FS1.Backend.Local
         // store the loader reads at game-load.
         private readonly ILocalTradeEventDatabase eventDb;
 
+        // The commerce persistence — write-through for the PortLevel exp-decay pass (per decayed port's
+        // level+exp) + the source of the decay catch-up's OWN "last advanced" stamp (separate from the
+        // 시세 stamp). The decay pass mutates the shared commerceModel then persists each decayed port here.
+        private readonly ILocalTownCommerceDatabase commerceDb;
+
         public LocalTradePricePercentCatchup(
             LocalBackend backend, ICmsProvider cms, LocalTradePricePercentModel pricePercentModel,
-            LocalTradeCommerceModel commerceModel, ILocalTradePricePercentDatabase pricePercentDb, IMeanReversionRng rng,
-            LocalTradeEventModel eventModel, ILocalTradeEventDatabase eventDb)
+            LocalTownCommerceModel commerceModel, ILocalTradePricePercentDatabase pricePercentDb, IMeanReversionRng rng,
+            LocalTradeEventModel eventModel, ILocalTradeEventDatabase eventDb,
+            ILocalTownCommerceDatabase commerceDb)
         {
             this.backend = backend;
             this.cms = cms;
@@ -94,6 +100,7 @@ namespace FS1.Backend.Local
             this.rng = rng;
             this.eventModel = eventModel;
             this.eventDb = eventDb;
+            this.commerceDb = commerceDb;
         }
 
         // Advances the mean reversion over the elapsed real time using the wall-clock NOW. The production entry
@@ -130,6 +137,14 @@ namespace FS1.Backend.Local
             {
                 return 0;
             }
+
+            // 상업 레벨(PortLevel) exp 시간 감소(phase 6) — an INDEPENDENT catch-up over its OWN stamp +
+            // interval (8h), run on every catch-up (login + lazy before each trade op). It mutates ONLY
+            // the commerce model, so it is sequenced BEFORE the 시세 mean-reversion block below (which
+            // reads the commerce level for ComputeStability — the decayed level feeds this pass's recovery
+            // speed, matching the go fire order where the decay cron and the mean-reversion cron are
+            // independent). It does NOT affect the 시세 cycle count this method returns.
+            await RunPortLevelExpDecayCatchupAsync(nowUnixSec);
 
             long? lastAdvanced = await pricePercentDb.GetTradePricePercentLastAdvancedAsync();
             if (lastAdvanced == null)
@@ -202,6 +217,112 @@ namespace FS1.Backend.Local
             }
 
             return applied;
+        }
+
+        // SERVER-PARITY (INTENTIONAL DIVERGENCE): mirror of go/realmd/schedule/port_level_exp_decay_cycle.go#RunPortLevelExpDecayCycle
+        // + port_level_exp_decay_job.go#runPortLevelExpDecayForServer — change both sides. The DECAY MATH
+        // (exp -= ceil(exp × permille / 1000) → level recompute, settlement excluded) is mirrored; the
+        // SCHEDULING diverges (go runs the cycle from a SEPARATE realmd cron on its own 8h cadence + a
+        // per-server Redis stamp; the localbackend has no cron so it catches up here over wall-clock
+        // elapsed against its OWN persisted stamp). go/realmd is outside the serverparity scan roots
+        // (go/lobbyd + FS1/.../Backend/Local), so this is a prose anchor, not a checker edge (same as the
+        // 시세 mean-reversion + event catch-up's realmd twins above).
+        //
+        // The 상업 레벨(PortLevel) exp DECAY catch-up: advance every non-settlement port's commerce exp by
+        // the number of 8h cycles DUE since the last applied one (the decay stamp on the commerce DB),
+        // capped. A brand-new save (absent stamp) anchors to now and runs 0. Otherwise it applies
+        // min(floor(elapsed/IntervalSec), MaxCatchupSteps) cycles, each decaying every port's exp +
+        // recomputing its level, write-through's each decayed port's commerce, advances the stamp by ONLY
+        // the applied whole-intervals (sub-interval remainder kept; over-cap deferred — NEVER set to now),
+        // and refreshes the backup once for the run. The active-save + model-freshness guards are the
+        // caller's (RunCatchupAsync) — this runs AFTER they pass.
+        private async UniTask RunPortLevelExpDecayCatchupAsync(long nowUnixSec)
+        {
+            int permille = LocalTownCvar.PortLevelExpDecay.Permille;
+
+            long? lastAdvanced = await commerceDb.GetPortLevelExpDecayLastAdvancedAsync();
+            if (lastAdvanced == null)
+            {
+                // Brand-new save's first login: anchor the stamp to now (no retro-decay on a fresh save).
+                await commerceDb.SetPortLevelExpDecayLastAdvancedAsync(nowUnixSec);
+                return;
+            }
+
+            long elapsed = nowUnixSec - lastAdvanced.Value;
+            if (elapsed < LocalTownCvar.PortLevelExpDecay.IntervalSec)
+            {
+                return; // not yet a whole 8h interval since the last decay (a clock rollback lands here too).
+            }
+
+            long steps = elapsed / LocalTownCvar.PortLevelExpDecay.IntervalSec; // floor.
+            int applied = steps > LocalTownCvar.PortLevelExpDecay.MaxCatchupSteps
+                ? LocalTownCvar.PortLevelExpDecay.MaxCatchupSteps
+                : (int)steps;
+
+            // permille <= 0 is a no-op decay (every port unchanged) — but the stamp STILL advances (mirror
+            // of the go job: a misconfigured/disabled decay must never corrupt commerce, yet the cron fire
+            // is consumed). So skip the cycles, not the stamp advance below.
+            List<CmsPortRow> ports = BuildSortedNonSettlementPorts();
+            var dirtyPorts = new HashSet<int>();
+            if (permille > 0)
+            {
+                for (int i = 0; i < applied; i++)
+                {
+                    RunOneDecayCycle(ports, permille, dirtyPorts);
+                }
+            }
+
+            // Write-through every decayed port's commerce (level+exp together) ONCE (not once per cycle).
+            foreach (int portNo in dirtyPorts)
+            {
+                TownCommerceRow snap = commerceModel.SnapshotPort(portNo);
+                await commerceDb.SavePortCommerceAsync(portNo, snap.Level, snap.Exp);
+            }
+
+            // Advance the stamp by the APPLIED whole-intervals only (keep the sub-interval remainder; any
+            // intervals beyond the cap are DEFERRED to the next catch-up, not dropped). NEVER set to now.
+            long newLastAdvanced = lastAdvanced.Value
+                + (long)applied * LocalTownCvar.PortLevelExpDecay.IntervalSec;
+            await commerceDb.SetPortLevelExpDecayLastAdvancedAsync(newLastAdvanced);
+
+            // Refresh the write-driven .bak once for the run — gated on applied > 0 (the stamp write above
+            // is a committed DB write even when no port decayed, so the backup must capture it; same
+            // reasoning as the 시세 catch-up's applied>0 gate, NOT dirtyPorts.Count).
+            if (backend.OpenedSteamId.HasValue)
+            {
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+            }
+        }
+
+        // One PortLevel exp-decay cycle over every non-settlement port — the localbackend mirror of
+        // schedule.RunPortLevelExpDecayCycle. Per port: exp' = max(0, exp − ceil(exp × permille / 1000));
+        // level' = CommerceLevelForExp(exp'). A port already at exp 0 is skipped (the all-default state —
+        // every port with no developed commerce). The level is recomputed and written TOGETHER with the
+        // exp (SnapshotPort persists both), so a reader never sees a level/exp mismatch. permille is
+        // guaranteed > 0 by the caller. Decayed ports are added to `dirty` so the caller persists them.
+        private void RunOneDecayCycle(List<CmsPortRow> ports, int permille, HashSet<int> dirty)
+        {
+            foreach (CmsPortRow port in ports)
+            {
+                int exp = commerceModel.GetExp(port.No);
+                if (exp <= 0)
+                {
+                    continue; // nothing to decay (also the all-default state — every unwritten port).
+                }
+
+                // dec = ceil(exp × permille / 1000), via long to avoid overflow + the add-(denom-1) ceil
+                // trick. exp > 0 and permille > 0 ⇒ dec >= 1, so a non-zero exp always loses at least 1
+                // (mirror of go's ceil-based decrease — decay never stalls just under a level).
+                int dec = (int)(((long)exp * permille + 999) / 1000);
+                int newExp = exp - dec;
+                if (newExp < 0)
+                {
+                    newExp = 0;
+                }
+                int newLevel = LocalBackendTradeEconomy.CommerceLevelForExp(cms, newExp);
+                commerceModel.SetCommerce(port.No, newLevel, newExp);
+                dirty.Add(port.No);
+            }
         }
 
         // The sorted non-settlement port list every cycle iterates — ascending portNo, settlement

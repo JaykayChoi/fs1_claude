@@ -39,7 +39,7 @@ func RunTradeEventCycle(ctx context.Context, serverId cms.FServerId, cv cvar.FTr
 	for _, port := range buildSortedNonSettlementPorts() {
 		// The live events for this port (one HGETALL); mutate this map in place as the dice
 		// resolve so it becomes the port's post-cycle snapshot for the override.
-		events := genv.TradeStore.GetPortEvents(ctx, serverId, port.No)
+		events := genv.TradeWorldStore.GetPortEvents(ctx, serverId, port.No)
 
 		for _, goods := range cms.GoodsArr {
 			if !goods.IsTradable {
@@ -55,7 +55,7 @@ func RunTradeEventCycle(ctx context.Context, serverId cms.FServerId, cv cvar.FTr
 				// Already evented → retention dice ONLY; one event per key, so never re-roll
 				// occurrence on an evented key. Keep on success; delete on failure.
 				if rng.UpTo(9999) >= retainProbBp {
-					if e := genv.TradeStore.DeleteEvent(ctx, serverId, port.No, goods.No); e != nil {
+					if e := genv.TradeWorldStore.DeleteEvent(ctx, serverId, port.No, goods.No); e != nil {
 						if firstErr == nil {
 							firstErr = e
 						}
@@ -69,7 +69,7 @@ func RunTradeEventCycle(ctx context.Context, serverId cms.FServerId, cv cvar.FTr
 			// No event → occurrence dice; on a hit pick a type 1/4 uniform and store it.
 			if rng.UpTo(9999) < occurProbBp {
 				eventType := cms.ETradeEventType(int32(cms.TradeEventTypeSoar) + rng.UpTo(3)) // [Soar..Glut]
-				if e := genv.TradeStore.SetEvent(ctx, serverId, port.No, goods.No, eventType); e != nil {
+				if e := genv.TradeWorldStore.SetEvent(ctx, serverId, port.No, goods.No, eventType); e != nil {
 					if firstErr == nil {
 						firstErr = e
 					}

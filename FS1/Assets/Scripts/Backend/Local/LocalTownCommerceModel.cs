@@ -8,10 +8,10 @@ namespace FS1.Backend.Local
     // The in-memory per-port commerce (상업 레벨 + exp) authority for the localbackend trade economy —
     // the phase-2 input that, together with Port.TradePower and the (single-player) server CCU,
     // modulates how fast a port's 시세 recovers toward 100 (see FS1.Backend.TradePricePercentMeanReversion.ComputeStability).
-    // It is the localbackend analog of the go server's genv.GetCommerce read seam (genv/trade_commerce.go).
+    // It is the localbackend analog of the go server's genv.GetCommerce read seam (genv/town.go).
     //
     // SERVER-PARITY (INTENTIONAL DIVERGENCE): the go server reads commerce from persistent Redis per
-    // request (hash "tradeCommerce:{serverId}:{portNo}", fields level+exp) and holds NO in-memory
+    // request (hash "townCommerce:{serverId}:{portNo}", fields level+exp) and holds NO in-memory
     // model. The localbackend is CLIENT-SIDE single-player, so its commerce authority is an in-memory
     // Secure* model (cheat-defense Layer 2) loaded from the shared SQLite redis table at game-load,
     // never reloaded mid-session. There is no in-game WRITER yet — exp-gain + time-decay is phase 6 —
@@ -20,7 +20,7 @@ namespace FS1.Backend.Local
     // only the read-seam contract is mirrored. See STEAM_BUILD_MODE.md § Trade 시세 + LocalTradePricePercentModel.
     //
     // ENCODING CONTRACT (frozen, must match go + the persistence table):
-    //   - key   = "tradeCommerce:{serverId}:{portNo}" (serverId fixed at LocalServerId == 1)
+    //   - key   = "townCommerce:{serverId}:{portNo}" (serverId fixed at LocalServerId == 1)
     //   - level + exp are per-PORT; default level=1 (the minimum tier), exp=0 (no progress)
     // The go server stores one Redis hash with FIELDS "level"/"exp" per (server, port); the localbackend
     // collapses that into a single JSON-object VALUE row {"level":N,"exp":M} (the same granularity
@@ -29,7 +29,7 @@ namespace FS1.Backend.Local
     // Cheat-defense: level + exp are SecureInt (level feeds the recovery speed, so a scanner that
     // raised it would speed recovery; exp is the phase-6 progress toward the next level). Held
     // backend-only — NEVER on a Store.
-    public sealed class LocalTradeCommerceModel
+    public sealed class LocalTownCommerceModel
     {
         // The "no commerce developed yet" baseline returned for any port with no stored row. level=1
         // is the minimum (a port always has at least the base commerce tier); exp=0 means no progress
@@ -51,12 +51,12 @@ namespace FS1.Backend.Local
         // so a reload (switching saves) cannot leave stale entries behind. Each (port, level, exp)
         // triple is obfuscated on the way in. Called once at game-load from the rows the redis table
         // JSON deserializes to.
-        public void LoadFrom(IEnumerable<TradeCommerceRow> rows, SaveId loadedForSaveId)
+        public void LoadFrom(IEnumerable<TownCommerceRow> rows, SaveId loadedForSaveId)
         {
             commerceByPort.Clear();
             if (rows != null)
             {
-                foreach (TradeCommerceRow row in rows)
+                foreach (TownCommerceRow row in rows)
                 {
                     commerceByPort[row.PortNo] =
                         new SecureCommerce { Level = (SecureInt)row.Level, Exp = (SecureInt)row.Exp };
@@ -101,13 +101,13 @@ namespace FS1.Backend.Local
         // Snapshots one port's commerce (deobfuscated) for the write-through JSON blob — the
         // persistence layer serializes this to the redis row's value. The blob is plaintext-at-rest
         // inside the encrypted DB; the Secure* obfuscation defends RAM, not the encrypted file.
-        public TradeCommerceRow SnapshotPort(int portNo)
+        public TownCommerceRow SnapshotPort(int portNo)
         {
             if (commerceByPort.TryGetValue(portNo, out SecureCommerce c))
             {
-                return new TradeCommerceRow(portNo, c.Level, c.Exp);
+                return new TownCommerceRow(portNo, c.Level, c.Exp);
             }
-            return new TradeCommerceRow(portNo, DefaultLevel, DefaultExp);
+            return new TownCommerceRow(portNo, DefaultLevel, DefaultExp);
         }
 
         // The Secure* pair held per port. A struct (value-copied into/out of the dictionary) so the
@@ -123,13 +123,13 @@ namespace FS1.Backend.Local
     // obfuscates it into the model. NOT a sqlite-net POCO — the redis table stores ONE row per
     // (server, port) key whose value is a JSON object {"level":N,"exp":M}; the database layer parses
     // that blob into these flat rows. Plain ints (parsed JSON).
-    public readonly struct TradeCommerceRow
+    public readonly struct TownCommerceRow
     {
         public readonly int PortNo;
         public readonly int Level;
         public readonly int Exp;
 
-        public TradeCommerceRow(int portNo, int level, int exp)
+        public TownCommerceRow(int portNo, int level, int exp)
         {
             PortNo = portNo;
             Level = level;

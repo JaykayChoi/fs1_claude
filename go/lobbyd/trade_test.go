@@ -156,17 +156,17 @@ func anotherTradableGoodsAtPort(port *cms.FPortRow, exclude *cms.FGoodsRow) *cms
 // count. serverId therefore does not matter (the Redis hashes it selects are absent), so
 // we pass 1. The handlers compute the same value via s.ServerId().
 func serverBuyTotal(port *cms.FPortRow, goods *cms.FGoodsRow, count int32) int32 {
-	return genv.TradeStore.GetBuyTotal(context.Background(), cms.FServerId(1), port.No, goods.No, count)
+	return genv.TradeWorldStore.GetBuyTotal(context.Background(), cms.FServerId(1), port.No, goods.No, count)
 }
 
 func serverSellTotal(port *cms.FPortRow, goods *cms.FGoodsRow, count int32) int32 {
-	return genv.TradeStore.GetSellTotal(context.Background(), cms.FServerId(1), port.No, goods.No, count)
+	return genv.TradeWorldStore.GetSellTotal(context.Background(), cms.FServerId(1), port.No, goods.No, count)
 }
 
 // serverBuyPrice is the PRE-TAX per-unit buy price (genv.GetBuyPrice) — used only to
 // assert the cargo AverageCost cost basis, NOT for the request TotalPrice.
 func serverBuyPrice(port *cms.FPortRow, goods *cms.FGoodsRow) int32 {
-	return genv.TradeStore.GetBuyPrice(context.Background(), cms.FServerId(1), port.No, goods.No)
+	return genv.TradeWorldStore.GetBuyPrice(context.Background(), cms.FServerId(1), port.No, goods.No)
 }
 
 // firstFleetIdx returns the bot's FirstFleet idx (cms.DefaultFleetArr[0].No),
@@ -507,13 +507,13 @@ func TestTradeImpactMovesSise(t *testing.T) {
 	sid := cms.FServerId(sidRaw)
 
 	// Baseline: no 시세 written yet ⇒ the default 100.
-	if before := genv.TradeStore.GetPercentRaw(ctx, sid, port.No, goods.No); before != 100 {
+	if before := genv.TradeWorldStore.GetPercentRaw(ctx, sid, port.No, goods.No); before != 100 {
 		t.Fatalf(color.Red("baseline 시세: want 100, got %v"), before)
 	}
 
 	// --- BUY raises the 시세 (priced at the bot's own serverId so the drift gate passes). ---
 	const buyCount int32 = 5
-	buyTotal := genv.TradeStore.GetBuyTotal(ctx, sid, port.No, goods.No, buyCount)
+	buyTotal := genv.TradeWorldStore.GetBuyTotal(ctx, sid, port.No, goods.No, buyCount)
 	k.CheatItem(cms.ItemNoGold, int(buyTotal)+1000)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("cheat gold failed: %v"), k.GetLastErr())
@@ -522,7 +522,7 @@ func TestTradeImpactMovesSise(t *testing.T) {
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("trade/buy failed: %v"), k.GetLastErr())
 	}
-	afterBuy := genv.TradeStore.GetPercentRaw(ctx, sid, port.No, goods.No)
+	afterBuy := genv.TradeWorldStore.GetPercentRaw(ctx, sid, port.No, goods.No)
 	if afterBuy <= 100 {
 		t.Fatalf(color.Red("buy did not raise the 시세: 100 -> %v (handler not applying impact?)"), afterBuy)
 	}
@@ -530,7 +530,7 @@ func TestTradeImpactMovesSise(t *testing.T) {
 	// The buy response must carry the MOVED 시세 (computePortGoods reads it fresh post-impact):
 	// the wire percent equals the rounded stored value.
 	if resp, ok := k.LastL2cPacket().(*l2c.FTradeBuy); ok {
-		wantWire := genv.TradeStore.GetPercent(ctx, sid, port.No, goods.No)
+		wantWire := genv.TradeWorldStore.GetPercent(ctx, sid, port.No, goods.No)
 		var saw bool
 		for _, g := range resp.Goods {
 			if g.GoodsNo == goods.No {
@@ -549,12 +549,12 @@ func TestTradeImpactMovesSise(t *testing.T) {
 
 	// --- SELL lowers the 시세 from its post-buy level (priced at the current moved percent). ---
 	const sellCount int32 = 2
-	sellTotal := genv.TradeStore.GetSellTotal(ctx, sid, port.No, goods.No, sellCount)
+	sellTotal := genv.TradeWorldStore.GetSellTotal(ctx, sid, port.No, goods.No, sellCount)
 	k.ReqTradeSell(port.No, goods.No, sellTotal, sellCount)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("trade/sell failed: %v"), k.GetLastErr())
 	}
-	afterSell := genv.TradeStore.GetPercentRaw(ctx, sid, port.No, goods.No)
+	afterSell := genv.TradeWorldStore.GetPercentRaw(ctx, sid, port.No, goods.No)
 	if afterSell >= afterBuy {
 		t.Fatalf(color.Red("sell did not lower the 시세: %v -> %v"), afterBuy, afterSell)
 	}

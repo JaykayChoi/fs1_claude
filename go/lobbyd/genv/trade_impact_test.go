@@ -113,19 +113,19 @@ func TestApplyImpact_BuyRaisesSellLowers(t *testing.T) {
 	wantMag := 5 * math.Log(1.2) // 0.911607...
 
 	// Buy from 100 (ccu == ccuBase ⇒ ccuFactor ×1.0).
-	got, err := TradeStore.ApplyImpact(ctx, serverId, port, goods, 100, +1, 100, 1000)
+	got, err := TradeWorldStore.ApplyImpact(ctx, serverId, port, goods, 100, +1, 100, 1000)
 	if err != nil {
 		t.Fatalf("ApplyImpact buy: %v", err)
 	}
 	if math.Abs(got-(100+wantMag)) > 1e-6 {
 		t.Fatalf("buy: want %v, got %v", 100+wantMag, got)
 	}
-	if raw := TradeStore.GetPercentRaw(ctx, serverId, portNo, goodsNo); math.Abs(raw-got) > 1e-9 {
+	if raw := TradeWorldStore.GetPercentRaw(ctx, serverId, portNo, goodsNo); math.Abs(raw-got) > 1e-9 {
 		t.Fatalf("buy not persisted: stored %v, returned %v", raw, got)
 	}
 
 	// Sell brings it back down by the same magnitude (room on the low side is ample).
-	got2, err := TradeStore.ApplyImpact(ctx, serverId, port, goods, 100, -1, int32(math.Round(got)), 1000)
+	got2, err := TradeWorldStore.ApplyImpact(ctx, serverId, port, goods, 100, -1, int32(math.Round(got)), 1000)
 	if err != nil {
 		t.Fatalf("ApplyImpact sell: %v", err)
 	}
@@ -167,18 +167,18 @@ func TestApplyImpact_EventModifiers(t *testing.T) {
 	}
 	defer func() { cms.MarketByPortItem = prevMkt }()
 
-	if err := TradeStore.SetEvent(ctx, serverId, portNo, gShortage.No, cms.TradeEventTypeShortage); err != nil {
+	if err := TradeWorldStore.SetEvent(ctx, serverId, portNo, gShortage.No, cms.TradeEventTypeShortage); err != nil {
 		t.Fatalf("seed shortage: %v", err)
 	}
-	if err := TradeStore.SetEvent(ctx, serverId, portNo, gGlut.No, cms.TradeEventTypeGlut); err != nil {
+	if err := TradeWorldStore.SetEvent(ctx, serverId, portNo, gGlut.No, cms.TradeEventTypeGlut); err != nil {
 		t.Fatalf("seed glut: %v", err)
 	}
-	if err := TradeStore.SetEvent(ctx, serverId, portNo, gGlutMkt.No, cms.TradeEventTypeGlut); err != nil {
+	if err := TradeWorldStore.SetEvent(ctx, serverId, portNo, gGlutMkt.No, cms.TradeEventTypeGlut); err != nil {
 		t.Fatalf("seed glut-mkt: %v", err)
 	}
 
 	sell := func(g *cms.FGoodsRow) float64 {
-		got, err := TradeStore.ApplyImpact(ctx, serverId, port, g, 100, -1, 100, 1000)
+		got, err := TradeWorldStore.ApplyImpact(ctx, serverId, port, g, 100, -1, 100, 1000)
 		if err != nil {
 			t.Fatalf("ApplyImpact sell goods %d: %v", int(g.No), err)
 		}
@@ -227,10 +227,10 @@ func TestApplyImpact_ClampsToBand(t *testing.T) {
 		LowerLimitPricePercent: 50, UpperLimitPricePercent: 200}
 
 	// Seed the stored percent just under the upper band edge.
-	if err := TradeStore.SetPortPercents(ctx, serverId, portNo, map[cms.FGoodsNo]float64{goodsNo: 199.99}); err != nil {
+	if err := TradeWorldStore.SetPortPercents(ctx, serverId, portNo, map[cms.FGoodsNo]float64{goodsNo: 199.99}); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
-	got, err := TradeStore.ApplyImpact(ctx, serverId, port, goods, 100, +1, 199, 1000)
+	got, err := TradeWorldStore.ApplyImpact(ctx, serverId, port, goods, 100, +1, 199, 1000)
 	if err != nil {
 		t.Fatalf("ApplyImpact: %v", err)
 	}
@@ -256,11 +256,11 @@ func TestApplyImpact_NoOpOnInvalidBand(t *testing.T) {
 	goods := &cms.FGoodsRow{No: goodsNo, IsTradable: true, BasePrice: 1000,
 		LowerLimitPricePercent: 200, UpperLimitPricePercent: 50}
 
-	if _, err := TradeStore.ApplyImpact(ctx, serverId, port, goods, 100, +1, 100, 1000); err != nil {
+	if _, err := TradeWorldStore.ApplyImpact(ctx, serverId, port, goods, 100, +1, 100, 1000); err != nil {
 		t.Fatalf("ApplyImpact invalid band: %v", err)
 	}
 	// Nothing written ⇒ still the default.
-	if raw := TradeStore.GetPercentRaw(ctx, serverId, portNo, goodsNo); raw != 100 {
+	if raw := TradeWorldStore.GetPercentRaw(ctx, serverId, portNo, goodsNo); raw != 100 {
 		t.Fatalf("invalid band wrote a value: %v", raw)
 	}
 }
@@ -277,7 +277,7 @@ func measureBuyImpactDelta(t *testing.T, ctx context.Context, serverId cms.FServ
 		No: goodsNo, IsTradable: true, BasePrice: basePrice,
 		LowerLimitPricePercent: 50, UpperLimitPricePercent: 200,
 	}
-	np, err := TradeStore.ApplyImpact(ctx, serverId, port, goods, count, +1, 100, ccu)
+	np, err := TradeWorldStore.ApplyImpact(ctx, serverId, port, goods, count, +1, 100, ccu)
 	if err != nil {
 		t.Fatalf("ApplyImpact(goods %d): %v", int(goodsNo), err)
 	}
@@ -366,7 +366,7 @@ func TestApplyImpact_HighCommerceMovesLess(t *testing.T) {
 
 	lowPort := &cms.FPortRow{No: 991101, TradePower: 1}  // commerce defaults to 1
 	highPort := &cms.FPortRow{No: 991102, TradePower: 1} // commerce seeded to 10 below
-	if err := wredis.HSet(ctx, tradeCommerceKey(serverId, highPort.No), "level", "10"); err != nil {
+	if err := wredis.HSet(ctx, townCommerceKey(serverId, highPort.No), "level", "10"); err != nil {
 		t.Fatalf("seed commerce: %v", err)
 	}
 
@@ -446,17 +446,17 @@ func TestApplyImpact_EdgeDampAndClamp(t *testing.T) {
 		LowerLimitPricePercent: 50, UpperLimitPricePercent: 200}
 
 	// Far from the edge (p=100, room 100 ≥ edgeStart 20): full, undamped move.
-	full, _ := TradeStore.ApplyImpact(ctx, serverId, port, goods, 100, +1, 100, 1000)
+	full, _ := TradeWorldStore.ApplyImpact(ctx, serverId, port, goods, 100, +1, 100, 1000)
 	fullDelta := full - 100
 
 	// Near the edge (percentAtGate 195, room 5 < edgeStart 20): damped to fullDelta*5/20.
 	// Use a fresh goods so the field starts at default; seed it to 195 first.
 	goods2 := &cms.FGoodsRow{No: 991411, IsTradable: true, BasePrice: 1000,
 		LowerLimitPricePercent: 50, UpperLimitPricePercent: 200}
-	if err := TradeStore.SetPortPercents(ctx, serverId, portNo, map[cms.FGoodsNo]float64{goods2.No: 195}); err != nil {
+	if err := TradeWorldStore.SetPortPercents(ctx, serverId, portNo, map[cms.FGoodsNo]float64{goods2.No: 195}); err != nil {
 		t.Fatalf("seed 195: %v", err)
 	}
-	nearNew, _ := TradeStore.ApplyImpact(ctx, serverId, port, goods2, 100, +1, 195, 1000)
+	nearNew, _ := TradeWorldStore.ApplyImpact(ctx, serverId, port, goods2, 100, +1, 195, 1000)
 	nearDelta := nearNew - 195
 	wantNear := fullDelta * 5 / 20
 	if math.Abs(nearDelta-wantNear) > 1e-9 {
@@ -466,10 +466,10 @@ func TestApplyImpact_EdgeDampAndClamp(t *testing.T) {
 	// Clamp: seed just under the ceiling; a buy lands exactly on the upper band, never past.
 	goods3 := &cms.FGoodsRow{No: 991412, IsTradable: true, BasePrice: 1000,
 		LowerLimitPricePercent: 50, UpperLimitPricePercent: 200}
-	if err := TradeStore.SetPortPercents(ctx, serverId, portNo, map[cms.FGoodsNo]float64{goods3.No: 199.99}); err != nil {
+	if err := TradeWorldStore.SetPortPercents(ctx, serverId, portNo, map[cms.FGoodsNo]float64{goods3.No: 199.99}); err != nil {
 		t.Fatalf("seed 199.99: %v", err)
 	}
-	clamped, _ := TradeStore.ApplyImpact(ctx, serverId, port, goods3, 100, +1, 199, 1000)
+	clamped, _ := TradeWorldStore.ApplyImpact(ctx, serverId, port, goods3, 100, +1, 199, 1000)
 	if clamped != 200 {
 		t.Fatalf("clamp to upper band: want 200, got %v", clamped)
 	}

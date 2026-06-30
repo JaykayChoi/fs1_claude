@@ -946,11 +946,19 @@ namespace FS1.Core.DI
             // Trade (trade/buy·sell) owns its own composite tx (gold stack +/- amount + fleets.cargo
             // UPDATE), so it has a dedicated DB class here in the Local infra block (mirroring
             // ILocalCargoDatabase). The economy seam (buy/sell-price/percent/buyableCount) is the
-            // byte-identical mirror of go genv.TradeStore's per-(port, goods) math, reading the
+            // byte-identical mirror of go genv.TradeWorldStore's per-(port, goods) math, reading the
             // in-memory Secure* 시세 model. LocalTradeBackend (the localbackend authority) is NOT a
             // status loader — its sole registration lives in the ITradeBackend triad below.
             builder.Register<LocalTradeDatabase>(Lifetime.Singleton).As<ILocalTradeDatabase>();
             builder.Register<LocalBackendTradeEconomy>(Lifetime.Singleton).As<ILocalBackendTradeEconomy>();
+
+            // Town (town/invest) owns its own gold-debit tx (the single-table items write —
+            // LocalTownDatabase, the mirror of go route/town/invest.go's wdb.SaveInventory). The
+            // commerce/accum gain is applied through the economy seam (LocalBackendTradeEconomy.Invest)
+            // post-commit, persisted by the town commerce/accum DBs below. LocalTownBackend (the
+            // localbackend authority) is NOT a status loader — its sole registration lives in the
+            // ITownBackend triad below.
+            builder.Register<LocalTownDatabase>(Lifetime.Singleton).As<ILocalTownDatabase>();
 
             // Trade 시세 (market-price percent) authority — the in-memory Secure* model + its SQLite
             // redis(key,value) persistence + the game-load loader. SERVER-PARITY (INTENTIONAL
@@ -989,13 +997,27 @@ namespace FS1.Core.DI
             // in-game writer yet (exp-gain/decay is phase 6), so every port reads the default level=1.
             // The model is a SHARED singleton the catch-up reads; the loader (Order 8, after 시세 6 +
             // tax 7, before catch-up 9) fills it and publishes nothing.
-            builder.Register<LocalTradeCommerceModel>(Lifetime.Singleton).AsSelf();
-            builder.Register<LocalTradeCommerceDatabase>(Lifetime.Singleton).As<ILocalTradeCommerceDatabase>();
-            builder.Register<LocalTradeCommerceLoader>(Lifetime.Singleton).As<ILocalStatusLoader>();
+            builder.Register<LocalTownCommerceModel>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalTownCommerceDatabase>(Lifetime.Singleton).As<ILocalTownCommerceDatabase>();
+            builder.Register<LocalTownCommerceLoader>(Lifetime.Singleton).As<ILocalStatusLoader>();
+
+            // Trade per-(port, user) personal-investment accumulator (상업 투자 누적치, phase 6) authority —
+            // the running invest-point total the INVEST action (LocalBackendTradeEconomy.Invest) reads +
+            // clamps + writes, the localbackend mirror of go's genv per-(server,user) investAccum Redis
+            // hash. SAME SERVER-PARITY (INTENTIONAL DIVERGENCE) as 시세/tax/commerce (go reads/writes
+            // persistent Redis per request, no in-memory model; the localbackend keeps a Secure* model
+            // loaded at game-load + write-through on each invest), reusing the SAME generic redis table
+            // (no new migration). The model is a SHARED singleton the economy's Invest seam reads/mutates;
+            // the loader (Order 11, after 시세 6 / tax 7 / commerce 8 / catch-up 9 / bought 10) fills it and
+            // publishes nothing (the invest packet API is deferred, so there is no client-facing accum
+            // surface yet — the seam ships caller-less, like the go seam).
+            builder.Register<LocalTownInvestAccumModel>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalTownInvestAccumDatabase>(Lifetime.Singleton).As<ILocalTownInvestAccumDatabase>();
+            builder.Register<LocalTownInvestAccumLoader>(Lifetime.Singleton).As<ILocalStatusLoader>();
 
             // Trade per-(port, goods) 교역 이벤트(phase 5) authority — the 폭등/폭락/품귀/과잉 market event that
             // OVERRIDES the 시세 band (the mean-reversion catch-up forces an evented goods into the event
-            // band) + biases the impact (품귀/과잉 비시장 매도). The localbackend mirror of go's genv.TradeStore
+            // band) + biases the impact (품귀/과잉 비시장 매도). The localbackend mirror of go's genv.TradeWorldStore
             // event seam (genv/trade_event.go). SAME SERVER-PARITY (INTENTIONAL DIVERGENCE) as 시세/tax/
             // commerce (go reads/writes persistent Redis per request, no in-memory model; the localbackend
             // keeps a Secure* model loaded at game-load + write-through on the event pass), reusing the SAME
@@ -1429,6 +1451,37 @@ namespace FS1.Core.DI
             builder.Register(r => new FS1.Backend.Blocking.InputBlockingTradeBackend(
                     r.Resolve<RemoteTradeBackend>(), r.Resolve<IServerRequestBlockService>()),
                 Lifetime.Singleton).As<ITradeBackend>();
+#endif
+
+            // ITownBackend (상업 발전/투자) — build-gated triad like Trade: LocalTownBackend is a PURE
+            // mutation backend (NOT a status loader — town owns no NEW persisted state; the commerce/
+            // accum models are loaded by the town loaders, the gold rides ItemStatus). It validates/
+            // mutates the SHARED LocalItemModel (gold) + the commerce/accum models via the economy
+            // seam, so it is .AsSelf() only. The client never branches on Steam-vs-server — only the
+            // binding here varies.
+            //   - Steam release  : fixed to LocalTownBackend.
+            //   - Dev build      : Remote + Local both compiled; TownBackendResolverForDev dispatches
+            //                       by BuildMode at call time.
+            //   - Network/mobile : LocalBackend excluded; fixed to RemoteTownBackend.
+            // Decorated by the global input blocker via a factory wrapping the inner concrete (.AsSelf)
+            // — the inner is no longer bound As<ITownBackend>; the decorator is the port.
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalTownBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingTownBackend(
+                    r.Resolve<LocalTownBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<ITownBackend>();
+#elif FS1_INCLUDE_LOCALBACKEND
+            builder.Register<RemoteTownBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalTownBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<TownBackendResolverForDev>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingTownBackend(
+                    r.Resolve<TownBackendResolverForDev>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<ITownBackend>();
+#else
+            builder.Register<RemoteTownBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingTownBackend(
+                    r.Resolve<RemoteTownBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<ITownBackend>();
 #endif
 
             // IPortBackend (여관 inn/hire) — build-gated triad like Facility/Mail/Fleet:

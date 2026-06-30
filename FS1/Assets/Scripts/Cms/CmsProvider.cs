@@ -113,6 +113,12 @@ namespace FS1.Cms
         public bool ContainsPort(PortNo id);
         public bool ContainsPort(int id);
 
+        public CmsPortLevelRow GetPortLevel(PortLevelNo id);
+        public CmsPortLevelRow GetPortLevel(int id);
+        public IEnumerable<CmsPortLevelRow> GetAllPortLevelRows();
+        public bool ContainsPortLevel(PortLevelNo id);
+        public bool ContainsPortLevel(int id);
+
         public CmsProductionRow GetProduction(ProductionNo id);
         public CmsProductionRow GetProduction(int id);
         public IEnumerable<CmsProductionRow> GetAllProductionRows();
@@ -576,6 +582,31 @@ namespace FS1.Cms
         public bool ContainsPort(int id)
         {
             return CmsManager.ContainsPort(id);
+        }
+
+        public CmsPortLevelRow GetPortLevel(PortLevelNo id)
+        {
+            return CmsManager.GetPortLevel(id);
+        }
+
+        public CmsPortLevelRow GetPortLevel(int id)
+        {
+            return CmsManager.GetPortLevel(id);
+        }
+
+        public IEnumerable<CmsPortLevelRow> GetAllPortLevelRows()
+        {
+            return CmsManager.GetAllPortLevelRows();
+        }
+
+        public bool ContainsPortLevel(PortLevelNo id)
+        {
+            return CmsManager.ContainsPortLevel(id.Value);
+        }
+
+        public bool ContainsPortLevel(int id)
+        {
+            return CmsManager.ContainsPortLevel(id);
         }
 
         public CmsProductionRow GetProduction(ProductionNo id)

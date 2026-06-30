@@ -406,6 +406,24 @@ func (this FPortTable) KeyName() string {
 
 type FPortArr []*FPortRow
 
+type FPortLevelRow struct {
+	No               FPortLevelNo
+	ExpToNextLevel   int32
+	RequiredTotalExp int32
+}
+
+func (this *FPortLevelRow) IsInvalid() bool {
+	return this.No == PortLevelNoInvalid
+}
+
+type FPortLevelTable map[FPortLevelNo]*FPortLevelRow
+
+func (this FPortLevelTable) KeyName() string {
+	return "No"
+}
+
+type FPortLevelArr []*FPortLevelRow
+
 type FProductionRow struct {
 	No                  FProductionNo
 	FacilityNo          FFacilityNo
@@ -568,6 +586,8 @@ var Market = make(FMarketTable)
 var MarketArr = make(FMarketArr, 0)
 var Port = make(FPortTable)
 var PortArr = make(FPortArr, 0)
+var PortLevel = make(FPortLevelTable)
+var PortLevelArr = make(FPortLevelArr, 0)
 var Production = make(FProductionTable)
 var ProductionArr = make(FProductionArr, 0)
 var Region = make(FRegionTable)
@@ -603,6 +623,7 @@ func loadCms() error {
 		MainQuest,
 		Market,
 		Port,
+		PortLevel,
 		Production,
 		Region,
 		Ship,
@@ -629,6 +650,7 @@ func loadCms() error {
 		&MainQuestArr,
 		&MarketArr,
 		&PortArr,
+		&PortLevelArr,
 		&ProductionArr,
 		&RegionArr,
 		&ShipArr,

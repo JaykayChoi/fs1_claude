@@ -311,6 +311,10 @@ MonoBehaviour:
     m_Key: PortSaveFailed
     m_Metadata:
       m_Items: []
+  - m_Id: 148523376623603714
+    m_Key: TradeNotEnoughStock
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

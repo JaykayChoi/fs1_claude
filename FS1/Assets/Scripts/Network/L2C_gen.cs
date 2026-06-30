@@ -63,19 +63,20 @@ namespace FS1.Network.L2C
         RegisterChat = 42,
         RegisterNickname = 43,
         ServiceStatus = 44,
-        TrackMainQuestAccept = 45,
-        TrackMainQuestReward = 46,
-        TrackMainQuestComplete = 47,
-        TrackStatus = 48,
-        TradeBuy = 49,
-        TradePortStatus = 50,
-        TradeSell = 51,
-        Verify = 52,
+        TownInvest = 45,
+        TrackMainQuestAccept = 46,
+        TrackMainQuestReward = 47,
+        TrackMainQuestComplete = 48,
+        TrackStatus = 49,
+        TradeBuy = 50,
+        TradePortStatus = 51,
+        TradeSell = 52,
+        Verify = 53,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 53;
+        public const int Max = 54;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -592,6 +593,19 @@ namespace FS1.Network.L2C
         public EL2cType PacketType()
         {
             return EL2cType.ServiceStatus;
+        }
+    }
+
+    [Serializable]
+    public class TownInvest : IL2cPacket
+    {
+        public int Level { get; set; }
+        public int Exp { get; set; }
+        public I64Id Accum { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.TownInvest;
         }
     }
 

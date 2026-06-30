@@ -46,7 +46,7 @@ const j1MeanReversionPopulation = 1000
 //	file + RM_CVAR_FILE) → it moves a (port≥2, goods) 시세 percent in REAL Redis → realmd
 //	is killed to freeze the percent → a kaiju bot, docked at that port by DIRECT MySQL
 //	seed, BUYS and SELLS the goods through lobbyd, and the charged/credited gold totals
-//	equal the authoritative totals computed in THIS process via genv.TradeStore (reading
+//	equal the authoritative totals computed in THIS process via genv.TradeWorldStore (reading
 //	the SAME Redis) at the moved percent.
 //
 // RACE-FREE: realmd is KillNow'd before the buy/sell, so no concurrent writer can move the
@@ -63,7 +63,7 @@ func TestJ1_TradePricePercentMeanReversion_RealmdToBuySell(t *testing.T) {
 	h := harness.New(t)
 	defer h.Teardown()
 
-	// --- THIS-process runtime: cms + ocean + Redis. genv.TradeStore (the authoritative
+	// --- THIS-process runtime: cms + ocean + Redis. genv.TradeWorldStore (the authoritative
 	//     total calculator) reads the percent from the wredis singleton, so the test
 	//     process must Init it to the same dev Redis lobbyd/realmd use. cms + ocean back
 	//     findReachableTradablePort (port/goods/dock pick). ---
@@ -87,12 +87,19 @@ func TestJ1_TradePricePercentMeanReversion_RealmdToBuySell(t *testing.T) {
 		t.Skip("no reachable port≥2 with a buy-tradable goods having a non-degenerate 시세 band")
 	}
 
-	// Seed percent INSIDE the band and clearly != 100, chosen far from 100 so the mean reversion's
-	// mean-reverting pull toward 100 produces a visible move quickly. upper is the far
-	// edge; if it happens to be exactly 100 use lower (upper>lower guarantees one is !=100).
-	seedPercent := upper
+	// Seed STRICTLY INSIDE the band (the midpoint), off the pivot 100 — NOT at a band edge.
+	// WHY (was flaky at the upper edge): the mean reversion pulls toward the pivot 100, and at a
+	// band edge an away-from-pivot roll CLAMPS in place (reads as "no move"). Worse, a goods whose
+	// band is entirely BELOW 100 (e.g. [50,80]) reverts UPWARD, so a seed at the UPPER edge is
+	// pulled straight into the clamp and never moves at all — a systematic (not flaky) stall. The
+	// midpoint always has room to move in EITHER direction, so any single cycle produces a
+	// detectable change, regardless of whether the band sits above or below the pivot.
+	seedPercent := (lower + upper) / 2
 	if seedPercent == 100 {
-		seedPercent = lower
+		// Symmetric band around the pivot (lower+upper == 200): at exactly 100 the mean reversion
+		// only adds tiny ± noise (can round to no move). Bias halfway toward the upper edge — still
+		// strictly inside (upper > 100 here, so this is in (100, upper)).
+		seedPercent = 100 + (upper-100)/2
 	}
 
 	// --- spawn lobbyd (gatewayd not needed: PrepareDevToPlay hits lobbyd directly, per a1). ---
@@ -199,7 +206,12 @@ func TestJ1_TradePricePercentMeanReversion_RealmdToBuySell(t *testing.T) {
 
 	// --- Wait for the mean reversion to MOVE the seeded percent (RNG ⇒ assert MOVEMENT, not a value).
 	//     The job fires ~1/s; over the poll window a step is overwhelmingly likely. ---
-	moved := j1WaitPercentMoved(t, ctx, key, field, seedPercent, 25*time.Second)
+	// 45s window: realmd processes ALL servers sequentially per fire (runPerServer loops the whole
+	// servers snapshot), and under the fast cvar each server's cycle moves ~every (port,goods) — a
+	// few seconds of Redis writes. As the dev `servers` table accumulates rows across test runs, the
+	// bot's server (processed in turn) gets fewer cycles per fire, so a tight window could miss it.
+	// 45s comfortably covers several full fan-out rounds; the inner -test.timeout is 900s.
+	moved := j1WaitPercentMoved(t, ctx, key, field, seedPercent, 45*time.Second)
 	if !moved {
 		t.Fatalf("시세 percent at %s field %s did not move from seed %d within timeout", key, field, seedPercent)
 	}
@@ -245,7 +257,7 @@ func TestJ1_TradePricePercentMeanReversion_RealmdToBuySell(t *testing.T) {
 
 	// --- BUY at the mean-reverted 시세: the authoritative total is computed HERE from the same Redis
 	//     P (GetBuyTotal reads it), so it equals what lobbyd will charge. ---
-	buyTotal := genv.TradeStore.GetBuyTotal(ctx, serverId, port.No, goods.No, count)
+	buyTotal := genv.TradeWorldStore.GetBuyTotal(ctx, serverId, port.No, goods.No, count)
 	if buyTotal <= 0 {
 		t.Skip("goods has no positive buy total at the recomputed percent")
 	}
@@ -278,7 +290,7 @@ func TestJ1_TradePricePercentMeanReversion_RealmdToBuySell(t *testing.T) {
 	}
 
 	// --- SELL at the mean-reverted 시세: credit must equal the authoritative GetSellTotal at P. ---
-	sellTotal := genv.TradeStore.GetSellTotal(ctx, serverId, port.No, goods.No, count)
+	sellTotal := genv.TradeWorldStore.GetSellTotal(ctx, serverId, port.No, goods.No, count)
 	goldBeforeSell := k.CountItem(cms.ItemNoGold)
 	cargoBeforeSell := j1CargoAmount(k, fleetIdx, goods.ItemNo)
 
@@ -462,14 +474,15 @@ func j1WriteFastCronCvar(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("read default_cvar.yml: %v", err)
 	}
-	re := regexp.MustCompile(`cron:\s*"[^"]*"`)
-	// Guard: there must be EXACTLY ONE cron: key (tradePricePercent.schedule.cron). ReplaceAll would
-	// silently rewrite every cron: value, so a second cron: key added later must fail loudly here, not
-	// misconfigure the harness (the out==src check below only catches zero matches, not multiple).
+	// Target the SCHEDULE cron specifically (`schedule:` immediately followed by `cron:`), NOT every
+	// cron: key — phase 6 added a second cron under tradePricePercent.portLevelExpDecay, so a bare
+	// `cron:` match would be ambiguous (and the old "exactly 1" guard would false-fail). Anchoring on
+	// `schedule:\s*cron:` keeps this override scoped to the mean-reversion job's cron only.
+	re := regexp.MustCompile(`(schedule:\s*cron:\s*)"[^"]*"`)
 	if n := len(re.FindAll(src, -1)); n != 1 {
-		t.Fatalf("expected exactly 1 cron: key in default_cvar.yml, found %d — fast-cron override ambiguous", n)
+		t.Fatalf("expected exactly 1 schedule.cron in default_cvar.yml, found %d — fast-cron override ambiguous", n)
 	}
-	out := re.ReplaceAll(src, []byte(`cron: "@every 1s"`))
+	out := re.ReplaceAll(src, []byte(`${1}"@every 1s"`))
 	if string(out) == string(src) {
 		t.Fatal("schedule.cron not found in default_cvar.yml — fast-cron override failed")
 	}

@@ -1,6 +1,6 @@
 package genv
 
-// DB-free, Redis-free unit tests for the trade price seam (FTradeStore). The genv
+// DB-free, Redis-free unit tests for the trade price seam (FTradeWorldStore). The genv
 // test TestMain does NOT call cms.Init, so these tests SEED the cms package tables
 // (Goods/Port/MarketByPortItem/GoodsIndexByNo) directly with a tiny synthetic
 // graph and restore them afterward. The 시세 percent defaults to 100 unless a test
@@ -106,7 +106,7 @@ func restorePort(no cms.FPortNo, prev *cms.FPortRow) {
 // buyPrice == BasePrice (no rounding, no overflow).
 func TestGetBuyPrice_BasePriceWhenAllHundred(t *testing.T) {
 	defer seedTradeCms(t, 1234, 100, 100)()
-	got := TradeStore.GetBuyPrice(context.Background(), tServerId, tPortHome, tGoodsA)
+	got := TradeWorldStore.GetBuyPrice(context.Background(), tServerId, tPortHome, tGoodsA)
 	if got != 1234 {
 		t.Fatalf("buyPrice all-100: want 1234, got %d", got)
 	}
@@ -116,14 +116,14 @@ func TestGetBuyPrice_BasePriceWhenAllHundred(t *testing.T) {
 func TestGetBuyPrice_PerPortModifier(t *testing.T) {
 	// BasePrice 100, BuyPricePercent 80 ⇒ ceil(100*100*80/10000) = ceil(80) = 80.
 	restore := seedTradeCms(t, 100, 80, 100)
-	if got := TradeStore.GetBuyPrice(context.Background(), tServerId, tPortHome, tGoodsA); got != 80 {
+	if got := TradeWorldStore.GetBuyPrice(context.Background(), tServerId, tPortHome, tGoodsA); got != 80 {
 		t.Fatalf("buyPrice 80%%: want 80, got %d", got)
 	}
 	restore()
 
 	// BasePrice 100, BuyPricePercent 130 ⇒ ceil(100*100*130/10000) = ceil(130) = 130.
 	defer seedTradeCms(t, 100, 130, 100)()
-	if got := TradeStore.GetBuyPrice(context.Background(), tServerId, tPortHome, tGoodsA); got != 130 {
+	if got := TradeWorldStore.GetBuyPrice(context.Background(), tServerId, tPortHome, tGoodsA); got != 130 {
 		t.Fatalf("buyPrice 130%%: want 130, got %d", got)
 	}
 }
@@ -132,7 +132,7 @@ func TestGetBuyPrice_PerPortModifier(t *testing.T) {
 func TestGetBuyPrice_CeilRounding(t *testing.T) {
 	// BasePrice 3, BuyPricePercent 50 ⇒ 3*100*50/10000 = 15000/10000 = 1.5 ⇒ ceil = 2.
 	defer seedTradeCms(t, 3, 50, 100)()
-	if got := TradeStore.GetBuyPrice(context.Background(), tServerId, tPortHome, tGoodsA); got != 2 {
+	if got := TradeWorldStore.GetBuyPrice(context.Background(), tServerId, tPortHome, tGoodsA); got != 2 {
 		t.Fatalf("buyPrice ceil(1.5): want 2, got %d", got)
 	}
 }
@@ -142,7 +142,7 @@ func TestGetBuyPrice_CeilRounding(t *testing.T) {
 func TestGetSellPrice_FloorRounding(t *testing.T) {
 	// BasePrice 3, SellPricePercent 50, away (no buyback) ⇒ 3*100*50/10000 = 1.5 ⇒ floor = 1.
 	defer seedTradeCms(t, 3, 100, 50)()
-	if got := TradeStore.GetSellPrice(context.Background(), tServerId, tPortAway, tGoodsA); got != 1 {
+	if got := TradeWorldStore.GetSellPrice(context.Background(), tServerId, tPortAway, tGoodsA); got != 1 {
 		t.Fatalf("sellPrice floor(1.5): want 1, got %d", got)
 	}
 }
@@ -154,12 +154,12 @@ func TestGetSellPrice_BuybackAtHomePort(t *testing.T) {
 	ctx := context.Background()
 
 	// Away: floor(1000*100*100/10000) = 1000, no buyback.
-	if got := TradeStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA); got != 1000 {
+	if got := TradeWorldStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA); got != 1000 {
 		t.Fatalf("sellPrice away: want 1000, got %d", got)
 	}
 	// Home: 1000 × 500/1000 = 500.
 	wantHome := int32(1000 * cms.TradeLocalGoodsBuybackPermille / 1000)
-	if got := TradeStore.GetSellPrice(ctx, tServerId, tPortHome, tGoodsA); got != wantHome {
+	if got := TradeWorldStore.GetSellPrice(ctx, tServerId, tPortHome, tGoodsA); got != wantHome {
 		t.Fatalf("sellPrice home (buyback): want %d, got %d", wantHome, got)
 	}
 }
@@ -172,12 +172,12 @@ func TestGetSellPrice_PerPortMatrix(t *testing.T) {
 
 	// Distinct percents away (no buyback): 70 vs 120.
 	restore := seedTradeCms(t, 100, 100, 70)
-	if got := TradeStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA); got != 70 {
+	if got := TradeWorldStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA); got != 70 {
 		t.Fatalf("sellPrice 70%%: want 70, got %d", got)
 	}
 	restore()
 	restore = seedTradeCms(t, 100, 100, 120)
-	if got := TradeStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA); got != 120 {
+	if got := TradeWorldStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA); got != 120 {
 		t.Fatalf("sellPrice 120%%: want 120, got %d", got)
 	}
 	restore()
@@ -189,7 +189,7 @@ func TestGetSellPrice_PerPortMatrix(t *testing.T) {
 	// Shrink the home port's matrix to length 1 so tGoodsB (idx 1) is out of range.
 	cms.Port[tPortHome].SellPricePercents = []int32{999} // idx 0 only; idx 1 OOR
 	wantClamped := int32(1000 * cms.TradeLocalGoodsBuybackPermille / 1000)
-	if got := TradeStore.GetSellPrice(ctx, tServerId, tPortHome, tGoodsB); got != wantClamped {
+	if got := TradeWorldStore.GetSellPrice(ctx, tServerId, tPortHome, tGoodsB); got != wantClamped {
 		t.Fatalf("sellPrice clamp-then-buyback: want %d (clamp⇒100 then ×0.5), got %d", wantClamped, got)
 	}
 }
@@ -198,7 +198,7 @@ func TestGetSellPrice_PerPortMatrix(t *testing.T) {
 // installed but empty) ⇒ 100.
 func TestGetPercent_AbsentDefaultsTo100(t *testing.T) {
 	defer wredis.UseInMemoryHashBackendForTest()()
-	if got := TradeStore.GetPercent(context.Background(), tServerId, tPortHome, tGoodsA); got != 100 {
+	if got := TradeWorldStore.GetPercent(context.Background(), tServerId, tPortHome, tGoodsA); got != 100 {
 		t.Fatalf("absent percent: want 100, got %d", got)
 	}
 }
@@ -209,7 +209,7 @@ func TestGetPercent_NilClientDefaultsTo100(t *testing.T) {
 	if wredis.Client() != nil {
 		t.Skip("a real wredis client is initialized in this env; nil-client path not exercised")
 	}
-	if got := TradeStore.GetPercent(context.Background(), tServerId, tPortHome, tGoodsA); got != 100 {
+	if got := TradeWorldStore.GetPercent(context.Background(), tServerId, tPortHome, tGoodsA); got != 100 {
 		t.Fatalf("nil-client percent: want 100, got %d", got)
 	}
 }
@@ -229,11 +229,11 @@ func TestGetPercent_WriteThenRead_RoundTrip(t *testing.T) {
 		t.Fatalf("HSet round-trip: %v", err)
 	}
 
-	if got := TradeStore.GetPercent(ctx, tServerId, tPortHome, tGoodsA); got != 137 {
+	if got := TradeWorldStore.GetPercent(ctx, tServerId, tPortHome, tGoodsA); got != 137 {
 		t.Fatalf("round-trip percent: want 137, got %d", got)
 	}
 	// A goods NOT written still defaults to 100 (per-field, not per-key).
-	if got := TradeStore.GetPercent(ctx, tServerId, tPortHome, tGoodsB); got != 100 {
+	if got := TradeWorldStore.GetPercent(ctx, tServerId, tPortHome, tGoodsB); got != 100 {
 		t.Fatalf("unwritten field percent: want 100, got %d", got)
 	}
 }
@@ -251,7 +251,7 @@ func TestGetPercent_WriteThenRead_AffectsPrice(t *testing.T) {
 		t.Fatalf("HSet: %v", err)
 	}
 	// percent 200 ⇒ ceil(100*200*100/10000) = 200.
-	if got := TradeStore.GetBuyPrice(ctx, tServerId, tPortHome, tGoodsA); got != 200 {
+	if got := TradeWorldStore.GetBuyPrice(ctx, tServerId, tPortHome, tGoodsA); got != 200 {
 		t.Fatalf("buyPrice with percent 200: want 200, got %d", got)
 	}
 }
@@ -273,7 +273,7 @@ func installTax(t *testing.T, portNo cms.FPortNo, permille int32) {
 // installed but empty) ⇒ 0 (untaxed).
 func TestGetTaxPermille_AbsentDefaultsTo0(t *testing.T) {
 	defer wredis.UseInMemoryHashBackendForTest()()
-	if got := TradeStore.GetTaxPermille(context.Background(), tServerId, tPortHome); got != 0 {
+	if got := TradeWorldStore.GetTaxPermille(context.Background(), tServerId, tPortHome); got != 0 {
 		t.Fatalf("absent tax: want 0, got %d", got)
 	}
 }
@@ -283,7 +283,7 @@ func TestGetTaxPermille_NilClientDefaultsTo0(t *testing.T) {
 	if wredis.Client() != nil {
 		t.Skip("a real wredis client is initialized in this env; nil-client path not exercised")
 	}
-	if got := TradeStore.GetTaxPermille(context.Background(), tServerId, tPortHome); got != 0 {
+	if got := TradeWorldStore.GetTaxPermille(context.Background(), tServerId, tPortHome); got != 0 {
 		t.Fatalf("nil-client tax: want 0, got %d", got)
 	}
 }
@@ -293,7 +293,7 @@ func TestGetTaxPermille_NilClientDefaultsTo0(t *testing.T) {
 func TestGetTaxPermille_NegativeClampsToZero(t *testing.T) {
 	defer wredis.UseInMemoryHashBackendForTest()()
 	installTax(t, tPortHome, -500)
-	if got := TradeStore.GetTaxPermille(context.Background(), tServerId, tPortHome); got != 0 {
+	if got := TradeWorldStore.GetTaxPermille(context.Background(), tServerId, tPortHome); got != 0 {
 		t.Fatalf("negative tax clamp: want 0, got %d", got)
 	}
 }
@@ -306,12 +306,12 @@ func TestGetBuyPrice_NoTaxInUnit(t *testing.T) {
 	defer wredis.UseInMemoryHashBackendForTest()()
 	ctx := context.Background()
 
-	if got := TradeStore.GetBuyPrice(ctx, tServerId, tPortHome, tGoodsA); got != 1000 {
+	if got := TradeWorldStore.GetBuyPrice(ctx, tServerId, tPortHome, tGoodsA); got != 1000 {
 		t.Fatalf("buyPrice pre-tax no-field: want 1000, got %d", got)
 	}
 	// Installing a tax does NOT affect the pre-tax unit helper.
 	installTax(t, tPortHome, 100)
-	if got := TradeStore.GetBuyPrice(ctx, tServerId, tPortHome, tGoodsA); got != 1000 {
+	if got := TradeWorldStore.GetBuyPrice(ctx, tServerId, tPortHome, tGoodsA); got != 1000 {
 		t.Fatalf("buyPrice pre-tax with-tax-field: want 1000 (tax NOT in unit), got %d", got)
 	}
 }
@@ -324,11 +324,11 @@ func TestGetSellPrice_NoTaxInUnit(t *testing.T) {
 	defer wredis.UseInMemoryHashBackendForTest()()
 	ctx := context.Background()
 
-	if got := TradeStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA); got != 5000 {
+	if got := TradeWorldStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA); got != 5000 {
 		t.Fatalf("sellPrice pre-tax no-field: want 5000, got %d", got)
 	}
 	installTax(t, tPortAway, 100)
-	if got := TradeStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA); got != 5000 {
+	if got := TradeWorldStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA); got != 5000 {
 		t.Fatalf("sellPrice pre-tax with-tax-field: want 5000 (customs NOT in unit), got %d", got)
 	}
 }
@@ -340,8 +340,8 @@ func TestGetBuyTotal_Count1EqualsUnit(t *testing.T) {
 	defer wredis.UseInMemoryHashBackendForTest()()
 	ctx := context.Background()
 
-	unit := TradeStore.GetBuyPrice(ctx, tServerId, tPortHome, tGoodsA)
-	total := TradeStore.GetBuyTotal(ctx, tServerId, tPortHome, tGoodsA, 1)
+	unit := TradeWorldStore.GetBuyPrice(ctx, tServerId, tPortHome, tGoodsA)
+	total := TradeWorldStore.GetBuyTotal(ctx, tServerId, tPortHome, tGoodsA, 1)
 	if total != unit {
 		t.Fatalf("buyTotal(1) no-tax: want unit %d, got %d", unit, total)
 	}
@@ -359,12 +359,12 @@ func TestGetBuyTotal_QuantityInsideRounding(t *testing.T) {
 	defer wredis.UseInMemoryHashBackendForTest()()
 	ctx := context.Background()
 
-	unit := TradeStore.GetBuyPrice(ctx, tServerId, tPortHome, tGoodsA) // ceil(1.5) = 2
+	unit := TradeWorldStore.GetBuyPrice(ctx, tServerId, tPortHome, tGoodsA) // ceil(1.5) = 2
 	if unit != 2 {
 		t.Fatalf("setup: want unit 2, got %d", unit)
 	}
 	const count int32 = 3
-	total := TradeStore.GetBuyTotal(ctx, tServerId, tPortHome, tGoodsA, count)
+	total := TradeWorldStore.GetBuyTotal(ctx, tServerId, tPortHome, tGoodsA, count)
 	if total != 5 {
 		t.Fatalf("buyTotal quantity-inside-ceil: want ceil(4.5)=5, got %d", total)
 	}
@@ -382,10 +382,10 @@ func TestGetBuyTotal_TaxOnTotal(t *testing.T) {
 	ctx := context.Background()
 
 	installTax(t, tPortHome, 100) // 10%
-	if got := TradeStore.GetBuyTotal(ctx, tServerId, tPortHome, tGoodsA, 1); got != 1100 {
+	if got := TradeWorldStore.GetBuyTotal(ctx, tServerId, tPortHome, tGoodsA, 1); got != 1100 {
 		t.Fatalf("buyTotal worked example (1100): want 1100, got %d", got)
 	}
-	if got := TradeStore.GetBuyTotal(ctx, tServerId, tPortHome, tGoodsA, 3); got != 3300 {
+	if got := TradeWorldStore.GetBuyTotal(ctx, tServerId, tPortHome, tGoodsA, 3); got != 3300 {
 		t.Fatalf("buyTotal count 3 tax 10%%: want floor(3000*1100/1000)=3300, got %d", got)
 	}
 }
@@ -397,8 +397,8 @@ func TestGetSellTotal_Count1EqualsUnit(t *testing.T) {
 	defer wredis.UseInMemoryHashBackendForTest()()
 	ctx := context.Background()
 
-	unit := TradeStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA)
-	total := TradeStore.GetSellTotal(ctx, tServerId, tPortAway, tGoodsA, 1)
+	unit := TradeWorldStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA)
+	total := TradeWorldStore.GetSellTotal(ctx, tServerId, tPortAway, tGoodsA, 1)
 	if total != unit {
 		t.Fatalf("sellTotal(1) no-tax: want unit %d, got %d", unit, total)
 	}
@@ -416,12 +416,12 @@ func TestGetSellTotal_QuantityInsideRounding(t *testing.T) {
 	defer wredis.UseInMemoryHashBackendForTest()()
 	ctx := context.Background()
 
-	unit := TradeStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA) // floor(1.5) = 1
+	unit := TradeWorldStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA) // floor(1.5) = 1
 	if unit != 1 {
 		t.Fatalf("setup: want unit 1, got %d", unit)
 	}
 	const count int32 = 3
-	total := TradeStore.GetSellTotal(ctx, tServerId, tPortAway, tGoodsA, count)
+	total := TradeWorldStore.GetSellTotal(ctx, tServerId, tPortAway, tGoodsA, count)
 	if total != 4 {
 		t.Fatalf("sellTotal quantity-inside-floor: want floor(4.5)=4, got %d", total)
 	}
@@ -441,7 +441,7 @@ func TestGetSellTotal_CustomsTaxWorkedExample(t *testing.T) {
 	installTax(t, tPortAway, 100) // 10%
 	customs := int32(5000) * cms.TradeSellCustomsValueFactorPermille * 100 / 1_000_000
 	want := int32(5000) - customs
-	if got := TradeStore.GetSellTotal(ctx, tServerId, tPortAway, tGoodsA, 1); got != want {
+	if got := TradeWorldStore.GetSellTotal(ctx, tServerId, tPortAway, tGoodsA, 1); got != want {
 		t.Fatalf("sellTotal customs: want %d (5000-%d), got %d", want, customs, got)
 	}
 	if cms.TradeSellCustomsValueFactorPermille == 500 && want != 4750 {
@@ -461,7 +461,7 @@ func TestGetSellTotal_ClampedToZero(t *testing.T) {
 	// s = 1000 (away). customs = floor(1000 * factor * tax / 1_000_000). To exceed 1000
 	// with factor 500 we need tax such that 1000*500*tax/1e6 > 1000 ⇒ tax > 2000.
 	installTax(t, tPortAway, 3000)
-	if got := TradeStore.GetSellTotal(ctx, tServerId, tPortAway, tGoodsA, 1); got != 0 {
+	if got := TradeWorldStore.GetSellTotal(ctx, tServerId, tPortAway, tGoodsA, 1); got != 0 {
 		t.Fatalf("sellTotal clamp: want 0 (customs > value), got %d", got)
 	}
 }
@@ -475,11 +475,11 @@ func TestGoodsIndexMapping(t *testing.T) {
 	ctx := context.Background()
 
 	// Away port (no buyback): tGoodsA uses slot 0 (60) ⇒ floor(100*100*60/10000)=60.
-	if got := TradeStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA); got != 60 {
+	if got := TradeWorldStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsA); got != 60 {
 		t.Fatalf("goods index A (slot 0=60): want 60, got %d", got)
 	}
 	// tGoodsB uses slot 1 (90) ⇒ floor(100*100*90/10000)=90.
-	if got := TradeStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsB); got != 90 {
+	if got := TradeWorldStore.GetSellPrice(ctx, tServerId, tPortAway, tGoodsB); got != 90 {
 		t.Fatalf("goods index B (slot 1=90): want 90, got %d", got)
 	}
 }

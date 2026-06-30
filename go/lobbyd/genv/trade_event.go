@@ -43,7 +43,7 @@ func tradeEventsKey(serverId cms.FServerId, portNo cms.FPortNo) string {
 // field is skipped, and a transport error yields an EMPTY (non-nil) map + nil error — a
 // failed event read degrades to "no events" (normal mean reversion) rather than aborting the
 // port (mirrors GetPercentRaw's default-on-error). The returned map is never nil.
-func (this *FTradeStore) GetPortEvents(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo) map[cms.FGoodsNo]cms.ETradeEventType {
+func (this *FTradeWorldStore) GetPortEvents(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo) map[cms.FGoodsNo]cms.ETradeEventType {
 	out := map[cms.FGoodsNo]cms.ETradeEventType{}
 	raw, err := wredis.HGetAll(ctx, tradeEventsKey(serverId, portNo))
 	if err != nil {
@@ -66,7 +66,7 @@ func (this *FTradeStore) GetPortEvents(ctx context.Context, serverId cms.FServer
 // GetEvent returns the active event at one (port, goods) — the single-field read the
 // per-request impact path (buy/sell/port_status) uses. Absent / parse-fail / nil client ⇒
 // None (no event).
-func (this *FTradeStore) GetEvent(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) cms.ETradeEventType {
+func (this *FTradeWorldStore) GetEvent(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) cms.ETradeEventType {
 	raw, err := wredis.HGet(ctx, tradeEventsKey(serverId, portNo), strconv.Itoa(int(goodsNo)))
 	if err != nil {
 		return cms.TradeEventTypeNone
@@ -80,13 +80,13 @@ func (this *FTradeStore) GetEvent(ctx context.Context, serverId cms.FServerId, p
 
 // SetEvent stores an active event at one (port, goods). The event cycle calls it on an
 // occurrence hit. Storing None is meaningless (absent == None) — callers pass a real type.
-func (this *FTradeStore) SetEvent(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo, eventType cms.ETradeEventType) error {
+func (this *FTradeWorldStore) SetEvent(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo, eventType cms.ETradeEventType) error {
 	return wredis.HSet(ctx, tradeEventsKey(serverId, portNo), strconv.Itoa(int(goodsNo)), strconv.Itoa(int(eventType)))
 }
 
 // DeleteEvent clears the event at one (port, goods). The event cycle calls it when the
 // per-fire retention dice fails.
-func (this *FTradeStore) DeleteEvent(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) error {
+func (this *FTradeWorldStore) DeleteEvent(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) error {
 	return wredis.HDel(ctx, tradeEventsKey(serverId, portNo), strconv.Itoa(int(goodsNo)))
 }
 

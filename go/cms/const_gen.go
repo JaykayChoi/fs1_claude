@@ -41,6 +41,16 @@ const (
 	TradeSellCustomsValueFactorPermille        int32 = 500
 	TradeGoodsRefillCycleSec                   int32 = 1800
 	TradeBuyableAmountCommerceLevelWeight      int32 = 100
+	InvestItemPointValue                       int32 = 1
+	InvestExpDivisorPopPermille                int32 = 200
+	InvestExpDivisorDefault                    int32 = 2000
+	InvestExpDivisorMin                        int32 = 400
+	InvestExpDivisorMax                        int32 = 20000
+	InvestMinBase                              int32 = 50000
+	InvestMinPerAccumStep                      int32 = 1000
+	InvestAccumStep                            int32 = 100000
+	InvestMinLimit                             int32 = 5000000
+	InvestMaxMultiple                          int32 = 20
 )
 
 // Float32
@@ -66,6 +76,7 @@ const (
 // Int64
 const (
 	DateTimeZeroUnixSec int64 = -62135596800
+	InvestAccumHardCap  int64 = 900000000000000
 )
 
 // Item

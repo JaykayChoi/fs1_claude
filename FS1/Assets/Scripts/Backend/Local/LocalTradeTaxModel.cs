@@ -8,7 +8,7 @@ namespace FS1.Backend.Local
     // The in-memory trade-tax (총독 per-port tariff, 천분율) authority for the localbackend trade
     // economy — the runtime source of truth the buy/sell price math adds/subtracts the port tax
     // against, the localbackend analog of the go server's persistent Redis hash that
-    // genv.TradeStore.GetTaxPermille reads per request.
+    // genv.TradeWorldStore.GetTaxPermille reads per request.
     //
     // SERVER-PARITY (INTENTIONAL DIVERGENCE): the go server keeps the per-port tax in persistent
     // Redis (key "tradeTaxPermille:{serverId}", field=<portNo>, value=<permille>) and reads it

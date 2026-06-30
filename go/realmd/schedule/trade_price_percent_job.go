@@ -20,7 +20,7 @@ import (
 // realmd registration + per-fire wiring).
 //
 // DOWNTIME CATCH-UP: a per-server "last advanced" stamp in Redis
-// (genv.TradeStore.Get/SetTradePricePercentLastAdvanced) lets ONE fire run the cycles MISSED
+// (genv.TradeWorldStore.Get/SetTradePricePercentLastAdvanced) lets ONE fire run the cycles MISSED
 // while realmd was down — robfig/cron never replays missed fires on its own, so without the stamp
 // an outage would silently skip that much reversion. A normal fire runs exactly one cycle; the
 // first fire (or a fresh Redis) anchors the stamp and runs one. The count is capped
@@ -65,7 +65,7 @@ func RegisterTradePricePercentJob(sch *FScheduler) error {
 
 // runTradePricePercentForServer is the per-server handler. It advances the server's 시세 by the
 // number of mean-reversion cycles DUE since the last applied one (the per-server Redis stamp,
-// genv.TradeStore.Get/SetTradePricePercentLastAdvanced): exactly one in steady state, or N when
+// genv.TradeWorldStore.Get/SetTradePricePercentLastAdvanced): exactly one in steady state, or N when
 // realmd was down for N fires (capped at maxCatchupCycles). A 0 stamp (first run, or a fresh
 // Redis) anchors to now and runs ONE cycle.
 //
@@ -81,8 +81,8 @@ func runTradePricePercentForServer(srv *wdb.FServer, sched cron.Schedule, now ti
 	cv := cvar.Var().TradePricePercent
 	serverId := srv.ServerId
 
-	last := genv.TradeStore.GetTradePricePercentLastAdvanced(ctx, serverId)
-	cycles, newStamp := catchupCycles(sched, last, now)
+	last := genv.TradeWorldStore.GetTradePricePercentLastAdvanced(ctx, serverId)
+	cycles, newStamp := catchupCycles(sched, last, now, maxCatchupCycles)
 	if cycles <= 0 {
 		return nil // nothing due (a normal fire always yields >=1; 0 only on clock skew)
 	}
@@ -115,7 +115,7 @@ func runTradePricePercentForServer(srv *wdb.FServer, sched cron.Schedule, now ti
 
 	// Advance the stamp by ONLY the applied cycles (the sub-cadence remainder is kept, and any
 	// cycles beyond the cap are deferred to the next fire — never dropped). Written after the cycles.
-	if err := genv.TradeStore.SetTradePricePercentLastAdvanced(ctx, serverId, newStamp); err != nil && firstErr == nil {
+	if err := genv.TradeWorldStore.SetTradePricePercentLastAdvanced(ctx, serverId, newStamp); err != nil && firstErr == nil {
 		firstErr = err
 	}
 
@@ -125,18 +125,21 @@ func runTradePricePercentForServer(srv *wdb.FServer, sched cron.Schedule, now ti
 	return firstErr
 }
 
-// catchupCycles returns how many mean-reversion cycles this fire should run and the new
-// last-advanced stamp (unix seconds). last<=0 is the first run: anchor to now and run exactly ONE
-// cycle (every scheduled fire advances once). Otherwise it counts the scheduled fires in
-// (last, now] — 1 in steady state, N after realmd downtime — capped at maxCatchupCycles, and
-// newStamp is the time of the last counted fire (so a capped run defers the rest to the next fire).
-func catchupCycles(sched cron.Schedule, last int64, now time.Time) (cycles int, newStamp int64) {
+// catchupCycles returns how many cycles this fire should run and the new last-advanced stamp
+// (unix seconds). last<=0 is the first run: anchor to now and run exactly ONE cycle (every
+// scheduled fire advances once). Otherwise it counts the scheduled fires in (last, now] — 1 in
+// steady state, N after realmd downtime — capped at maxCycles, and newStamp is the time of the
+// last counted fire (so a capped run defers the rest to the next fire). maxCycles is the CALLER's
+// cap (it MUST match the caller's cadence/30-day budget): the 10-min mean reversion passes
+// maxCatchupCycles (4320 = 30d@10min); the 8h PortLevel decay passes maxDecayCatchupCycles
+// (90 = 30d@8h). A shared const would mis-size whichever cadence it was not tuned for.
+func catchupCycles(sched cron.Schedule, last int64, now time.Time, maxCycles int) (cycles int, newStamp int64) {
 	if last <= 0 {
 		return 1, now.Unix()
 	}
 	t := time.Unix(last, 0)
 	newStamp = last
-	for cycles < maxCatchupCycles {
+	for cycles < maxCycles {
 		t = sched.Next(t)
 		if t.After(now) {
 			break

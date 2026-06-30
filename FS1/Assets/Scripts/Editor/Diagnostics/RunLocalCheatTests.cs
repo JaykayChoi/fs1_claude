@@ -1711,6 +1711,9 @@ namespace FS1.Editor.Diagnostics
                 PortNo portNo, GoodsNo goodsNo, int price, int count,
                 Action<TradeSell> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
+            public UniTask<NetworkResponse<TownInvest>> ReqTownInvest(
+                PortNo portNo, long goldCount, Action<TownInvest> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
             public UniTask<NetworkResponse<ItemLoadCargo>> ReqItemLoadCargo(
                 DefaultFleetNo f, ItemNo n, int c, Action<ItemLoadCargo> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();

@@ -10,14 +10,14 @@ import (
 	"fs1/common/wredis"
 )
 
-// FTradeStore is the go server's authority for 교역품 시세 (per-(port, goods) price).
+// FTradeWorldStore is the go server's authority for 교역품 시세 (per-(port, goods) price).
 // It is the single seam every trade handler reads buy/sell prices and the 시세
 // percent through, so the price math lives in exactly one place and both runtimes
 // can be proven numerically identical (see genv/trade_parity_test.go).
 //
 // SHAPE — stateless + Redis-backed. The struct holds no state; the per-(port,
 // goods) 시세 percent lives in persistent Redis and is read per request. A single
-// package-level value (`TradeStore`) is exported (not a constructor): the handlers
+// package-level value (`TradeWorldStore`) is exported (not a constructor): the handlers
 // need a stable, dependency-free seam at L1 (genv) importable by route/trade and
 // any future world code without an import cycle. wredis lives in common/ (an
 // external-shared module) so genv may import it without inverting the layer order.
@@ -40,7 +40,7 @@ import (
 // storage path — it keeps an in-memory Secure* 시세 model backed by a SQLite
 // redis(key,value) JSON table instead of Redis. The 시세 VALUES never match across
 // runtimes (independent worlds); only the formula is mirrored. See STEAM_BUILD_MODE.md.
-type FTradeStore struct{}
+type FTradeWorldStore struct{}
 
 // defaultPricePercent is the 시세 percent pivot — 100 means "no change from
 // BasePrice". It is the fallback whenever the percent is absent, the Redis client
@@ -62,8 +62,8 @@ const defaultTaxPermille int32 = 0
 // stays well inside int64. The localbackend twin mirrors this exact cap.
 const MaxTaxPermille int32 = 1_000_000
 
-// TradeStore is the package-level trade economy accessor (stateless; reads Redis).
-var TradeStore = &FTradeStore{}
+// TradeWorldStore is the package-level trade economy accessor (stateless; reads Redis).
+var TradeWorldStore = &FTradeWorldStore{}
 
 // tradePricePercentsKey builds the frozen Redis hash key for one (server, port).
 func tradePricePercentsKey(serverId cms.FServerId, portNo cms.FPortNo) string {
@@ -83,7 +83,7 @@ func tradePricePercentsKey(serverId cms.FServerId, portNo cms.FPortNo) string {
 // the "no 시세 written yet" baseline (phase 1: every goods), NOT a value the client
 // silently assumes — so a future 시세 mean reversion may move ANY (port, goods) 시세 freely,
 // market or not, with no client divergence.
-func (this *FTradeStore) GetPercent(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) int32 {
+func (this *FTradeWorldStore) GetPercent(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) int32 {
 	// Round the raw stored float to the integer the wire + price math use. math.Round is
 	// half-away-from-zero; the rounding happens ONCE on the authority (the client never
 	// re-derives it), so it sets the integer percent the price formula consumes.
@@ -95,7 +95,7 @@ func (this *FTradeStore) GetPercent(ctx context.Context, serverId cms.FServerId,
 // moves are not truncated away. Reads the frozen Redis hash field. ANY of: nil Redis
 // client, absent field, or a parse failure ⇒ the 100.0 default. Callers that price for the
 // wire use GetPercent (the rounded int32) instead.
-func (this *FTradeStore) GetPercentRaw(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) float64 {
+func (this *FTradeWorldStore) GetPercentRaw(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) float64 {
 	key := tradePricePercentsKey(serverId, portNo)
 	field := strconv.Itoa(int(goodsNo))
 	raw, err := wredis.HGet(ctx, key, field)
@@ -120,7 +120,7 @@ func (this *FTradeStore) GetPercentRaw(ctx context.Context, serverId cms.FServer
 // atomically via AccumulatePortPercents (below) so it composes with, instead of clobbering,
 // lobbyd's concurrent phase-4 trade-impact writes (an absolute overwrite would discard an
 // impact write landing between the cron's read and its write).
-func (this *FTradeStore) SetPortPercents(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, updates map[cms.FGoodsNo]float64) error {
+func (this *FTradeWorldStore) SetPortPercents(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, updates map[cms.FGoodsNo]float64) error {
 	if len(updates) == 0 {
 		return nil
 	}
@@ -142,7 +142,7 @@ func (this *FTradeStore) SetPortPercents(ctx context.Context, serverId cms.FServ
 // the atomic block and adds the delta, so a concurrent impact write is composed with, never
 // lost. Each item carries its own goods band; an absent/corrupt field defaults to 100. A nil/
 // empty slice is a no-op.
-func (this *FTradeStore) AccumulatePortPercents(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, items []wredis.FAccumClampItem) error {
+func (this *FTradeWorldStore) AccumulatePortPercents(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, items []wredis.FAccumClampItem) error {
 	if len(items) == 0 {
 		return nil
 	}
@@ -168,7 +168,7 @@ const tradePricePercentLastAdvancedKey = "tradePricePercentLastAdvanced"
 // GetTradePricePercentLastAdvanced returns the unix-seconds stamp of the last mean-reversion
 // cycle applied for this server, or 0 when absent / unparsable / Redis uninitialized — the
 // realmd recompute job treats 0 as "first run: anchor to now, run one cycle".
-func (this *FTradeStore) GetTradePricePercentLastAdvanced(ctx context.Context, serverId cms.FServerId) int64 {
+func (this *FTradeWorldStore) GetTradePricePercentLastAdvanced(ctx context.Context, serverId cms.FServerId) int64 {
 	raw, err := wredis.HGet(ctx, tradePricePercentLastAdvancedKey, strconv.Itoa(int(serverId)))
 	if err != nil {
 		return 0
@@ -184,7 +184,7 @@ func (this *FTradeStore) GetTradePricePercentLastAdvanced(ctx context.Context, s
 // frozen Redis hash. The recompute job writes it AFTER applying the cycle(s), so a crash
 // mid-catch-up just re-runs the un-stamped cycles on the next fire (at worst a few extra reverting
 // steps — the percent mean-reverts to 100, so the over-application is self-correcting).
-func (this *FTradeStore) SetTradePricePercentLastAdvanced(ctx context.Context, serverId cms.FServerId, unixSec int64) error {
+func (this *FTradeWorldStore) SetTradePricePercentLastAdvanced(ctx context.Context, serverId cms.FServerId, unixSec int64) error {
 	return wredis.HSet(ctx, tradePricePercentLastAdvancedKey, strconv.Itoa(int(serverId)), strconv.FormatInt(unixSec, 10))
 }
 
@@ -208,7 +208,7 @@ func tradeTaxPermilleKey(serverId cms.FServerId) string {
 // Phase note: there is no WRITER yet (총독 tax-setting is a future feature). The read
 // path + default-0 ship now so GetBuyPrice/GetSellPrice already honor a tariff the
 // moment one is stored, with no later reshaping.
-func (this *FTradeStore) GetTaxPermille(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo) int32 {
+func (this *FTradeWorldStore) GetTaxPermille(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo) int32 {
 	raw, err := wredis.HGet(ctx, tradeTaxPermilleKey(serverId), strconv.Itoa(int(portNo)))
 	if err != nil {
 		return defaultTaxPermille
@@ -246,7 +246,7 @@ func (this *FTradeStore) GetTaxPermille(ctx context.Context, serverId cms.FServe
 // still returns a computed value (BuyPricePercent defaulted to 100) so callers can
 // display a price for a not-offered goods without a special case (documented in
 // the plan as "computed-but-not-offered").
-func (this *FTradeStore) GetBuyPrice(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) int32 {
+func (this *FTradeWorldStore) GetBuyPrice(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) int32 {
 	return this.BuyPriceWithPercent(portNo, goodsNo, this.GetPercent(ctx, serverId, portNo, goodsNo))
 }
 
@@ -257,7 +257,7 @@ func (this *FTradeStore) GetBuyPrice(ctx context.Context, serverId cms.FServerId
 // percent between two reads (the phase-2 review follow-up; latent until a mid-request
 // writer exists — phase 4). The math is byte-identical to GetBuyPrice; no ctx is
 // needed (no tax in the pre-tax unit price).
-func (this *FTradeStore) BuyPriceWithPercent(portNo cms.FPortNo, goodsNo cms.FGoodsNo, percent int32) int32 {
+func (this *FTradeWorldStore) BuyPriceWithPercent(portNo cms.FPortNo, goodsNo cms.FGoodsNo, percent int32) int32 {
 	goods := cms.Goods[goodsNo]
 	if goods == nil {
 		return 0
@@ -291,14 +291,14 @@ func (this *FTradeStore) BuyPriceWithPercent(portNo cms.FPortNo, goodsNo cms.FGo
 // Sell is NOT market-restricted at the handler (a fleet may sell any tradable
 // goods at any docked port); the buyback simply does/doesn't apply based on
 // home-port membership.
-func (this *FTradeStore) GetSellPrice(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) int32 {
+func (this *FTradeWorldStore) GetSellPrice(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo) int32 {
 	return this.SellPriceWithPercent(portNo, goodsNo, this.GetPercent(ctx, serverId, portNo, goodsNo))
 }
 
 // SellPriceWithPercent is GetSellPrice with the 시세 percent SUPPLIED by the caller
 // (the sell-side mirror of BuyPriceWithPercent — see its note). Byte-identical math;
 // no ctx (no tax in the pre-tax unit price).
-func (this *FTradeStore) SellPriceWithPercent(portNo cms.FPortNo, goodsNo cms.FGoodsNo, percent int32) int32 {
+func (this *FTradeWorldStore) SellPriceWithPercent(portNo cms.FPortNo, goodsNo cms.FGoodsNo, percent int32) int32 {
 	goods := cms.Goods[goodsNo]
 	if goods == nil {
 		return 0
@@ -335,14 +335,14 @@ func (this *FTradeStore) SellPriceWithPercent(portNo cms.FPortNo, goodsNo cms.FG
 //     int32); int32 return. CEIL rounds in the seller's favor (mirrors GetBuyPrice).
 //   - worked example: Base 1000, percent 100, BPP 100, count 1, tax 100 (10%) ⇒
 //     preTax 1000 ⇒ buyTotal floor(1000 × 1100 / 1000) = 1100.
-func (this *FTradeStore) GetBuyTotal(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo, count int32) int32 {
+func (this *FTradeWorldStore) GetBuyTotal(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo, count int32) int32 {
 	return this.BuyTotalWithPercent(ctx, serverId, portNo, goodsNo, count, this.GetPercent(ctx, serverId, portNo, goodsNo))
 }
 
 // BuyTotalWithPercent is GetBuyTotal with the 시세 percent SUPPLIED by the caller (see
 // BuyPriceWithPercent). It still reads the per-port tax itself (tax is independent of
 // the percent), so it keeps ctx + serverId. Byte-identical math to GetBuyTotal.
-func (this *FTradeStore) BuyTotalWithPercent(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo, count, percent int32) int32 {
+func (this *FTradeWorldStore) BuyTotalWithPercent(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo, count, percent int32) int32 {
 	goods := cms.Goods[goodsNo]
 	if goods == nil {
 		return 0
@@ -382,14 +382,14 @@ func (this *FTradeStore) BuyTotalWithPercent(ctx context.Context, serverId cms.F
 //   - worked example: Base 5000, sellPercent 100, away, count 1, factor 500,
 //     tax 100 (10%) ⇒ s 5000, customs floor(5000 × 500 × 100 / 1_000_000) = 250 ⇒
 //     sellTotal 4750.
-func (this *FTradeStore) GetSellTotal(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo, count int32) int32 {
+func (this *FTradeWorldStore) GetSellTotal(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo, count int32) int32 {
 	return this.SellTotalWithPercent(ctx, serverId, portNo, goodsNo, count, this.GetPercent(ctx, serverId, portNo, goodsNo))
 }
 
 // SellTotalWithPercent is GetSellTotal with the 시세 percent SUPPLIED by the caller
 // (the sell-side mirror; see BuyTotalWithPercent). Still reads the per-port tax
 // itself. Byte-identical math to GetSellTotal.
-func (this *FTradeStore) SellTotalWithPercent(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo, count, percent int32) int32 {
+func (this *FTradeWorldStore) SellTotalWithPercent(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, goodsNo cms.FGoodsNo, count, percent int32) int32 {
 	goods := cms.Goods[goodsNo]
 	if goods == nil {
 		return 0
@@ -423,7 +423,7 @@ func (this *FTradeStore) SellTotalWithPercent(ctx context.Context, serverId cms.
 // no in-game caller yet (no 총독 UI/GM route in phase-2 scope) — the writer + clamp
 // ship now so the moment a setter is wired it cannot store an overflow-inducing or
 // negative tax. The localbackend twin (LocalTradeTaxModel) mirrors this clamp.
-func (this *FTradeStore) SetTaxPermille(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, permille int32) error {
+func (this *FTradeWorldStore) SetTaxPermille(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, permille int32) error {
 	clamped := clampI32(permille, 0, MaxTaxPermille)
 	return wredis.HSet(ctx, tradeTaxPermilleKey(serverId), strconv.Itoa(int(portNo)), strconv.Itoa(int(clamped)))
 }
