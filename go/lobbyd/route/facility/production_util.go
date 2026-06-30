@@ -39,6 +39,24 @@ func computeTimeCount(start time.Time, durationSec int32, now int64) int32 {
 	return int32(elapsed / int64(durationSec))
 }
 
+// facilityExpPerCycle returns the user-exp granted per ONE production cycle of a
+// recipe with the given duration: floor(durationSec × UserExpPerProductionSec).
+//
+// Per-production unit exp = single double multiply on durationSec, truncate toward zero
+// (== floor, operands >= 0); callers do INTEGER unitExp*cyclesToGrant and sum. NEVER
+// single-precision, NEVER math.Round.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#FacilityExpPerCycle — change both sides
+//
+// The const is float32 so the (float64) widening is bit-identical on go and C# and the single
+// binary64 multiply rounds once round-to-nearest-even on both runtimes; the truncate-via-cast
+// floors it once per recipe. Everything callers do afterward (× cyclesToGrant, Σ across
+// facilities) is pure integer arithmetic, where the two authorities cannot diverge. Returning
+// int64 keeps the downstream products/sum overflow-safe.
+func facilityExpPerCycle(durationSec int32) int64 {
+	return int64(float64(durationSec) * float64(cms.UserExpPerProductionSec))
+}
+
 // fProductionSettlement is the IO-free result of settling an addProducedCount.
 // Pulling the decision out of the handler makes the core invariant (production_no
 // stays non-zero while produced_count > 0) and the carry-vs-stop choice a single

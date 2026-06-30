@@ -139,6 +139,11 @@ func handleGetAllProducedItems(c *gin.Context) {
 
 	itemDiff := genv.NewItemDiff()         // aggregated grant applied to inventory.
 	trackDiff := genv.NewTrackDiff()       // aggregated GetItem accumulation, riding the same tx.
+	// User-exp accumulator (xp-level plan Step 2b). A running int64 EXP TOTAL (NOT a seconds total):
+	// each harvested facility contributes facilityExpPerCycle(durationSec) × its own cyclesToGrant —
+	// the per-recipe unit exp floored once, then integer-multiplied and integer-summed across
+	// facilities. Folded into the aggregated itemDiff ONCE after the early-return below (AC-A3).
+	var totalExp int64
 	saveRows := make([]wdb.FFacilityGetAllRow, 0, len(elig))
 	touched := make([]*genv.FFacilityItem, 0, len(elig))
 
@@ -170,6 +175,11 @@ func handleGetAllProducedItems(c *gin.Context) {
 		if cyclesToGrant <= 0 {
 			continue
 		}
+
+		// Accumulate this facility's user-exp ONLY on the actually-harvested (cyclesToGrant>0)
+		// branch — a frontier facility that fits zero cycles contributes zero exp (AC-A4). Per-recipe
+		// unit exp floored once, integer-multiplied by THIS facility's cycle count (AC-A3).
+		totalExp += facilityExpPerCycle(e.prod.DurationSec) * int64(cyclesToGrant)
 
 		// Build this facility's grant for cyclesToGrant cycles. Each product (Goods or
 		// non-Goods) grants amount*cyclesToGrant; default-to-1 PINNED to the single
@@ -215,6 +225,23 @@ func handleGetAllProducedItems(c *gin.Context) {
 	if len(saveRows) == 0 {
 		rtutil.JsonSerr(c, serr.CodeStorageCapacityExceeded)
 		return
+	}
+
+	// User-exp fold (xp-level plan Step 2b / AC-A3/A5/A7/A8). Placed AFTER the len(saveRows)==0
+	// early-return above, so a pure-rejection (CodeStorageCapacityExceeded) path grants ZERO exp (R4):
+	// totalExp derives from the same cyclesToGrant gate that decides saveRows membership, so totalExp>0
+	// implies a real grant. ONE aggregated exp entry is folded into the SAME itemDiff the products ride
+	// (witem.IncItemGroupToDiff), so it persists, applies to memory, and reaches the L2C ItemDiff for
+	// free. Exp is DELIBERATELY excluded from wtrack.AccumulateToDiff (AC-A5) and is non-Goods so it
+	// never touched the headroom clamp. No exp item defined (ExpItemNo invalid) grants nothing (AC-A8).
+	if !cms.ExpItemNo.IsInvalid() && totalExp > 0 {
+		if expRow, ok := cms.Item[cms.ExpItemNo]; ok && expRow != nil {
+			witem.IncItemGroupToDiff(s, &genv.FItem{
+				Row: expRow,
+				// int(totalExp): int64→int downcast — safe, int is 64-bit on the amd64 server.
+				Amount: int(totalExp),
+			}, itemDiff)
+		}
 	}
 
 	// ONE combined batch save (items before facilities — lock order). The headroom

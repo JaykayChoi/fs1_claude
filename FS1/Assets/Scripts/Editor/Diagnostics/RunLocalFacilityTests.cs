@@ -391,6 +391,9 @@ namespace FS1.Editor.Diagnostics
             await Run("getAllProducedItems ZeroFit: storage 가득 → StorageCapacityExceeded, produced 불변",
                 TestGetAllZeroFit, v => passed += v, e => failed += e);
 
+            await Run("EXP golden vector (go 병렬): dur120×cyc5→60, dur125×cyc2→24(unit floor), " +
+                "집계 (120,5)+(120,3)→96", TestFacilityExpGoldenVector, v => passed += v, e => failed += e);
+
             await Run("assignCrew clock: assign to crewless w/ production_no → producing_start=now",
                 TestAssignCrewClockAssignStampsStart, v => passed += v, e => failed += e);
 
@@ -4556,6 +4559,72 @@ namespace FS1.Editor.Diagnostics
             AssertRawProducedCount(userId, facAId, cycles);
             await AssertRawItemAmount(userId, FreeRecipeProductNo, capacity);
             AssertCoreInvariantRaw(userId, facAId);
+        }
+
+        // Facility-harvest EXP golden vector — the CROSS-HARNESS parity guard (the ONLY thing that
+        // links this isolated Unity harness to the go test). It MUST assert the SAME hand-computed
+        // values as the go side's facility exp golden test for the SAME inputs (const = 0.1, realistic
+        // min duration 120):
+        //   (a) single:        dur=120, cycles=5 → unitExp=floor(12.0)=12 → 12×5 = 60
+        //   (b) per-unit floor: dur=125, cycles=2 → floor(12.5)=12 → 12×2 = 24  (NOT 12.5×2=25)
+        //   (c) aggregation:   facility A dur=120,cyc5 → 60  +  facility B dur=120,cyc3 → 36  = 96
+        // The expression below MUST byte-match LocalFacilityBackend.FacilityExpPerCycle (the pinned
+        // (double)-cast multiply then truncate-toward-zero) + the INTEGER unitExp×cyclesToGrant and Σ
+        // the harvest handlers do — single-precision or Math.Round here would silently diverge from go.
+        private static UniTask TestFacilityExpGoldenVector()
+        {
+            // Guard the hardcoded golden values against a const retune: a mismatch here is a const
+            // RETUNE, not a code bug — update the golden values below (and the go exp_grant_test.go
+            // mirror) to match the new constant.
+            if (System.Math.Abs(FS1.Cms.UserExpPerProductionSec.Value - 0.1f) > 1e-9f)
+            {
+                throw new Exception(
+                    "golden vector assumes UserExpPerProductionSec == 0.1, got " +
+                    FS1.Cms.UserExpPerProductionSec.Value +
+                    " — const RETUNE, not a code bug: update the golden values in this test and the " +
+                    "go exp_grant_test.go mirror to match the new constant");
+            }
+
+            // (a) single harvest.
+            long unitA = ExpUnit(120);
+            if (unitA != 12L)
+            {
+                throw new Exception($"(a) unit floor: dur=120 → expected 12, got {unitA}");
+            }
+            long expA = unitA * 5L;
+            if (expA != 60L)
+            {
+                throw new Exception($"(a) single: dur=120×cyc5 → expected 60, got {expA}");
+            }
+
+            // (b) per-unit floor proof: 12.5 floored to 12 BEFORE the ×2, so 24 not 25.
+            long unitB = ExpUnit(125);
+            if (unitB != 12L)
+            {
+                throw new Exception($"(b) per-unit floor: dur=125 → expected 12, got {unitB}");
+            }
+            long expB = unitB * 2L;
+            if (expB != 24L)
+            {
+                throw new Exception($"(b) per-unit floor: dur=125×cyc2 → expected 24 (NOT 25), got {expB}");
+            }
+
+            // (c) aggregation: each facility's unit floored then ×cycles, summed (pure integer).
+            long total = (ExpUnit(120) * 5L) + (ExpUnit(120) * 3L);
+            if (total != 96L)
+            {
+                throw new Exception($"(c) aggregation: (120,5)+(120,3) → expected 96, got {total}");
+            }
+
+            return UniTask.CompletedTask;
+        }
+
+        // Byte-match of LocalFacilityBackend.FacilityExpPerCycle (private — replicated here because
+        // this editor assembly cannot see Assembly-CSharp internals). The (double) cast is
+        // LOAD-BEARING; keep this in lockstep with the helper it mirrors.
+        private static long ExpUnit(int durationSec)
+        {
+            return (long)((double)durationSec * (double)FS1.Cms.UserExpPerProductionSec.Value);
         }
 
         // assignCrew clock (assign to crewless w/ production_no): a Placed facility with a recipe

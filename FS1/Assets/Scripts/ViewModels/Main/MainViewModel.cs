@@ -25,6 +25,10 @@ namespace FS1.ViewModels.Main
         private readonly IReadOnlyBottomTrayState bottomTrayState;
         private readonly IFacilityStore facilityStore;
         private readonly IItemStore itemStore;
+        // Login nickname source for the HUD profile name. Set once at login and stable for the
+        // session (server + localbackend both supply it), so PlayerName is primed from it in the
+        // ctor; the Exp profile recomputes reactively on itemStore.ItemsChanged.
+        private readonly IAccountStore accountStore;
         private readonly IMailHudService mailHudService;
         // Server-mail cache (online + localbackend both populate it via NetworkEventBus). Read only
         // for the mail-button RedDot below — the unread state is pure display, so it lives here
@@ -90,6 +94,11 @@ namespace FS1.ViewModels.Main
         public ReactiveProperty<bool> IsMenuOpen { get; } = new ReactiveProperty<bool>(false);
         public ReactiveProperty<string> PlayerName { get; } = new ReactiveProperty<string>("Captain");
         public ReactiveProperty<float> XpProgress { get; } = new ReactiveProperty<float>(0f);
+        // Level badge text (e.g. "Lv 12") and the in-level Exp ratio text (e.g. "3,200 / 5,000",
+        // "MAX" at the top level). Both recomputed by RefreshXp on every Exp-item change; defaults
+        // match the hud-chrome.uxml design-time labels so the HUD never flashes a placeholder.
+        public ReactiveProperty<string> Level { get; } = new ReactiveProperty<string>("Lv 1");
+        public ReactiveProperty<string> XpText { get; } = new ReactiveProperty<string>("0 / 100");
         public ReactiveProperty<string> QuestDesc { get; } = new ReactiveProperty<string>("퀘스트를 수락하세요.");
         public ReactiveProperty<string> QuestSub { get; } = new ReactiveProperty<string>("");
 
@@ -218,6 +227,7 @@ namespace FS1.ViewModels.Main
             IReadOnlyBottomTrayState bottomTrayState,
             IFacilityStore facilityStore,
             IItemStore itemStore,
+            IAccountStore accountStore,
             IMailHudService mailHudService,
             IMailStore mailStore,
             IHomesteadOceanButtonRedDotChecker redDotChecker,
@@ -240,6 +250,7 @@ namespace FS1.ViewModels.Main
             this.bottomTrayState = bottomTrayState;
             this.facilityStore = facilityStore;
             this.itemStore = itemStore;
+            this.accountStore = accountStore;
             this.mailHudService = mailHudService;
             this.mailStore = mailStore;
             this.redDotChecker = redDotChecker;
@@ -256,6 +267,22 @@ namespace FS1.ViewModels.Main
             this.rewardPresentationService = rewardPresentationService;
             this.rewardPresentationState = rewardPresentationState;
             facilityStore.FacilityUpdated += OnFacilityUpdated;
+
+            // HUD profile Exp: recompute level/progress/text whenever the Exp item changes (quest
+            // reward or facility harvest both arrive as an ItemDiff that bumps ItemsChanged). Exp
+            // is an inventory item, so there is no dedicated event. Prime once now — the HUD spawns
+            // lazily after login, so the Exp item may already be cached.
+            itemStore.ItemsChanged += RefreshXp;
+            RefreshXp();
+
+            // Profile name: the login nickname is set once and stable for the session, so prime it
+            // here (no Login-event subscription needed). Keep the "Captain" default when the
+            // nickname is not yet available (pre-login race).
+            string nickname = accountStore.Nickname;
+            if (!string.IsNullOrEmpty(nickname))
+            {
+                PlayerName.Value = nickname;
+            }
 
             // Mail-button RedDot: derive once now (the status snapshot may already be loaded
             // when this VM is built lazily with the HUD) and keep it in sync on every mutation.
@@ -293,6 +320,35 @@ namespace FS1.ViewModels.Main
             // now owns current-state derivation + the ProgressChanged broadcast) — MainViewModel
             // no longer recomputes quest progress on a facility tick.
             storageVersion.Value++;
+        }
+
+        // Recompute the HUD profile Exp state from the live Exp-item amount. Reads the CURRENT
+        // amount each call (stateless — a future Exp-spend renders a level-down correctly) and
+        // derives level + in-level progress via the CmsEx helper.
+        //   - ExpItemNo == 0 (no Exp item defined / degenerate CMS): level 0, empty bar, no throw.
+        //   - Max level: full bar, "MAX" ratio text (the helper's 0 next-requirement sentinel).
+        private void RefreshXp()
+        {
+            int expItemNo = CmsEx.ExpItemNo;
+            if (expItemNo == 0)
+            {
+                Level.Value = "Lv 0";
+                XpProgress.Value = 0f;
+                XpText.Value = "0 / 0";
+                return;
+            }
+
+            long totalExp = itemStore.GetItemAmount(new ItemNo(expItemNo));
+            CmsEx.UserLevelProgress progress = CmsEx.UserLevelProgressFromExp(totalExp);
+            Level.Value = $"Lv {progress.Level}";
+            XpProgress.Value = progress.InLevelProgress01;
+            // RequiredExpForNextLevel == 0 is the helper's no-next-requirement sentinel — set at the
+            // top level (IsMaxLevel) AND on the degenerate non-positive-span guard (IsMaxLevel false).
+            // Render "MAX" for BOTH so the degenerate path never shows "X / 0" (matches the sentinel
+            // contract documented on UserLevelProgress.RequiredExpForNextLevel).
+            XpText.Value = progress.IsMaxLevel || progress.RequiredExpForNextLevel == 0
+                ? "MAX"
+                : $"{progress.CurrentExpIntoLevel:N0} / {progress.RequiredExpForNextLevel:N0}";
         }
 
         // Recompute the quest section from the TrackStore's cached ActiveQuestProgress + the
@@ -706,6 +762,7 @@ namespace FS1.ViewModels.Main
         public override void Dispose()
         {
             facilityStore.FacilityUpdated -= OnFacilityUpdated;
+            itemStore.ItemsChanged -= RefreshXp;
             mailStore.MailsChanged -= OnMailsChanged;
             trackStore.ProgressChanged -= OnQuestProgressChanged;
             rewardCts?.Cancel();
@@ -717,6 +774,8 @@ namespace FS1.ViewModels.Main
             IsExpandRowOpen.Dispose();
             PlayerName.Dispose();
             XpProgress.Dispose();
+            Level.Dispose();
+            XpText.Dispose();
             QuestDesc.Dispose();
             QuestSub.Dispose();
             QuestProgress.Dispose();

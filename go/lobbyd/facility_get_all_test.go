@@ -326,3 +326,57 @@ func TestFacilityGetAll_ZeroFit(t *testing.T) {
 	}
 	t.Log(color.Green("✓ 저장소 가득 → StorageCapacityExceeded, produced_count 불변"))
 }
+
+// TestGetAll_FacilityExpAggregation is the END-TO-END proof that the harvest-ALL handler
+// (getAllProducedItems) actually GRANTS the summed user-exp across multiple facilities, not
+// just that the aggregation arithmetic is correct. Two crop facilities accrue different cycle
+// counts (5 and 3); a MAX-level storage (prepareProductionBot) means every product fits, so the
+// storage-clamped cyclesToGrant equals the full cycle count on each facility and the exp is granted
+// in full. Exp is granted at COLLECT time, so expBefore is snapshotted after both accrues and
+// before the harvest-all call. Expected = expPerCycle×5 + expPerCycle×3 (== expPerCycle×8 for the
+// same recipe duration). facilityExpPerCycle is unexported in package facility, so the formula is
+// mirrored here: expPerCycle = floor(durationSec × UserExpPerProductionSec).
+func TestGetAll_FacilityExpAggregation(t *testing.T) {
+	if cms.UserExpPerProductionSec <= 0 {
+		t.Skip("UserExpPerProductionSec <= 0 — no production exp in CMS")
+	}
+	if cms.ExpItemNo.IsInvalid() {
+		t.Skip("no exp item in CMS (ExpItemNo invalid)")
+	}
+
+	recipe := requireCropGoodsRecipe(t)
+	cropRow := requireBuyableProductionFacility(t, cropFacilityNo)
+
+	expPerCycle := int64(float64(recipe.DurationSec) * float64(cms.UserExpPerProductionSec))
+	if expPerCycle <= 0 {
+		t.Skipf("recipe %d duration %d yields zero exp/cycle — cannot prove aggregation", cropRecipe1No, recipe.DurationSec)
+	}
+
+	k, crewNo := prepareProductionBot(t) // MAX-level storage → every product fits, exp granted in full.
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	facA := buyAndPlaceProductionFacility(t, k, cropRow, 10, 10)
+	facB := buyAndPlaceProductionFacility(t, k, cropRow, 11, 11)
+
+	const cyclesA = int32(5)
+	const cyclesB = int32(3)
+	accrueCropCycles(t, k, facA, recipe, crewNo, cyclesA)
+	accrueCropCycles(t, k, facB, recipe, crewNo, cyclesB)
+
+	// Exp is granted at COLLECT time — snapshot after both accrues, before harvest-all.
+	expBefore := authoritativeCount(t, k, cms.ExpItemNo)
+
+	k.ReqFacilityGetAllProducedItems()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("getAllProducedItems failed: %v"), k.GetLastErr())
+	}
+
+	wantExp := expBefore + int(expPerCycle*int64(cyclesA)+expPerCycle*int64(cyclesB))
+	if got := authoritativeCount(t, k, cms.ExpItemNo); got != wantExp {
+		t.Fatalf(color.Red("exp after harvest-all = %d, want %d (before %d + %d/cycle × (%d+%d) cycles)"),
+			got, wantExp, expBefore, expPerCycle, cyclesA, cyclesB)
+	}
+	t.Log(color.Green("✓ 전량 수확 경험치 합산: getAllProducedItems 가 두 시설의 expPerCycle×cycles 합을 실제 지급"))
+}

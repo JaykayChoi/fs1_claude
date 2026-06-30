@@ -22,6 +22,8 @@ namespace FS1.Views.Main.Sections
         private Label avatarInitial;
         private StrokeFillLabel profileName;
         private VisualElement xpFill;
+        private StrokeFillLabel xpLv;
+        private StrokeFillLabel xpText;
 
         private StrokeFillLabel questDesc;
         private StrokeFillLabel questSub;
@@ -144,6 +146,8 @@ namespace FS1.Views.Main.Sections
             avatarInitial = root.Q<Label>("main-hud__avatar-initial");
             profileName = root.Q<StrokeFillLabel>("main-hud__profile-name");
             xpFill = root.Q<VisualElement>("main-hud__xp-fill");
+            xpLv = root.Q<StrokeFillLabel>("main-hud__xp-lv");
+            xpText = root.Q<StrokeFillLabel>("main-hud__profile-xp-text");
 
             questRoot = root.Q<VisualElement>("main-hud__quest");
             questTitle = root.Q<StrokeFillLabel>("main-hud__quest-title");
@@ -201,6 +205,8 @@ namespace FS1.Views.Main.Sections
 
             viewModel.PlayerName.ValueChanged += OnPlayerNameChanged;
             viewModel.XpProgress.ValueChanged += OnXpProgressChanged;
+            viewModel.Level.ValueChanged += OnLevelChanged;
+            viewModel.XpText.ValueChanged += OnXpTextChanged;
             viewModel.QuestDesc.ValueChanged += OnQuestDescChanged;
             viewModel.QuestSub.ValueChanged += OnQuestSubChanged;
             viewModel.QuestProgress.ValueChanged += OnQuestProgressChanged;
@@ -243,6 +249,8 @@ namespace FS1.Views.Main.Sections
 
             viewModel.PlayerName.ValueChanged -= OnPlayerNameChanged;
             viewModel.XpProgress.ValueChanged -= OnXpProgressChanged;
+            viewModel.Level.ValueChanged -= OnLevelChanged;
+            viewModel.XpText.ValueChanged -= OnXpTextChanged;
             viewModel.QuestDesc.ValueChanged -= OnQuestDescChanged;
             viewModel.QuestSub.ValueChanged -= OnQuestSubChanged;
             viewModel.QuestProgress.ValueChanged -= OnQuestProgressChanged;
@@ -264,6 +272,8 @@ namespace FS1.Views.Main.Sections
         {
             OnPlayerNameChanged(viewModel.PlayerName.Value);
             OnXpProgressChanged(viewModel.XpProgress.Value);
+            OnLevelChanged(viewModel.Level.Value);
+            OnXpTextChanged(viewModel.XpText.Value);
             OnQuestDescChanged(viewModel.QuestDesc.Value);
             OnQuestSubChanged(viewModel.QuestSub.Value);
             OnQuestProgressChanged(viewModel.QuestProgress.Value);
@@ -308,6 +318,16 @@ namespace FS1.Views.Main.Sections
             {
                 xpFill.style.width = Length.Percent(Mathf.Clamp01(progress) * 100f);
             }
+        }
+
+        private void OnLevelChanged(string value)
+        {
+            if (xpLv != null) xpLv.text = value;
+        }
+
+        private void OnXpTextChanged(string value)
+        {
+            if (xpText != null) xpText.text = value;
         }
 
         private void OnQuestDescChanged(string value)

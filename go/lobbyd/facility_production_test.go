@@ -359,6 +359,81 @@ func TestProduction_HappyFullFlow_MaterialFree(t *testing.T) {
 	t.Log(color.Green("✓ 무재료 레시피 전체 플로우 (구매→배치→레시피→경과치트→생산→수령) 검증 완료"))
 }
 
+// TestProduction_FacilityExpGrant_SingleHarvest is the END-TO-END proof that the
+// getProducedItems handler actually GRANTS user-exp (the ExpItemNo vault item), not
+// just that the arithmetic helper computes the right number. It drives a real crop
+// facility through the full produce→collect flow and reads the exp balance straight
+// from the DB (authoritativeCount) before and after the collect.
+//
+// Exp is granted only at COLLECT time (getProducedItems), not at addProducedCount, so
+// expBefore is snapshotted AFTER addProducedCount and BEFORE getProducedItems. The
+// expected grant mirrors get_produced_items.go's fold (facilityExpPerCycle is unexported
+// in package facility, so the formula is mirrored here):
+//
+//	expPerCycle = floor(durationSec × UserExpPerProductionSec); grant = expPerCycle × cycles
+func TestProduction_FacilityExpGrant_SingleHarvest(t *testing.T) {
+	if cms.UserExpPerProductionSec <= 0 {
+		t.Skip("UserExpPerProductionSec <= 0 — no production exp in CMS")
+	}
+	if cms.ExpItemNo.IsInvalid() {
+		t.Skip("no exp item in CMS (ExpItemNo invalid)")
+	}
+
+	recipe := requireProductionRecipe(t, cropRecipe1No, cropFacilityNo)
+	cropRow := requireBuyableProductionFacility(t, cropFacilityNo)
+	if len(recipe.MaterialItemNos) != 0 {
+		t.Skip("expected material-free recipe; CMS drift")
+	}
+
+	// expPerCycle mirrors facilityExpPerCycle (unexported in package facility): floor once.
+	expPerCycle := int64(float64(recipe.DurationSec) * float64(cms.UserExpPerProductionSec))
+	if expPerCycle <= 0 {
+		t.Skipf("recipe %d duration %d yields zero exp/cycle — cannot prove the grant", cropRecipe1No, recipe.DurationSec)
+	}
+
+	k, crewNo := prepareProductionBot(t)
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	facilityId := buyAndPlaceProductionFacility(t, k, cropRow, 10, 10)
+	k.ReqFacilityAssignCrew(facilityId, crewNo)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("assignCrew failed: %v"), k.GetLastErr())
+	}
+	k.ReqFacilityChangeProduction(facilityId, cropRecipe1No)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("changeProduction failed: %v"), k.GetLastErr())
+	}
+
+	const cycles = int32(3)
+	k.ReqCheatFacilityProducingStart(facilityId, cycles*recipe.DurationSec)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("cheatFacilityProducingStart failed: %v"), k.GetLastErr())
+	}
+	k.ReqFacilityAddProducedCount(facilityId)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("addProducedCount failed: %v"), k.GetLastErr())
+	}
+	if got := facilityField(t, k, facilityId).ProducedCount; got != cycles {
+		t.Fatalf(color.Red("setup: produced_count = %d, want %d"), got, cycles)
+	}
+
+	// Exp is granted at COLLECT time — snapshot AFTER addProducedCount, BEFORE collect.
+	expBefore := authoritativeCount(t, k, cms.ExpItemNo)
+	k.ReqFacilityGetProducedItems(facilityId)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("getProducedItems failed: %v"), k.GetLastErr())
+	}
+
+	wantExp := expBefore + int(expPerCycle*int64(cycles))
+	if got := authoritativeCount(t, k, cms.ExpItemNo); got != wantExp {
+		t.Fatalf(color.Red("exp after single harvest = %d, want %d (before %d + %d/cycle × %d cycles)"),
+			got, wantExp, expBefore, expPerCycle, cycles)
+	}
+	t.Log(color.Green("✓ 단일 수확 경험치 지급: getProducedItems 가 ExpItemNo 를 expPerCycle×cycles 만큼 실제 지급"))
+}
+
 func TestProduction_HappyFullFlow_MaterialRecipe(t *testing.T) {
 	recipe := requireProductionRecipe(t, millRecipe30No, millFacilityNo)
 	millRow := requireBuyableProductionFacility(t, millFacilityNo)

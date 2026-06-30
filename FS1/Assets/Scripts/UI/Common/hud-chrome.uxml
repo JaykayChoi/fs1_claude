@@ -79,12 +79,12 @@
                 <FS1.Core.UI.StrokeFillLabel name="main-hud__profile-name" class="main-hud__profile-name" text="Captain" />
                 <!-- XP "below" style: Lv + bar row, then xp text right-aligned below -->
                 <ui:VisualElement class="main-hud__xp-row" picking-mode="Ignore">
-                    <FS1.Core.UI.StrokeFillLabel class="main-hud__xp-lv" text="Lv 1" />
+                    <FS1.Core.UI.StrokeFillLabel name="main-hud__xp-lv" class="main-hud__xp-lv" text="Lv 1" />
                     <ui:VisualElement class="main-hud__xp-bar" picking-mode="Ignore">
                         <ui:VisualElement name="main-hud__xp-fill" class="main-hud__xp-fill" picking-mode="Ignore" />
                     </ui:VisualElement>
                 </ui:VisualElement>
-                <FS1.Core.UI.StrokeFillLabel class="main-hud__profile-xp-text" text="0 / 100" />
+                <FS1.Core.UI.StrokeFillLabel name="main-hud__profile-xp-text" class="main-hud__profile-xp-text" text="0 / 100" />
             </ui:VisualElement>
         </ui:VisualElement>
 

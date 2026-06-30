@@ -4,6 +4,36 @@ namespace FS1.Cms
 {
     public static class CmsEx
     {
+        // A user's level plus their in-level Exp progress, derived from a cumulative total-Exp
+        // value by UserLevelProgressFromExp. Stateless snapshot (no history): the HUD reads the
+        // CURRENT total Exp each call, so a future Exp-spend renders a level-down correctly.
+        //   - Level: the level number (0 only when no UserLevel rows / no Exp item exist).
+        //   - InLevelProgress01: fraction toward the NEXT level in [0,1]; full (1) at max level.
+        //   - CurrentExpIntoLevel: Exp accumulated since the current level's cumulative threshold.
+        //   - RequiredExpForNextLevel: Exp span from the current level to the next; 0 is the
+        //     sentinel for "no next level" (max level) or degenerate data — callers render "MAX".
+        //   - IsMaxLevel: true at the top level (no next row); progress is full and there is no
+        //     next requirement.
+        public readonly struct UserLevelProgress
+        {
+            public readonly int Level;
+            public readonly float InLevelProgress01;
+            public readonly long CurrentExpIntoLevel;
+            public readonly long RequiredExpForNextLevel;
+            public readonly bool IsMaxLevel;
+
+            public UserLevelProgress(
+                int level, float inLevelProgress01, long currentExpIntoLevel,
+                long requiredExpForNextLevel, bool isMaxLevel)
+            {
+                Level = level;
+                InLevelProgress01 = inLevelProgress01;
+                CurrentExpIntoLevel = currentExpIntoLevel;
+                RequiredExpForNextLevel = requiredExpForNextLevel;
+                IsMaxLevel = isMaxLevel;
+            }
+        }
+
         // Pairs one UserLevel row's cumulative-Exp requirement with its level number, the
         // client mirror of go/cms/ex.go's fUserLevelThreshold. RequiredTotalExp is widened to
         // long here so a high-level account's total Exp (which can exceed int range) never
@@ -179,6 +209,85 @@ namespace FS1.Cms
                 return userLevelThresholds[0].Level;
             }
             return userLevelThresholds[lo - 1].Level;
+        }
+
+        // Resolves a user's level AND in-level Exp progress from their cumulative total Exp.
+        // Reuses the same sorted-threshold list + binary-search idiom as UserLevelFromExp (the
+        // CmsEx no-raw-iteration rule), then computes the progress within the current level from
+        // the current level's cumulative RequiredTotalExp and the next level's. Stateless: reads
+        // only the passed totalExp, no "max level seen" cache.
+        //   - No UserLevel rows (degenerate data): returns level 0 / empty progress, never throws.
+        //   - Max level (no next row): no divide-by-zero; progress clamps to full (1), the next
+        //     requirement is the 0 sentinel ("MAX"), and Exp accruing beyond the top threshold
+        //     keeps the level at max with full progress.
+        //   - Below the first threshold: level clamps to the first level, CurrentExpIntoLevel
+        //     clamps to 0 so progress is never negative.
+        public static UserLevelProgress UserLevelProgressFromExp(long totalExp)
+        {
+            if (userLevelThresholds == null)
+            {
+                LoadUserLevelThresholds();
+            }
+            if (userLevelThresholds.Count == 0)
+            {
+                return new UserLevelProgress(0, 0f, 0, 0, false);
+            }
+
+            // Same search as UserLevelFromExp: the first threshold strictly greater than
+            // totalExp; the row just before it is the user's level (clamped to idx 0 below
+            // the first threshold).
+            int lo = 0;
+            int hi = userLevelThresholds.Count;
+            while (lo < hi)
+            {
+                int mid = lo + ((hi - lo) >> 1);
+                if (userLevelThresholds[mid].RequiredTotalExp > totalExp)
+                {
+                    hi = mid;
+                }
+                else
+                {
+                    lo = mid + 1;
+                }
+            }
+            int idx = lo > 0 ? lo - 1 : 0;
+
+            UserLevelThreshold current = userLevelThresholds[idx];
+            int level = current.Level;
+
+            // Exp accumulated since the current level's cumulative threshold. Clamp to >= 0 for
+            // the below-first-threshold case (totalExp under thresholds[0].RequiredTotalExp).
+            long intoLevel = totalExp - current.RequiredTotalExp;
+            if (intoLevel < 0)
+            {
+                intoLevel = 0;
+            }
+
+            // Max level: no next row → full bar, no next requirement (0 sentinel = "MAX").
+            if (idx >= userLevelThresholds.Count - 1)
+            {
+                return new UserLevelProgress(level, 1f, intoLevel, 0, true);
+            }
+
+            UserLevelThreshold next = userLevelThresholds[idx + 1];
+            long required = next.RequiredTotalExp - current.RequiredTotalExp;
+            if (required <= 0)
+            {
+                // Degenerate threshold pair (non-positive span) — avoid divide-by-zero; treat
+                // the level as full rather than emit NaN/Infinity.
+                return new UserLevelProgress(level, 1f, intoLevel, 0, false);
+            }
+
+            float progress = (float)intoLevel / required;
+            if (progress < 0f)
+            {
+                progress = 0f;
+            }
+            if (progress > 1f)
+            {
+                progress = 1f;
+            }
+            return new UserLevelProgress(level, progress, intoLevel, required, false);
         }
 
         // The starting owned-crew count of a fresh account (distinct default crew_nos) — the inn

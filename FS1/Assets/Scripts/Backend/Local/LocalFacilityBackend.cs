@@ -1360,6 +1360,16 @@ namespace FS1.Backend.Local
             }
         }
 
+        // Per-production unit exp = single double multiply on durationSec, truncate toward zero
+        // (== floor, operands >= 0); callers do INTEGER unitExp*cyclesToGrant and sum. NEVER
+        // single-precision, NEVER Round. The (double) cast is LOAD-BEARING — long * float would
+        // evaluate in single precision and diverge from go's float64 multiply for some inputs.
+        // SERVER-PARITY: go/lobbyd/route/facility/production_util.go#facilityExpPerCycle — change both sides
+        private static long FacilityExpPerCycle(int durationSec)
+        {
+            return (long)((double)durationSec * (double)FS1.Cms.UserExpPerProductionSec.Value);
+        }
+
         // The localbackend Facility-GetProducedItems authority — a faithful mirror of go's
         // facility/get_produced_items.go handleGetProducedItems. A storage-clamped PARTIAL FILL at
         // whole-cycle granularity (mirroring GetAllProducedItemsAsync): grants the whole cycles that
@@ -1538,6 +1548,27 @@ namespace FS1.Backend.Local
                 TrackUpsertData trackUpsert =
                     trackBackend.PrepareGetItemAccumulation(
                         grants, out TrackAccumulationResult trackResult);
+
+                // (8b) Facility-harvest EXP grant (the go get_produced_items.go exp fold mirror).
+                // ORDER-BASED track split: exp is added to `grants` AFTER PrepareGetItemAccumulation
+                // above (which saw products ONLY), so exp rides the SAVE grant but is EXCLUDED from
+                // GetItem tracking (the go AccumulateToDiff exclusion). Unit exp is floored ONCE per
+                // production type, then INTEGER-multiplied by the clamped cyclesToGrant (the same
+                // settled count the products use); cyclesToGrant widened to long BEFORE the multiply.
+                // exp is non-Goods → it never fed goodsPerCycle / the storage clamp (which ran
+                // pre-grants on cyclesToGrant above), so folding it here perturbs nothing. Guarded by
+                // CmsEx.ExpItemNo != 0 (no Exp item defined → grant nothing, no error).
+                int expItemNo = CmsEx.ExpItemNo;
+                if (expItemNo != 0)
+                {
+                    long unitExp = FacilityExpPerCycle(prod.DurationSec);
+                    long expAmount = unitExp * (long)cyclesToGrant;
+                    if (expAmount > 0 && cms.GetItem(expItemNo) != null)
+                    {
+                        grants.TryGetValue(expItemNo, out long runningExp);
+                        grants[expItemNo] = runningExp + expAmount;
+                    }
+                }
 
                 // (9) Persist (the FIRST await) — grant the produced items + write the post-collect
                 // produced_count + produced_production_no + the track upsert, all in ONE tx; returns
@@ -1738,6 +1769,15 @@ namespace FS1.Backend.Local
                 var saveRows = new List<FacilityGetAllRow>(elig.Count);
                 var touched = new List<(FacilityModelEntry Entry, FacilityGetAllRow Row)>(elig.Count);
 
+                // Aggregated facility-harvest EXP across all harvested facilities (the go
+                // get_all_produced_items.go exp aggregation mirror): Σ_facility (floor(durationSec ×
+                // const) × cyclesToGrant). A running int64 EXP total (NOT a seconds total) —
+                // each facility's unit exp is floored ONCE then INTEGER-multiplied by its OWN
+                // cyclesToGrant, summed in long. Folded into `grants` as ONE entry AFTER the track
+                // prepare below (excluded from GetItem tracking). Accumulated ONLY on the harvested
+                // (cyclesToGrant > 0) branch, so a frontier facility that fits zero cycles adds zero.
+                long totalExp = 0;
+
                 foreach (EligibleFacility e in elig)
                 {
                     // cyclesToGrant: how many of this facility's ProducedCountBefore cycles fit.
@@ -1774,6 +1814,11 @@ namespace FS1.Backend.Local
                     {
                         continue;
                     }
+
+                    // EXP accumulation (harvested branch only): this facility's unit exp floored once
+                    // then INTEGER-multiplied by its own cyclesToGrant (widened to long before the
+                    // multiply), summed into the int64 total. Folded into `grants` once after the loop.
+                    totalExp += FacilityExpPerCycle(e.Prod.DurationSec) * (long)cyclesToGrant;
 
                     // Build this facility's grant for cyclesToGrant cycles — each product (Goods or
                     // non-Goods) grants amount * cyclesToGrant, folded by item_no into the aggregate
@@ -1839,6 +1884,20 @@ namespace FS1.Backend.Local
                 TrackUpsertData trackUpsert =
                     trackBackend.PrepareGetItemAccumulation(
                         grants, out TrackAccumulationResult trackResult);
+
+                // (6b) Aggregated facility-harvest EXP fold (the go get_all_produced_items.go exp
+                // mirror). ORDER-BASED track split: added to `grants` AFTER PrepareGetItemAccumulation
+                // (which saw products ONLY), so the one aggregated exp entry rides the SAVE grant but
+                // is EXCLUDED from GetItem tracking. Folded AFTER the saveRows.Count == 0 early-return
+                // above, so a pure-rejection path grants ZERO exp (totalExp > 0 implies a real grant —
+                // exp derives from the same cyclesToGrant gate that decides saveRows membership).
+                // Guarded by CmsEx.ExpItemNo != 0 (no Exp item defined → grant nothing, no error).
+                int expItemNo = CmsEx.ExpItemNo;
+                if (expItemNo != 0 && totalExp > 0 && cms.GetItem(expItemNo) != null)
+                {
+                    grants.TryGetValue(expItemNo, out long runningExp);
+                    grants[expItemNo] = runningExp + totalExp;
+                }
 
                 // (7) Persist (the FIRST await) — grant the aggregated items + write every touched
                 // facility's produced_count + produced_production_no + the track upsert, all in ONE

@@ -67,7 +67,9 @@ namespace FS1.Editor.Cms
         TestUnlockDataAccess();
         
         TestUserLevelDataAccess();
-        
+
+        TestUserLevelProgressFromExp();
+
         TestMethodNames();
         
         Debug.Log("=== 모든 CMS 테스트 완료 ===");
@@ -1250,8 +1252,168 @@ namespace FS1.Editor.Cms
             Debug.LogError("✗ UserLevel 데이터 접근 실패: " + e.Message);
         }
     }
-    
-    
+
+    // Data-driven tests for CmsEx.UserLevelProgressFromExp(long): drives assertions off the REAL
+    // sorted UserLevel thresholds (CmsManager.GetAllUserLevelRows()), so they track CMS data rather
+    // than hard-coded numbers. Covers the threshold boundary, mid-level interpolation (cross-checked
+    // against CmsEx.UserLevelFromExp), the below-first-threshold clamp, and the max-level / no-next-row
+    // safety. A thrown exception is treated as a failure (the function must be allocation-safe and
+    // divide-by-zero-safe on the degenerate/max-level paths).
+    static void TestUserLevelProgressFromExp()
+    {
+        Debug.Log("\n[테스트 27] CmsEx.UserLevelProgressFromExp 검증");
+
+        const float epsilon = 0.0001f;
+        int failCount = 0;
+
+        CmsManager.Initialize();
+
+        try
+        {
+            // Snapshot the real thresholds and sort ascending by RequiredTotalExp to mirror the
+            // function's own ordering (UserLevelThreshold.RequiredTotalExp, level == row.No).
+            var sortedRows = CmsManager.GetAllUserLevelRows()
+                .OrderBy(row => row.RequiredTotalExp)
+                .ToList();
+
+            if (sortedRows.Count == 0)
+            {
+                // Degenerate-data path: no rows must yield level 0 and never throw.
+                var degenerate = CmsEx.UserLevelProgressFromExp(0);
+                if (degenerate.Level == 0)
+                {
+                    Debug.Log("✓ UserLevel 행 없음: UserLevelProgressFromExp(0).Level == 0 (예외 없음)");
+                }
+                else
+                {
+                    Debug.LogError("✗ UserLevel 행 없음인데 Level != 0: " + degenerate.Level);
+                    failCount++;
+                }
+
+                Debug.Log("⚠ UserLevel 데이터가 없어 임계값 기반 단언은 건너뜀");
+                CmsManager.Clear();
+                Debug.Log(failCount == 0
+                    ? "=== UserLevelProgressFromExp 테스트 완료: 모두 통과 ==="
+                    : "=== UserLevelProgressFromExp 테스트 완료: " + failCount + " 개 실패 ===");
+                return;
+            }
+
+            long t0 = sortedRows[0].RequiredTotalExp;
+            int firstLevel = sortedRows[0].No;
+
+            // At the first level's exact threshold: level is the first level and the bar is empty
+            // (progress 0), because totalExp == current.RequiredTotalExp.
+            var atT0 = CmsEx.UserLevelProgressFromExp(t0);
+            if (atT0.Level == firstLevel && Mathf.Abs(atT0.InLevelProgress01 - 0f) <= epsilon)
+            {
+                Debug.Log("✓ 임계값(T0=" + t0 + "): Level == " + firstLevel + ", InLevelProgress01 ≈ 0");
+            }
+            else
+            {
+                Debug.LogError("✗ 임계값(T0=" + t0 + "): Level=" + atT0.Level
+                    + " (기대 " + firstLevel + "), InLevelProgress01=" + atT0.InLevelProgress01 + " (기대 0)");
+                failCount++;
+            }
+
+            // Mid-level interpolation: pick a totalExp strictly between thresholds[0] and [1].
+            if (sortedRows.Count >= 2)
+            {
+                long t1 = sortedRows[1].RequiredTotalExp;
+                if (t1 > t0 + 1)
+                {
+                    long mid = t0 + (t1 - t0) / 2;
+                    var atMid = CmsEx.UserLevelProgressFromExp(mid);
+
+                    bool levelOk = atMid.Level == firstLevel;
+                    bool progressOk = atMid.InLevelProgress01 > 0f + epsilon
+                        && atMid.InLevelProgress01 < 1f - epsilon;
+                    bool intoLevelOk = atMid.CurrentExpIntoLevel == mid - t0;
+                    bool requiredOk = atMid.RequiredExpForNextLevel == t1 - t0;
+                    int byExp = CmsEx.UserLevelFromExp(mid);
+                    bool agreeOk = atMid.Level == byExp;
+
+                    if (levelOk && progressOk && intoLevelOk && requiredOk && agreeOk)
+                    {
+                        Debug.Log("✓ 중간값(mid=" + mid + "): Level == " + firstLevel
+                            + ", 0 < InLevelProgress01(" + atMid.InLevelProgress01 + ") < 1, "
+                            + "CurrentExpIntoLevel == " + (mid - t0)
+                            + ", RequiredExpForNextLevel == " + (t1 - t0)
+                            + ", UserLevelFromExp 일치(" + byExp + ")");
+                    }
+                    else
+                    {
+                        Debug.LogError("✗ 중간값(mid=" + mid + "): levelOk=" + levelOk
+                            + " progressOk=" + progressOk + "(" + atMid.InLevelProgress01 + ")"
+                            + " intoLevelOk=" + intoLevelOk + "(" + atMid.CurrentExpIntoLevel + " vs " + (mid - t0) + ")"
+                            + " requiredOk=" + requiredOk + "(" + atMid.RequiredExpForNextLevel + " vs " + (t1 - t0) + ")"
+                            + " agreeOk=" + agreeOk + "(" + atMid.Level + " vs " + byExp + ")");
+                        failCount++;
+                    }
+                }
+                else
+                {
+                    Debug.Log("⚠ thresholds[0]/[1] 간격이 좁아 중간값 단언은 건너뜀 (T0=" + t0 + ", T1=" + t1 + ")");
+                }
+            }
+
+            // Below the first threshold: level clamps to the first level and progress clamps to 0
+            // (never negative). Only meaningful when T0 > 0.
+            if (t0 > 0)
+            {
+                long below = t0 - 1;
+                var atBelow = CmsEx.UserLevelProgressFromExp(below);
+                if (atBelow.Level == firstLevel && atBelow.InLevelProgress01 >= 0f
+                    && Mathf.Abs(atBelow.InLevelProgress01 - 0f) <= epsilon)
+                {
+                    Debug.Log("✓ 임계값 미만(below=" + below + "): Level == " + firstLevel
+                        + ", InLevelProgress01 ≈ 0 (음수 아님)");
+                }
+                else
+                {
+                    Debug.LogError("✗ 임계값 미만(below=" + below + "): Level=" + atBelow.Level
+                        + " (기대 " + firstLevel + "), InLevelProgress01=" + atBelow.InLevelProgress01 + " (기대 0, 음수 불가)");
+                    failCount++;
+                }
+            }
+            else
+            {
+                Debug.Log("⚠ T0 == 0 이라 임계값 미만 단언은 건너뜀");
+            }
+
+            // Max level: exp beyond the top threshold stays at the last level with a full bar, no
+            // next requirement, and no divide-by-zero.
+            long maxExp = sortedRows[sortedRows.Count - 1].RequiredTotalExp + 1000;
+            int lastLevel = sortedRows[sortedRows.Count - 1].No;
+            var atMax = CmsEx.UserLevelProgressFromExp(maxExp);
+            if (atMax.IsMaxLevel && Mathf.Abs(atMax.InLevelProgress01 - 1f) <= epsilon
+                && atMax.RequiredExpForNextLevel == 0 && atMax.Level == lastLevel)
+            {
+                Debug.Log("✓ 최고 레벨(maxExp=" + maxExp + "): IsMaxLevel == true, InLevelProgress01 ≈ 1, "
+                    + "RequiredExpForNextLevel == 0, Level == " + lastLevel);
+            }
+            else
+            {
+                Debug.LogError("✗ 최고 레벨(maxExp=" + maxExp + "): IsMaxLevel=" + atMax.IsMaxLevel
+                    + ", InLevelProgress01=" + atMax.InLevelProgress01 + " (기대 1)"
+                    + ", RequiredExpForNextLevel=" + atMax.RequiredExpForNextLevel + " (기대 0)"
+                    + ", Level=" + atMax.Level + " (기대 " + lastLevel + ")");
+                failCount++;
+            }
+
+            CmsManager.Clear();
+
+            Debug.Log(failCount == 0
+                ? "=== UserLevelProgressFromExp 테스트 완료: 모두 통과 ==="
+                : "=== UserLevelProgressFromExp 테스트 완료: " + failCount + " 개 실패 ===");
+        }
+        catch (System.Exception e)
+        {
+            // A throw is a test failure: the function must be safe on degenerate/max-level inputs.
+            Debug.LogError("✗ UserLevelProgressFromExp 예외 발생 (안전성 실패): " + e);
+        }
+    }
+
+
     static void TestMethodNames()
     {
         Debug.Log("\n[테스트 26] 메서드 이름 검증");

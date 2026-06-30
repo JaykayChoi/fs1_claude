@@ -162,6 +162,26 @@ func handleGetProducedItems(c *gin.Context) {
 		wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, grantAmount, int(productRow.No), 0, trackDiff)
 	}
 
+	// User-exp fold (xp-level plan Step 2a / AC-A2/A4/A5/A7/A8). Exp is granted as the single
+	// ExpItemNo vault item via the SAME item-grant pipeline the products ride (witem.IncItemGroupToDiff
+	// into the SAME itemDiff), so it persists, applies to memory, and reaches the L2C ItemDiff for free.
+	// It uses the SAME storage-clamped cyclesToGrant the products use (zero cycles → zero exp), and is
+	// non-Goods so it never feeds goodsPerCycle / the clamp. It is DELIBERATELY excluded from
+	// wtrack.AccumulateToDiff (exp is not a GetItem-tracked acquisition — AC-A5). No exp item defined
+	// (ExpItemNo invalid) grants nothing and does not error (AC-A8).
+	if !cms.ExpItemNo.IsInvalid() {
+		expAmount := facilityExpPerCycle(prod.DurationSec) * int64(cyclesToGrant)
+		if expAmount > 0 {
+			if expRow, ok := cms.Item[cms.ExpItemNo]; ok && expRow != nil {
+				witem.IncItemGroupToDiff(s, &genv.FItem{
+					Row: expRow,
+					// int(expAmount): int64→int downcast — safe, int is 64-bit on the amd64 server.
+					Amount: int(expAmount),
+				}, itemDiff)
+			}
+		}
+	}
+
 	// produced_count remainder + produced_production_no resync (mirrors
 	// handleGetAllProducedItems): fully collected → 0 + resync to the active recipe
 	// (production_no, 0 when stopped); partially collected → integer leftover + KEEP the
