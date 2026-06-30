@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using FS1.Core.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -64,6 +65,21 @@ namespace FS1.Views.World
         private bool keepInteractable = true;
         private bool built;
 
+        // True while the bar is shown (display:flex). Gates the outside-press dismiss so the
+        // panel-wide capture handler only acts during an active edit.
+        private bool isShown;
+
+        // Panel-wide capture (TrickleDown) pointer-down hook used to implement
+        // "press outside the bar = press the back/close button". Installed lazily on the first
+        // Show (the runtime panel exists only after the UIDocument has laid out) and kept for
+        // the component's lifetime — NEVER toggled per Show/Hide, because Hide runs synchronously
+        // inside the very dismiss this hook triggers and unregistering a callback mid-dispatch is
+        // unsafe. The visibility gate (isShown) does the per-edit gating instead. panelRoot is the
+        // shared runtime panel root (all HUD UIDocuments share one PanelSettings), so the hook
+        // sees presses across every document.
+        private bool panelHookInstalled;
+        private VisualElement panelRoot;
+
         private void Awake()
         {
             document = GetComponent<UIDocument>();
@@ -92,6 +108,7 @@ namespace FS1.Views.World
             {
                 UIToolkitHitTest.UnregisterUIDocument(document);
             }
+            RemovePanelHook();
         }
 
         private void OnDestroy()
@@ -108,6 +125,8 @@ namespace FS1.Views.World
             if (root != null)
             {
                 root.style.display = DisplayStyle.Flex;
+                isShown = true;
+                TryInstallPanelHook();
             }
         }
 
@@ -118,6 +137,78 @@ namespace FS1.Views.World
             if (root != null)
             {
                 root.style.display = DisplayStyle.None;
+            }
+            isShown = false;
+        }
+
+        // Install the panel-wide capture pointer-down hook so that, while the bar is shown,
+        // pressing ANY other on-screen UI first acts as the back/close press (see
+        // OnPanelPointerDownCapture). Lazy + idempotent: the runtime panel is available only
+        // after the UIDocument has laid out, so this is retried on each Show until it sticks,
+        // then kept for the component's lifetime.
+        private void TryInstallPanelHook()
+        {
+            if (panelHookInstalled || root?.panel == null)
+            {
+                return;
+            }
+            panelRoot = root.panel.visualTree;
+            panelRoot.RegisterCallback<PointerDownEvent>(
+                OnPanelPointerDownCapture, TrickleDown.TrickleDown);
+            panelHookInstalled = true;
+        }
+
+        private void RemovePanelHook()
+        {
+            if (!panelHookInstalled || panelRoot == null)
+            {
+                return;
+            }
+            panelRoot.UnregisterCallback<PointerDownEvent>(
+                OnPanelPointerDownCapture, TrickleDown.TrickleDown);
+            panelRoot = null;
+            panelHookInstalled = false;
+        }
+
+        // While the bar is shown, a press anywhere OTHER than the bar itself acts as the
+        // back/close press — exactly the user-facing rule "press a non-edit button and the edit
+        // closes first, then that button acts". Capture (TrickleDown) phase guarantees this runs
+        // BEFORE the pressed button's own handler; we only invoke close here, never consume the
+        // event, so the same press still reaches its button (close → then the pressed button).
+        //
+        // We treat it as a dismiss ONLY when the press lands on a real UI element (one carrying a
+        // game-defined, non-"unity-" class), reusing UIToolkitHitTest's over-UI test: a press on
+        // empty world or a picking-ignore overlay carries no such class and must NOT close edit
+        // (the player may be starting a facility drag). A press inside the bar's own subtree is one
+        // of its buttons and is left to that button.
+        private void OnPanelPointerDownCapture(PointerDownEvent evt)
+        {
+            if (!isShown || OnBackClicked == null)
+            {
+                return;
+            }
+            if (!(evt.target is VisualElement target))
+            {
+                return;
+            }
+
+            bool overGameUi = false;
+            for (VisualElement cursor = target; cursor != null; cursor = cursor.parent)
+            {
+                if (cursor == root)
+                {
+                    // Press is on the edit bar itself (one of its buttons) — not a dismiss.
+                    return;
+                }
+                if (!overGameUi && cursor.GetClasses().Any(c => !c.StartsWith("unity-")))
+                {
+                    overGameUi = true;
+                }
+            }
+
+            if (overGameUi)
+            {
+                OnBackClicked.Invoke();
             }
         }
 
