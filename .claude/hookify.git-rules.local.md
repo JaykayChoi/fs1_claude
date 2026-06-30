@@ -2,6 +2,7 @@
 name: block-dangerous-git-ops
 enabled: true
 event: bash
+tool_matcher: "Bash|PowerShell"
 conditions:
   - field: command
     operator: regex_match
