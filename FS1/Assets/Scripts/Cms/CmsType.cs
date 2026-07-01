@@ -1066,6 +1066,54 @@ namespace FS1.Cms
     }
     
     
+    public struct TileExpansionNo : IEquatable<TileExpansionNo>
+    {
+        public int Value { get; }
+        
+        public TileExpansionNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(TileExpansionNo id) => id.Value;
+        public static implicit operator TileExpansionNo(int value) => new TileExpansionNo(value);
+
+        public static TileExpansionNo Invalid => new TileExpansionNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(TileExpansionNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is TileExpansionNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(TileExpansionNo left, TileExpansionNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(TileExpansionNo left, TileExpansionNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
     public struct UnlockNo : IEquatable<UnlockNo>
     {
         public int Value { get; }

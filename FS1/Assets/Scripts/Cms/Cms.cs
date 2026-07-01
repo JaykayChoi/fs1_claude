@@ -605,6 +605,30 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsTileExpansionRow
+    {
+        public int No;
+        public int ExpansionTileLength;
+        public int ItemNo;
+        public int ItemAmount;
+        public int UserLevelLimit;
+        
+        // Foreign Key References
+        [System.NonSerialized]
+        public CmsItemRow ItemNoRow;
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public TileExpansionNo GetCmsType()
+        {
+            return new TileExpansionNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsUnlockRow
     {
         public int No;
@@ -711,6 +735,9 @@ namespace FS1.Cms
         private static CmsStorageLevelTable storageLevelTable;
         public static CmsStorageLevelTable StorageLevelTable => storageLevelTable;
         
+        private static CmsTileExpansionTable tileExpansionTable;
+        public static CmsTileExpansionTable TileExpansionTable => tileExpansionTable;
+        
         private static CmsUnlockTable unlockTable;
         public static CmsUnlockTable UnlockTable => unlockTable;
         
@@ -766,6 +793,7 @@ namespace FS1.Cms
                 async UniTask LoadRegion() { regionTable = await LoadTableAsync<CmsRegionTable>(loader, "CmsRegionTable", ct); }
                 async UniTask LoadShip() { shipTable = await LoadTableAsync<CmsShipTable>(loader, "CmsShipTable", ct); }
                 async UniTask LoadStorageLevel() { storageLevelTable = await LoadTableAsync<CmsStorageLevelTable>(loader, "CmsStorageLevelTable", ct); }
+                async UniTask LoadTileExpansion() { tileExpansionTable = await LoadTableAsync<CmsTileExpansionTable>(loader, "CmsTileExpansionTable", ct); }
                 async UniTask LoadUnlock() { unlockTable = await LoadTableAsync<CmsUnlockTable>(loader, "CmsUnlockTable", ct); }
                 async UniTask LoadUserLevel() { userLevelTable = await LoadTableAsync<CmsUserLevelTable>(loader, "CmsUserLevelTable", ct); }
 
@@ -793,6 +821,7 @@ namespace FS1.Cms
                     LoadRegion(),
                     LoadShip(),
                     LoadStorageLevel(),
+                    LoadTileExpansion(),
                     LoadUnlock(),
                     LoadUserLevel(),
                 };
@@ -864,6 +893,9 @@ namespace FS1.Cms
                 
                 storageLevelTable.Initialize();
                 Debug.Log($"Loaded StorageLevelTable with {storageLevelTable.GetAllRows().Count()} rows");
+                
+                tileExpansionTable.Initialize();
+                Debug.Log($"Loaded TileExpansionTable with {tileExpansionTable.GetAllRows().Count()} rows");
                 
                 unlockTable.Initialize();
                 Debug.Log($"Loaded UnlockTable with {unlockTable.GetAllRows().Count()} rows");
@@ -1091,6 +1123,14 @@ namespace FS1.Cms
                 }
                 storageLevelTable.Initialize();
                 Debug.Log($"Loaded StorageLevelTable with {storageLevelTable.GetAllRows().Count()} rows");
+                
+                tileExpansionTable = AssetDatabase.LoadAssetAtPath<CmsTileExpansionTable>(TablesAssetFolder + "CmsTileExpansionTable.asset");
+                if (tileExpansionTable == null)
+                {
+                    throw new Exception($"Failed to load TileExpansionTable at {TablesAssetFolder}CmsTileExpansionTable.asset");
+                }
+                tileExpansionTable.Initialize();
+                Debug.Log($"Loaded TileExpansionTable with {tileExpansionTable.GetAllRows().Count()} rows");
                 
                 unlockTable = AssetDatabase.LoadAssetAtPath<CmsUnlockTable>(TablesAssetFolder + "CmsUnlockTable.asset");
                 if (unlockTable == null)
@@ -1761,6 +1801,35 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsTileExpansionTable GetTileExpansionTable()
+        {
+            EnsureInitialized();
+            return tileExpansionTable;
+        }
+
+        public static CmsTileExpansionRow GetTileExpansion(int id)
+        {
+            var table = GetTileExpansionTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsTileExpansionRow GetTileExpansion(TileExpansionNo id)
+        {
+            return GetTileExpansion(id.Value);
+        }
+
+        public static IEnumerable<CmsTileExpansionRow> GetAllTileExpansionRows()
+        {
+            var table = GetTileExpansionTable();
+            return table?.GetAllRows() ?? new List<CmsTileExpansionRow>();
+        }
+
+        public static bool ContainsTileExpansion(int id)
+        {
+            var table = GetTileExpansionTable();
+            return table?.Contains(id) ?? false;
+        }
+        
         public static CmsUnlockTable GetUnlockTable()
         {
             EnsureInitialized();
@@ -2007,6 +2076,12 @@ namespace FS1.Cms
                     }
                 }
             }
+            foreach (var row in tileExpansionTable.GetAllRows())
+            {
+                {
+                    row.ItemNoRow = itemTable.GetRow(row.ItemNo);
+                }
+            }
         }
 
         private static void EnsureInitialized()
@@ -2063,6 +2138,8 @@ namespace FS1.Cms
             shipTable = null;
             
             storageLevelTable = null;
+            
+            tileExpansionTable = null;
             
             unlockTable = null;
             

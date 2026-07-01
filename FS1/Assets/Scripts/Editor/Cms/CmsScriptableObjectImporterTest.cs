@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     /// <summary>
     /// CmsScriptableObjectImporter 에디터 도구 테스트
     /// Unity 에디터에서 실행해야 실제 테스트가 가능합니다.
-    /// AUTO-GENERATED from schema: 24 tables
+    /// AUTO-GENERATED from schema: 25 tables
     /// </summary>
     public static class CmsScriptableObjectImporterTest
     {
@@ -137,6 +137,11 @@ namespace FS1.Editor.Cms
             var storageLevelCsvPath = Path.Combine(csvDataPath, "StorageLevel.csv");
             var storageLevelCsvExists = File.Exists(storageLevelCsvPath);
             Debug.Log("StorageLevel.csv 존재: " + storageLevelCsvExists + " (" + storageLevelCsvPath + ")");
+            
+            // TileExpansion.csv 파일 존재 확인
+            var tileExpansionCsvPath = Path.Combine(csvDataPath, "TileExpansion.csv");
+            var tileExpansionCsvExists = File.Exists(tileExpansionCsvPath);
+            Debug.Log("TileExpansion.csv 존재: " + tileExpansionCsvExists + " (" + tileExpansionCsvPath + ")");
             
             // Unlock.csv 파일 존재 확인
             var unlockCsvPath = Path.Combine(csvDataPath, "Unlock.csv");
@@ -265,6 +270,11 @@ namespace FS1.Editor.Cms
             var storageLevelTableExists = File.Exists(storageLevelTablePath);
             Debug.Log("CmsStorageLevelTable.asset 존재: " + storageLevelTableExists + " (" + storageLevelTablePath + ")");
             
+            // TileExpansionTable.asset 파일 확인
+            var tileExpansionTablePath = resourcesCmsPath + "CmsTileExpansionTable.asset";
+            var tileExpansionTableExists = File.Exists(tileExpansionTablePath);
+            Debug.Log("CmsTileExpansionTable.asset 존재: " + tileExpansionTableExists + " (" + tileExpansionTablePath + ")");
+            
             // UnlockTable.asset 파일 확인
             var unlockTablePath = resourcesCmsPath + "CmsUnlockTable.asset";
             var unlockTableExists = File.Exists(unlockTablePath);
@@ -378,7 +388,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (!chatCategoryCsvExists && crewCsvExists && defaultFacilityCsvExists && defaultFleetCsvExists && defaultItemCsvExists && defaultMailCsvExists && defaultShipCsvExists && dialogueCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists && mailCsvExists && mainQuestCsvExists && marketCsvExists && portCsvExists && portLevelCsvExists && productionCsvExists && regionCsvExists && shipCsvExists && storageLevelCsvExists && unlockCsvExists && userLevelCsvExists)
+            
+            
+            
+            
+            if (!chatCategoryCsvExists && crewCsvExists && defaultFacilityCsvExists && defaultFleetCsvExists && defaultItemCsvExists && defaultMailCsvExists && defaultShipCsvExists && dialogueCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists && mailCsvExists && mainQuestCsvExists && marketCsvExists && portCsvExists && portLevelCsvExists && productionCsvExists && regionCsvExists && shipCsvExists && storageLevelCsvExists && tileExpansionCsvExists && unlockCsvExists && userLevelCsvExists)
             {
                 EditorUtility.DisplayDialog("테스트 경고", 
                     "CSV 파일이 존재하지 않습니다. 먼저 cmstool을 실행하여 CSV 파일을 생성하세요.", 
@@ -1000,6 +1014,31 @@ namespace FS1.Editor.Cms
                 }
             }
             
+            var tileExpansionCsvPath = Path.Combine(csvDataPath, "TileExpansion.csv");
+            
+            if (File.Exists(tileExpansionCsvPath))
+            {
+                try
+                {
+                    var lines = File.ReadAllLines(tileExpansionCsvPath);
+                    Debug.Log("TileExpansion.csv 파일 읽기 성공: " + lines.Length + " 줄");
+                    
+                    if (lines.Length > 0)
+                    {
+                        Debug.Log("  첫 번째 줄 (헤더): " + lines[0]);
+                        
+                        if (lines.Length > 1)
+                        {
+                            Debug.Log("  두 번째 줄 (데이터): " + lines[1]);
+                        }
+                    }
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError("CSV 파일 읽기 실패: " + e.Message);
+                }
+            }
+            
             var unlockCsvPath = Path.Combine(csvDataPath, "Unlock.csv");
             
             if (File.Exists(unlockCsvPath))
@@ -1565,6 +1604,29 @@ namespace FS1.Editor.Cms
             
             try
             {
+                // ParseTileExpansionRow 함수 테스트 (리플렉션으로 호출)
+                var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseTileExpansionRow", 
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                
+                if (parseMethod != null)
+                {
+                    // 샘플 데이터 (ID 1로 가정)
+                    var sampleData = new string[] { "1" };
+                    var result = parseMethod.Invoke(null, new object[] { sampleData });
+                    Debug.Log("  ParseTileExpansionRow 함수 호출 성공: " + (result != null));
+                }
+                else
+                {
+                    Debug.LogWarning("  ParseTileExpansionRow 함수를 찾을 수 없음");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("  파싱 함수 테스트 실패: " + e.Message);
+            }
+            
+            try
+            {
                 // ParseUnlockRow 함수 테스트 (리플렉션으로 호출)
                 var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseUnlockRow", 
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -1967,6 +2029,22 @@ namespace FS1.Editor.Cms
             // GetAllRows 메서드 확인
             var storageLevelGetAllMethod = storageLevelTableType.GetMethod("GetAllRows");
             Debug.Log("  GetAllRows 메서드: " + (storageLevelGetAllMethod != null));
+            
+            // CmsTileExpansionTable 타입 확인
+            var tileExpansionTableType = typeof(CmsTileExpansionTable);
+            Debug.Log("  CmsTileExpansionTable 타입: " + tileExpansionTableType.FullName);
+            
+            // ClearRows 메서드 확인
+            var tileExpansionClearMethod = tileExpansionTableType.GetMethod("ClearRows");
+            Debug.Log("  ClearRows 메서드: " + (tileExpansionClearMethod != null));
+            
+            // AddRow 메서드 확인
+            var tileExpansionAddMethod = tileExpansionTableType.GetMethod("AddRow", new[] { typeof(CmsTileExpansionRow) });
+            Debug.Log("  AddRow 메서드: " + (tileExpansionAddMethod != null));
+            
+            // GetAllRows 메서드 확인
+            var tileExpansionGetAllMethod = tileExpansionTableType.GetMethod("GetAllRows");
+            Debug.Log("  GetAllRows 메서드: " + (tileExpansionGetAllMethod != null));
             
             // CmsUnlockTable 타입 확인
             var unlockTableType = typeof(CmsUnlockTable);

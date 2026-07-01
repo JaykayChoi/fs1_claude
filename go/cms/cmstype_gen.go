@@ -516,6 +516,29 @@ func (this *FStorageLevelNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
+// tile_expansion
+type FTileExpansionNo int32
+
+const TileExpansionNoInvalid FTileExpansionNo = 0
+
+func (this FTileExpansionNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FTileExpansionNo) IsInvalid() bool {
+	return this == TileExpansionNoInvalid
+}
+
+func (this FTileExpansionNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FTileExpansionNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FTileExpansionNo(n)
+	return err
+}
+
 // unlock
 type FUnlockNo int32
 

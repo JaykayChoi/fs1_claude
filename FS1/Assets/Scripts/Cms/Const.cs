@@ -113,10 +113,6 @@ namespace FS1.Cms
     {
         public const int Value = 4;
     }
-    public static class HomesteadMaxExpansionCount
-    {
-        public const int Value = 20;
-    }
     public static class DockRadius
     {
         public const int Value = 3;

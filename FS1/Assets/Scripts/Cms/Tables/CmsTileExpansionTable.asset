@@ -1,0 +1,115 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4c17aa546092f143b0245ab60c7c32c, type: 3}
+  m_Name: CmsTileExpansionTable
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsTileExpansionTable
+  rows:
+  - No: 1
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 5
+  - No: 2
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 10
+  - No: 3
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 15
+  - No: 4
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 20
+  - No: 5
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 25
+  - No: 6
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 30
+  - No: 7
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 35
+  - No: 8
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 40
+  - No: 9
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 45
+  - No: 10
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 50
+  - No: 11
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 55
+  - No: 12
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 60
+  - No: 13
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 65
+  - No: 14
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 70
+  - No: 15
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 75
+  - No: 16
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 80
+  - No: 17
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 85
+  - No: 18
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 90
+  - No: 19
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 95
+  - No: 20
+    ExpansionTileLength: 4
+    ItemNo: 1
+    ItemAmount: 10000
+    UserLevelLimit: 100

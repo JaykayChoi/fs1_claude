@@ -35,6 +35,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 0615fc007cc23d947bd6d4714f442acd
+    m_Address: CmsTileExpansionTable
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 274d557d7c7935944a994b6c69d42f26
     m_Address: CmsRegionTable
     m_ReadOnly: 0

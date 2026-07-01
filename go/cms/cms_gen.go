@@ -511,6 +511,27 @@ func (this FStorageLevelTable) KeyName() string {
 
 type FStorageLevelArr []*FStorageLevelRow
 
+type FTileExpansionRow struct {
+	No                  FTileExpansionNo
+	ExpansionTileLength int32
+	ItemNo              FItemNo
+	ItemAmount          int32
+	UserLevelLimit      int32
+	ItemNoRow           *FItemRow
+}
+
+func (this *FTileExpansionRow) IsInvalid() bool {
+	return this.No == TileExpansionNoInvalid
+}
+
+type FTileExpansionTable map[FTileExpansionNo]*FTileExpansionRow
+
+func (this FTileExpansionTable) KeyName() string {
+	return "No"
+}
+
+type FTileExpansionArr []*FTileExpansionRow
+
 type FUnlockRow struct {
 	No                  FUnlockNo
 	UnlockType          EUnlockType
@@ -596,6 +617,8 @@ var Ship = make(FShipTable)
 var ShipArr = make(FShipArr, 0)
 var StorageLevel = make(FStorageLevelTable)
 var StorageLevelArr = make(FStorageLevelArr, 0)
+var TileExpansion = make(FTileExpansionTable)
+var TileExpansionArr = make(FTileExpansionArr, 0)
 var Unlock = make(FUnlockTable)
 var UnlockArr = make(FUnlockArr, 0)
 var UserLevel = make(FUserLevelTable)
@@ -628,6 +651,7 @@ func loadCms() error {
 		Region,
 		Ship,
 		StorageLevel,
+		TileExpansion,
 		Unlock,
 		UserLevel,
 	}
@@ -655,6 +679,7 @@ func loadCms() error {
 		&RegionArr,
 		&ShipArr,
 		&StorageLevelArr,
+		&TileExpansionArr,
 		&UnlockArr,
 		&UserLevelArr,
 	}
@@ -888,6 +913,15 @@ func loadCms() error {
 				row.MaterialItemNosRows = append(row.MaterialItemNosRows, dst)
 			} else {
 				return fmt.Errorf("StorageLevel %d has invalid MaterialItemNos %d", row.No, target)
+			}
+		}
+	}
+	for _, row := range TileExpansionArr {
+		{
+			if dst, ok := Item[row.ItemNo]; ok {
+				row.ItemNoRow = dst
+			} else {
+				return fmt.Errorf("TileExpansion %d has invalid ItemNo %d", row.No, row.ItemNo)
 			}
 		}
 	}

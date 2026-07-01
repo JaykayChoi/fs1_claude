@@ -352,6 +352,20 @@ storage_level:
     - name: sprite
       type: name
 
+tile_expansion:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: expansion_tile_length
+      type: int32
+    - name: item_no
+      type: ref.id.item
+    - name: item_amount
+      type: int32
+    - name: user_level_limit
+      type: int32
+
 unlock:
   export: all
   fields:

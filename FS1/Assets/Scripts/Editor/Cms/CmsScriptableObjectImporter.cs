@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 24 tables
+    /// AUTO-GENERATED from schema: 25 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,7 +42,7 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 24f; // 24 tables
+                float step = 1f / 25f; // 25 tables
                 
                 
                 // Import chat_category table
@@ -177,6 +177,12 @@ namespace FS1.Editor.Cms
                 progress += step;
                 
                 
+                // Import tile_expansion table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing tile_expansion table...", progress);
+                ImportCsvToScriptableObject<CmsTileExpansionTable, CmsTileExpansionRow>("TileExpansion", ParseTileExpansionRow);
+                progress += step;
+                
+                
                 // Import unlock table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing unlock table...", progress);
                 ImportCsvToScriptableObject<CmsUnlockTable, CmsUnlockRow>("Unlock", ParseUnlockRow);
@@ -194,7 +200,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 24));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 25));
             }
             catch (Exception ex)
             {
@@ -390,6 +396,14 @@ namespace FS1.Editor.Cms
                         EditorUtility.SetDirty(storageLevelTable);
                     }
                     
+                    // Clear tile_expansion table
+                    var tileExpansionTable = AssetDatabase.LoadAssetAtPath<CmsTileExpansionTable>(ResourcesCmsPath + "CmsTileExpansionTable.asset");
+                    if (tileExpansionTable != null)
+                    {
+                        tileExpansionTable.ClearRows();
+                        EditorUtility.SetDirty(tileExpansionTable);
+                    }
+                    
                     // Clear unlock table
                     var unlockTable = AssetDatabase.LoadAssetAtPath<CmsUnlockTable>(ResourcesCmsPath + "CmsUnlockTable.asset");
                     if (unlockTable != null)
@@ -410,7 +424,7 @@ namespace FS1.Editor.Cms
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 24));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 25));
                 }
                 catch (Exception ex)
                 {
@@ -646,6 +660,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ StorageLevel.csv found: {0}", storageLevelCsvPath));
+                }
+                
+                var tileExpansionCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "TileExpansion.csv"));
+                if (!File.Exists(tileExpansionCsvPath))
+                {
+                    Debug.LogError(string.Format("TileExpansion.csv not found at: {0}", tileExpansionCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ TileExpansion.csv found: {0}", tileExpansionCsvPath));
                 }
                 
                 var unlockCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Unlock.csv"));
@@ -891,6 +915,16 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ StorageLevelTable.asset found with {0} rows", storageLevelTable.GetAllRows().Count()));
                 }
                 
+                var tileExpansionTable = AssetDatabase.LoadAssetAtPath<CmsTileExpansionTable>(ResourcesCmsPath + "CmsTileExpansionTable.asset");
+                if (tileExpansionTable == null)
+                {
+                    Debug.LogError(string.Format("TileExpansionTable.asset not found at: {0}CmsTileExpansionTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ TileExpansionTable.asset found with {0} rows", tileExpansionTable.GetAllRows().Count()));
+                }
+                
                 var unlockTable = AssetDatabase.LoadAssetAtPath<CmsUnlockTable>(ResourcesCmsPath + "CmsUnlockTable.asset");
                 if (unlockTable == null)
                 {
@@ -1011,6 +1045,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing storage_level table...");
                 ImportCsvToScriptableObjectBatchMode<CmsStorageLevelTable, CmsStorageLevelRow>("StorageLevel", ParseStorageLevelRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing tile_expansion table...");
+                ImportCsvToScriptableObjectBatchMode<CmsTileExpansionTable, CmsTileExpansionRow>("TileExpansion", ParseTileExpansionRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing unlock table...");
                 ImportCsvToScriptableObjectBatchMode<CmsUnlockTable, CmsUnlockRow>("Unlock", ParseUnlockRow);
                 
@@ -1021,7 +1058,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 24 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 25 tables.");
             }
             catch (Exception ex)
             {
@@ -1509,6 +1546,27 @@ namespace FS1.Editor.Cms
                     }
                 }
                 
+                // Fix script references for tile_expansion table
+                var tileExpansionTablePath = ResourcesCmsPath + "CmsTileExpansionTable.asset";
+                var tileExpansionTable = AssetDatabase.LoadAssetAtPath<CmsTileExpansionTable>(tileExpansionTablePath);
+                
+                if (tileExpansionTable != null)
+                {
+                    var serializedObject = new SerializedObject(tileExpansionTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(tileExpansionTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(tileExpansionTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsTileExpansionTable");
+                        }
+                    }
+                }
+                
                 // Fix script references for unlock table
                 var unlockTablePath = ResourcesCmsPath + "CmsUnlockTable.asset";
                 var unlockTable = AssetDatabase.LoadAssetAtPath<CmsUnlockTable>(unlockTablePath);
@@ -1555,7 +1613,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 24 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 25 tables.");
             }
             catch (Exception ex)
             {
@@ -2216,6 +2274,33 @@ namespace FS1.Editor.Cms
                 
                 
                 Sprite = values[6],
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsTileExpansionRow ParseTileExpansionRow(string[] values)
+        {
+            // tile_expansion.csv format: no,expansion_tile_length,item_no,item_amount,user_level_limit
+            var row = new CmsTileExpansionRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                ExpansionTileLength = ParseInt(values[2]),
+                
+                
+                ItemNo = ParseInt(values[3]),
+                
+                
+                ItemAmount = ParseInt(values[4]),
+                
+                
+                UserLevelLimit = ParseInt(values[5]),
                 
                 
             };

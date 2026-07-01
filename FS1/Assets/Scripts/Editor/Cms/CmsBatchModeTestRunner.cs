@@ -16,7 +16,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode test method that validates CmsManager loading
         /// Called from command line: Unity.exe -batchmode -nographics -quit -executeMethod FS1.Cms.Editor.CmsBatchModeTestRunner.RunTests
-        /// AUTO-GENERATED from schema: 24 tables
+        /// AUTO-GENERATED from schema: 25 tables
         /// </summary>
         public static void RunTests()
         {
@@ -508,8 +508,29 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 24. Check UnlockTable
-                Debug.Log("24. Checking UnlockTable...");
+                // 24. Check TileExpansionTable
+                Debug.Log("24. Checking TileExpansionTable...");
+                var tileExpansionTable = CmsManager.GetTileExpansionTable();
+                if (tileExpansionTable == null)
+                {
+                    Debug.LogError("✗ TileExpansionTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var tileExpansionRows = CmsManager.GetAllTileExpansionRows().ToList();
+                Debug.Log("   ✓ TileExpansionTable loaded: " + tileExpansionRows.Count + " rows");
+                
+                if (tileExpansionRows.Count == 0)
+                {
+                    Debug.LogError("✗ TileExpansionTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 25. Check UnlockTable
+                Debug.Log("25. Checking UnlockTable...");
                 var unlockTable = CmsManager.GetUnlockTable();
                 if (unlockTable == null)
                 {
@@ -529,8 +550,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 25. Check UserLevelTable
-                Debug.Log("25. Checking UserLevelTable...");
+                // 26. Check UserLevelTable
+                Debug.Log("26. Checking UserLevelTable...");
                 var userLevelTable = CmsManager.GetUserLevelTable();
                 if (userLevelTable == null)
                 {
@@ -551,9 +572,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific items
-                Debug.Log("26. Checking specific items...");
+                Debug.Log("27. Checking specific items...");
                 // Check specific items
-                Debug.Log("26. Checking specific items...");
+                Debug.Log("27. Checking specific items...");
                 
                 var chatCategory1 = CmsManager.GetChatCategory(1); // Using ID 1 as sample
                 if (chatCategory1 == null)
@@ -1141,6 +1162,30 @@ namespace FS1.Editor.Cms
                 Debug.Log("   ✓ StorageLevel 1 found");
                 
                 
+                var tileExpansion1 = CmsManager.GetTileExpansion(1); // Using ID 1 as sample
+                if (tileExpansion1 == null)
+                {
+                    Debug.LogError("✗ TileExpansion 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ TileExpansion 1 found");
+                
+                
                 var unlock1 = CmsManager.GetUnlock(1); // Using ID 1 as sample
                 if (unlock1 == null)
                 {
@@ -1257,6 +1302,9 @@ namespace FS1.Editor.Cms
                 
                 Debug.Log("✓ StorageLevelTable rows: " + CmsManager.GetAllStorageLevelRows().Count());
                 Debug.Log("✓ StorageLevel assets loaded from: Scripts/Cms/Tables/CmsStorageLevelTable.asset");
+                
+                Debug.Log("✓ TileExpansionTable rows: " + CmsManager.GetAllTileExpansionRows().Count());
+                Debug.Log("✓ TileExpansion assets loaded from: Scripts/Cms/Tables/CmsTileExpansionTable.asset");
                 
                 Debug.Log("✓ UnlockTable rows: " + CmsManager.GetAllUnlockRows().Count());
                 Debug.Log("✓ Unlock assets loaded from: Scripts/Cms/Tables/CmsUnlockTable.asset");

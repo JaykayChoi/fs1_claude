@@ -143,6 +143,12 @@ namespace FS1.Cms
         public bool ContainsStorageLevel(StorageLevelNo id);
         public bool ContainsStorageLevel(int id);
 
+        public CmsTileExpansionRow GetTileExpansion(TileExpansionNo id);
+        public CmsTileExpansionRow GetTileExpansion(int id);
+        public IEnumerable<CmsTileExpansionRow> GetAllTileExpansionRows();
+        public bool ContainsTileExpansion(TileExpansionNo id);
+        public bool ContainsTileExpansion(int id);
+
         public CmsUnlockRow GetUnlock(UnlockNo id);
         public CmsUnlockRow GetUnlock(int id);
         public IEnumerable<CmsUnlockRow> GetAllUnlockRows();
@@ -707,6 +713,31 @@ namespace FS1.Cms
         public bool ContainsStorageLevel(int id)
         {
             return CmsManager.ContainsStorageLevel(id);
+        }
+
+        public CmsTileExpansionRow GetTileExpansion(TileExpansionNo id)
+        {
+            return CmsManager.GetTileExpansion(id);
+        }
+
+        public CmsTileExpansionRow GetTileExpansion(int id)
+        {
+            return CmsManager.GetTileExpansion(id);
+        }
+
+        public IEnumerable<CmsTileExpansionRow> GetAllTileExpansionRows()
+        {
+            return CmsManager.GetAllTileExpansionRows();
+        }
+
+        public bool ContainsTileExpansion(TileExpansionNo id)
+        {
+            return CmsManager.ContainsTileExpansion(id.Value);
+        }
+
+        public bool ContainsTileExpansion(int id)
+        {
+            return CmsManager.ContainsTileExpansion(id);
         }
 
         public CmsUnlockRow GetUnlock(UnlockNo id)

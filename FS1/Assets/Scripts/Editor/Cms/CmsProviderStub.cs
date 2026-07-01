@@ -149,6 +149,12 @@ namespace FS1.Cms
         public virtual bool ContainsStorageLevel(StorageLevelNo id) => throw new System.NotImplementedException();
         public virtual bool ContainsStorageLevel(int id) => throw new System.NotImplementedException();
 
+        public virtual CmsTileExpansionRow GetTileExpansion(TileExpansionNo id) => throw new System.NotImplementedException();
+        public virtual CmsTileExpansionRow GetTileExpansion(int id) => throw new System.NotImplementedException();
+        public virtual IEnumerable<CmsTileExpansionRow> GetAllTileExpansionRows() => throw new System.NotImplementedException();
+        public virtual bool ContainsTileExpansion(TileExpansionNo id) => throw new System.NotImplementedException();
+        public virtual bool ContainsTileExpansion(int id) => throw new System.NotImplementedException();
+
         public virtual CmsUnlockRow GetUnlock(UnlockNo id) => throw new System.NotImplementedException();
         public virtual CmsUnlockRow GetUnlock(int id) => throw new System.NotImplementedException();
         public virtual IEnumerable<CmsUnlockRow> GetAllUnlockRows() => throw new System.NotImplementedException();

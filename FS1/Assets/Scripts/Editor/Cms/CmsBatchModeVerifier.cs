@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode verification method that uses AssetDatabase (not Resources.Load)
         /// Called from command line after asset creation to verify assets were created correctly
-        /// AUTO-GENERATED from schema: 24 tables
+        /// AUTO-GENERATED from schema: 25 tables
         /// </summary>
         public static void VerifyAssets()
         {
@@ -654,8 +654,36 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 23. Verify UnlockTable asset
-                Debug.Log("23. Verifying CmsUnlockTable asset...");
+                // 23. Verify TileExpansionTable asset
+                Debug.Log("23. Verifying CmsTileExpansionTable asset...");
+                var tileExpansionTablePath = "Assets/Scripts/Cms/Tables/CmsTileExpansionTable.asset";
+                var tileExpansionTable = AssetDatabase.LoadAssetAtPath<CmsTileExpansionTable>(tileExpansionTablePath);
+                
+                if (tileExpansionTable == null)
+                {
+                    Debug.LogError("✗ CmsTileExpansionTable not found at: " + tileExpansionTablePath);
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                Debug.Log("   ✓ CmsTileExpansionTable asset found at: " + tileExpansionTablePath);
+                Debug.Log("   Asset file size: " + GetFileSize(tileExpansionTablePath) + " bytes");
+                
+                // Initialize and check rows
+                tileExpansionTable.Initialize();
+                var tileExpansionRows = tileExpansionTable.GetAllRows().ToList();
+                Debug.Log("   ✓ CmsTileExpansionTable initialized: " + tileExpansionRows.Count + " rows");
+                
+                if (tileExpansionRows.Count == 0)
+                {
+                    Debug.LogError("✗ CmsTileExpansionTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 24. Verify UnlockTable asset
+                Debug.Log("24. Verifying CmsUnlockTable asset...");
                 var unlockTablePath = "Assets/Scripts/Cms/Tables/CmsUnlockTable.asset";
                 var unlockTable = AssetDatabase.LoadAssetAtPath<CmsUnlockTable>(unlockTablePath);
                 
@@ -682,8 +710,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 24. Verify UserLevelTable asset
-                Debug.Log("24. Verifying CmsUserLevelTable asset...");
+                // 25. Verify UserLevelTable asset
+                Debug.Log("25. Verifying CmsUserLevelTable asset...");
                 var userLevelTablePath = "Assets/Scripts/Cms/Tables/CmsUserLevelTable.asset";
                 var userLevelTable = AssetDatabase.LoadAssetAtPath<CmsUserLevelTable>(userLevelTablePath);
                 
@@ -711,9 +739,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific data for each table
-                Debug.Log("25. Checking specific data...");
+                Debug.Log("26. Checking specific data...");
                 // Check specific data for each table
-                Debug.Log("25. Checking specific data...");
+                Debug.Log("26. Checking specific data...");
                 
                 var sampleChatCategory = chatCategoryTable.GetRow(1); // Using ID 1 as sample
                 if (sampleChatCategory == null)
@@ -1301,6 +1329,30 @@ namespace FS1.Editor.Cms
                 Debug.Log("   ✓ StorageLevel 1 found");
                 
                 
+                var sampleTileExpansion = tileExpansionTable.GetRow(1); // Using ID 1 as sample
+                if (sampleTileExpansion == null)
+                {
+                    Debug.LogError("✗ TileExpansion 1 not found in CmsTileExpansionTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ TileExpansion 1 found");
+                
+                
                 var sampleUnlock = unlockTable.GetRow(1); // Using ID 1 as sample
                 if (sampleUnlock == null)
                 {
@@ -1347,9 +1399,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("26. Verifying asset GUIDs...");
+                Debug.Log("27. Verifying asset GUIDs...");
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("26. Verifying asset GUIDs...");
+                Debug.Log("27. Verifying asset GUIDs...");
                 
                 var chatCategoryTableGuid = AssetDatabase.AssetPathToGUID(chatCategoryTablePath);
                 Debug.Log("   CmsChatCategoryTable GUID: " + chatCategoryTableGuid);
@@ -1567,6 +1619,16 @@ namespace FS1.Editor.Cms
                 if (storageLevelTableGuid == "0000000000000000f000000000000000")
                 {
                     Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsStorageLevelTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var tileExpansionTableGuid = AssetDatabase.AssetPathToGUID(tileExpansionTablePath);
+                Debug.Log("   CmsTileExpansionTable GUID: " + tileExpansionTableGuid);
+                
+                if (tileExpansionTableGuid == "0000000000000000f000000000000000")
+                {
+                    Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsTileExpansionTable");
                     EditorApplication.Exit(1);
                     return;
                 }
