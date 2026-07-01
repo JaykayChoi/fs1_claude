@@ -1,2586 +1,3856 @@
-# Graph Report - .  (2026-06-10)
+# Graph Report - .  (2026-07-02)
 
 ## Corpus Check
-- 481 files · ~386,137 words
+- 517 files · ~717,452 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 8958 nodes · 15012 edges · 755 communities (443 shown, 312 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 15 edges (avg confidence: 0.8)
+- 13836 nodes · 24767 edges · 938 communities (716 shown, 222 thin omitted)
+- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 31 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Community Hubs (Navigation)
-- [[_COMMUNITY_Editor Diagnostics  Stub Lobby Client|Editor Diagnostics / Stub Lobby Client]]
-- [[_COMMUNITY_Network Clients  ILobby Client|Network Clients / ILobby Client]]
-- [[_COMMUNITY_Network Clients  Lobby Client|Network Clients / Lobby Client]]
-- [[_COMMUNITY_Editor Diagnostics  Stub Lobby Client|Editor Diagnostics / Stub Lobby Client]]
-- [[_COMMUNITY_Editor Diagnostics  Run Save Migration Tests|Editor Diagnostics / Run Save Migration Tests]]
-- [[_COMMUNITY_Editor Diagnostics  Fake Lobby Client|Editor Diagnostics / Fake Lobby Client]]
-- [[_COMMUNITY_Backend Local  Local Track Backend|Backend Local / Local Track Backend]]
-- [[_COMMUNITY_Editor Cms  Cms Scriptable Object Importer|Editor Cms / Cms Scriptable Object Importer]]
-- [[_COMMUNITY_Network  Co gen|Network / Co gen]]
-- [[_COMMUNITY_Editor Diagnostics  Stub Lobby Client|Editor Diagnostics / Stub Lobby Client]]
-- [[_COMMUNITY_Backend Local  Local Facility Backend|Backend Local / Local Facility Backend]]
-- [[_COMMUNITY_Views Main  Bottom Tray Section|Views Main / Bottom Tray Section]]
-- [[_COMMUNITY_Game Ocean  Ocean Scene Manager|Game Ocean / Ocean Scene Manager]]
-- [[_COMMUNITY_Game World  Homestead Ship Arrival Binder|Game World / Homestead Ship Arrival Binder]]
-- [[_COMMUNITY_Views Chat  Chat Popup View|Views Chat / Chat Popup View]]
-- [[_COMMUNITY_Editor Diagnostics  Run Local Track Tests|Editor Diagnostics / Run Local Track Tests]]
-- [[_COMMUNITY_Editor Diagnostics  Run Local Storage Tests|Editor Diagnostics / Run Local Storage Tests]]
-- [[_COMMUNITY_Network Core  Network Client Base|Network Core / Network Client Base]]
-- [[_COMMUNITY_Cms  Const|Cms / Const]]
-- [[_COMMUNITY_Game World  Facility Edit Controller|Game World / Facility Edit Controller]]
-- [[_COMMUNITY_Backend Local  Local Mail Backend|Backend Local / Local Mail Backend]]
-- [[_COMMUNITY_Editor Diagnostics  Run Local Mail Mutation|Editor Diagnostics / Run Local Mail Mutation]]
-- [[_COMMUNITY_Game World  Facility Spawner|Game World / Facility Spawner]]
-- [[_COMMUNITY_Editor Menus  Homestead Sea Wave Animated|Editor Menus / Homestead Sea Wave Animated]]
-- [[_COMMUNITY_Backend Dev  Facility Backend Resolver For|Backend Dev / Facility Backend Resolver For]]
-- [[_COMMUNITY_Network  C2 L gen|Network / C2 L gen]]
-- [[_COMMUNITY_Views Login  Save List View|Views Login / Save List View]]
-- [[_COMMUNITY_Editor Diagnostics  Run Local Fleet Mutation|Editor Diagnostics / Run Local Fleet Mutation]]
-- [[_COMMUNITY_Backend Dev  Mail Backend Resolver For|Backend Dev / Mail Backend Resolver For]]
-- [[_COMMUNITY_Editor Diagnostics  Run Local Cheat Tests|Editor Diagnostics / Run Local Cheat Tests]]
-- [[_COMMUNITY_Backend Local  Uni Task|Backend Local / Uni Task]]
-- [[_COMMUNITY_Editor Diagnostics  Run Local Save Backend|Editor Diagnostics / Run Local Save Backend]]
-- [[_COMMUNITY_Network  EC2l Type|Network / EC2l Type]]
-- [[_COMMUNITY_Editor Diagnostics  Run Local Crew Assign|Editor Diagnostics / Run Local Crew Assign]]
-- [[_COMMUNITY_Network  L2 C gen|Network / L2 C gen]]
-- [[_COMMUNITY_Views Mail  Mail Hud View|Views Mail / Mail Hud View]]
-- [[_COMMUNITY_Network  IC2l Packet|Network / IC2l Packet]]
-- [[_COMMUNITY_Views Ocean  Port Popup View|Views Ocean / Port Popup View]]
-- [[_COMMUNITY_Views Main  Hud Header Section|Views Main / Hud Header Section]]
-- [[_COMMUNITY_Backend Local  Local Prologue Backend|Backend Local / Local Prologue Backend]]
-- [[_COMMUNITY_Editor Diagnostics  Run Local Facility Tests|Editor Diagnostics / Run Local Facility Tests]]
-- [[_COMMUNITY_Network  EL2c Type|Network / EL2c Type]]
-- [[_COMMUNITY_Editor Diagnostics  Uni Task|Editor Diagnostics / Uni Task]]
-- [[_COMMUNITY_Backend Local  Local Fleet Model|Backend Local / Local Fleet Model]]
-- [[_COMMUNITY_Network  IL2c Packet|Network / IL2c Packet]]
-- [[_COMMUNITY_Game Player  Player Controller|Game Player / Player Controller]]
-- [[_COMMUNITY_Views Main  Main View|Views Main / Main View]]
-- [[_COMMUNITY_Models  Facility Store|Models / Facility Store]]
-- [[_COMMUNITY_Game DebugTools  Console Command|Game DebugTools / Console Command]]
-- [[_COMMUNITY_Game World  Homestead Fence Binder|Game World / Homestead Fence Binder]]
-- [[_COMMUNITY_Game World  Ship Approach Animator|Game World / Ship Approach Animator]]
-- [[_COMMUNITY_ViewModels Main  Main View Model|ViewModels Main / Main View Model]]
-- [[_COMMUNITY_Views Prologue  Prologue Overlay|Views Prologue / Prologue Overlay]]
-- [[_COMMUNITY_Editor Diagnostics  Uni Task|Editor Diagnostics / Uni Task]]
-- [[_COMMUNITY_Editor Diagnostics  Run Local Auth Backend|Editor Diagnostics / Run Local Auth Backend]]
-- [[_COMMUNITY_Editor Diagnostics  Uni Task|Editor Diagnostics / Uni Task]]
-- [[_COMMUNITY_Editor Diagnostics  Uni Task|Editor Diagnostics / Uni Task]]
-- [[_COMMUNITY_Editor Addressables  .Ensure Registered()|Editor Addressables / .Ensure Registered()]]
-- [[_COMMUNITY_Views Dialogue  Dialogue Overlay View|Views Dialogue / Dialogue Overlay View]]
-- [[_COMMUNITY_Game World  Facility Click Handler|Game World / Facility Click Handler]]
-- [[_COMMUNITY_Cms Manager|Cms Manager]]
-- [[_COMMUNITY_Views Main  Production Popup View|Views Main / Production Popup View]]
-- [[_COMMUNITY_Views Login  Login View|Views Login / Login View]]
-- [[_COMMUNITY_Editor Diagnostics  Mono Behaviour|Editor Diagnostics / Mono Behaviour]]
-- [[_COMMUNITY_Views Login  Login View|Views Login / Login View]]
-- [[_COMMUNITY_Backend Local  Local Mail Database|Backend Local / Local Mail Database]]
-- [[_COMMUNITY_Backend Local  Local Track Database|Backend Local / Local Track Database]]
-- [[_COMMUNITY_Views Main  Nav Buttons Section|Views Main / Nav Buttons Section]]
-- [[_COMMUNITY_Models Application  Ocean Red Dot Tracker|Models Application / Ocean Red Dot Tracker]]
-- [[_COMMUNITY_Editor Diagnostics  Run Local Mail Load|Editor Diagnostics / Run Local Mail Load]]
-- [[_COMMUNITY_Editor Cms  Run Cms Tests|Editor Cms / Run Cms Tests]]
-- [[_COMMUNITY_Views Common  Top Bar View|Views Common / Top Bar View]]
-- [[_COMMUNITY_Editor Diagnostics  .New Store()|Editor Diagnostics / .New Store()]]
-- [[_COMMUNITY_Backend Local  Uni Task|Backend Local / Uni Task]]
-- [[_COMMUNITY_Backend Local  List|Backend Local / List]]
-- [[_COMMUNITY_Models Application  Hud Overlay State|Models Application / Hud Overlay State]]
-- [[_COMMUNITY_Models Application  Scene Readiness Gate|Models Application / Scene Readiness Gate]]
-- [[_COMMUNITY_Core Ocean  Ocean Pathfinder|Core Ocean / Ocean Pathfinder]]
-- [[_COMMUNITY_Game World  Homestead Mq1 Arrival Cinematic|Game World / Homestead Mq1 Arrival Cinematic]]
-- [[_COMMUNITY_Views Port  Port Hud View|Views Port / Port Hud View]]
-- [[_COMMUNITY_Cms  Equals()|Cms / Equals()]]
-- [[_COMMUNITY_Editor Diagnostics  Run Fleet Movement Calculator|Editor Diagnostics / Run Fleet Movement Calculator]]
-- [[_COMMUNITY_Editor Diagnostics  Run Save Encryption Tests|Editor Diagnostics / Run Save Encryption Tests]]
-- [[_COMMUNITY_Backend Local  Local Backend|Backend Local / Local Backend]]
-- [[_COMMUNITY_Backend Local  Local Facility Model|Backend Local / Local Facility Model]]
-- [[_COMMUNITY_Backend Local  Local Track Model|Backend Local / Local Track Model]]
-- [[_COMMUNITY_Backend Local  Playtime Tracker|Backend Local / Playtime Tracker]]
-- [[_COMMUNITY_Game Ocean  Copy Texture Renderer|Game Ocean / Copy Texture Renderer]]
-- [[_COMMUNITY_Game World  Facility Edit Tile Overlay|Game World / Facility Edit Tile Overlay]]
-- [[_COMMUNITY_Models  Fleet Store|Models / Fleet Store]]
-- [[_COMMUNITY_ViewModels Mail  Mail Hud View Model|ViewModels Mail / Mail Hud View Model]]
-- [[_COMMUNITY_Backend Dev  Auth Backend Resolver For|Backend Dev / Auth Backend Resolver For]]
-- [[_COMMUNITY_Editor Diagnostics  Run Boot Di Smoke|Editor Diagnostics / Run Boot Di Smoke]]
-- [[_COMMUNITY_Editor Diagnostics  Run Local Crew Load|Editor Diagnostics / Run Local Crew Load]]
-- [[_COMMUNITY_Core Popup  Popup View Base|Core Popup / Popup View Base]]
-- [[_COMMUNITY_Models  Item Store|Models / Item Store]]
-- [[_COMMUNITY_Views Port  Market Hud View|Views Port / Market Hud View]]
-- [[_COMMUNITY_Models Application  Build Placement Service|Models Application / Build Placement Service]]
-- [[_COMMUNITY_Backend Dev  Cheat Backend Resolver For|Backend Dev / Cheat Backend Resolver For]]
-- [[_COMMUNITY_Core DI  Project Lifetime Scope|Core DI / Project Lifetime Scope]]
-- [[_COMMUNITY_Backend Local  .Insert Cheat Mail Async()|Backend Local / .Insert Cheat Mail Async()]]
-- [[_COMMUNITY_Backend Local  Local Fleet Database|Backend Local / Local Fleet Database]]
-- [[_COMMUNITY_Core Navigation  Game Scene Service|Core Navigation / Game Scene Service]]
-- [[_COMMUNITY_Models Application  Main Quest Flow Service|Models Application / Main Quest Flow Service]]
-- [[_COMMUNITY_Cms|Cms]]
-- [[_COMMUNITY_Editor Diagnostics  Uni Task|Editor Diagnostics / Uni Task]]
-- [[_COMMUNITY_Editor Diagnostics  Run Local Fleet Load|Editor Diagnostics / Run Local Fleet Load]]
-- [[_COMMUNITY_Editor Diagnostics  Run Ocean Pathfinder Tests|Editor Diagnostics / Run Ocean Pathfinder Tests]]
-- [[_COMMUNITY_Editor Diagnostics  Run Session Recovery Manager|Editor Diagnostics / Run Session Recovery Manager]]
-- [[_COMMUNITY_Editor Diagnostics  Run Store Lifecycle Tests|Editor Diagnostics / Run Store Lifecycle Tests]]
-- [[_COMMUNITY_Backend Local  Local Save Backend|Backend Local / Local Save Backend]]
-- [[_COMMUNITY_Game World  Homestead Cloud Overlay Controller|Game World / Homestead Cloud Overlay Controller]]
-- [[_COMMUNITY_Models  Mail Store|Models / Mail Store]]
-- [[_COMMUNITY_Models Application  Dialogue Service|Models Application / Dialogue Service]]
-- [[_COMMUNITY_Game Camera  Camera Follow|Game Camera / Camera Follow]]
-- [[_COMMUNITY_Backend Dev  Fleet Backend Resolver For|Backend Dev / Fleet Backend Resolver For]]
-- [[_COMMUNITY_Backend Dev  Post Login Loader Resolver|Backend Dev / Post Login Loader Resolver]]
-- [[_COMMUNITY_Editor Diagnostics  Run Local Item Load|Editor Diagnostics / Run Local Item Load]]
-- [[_COMMUNITY_Editor Diagnostics  Run Local Ship Load|Editor Diagnostics / Run Local Ship Load]]
-- [[_COMMUNITY_Backend Local  Local Cheat Backend|Backend Local / Local Cheat Backend]]
-- [[_COMMUNITY_Backend Local  Local Mail Model|Backend Local / Local Mail Model]]
-- [[_COMMUNITY_Backend Remote  Remote Cheat Backend|Backend Remote / Remote Cheat Backend]]
-- [[_COMMUNITY_Editor Menus  Smoke Qa Menu|Editor Menus / Smoke Qa Menu]]
-- [[_COMMUNITY_Network  Session Recovery Manager|Network / Session Recovery Manager]]
-- [[_COMMUNITY_ICheat Backend|ICheat Backend]]
-- [[_COMMUNITY_ViewModels Chat  Chat Popup View Model|ViewModels Chat / Chat Popup View Model]]
-- [[_COMMUNITY_Editor Cms  Cms Localization Gather|Editor Cms / Cms Localization Gather]]
-- [[_COMMUNITY_Network  C2 P gen|Network / C2 P gen]]
-- [[_COMMUNITY_Network  P2 C gen|Network / P2 C gen]]
-- [[_COMMUNITY_Backend Local  Local Crew Database|Backend Local / Local Crew Database]]
-- [[_COMMUNITY_Backend Local  Action|Backend Local / Action]]
-- [[_COMMUNITY_Backend Remote  .Assign Crew Async()|Backend Remote / .Assign Crew Async()]]
-- [[_COMMUNITY_Views Port  Inn Hud View|Views Port / Inn Hud View]]
-- [[_COMMUNITY_Backend  .Assign Crew Async()|Backend / .Assign Crew Async()]]
-- [[_COMMUNITY_Editor Diagnostics  Fake Step|Editor Diagnostics / Fake Step]]
-- [[_COMMUNITY_Game Ocean  Wind Current System|Game Ocean / Wind Current System]]
-- [[_COMMUNITY_ViewModels Login  Login View Model|ViewModels Login / Login View Model]]
-- [[_COMMUNITY_Cms  Equals()|Cms / Equals()]]
-- [[_COMMUNITY_Backend  .Assign Crew Async()|Backend / .Assign Crew Async()]]
-- [[_COMMUNITY_Backend  .Read Async()|Backend / .Read Async()]]
-- [[_COMMUNITY_Cms  int|Cms / int]]
-- [[_COMMUNITY_Core Config  Scriptable Object|Core Config / Scriptable Object]]
-- [[_COMMUNITY_Editor Diagnostics  Run Dialogue Service Tests|Editor Diagnostics / Run Dialogue Service Tests]]
-- [[_COMMUNITY_Views Main  Chat Section|Views Main / Chat Section]]
-- [[_COMMUNITY_Views World  Facility Edit Action Bar|Views World / Facility Edit Action Bar]]
-- [[_COMMUNITY_Editor Diagnostics  Fake Game Clock|Editor Diagnostics / Fake Game Clock]]
-- [[_COMMUNITY_Editor Diagnostics  Run Scene Readiness Gate|Editor Diagnostics / Run Scene Readiness Gate]]
-- [[_COMMUNITY_Editor Diagnostics  .New Store()|Editor Diagnostics / .New Store()]]
-- [[_COMMUNITY_Backend Local  Local Item Model|Backend Local / Local Item Model]]
-- [[_COMMUNITY_Game World  Camera Zoom Bounds Binder|Game World / Camera Zoom Bounds Binder]]
-- [[_COMMUNITY_Models  Crew Store|Models / Crew Store]]
-- [[_COMMUNITY_ViewModels Main  .On Main Quest Changed()|ViewModels Main / .On Main Quest Changed()]]
-- [[_COMMUNITY_Core Assets  Addressables Asset Loader|Core Assets / Addressables Asset Loader]]
-- [[_COMMUNITY_Core Assets  IDisposable|Core Assets / IDisposable]]
-- [[_COMMUNITY_Network Clients  .Req Status()|Network Clients / .Req Status()]]
-- [[_COMMUNITY_Game World  Grid Coordinate Service|Game World / Grid Coordinate Service]]
-- [[_COMMUNITY_Core DI  Homestead Quest Entry Point|Core DI / Homestead Quest Entry Point]]
-- [[_COMMUNITY_Editor Diagnostics  Action|Editor Diagnostics / Action]]
-- [[_COMMUNITY_Editor Diagnostics  Uni Task|Editor Diagnostics / Uni Task]]
-- [[_COMMUNITY_Editor Diagnostics  Run Ocean Path Fixture|Editor Diagnostics / Run Ocean Path Fixture]]
-- [[_COMMUNITY_Game Ocean  Ship Controller|Game Ocean / Ship Controller]]
-- [[_COMMUNITY_Game World  Placement Input Binder|Game World / Placement Input Binder]]
-- [[_COMMUNITY_Client Network Bootstrap|Client Network Bootstrap]]
-- [[_COMMUNITY_Network  Server Error Service|Network / Server Error Service]]
-- [[_COMMUNITY_Models Application  IBuild Placement State|Models Application / IBuild Placement State]]
-- [[_COMMUNITY_ISave Backend|ISave Backend]]
-- [[_COMMUNITY_Cms  bool|Cms / bool]]
-- [[_COMMUNITY_Editor Diagnostics  Network Response|Editor Diagnostics / Network Response]]
-- [[_COMMUNITY_Backend Local  .Accumulate Get Items()|Backend Local / .Accumulate Get Items()]]
-- [[_COMMUNITY_Views Login  Confirm Popup View|Views Login / Confirm Popup View]]
-- [[_COMMUNITY_Core UI  Loading Overlay|Core UI / Loading Overlay]]
-- [[_COMMUNITY_Game Ocean  Ocean Camera|Game Ocean / Ocean Camera]]
-- [[_COMMUNITY_Game Ocean  Port Marker Manager|Game Ocean / Port Marker Manager]]
-- [[_COMMUNITY_Game World  Gameplay Input Binder|Game World / Gameplay Input Binder]]
-- [[_COMMUNITY_Models  Track Store|Models / Track Store]]
-- [[_COMMUNITY_Views Chat  Chat Settings Popup View|Views Chat / Chat Settings Popup View]]
-- [[_COMMUNITY_Network Clients  Status Client|Network Clients / Status Client]]
-- [[_COMMUNITY_Cms Ex|Cms Ex]]
-- [[_COMMUNITY_Game DebugTools  Smoke Qa Command|Game DebugTools / Smoke Qa Command]]
-- [[_COMMUNITY_Game World  IGrid Coordinate Service|Game World / IGrid Coordinate Service]]
-- [[_COMMUNITY_Network Core  Game Clock|Network Core / Game Clock]]
-- [[_COMMUNITY_Network Core  .Post Async()|Network Core / .Post Async()]]
-- [[_COMMUNITY_Editor Diagnostics  Run Core Primitive Tests|Editor Diagnostics / Run Core Primitive Tests]]
-- [[_COMMUNITY_Editor Diagnostics  Run Playtime Tracker Tests|Editor Diagnostics / Run Playtime Tracker Tests]]
-- [[_COMMUNITY_Editor Diagnostics  Run Ship Controller Tests|Editor Diagnostics / Run Ship Controller Tests]]
-- [[_COMMUNITY_Network  C2 Pf gen|Network / C2 Pf gen]]
-- [[_COMMUNITY_Network  Pf2 C gen|Network / Pf2 C gen]]
-- [[_COMMUNITY_Factories  Save List Popup Factory|Factories / Save List Popup Factory]]
-- [[_COMMUNITY_Game DebugTools  Ship Animation Feature|Game DebugTools / Ship Animation Feature]]
-- [[_COMMUNITY_Backend Local  Local Auth Backend|Backend Local / Local Auth Backend]]
-- [[_COMMUNITY_Backend Local  Local Crew Model|Backend Local / Local Crew Model]]
-- [[_COMMUNITY_Core Navigation  Hud View Base|Core Navigation / Hud View Base]]
-- [[_COMMUNITY_Editor Menus  Prologue Setup|Editor Menus / Prologue Setup]]
-- [[_COMMUNITY_Game Player  Auto Character Mover|Game Player / Auto Character Mover]]
-- [[_COMMUNITY_ViewModels Ocean  Port Popup View Model|ViewModels Ocean / Port Popup View Model]]
-- [[_COMMUNITY_Models Application  IFacility Edit State|Models Application / IFacility Edit State]]
-- [[_COMMUNITY_Models Application  Inn Hud Service|Models Application / Inn Hud Service]]
-- [[_COMMUNITY_Models Application  IInteraction State|Models Application / IInteraction State]]
-- [[_COMMUNITY_Models Application  Mail Hud Service|Models Application / Mail Hud Service]]
-- [[_COMMUNITY_Models Application  Market Hud Service|Models Application / Market Hud Service]]
-- [[_COMMUNITY_Core Assets  IAsset Loader|Core Assets / IAsset Loader]]
-- [[_COMMUNITY_Backend  Memory Auth Credential Store|Backend / Memory Auth Credential Store]]
-- [[_COMMUNITY_Core Base  View Model Base|Core Base / View Model Base]]
-- [[_COMMUNITY_Core Config  Game Config|Core Config / Game Config]]
-- [[_COMMUNITY_Game DebugTools  Console Command Registry|Game DebugTools / Console Command Registry]]
-- [[_COMMUNITY_Editor Diagnostics  .Req Cheat Item()|Editor Diagnostics / .Req Cheat Item()]]
-- [[_COMMUNITY_Editor Diagnostics  Stub Lobby Client|Editor Diagnostics / Stub Lobby Client]]
-- [[_COMMUNITY_Backend Local  Local Fleet Backend|Backend Local / Local Fleet Backend]]
-- [[_COMMUNITY_Backend Local  .Plan Async()|Backend Local / .Plan Async()]]
-- [[_COMMUNITY_Game World  Settlement Rule Based Tile|Game World / Settlement Rule Based Tile]]
-- [[_COMMUNITY_Game World  Tile Catalog|Game World / Tile Catalog]]
-- [[_COMMUNITY_Models Application  Gameplay Input Block State|Models Application / Gameplay Input Block State]]
-- [[_COMMUNITY_Cms Chat Category Table|Cms Chat Category Table]]
-- [[_COMMUNITY_Cms Crew Table|Cms Crew Table]]
-- [[_COMMUNITY_Cms Default Facility Table|Cms Default Facility Table]]
-- [[_COMMUNITY_Cms Default Fleet Table|Cms Default Fleet Table]]
-- [[_COMMUNITY_Cms Default Item Table|Cms Default Item Table]]
-- [[_COMMUNITY_Cms Default Mail Table|Cms Default Mail Table]]
-- [[_COMMUNITY_Cms Default Ship Table|Cms Default Ship Table]]
-- [[_COMMUNITY_Cms Dialogue Table|Cms Dialogue Table]]
-- [[_COMMUNITY_Cms Enum Text Table|Cms Enum Text Table]]
-- [[_COMMUNITY_Cms Facility Table|Cms Facility Table]]
-- [[_COMMUNITY_Cms Goods Table|Cms Goods Table]]
-- [[_COMMUNITY_Cms Item Box Table|Cms Item Box Table]]
-- [[_COMMUNITY_Cms Item Table|Cms Item Table]]
-- [[_COMMUNITY_Cms Mail Table|Cms Mail Table]]
-- [[_COMMUNITY_Cms Main Quest Table|Cms Main Quest Table]]
-- [[_COMMUNITY_Cms Port Table|Cms Port Table]]
-- [[_COMMUNITY_Cms Production Table|Cms Production Table]]
-- [[_COMMUNITY_ICms Provider|ICms Provider]]
-- [[_COMMUNITY_Cms Region Table|Cms Region Table]]
-- [[_COMMUNITY_Editor Cms  Cms Scriptable Object Importer|Editor Cms / Cms Scriptable Object Importer]]
-- [[_COMMUNITY_Cms Ship Table|Cms Ship Table]]
-- [[_COMMUNITY_Cms Storage Level Table|Cms Storage Level Table]]
-- [[_COMMUNITY_Cms User Level Table|Cms User Level Table]]
-- [[_COMMUNITY_Game DebugTools  Info Tile Command|Game DebugTools / Info Tile Command]]
-- [[_COMMUNITY_Editor Diagnostics  Fake Dialogue View|Editor Diagnostics / Fake Dialogue View]]
-- [[_COMMUNITY_Models  Account Store|Models / Account Store]]
-- [[_COMMUNITY_Game DebugTools  Collider Visualizer Feature|Game DebugTools / Collider Visualizer Feature]]
-- [[_COMMUNITY_Editor Menus  Facility Chimney Smoke Asset|Editor Menus / Facility Chimney Smoke Asset]]
-- [[_COMMUNITY_Game World  Sprite Hit Test|Game World / Sprite Hit Test]]
-- [[_COMMUNITY_Models Application  Bottom Tray Service|Models Application / Bottom Tray Service]]
-- [[_COMMUNITY_Models Application  Facility Edit Service|Models Application / Facility Edit Service]]
-- [[_COMMUNITY_Models Application  Port Hud Service|Models Application / Port Hud Service]]
-- [[_COMMUNITY_Backend  .Accept Main Quest Async()|Backend / .Accept Main Quest Async()]]
-- [[_COMMUNITY_Core  Bootstrap Controller|Core / Bootstrap Controller]]
-- [[_COMMUNITY_Network Core  Network Session|Network Core / Network Session]]
-- [[_COMMUNITY_Game DebugTools  Console Command Grid Overlay|Game DebugTools / Console Command Grid Overlay]]
-- [[_COMMUNITY_Editor Diagnostics  Run Game Clock Tests|Editor Diagnostics / Run Game Clock Tests]]
-- [[_COMMUNITY_Editor Diagnostics  Stub Lobby Client|Editor Diagnostics / Stub Lobby Client]]
-- [[_COMMUNITY_Editor  Coast Tile Setup|Editor / Coast Tile Setup]]
-- [[_COMMUNITY_Game DebugTools  Collision Overlay Feature|Game DebugTools / Collision Overlay Feature]]
-- [[_COMMUNITY_Backend Local  Local Assignment Rebuilder|Backend Local / Local Assignment Rebuilder]]
-- [[_COMMUNITY_Backend Local  .Create()|Backend Local / .Create()]]
-- [[_COMMUNITY_Core Toast  Toast Msg|Core Toast / Toast Msg]]
-- [[_COMMUNITY_Game Ocean  Ship Renderer|Game Ocean / Ship Renderer]]
-- [[_COMMUNITY_Game World  Mq1 Fleet Arrival Presentation|Game World / Mq1 Fleet Arrival Presentation]]
-- [[_COMMUNITY_Models Application  Quest Presentation Pipeline|Models Application / Quest Presentation Pipeline]]
-- [[_COMMUNITY_ViewModels Login  Save List View Model|ViewModels Login / Save List View Model]]
-- [[_COMMUNITY_Models Application  IBottom Tray State|Models Application / IBottom Tray State]]
-- [[_COMMUNITY_Cms  string|Cms / string]]
-- [[_COMMUNITY_Cms  IEnumerable|Cms / IEnumerable]]
-- [[_COMMUNITY_Cms Facility Row|Cms Facility Row]]
-- [[_COMMUNITY_ViewModels Common  Top Bar View Model|ViewModels Common / Top Bar View Model]]
-- [[_COMMUNITY_Game DebugTools  Console Command Helpers|Game DebugTools / Console Command Helpers]]
-- [[_COMMUNITY_Network Core  Id Json Converter|Network Core / Id Json Converter]]
-- [[_COMMUNITY_Core DI  Lifetime Scope|Core DI / Lifetime Scope]]
-- [[_COMMUNITY_Editor Diagnostics  .Req Fleet Assign Crew()|Editor Diagnostics / .Req Fleet Assign Crew()]]
-- [[_COMMUNITY_Editor Diagnostics  Action|Editor Diagnostics / Action]]
-- [[_COMMUNITY_Network  C2 E gen|Network / C2 E gen]]
-- [[_COMMUNITY_Network  E2 C gen|Network / E2 C gen]]
-- [[_COMMUNITY_Factories  Port Popup Factory|Factories / Port Popup Factory]]
-- [[_COMMUNITY_Game DebugTools  Pos Log Feature|Game DebugTools / Pos Log Feature]]
-- [[_COMMUNITY_Core Navigation  IGame Scene Service|Core Navigation / IGame Scene Service]]
-- [[_COMMUNITY_Core Utility  Placeholder Sprites|Core Utility / Placeholder Sprites]]
-- [[_COMMUNITY_Game World  Owned Area Service|Game World / Owned Area Service]]
-- [[_COMMUNITY_Network  Error Info Handler|Network / Error Info Handler]]
-- [[_COMMUNITY_Views Login  .Apply Build Mode()|Views Login / .Apply Build Mode()]]
-- [[_COMMUNITY_Views Login  .Start()|Views Login / .Start()]]
-- [[_COMMUNITY_Models Application  IGameplay Input Block State|Models Application / IGameplay Input Block State]]
-- [[_COMMUNITY_Core Base  Secure Numeric|Core Base / Secure Numeric]]
-- [[_COMMUNITY_Cms Default Ship Row|Cms Default Ship Row]]
-- [[_COMMUNITY_Cms Mail Row|Cms Mail Row]]
-- [[_COMMUNITY_Cms Main Quest Row|Cms Main Quest Row]]
-- [[_COMMUNITY_Cms Port Row|Cms Port Row]]
-- [[_COMMUNITY_Cms Provider|Cms Provider]]
-- [[_COMMUNITY_Core Config  Prologue Entry|Core Config / Prologue Entry]]
-- [[_COMMUNITY_Game DebugTools  .Available In()|Game DebugTools / .Available In()]]
-- [[_COMMUNITY_Network Core  Network Event Bus|Network Core / Network Event Bus]]
-- [[_COMMUNITY_Game DebugTools  Console Command History|Game DebugTools / Console Command History]]
-- [[_COMMUNITY_Editor Diagnostics  Stub Lobby Client|Editor Diagnostics / Stub Lobby Client]]
-- [[_COMMUNITY_Editor Diagnostics  Action|Editor Diagnostics / Action]]
-- [[_COMMUNITY_Editor Diagnostics  Sea Wave Frame Time|Editor Diagnostics / Sea Wave Frame Time]]
-- [[_COMMUNITY_Game Ocean  Wind Current Data|Game Ocean / Wind Current Data]]
-- [[_COMMUNITY_Game World  Facility Chimney Config|Game World / Facility Chimney Config]]
-- [[_COMMUNITY_Core Navigation  Hud Manager|Core Navigation / Hud Manager]]
-- [[_COMMUNITY_Core Ocean  .Calculate()|Core Ocean / .Calculate()]]
-- [[_COMMUNITY_Core Ocean  World Tilemap Provider|Core Ocean / World Tilemap Provider]]
-- [[_COMMUNITY_Core Popup  Popup Manager|Core Popup / Popup Manager]]
-- [[_COMMUNITY_Core UI  Stroke Fill Label|Core UI / Stroke Fill Label]]
-- [[_COMMUNITY_Game World  Passability Manager|Game World / Passability Manager]]
-- [[_COMMUNITY_Models Application  IQuest Presentation Pipeline|Models Application / IQuest Presentation Pipeline]]
-- [[_COMMUNITY_ViewModels Main  Production Popup View Model|ViewModels Main / Production Popup View Model]]
-- [[_COMMUNITY_ViewModels Ocean  Port Popup View Model|ViewModels Ocean / Port Popup View Model]]
-- [[_COMMUNITY_Views Login  Dev Login Cache|Views Login / Dev Login Cache]]
-- [[_COMMUNITY_Game World  Pennant Wind Behaviour|Game World / Pennant Wind Behaviour]]
-- [[_COMMUNITY_Models Application  IFacility Edit Service|Models Application / IFacility Edit Service]]
-- [[_COMMUNITY_Models Application  Port Hud State|Models Application / Port Hud State]]
-- [[_COMMUNITY_Backend  .Authenticate Async()|Backend / .Authenticate Async()]]
-- [[_COMMUNITY_Backend  .Complete Async()|Backend / .Complete Async()]]
-- [[_COMMUNITY_Cms Default Fleet Row|Cms Default Fleet Row]]
-- [[_COMMUNITY_Cms Dialogue Row|Cms Dialogue Row]]
-- [[_COMMUNITY_Cms Item Box Row|Cms Item Box Row]]
-- [[_COMMUNITY_Cms Production Row|Cms Production Row]]
-- [[_COMMUNITY_Cms Region Row|Cms Region Row]]
-- [[_COMMUNITY_Cms Ship Row|Cms Ship Row]]
-- [[_COMMUNITY_Cms  Item Type Ex|Cms / Item Type Ex]]
-- [[_COMMUNITY_Game DebugTools  Move Command|Game DebugTools / Move Command]]
-- [[_COMMUNITY_Game DebugTools  Shipani Command|Game DebugTools / Shipani Command]]
-- [[_COMMUNITY_Game DebugTools  Console Scene Observer|Game DebugTools / Console Scene Observer]]
-- [[_COMMUNITY_Editor Diagnostics  Run Fleet Store Tests|Editor Diagnostics / Run Fleet Store Tests]]
-- [[_COMMUNITY_Editor Diagnostics  Sprite Hit Test Probe|Editor Diagnostics / Sprite Hit Test Probe]]
-- [[_COMMUNITY_Core Utility  Playtime Format|Core Utility / Playtime Format]]
-- [[_COMMUNITY_Backend Local  Local Storage Guard|Backend Local / Local Storage Guard]]
-- [[_COMMUNITY_Game  Homestead Scene Entry Guard|Game / Homestead Scene Entry Guard]]
-- [[_COMMUNITY_Game Ocean  Port Marker Click Handler|Game Ocean / Port Marker Click Handler]]
-- [[_COMMUNITY_Game World  Tilemap Builder|Game World / Tilemap Builder]]
-- [[_COMMUNITY_Views Main  .Rebuild Production List()|Views Main / .Rebuild Production List()]]
-- [[_COMMUNITY_Models Application  Cinematic Presentation State|Models Application / Cinematic Presentation State]]
-- [[_COMMUNITY_Models Application  Inn Hud State|Models Application / Inn Hud State]]
-- [[_COMMUNITY_Models Application  IPort Hud State|Models Application / IPort Hud State]]
-- [[_COMMUNITY_Models Application  Mail Hud State|Models Application / Mail Hud State]]
-- [[_COMMUNITY_Models Application  Market Hud State|Models Application / Market Hud State]]
-- [[_COMMUNITY_Models Application  Quest Hud Section State|Models Application / Quest Hud Section State]]
-- [[_COMMUNITY_Cms  .Initialize Async()|Cms / .Initialize Async()]]
-- [[_COMMUNITY_Cms  Chat Category No|Cms / Chat Category No]]
-- [[_COMMUNITY_Cms  Default Facility No|Cms / Default Facility No]]
-- [[_COMMUNITY_Cms  Default Item No|Cms / Default Item No]]
-- [[_COMMUNITY_Cms  Default Mail No|Cms / Default Mail No]]
-- [[_COMMUNITY_Cms  Default Ship No|Cms / Default Ship No]]
-- [[_COMMUNITY_Cms  Dialogue No|Cms / Dialogue No]]
-- [[_COMMUNITY_Cms  Enum Text No|Cms / Enum Text No]]
-- [[_COMMUNITY_Cms  Facility No|Cms / Facility No]]
-- [[_COMMUNITY_Cms  Goods No|Cms / Goods No]]
-- [[_COMMUNITY_Cms  Item No|Cms / Item No]]
-- [[_COMMUNITY_Cms  Item Box No|Cms / Item Box No]]
-- [[_COMMUNITY_Cms  Mail No|Cms / Mail No]]
-- [[_COMMUNITY_Cms  Main Quest No|Cms / Main Quest No]]
-- [[_COMMUNITY_Cms  Port No|Cms / Port No]]
-- [[_COMMUNITY_Cms  Production No|Cms / Production No]]
-- [[_COMMUNITY_Cms  Region No|Cms / Region No]]
-- [[_COMMUNITY_Cms  Ship No|Cms / Ship No]]
-- [[_COMMUNITY_Cms  Storage Level No|Cms / Storage Level No]]
-- [[_COMMUNITY_Cms  Enum|Cms / Enum]]
-- [[_COMMUNITY_Game DebugTools  Cheat Item Command|Game DebugTools / Cheat Item Command]]
-- [[_COMMUNITY_Game DebugTools  Cheat Mail Command|Game DebugTools / Cheat Mail Command]]
-- [[_COMMUNITY_Game DebugTools  Cheat Pending Mail Command|Game DebugTools / Cheat Pending Mail Command]]
-- [[_COMMUNITY_Game DebugTools  IConsole Command|Game DebugTools / IConsole Command]]
-- [[_COMMUNITY_Game DebugTools  Collision Command|Game DebugTools / Collision Command]]
-- [[_COMMUNITY_Game DebugTools  Col Vis Command|Game DebugTools / Col Vis Command]]
-- [[_COMMUNITY_Game DebugTools  Dialogue Ui Command|Game DebugTools / Dialogue Ui Command]]
-- [[_COMMUNITY_Game DebugTools  Grid Command|Game DebugTools / Grid Command]]
-- [[_COMMUNITY_Game DebugTools  Pos Log Command|Game DebugTools / Pos Log Command]]
-- [[_COMMUNITY_Game DebugTools  Storage Level Command|Game DebugTools / Storage Level Command]]
-- [[_COMMUNITY_Network Core  Network Config|Network Core / Network Config]]
-- [[_COMMUNITY_Editor Diagnostics  .Req Mail Read()|Editor Diagnostics / .Req Mail Read()]]
-- [[_COMMUNITY_Editor Diagnostics  .Req Mail Read()|Editor Diagnostics / .Req Mail Read()]]
-- [[_COMMUNITY_Editor Diagnostics  .Req Mail Read()|Editor Diagnostics / .Req Mail Read()]]
-- [[_COMMUNITY_Views Dialogue  IDialogue View|Views Dialogue / IDialogue View]]
-- [[_COMMUNITY_Backend Local  .Map To Model()|Backend Local / .Map To Model()]]
-- [[_COMMUNITY_Backend Local  Item Row Mapper|Backend Local / Item Row Mapper]]
-- [[_COMMUNITY_Backend Local  Playtime Accumulator|Backend Local / Playtime Accumulator]]
-- [[_COMMUNITY_Core Ocean  Port Dock Tile Resolver|Core Ocean / Port Dock Tile Resolver]]
-- [[_COMMUNITY_Core UI  IPrologue Overlay|Core UI / IPrologue Overlay]]
-- [[_COMMUNITY_Game Ocean  IWorld Renderer|Game Ocean / IWorld Renderer]]
-- [[_COMMUNITY_Game World  Facility Smoke|Game World / Facility Smoke]]
-- [[_COMMUNITY_Models Application  .Run Async()|Models Application / .Run Async()]]
-- [[_COMMUNITY_Models  IItem Store|Models / IItem Store]]
-- [[_COMMUNITY_ViewModels Login  Save List View Model|ViewModels Login / Save List View Model]]
-- [[_COMMUNITY_ViewModels Main  Production Popup View Model|ViewModels Main / Production Popup View Model]]
-- [[_COMMUNITY_Views Main  Main View Section|Views Main / Main View Section]]
-- [[_COMMUNITY_Models Application  Build Mode Service|Models Application / Build Mode Service]]
-- [[_COMMUNITY_Core Assets  .Load Icon Async()|Core Assets / .Load Icon Async()]]
-- [[_COMMUNITY_Network Clients  .Req Status()|Network Clients / .Req Status()]]
-- [[_COMMUNITY_Cms  Dictionary|Cms / Dictionary]]
-- [[_COMMUNITY_Cms  int|Cms / int]]
-- [[_COMMUNITY_Game DebugTools  Col Offset Command|Game DebugTools / Col Offset Command]]
-- [[_COMMUNITY_Game DebugTools  Help Command|Game DebugTools / Help Command]]
-- [[_COMMUNITY_Game DebugTools  No Clip Command|Game DebugTools / No Clip Command]]
-- [[_COMMUNITY_Game DebugTools  Radius Command|Game DebugTools / Radius Command]]
-- [[_COMMUNITY_Game DebugTools  Speed Command|Game DebugTools / Speed Command]]
-- [[_COMMUNITY_Game DebugTools  Turn Col Command|Game DebugTools / Turn Col Command]]
-- [[_COMMUNITY_Game DebugTools  Unlimit Zoom Command|Game DebugTools / Unlimit Zoom Command]]
-- [[_COMMUNITY_Game DebugTools  Unlock Move Command|Game DebugTools / Unlock Move Command]]
-- [[_COMMUNITY_Core DI  Homestead Lifetime Scope|Core DI / Homestead Lifetime Scope]]
-- [[_COMMUNITY_Editor Diagnostics  Local Backend Test Support|Editor Diagnostics / Local Backend Test Support]]
-- [[_COMMUNITY_Editor Diagnostics  .Req Facility Keep()|Editor Diagnostics / .Req Facility Keep()]]
-- [[_COMMUNITY_Editor Diagnostics  Simple Cms Test|Editor Diagnostics / Simple Cms Test]]
-- [[_COMMUNITY_Backend Dto  Save Id|Backend Dto / Save Id]]
-- [[_COMMUNITY_Factories  Production Popup Factory|Factories / Production Popup Factory]]
-- [[_COMMUNITY_Game DebugTools  IShip Animation Feature|Game DebugTools / IShip Animation Feature]]
-- [[_COMMUNITY_Backend Local  Mail Row Mapper|Backend Local / Mail Row Mapper]]
-- [[_COMMUNITY_Core Ocean  Ocean Coord Converter|Core Ocean / Ocean Coord Converter]]
-- [[_COMMUNITY_Core Ocean  World Tilemap Data|Core Ocean / World Tilemap Data]]
-- [[_COMMUNITY_Core UI  Scroll View Drag Scroll|Core UI / Scroll View Drag Scroll]]
-- [[_COMMUNITY_Core UI  Uss Gradient|Core UI / Uss Gradient]]
-- [[_COMMUNITY_Game Ocean  Ocean Collision|Game Ocean / Ocean Collision]]
-- [[_COMMUNITY_Game Ocean  World Tilemap Renderer Driver|Game Ocean / World Tilemap Renderer Driver]]
-- [[_COMMUNITY_Network  Random Session Recovery Delay Policy|Network / Random Session Recovery Delay Policy]]
-- [[_COMMUNITY_ViewModels Port  Market Hud View Model|ViewModels Port / Market Hud View Model]]
-- [[_COMMUNITY_Views Login  Login View|Views Login / Login View]]
-- [[_COMMUNITY_Models Application  Build Mode State|Models Application / Build Mode State]]
-- [[_COMMUNITY_Models Application  IBottom Tray Service|Models Application / IBottom Tray Service]]
-- [[_COMMUNITY_Models Application  IBuild Mode State|Models Application / IBuild Mode State]]
-- [[_COMMUNITY_Models Application  IDialogue Service|Models Application / IDialogue Service]]
-- [[_COMMUNITY_Models Application  IPort Hud Service|Models Application / IPort Hud Service]]
-- [[_COMMUNITY_Models Application  Port Navigation Service|Models Application / Port Navigation Service]]
-- [[_COMMUNITY_Backend  IAuth Credential Store|Backend / IAuth Credential Store]]
-- [[_COMMUNITY_Cms Localization|Cms Localization]]
-- [[_COMMUNITY_Cms  IEnumerable|Cms / IEnumerable]]
-- [[_COMMUNITY_Cms  EAccount Type Extensions|Cms / EAccount Type Extensions]]
-- [[_COMMUNITY_Cms  EChat Category Type Extensions|Cms / EChat Category Type Extensions]]
-- [[_COMMUNITY_Cms  EChat Event Type Extensions|Cms / EChat Event Type Extensions]]
-- [[_COMMUNITY_Cms  EClient Cache Json Extensions|Cms / EClient Cache Json Extensions]]
-- [[_COMMUNITY_Cms  EClient Platform Extensions|Cms / EClient Platform Extensions]]
-- [[_COMMUNITY_Cms  EConstruct Category Extensions|Cms / EConstruct Category Extensions]]
-- [[_COMMUNITY_Cms  EContent Ticket Type Extensions|Cms / EContent Ticket Type Extensions]]
-- [[_COMMUNITY_Cms  EControl Event Type Extensions|Cms / EControl Event Type Extensions]]
-- [[_COMMUNITY_Cms  ECrew Assign Type Extensions|Cms / ECrew Assign Type Extensions]]
-- [[_COMMUNITY_Cms  EFacility State Extensions|Cms / EFacility State Extensions]]
-- [[_COMMUNITY_Cms  EFacility Type Extensions|Cms / EFacility Type Extensions]]
-- [[_COMMUNITY_Cms  EGm Ban Status Extensions|Cms / EGm Ban Status Extensions]]
-- [[_COMMUNITY_Cms  EGm Mailed Extensions|Cms / EGm Mailed Extensions]]
-- [[_COMMUNITY_Cms  EGuild Join Policy Extensions|Cms / EGuild Join Policy Extensions]]
-- [[_COMMUNITY_Cms  EGuild Role Extensions|Cms / EGuild Role Extensions]]
-- [[_COMMUNITY_Cms  EHack Color Extensions|Cms / EHack Color Extensions]]
-- [[_COMMUNITY_Cms  EIap Store Extensions|Cms / EIap Store Extensions]]
-- [[_COMMUNITY_Cms  EInventory Category Extensions|Cms / EInventory Category Extensions]]
-- [[_COMMUNITY_Cms  EItem Grade Extensions|Cms / EItem Grade Extensions]]
-- [[_COMMUNITY_Cms  EItem Type Extensions|Cms / EItem Type Extensions]]
-- [[_COMMUNITY_Cms  ELimited Sale Type Extensions|Cms / ELimited Sale Type Extensions]]
-- [[_COMMUNITY_Cms  EMail Body Format Type Extensions|Cms / EMail Body Format Type Extensions]]
-- [[_COMMUNITY_Cms  EMail State Extensions|Cms / EMail State Extensions]]
-- [[_COMMUNITY_Cms  EPay Type Extensions|Cms / EPay Type Extensions]]
-- [[_COMMUNITY_Cms  EPushd Category Extensions|Cms / EPushd Category Extensions]]
-- [[_COMMUNITY_Cms  EQuest Domain Extensions|Cms / EQuest Domain Extensions]]
-- [[_COMMUNITY_Cms  EQuest State Extensions|Cms / EQuest State Extensions]]
-- [[_COMMUNITY_Cms  ERanking Category Skin Type Extensions|Cms / ERanking Category Skin Type Extensions]]
-- [[_COMMUNITY_Cms  ERanking Type Extensions|Cms / ERanking Type Extensions]]
-- [[_COMMUNITY_Cms  EReset Content Extensions|Cms / EReset Content Extensions]]
-- [[_COMMUNITY_Cms  EReset Cycle Extensions|Cms / EReset Cycle Extensions]]
-- [[_COMMUNITY_Cms  EShop Popup Type Extensions|Cms / EShop Popup Type Extensions]]
-- [[_COMMUNITY_Cms  EShop Purpose Extensions|Cms / EShop Purpose Extensions]]
-- [[_COMMUNITY_Cms  ESystem Msg Type Extensions|Cms / ESystem Msg Type Extensions]]
-- [[_COMMUNITY_Cms  EToggle Content Extensions|Cms / EToggle Content Extensions]]
-- [[_COMMUNITY_Cms  ETop Level Widget Kind Extensions|Cms / ETop Level Widget Kind Extensions]]
-- [[_COMMUNITY_Cms  ETracking Type Extensions|Cms / ETracking Type Extensions]]
-- [[_COMMUNITY_Cms  EUnlock Type Extensions|Cms / EUnlock Type Extensions]]
-- [[_COMMUNITY_Cms  EUser Ban Status Extensions|Cms / EUser Ban Status Extensions]]
-- [[_COMMUNITY_Game DebugTools  .Execute Async()|Game DebugTools / .Execute Async()]]
-- [[_COMMUNITY_Core  Number Formatter|Core / Number Formatter]]
-- [[_COMMUNITY_Core DI  .Configure()|Core DI / .Configure()]]
-- [[_COMMUNITY_Core DI  .On Scene Loaded()|Core DI / .On Scene Loaded()]]
-- [[_COMMUNITY_Editor Diagnostics  Ocean Path Fixtures Constants|Editor Diagnostics / Ocean Path Fixtures Constants]]
-- [[_COMMUNITY_Editor Diagnostics  .Run All Tests Async()|Editor Diagnostics / .Run All Tests Async()]]
-- [[_COMMUNITY_Editor Diagnostics  Fake Prologue Overlay|Editor Diagnostics / Fake Prologue Overlay]]
-- [[_COMMUNITY_Editor Diagnostics  .Req Fleet Assign Crew()|Editor Diagnostics / .Req Fleet Assign Crew()]]
-- [[_COMMUNITY_Editor Diagnostics  .Req Fleet Assign Crew()|Editor Diagnostics / .Req Fleet Assign Crew()]]
-- [[_COMMUNITY_Factories  Popup Factory|Factories / Popup Factory]]
-- [[_COMMUNITY_Game DebugTools  .Run Async()|Game DebugTools / .Run Async()]]
-- [[_COMMUNITY_Backend Local  Crew Row Mapper|Backend Local / Crew Row Mapper]]
-- [[_COMMUNITY_Backend Local  Facility Row Mapper|Backend Local / Facility Row Mapper]]
-- [[_COMMUNITY_Backend Local  Save Migrations|Backend Local / Save Migrations]]
-- [[_COMMUNITY_Backend Local  Save Migration Sql|Backend Local / Save Migration Sql]]
-- [[_COMMUNITY_Backend Local  Save Key Derivation|Backend Local / Save Key Derivation]]
-- [[_COMMUNITY_Core Ocean  .Get Async()|Core Ocean / .Get Async()]]
-- [[_COMMUNITY_Editor Menus  Game Config Setup|Editor Menus / Game Config Setup]]
-- [[_COMMUNITY_Game Ocean  .Calculate()|Game Ocean / .Calculate()]]
-- [[_COMMUNITY_.Get Steam Id Async()|.Get Steam Id Async()]]
-- [[_COMMUNITY_Game World  Tilemap Renderer Validator|Game World / Tilemap Renderer Validator]]
-- [[_COMMUNITY_Game Ocean  Pixel Viewport Canvas Guard|Game Ocean / Pixel Viewport Canvas Guard]]
-- [[_COMMUNITY_Models Application  Camera Follow Service|Models Application / Camera Follow Service]]
-- [[_COMMUNITY_Models Application  IBuild Mode Service|Models Application / IBuild Mode Service]]
-- [[_COMMUNITY_Models Application  IPort Navigation Service|Models Application / IPort Navigation Service]]
-- [[_COMMUNITY_Backend  IPost Login Game State Loader|Backend / IPost Login Game State Loader]]
-- [[_COMMUNITY_Editor Cms  Cms Batch Mode Verifier|Editor Cms / Cms Batch Mode Verifier]]
-- [[_COMMUNITY_Game World  Sorting Layer Util|Game World / Sorting Layer Util]]
-- [[_COMMUNITY_Editor Diagnostics  .Req Cheat Item()|Editor Diagnostics / .Req Cheat Item()]]
-- [[_COMMUNITY_Editor Diagnostics  .Req Track Main Quest|Editor Diagnostics / .Req Track Main Quest]]
-- [[_COMMUNITY_Editor Diagnostics  Run Local Facility Tests|Editor Diagnostics / Run Local Facility Tests]]
-- [[_COMMUNITY_Editor Diagnostics  Run Secure Numeric Tests|Editor Diagnostics / Run Secure Numeric Tests]]
-- [[_COMMUNITY_Editor Diagnostics  .Req Cheat Item()|Editor Diagnostics / .Req Cheat Item()]]
-- [[_COMMUNITY_Editor Diagnostics  .Req Track Main Quest|Editor Diagnostics / .Req Track Main Quest]]
-- [[_COMMUNITY_Editor Diagnostics  .Req Track Main Quest|Editor Diagnostics / .Req Track Main Quest]]
-- [[_COMMUNITY_Views Dialogue  .On Click()|Views Dialogue / .On Click()]]
-- [[_COMMUNITY_Game DebugTools  ICollider Visualizer Feature|Game DebugTools / ICollider Visualizer Feature]]
-- [[_COMMUNITY_Game DebugTools  ICollision Overlay Feature|Game DebugTools / ICollision Overlay Feature]]
-- [[_COMMUNITY_Game DebugTools  IPos Log Feature|Game DebugTools / IPos Log Feature]]
-- [[_COMMUNITY_Backend Local  .Assign Crew Async()|Backend Local / .Assign Crew Async()]]
-- [[_COMMUNITY_Core Ocean  Ocean Reachability|Core Ocean / Ocean Reachability]]
-- [[_COMMUNITY_Editor Menus  Homestead Bake Menu|Editor Menus / Homestead Bake Menu]]
-- [[_COMMUNITY_Game World  IOwned Area Service|Game World / IOwned Area Service]]
-- [[_COMMUNITY_Network  ISession Recovery Delay Policy|Network / ISession Recovery Delay Policy]]
-- [[_COMMUNITY_Views Main  .Claim And Animate Async()|Views Main / .Claim And Animate Async()]]
-- [[_COMMUNITY_UI Login  Early Access Ribbon Banner|UI Login / Early Access Ribbon Banner]]
-- [[_COMMUNITY_Core UI  ILoading Overlay|Core UI / ILoading Overlay]]
-- [[_COMMUNITY_Models Application  ICamera Follow Service|Models Application / ICamera Follow Service]]
-- [[_COMMUNITY_Models Application  Main Quest Nos|Models Application / Main Quest Nos]]
-- [[_COMMUNITY_Network Core  Idempotent Attribute|Network Core / Idempotent Attribute]]
-- [[_COMMUNITY_Editor Cms  Cms Batch Mode Test|Editor Cms / Cms Batch Mode Test]]
-- [[_COMMUNITY_Editor Cms  Test Asset Loading|Editor Cms / Test Asset Loading]]
-- [[_COMMUNITY_Game DebugTools  IConsole Scene Observer|Game DebugTools / IConsole Scene Observer]]
-- [[_COMMUNITY_Game DebugTools  IConsole Tickable|Game DebugTools / IConsole Tickable]]
-- [[_COMMUNITY_Network Core  Client Platform|Network Core / Client Platform]]
-- [[_COMMUNITY_Editor Diagnostics  .Req Cheat Mail()|Editor Diagnostics / .Req Cheat Mail()]]
-- [[_COMMUNITY_Editor Diagnostics  .Run All Tests Async()|Editor Diagnostics / .Run All Tests Async()]]
-- [[_COMMUNITY_Editor Diagnostics  .Req Cheat Mail()|Editor Diagnostics / .Req Cheat Mail()]]
-- [[_COMMUNITY_Editor Diagnostics  Test Cms Batch Mode|Editor Diagnostics / Test Cms Batch Mode]]
-- [[_COMMUNITY_Views Ocean  Port Eta Formatter|Views Ocean / Port Eta Formatter]]
-- [[_COMMUNITY_Core Ocean  Ocean Constants|Core Ocean / Ocean Constants]]
-- [[_COMMUNITY_Models Application  Scene Key|Models Application / Scene Key]]
-- [[_COMMUNITY_Network  Item Diff Event|Network / Item Diff Event]]
-- [[_COMMUNITY_Network  Item Status Event|Network / Item Status Event]]
-- [[_COMMUNITY_Network  Session Recovery Options|Network / Session Recovery Options]]
-- [[_COMMUNITY_Models  IAccount Store|Models / IAccount Store]]
-- [[_COMMUNITY_Models  ICrew Store|Models / ICrew Store]]
-- [[_COMMUNITY_Models  IFacility Store|Models / IFacility Store]]
-- [[_COMMUNITY_Models  IFleet Store|Models / IFleet Store]]
-- [[_COMMUNITY_Game Ocean  Ocean Tile Remap|Game Ocean / Ocean Tile Remap]]
-- [[_COMMUNITY_Core Popup  IPopup View|Core Popup / IPopup View]]
-- [[_COMMUNITY_Steam Runtime|Steam Runtime]]
-- [[_COMMUNITY_Models Application  IRead Only Active Save|Models Application / IRead Only Active Save]]
-- [[_COMMUNITY_Models Application  IRead Only Build Mode|Models Application / IRead Only Build Mode]]
-- [[_COMMUNITY_Models Application  IRead Only Gameplay Input|Models Application / IRead Only Gameplay Input]]
-- [[_COMMUNITY_Models Application  IRead Only Port Hud|Models Application / IRead Only Port Hud]]
-- [[_COMMUNITY_Backend  IAuth Request|Backend / IAuth Request]]
-- [[_COMMUNITY_Network Clients  IPushd Config|Network Clients / IPushd Config]]
-- [[_COMMUNITY_Core Compatibility  Is External Init|Core Compatibility / Is External Init]]
-- [[_COMMUNITY_Core Config  IInput Config|Core Config / IInput Config]]
-- [[_COMMUNITY_Core Config  ITutorial Config|Core Config / ITutorial Config]]
-- [[_COMMUNITY_Game DebugTools  Console Command Context|Game DebugTools / Console Command Context]]
-- [[_COMMUNITY_Editor Diagnostics  Batch Mode Test|Editor Diagnostics / Batch Mode Test]]
-- [[_COMMUNITY_Editor Diagnostics  Script Reference Validation Test|Editor Diagnostics / Script Reference Validation Test]]
-- [[_COMMUNITY_ViewModels Dialogue  Dialogue View Model|ViewModels Dialogue / Dialogue View Model]]
-- [[_COMMUNITY_Views Main  .Construct()|Views Main / .Construct()]]
-- [[_COMMUNITY_Views Main  .On Quest Rewards Changed()|Views Main / .On Quest Rewards Changed()]]
-- [[_COMMUNITY_Game World  IHomestead Map Config|Game World / IHomestead Map Config]]
-- [[_COMMUNITY_Game World  IHomestead Ship Arrival Config|Game World / IHomestead Ship Arrival Config]]
-- [[_COMMUNITY_ViewModels Main  Main View Model|ViewModels Main / Main View Model]]
-- [[_COMMUNITY_Backend Local  ISave Migration|Backend Local / ISave Migration]]
-- [[_COMMUNITY_Models  IMail Store|Models / IMail Store]]
-- [[_COMMUNITY_Models  ITrack Store|Models / ITrack Store]]
-- [[_COMMUNITY_Network  IGateway Config|Network / IGateway Config]]
-- [[_COMMUNITY_Network  IPing Config|Network / IPing Config]]
-- [[_COMMUNITY_Game Ocean  IOcean Config|Game Ocean / IOcean Config]]
-- [[_COMMUNITY_Models Application  Bottom Tray Mode|Models Application / Bottom Tray Mode]]
-- [[_COMMUNITY_Models Application  Hud Currency Set|Models Application / Hud Currency Set]]
-- [[_COMMUNITY_Game DebugTools  Scene Scope|Game DebugTools / Scene Scope]]
-- [[_COMMUNITY_Backend Dto  Dev Auth Request|Backend Dto / Dev Auth Request]]
-- [[_COMMUNITY_Backend Dto  Load Save Result|Backend Dto / Load Save Result]]
-- [[_COMMUNITY_Backend Dto  New Save Result|Backend Dto / New Save Result]]
-- [[_COMMUNITY_Backend Dto  Save File Info|Backend Dto / Save File Info]]
-- [[_COMMUNITY_Backend Dto  Steam Auth Request|Backend Dto / Steam Auth Request]]
-- [[_COMMUNITY_Views Login  Save List Mode|Views Login / Save List Mode]]
-- [[_COMMUNITY_Views Main  Production Popup View|Views Main / Production Popup View]]
-- [[_COMMUNITY_Models  Build Mode|Models / Build Mode]]
-- [[_COMMUNITY_Network  Apple Link|Network / Apple Link]]
-- [[_COMMUNITY_Network  Apple Login|Network / Apple Login]]
-- [[_COMMUNITY_Network  Apple Relink|Network / Apple Relink]]
-- [[_COMMUNITY_Network  Auth Change Server|Network / Auth Change Server]]
-- [[_COMMUNITY_Network  Change Nickname|Network / Change Nickname]]
-- [[_COMMUNITY_Network  Change Profile|Network / Change Profile]]
-- [[_COMMUNITY_Network  Cheat Adv Go To|Network / Cheat Adv Go To]]
-- [[_COMMUNITY_Network  Cheat Clear Hunt|Network / Cheat Clear Hunt]]
-- [[_COMMUNITY_Network  Cheat Complete Quest|Network / Cheat Complete Quest]]
-- [[_COMMUNITY_Network  Cheat Dark Lv Up|Network / Cheat Dark Lv Up]]
-- [[_COMMUNITY_Network  Cheat Del Unique Item|Network / Cheat Del Unique Item]]
-- [[_COMMUNITY_Network  Cheat Event Step Forward|Network / Cheat Event Step Forward]]
-- [[_COMMUNITY_Network  Cheat Finish Hunt|Network / Cheat Finish Hunt]]
-- [[_COMMUNITY_Network  Cheat Item|Network / Cheat Item]]
-- [[_COMMUNITY_Network  Cheat Job Complete Quest|Network / Cheat Job Complete Quest]]
-- [[_COMMUNITY_Network  Cheat Mail|Network / Cheat Mail]]
-- [[_COMMUNITY_Network  Cheat Main Quest Go To|Network / Cheat Main Quest Go To]]
-- [[_COMMUNITY_Network  Cheat Mate Academy Lv|Network / Cheat Mate Academy Lv]]
-- [[_COMMUNITY_Network  Cheat Refresh Content|Network / Cheat Refresh Content]]
-- [[_COMMUNITY_Network  Cheat Reset Content|Network / Cheat Reset Content]]
-- [[_COMMUNITY_Network  Cheat Server Age|Network / Cheat Server Age]]
-- [[_COMMUNITY_Network  Cheat Set Bool Var|Network / Cheat Set Bool Var]]
-- [[_COMMUNITY_Network  Cheat Storage Level|Network / Cheat Storage Level]]
-- [[_COMMUNITY_Network  Cheat Was Set Exp|Network / Cheat Was Set Exp]]
-- [[_COMMUNITY_Network  Cheat Was Set Pity|Network / Cheat Was Set Pity]]
-- [[_COMMUNITY_Network  Check In Get Daily Reward|Network / Check In Get Daily Reward]]
-- [[_COMMUNITY_Network  Check In Get Offline Ad|Network / Check In Get Offline Ad]]
-- [[_COMMUNITY_Network  Check In Status|Network / Check In Status]]
-- [[_COMMUNITY_Network  Confirm Server For Comeback|Network / Confirm Server For Comeback]]
-- [[_COMMUNITY_Network  Crew Status|Network / Crew Status]]
-- [[_COMMUNITY_Network  Email Login Confirm|Network / Email Login Confirm]]
-- [[_COMMUNITY_Network  Facility Buy|Network / Facility Buy]]
-- [[_COMMUNITY_Network  Facility Level Up Storage|Network / Facility Level Up Storage]]
-- [[_COMMUNITY_Network  Fleet Arrive|Network / Fleet Arrive]]
-- [[_COMMUNITY_Network  Fleet Assign Crew|Network / Fleet Assign Crew]]
-- [[_COMMUNITY_Network  Fleet Path|Network / Fleet Path]]
-- [[_COMMUNITY_Network  Fleet Status|Network / Fleet Status]]
-- [[_COMMUNITY_Network  Fleet Target|Network / Fleet Target]]
-- [[_COMMUNITY_Network  Get Servers For Comeback|Network / Get Servers For Comeback]]
-- [[_COMMUNITY_Network  Google Link|Network / Google Link]]
-- [[_COMMUNITY_Network  Google Login|Network / Google Login]]
-- [[_COMMUNITY_Network  Google Login Auto|Network / Google Login Auto]]
-- [[_COMMUNITY_Network  Google Relink|Network / Google Relink]]
-- [[_COMMUNITY_Network  Item Enchant Opt|Network / Item Enchant Opt]]
-- [[_COMMUNITY_Network  Item Status|Network / Item Status]]
-- [[_COMMUNITY_Network  Item Unbox|Network / Item Unbox]]
-- [[_COMMUNITY_Network  Mail Delete|Network / Mail Delete]]
-- [[_COMMUNITY_Network  Mail Read|Network / Mail Read]]
-- [[_COMMUNITY_Network  Mail Receive All|Network / Mail Receive All]]
-- [[_COMMUNITY_Network  Mail Status|Network / Mail Status]]
-- [[_COMMUNITY_Network  Ping|Network / Ping]]
-- [[_COMMUNITY_Network  Register Nickname|Network / Register Nickname]]
-- [[_COMMUNITY_Network  Service Status|Network / Service Status]]
-- [[_COMMUNITY_Network  Shop Buy|Network / Shop Buy]]
-- [[_COMMUNITY_Network  Shop Hot Deal Open|Network / Shop Hot Deal Open]]
-- [[_COMMUNITY_Network  Social Battlefield Get History|Network / Social Battlefield Get History]]
-- [[_COMMUNITY_Network  Social Battlefield Status|Network / Social Battlefield Status]]
-- [[_COMMUNITY_Network  Social Battlefield Withdraw Mate|Network / Social Battlefield Withdraw Mate]]
-- [[_COMMUNITY_Network  Social Battlefield Zone Status|Network / Social Battlefield Zone Status]]
-- [[_COMMUNITY_Network  Social Get Adv Ranking|Network / Social Get Adv Ranking]]
-- [[_COMMUNITY_Network  Social Get Arena Ranking|Network / Social Get Arena Ranking]]
-- [[_COMMUNITY_Network  Social Get Festival Ranking|Network / Social Get Festival Ranking]]
-- [[_COMMUNITY_Network  Social Get Festival Stage Ranking|Network / Social Get Festival Stage Ranking]]
-- [[_COMMUNITY_Network  Social Get Guild Raid User|Network / Social Get Guild Raid User]]
-- [[_COMMUNITY_Network  Social Guild Bulk Get Cashback|Network / Social Guild Bulk Get Cashback]]
-- [[_COMMUNITY_Network  Social Guild Bulk Nego|Network / Social Guild Bulk Nego]]
-- [[_COMMUNITY_Network  Social Guild Change Emblem|Network / Social Guild Change Emblem]]
-- [[_COMMUNITY_Network  Social Guild Change Join Policy|Network / Social Guild Change Join Policy]]
-- [[_COMMUNITY_Network  Social Guild Change Master|Network / Social Guild Change Master]]
-- [[_COMMUNITY_Network  Social Guild Change Vice|Network / Social Guild Change Vice]]
-- [[_COMMUNITY_Network  Social Guild Disband|Network / Social Guild Disband]]
-- [[_COMMUNITY_Network  Social Guild Get Contribs|Network / Social Guild Get Contribs]]
-- [[_COMMUNITY_Network  Social Guild Get Member Ranking|Network / Social Guild Get Member Ranking]]
-- [[_COMMUNITY_Network  Social Guild Get Notice|Network / Social Guild Get Notice]]
-- [[_COMMUNITY_Network  Social Guild Get Ranking|Network / Social Guild Get Ranking]]
-- [[_COMMUNITY_Network  Social Guild Join|Network / Social Guild Join]]
-- [[_COMMUNITY_Network  Social Guild Reject|Network / Social Guild Reject]]
-- [[_COMMUNITY_Network  Social Guild Search|Network / Social Guild Search]]
-- [[_COMMUNITY_Network  Social Lookup Guild|Network / Social Lookup Guild]]
-- [[_COMMUNITY_Network  Social Lookup Player By Nickname|Network / Social Lookup Player By Nickname]]
-- [[_COMMUNITY_Network  Social Register Ranking|Network / Social Register Ranking]]
-- [[_COMMUNITY_Network  Social Translate Chat|Network / Social Translate Chat]]
-- [[_COMMUNITY_Network  Track Coupon Redeem|Network / Track Coupon Redeem]]
-- [[_COMMUNITY_Network  Track Event Gazua|Network / Track Event Gazua]]
-- [[_COMMUNITY_Network  Track Event Get Summon Acc|Network / Track Event Get Summon Acc]]
-- [[_COMMUNITY_Network  Track Event Pass Deposit|Network / Track Event Pass Deposit]]
-- [[_COMMUNITY_Network  Track Event Select Summon Item|Network / Track Event Select Summon Item]]
-- [[_COMMUNITY_Network  Track Festival Reward|Network / Track Festival Reward]]
-- [[_COMMUNITY_Network  Track Hunt Wanted Quest Reward|Network / Track Hunt Wanted Quest Reward]]
-- [[_COMMUNITY_Network  Track Main Quest Reward|Network / Track Main Quest Reward]]
-- [[_COMMUNITY_Network  Track Pass Get Reward|Network / Track Pass Get Reward]]
-- [[_COMMUNITY_Network  Track Quest Get Acc Reward|Network / Track Quest Get Acc Reward]]
-- [[_COMMUNITY_Network  Track Status|Network / Track Status]]
-- [[_COMMUNITY_Network  Verify|Network / Verify]]
-- [[_COMMUNITY_Network  Weapon Mastery Enchant|Network / Weapon Mastery Enchant]]
-- [[_COMMUNITY_Network  Weapon Mastery Reset|Network / Weapon Mastery Reset]]
-- [[_COMMUNITY_Network  Auth Get Users|Network / Auth Get Users]]
-- [[_COMMUNITY_Network  Change Nickname|Network / Change Nickname]]
-- [[_COMMUNITY_Network  Change Profile|Network / Change Profile]]
-- [[_COMMUNITY_Network  Cheat Complete Pass Quest|Network / Cheat Complete Pass Quest]]
-- [[_COMMUNITY_Network  Cheat Complete Quest|Network / Cheat Complete Quest]]
-- [[_COMMUNITY_Network  Cheat Dark Lv Up|Network / Cheat Dark Lv Up]]
-- [[_COMMUNITY_Network  Cheat Del Unique Item|Network / Cheat Del Unique Item]]
-- [[_COMMUNITY_Network  Cheat Event Step Forward|Network / Cheat Event Step Forward]]
-- [[_COMMUNITY_Network  Cheat Item|Network / Cheat Item]]
-- [[_COMMUNITY_Network  Cheat Job Complete Quest|Network / Cheat Job Complete Quest]]
-- [[_COMMUNITY_Network  Cheat Lumi Set Exp|Network / Cheat Lumi Set Exp]]
-- [[_COMMUNITY_Network  Cheat Ma Complete Create|Network / Cheat Ma Complete Create]]
-- [[_COMMUNITY_Network  Cheat Mail|Network / Cheat Mail]]
-- [[_COMMUNITY_Network  Cheat New Season Pass|Network / Cheat New Season Pass]]
-- [[_COMMUNITY_Network  Cheat Set|Network / Cheat Set]]
-- [[_COMMUNITY_Network  Cheat Storage Level|Network / Cheat Storage Level]]
-- [[_COMMUNITY_Network  Check In Get Offline Ad|Network / Check In Get Offline Ad]]
-- [[_COMMUNITY_Network  Check In Get Online Ad|Network / Check In Get Online Ad]]
-- [[_COMMUNITY_Network  Check In Spin Roulette|Network / Check In Spin Roulette]]
-- [[_COMMUNITY_Network  Confirm Server For Comeback|Network / Confirm Server For Comeback]]
-- [[_COMMUNITY_Network  Crew Status|Network / Crew Status]]
-- [[_COMMUNITY_Network  Email Link|Network / Email Link]]
-- [[_COMMUNITY_Network  Email Link Confirm|Network / Email Link Confirm]]
-- [[_COMMUNITY_Network  Facility Keep|Network / Facility Keep]]
-- [[_COMMUNITY_Network  Facility Place|Network / Facility Place]]
-- [[_COMMUNITY_Network  Facility Status|Network / Facility Status]]
-- [[_COMMUNITY_Network  Fleet Assign Crew|Network / Fleet Assign Crew]]
-- [[_COMMUNITY_Network  Fleet Path|Network / Fleet Path]]
-- [[_COMMUNITY_Network  Fleet Target|Network / Fleet Target]]
-- [[_COMMUNITY_Network  Google Link|Network / Google Link]]
-- [[_COMMUNITY_Network  Google Relink|Network / Google Relink]]
-- [[_COMMUNITY_Network  Item Change Lock|Network / Item Change Lock]]
-- [[_COMMUNITY_Network  Item Dp Transform|Network / Item Dp Transform]]
-- [[_COMMUNITY_Network  Item Enchant Opt|Network / Item Enchant Opt]]
-- [[_COMMUNITY_Network  Login|Network / Login]]
-- [[_COMMUNITY_Network  Logout|Network / Logout]]
-- [[_COMMUNITY_Network  Mail Delete|Network / Mail Delete]]
-- [[_COMMUNITY_Network  Mail Read|Network / Mail Read]]
-- [[_COMMUNITY_Network  Mail Receive All|Network / Mail Receive All]]
-- [[_COMMUNITY_Network  Pong|Network / Pong]]
-- [[_COMMUNITY_Network  Prologue Completed|Network / Prologue Completed]]
-- [[_COMMUNITY_Network  Register Chat|Network / Register Chat]]
-- [[_COMMUNITY_Network  Register Nickname|Network / Register Nickname]]
-- [[_COMMUNITY_Network  Register Skill|Network / Register Skill]]
-- [[_COMMUNITY_Network  Shop Domino Deal Open|Network / Shop Domino Deal Open]]
-- [[_COMMUNITY_Network  Shop Hot Deal Open|Network / Shop Hot Deal Open]]
-- [[_COMMUNITY_Network  Shop Status|Network / Shop Status]]
-- [[_COMMUNITY_Network  Social Battlefield Apply Result|Network / Social Battlefield Apply Result]]
-- [[_COMMUNITY_Network  Social Battlefield Status|Network / Social Battlefield Status]]
-- [[_COMMUNITY_Network  Social Battlefield Try Place|Network / Social Battlefield Try Place]]
-- [[_COMMUNITY_Network  Social Battlefield Withdraw Mate|Network / Social Battlefield Withdraw Mate]]
-- [[_COMMUNITY_Network  Social Battlefield Zone Status|Network / Social Battlefield Zone Status]]
-- [[_COMMUNITY_Network  Social Friend Accept|Network / Social Friend Accept]]
-- [[_COMMUNITY_Network  Social Get Adv Ranking|Network / Social Get Adv Ranking]]
-- [[_COMMUNITY_Network  Social Get Ant Ranking|Network / Social Get Ant Ranking]]
-- [[_COMMUNITY_Network  Social Get Arena Ranking|Network / Social Get Arena Ranking]]
-- [[_COMMUNITY_Network  Social Get Event Ranking|Network / Social Get Event Ranking]]
-- [[_COMMUNITY_Network  Social Get Festival Stage Ranking|Network / Social Get Festival Stage Ranking]]
-- [[_COMMUNITY_Network  Social Get Guild Raid User|Network / Social Get Guild Raid User]]
-- [[_COMMUNITY_Network  Social Guild Approve|Network / Social Guild Approve]]
-- [[_COMMUNITY_Network  Social Guild Bulk Get Cashback|Network / Social Guild Bulk Get Cashback]]
-- [[_COMMUNITY_Network  Social Guild Bulk Nego|Network / Social Guild Bulk Nego]]
-- [[_COMMUNITY_Network  Social Guild Change Emblem|Network / Social Guild Change Emblem]]
-- [[_COMMUNITY_Network  Social Guild Change Join Policy|Network / Social Guild Change Join Policy]]
-- [[_COMMUNITY_Network  Social Guild Change Master|Network / Social Guild Change Master]]
-- [[_COMMUNITY_Network  Social Guild Change Notice|Network / Social Guild Change Notice]]
-- [[_COMMUNITY_Network  Social Guild Disband|Network / Social Guild Disband]]
-- [[_COMMUNITY_Network  Social Guild Donate|Network / Social Guild Donate]]
-- [[_COMMUNITY_Network  Social Guild Get Member Ranking|Network / Social Guild Get Member Ranking]]
-- [[_COMMUNITY_Network  Social Guild Get Notice|Network / Social Guild Get Notice]]
-- [[_COMMUNITY_Network  Social Guild Get Ranking|Network / Social Guild Get Ranking]]
-- [[_COMMUNITY_Network  Social Guild Leave|Network / Social Guild Leave]]
-- [[_COMMUNITY_Network  Social Guild Recommend|Network / Social Guild Recommend]]
-- [[_COMMUNITY_Network  Social Guild Rename|Network / Social Guild Rename]]
-- [[_COMMUNITY_Network  Social Guild Search|Network / Social Guild Search]]
-- [[_COMMUNITY_Network  Social Guild Status|Network / Social Guild Status]]
-- [[_COMMUNITY_Network  Social Lookup Player|Network / Social Lookup Player]]
-- [[_COMMUNITY_Network  Social Register Ranking|Network / Social Register Ranking]]
-- [[_COMMUNITY_Network  Social Translate Chat|Network / Social Translate Chat]]
-- [[_COMMUNITY_Network  Track Coupon Redeem|Network / Track Coupon Redeem]]
-- [[_COMMUNITY_Network  Track Day Mission Get Clear|Network / Track Day Mission Get Clear]]
-- [[_COMMUNITY_Network  Track Event Gazua|Network / Track Event Gazua]]
-- [[_COMMUNITY_Network  Track Event Get Summon Acc|Network / Track Event Get Summon Acc]]
-- [[_COMMUNITY_Network  Track Festival Reward|Network / Track Festival Reward]]
-- [[_COMMUNITY_Network  Track Hunt Wanted Quest Reward|Network / Track Hunt Wanted Quest Reward]]
-- [[_COMMUNITY_Network  Track Quest Get Acc Reward|Network / Track Quest Get Acc Reward]]
-- [[_COMMUNITY_Network  Track Status|Network / Track Status]]
-- [[_COMMUNITY_Network  Verify|Network / Verify]]
-- [[_COMMUNITY_Network  Weapon Mastery Enchant|Network / Weapon Mastery Enchant]]
-- [[_COMMUNITY_Game Ocean  Ocean Enums|Game Ocean / Ocean Enums]]
-- [[_COMMUNITY_Models Application  Quest Presentation Request|Models Application / Quest Presentation Request]]
-- [[_COMMUNITY_Models Application  Quest Presentation Trigger|Models Application / Quest Presentation Trigger]]
+- [[_COMMUNITY_NetworkResponse (+123)|NetworkResponse (+123)]]
+- [[_COMMUNITY_RunLocalCargoTests (+96)|RunLocalCargoTests (+96)]]
+- [[_COMMUNITY_RunLocalTrackTests (+92)|RunLocalTrackTests (+92)]]
+- [[_COMMUNITY_FakeLobbyClient (+90)|FakeLobbyClient (+90)]]
+- [[_COMMUNITY_StubLobbyClient (+87)|StubLobbyClient (+87)]]
+- [[_COMMUNITY_StubLobbyClient (+76)|StubLobbyClient (+76)]]
+- [[_COMMUNITY_BottomTraySection (+70)|BottomTraySection (+70)]]
+- [[_COMMUNITY_ProductionPopupView (+68)|ProductionPopupView (+68)]]
+- [[_COMMUNITY_Const.cs (+67)|Const.cs (+67)]]
+- [[_COMMUNITY_RunTrackStoreTests (+66)|RunTrackStoreTests (+66)]]
+- [[_COMMUNITY_StoragePopupView (+65)|StoragePopupView (+65)]]
+- [[_COMMUNITY_UniTask (+64)|UniTask (+64)]]
+- [[_COMMUNITY_.OpenRaw() (+64)|.OpenRaw() (+64)]]
+- [[_COMMUNITY_RunLocalTradeTests (+64)|RunLocalTradeTests (+64)]]
+- [[_COMMUNITY_OceanSceneManager (+63)|OceanSceneManager (+63)]]
+- [[_COMMUNITY_MainViewModel (+61)|MainViewModel (+61)]]
+- [[_COMMUNITY_RunLocalFacilityTests (+60)|RunLocalFacilityTests (+60)]]
+- [[_COMMUNITY_UniTask (+60)|UniTask (+60)]]
+- [[_COMMUNITY_CheatBackendResolverForDev (+58)|CheatBackendResolverForDev (+58)]]
+- [[_COMMUNITY_UniTask (+58)|UniTask (+58)]]
+- [[_COMMUNITY_RunLocalSaveBackendTests (+57)|RunLocalSaveBackendTests (+57)]]
+- [[_COMMUNITY_HomesteadShipArrivalBinder (+55)|HomesteadShipArrivalBinder (+55)]]
+- [[_COMMUNITY_RunLocalMailMutationTests (+55)|RunLocalMailMutationTests (+55)]]
+- [[_COMMUNITY_FacilitySpawner (+54)|FacilitySpawner (+54)]]
+- [[_COMMUNITY_LocalCheatBackend (+54)|LocalCheatBackend (+54)]]
+- [[_COMMUNITY_ChatPopupView (+53)|ChatPopupView (+53)]]
+- [[_COMMUNITY_RunLocalUserTests (+53)|RunLocalUserTests (+53)]]
+- [[_COMMUNITY_HudHeaderSection (+51)|HudHeaderSection (+51)]]
+- [[_COMMUNITY_ProductionPopupViewModel (+51)|ProductionPopupViewModel (+51)]]
+- [[_COMMUNITY_FacilityEditController (+50)|FacilityEditController (+50)]]
+- [[_COMMUNITY_UniTask (+50)|UniTask (+50)]]
+- [[_COMMUNITY_UniTask (+49)|UniTask (+49)]]
+- [[_COMMUNITY_LocalPrologueBackend (+47)|LocalPrologueBackend (+47)]]
+- [[_COMMUNITY_LocalFleetModel (+47)|LocalFleetModel (+47)]]
+- [[_COMMUNITY_HudChromeView (+47)|HudChromeView (+47)]]
+- [[_COMMUNITY_ItemStore (+46)|ItemStore (+46)]]
+- [[_COMMUNITY_StubLobbyClient (+46)|StubLobbyClient (+46)]]
+- [[_COMMUNITY_TutorialGuideOverlayView (+45)|TutorialGuideOverlayView (+45)]]
+- [[_COMMUNITY_HomesteadSeaWaveAnimatedTileBuilder (+44)|HomesteadSeaWaveAnimatedTileBuilder (+44)]]
+- [[_COMMUNITY_FleetStore (+44)|FleetStore (+44)]]
+- [[_COMMUNITY_FacilityStore (+43)|FacilityStore (+43)]]
+- [[_COMMUNITY_SaveListView (+43)|SaveListView (+43)]]
+- [[_COMMUNITY_RunLocalFleetMutationTests (+42)|RunLocalFleetMutationTests (+42)]]
+- [[_COMMUNITY_RunLocalCrewAssignTests (+42)|RunLocalCrewAssignTests (+42)]]
+- [[_COMMUNITY_IDisposable (+41)|IDisposable (+41)]]
+- [[_COMMUNITY_RunLocalItemWorldTests (+41)|RunLocalItemWorldTests (+41)]]
+- [[_COMMUNITY_RunLocalPortBackendTests (+40)|RunLocalPortBackendTests (+40)]]
+- [[_COMMUNITY_GameSceneService (+40)|GameSceneService (+40)]]
+- [[_COMMUNITY_MailHudView (+40)|MailHudView (+40)]]
+- [[_COMMUNITY_ItemQuantityPopupView (+40)|ItemQuantityPopupView (+40)]]
+- [[_COMMUNITY_MarketPopupView (+40)|MarketPopupView (+40)]]
+- [[_COMMUNITY_ISaveMigration (+39)|ISaveMigration (+39)]]
+- [[_COMMUNITY_StoragePopupViewModel (+39)|StoragePopupViewModel (+39)]]
+- [[_COMMUNITY_ServerRequestBlockService (+38)|ServerRequestBlockService (+38)]]
+- [[_COMMUNITY_Co_gen.cs (+38)|Co_gen.cs (+38)]]
+- [[_COMMUNITY_LocalBackendTradeEconomy (+37)|LocalBackendTradeEconomy (+37)]]
+- [[_COMMUNITY_MqPlaceFacilityPresentationStep (+37)|MqPlaceFacilityPresentationStep (+37)]]
+- [[_COMMUNITY_TrackStore (+37)|TrackStore (+37)]]
+- [[_COMMUNITY_NavButtonsSection (+36)|NavButtonsSection (+36)]]
+- [[_COMMUNITY_LocalItemWorld (+35)|LocalItemWorld (+35)]]
+- [[_COMMUNITY_NetworkResponse (+35)|NetworkResponse (+35)]]
+- [[_COMMUNITY_LocalItemDatabase (+35)|LocalItemDatabase (+35)]]
+- [[_COMMUNITY_PopupViewBase (+35)|PopupViewBase (+35)]]
+- [[_COMMUNITY_RewardPopupView (+35)|RewardPopupView (+35)]]
+- [[_COMMUNITY_PlayerController (+34)|PlayerController (+34)]]
+- [[_COMMUNITY_CmsManager (+34)|CmsManager (+34)]]
+- [[_COMMUNITY_ConsoleCommand (+34)|ConsoleCommand (+34)]]
+- [[_COMMUNITY_RunLocalAuthBackendTests (+34)|RunLocalAuthBackendTests (+34)]]
+- [[_COMMUNITY_UniTask (+34)|UniTask (+34)]]
+- [[_COMMUNITY_ItemIconView (+33)|ItemIconView (+33)]]
+- [[_COMMUNITY_Action (+33)|Action (+33)]]
+- [[_COMMUNITY_ShipApproachAnimator (+33)|ShipApproachAnimator (+33)]]
+- [[_COMMUNITY_PrologueOverlay (+33)|PrologueOverlay (+33)]]
+- [[_COMMUNITY_MainQuestFlowService (+32)|MainQuestFlowService (+32)]]
+- [[_COMMUNITY_FacilityBackendResolverForDev (+32)|FacilityBackendResolverForDev (+32)]]
+- [[_COMMUNITY_ProjectLifetimeScope (+32)|ProjectLifetimeScope (+32)]]
+- [[_COMMUNITY_LocalPortModel (+32)|LocalPortModel (+32)]]
+- [[_COMMUNITY_.EnsureRegistered() (+31)|.EnsureRegistered() (+31)]]
+- [[_COMMUNITY_InputBlockingFacilityBackend (+31)|InputBlockingFacilityBackend (+31)]]
+- [[_COMMUNITY_RunCmsTests (+31)|RunCmsTests (+31)]]
+- [[_COMMUNITY_IQuestPresentationStep (+31)|IQuestPresentationStep (+31)]]
+- [[_COMMUNITY_LocalFacilityModel (+31)|LocalFacilityModel (+31)]]
+- [[_COMMUNITY_LocalTrackWorld (+31)|LocalTrackWorld (+31)]]
+- [[_COMMUNITY_Mq3PortSelectPresentationStep (+31)|Mq3PortSelectPresentationStep (+31)]]
+- [[_COMMUNITY_MailHudViewModel (+31)|MailHudViewModel (+31)]]
+- [[_COMMUNITY_GoverPopupView (+31)|GoverPopupView (+31)]]
+- [[_COMMUNITY_MainView (+31)|MainView (+31)]]
+- [[_COMMUNITY_PortPopupView (+31)|PortPopupView (+31)]]
+- [[_COMMUNITY_LoginView (+30)|LoginView (+30)]]
+- [[_COMMUNITY_NetworkResponse (+30)|NetworkResponse (+30)]]
+- [[_COMMUNITY_RemoteFacilityBackend (+30)|RemoteFacilityBackend (+30)]]
+- [[_COMMUNITY_IFacilityBackend (+29)|IFacilityBackend (+29)]]
+- [[_COMMUNITY_string (+29)|string (+29)]]
+- [[_COMMUNITY_Equals() (+29)|Equals() (+29)]]
+- [[_COMMUNITY_.FirstFleetIdx() (+29)|.FirstFleetIdx() (+29)]]
+- [[_COMMUNITY_DialogueOverlayView (+29)|DialogueOverlayView (+29)]]
+- [[_COMMUNITY_LocalBackend (+29)|LocalBackend (+29)]]
+- [[_COMMUNITY_LocalMailDatabase (+29)|LocalMailDatabase (+29)]]
+- [[_COMMUNITY_FacilityClickHandler (+29)|FacilityClickHandler (+29)]]
+- [[_COMMUNITY_PortHudView (+29)|PortHudView (+29)]]
+- [[_COMMUNITY_HudOverlayState (+28)|HudOverlayState (+28)]]
+- [[_COMMUNITY_IInitializable (+28)|IInitializable (+28)]]
+- [[_COMMUNITY_MonoBehaviour (+28)|MonoBehaviour (+28)]]
+- [[_COMMUNITY_LocalTrackDatabase (+28)|LocalTrackDatabase (+28)]]
+- [[_COMMUNITY_HomesteadMq1ArrivalCinematicRunner (+28)|HomesteadMq1ArrivalCinematicRunner (+28)]]
+- [[_COMMUNITY_Mq2GuidedProducePresentationStep (+28)|Mq2GuidedProducePresentationStep (+28)]]
+- [[_COMMUNITY_InnPopupView (+28)|InnPopupView (+28)]]
+- [[_COMMUNITY_OceanRedDotTracker (+27)|OceanRedDotTracker (+27)]]
+- [[_COMMUNITY_RunLocalMailLoadTests (+27)|RunLocalMailLoadTests (+27)]]
+- [[_COMMUNITY_TopBarView (+27)|TopBarView (+27)]]
+- [[_COMMUNITY_.NewStore() (+27)|.NewStore() (+27)]]
+- [[_COMMUNITY_LocalFacilityBackend (+27)|LocalFacilityBackend (+27)]]
+- [[_COMMUNITY_Mq7ReturnHomePresentationStep (+27)|Mq7ReturnHomePresentationStep (+27)]]
+- [[_COMMUNITY_ICheatBackend (+26)|ICheatBackend (+26)]]
+- [[_COMMUNITY_RunSaveEncryptionTests (+26)|RunSaveEncryptionTests (+26)]]
+- [[_COMMUNITY_OceanPathfinder (+26)|OceanPathfinder (+26)]]
+- [[_COMMUNITY_FacilitySheepFenceAssetBuilder (+26)|FacilitySheepFenceAssetBuilder (+26)]]
+- [[_COMMUNITY_HomesteadHud (+26)|HomesteadHud (+26)]]
+- [[_COMMUNITY_HomesteadArrivalCommitter (+25)|HomesteadArrivalCommitter (+25)]]
+- [[_COMMUNITY_Cms.cs (+25)|Cms.cs (+25)]]
+- [[_COMMUNITY_RunFleetMovementCalculatorTests (+25)|RunFleetMovementCalculatorTests (+25)]]
+- [[_COMMUNITY_.ReqFacilityBuy() (+25)|.ReqFacilityBuy() (+25)]]
+- [[_COMMUNITY_LocalFleetDatabase (+25)|LocalFleetDatabase (+25)]]
+- [[_COMMUNITY_LocalTrackModel (+25)|LocalTrackModel (+25)]]
+- [[_COMMUNITY_PlaytimeTracker (+25)|PlaytimeTracker (+25)]]
+- [[_COMMUNITY_ItemTooltip (+25)|ItemTooltip (+25)]]
+- [[_COMMUNITY_FacilityDecoSteamAssetBuilder (+25)|FacilityDecoSteamAssetBuilder (+25)]]
+- [[_COMMUNITY_Mq5HireCrewPresentationStep (+25)|Mq5HireCrewPresentationStep (+25)]]
+- [[_COMMUNITY_Mq6BuyCargoPresentationStep (+25)|Mq6BuyCargoPresentationStep (+25)]]
+- [[_COMMUNITY_FacilityEditTileOverlay (+25)|FacilityEditTileOverlay (+25)]]
+- [[_COMMUNITY_HomesteadFenceBinder (+25)|HomesteadFenceBinder (+25)]]
+- [[_COMMUNITY_AuthBackendResolverForDev (+24)|AuthBackendResolverForDev (+24)]]
+- [[_COMMUNITY_RunBootDiSmoke (+24)|RunBootDiSmoke (+24)]]
+- [[_COMMUNITY_RunLocalCrewLoadTests (+24)|RunLocalCrewLoadTests (+24)]]
+- [[_COMMUNITY_.OpenRaw() (+24)|.OpenRaw() (+24)]]
+- [[_COMMUNITY_RunRewardPresentationServiceTests (+24)|RunRewardPresentationServiceTests (+24)]]
+- [[_COMMUNITY_RunSessionRecoveryManagerTests.cs (+24)|RunSessionRecoveryManagerTests.cs (+24)]]
+- [[_COMMUNITY_SessionRecoveryManager (+24)|SessionRecoveryManager (+24)]]
+- [[_COMMUNITY_.NewService() (+24)|.NewService() (+24)]]
+- [[_COMMUNITY_Action (+24)|Action (+24)]]
+- [[_COMMUNITY_LocalTradePricePercentCatchup (+24)|LocalTradePricePercentCatchup (+24)]]
+- [[_COMMUNITY_FacilityProductionGrowOverlay (+24)|FacilityProductionGrowOverlay (+24)]]
+- [[_COMMUNITY_Mq7HomeReturnPresentationStep (+24)|Mq7HomeReturnPresentationStep (+24)]]
+- [[_COMMUNITY_CrewStore (+24)|CrewStore (+24)]]
+- [[_COMMUNITY_OceanHud (+24)|OceanHud (+24)]]
+- [[_COMMUNITY_MarketHudView (+24)|MarketHudView (+24)]]
+- [[_COMMUNITY_BuildPlacementService (+23)|BuildPlacementService (+23)]]
+- [[_COMMUNITY_BottomTrayView (+23)|BottomTrayView (+23)]]
+- [[_COMMUNITY_IConsoleCommand (+23)|IConsoleCommand (+23)]]
+- [[_COMMUNITY_ScriptableObject (+23)|ScriptableObject (+23)]]
+- [[_COMMUNITY_LocalPostLoginGameStateLoader (+23)|LocalPostLoginGameStateLoader (+23)]]
+- [[_COMMUNITY_UniTask (+23)|UniTask (+23)]]
+- [[_COMMUNITY_RunLocalPortTests (+23)|RunLocalPortTests (+23)]]
+- [[_COMMUNITY_LocalSaveBackend (+23)|LocalSaveBackend (+23)]]
+- [[_COMMUNITY_MarketPopupViewModel (+23)|MarketPopupViewModel (+23)]]
+- [[_COMMUNITY_OceanBottomButtonsSection (+23)|OceanBottomButtonsSection (+23)]]
+- [[_COMMUNITY_CameraFollow (+22)|CameraFollow (+22)]]
+- [[_COMMUNITY_RunCameraZoomInputDiagnostics (+22)|RunCameraZoomInputDiagnostics (+22)]]
+- [[_COMMUNITY_RunLocalFleetLoadTests (+22)|RunLocalFleetLoadTests (+22)]]
+- [[_COMMUNITY_RunOceanPathfinderTests (+22)|RunOceanPathfinderTests (+22)]]
+- [[_COMMUNITY_FakeFacilityStore (+22)|FakeFacilityStore (+22)]]
+- [[_COMMUNITY_.DeleteAsync() (+22)|.DeleteAsync() (+22)]]
+- [[_COMMUNITY_FacilityFreshCreamSnackHouseAssetBuilder (+22)|FacilityFreshCreamSnackHouseAssetBuilder (+22)]]
+- [[_COMMUNITY_OceanCamera (+22)|OceanCamera (+22)]]
+- [[_COMMUNITY_HomesteadCloudOverlayController (+22)|HomesteadCloudOverlayController (+22)]]
+- [[_COMMUNITY_MailStore (+22)|MailStore (+22)]]
+- [[_COMMUNITY_TradeStore (+22)|TradeStore (+22)]]
+- [[_COMMUNITY_GoverPopupViewModel (+22)|GoverPopupViewModel (+22)]]
+- [[_COMMUNITY_InnPopupViewModel (+22)|InnPopupViewModel (+22)]]
+- [[_COMMUNITY_HomesteadBottomButtonsSection (+22)|HomesteadBottomButtonsSection (+22)]]
+- [[_COMMUNITY_LoginView (+22)|LoginView (+22)]]
+- [[_COMMUNITY_FacilityEditActionBar (+22)|FacilityEditActionBar (+22)]]
+- [[_COMMUNITY_FleetBackendResolverForDev (+21)|FleetBackendResolverForDev (+21)]]
+- [[_COMMUNITY_MailBackendResolverForDev (+21)|MailBackendResolverForDev (+21)]]
+- [[_COMMUNITY_RunLocalItemLoadTests (+21)|RunLocalItemLoadTests (+21)]]
+- [[_COMMUNITY_RunLocalShipLoadTests (+21)|RunLocalShipLoadTests (+21)]]
+- [[_COMMUNITY_RunStoreLifecycleTests (+21)|RunStoreLifecycleTests (+21)]]
+- [[_COMMUNITY_LocalItemModel (+21)|LocalItemModel (+21)]]
+- [[_COMMUNITY_LocalMailModel (+21)|LocalMailModel (+21)]]
+- [[_COMMUNITY_SmokeQaMenu (+21)|SmokeQaMenu (+21)]]
+- [[_COMMUNITY_ChatSection (+21)|ChatSection (+21)]]
+- [[_COMMUNITY_DialogueService (+20)|DialogueService (+20)]]
+- [[_COMMUNITY_TradePricePercentMeanReversion (+20)|TradePricePercentMeanReversion (+20)]]
+- [[_COMMUNITY_.AssignCrewAsync() (+20)|.AssignCrewAsync() (+20)]]
+- [[_COMMUNITY_InputBlockingMailBackend (+20)|InputBlockingMailBackend (+20)]]
+- [[_COMMUNITY_ChatPopupViewModel (+20)|ChatPopupViewModel (+20)]]
+- [[_COMMUNITY_int (+20)|int (+20)]]
+- [[_COMMUNITY_CmsLocalizationGather (+20)|CmsLocalizationGather (+20)]]
+- [[_COMMUNITY_.ParseInt() (+20)|.ParseInt() (+20)]]
+- [[_COMMUNITY_Harness (+20)|Harness (+20)]]
+- [[_COMMUNITY_RunSaveMigrationTests (+20)|RunSaveMigrationTests (+20)]]
+- [[_COMMUNITY_C2P_gen.cs (+20)|C2P_gen.cs (+20)]]
+- [[_COMMUNITY_P2C_gen.cs (+20)|P2C_gen.cs (+20)]]
+- [[_COMMUNITY_ShipAnimationFeature (+20)|ShipAnimationFeature (+20)]]
+- [[_COMMUNITY_ILocalStatusLoader (+20)|ILocalStatusLoader (+20)]]
+- [[_COMMUNITY_.ReqCrewPortStatusAsync() (+20)|.ReqCrewPortStatusAsync() (+20)]]
+- [[_COMMUNITY_LocalTradeBackend (+20)|LocalTradeBackend (+20)]]
+- [[_COMMUNITY_LocalTradePricePercentDatabase (+20)|LocalTradePricePercentDatabase (+20)]]
+- [[_COMMUNITY_FacilityProductionTicker (+20)|FacilityProductionTicker (+20)]]
+- [[_COMMUNITY_InnHudView (+20)|InnHudView (+20)]]
+- [[_COMMUNITY_ITutorialGuideState (+19)|ITutorialGuideState (+19)]]
+- [[_COMMUNITY_NetworkResponse (+19)|NetworkResponse (+19)]]
+- [[_COMMUNITY_CmsEx (+19)|CmsEx (+19)]]
+- [[_COMMUNITY_Action (+19)|Action (+19)]]
+- [[_COMMUNITY_Action (+19)|Action (+19)]]
+- [[_COMMUNITY_LocalTownCommerceDatabase (+19)|LocalTownCommerceDatabase (+19)]]
+- [[_COMMUNITY_.AcceptMainQuestAsync() (+19)|.AcceptMainQuestAsync() (+19)]]
+- [[_COMMUNITY_LocalTrackBackend (+19)|LocalTrackBackend (+19)]]
+- [[_COMMUNITY_.AssignCrewAsync() (+19)|.AssignCrewAsync() (+19)]]
+- [[_COMMUNITY_RemoteMailBackend (+19)|RemoteMailBackend (+19)]]
+- [[_COMMUNITY_Mq3PortClaimPresentationStep (+19)|Mq3PortClaimPresentationStep (+19)]]
+- [[_COMMUNITY_Mq4EnterInnPresentationStep (+19)|Mq4EnterInnPresentationStep (+19)]]
+- [[_COMMUNITY_Mq7HarborPresentationStep (+19)|Mq7HarborPresentationStep (+19)]]
+- [[_COMMUNITY_ForeignPortReturnPresentationStep (+19)|ForeignPortReturnPresentationStep (+19)]]
+- [[_COMMUNITY_Mq3SailPresentationStep (+19)|Mq3SailPresentationStep (+19)]]
+- [[_COMMUNITY_C2L_gen.cs (+19)|C2L_gen.cs (+19)]]
+- [[_COMMUNITY_L2C_gen.cs (+19)|L2C_gen.cs (+19)]]
+- [[_COMMUNITY_PortPopupViewModel (+19)|PortPopupViewModel (+19)]]
+- [[_COMMUNITY_MarketBuyPopupViewModel (+19)|MarketBuyPopupViewModel (+19)]]
+- [[_COMMUNITY_.AssignCrewAsync() (+18)|.AssignCrewAsync() (+18)]]
+- [[_COMMUNITY_.DeleteAsync() (+18)|.DeleteAsync() (+18)]]
+- [[_COMMUNITY_Proto (+18)|Proto (+18)]]
+- [[_COMMUNITY_UniTask (+18)|UniTask (+18)]]
+- [[_COMMUNITY_CmsGoodsRow (+18)|CmsGoodsRow (+18)]]
+- [[_COMMUNITY_ColliderVisualizerFeature (+18)|ColliderVisualizerFeature (+18)]]
+- [[_COMMUNITY_RunDialogueServiceTests (+18)|RunDialogueServiceTests (+18)]]
+- [[_COMMUNITY_NetworkResponse (+18)|NetworkResponse (+18)]]
+- [[_COMMUNITY_RunMq4PortTutorialDiagnostics.cs (+18)|RunMq4PortTutorialDiagnostics.cs (+18)]]
+- [[_COMMUNITY_UniTask (+18)|UniTask (+18)]]
+- [[_COMMUNITY_UniTask (+18)|UniTask (+18)]]
+- [[_COMMUNITY_LocalCrewDatabase (+18)|LocalCrewDatabase (+18)]]
+- [[_COMMUNITY_LocalPortDatabase (+18)|LocalPortDatabase (+18)]]
+- [[_COMMUNITY_PopupManager (+18)|PopupManager (+18)]]
+- [[_COMMUNITY_ConfirmPopupView (+18)|ConfirmPopupView (+18)]]
+- [[_COMMUNITY_InputBlockOverlay (+18)|InputBlockOverlay (+18)]]
+- [[_COMMUNITY_LoginViewModel (+18)|LoginViewModel (+18)]]
+- [[_COMMUNITY_SettlementSection (+18)|SettlementSection (+18)]]
+- [[_COMMUNITY_SceneReadinessGate (+17)|SceneReadinessGate (+17)]]
+- [[_COMMUNITY_UnlockService (+17)|UnlockService (+17)]]
+- [[_COMMUNITY_CollisionOverlayFeature (+17)|CollisionOverlayFeature (+17)]]
+- [[_COMMUNITY_PosLogFeature (+17)|PosLogFeature (+17)]]
+- [[_COMMUNITY_CargoBackendResolverForDev (+17)|CargoBackendResolverForDev (+17)]]
+- [[_COMMUNITY_PortBackendResolverForDev (+17)|PortBackendResolverForDev (+17)]]
+- [[_COMMUNITY_TradeBackendResolverForDev (+17)|TradeBackendResolverForDev (+17)]]
+- [[_COMMUNITY_FakeGameClock (+17)|FakeGameClock (+17)]]
+- [[_COMMUNITY_Action (+17)|Action (+17)]]
+- [[_COMMUNITY_RunSceneReadinessGateTests (+17)|RunSceneReadinessGateTests (+17)]]
+- [[_COMMUNITY_Proto (+17)|Proto (+17)]]
+- [[_COMMUNITY_ILocalBackendTradeEconomy (+17)|ILocalBackendTradeEconomy (+17)]]
+- [[_COMMUNITY_.BuyAsync() (+17)|.BuyAsync() (+17)]]
+- [[_COMMUNITY_LocalMailWorld (+17)|LocalMailWorld (+17)]]
+- [[_COMMUNITY_CameraZoomBoundsBinder (+17)|CameraZoomBoundsBinder (+17)]]
+- [[_COMMUNITY_PlacementInputBinder (+17)|PlacementInputBinder (+17)]]
+- [[_COMMUNITY_Equals() (+16)|Equals() (+16)]]
+- [[_COMMUNITY_FacilityEditService (+16)|FacilityEditService (+16)]]
+- [[_COMMUNITY_PortHudService (+16)|PortHudService (+16)]]
+- [[_COMMUNITY_PortInnService (+16)|PortInnService (+16)]]
+- [[_COMMUNITY_ServerRequestBlockState (+16)|ServerRequestBlockState (+16)]]
+- [[_COMMUNITY_AddressablesAssetLoader (+16)|AddressablesAssetLoader (+16)]]
+- [[_COMMUNITY_ISaveBackend (+16)|ISaveBackend (+16)]]
+- [[_COMMUNITY_.LoadCargoAsync() (+16)|.LoadCargoAsync() (+16)]]
+- [[_COMMUNITY_.ReqCrewHireAsync() (+16)|.ReqCrewHireAsync() (+16)]]
+- [[_COMMUNITY_.BuyAsync() (+16)|.BuyAsync() (+16)]]
+- [[_COMMUNITY_Harness (+16)|Harness (+16)]]
+- [[_COMMUNITY_.ReqMsg() (+16)|.ReqMsg() (+16)]]
+- [[_COMMUNITY_NetworkClientBase (+16)|NetworkClientBase (+16)]]
+- [[_COMMUNITY_GridCoordinateService (+16)|GridCoordinateService (+16)]]
+- [[_COMMUNITY_TrackBackendResolverForDev (+16)|TrackBackendResolverForDev (+16)]]
+- [[_COMMUNITY_StubTrackBackend (+16)|StubTrackBackend (+16)]]
+- [[_COMMUNITY_RunOceanPathFixtureTests (+16)|RunOceanPathFixtureTests (+16)]]
+- [[_COMMUNITY_RunServerRequestBlockTests (+16)|RunServerRequestBlockTests (+16)]]
+- [[_COMMUNITY_AccountStore (+16)|AccountStore (+16)]]
+- [[_COMMUNITY_StubLobbyClient (+16)|StubLobbyClient (+16)]]
+- [[_COMMUNITY_EC2lType (+16)|EC2lType (+16)]]
+- [[_COMMUNITY_.LoadCargoAsync() (+16)|.LoadCargoAsync() (+16)]]
+- [[_COMMUNITY_LocalFleetBackend (+16)|LocalFleetBackend (+16)]]
+- [[_COMMUNITY_LocalTradeBoughtDatabase (+16)|LocalTradeBoughtDatabase (+16)]]
+- [[_COMMUNITY_HudViewBase (+16)|HudViewBase (+16)]]
+- [[_COMMUNITY_ShipController (+16)|ShipController (+16)]]
+- [[_COMMUNITY_ClientNetworkBootstrap (+16)|ClientNetworkBootstrap (+16)]]
+- [[_COMMUNITY_ServerErrorService (+16)|ServerErrorService (+16)]]
+- [[_COMMUNITY_SmokeQaCommand (+15)|SmokeQaCommand (+15)]]
+- [[_COMMUNITY_PersistentHudCoordinator (+15)|PersistentHudCoordinator (+15)]]
+- [[_COMMUNITY_.ReqFleetAssignCrew() (+15)|.ReqFleetAssignCrew() (+15)]]
+- [[_COMMUNITY_.AcceptMainQuestAsync() (+15)|.AcceptMainQuestAsync() (+15)]]
+- [[_COMMUNITY_.ReqFleetAssignCrew() (+15)|.ReqFleetAssignCrew() (+15)]]
+- [[_COMMUNITY_UniTask (+15)|UniTask (+15)]]
+- [[_COMMUNITY_FakeUnlockTrackStore (+15)|FakeUnlockTrackStore (+15)]]
+- [[_COMMUNITY_LocalCrewModel (+15)|LocalCrewModel (+15)]]
+- [[_COMMUNITY_LocalPortBackend (+15)|LocalPortBackend (+15)]]
+- [[_COMMUNITY_LocalTradeEventDatabase (+15)|LocalTradeEventDatabase (+15)]]
+- [[_COMMUNITY_.AccumulateGetItems() (+15)|.AccumulateGetItems() (+15)]]
+- [[_COMMUNITY_.LoadCargoAsync() (+15)|.LoadCargoAsync() (+15)]]
+- [[_COMMUNITY_.ReqCrewHireAsync() (+15)|.ReqCrewHireAsync() (+15)]]
+- [[_COMMUNITY_.BuyAsync() (+15)|.BuyAsync() (+15)]]
+- [[_COMMUNITY_PortMarkerManager (+15)|PortMarkerManager (+15)]]
+- [[_COMMUNITY_GameplayInputBinder (+15)|GameplayInputBinder (+15)]]
+- [[_COMMUNITY_MarketSellPopupViewModel (+15)|MarketSellPopupViewModel (+15)]]
+- [[_COMMUNITY_IC2lPacket (+15)|IC2lPacket (+15)]]
+- [[_COMMUNITY_IL2cPacket (+15)|IL2cPacket (+15)]]
+- [[_COMMUNITY_BottomTrayService (+14)|BottomTrayService (+14)]]
+- [[_COMMUNITY_RewardPresentationService (+14)|RewardPresentationService (+14)]]
+- [[_COMMUNITY_.LoadCargoAsync() (+14)|.LoadCargoAsync() (+14)]]
+- [[_COMMUNITY_.ReqCrewHireAsync() (+14)|.ReqCrewHireAsync() (+14)]]
+- [[_COMMUNITY_.BuyAsync() (+14)|.BuyAsync() (+14)]]
+- [[_COMMUNITY_TradePriceCalculator (+14)|TradePriceCalculator (+14)]]
+- [[_COMMUNITY_.AcceptMainQuestAsync() (+14)|.AcceptMainQuestAsync() (+14)]]
+- [[_COMMUNITY_.SaveUnloadCargoAsync() (+14)|.SaveUnloadCargoAsync() (+14)]]
+- [[_COMMUNITY_ChatSettingsPopupView (+14)|ChatSettingsPopupView (+14)]]
+- [[_COMMUNITY_LobbyClient (+14)|LobbyClient (+14)]]
+- [[_COMMUNITY_IGridCoordinateService (+14)|IGridCoordinateService (+14)]]
+- [[_COMMUNITY_GameClock (+14)|GameClock (+14)]]
+- [[_COMMUNITY_.PostAsync() (+14)|.PostAsync() (+14)]]
+- [[_COMMUNITY_RunCorePrimitiveTests (+14)|RunCorePrimitiveTests (+14)]]
+- [[_COMMUNITY_.BuildTownBackend() (+14)|.BuildTownBackend() (+14)]]
+- [[_COMMUNITY_RunMq4PortTutorialDiagnostics (+14)|RunMq4PortTutorialDiagnostics (+14)]]
+- [[_COMMUNITY_RunPlaytimeTrackerTests (+14)|RunPlaytimeTrackerTests (+14)]]
+- [[_COMMUNITY_RunShipControllerTests (+14)|RunShipControllerTests (+14)]]
+- [[_COMMUNITY_Action (+14)|Action (+14)]]
+- [[_COMMUNITY_NetworkResponse (+14)|NetworkResponse (+14)]]
+- [[_COMMUNITY_RunTransportDispatchTests (+14)|RunTransportDispatchTests (+14)]]
+- [[_COMMUNITY_StubLobbyClient (+14)|StubLobbyClient (+14)]]
+- [[_COMMUNITY_NetworkResponse (+14)|NetworkResponse (+14)]]
+- [[_COMMUNITY_C2Pf_gen.cs (+14)|C2Pf_gen.cs (+14)]]
+- [[_COMMUNITY_EL2cType (+14)|EL2cType (+14)]]
+- [[_COMMUNITY_Pf2C_gen.cs (+14)|Pf2C_gen.cs (+14)]]
+- [[_COMMUNITY_SaveListPopupFactory (+14)|SaveListPopupFactory (+14)]]
+- [[_COMMUNITY_LocalAuthBackend (+14)|LocalAuthBackend (+14)]]
+- [[_COMMUNITY_LocalTownInvestAccumDatabase (+14)|LocalTownInvestAccumDatabase (+14)]]
+- [[_COMMUNITY_LocalTradeEventModel (+14)|LocalTradeEventModel (+14)]]
+- [[_COMMUNITY_LocalTradeTaxDatabase (+14)|LocalTradeTaxDatabase (+14)]]
+- [[_COMMUNITY_.AcceptMainQuestAsync() (+14)|.AcceptMainQuestAsync() (+14)]]
+- [[_COMMUNITY_PrologueSetup (+14)|PrologueSetup (+14)]]
+- [[_COMMUNITY_AutoCharacterMover (+14)|AutoCharacterMover (+14)]]
+- [[_COMMUNITY_BottomTrayState (+13)|BottomTrayState (+13)]]
+- [[_COMMUNITY_IFacilityEditService (+13)|IFacilityEditService (+13)]]
+- [[_COMMUNITY_InputBoundaryService (+13)|InputBoundaryService (+13)]]
+- [[_COMMUNITY_MailHudService (+13)|MailHudService (+13)]]
+- [[_COMMUNITY_UiViewVisibilityState (+13)|UiViewVisibilityState (+13)]]
+- [[_COMMUNITY_IAssetLoader (+13)|IAssetLoader (+13)]]
+- [[_COMMUNITY_.AcceptMainQuestAsync() (+13)|.AcceptMainQuestAsync() (+13)]]
+- [[_COMMUNITY_MemoryAuthCredentialStore (+13)|MemoryAuthCredentialStore (+13)]]
+- [[_COMMUNITY_.ReqItemLoadCargo() (+13)|.ReqItemLoadCargo() (+13)]]
+- [[_COMMUNITY_Action (+13)|Action (+13)]]
+- [[_COMMUNITY_.ReqItemLoadCargo() (+13)|.ReqItemLoadCargo() (+13)]]
+- [[_COMMUNITY_Proto (+13)|Proto (+13)]]
+- [[_COMMUNITY_CmsProviderStub (+13)|CmsProviderStub (+13)]]
+- [[_COMMUNITY_CmsScriptableObjectImporter (+13)|CmsScriptableObjectImporter (+13)]]
+- [[_COMMUNITY_.ParseBool() (+13)|.ParseBool() (+13)]]
+- [[_COMMUNITY_UnlockBinder (+13)|UnlockBinder (+13)]]
+- [[_COMMUNITY_.SendAsync() (+13)|.SendAsync() (+13)]]
+- [[_COMMUNITY_.Destroy() (+13)|.Destroy() (+13)]]
+- [[_COMMUNITY_UserBackendResolverForDev (+13)|UserBackendResolverForDev (+13)]]
+- [[_COMMUNITY_.ReqItemLoadCargo() (+13)|.ReqItemLoadCargo() (+13)]]
+- [[_COMMUNITY_RunLocalTradeTests.cs (+13)|RunLocalTradeTests.cs (+13)]]
+- [[_COMMUNITY_.CodeOfPortStatus() (+13)|.CodeOfPortStatus() (+13)]]
+- [[_COMMUNITY_RunMainQuestSequencingTests (+13)|RunMainQuestSequencingTests (+13)]]
+- [[_COMMUNITY_.RunAllTestsAsync() (+13)|.RunAllTestsAsync() (+13)]]
+- [[_COMMUNITY_RunRewardPopupGuardTests (+13)|RunRewardPopupGuardTests (+13)]]
+- [[_COMMUNITY_StubLobbyClient (+13)|StubLobbyClient (+13)]]
+- [[_COMMUNITY_Action (+13)|Action (+13)]]
+- [[_COMMUNITY_.ReqItemLoadCargo() (+13)|.ReqItemLoadCargo() (+13)]]
+- [[_COMMUNITY_.ReqItemLoadCargo() (+13)|.ReqItemLoadCargo() (+13)]]
+- [[_COMMUNITY_.ReqItemLoadCargo() (+13)|.ReqItemLoadCargo() (+13)]]
+- [[_COMMUNITY_.ReqItemLoadCargo() (+13)|.ReqItemLoadCargo() (+13)]]
+- [[_COMMUNITY_UniTask (+13)|UniTask (+13)]]
+- [[_COMMUNITY_FakeCmsProvider (+13)|FakeCmsProvider (+13)]]
+- [[_COMMUNITY_LocalCargoBackend (+13)|LocalCargoBackend (+13)]]
+- [[_COMMUNITY_UniTask (+13)|UniTask (+13)]]
+- [[_COMMUNITY_LocalMailBackend (+13)|LocalMailBackend (+13)]]
+- [[_COMMUNITY_LocalTownBackend (+13)|LocalTownBackend (+13)]]
+- [[_COMMUNITY_LocalTradePricePercentModel (+13)|LocalTradePricePercentModel (+13)]]
+- [[_COMMUNITY_.PlanAsync() (+13)|.PlanAsync() (+13)]]
+- [[_COMMUNITY_WindCurrentSystem (+13)|WindCurrentSystem (+13)]]
+- [[_COMMUNITY_SettlementRuleBasedTileMapBuilder (+13)|SettlementRuleBasedTileMapBuilder (+13)]]
+- [[_COMMUNITY_TileCatalog (+13)|TileCatalog (+13)]]
+- [[_COMMUNITY_GameplayInputBlockState (+12)|GameplayInputBlockState (+12)]]
+- [[_COMMUNITY_HarvestAllRedDotChecker (+12)|HarvestAllRedDotChecker (+12)]]
+- [[_COMMUNITY_NetworkResponse (+12)|NetworkResponse (+12)]]
+- [[_COMMUNITY_PushClient (+12)|PushClient (+12)]]
+- [[_COMMUNITY_CmsChatCategoryTable (+12)|CmsChatCategoryTable (+12)]]
+- [[_COMMUNITY_CmsCrewTable (+12)|CmsCrewTable (+12)]]
+- [[_COMMUNITY_CmsDefaultFacilityTable (+12)|CmsDefaultFacilityTable (+12)]]
+- [[_COMMUNITY_CmsDefaultFleetTable (+12)|CmsDefaultFleetTable (+12)]]
+- [[_COMMUNITY_CmsDefaultItemTable (+12)|CmsDefaultItemTable (+12)]]
+- [[_COMMUNITY_CmsDefaultMailTable (+12)|CmsDefaultMailTable (+12)]]
+- [[_COMMUNITY_CmsDefaultShipTable (+12)|CmsDefaultShipTable (+12)]]
+- [[_COMMUNITY_CmsDialogueTable (+12)|CmsDialogueTable (+12)]]
+- [[_COMMUNITY_CmsEnumTextTable (+12)|CmsEnumTextTable (+12)]]
+- [[_COMMUNITY_CmsFacilityTable (+12)|CmsFacilityTable (+12)]]
+- [[_COMMUNITY_CmsGoodsTable (+12)|CmsGoodsTable (+12)]]
+- [[_COMMUNITY_CmsItemBoxTable (+12)|CmsItemBoxTable (+12)]]
+- [[_COMMUNITY_CmsItemTable (+12)|CmsItemTable (+12)]]
+- [[_COMMUNITY_CmsMailTable (+12)|CmsMailTable (+12)]]
+- [[_COMMUNITY_CmsMainQuestTable (+12)|CmsMainQuestTable (+12)]]
+- [[_COMMUNITY_CmsMarketTable (+12)|CmsMarketTable (+12)]]
+- [[_COMMUNITY_CmsPortLevelTable (+12)|CmsPortLevelTable (+12)]]
+- [[_COMMUNITY_CmsPortTable (+12)|CmsPortTable (+12)]]
+- [[_COMMUNITY_CmsProductionTable (+12)|CmsProductionTable (+12)]]
+- [[_COMMUNITY_CmsProvider (+12)|CmsProvider (+12)]]
+- [[_COMMUNITY_IEnumerable (+12)|IEnumerable (+12)]]
+- [[_COMMUNITY_CmsRegionTable (+12)|CmsRegionTable (+12)]]
+- [[_COMMUNITY_.ParseIntList() (+12)|.ParseIntList() (+12)]]
+- [[_COMMUNITY_CmsScriptableObjectImporterTest (+12)|CmsScriptableObjectImporterTest (+12)]]
+- [[_COMMUNITY_CmsShipTable (+12)|CmsShipTable (+12)]]
+- [[_COMMUNITY_CmsStorageLevelTable (+12)|CmsStorageLevelTable (+12)]]
+- [[_COMMUNITY_CmsTileExpansionTable (+12)|CmsTileExpansionTable (+12)]]
+- [[_COMMUNITY_CmsUnlockTable (+12)|CmsUnlockTable (+12)]]
+- [[_COMMUNITY_CmsUserLevelTable (+12)|CmsUserLevelTable (+12)]]
+- [[_COMMUNITY_InfoTileCommand (+12)|InfoTileCommand (+12)]]
+- [[_COMMUNITY_ConsoleCommandRegistry (+12)|ConsoleCommandRegistry (+12)]]
+- [[_COMMUNITY_FakeDialogueView (+12)|FakeDialogueView (+12)]]
+- [[_COMMUNITY_FakeGrid (+12)|FakeGrid (+12)]]
+- [[_COMMUNITY_RunShipCrewStoreTests (+12)|RunShipCrewStoreTests (+12)]]
+- [[_COMMUNITY_NetworkResponse (+12)|NetworkResponse (+12)]]
+- [[_COMMUNITY_StubLobbyClient (+12)|StubLobbyClient (+12)]]
+- [[_COMMUNITY_Proto (+12)|Proto (+12)]]
+- [[_COMMUNITY_LocalTownCommerceModel (+12)|LocalTownCommerceModel (+12)]]
+- [[_COMMUNITY_LocalTownInvestAccumModel (+12)|LocalTownInvestAccumModel (+12)]]
+- [[_COMMUNITY_LocalTradePricePercentCvar.cs (+12)|LocalTradePricePercentCvar.cs (+12)]]
+- [[_COMMUNITY_LocalTradeTaxModel (+12)|LocalTradeTaxModel (+12)]]
+- [[_COMMUNITY_LocalFleetWorld (+12)|LocalFleetWorld (+12)]]
+- [[_COMMUNITY_.ExpandTileAsync() (+12)|.ExpandTileAsync() (+12)]]
+- [[_COMMUNITY_IGameSceneService (+12)|IGameSceneService (+12)]]
+- [[_COMMUNITY_FacilityChimneySmokeAssetBuilder (+12)|FacilityChimneySmokeAssetBuilder (+12)]]
+- [[_COMMUNITY_ShaderRenderer (+12)|ShaderRenderer (+12)]]
+- [[_COMMUNITY_SpriteHitTest (+12)|SpriteHitTest (+12)]]
+- [[_COMMUNITY_ProductionPopupViewModelFactory (+12)|ProductionPopupViewModelFactory (+12)]]
+- [[_COMMUNITY_PortPopupViewModelFactory (+12)|PortPopupViewModelFactory (+12)]]
+- [[_COMMUNITY_.ApplyBuildMode() (+12)|.ApplyBuildMode() (+12)]]
+- [[_COMMUNITY_BuildPlacementState (+11)|BuildPlacementState (+11)]]
+- [[_COMMUNITY_HomesteadOceanButtonRedDotChecker (+11)|HomesteadOceanButtonRedDotChecker (+11)]]
+- [[_COMMUNITY_InnHudService (+11)|InnHudService (+11)]]
+- [[_COMMUNITY_MarketHudService (+11)|MarketHudService (+11)]]
+- [[_COMMUNITY_.ExpandTileAsync() (+11)|.ExpandTileAsync() (+11)]]
+- [[_COMMUNITY_CinematicSkipOverlayView (+11)|CinematicSkipOverlayView (+11)]]
+- [[_COMMUNITY_ILobbyClient (+11)|ILobbyClient (+11)]]
+- [[_COMMUNITY_.ReqCrewPortStatus() (+11)|.ReqCrewPortStatus() (+11)]]
+- [[_COMMUNITY_.ReqTradeBuy() (+11)|.ReqTradeBuy() (+11)]]
+- [[_COMMUNITY_TopBarViewModel (+11)|TopBarViewModel (+11)]]
+- [[_COMMUNITY_BootstrapController (+11)|BootstrapController (+11)]]
+- [[_COMMUNITY_NetworkSession (+11)|NetworkSession (+11)]]
+- [[_COMMUNITY_RunGameClockTests (+11)|RunGameClockTests (+11)]]
+- [[_COMMUNITY_.ReqTradeBuy() (+11)|.ReqTradeBuy() (+11)]]
+- [[_COMMUNITY_.ReqTradeBuy() (+11)|.ReqTradeBuy() (+11)]]
+- [[_COMMUNITY_.ReqItemLoadCargo() (+11)|.ReqItemLoadCargo() (+11)]]
+- [[_COMMUNITY_.ReqTradeBuy() (+11)|.ReqTradeBuy() (+11)]]
+- [[_COMMUNITY_.ReqTradeBuy() (+11)|.ReqTradeBuy() (+11)]]
+- [[_COMMUNITY_.ReqTradeBuy() (+11)|.ReqTradeBuy() (+11)]]
+- [[_COMMUNITY_CoastTileSetup (+11)|CoastTileSetup (+11)]]
+- [[_COMMUNITY_LocalAssignmentRebuilder (+11)|LocalAssignmentRebuilder (+11)]]
+- [[_COMMUNITY_.Create() (+11)|.Create() (+11)]]
+- [[_COMMUNITY_LocalTradeBoughtModel (+11)|LocalTradeBoughtModel (+11)]]
+- [[_COMMUNITY_LocalUserBackend (+11)|LocalUserBackend (+11)]]
+- [[_COMMUNITY_ToastMsg (+11)|ToastMsg (+11)]]
+- [[_COMMUNITY_FacilitySteppingStoneBridgeAssetBuilder (+11)|FacilitySteppingStoneBridgeAssetBuilder (+11)]]
+- [[_COMMUNITY_CopyTextureRenderer (+11)|CopyTextureRenderer (+11)]]
+- [[_COMMUNITY_ShipRenderer (+11)|ShipRenderer (+11)]]
+- [[_COMMUNITY_FacilityProductionVisual (+11)|FacilityProductionVisual (+11)]]
+- [[_COMMUNITY_OwnedAreaService (+11)|OwnedAreaService (+11)]]
+- [[_COMMUNITY_QuestPresentationPipeline (+11)|QuestPresentationPipeline (+11)]]
+- [[_COMMUNITY_SaveListViewModel (+11)|SaveListViewModel (+11)]]
+- [[_COMMUNITY_MarketBuyPopupViewModelFactory (+11)|MarketBuyPopupViewModelFactory (+11)]]
+- [[_COMMUNITY_MarketSellPopupViewModelFactory (+11)|MarketSellPopupViewModelFactory (+11)]]
+- [[_COMMUNITY_.Start() (+11)|.Start() (+11)]]
+- [[_COMMUNITY_FacilityEditState (+10)|FacilityEditState (+10)]]
+- [[_COMMUNITY_MainQuestUnlockEvaluator (+10)|MainQuestUnlockEvaluator (+10)]]
+- [[_COMMUNITY_PopupVisibilityState (+10)|PopupVisibilityState (+10)]]
+- [[_COMMUNITY_.ExpandTileAsync() (+10)|.ExpandTileAsync() (+10)]]
+- [[_COMMUNITY_Equals() (+10)|Equals() (+10)]]
+- [[_COMMUNITY_.InvestAsync() (+10)|.InvestAsync() (+10)]]
+- [[_COMMUNITY_UniTask (+10)|UniTask (+10)]]
+- [[_COMMUNITY_.ReqFetch() (+10)|.ReqFetch() (+10)]]
+- [[_COMMUNITY_StatusClient (+10)|StatusClient (+10)]]
+- [[_COMMUNITY_CmsCrewRow (+10)|CmsCrewRow (+10)]]
+- [[_COMMUNITY_IEnumerable (+10)|IEnumerable (+10)]]
+- [[_COMMUNITY_ICmsProvider (+10)|ICmsProvider (+10)]]
+- [[_COMMUNITY_HomesteadConfig (+10)|HomesteadConfig (+10)]]
+- [[_COMMUNITY_ConsoleCommandHelpers (+10)|ConsoleCommandHelpers (+10)]]
+- [[_COMMUNITY_IdJsonConverter (+10)|IdJsonConverter (+10)]]
+- [[_COMMUNITY_LifetimeScope (+10)|LifetimeScope (+10)]]
+- [[_COMMUNITY_Proto (+10)|Proto (+10)]]
+- [[_COMMUNITY_PortPopupFactory (+10)|PortPopupFactory (+10)]]
+- [[_COMMUNITY_.ExpandTileAsync() (+10)|.ExpandTileAsync() (+10)]]
+- [[_COMMUNITY_UIToolkitHitTest (+10)|UIToolkitHitTest (+10)]]
+- [[_COMMUNITY_PlaceholderSprites (+10)|PlaceholderSprites (+10)]]
+- [[_COMMUNITY_ErrorInfoHandler (+10)|ErrorInfoHandler (+10)]]
+- [[_COMMUNITY_IGameplayInputBlockState (+9)|IGameplayInputBlockState (+9)]]
+- [[_COMMUNITY_IInteractionState (+9)|IInteractionState (+9)]]
+- [[_COMMUNITY_IPortPopupState (+9)|IPortPopupState (+9)]]
+- [[_COMMUNITY_ItemIconService (+9)|ItemIconService (+9)]]
+- [[_COMMUNITY_CameraZoomInput (+9)|CameraZoomInput (+9)]]
+- [[_COMMUNITY_Action (+9)|Action (+9)]]
+- [[_COMMUNITY_CmsDefaultShipRow (+9)|CmsDefaultShipRow (+9)]]
+- [[_COMMUNITY_CmsMainQuestRow (+9)|CmsMainQuestRow (+9)]]
+- [[_COMMUNITY_GameConfig (+9)|GameConfig (+9)]]
+- [[_COMMUNITY_PrologueEntry (+9)|PrologueEntry (+9)]]
+- [[_COMMUNITY_.AvailableIn() (+9)|.AvailableIn() (+9)]]
+- [[_COMMUNITY_NetworkEventBus (+9)|NetworkEventBus (+9)]]
+- [[_COMMUNITY_ConsoleCommandHistory (+9)|ConsoleCommandHistory (+9)]]
+- [[_COMMUNITY_.ReqItemLoadCargo() (+9)|.ReqItemLoadCargo() (+9)]]
+- [[_COMMUNITY_SeaWaveFrameTimeProbe (+9)|SeaWaveFrameTimeProbe (+9)]]
+- [[_COMMUNITY_WindCurrentData (+9)|WindCurrentData (+9)]]
+- [[_COMMUNITY_C2E_gen.cs (+9)|C2E_gen.cs (+9)]]
+- [[_COMMUNITY_E2C_gen.cs (+9)|E2C_gen.cs (+9)]]
+- [[_COMMUNITY_FacilityChimneyConfig (+9)|FacilityChimneyConfig (+9)]]
+- [[_COMMUNITY_ConfirmPopupFactory (+9)|ConfirmPopupFactory (+9)]]
+- [[_COMMUNITY_GoverPopupFactory (+9)|GoverPopupFactory (+9)]]
+- [[_COMMUNITY_ProductionPopupFactory (+9)|ProductionPopupFactory (+9)]]
+- [[_COMMUNITY_LocalTradeDatabase (+9)|LocalTradeDatabase (+9)]]
+- [[_COMMUNITY_HudManager (+9)|HudManager (+9)]]
+- [[_COMMUNITY_.Calculate() (+9)|.Calculate() (+9)]]
+- [[_COMMUNITY_FacilityDecoLoopAssetBuilder (+9)|FacilityDecoLoopAssetBuilder (+9)]]
+- [[_COMMUNITY_FacilityProductionIdleAssetBuilder (+9)|FacilityProductionIdleAssetBuilder (+9)]]
+- [[_COMMUNITY_PassabilityManager (+9)|PassabilityManager (+9)]]
+- [[_COMMUNITY_IQuestPresentationPipeline (+9)|IQuestPresentationPipeline (+9)]]
+- [[_COMMUNITY_DevLoginCache (+8)|DevLoginCache (+8)]]
+- [[_COMMUNITY_PennantWindBehaviour (+8)|PennantWindBehaviour (+8)]]
+- [[_COMMUNITY_IBottomTrayService (+8)|IBottomTrayService (+8)]]
+- [[_COMMUNITY_PortHudState (+8)|PortHudState (+8)]]
+- [[_COMMUNITY_SafeAreaState.cs (+8)|SafeAreaState.cs (+8)]]
+- [[_COMMUNITY_.AuthenticateAsync() (+8)|.AuthenticateAsync() (+8)]]
+- [[_COMMUNITY_.CompleteAsync() (+8)|.CompleteAsync() (+8)]]
+- [[_COMMUNITY_TradeImpactCalculator (+8)|TradeImpactCalculator (+8)]]
+- [[_COMMUNITY_CmsDefaultFleetRow (+8)|CmsDefaultFleetRow (+8)]]
+- [[_COMMUNITY_CmsDialogueRow (+8)|CmsDialogueRow (+8)]]
+- [[_COMMUNITY_CmsItemBoxRow (+8)|CmsItemBoxRow (+8)]]
+- [[_COMMUNITY_CmsPortRow (+8)|CmsPortRow (+8)]]
+- [[_COMMUNITY_.GetPortLevelTable() (+8)|.GetPortLevelTable() (+8)]]
+- [[_COMMUNITY_CmsRegionRow (+8)|CmsRegionRow (+8)]]
+- [[_COMMUNITY_CmsShipRow (+8)|CmsShipRow (+8)]]
+- [[_COMMUNITY_CmsStorageLevelRow (+8)|CmsStorageLevelRow (+8)]]
+- [[_COMMUNITY_.GetUserLevelTable() (+8)|.GetUserLevelTable() (+8)]]
+- [[_COMMUNITY_ItemTypeEx (+8)|ItemTypeEx (+8)]]
+- [[_COMMUNITY_MoveCommand (+8)|MoveCommand (+8)]]
+- [[_COMMUNITY_PrologueConfig (+8)|PrologueConfig (+8)]]
+- [[_COMMUNITY_RunFleetStoreTests (+8)|RunFleetStoreTests (+8)]]
+- [[_COMMUNITY_RunMq1GuidedBuildDiagnostics.cs (+8)|RunMq1GuidedBuildDiagnostics.cs (+8)]]
+- [[_COMMUNITY_.Run() (+8)|.Run() (+8)]]
+- [[_COMMUNITY_SpriteHitTestProbe (+8)|SpriteHitTestProbe (+8)]]
+- [[_COMMUNITY_FakeItemStore (+8)|FakeItemStore (+8)]]
+- [[_COMMUNITY_.CompleteTypewriter() (+8)|.CompleteTypewriter() (+8)]]
+- [[_COMMUNITY_PlaytimeFormat (+8)|PlaytimeFormat (+8)]]
+- [[_COMMUNITY_ProducingAniFeature (+8)|ProducingAniFeature (+8)]]
+- [[_COMMUNITY_LocalCrewBackend (+8)|LocalCrewBackend (+8)]]
+- [[_COMMUNITY_LocalItemBackend (+8)|LocalItemBackend (+8)]]
+- [[_COMMUNITY_LocalStorageGuard (+8)|LocalStorageGuard (+8)]]
+- [[_COMMUNITY_.InvestAsync() (+8)|.InvestAsync() (+8)]]
+- [[_COMMUNITY_LocalTownCommerceLoader (+8)|LocalTownCommerceLoader (+8)]]
+- [[_COMMUNITY_LocalTownInvestAccumLoader (+8)|LocalTownInvestAccumLoader (+8)]]
+- [[_COMMUNITY_LocalTradeBoughtLoader (+8)|LocalTradeBoughtLoader (+8)]]
+- [[_COMMUNITY_LocalTradeEventLoader (+8)|LocalTradeEventLoader (+8)]]
+- [[_COMMUNITY_LocalTradeTaxLoader (+8)|LocalTradeTaxLoader (+8)]]
+- [[_COMMUNITY_AddGuardLocEntries (+8)|AddGuardLocEntries (+8)]]
+- [[_COMMUNITY_AddInnHireLocEntries (+8)|AddInnHireLocEntries (+8)]]
+- [[_COMMUNITY_AddServerBlockLocEntries (+8)|AddServerBlockLocEntries (+8)]]
+- [[_COMMUNITY_AddTileExpansionLocEntries (+8)|AddTileExpansionLocEntries (+8)]]
+- [[_COMMUNITY_HomesteadSceneEntryGuard (+8)|HomesteadSceneEntryGuard (+8)]]
+- [[_COMMUNITY_PortMarkerClickHandler (+8)|PortMarkerClickHandler (+8)]]
+- [[_COMMUNITY_FacilitySmoke (+8)|FacilitySmoke (+8)]]
+- [[_COMMUNITY_TilemapBuilder (+8)|TilemapBuilder (+8)]]
+- [[_COMMUNITY_.CombinedOwned() (+8)|.CombinedOwned() (+8)]]
+- [[_COMMUNITY_IItemStore (+8)|IItemStore (+8)]]
+- [[_COMMUNITY_GoverPopupViewModelFactory (+8)|GoverPopupViewModelFactory (+8)]]
+- [[_COMMUNITY_IPortHudState (+7)|IPortHudState (+7)]]
+- [[_COMMUNITY_MailHudState.cs (+7)|MailHudState.cs (+7)]]
+- [[_COMMUNITY_RewardPresentationState.cs (+7)|RewardPresentationState.cs (+7)]]
+- [[_COMMUNITY_.ReqFleetAssignCrew() (+7)|.ReqFleetAssignCrew() (+7)]]
+- [[_COMMUNITY_.ReqMailDelete() (+7)|.ReqMailDelete() (+7)]]
+- [[_COMMUNITY_.ReqFleetAssignCrew() (+7)|.ReqFleetAssignCrew() (+7)]]
+- [[_COMMUNITY_.ReqMailDelete() (+7)|.ReqMailDelete() (+7)]]
+- [[_COMMUNITY_.InitializeAsync() (+7)|.InitializeAsync() (+7)]]
+- [[_COMMUNITY_CmsCrewRow (+7)|CmsCrewRow (+7)]]
+- [[_COMMUNITY_CmsDefaultFleetRow (+7)|CmsDefaultFleetRow (+7)]]
+- [[_COMMUNITY_CmsDefaultItemRow (+7)|CmsDefaultItemRow (+7)]]
+- [[_COMMUNITY_CmsDefaultMailRow (+7)|CmsDefaultMailRow (+7)]]
+- [[_COMMUNITY_CmsDefaultShipRow (+7)|CmsDefaultShipRow (+7)]]
+- [[_COMMUNITY_CmsDialogueRow (+7)|CmsDialogueRow (+7)]]
+- [[_COMMUNITY_CmsEnumTextRow (+7)|CmsEnumTextRow (+7)]]
+- [[_COMMUNITY_CmsGoodsRow (+7)|CmsGoodsRow (+7)]]
+- [[_COMMUNITY_CmsItemRow (+7)|CmsItemRow (+7)]]
+- [[_COMMUNITY_CmsItemBoxRow (+7)|CmsItemBoxRow (+7)]]
+- [[_COMMUNITY_CmsMailRow (+7)|CmsMailRow (+7)]]
+- [[_COMMUNITY_CmsMainQuestRow (+7)|CmsMainQuestRow (+7)]]
+- [[_COMMUNITY_CmsMarketRow (+7)|CmsMarketRow (+7)]]
+- [[_COMMUNITY_CmsPortLevelRow (+7)|CmsPortLevelRow (+7)]]
+- [[_COMMUNITY_CmsProductionRow (+7)|CmsProductionRow (+7)]]
+- [[_COMMUNITY_CmsRegionRow (+7)|CmsRegionRow (+7)]]
+- [[_COMMUNITY_CmsShipRow (+7)|CmsShipRow (+7)]]
+- [[_COMMUNITY_CmsStorageLevelRow (+7)|CmsStorageLevelRow (+7)]]
+- [[_COMMUNITY_CmsTileExpansionRow (+7)|CmsTileExpansionRow (+7)]]
+- [[_COMMUNITY_CmsUnlockRow (+7)|CmsUnlockRow (+7)]]
+- [[_COMMUNITY_CmsUserLevelRow (+7)|CmsUserLevelRow (+7)]]
+- [[_COMMUNITY_Enum.cs (+7)|Enum.cs (+7)]]
+- [[_COMMUNITY_CheatItemCommand (+7)|CheatItemCommand (+7)]]
+- [[_COMMUNITY_CheatMailCommand (+7)|CheatMailCommand (+7)]]
+- [[_COMMUNITY_CheatPendingMailCommand (+7)|CheatPendingMailCommand (+7)]]
+- [[_COMMUNITY_DialogueUiCommand (+7)|DialogueUiCommand (+7)]]
+- [[_COMMUNITY_GridCommand (+7)|GridCommand (+7)]]
+- [[_COMMUNITY_ProducingAniCommand (+7)|ProducingAniCommand (+7)]]
+- [[_COMMUNITY_StorageLevelCommand (+7)|StorageLevelCommand (+7)]]
+- [[_COMMUNITY_HomesteadLifetimeScope (+7)|HomesteadLifetimeScope (+7)]]
+- [[_COMMUNITY_.ReqFleetAssignCrew() (+7)|.ReqFleetAssignCrew() (+7)]]
+- [[_COMMUNITY_.ReqMailDelete() (+7)|.ReqMailDelete() (+7)]]
+- [[_COMMUNITY_.ReqMailDelete() (+7)|.ReqMailDelete() (+7)]]
+- [[_COMMUNITY_.ReqFleetAssignCrew() (+7)|.ReqFleetAssignCrew() (+7)]]
+- [[_COMMUNITY_.ReqMailDelete() (+7)|.ReqMailDelete() (+7)]]
+- [[_COMMUNITY_.ReqFleetAssignCrew() (+7)|.ReqFleetAssignCrew() (+7)]]
+- [[_COMMUNITY_.ReqMailDelete() (+7)|.ReqMailDelete() (+7)]]
+- [[_COMMUNITY_.ReqFleetAssignCrew() (+7)|.ReqFleetAssignCrew() (+7)]]
+- [[_COMMUNITY_.ReqMailDelete() (+7)|.ReqMailDelete() (+7)]]
+- [[_COMMUNITY_.ReqFleetAssignCrew() (+7)|.ReqFleetAssignCrew() (+7)]]
+- [[_COMMUNITY_.ReqMailDelete() (+7)|.ReqMailDelete() (+7)]]
+- [[_COMMUNITY_.Render() (+7)|.Render() (+7)]]
+- [[_COMMUNITY_IDialogueView (+7)|IDialogueView (+7)]]
+- [[_COMMUNITY_ItemQuantityPopupFactory (+7)|ItemQuantityPopupFactory (+7)]]
+- [[_COMMUNITY_RewardPopupFactory (+7)|RewardPopupFactory (+7)]]
+- [[_COMMUNITY_.MapToModel() (+7)|.MapToModel() (+7)]]
+- [[_COMMUNITY_ItemRowMapper.cs (+7)|ItemRowMapper.cs (+7)]]
+- [[_COMMUNITY_.ApplyAndPublish() (+7)|.ApplyAndPublish() (+7)]]
+- [[_COMMUNITY_LocalTownDatabase (+7)|LocalTownDatabase (+7)]]
+- [[_COMMUNITY_LocalTradeTaxWriter (+7)|LocalTradeTaxWriter (+7)]]
+- [[_COMMUNITY_PlaytimeAccumulator (+7)|PlaytimeAccumulator (+7)]]
+- [[_COMMUNITY_LocalFacilityWorld (+7)|LocalFacilityWorld (+7)]]
+- [[_COMMUNITY_IPrologueOverlay (+7)|IPrologueOverlay (+7)]]
+- [[_COMMUNITY_IWorldRenderer (+7)|IWorldRenderer (+7)]]
+- [[_COMMUNITY_.RunAsync() (+7)|.RunAsync() (+7)]]
+- [[_COMMUNITY_IFacilityStore (+7)|IFacilityStore (+7)]]
+- [[_COMMUNITY_SaveListViewModelFactory (+7)|SaveListViewModelFactory (+7)]]
+- [[_COMMUNITY_ItemQuantityPopupParams (+7)|ItemQuantityPopupParams (+7)]]
+- [[_COMMUNITY_BuildModeService (+6)|BuildModeService (+6)]]
+- [[_COMMUNITY_CinematicPresentationState.cs (+6)|CinematicPresentationState.cs (+6)]]
+- [[_COMMUNITY_InnHudState.cs (+6)|InnHudState.cs (+6)]]
+- [[_COMMUNITY_MainQuestNos (+6)|MainQuestNos (+6)]]
+- [[_COMMUNITY_MarketHudState.cs (+6)|MarketHudState.cs (+6)]]
+- [[_COMMUNITY_PortNavigationService (+6)|PortNavigationService (+6)]]
+- [[_COMMUNITY_QuestHudSectionState.cs (+6)|QuestHudSectionState.cs (+6)]]
+- [[_COMMUNITY_.LoadIconAsync() (+6)|.LoadIconAsync() (+6)]]
+- [[_COMMUNITY_ITownBackend (+6)|ITownBackend (+6)]]
+- [[_COMMUNITY_.InvestAsync() (+6)|.InvestAsync() (+6)]]
+- [[_COMMUNITY_.ReqTrackMainQuestAccept() (+6)|.ReqTrackMainQuestAccept() (+6)]]
+- [[_COMMUNITY_.ReqStatus() (+6)|.ReqStatus() (+6)]]
+- [[_COMMUNITY_.ParseEnumTextRow() (+6)|.ParseEnumTextRow() (+6)]]
+- [[_COMMUNITY_int (+6)|int (+6)]]
+- [[_COMMUNITY_Dictionary (+6)|Dictionary (+6)]]
+- [[_COMMUNITY_ColOffsetCommand (+6)|ColOffsetCommand (+6)]]
+- [[_COMMUNITY_HelpCommand (+6)|HelpCommand (+6)]]
+- [[_COMMUNITY_RadiusCommand (+6)|RadiusCommand (+6)]]
+- [[_COMMUNITY_ShowMariCommand (+6)|ShowMariCommand (+6)]]
+- [[_COMMUNITY_SpeedCommand (+6)|SpeedCommand (+6)]]
+- [[_COMMUNITY_TurnColCommand (+6)|TurnColCommand (+6)]]
+- [[_COMMUNITY_UnlimitZoomCommand (+6)|UnlimitZoomCommand (+6)]]
+- [[_COMMUNITY_UnlockMoveCommand (+6)|UnlockMoveCommand (+6)]]
+- [[_COMMUNITY_.InvestAsync() (+6)|.InvestAsync() (+6)]]
+- [[_COMMUNITY_LocalBackendTestSupport (+6)|LocalBackendTestSupport (+6)]]
+- [[_COMMUNITY_.ReqCheatMainQuestGoTo() (+6)|.ReqCheatMainQuestGoTo() (+6)]]
+- [[_COMMUNITY_.ReqCheatMainQuestGoTo() (+6)|.ReqCheatMainQuestGoTo() (+6)]]
+- [[_COMMUNITY_.ReqCheatMainQuestGoTo() (+6)|.ReqCheatMainQuestGoTo() (+6)]]
+- [[_COMMUNITY_.ReqCheatMainQuestGoTo() (+6)|.ReqCheatMainQuestGoTo() (+6)]]
+- [[_COMMUNITY_SimpleCmsTest (+6)|SimpleCmsTest (+6)]]
+- [[_COMMUNITY_SaveId.cs (+6)|SaveId.cs (+6)]]
+- [[_COMMUNITY_IShipAnimationFeature (+6)|IShipAnimationFeature (+6)]]
+- [[_COMMUNITY_MailRowMapper.cs (+6)|MailRowMapper.cs (+6)]]
+- [[_COMMUNITY_.InvestAsync() (+6)|.InvestAsync() (+6)]]
+- [[_COMMUNITY_OceanCoordConverter (+6)|OceanCoordConverter (+6)]]
+- [[_COMMUNITY_.Find() (+6)|.Find() (+6)]]
+- [[_COMMUNITY_WorldTilemapData (+6)|WorldTilemapData (+6)]]
+- [[_COMMUNITY_.ApplyAsPadding() (+6)|.ApplyAsPadding() (+6)]]
+- [[_COMMUNITY_ScrollViewDragScroll (+6)|ScrollViewDragScroll (+6)]]
+- [[_COMMUNITY_UssGradient (+6)|UssGradient (+6)]]
+- [[_COMMUNITY_DurationHms (+6)|DurationHms (+6)]]
+- [[_COMMUNITY_FixedSpeedStrategy (+6)|FixedSpeedStrategy (+6)]]
+- [[_COMMUNITY_OceanCollision (+6)|OceanCollision (+6)]]
+- [[_COMMUNITY_WorldTilemapRendererDriver (+6)|WorldTilemapRendererDriver (+6)]]
+- [[_COMMUNITY_.LoadFenceGatedAsync() (+6)|.LoadFenceGatedAsync() (+6)]]
+- [[_COMMUNITY_ICrewStore.cs (+6)|ICrewStore.cs (+6)]]
+- [[_COMMUNITY_ITradeStore (+6)|ITradeStore (+6)]]
+- [[_COMMUNITY_RandomSessionRecoveryDelayPolicy (+6)|RandomSessionRecoveryDelayPolicy (+6)]]
+- [[_COMMUNITY_UniTask (+6)|UniTask (+6)]]
+- [[_COMMUNITY_.Construct() (+6)|.Construct() (+6)]]
+- [[_COMMUNITY_BuildModeState (+5)|BuildModeState (+5)]]
+- [[_COMMUNITY_IBuildModeState (+5)|IBuildModeState (+5)]]
+- [[_COMMUNITY_IDialogueService (+5)|IDialogueService (+5)]]
+- [[_COMMUNITY_IPortNavigationService (+5)|IPortNavigationService (+5)]]
+- [[_COMMUNITY_IAuthCredentialStore (+5)|IAuthCredentialStore (+5)]]
+- [[_COMMUNITY_ServerRequestExemptions (+5)|ServerRequestExemptions (+5)]]
+- [[_COMMUNITY_CmsLocalization (+5)|CmsLocalization (+5)]]
+- [[_COMMUNITY_IEnumerable (+5)|IEnumerable (+5)]]
+- [[_COMMUNITY_.ImportCsvToScriptableObjectBatchMode() (+5)|.ImportCsvToScriptableObjectBatchMode() (+5)]]
+- [[_COMMUNITY_EChatEventTypeExtensions (+5)|EChatEventTypeExtensions (+5)]]
+- [[_COMMUNITY_EClientCacheJsonExtensions (+5)|EClientCacheJsonExtensions (+5)]]
+- [[_COMMUNITY_EClientLanguageExtensions (+5)|EClientLanguageExtensions (+5)]]
+- [[_COMMUNITY_EClientPlatformExtensions (+5)|EClientPlatformExtensions (+5)]]
+- [[_COMMUNITY_EConstructCategoryExtensions (+5)|EConstructCategoryExtensions (+5)]]
+- [[_COMMUNITY_EControlEventTypeExtensions (+5)|EControlEventTypeExtensions (+5)]]
+- [[_COMMUNITY_ECrewAssignTypeExtensions (+5)|ECrewAssignTypeExtensions (+5)]]
+- [[_COMMUNITY_EFacilityStateExtensions (+5)|EFacilityStateExtensions (+5)]]
+- [[_COMMUNITY_EFacilityTypeExtensions (+5)|EFacilityTypeExtensions (+5)]]
+- [[_COMMUNITY_EGameEventTypeExtensions (+5)|EGameEventTypeExtensions (+5)]]
+- [[_COMMUNITY_EGmBanStatusExtensions (+5)|EGmBanStatusExtensions (+5)]]
+- [[_COMMUNITY_EInventoryCategoryExtensions (+5)|EInventoryCategoryExtensions (+5)]]
+- [[_COMMUNITY_EItemGradeExtensions (+5)|EItemGradeExtensions (+5)]]
+- [[_COMMUNITY_EItemTypeExtensions (+5)|EItemTypeExtensions (+5)]]
+- [[_COMMUNITY_EMailBodyFormatTypeExtensions (+5)|EMailBodyFormatTypeExtensions (+5)]]
+- [[_COMMUNITY_EMailStateExtensions (+5)|EMailStateExtensions (+5)]]
+- [[_COMMUNITY_EPushdCategoryExtensions (+5)|EPushdCategoryExtensions (+5)]]
+- [[_COMMUNITY_EQuestStateExtensions (+5)|EQuestStateExtensions (+5)]]
+- [[_COMMUNITY_ETrackingTypeExtensions (+5)|ETrackingTypeExtensions (+5)]]
+- [[_COMMUNITY_ETradeEventTypeExtensions (+5)|ETradeEventTypeExtensions (+5)]]
+- [[_COMMUNITY_EUnlockTypeExtensions (+5)|EUnlockTypeExtensions (+5)]]
+- [[_COMMUNITY_.ExecuteAsync() (+5)|.ExecuteAsync() (+5)]]
+- [[_COMMUNITY_NumberFormatter (+5)|NumberFormatter (+5)]]
+- [[_COMMUNITY_TownBackendResolverForDev (+5)|TownBackendResolverForDev (+5)]]
+- [[_COMMUNITY_.Configure() (+5)|.Configure() (+5)]]
+- [[_COMMUNITY_OceanPathFixturesConstants (+5)|OceanPathFixturesConstants (+5)]]
+- [[_COMMUNITY_RunLocalFacilityTests.cs (+5)|RunLocalFacilityTests.cs (+5)]]
+- [[_COMMUNITY_.AssertTrue() (+5)|.AssertTrue() (+5)]]
+- [[_COMMUNITY_FakePrologueOverlay (+5)|FakePrologueOverlay (+5)]]
+- [[_COMMUNITY_PopupFactory (+5)|PopupFactory (+5)]]
+- [[_COMMUNITY_CrewRowMapper.cs (+5)|CrewRowMapper.cs (+5)]]
+- [[_COMMUNITY_FacilityRowMapper.cs (+5)|FacilityRowMapper.cs (+5)]]
+- [[_COMMUNITY_LocalStoreCompletion (+5)|LocalStoreCompletion (+5)]]
+- [[_COMMUNITY_SaveMigrations (+5)|SaveMigrations (+5)]]
+- [[_COMMUNITY_SaveMigrationSql (+5)|SaveMigrationSql (+5)]]
+- [[_COMMUNITY_SaveKeyDerivation (+5)|SaveKeyDerivation (+5)]]
+- [[_COMMUNITY_.GetAsync() (+5)|.GetAsync() (+5)]]
+- [[_COMMUNITY_.OnClick() (+5)|.OnClick() (+5)]]
+- [[_COMMUNITY_GameConfigSetup (+5)|GameConfigSetup (+5)]]
+- [[_COMMUNITY_.Calculate() (+5)|.Calculate() (+5)]]
+- [[_COMMUNITY_IOwnedAreaService (+5)|IOwnedAreaService (+5)]]
+- [[_COMMUNITY_.GetSteamIdAsync() (+5)|.GetSteamIdAsync() (+5)]]
+- [[_COMMUNITY_TilemapRendererValidator (+5)|TilemapRendererValidator (+5)]]
+- [[_COMMUNITY_PixelViewportCanvasGuard (+5)|PixelViewportCanvasGuard (+5)]]
+- [[_COMMUNITY_CameraFollowService (+4)|CameraFollowService (+4)]]
+- [[_COMMUNITY_IBuildModeService.cs (+4)|IBuildModeService.cs (+4)]]
+- [[_COMMUNITY_IPostLoginGameStateLoader.cs (+4)|IPostLoginGameStateLoader.cs (+4)]]
+- [[_COMMUNITY_CmsBatchModeVerifier (+4)|CmsBatchModeVerifier (+4)]]
+- [[_COMMUNITY_.GetAllCrewRows() (+4)|.GetAllCrewRows() (+4)]]
+- [[_COMMUNITY_.GetAllDefaultFacilityRows() (+4)|.GetAllDefaultFacilityRows() (+4)]]
+- [[_COMMUNITY_.GetAllDefaultFleetRows() (+4)|.GetAllDefaultFleetRows() (+4)]]
+- [[_COMMUNITY_.GetAllDefaultItemRows() (+4)|.GetAllDefaultItemRows() (+4)]]
+- [[_COMMUNITY_.GetAllDefaultMailRows() (+4)|.GetAllDefaultMailRows() (+4)]]
+- [[_COMMUNITY_.GetAllDefaultShipRows() (+4)|.GetAllDefaultShipRows() (+4)]]
+- [[_COMMUNITY_.GetAllDialogueRows() (+4)|.GetAllDialogueRows() (+4)]]
+- [[_COMMUNITY_.GetAllEnumTextRows() (+4)|.GetAllEnumTextRows() (+4)]]
+- [[_COMMUNITY_.GetAllFacilityRows() (+4)|.GetAllFacilityRows() (+4)]]
+- [[_COMMUNITY_.GetAllGoodsRows() (+4)|.GetAllGoodsRows() (+4)]]
+- [[_COMMUNITY_.GetAllItemBoxRows() (+4)|.GetAllItemBoxRows() (+4)]]
+- [[_COMMUNITY_.GetAllMailRows() (+4)|.GetAllMailRows() (+4)]]
+- [[_COMMUNITY_.GetAllMainQuestRows() (+4)|.GetAllMainQuestRows() (+4)]]
+- [[_COMMUNITY_.GetAllPortRows() (+4)|.GetAllPortRows() (+4)]]
+- [[_COMMUNITY_.GetAllPortLevelRows() (+4)|.GetAllPortLevelRows() (+4)]]
+- [[_COMMUNITY_.GetAllProductionRows() (+4)|.GetAllProductionRows() (+4)]]
+- [[_COMMUNITY_.GetAllRegionRows() (+4)|.GetAllRegionRows() (+4)]]
+- [[_COMMUNITY_.GetAllShipRows() (+4)|.GetAllShipRows() (+4)]]
+- [[_COMMUNITY_.GetAllStorageLevelRows() (+4)|.GetAllStorageLevelRows() (+4)]]
+- [[_COMMUNITY_.GetAllTileExpansionRows() (+4)|.GetAllTileExpansionRows() (+4)]]
+- [[_COMMUNITY_.GetAllUnlockRows() (+4)|.GetAllUnlockRows() (+4)]]
+- [[_COMMUNITY_.GetAllUserLevelRows() (+4)|.GetAllUserLevelRows() (+4)]]
+- [[_COMMUNITY_SortingLayerUtil (+4)|SortingLayerUtil (+4)]]
+- [[_COMMUNITY_OceanLifetimeScope (+4)|OceanLifetimeScope (+4)]]
+- [[_COMMUNITY_RunSecureNumericTests.cs (+4)|RunSecureNumericTests.cs (+4)]]
+- [[_COMMUNITY_IColliderVisualizerFeature.cs (+4)|IColliderVisualizerFeature.cs (+4)]]
+- [[_COMMUNITY_ICollisionOverlayFeature.cs (+4)|ICollisionOverlayFeature.cs (+4)]]
+- [[_COMMUNITY_IPosLogFeature.cs (+4)|IPosLogFeature.cs (+4)]]
+- [[_COMMUNITY_IProducingAniFeature.cs (+4)|IProducingAniFeature.cs (+4)]]
+- [[_COMMUNITY_LocalTownCvar.cs (+4)|LocalTownCvar.cs (+4)]]
+- [[_COMMUNITY_OceanConstants (+4)|OceanConstants (+4)]]
+- [[_COMMUNITY_OceanReachability (+4)|OceanReachability (+4)]]
+- [[_COMMUNITY_HomesteadBakeMenu.cs (+4)|HomesteadBakeMenu.cs (+4)]]
+- [[_COMMUNITY_FleetDockStatus.cs (+4)|FleetDockStatus.cs (+4)]]
+- [[_COMMUNITY_ITrackStore.cs (+4)|ITrackStore.cs (+4)]]
+- [[_COMMUNITY_ISessionRecoveryDelayPolicy.cs (+4)|ISessionRecoveryDelayPolicy.cs (+4)]]
+- [[_COMMUNITY_UnlockNo (+4)|UnlockNo (+4)]]
+- [[_COMMUNITY_.Construct() (+4)|.Construct() (+4)]]
+- [[_COMMUNITY_Early Access Ribbon Banner (+4)|Early Access Ribbon Banner (+4)]]
+- [[_COMMUNITY_IInputBlockOverlay (+4)|IInputBlockOverlay (+4)]]
+- [[_COMMUNITY_ILoadingOverlay (+4)|ILoadingOverlay (+4)]]
+- [[_COMMUNITY_ICameraFollowService.cs (+3)|ICameraFollowService.cs (+3)]]
+- [[_COMMUNITY_UnlockState.cs (+3)|UnlockState.cs (+3)]]
+- [[_COMMUNITY_IdempotentAttribute.cs (+3)|IdempotentAttribute.cs (+3)]]
+- [[_COMMUNITY_.ReqCheatMail() (+3)|.ReqCheatMail() (+3)]]
+- [[_COMMUNITY_.ReqCheatMail() (+3)|.ReqCheatMail() (+3)]]
+- [[_COMMUNITY_.ReqFacilityBuy() (+3)|.ReqFacilityBuy() (+3)]]
+- [[_COMMUNITY_CmsBatchModeTestRunner.cs (+3)|CmsBatchModeTestRunner.cs (+3)]]
+- [[_COMMUNITY_TestAssetLoading.cs (+3)|TestAssetLoading.cs (+3)]]
+- [[_COMMUNITY_IConsoleSceneObserver.cs (+3)|IConsoleSceneObserver.cs (+3)]]
+- [[_COMMUNITY_IConsoleTickable.cs (+3)|IConsoleTickable.cs (+3)]]
+- [[_COMMUNITY_ClientPlatform.cs (+3)|ClientPlatform.cs (+3)]]
+- [[_COMMUNITY_.ReqCheatMail() (+3)|.ReqCheatMail() (+3)]]
+- [[_COMMUNITY_.ReqFacilityBuy() (+3)|.ReqFacilityBuy() (+3)]]
+- [[_COMMUNITY_.ReqCheatMail() (+3)|.ReqCheatMail() (+3)]]
+- [[_COMMUNITY_.ReqFacilityBuy() (+3)|.ReqFacilityBuy() (+3)]]
+- [[_COMMUNITY_.ReqFacilityBuy() (+3)|.ReqFacilityBuy() (+3)]]
+- [[_COMMUNITY_.ReqCheatMail() (+3)|.ReqCheatMail() (+3)]]
+- [[_COMMUNITY_.ReqFacilityBuy() (+3)|.ReqFacilityBuy() (+3)]]
+- [[_COMMUNITY_.ReqFacilityBuy() (+3)|.ReqFacilityBuy() (+3)]]
+- [[_COMMUNITY_.ReqCheatMail() (+3)|.ReqCheatMail() (+3)]]
+- [[_COMMUNITY_.Run() (+3)|.Run() (+3)]]
+- [[_COMMUNITY_TestCmsBatchMode (+3)|TestCmsBatchMode (+3)]]
+- [[_COMMUNITY_SteamUnavailableException.cs (+3)|SteamUnavailableException.cs (+3)]]
+- [[_COMMUNITY_PortEtaFormatter.cs (+3)|PortEtaFormatter.cs (+3)]]
+- [[_COMMUNITY_.ComputePortGoods() (+3)|.ComputePortGoods() (+3)]]
+- [[_COMMUNITY_SceneNames.cs (+3)|SceneNames.cs (+3)]]
+- [[_COMMUNITY_SceneKey.cs (+3)|SceneKey.cs (+3)]]
+- [[_COMMUNITY_ItemDiffEvent.cs (+3)|ItemDiffEvent.cs (+3)]]
+- [[_COMMUNITY_ItemStatusEvent.cs (+3)|ItemStatusEvent.cs (+3)]]
+- [[_COMMUNITY_SessionRecoveryOptions.cs (+3)|SessionRecoveryOptions.cs (+3)]]
+- [[_COMMUNITY_RewardPopupClassification.cs (+3)|RewardPopupClassification.cs (+3)]]
+- [[_COMMUNITY_CargoCostBlend.cs (+3)|CargoCostBlend.cs (+3)]]
+- [[_COMMUNITY_LoginView.cs (+3)|LoginView.cs (+3)]]
+- [[_COMMUNITY_IAccountStore.cs (+3)|IAccountStore.cs (+3)]]
+- [[_COMMUNITY_IFleetStore.cs (+3)|IFleetStore.cs (+3)]]
+- [[_COMMUNITY_OceanPortProximity.cs (+3)|OceanPortProximity.cs (+3)]]
+- [[_COMMUNITY_OceanTileRemap.cs (+3)|OceanTileRemap.cs (+3)]]
+- [[_COMMUNITY_IPopupView.cs (+3)|IPopupView.cs (+3)]]
+- [[_COMMUNITY_SteamRuntime.cs (+3)|SteamRuntime.cs (+3)]]
+- [[_COMMUNITY_IReadOnlyActiveSaveContext.cs (+2)|IReadOnlyActiveSaveContext.cs (+2)]]
+- [[_COMMUNITY_IReadOnlyBuildModeState.cs (+2)|IReadOnlyBuildModeState.cs (+2)]]
+- [[_COMMUNITY_IReadOnlyGameplayInputBlockState.cs (+2)|IReadOnlyGameplayInputBlockState.cs (+2)]]
+- [[_COMMUNITY_IReadOnlyPortHudState.cs (+2)|IReadOnlyPortHudState.cs (+2)]]
+- [[_COMMUNITY_IAuthRequest.cs (+2)|IAuthRequest.cs (+2)]]
+- [[_COMMUNITY_IPushdConfig.cs (+2)|IPushdConfig.cs (+2)]]
+- [[_COMMUNITY_IsExternalInit.cs (+2)|IsExternalInit.cs (+2)]]
+- [[_COMMUNITY_IDialogueConfig.cs (+2)|IDialogueConfig.cs (+2)]]
+- [[_COMMUNITY_IInputConfig.cs (+2)|IInputConfig.cs (+2)]]
+- [[_COMMUNITY_ITutorialConfig.cs (+2)|ITutorialConfig.cs (+2)]]
+- [[_COMMUNITY_ConsoleCommandContext.cs (+2)|ConsoleCommandContext.cs (+2)]]
+- [[_COMMUNITY_BatchModeTest (+2)|BatchModeTest (+2)]]
+- [[_COMMUNITY_.ReqCheatDelUniqueItem() (+2)|.ReqCheatDelUniqueItem() (+2)]]
+- [[_COMMUNITY_ScriptReferenceValidationTest.cs (+2)|ScriptReferenceValidationTest.cs (+2)]]
+- [[_COMMUNITY_DialogueViewModel.cs (+2)|DialogueViewModel.cs (+2)]]
+- [[_COMMUNITY_.OpenPopup() (+2)|.OpenPopup() (+2)]]
+- [[_COMMUNITY_IHomesteadMapConfig.cs (+2)|IHomesteadMapConfig.cs (+2)]]
+- [[_COMMUNITY_IHomesteadShipArrivalConfig.cs (+2)|IHomesteadShipArrivalConfig.cs (+2)]]
+- [[_COMMUNITY_.InvestBounds() (+2)|.InvestBounds() (+2)]]
+- [[_COMMUNITY_MainViewModel.cs (+2)|MainViewModel.cs (+2)]]
+- [[_COMMUNITY_ISaveMigration.cs (+2)|ISaveMigration.cs (+2)]]
+- [[_COMMUNITY_Migration_0005_CrewAssignmentAndShips.cs (+2)|Migration_0005_CrewAssignmentAndShips.cs (+2)]]
+- [[_COMMUNITY_Migration_0009_ItemAverageCost.cs (+2)|Migration_0009_ItemAverageCost.cs (+2)]]
+- [[_COMMUNITY_IMailStore.cs (+2)|IMailStore.cs (+2)]]
+- [[_COMMUNITY_IGatewayConfig.cs (+2)|IGatewayConfig.cs (+2)]]
+- [[_COMMUNITY_IPingConfig.cs (+2)|IPingConfig.cs (+2)]]
+- [[_COMMUNITY_TrackDiffEvent.cs (+2)|TrackDiffEvent.cs (+2)]]
+- [[_COMMUNITY_IOceanConfig.cs (+2)|IOceanConfig.cs (+2)]]
+- [[_COMMUNITY_BottomTrayMode.cs (+1)|BottomTrayMode.cs (+1)]]
+- [[_COMMUNITY_EUiView.cs (+1)|EUiView.cs (+1)]]
+- [[_COMMUNITY_HudChromeSet.cs (+1)|HudChromeSet.cs (+1)]]
+- [[_COMMUNITY_HudCurrencySet.cs (+1)|HudCurrencySet.cs (+1)]]
+- [[_COMMUNITY_ItemQuantityPopupSections.cs (+1)|ItemQuantityPopupSections.cs (+1)]]
+- [[_COMMUNITY_SceneScope.cs (+1)|SceneScope.cs (+1)]]
+- [[_COMMUNITY_DevAuthRequest.cs (+1)|DevAuthRequest.cs (+1)]]
+- [[_COMMUNITY_LoadSaveResult.cs (+1)|LoadSaveResult.cs (+1)]]
+- [[_COMMUNITY_NewSaveResult.cs (+1)|NewSaveResult.cs (+1)]]
+- [[_COMMUNITY_SaveFileInfo.cs (+1)|SaveFileInfo.cs (+1)]]
+- [[_COMMUNITY_SteamAuthRequest.cs (+1)|SteamAuthRequest.cs (+1)]]
+- [[_COMMUNITY_SaveListMode.cs (+1)|SaveListMode.cs (+1)]]
+- [[_COMMUNITY_BuildMode.cs (+1)|BuildMode.cs (+1)]]
+- [[_COMMUNITY_CheatFacilityProducingStart (+1)|CheatFacilityProducingStart (+1)]]
+- [[_COMMUNITY_CheatItem (+1)|CheatItem (+1)]]
+- [[_COMMUNITY_CheatMainQuestGoTo (+1)|CheatMainQuestGoTo (+1)]]
+- [[_COMMUNITY_CheatNewUniqueItem (+1)|CheatNewUniqueItem (+1)]]
+- [[_COMMUNITY_CheatSetBoolVar (+1)|CheatSetBoolVar (+1)]]
+- [[_COMMUNITY_CheatStorageLevel (+1)|CheatStorageLevel (+1)]]
+- [[_COMMUNITY_CrewStatus (+1)|CrewStatus (+1)]]
+- [[_COMMUNITY_DeleteAccount (+1)|DeleteAccount (+1)]]
+- [[_COMMUNITY_DevLogin (+1)|DevLogin (+1)]]
+- [[_COMMUNITY_ExpandTile (+1)|ExpandTile (+1)]]
+- [[_COMMUNITY_FacilityChangeProduction (+1)|FacilityChangeProduction (+1)]]
+- [[_COMMUNITY_FacilityGetProducedItems (+1)|FacilityGetProducedItems (+1)]]
+- [[_COMMUNITY_FacilityKeep (+1)|FacilityKeep (+1)]]
+- [[_COMMUNITY_FacilityLevelUpStorage (+1)|FacilityLevelUpStorage (+1)]]
+- [[_COMMUNITY_FacilityPlace (+1)|FacilityPlace (+1)]]
+- [[_COMMUNITY_FleetArrive (+1)|FleetArrive (+1)]]
+- [[_COMMUNITY_FleetPath (+1)|FleetPath (+1)]]
+- [[_COMMUNITY_FleetStatus (+1)|FleetStatus (+1)]]
+- [[_COMMUNITY_FleetTarget (+1)|FleetTarget (+1)]]
+- [[_COMMUNITY_ItemLoadCargo (+1)|ItemLoadCargo (+1)]]
+- [[_COMMUNITY_ItemUnloadCargo (+1)|ItemUnloadCargo (+1)]]
+- [[_COMMUNITY_Logout (+1)|Logout (+1)]]
+- [[_COMMUNITY_MailDelete (+1)|MailDelete (+1)]]
+- [[_COMMUNITY_MailRead (+1)|MailRead (+1)]]
+- [[_COMMUNITY_PortStatus (+1)|PortStatus (+1)]]
+- [[_COMMUNITY_PrologueCompleted (+1)|PrologueCompleted (+1)]]
+- [[_COMMUNITY_RegisterChat (+1)|RegisterChat (+1)]]
+- [[_COMMUNITY_RegisterNickname (+1)|RegisterNickname (+1)]]
+- [[_COMMUNITY_TrackMainQuestComplete (+1)|TrackMainQuestComplete (+1)]]
+- [[_COMMUNITY_TrackMainQuestReward (+1)|TrackMainQuestReward (+1)]]
+- [[_COMMUNITY_TradePortStatus (+1)|TradePortStatus (+1)]]
+- [[_COMMUNITY_TradeSell (+1)|TradeSell (+1)]]
+- [[_COMMUNITY_Verify (+1)|Verify (+1)]]
+- [[_COMMUNITY_CheatDelUniqueItem (+1)|CheatDelUniqueItem (+1)]]
+- [[_COMMUNITY_CheatFacilityProducingStart (+1)|CheatFacilityProducingStart (+1)]]
+- [[_COMMUNITY_CheatItem (+1)|CheatItem (+1)]]
+- [[_COMMUNITY_CheatMainQuestGoTo (+1)|CheatMainQuestGoTo (+1)]]
+- [[_COMMUNITY_CheatSet (+1)|CheatSet (+1)]]
+- [[_COMMUNITY_CheatStorageLevel (+1)|CheatStorageLevel (+1)]]
+- [[_COMMUNITY_CrewStatus (+1)|CrewStatus (+1)]]
+- [[_COMMUNITY_DeleteAccount (+1)|DeleteAccount (+1)]]
+- [[_COMMUNITY_ExpandTile (+1)|ExpandTile (+1)]]
+- [[_COMMUNITY_FacilityAddProducedCount (+1)|FacilityAddProducedCount (+1)]]
+- [[_COMMUNITY_FacilityGetAllProducedItems (+1)|FacilityGetAllProducedItems (+1)]]
+- [[_COMMUNITY_FacilityKeep (+1)|FacilityKeep (+1)]]
+- [[_COMMUNITY_FacilityLevelUpStorage (+1)|FacilityLevelUpStorage (+1)]]
+- [[_COMMUNITY_FacilityMove (+1)|FacilityMove (+1)]]
+- [[_COMMUNITY_FacilityStatus (+1)|FacilityStatus (+1)]]
+- [[_COMMUNITY_FleetAssignCrew (+1)|FleetAssignCrew (+1)]]
+- [[_COMMUNITY_FleetStatus (+1)|FleetStatus (+1)]]
+- [[_COMMUNITY_FleetTarget (+1)|FleetTarget (+1)]]
+- [[_COMMUNITY_ItemLoadCargo (+1)|ItemLoadCargo (+1)]]
+- [[_COMMUNITY_ItemStatus (+1)|ItemStatus (+1)]]
+- [[_COMMUNITY_Login (+1)|Login (+1)]]
+- [[_COMMUNITY_Logout (+1)|Logout (+1)]]
+- [[_COMMUNITY_MailDelete (+1)|MailDelete (+1)]]
+- [[_COMMUNITY_MailRead (+1)|MailRead (+1)]]
+- [[_COMMUNITY_MailReceive (+1)|MailReceive (+1)]]
+- [[_COMMUNITY_PortStatus (+1)|PortStatus (+1)]]
+- [[_COMMUNITY_PrologueCompleted (+1)|PrologueCompleted (+1)]]
+- [[_COMMUNITY_RegisterChat (+1)|RegisterChat (+1)]]
+- [[_COMMUNITY_RegisterNickname (+1)|RegisterNickname (+1)]]
+- [[_COMMUNITY_TrackMainQuestComplete (+1)|TrackMainQuestComplete (+1)]]
+- [[_COMMUNITY_TrackMainQuestReward (+1)|TrackMainQuestReward (+1)]]
+- [[_COMMUNITY_TradePortStatus (+1)|TradePortStatus (+1)]]
+- [[_COMMUNITY_TradeSell (+1)|TradeSell (+1)]]
+- [[_COMMUNITY_Verify (+1)|Verify (+1)]]
+- [[_COMMUNITY_OceanEnums.cs (+1)|OceanEnums.cs (+1)]]
+- [[_COMMUNITY_PortPopupView.cs (+1)|PortPopupView.cs (+1)]]
+- [[_COMMUNITY_QuestPresentationRequest.cs (+1)|QuestPresentationRequest.cs (+1)]]
+- [[_COMMUNITY_QuestPresentationTrigger.cs (+1)|QuestPresentationTrigger.cs (+1)]]
+- [[_COMMUNITY_IGatewayConfig|IGatewayConfig]]
+- [[_COMMUNITY_IPingConfig|IPingConfig]]
+- [[_COMMUNITY_IPortHudService|IPortHudService]]
+- [[_COMMUNITY_IPrologueOverlay|IPrologueOverlay]]
+- [[_COMMUNITY_IPushdConfig|IPushdConfig]]
+- [[_COMMUNITY_IShipAnimationFeature|IShipAnimationFeature]]
+- [[_COMMUNITY_IWorldRenderer|IWorldRenderer]]
 
 ## God Nodes (most connected - your core abstractions)
-1. `EC2lType` - 156 edges
-2. `IC2lPacket` - 156 edges
-3. `EL2cType` - 143 edges
-4. `IL2cPacket` - 143 edges
-5. `CmsManager` - 113 edges
-6. `ICmsProvider` - 65 edges
-7. `CmsProvider` - 65 edges
-8. `RunLocalStorageTests` - 64 edges
-9. `UniTask` - 62 edges
-10. `UniTask` - 60 edges
+1. `RunLocalTradeTests` - 157 edges
+2. `UniTask` - 139 edges
+3. `RunLocalFacilityTests` - 136 edges
+4. `CmsManager` - 133 edges
+5. `UniTask` - 99 edges
+6. `UniTask` - 80 edges
+7. `CmsProviderStub` - 79 edges
+8. `UniTask` - 79 edges
+9. `UniTask` - 78 edges
+10. `ICmsProvider` - 77 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `LocalFleetBackend` --implements--> `ILocalStatusLoader`  [EXTRACTED]
-  FS1/Assets/Scripts/Backend/Local/LocalFleetBackend.cs → FS1/Assets/Scripts/Backend/Local/ILocalStatusLoader.cs
-- `LocalMailBackend` --implements--> `ILocalStatusLoader`  [EXTRACTED]
-  FS1/Assets/Scripts/Backend/Local/LocalMailBackend.cs → FS1/Assets/Scripts/Backend/Local/ILocalStatusLoader.cs
-- `LocalTrackBackend` --implements--> `ILocalStatusLoader`  [EXTRACTED]
-  FS1/Assets/Scripts/Backend/Local/LocalTrackBackend.cs → FS1/Assets/Scripts/Backend/Local/ILocalStatusLoader.cs
-- `TopBarViewModel` --inherits--> `ViewModelBase`  [EXTRACTED]
-  FS1/Assets/Scripts/ViewModels/Common/TopBarViewModel.cs → FS1/Assets/Scripts/Core/Base/ViewModelBase.cs
-- `LoginViewModel` --inherits--> `ViewModelBase`  [EXTRACTED]
-  FS1/Assets/Scripts/ViewModels/Login/LoginViewModel.cs → FS1/Assets/Scripts/Core/Base/ViewModelBase.cs
+- `OceanCamera` --references--> `PointerEventData`  [EXTRACTED]
+  FS1/Assets/Scripts/Game/Ocean/OceanCamera.cs → FS1/Assets/Scripts/Game/Ocean/PortMarkerClickHandler.cs
+- `GameConfig` --implements--> `IPushdConfig`  [EXTRACTED]
+  FS1/Assets/Scripts/Core/Config/GameConfig.cs → FS1/Assets/Scripts/Network/Clients/PushClient.cs
+- `ShipAnimationFeature` --implements--> `IShipAnimationFeature`  [EXTRACTED]
+  FS1/Assets/Scripts/Game/DebugTools/Console/Features/ShipAnimationFeature.cs → FS1/Assets/Scripts/Game/DebugTools/Console/Commands/ShipaniCommand.cs
+- `InnHudViewModel` --inherits--> `ViewModelBase`  [EXTRACTED]
+  FS1/Assets/Scripts/ViewModels/Port/InnHudViewModel.cs → FS1/Assets/Scripts/Core/Base/ViewModelBase.cs
+- `PortHudViewModel` --inherits--> `ViewModelBase`  [EXTRACTED]
+  FS1/Assets/Scripts/ViewModels/Port/PortHudViewModel.cs → FS1/Assets/Scripts/Core/Base/ViewModelBase.cs
 
 ## Import Cycles
 - None detected.
 
-## Communities (755 total, 312 thin omitted)
+## Communities (938 total, 222 thin omitted)
 
-### Community 0 - "Editor Diagnostics / Stub Lobby Client"
+### Community 0 - "NetworkResponse (+123)"
+Cohesion: 0.04
+Nodes (70): StubLobbyClient, Action, CheatDelUniqueItem, CheatFacilityProducingStart, CheatItem, CheatMail, CheatMainQuestGoTo, CheatNewUniqueItem (+62 more)
+
+### Community 1 - "RunLocalCargoTests (+96)"
+Cohesion: 0.06
+Nodes (43): CargoCtx, FS1.Editor.Diagnostics, NullTilemapProvider, RunLocalCargoTests, IAssetLoader, SemaphoreSlim, string, UniTask (+35 more)
+
+### Community 2 - "RunLocalTrackTests (+92)"
 Cohesion: 0.05
-Nodes (49): FS1.Editor.Diagnostics, RunShipCrewStoreTests, StubLobbyClient, Action, CheatItem, CheatMail, CheatMainQuestGoTo, CheatNewUniqueItem (+41 more)
+Nodes (32): FS1.Editor.Build, PlayerBuilder, BuildOptions, BuildTarget, FS1.Editor.Diagnostics, RunLocalTrackTests, string, Action (+24 more)
 
-### Community 1 - "Network Clients / ILobby Client"
+### Community 3 - "FakeLobbyClient (+90)"
+Cohesion: 0.05
+Nodes (49): FakeLobbyClient, FakePrologueBackend, Action, CheatDelUniqueItem, CheatFacilityProducingStart, CheatMainQuestGoTo, CheatNewUniqueItem, CheatStorageLevel (+41 more)
+
+### Community 4 - "StubLobbyClient (+87)"
+Cohesion: 0.05
+Nodes (49): StubLobbyClient, Action, CheatDelUniqueItem, CheatFacilityProducingStart, CheatMail, CheatMainQuestGoTo, CheatStorageLevel, CrewHire (+41 more)
+
+### Community 5 - "StubLobbyClient (+76)"
+Cohesion: 0.05
+Nodes (40): StubLobbyClient, Action, CheatDelUniqueItem, CheatMail, CheatMainQuestGoTo, CrewPortStatus, CrewStatus, ExpandTile (+32 more)
+
+### Community 6 - "BottomTraySection (+70)"
+Cohesion: 0.05
+Nodes (27): CatalogItem, EditTraySnapshot, bool, BottomTrayMode, Button, CancellationToken, CancellationTokenSource, CmsFacilityRow (+19 more)
+
+### Community 7 - "ProductionPopupView (+68)"
+Cohesion: 0.06
+Nodes (27): CrewView, bool, Button, CancellationTokenSource, ClickEvent, ConfirmPopupFactory, CrewNo, EItemGrade (+19 more)
+
+### Community 8 - "Const.cs (+67)"
+Cohesion: 0.05
+Nodes (67): BurstChatIntervalSec, BurstChatLimit, ChatSendCooltimeMsec, CrewNoTutorial, CrewPortResetCycleHours, DateTimeZeroUnixSec, DefaultPosX, DefaultPosY (+59 more)
+
+### Community 9 - "RunTrackStoreTests (+66)"
+Cohesion: 0.08
+Nodes (26): Count, FS1.Editor.Diagnostics, RunTrackStoreTests, facilities, FakeCmsProvider, FakeCrewStore, FakeFacilityStore, FakeFleetStore (+18 more)
+
+### Community 10 - "StoragePopupView (+65)"
 Cohesion: 0.07
-Nodes (48): FS1.Network.Clients, ILobbyClient, Action, CheatItem, CheatMail, CheatMainQuestGoTo, CheatNewUniqueItem, CheatStorageLevel (+40 more)
+Nodes (30): bool, Button, CancellationToken, CancellationTokenSource, float, IFleetStore, IItemIconService, IItemStore (+22 more)
 
-### Community 2 - "Network Clients / Lobby Client"
-Cohesion: 0.06
-Nodes (48): FS1.Network.Clients, LobbyClient, Action, CheatItem, CheatMail, CheatMainQuestGoTo, CheatNewUniqueItem, CheatStorageLevel (+40 more)
+### Community 11 - "UniTask (+64)"
+Cohesion: 0.08
+Nodes (18): FS1.Editor.Diagnostics, RunLocalCheatTests, CrewStore, EErrorCode, int, LocalBackendImpl, LocalCheatBackend, LocalItemModel (+10 more)
 
-### Community 3 - "Editor Diagnostics / Stub Lobby Client"
-Cohesion: 0.06
-Nodes (46): StubLobbyClient, Action, CheatItem, CheatMail, CheatMainQuestGoTo, CheatNewUniqueItem, CheatStorageLevel, CrewNo (+38 more)
-
-### Community 4 - "Editor Diagnostics / Run Save Migration Tests"
-Cohesion: 0.06
-Nodes (32): FakeBrokenMigration, FakeMigration, FS1.Editor.Diagnostics, RunSaveMigrationTests, Action, Func, int, IReadOnlyList (+24 more)
-
-### Community 5 - "Editor Diagnostics / Fake Lobby Client"
-Cohesion: 0.06
-Nodes (40): FakeLobbyClient, FakePrologueBackend, Action, CheatItem, CheatMail, CheatMainQuestGoTo, CheatNewUniqueItem, CheatStorageLevel (+32 more)
-
-### Community 6 - "Backend Local / Local Track Backend"
+### Community 13 - "RunLocalTradeTests (+64)"
 Cohesion: 0.05
-Nodes (49): FS1.Backend.Dev, TrackBackendResolverForDev, Action, IReadOnlyBuildModeState, LocalTrackBackend, MainQuestNo, NetworkResponse, Proto (+41 more)
+Nodes (22): RunLocalTradeTests, TradeCtx, Action, CmsProvider, Func, ILocalBackendTradeEconomy, ILocalTownCommerceDatabase, ILocalTownInvestAccumDatabase (+14 more)
 
-### Community 7 - "Editor Cms / Cms Scriptable Object Importer"
+### Community 14 - "OceanSceneManager (+63)"
 Cohesion: 0.05
-Nodes (29): CmsScriptableObjectImporter, FS1.Editor.Cms, CmsChatCategoryRow, CmsCrewRow, CmsDefaultFacilityRow, CmsDefaultFleetRow, CmsDefaultItemRow, CmsDefaultMailRow (+21 more)
+Nodes (37): FleetWaypoints, bool, CmsPortRow, ConfirmPopupFactory, Fleet, FleetMovementResult, IAssetLoader, ICameraFollowService (+29 more)
 
-### Community 8 - "Network / Co gen"
-Cohesion: 0.03
-Nodes (66): AccountSummary, AssumeGuildMasterMsg, ChatChannel, ClientCacheJson, CombatPreset, ComebackConfig, ComebackServer, CpContent (+58 more)
+### Community 15 - "MainViewModel (+61)"
+Cohesion: 0.04
+Nodes (33): bool, BottomTrayMode, CancellationTokenSource, CmsFacilityRow, CmsMainQuestRow, EConstructCategory, IAccountStore, IBottomTrayService (+25 more)
 
-### Community 9 - "Editor Diagnostics / Stub Lobby Client"
+### Community 16 - "RunLocalFacilityTests (+60)"
+Cohesion: 0.08
+Nodes (16): RunLocalFacilityTests, CmsFacilityRow, ICmsProvider, int, LocalBackendImpl, LocalFacilityBackend, LocalFleetModel, LocalItemModel (+8 more)
+
+### Community 17 - "UniTask (+60)"
+Cohesion: 0.10
+Nodes (16): RunLocalStorageTests, CmsStorageLevelRow, Dictionary, int, ItemRow, LocalBackendImpl, LocalCheatBackend, LocalFacilityBackend (+8 more)
+
+### Community 18 - "CheatBackendResolverForDev (+58)"
+Cohesion: 0.07
+Nodes (41): CheatBackendResolverForDev, FS1.Backend.Dev, Action, CheatDelUniqueItem, CheatFacilityProducingStart, CheatItem, CheatMail, CheatMainQuestGoTo (+33 more)
+
+### Community 19 - "UniTask (+58)"
+Cohesion: 0.08
+Nodes (26): FacilityGetAllRow, FacilityProductionClockChange, FacilitySettlementRow, CmsDefaultFacilityRow, CmsFacilityRow, CrewAssignChange, EFacilityState, FacilityRow (+18 more)
+
+### Community 20 - "RunLocalSaveBackendTests (+57)"
+Cohesion: 0.07
+Nodes (30): FS1.Editor.Diagnostics, RunLocalSaveBackendTests, ThrowingCrewDatabase, ThrowingSeedItemDatabase, Action, CmsDefaultItemRow, CrewAssignChange, CrewRow (+22 more)
+
+### Community 21 - "HomesteadShipArrivalBinder (+55)"
 Cohesion: 0.06
-Nodes (36): StubLobbyClient, Action, CheatMail, CheatMainQuestGoTo, CrewNo, CrewStatus, DefaultFleetNo, FacilityAssignCrew (+28 more)
+Nodes (28): CancellationTokenRegistration, CinematicState, bool, CancellationToken, double, FacilitySpawner, Fleet, float (+20 more)
 
-### Community 10 - "Backend Local / Local Facility Backend"
-Cohesion: 0.06
-Nodes (44): UniTask, ILocalCrewDatabase, LocalBackend, LocalCrewModel, NetworkEventBus, UniTask, Action, CheatStorageLevel (+36 more)
+### Community 22 - "RunLocalMailMutationTests (+55)"
+Cohesion: 0.12
+Nodes (19): FS1.Editor.Diagnostics, RunLocalMailMutationTests, Action, EErrorCode, Func, int, LocalBackendImpl, LocalMailBackend (+11 more)
 
-### Community 11 - "Views Main / Bottom Tray Section"
-Cohesion: 0.06
-Nodes (26): CatalogItem, bool, BottomTrayMode, Button, CancellationToken, CancellationTokenSource, CmsFacilityRow, CmsPortRow (+18 more)
+### Community 23 - "FacilitySpawner (+54)"
+Cohesion: 0.07
+Nodes (32): FacilityChimneyConfig, bool, Bounds, CancellationToken, CancellationTokenSource, CmsFacilityRow, Dictionary, Facility (+24 more)
 
-### Community 12 - "Game Ocean / Ocean Scene Manager"
-Cohesion: 0.05
-Nodes (35): FleetWaypoints, bool, CmsPortRow, Fleet, FleetMovementResult, IAssetLoader, ICameraFollowService, ICmsProvider (+27 more)
+### Community 24 - "LocalCheatBackend (+54)"
+Cohesion: 0.09
+Nodes (36): Action, CheatDelUniqueItem, CheatFacilityProducingStart, CheatItem, CheatMail, CheatMainQuestGoTo, CheatNewUniqueItem, CheatStorageLevel (+28 more)
 
-### Community 13 - "Game World / Homestead Ship Arrival Binder"
-Cohesion: 0.06
-Nodes (27): CancellationTokenRegistration, CinematicState, bool, CancellationToken, double, FacilitySpawner, Fleet, float (+19 more)
-
-### Community 14 - "Views Chat / Chat Popup View"
+### Community 25 - "ChatPopupView (+53)"
 Cohesion: 0.07
 Nodes (21): ChatPopupView, FS1.Views.Chat, FocusInEvent, FocusOutEvent, bool, Button, ChatMessage, ChatPopupViewModel (+13 more)
 
-### Community 15 - "Editor Diagnostics / Run Local Track Tests"
-Cohesion: 0.10
-Nodes (21): FS1.Editor.Diagnostics, RunLocalTrackTests, Action, backend, CmsMainQuestRow, Dictionary, Func, IReadOnlyList (+13 more)
+### Community 26 - "RunLocalUserTests (+53)"
+Cohesion: 0.11
+Nodes (22): FS1.Editor.Diagnostics, RunLocalUserTests, Action, CmsTileExpansionRow, EErrorCode, Error, ExpandTile, Func (+14 more)
 
-### Community 16 - "Editor Diagnostics / Run Local Storage Tests"
-Cohesion: 0.10
-Nodes (15): RunLocalStorageTests, CmsStorageLevelRow, Dictionary, EFacilityState, int, ItemRow, LocalBackendImpl, LocalCheatBackend (+7 more)
+### Community 27 - "HudHeaderSection (+51)"
+Cohesion: 0.06
+Nodes (19): Clickable, EQuestPhase, bool, Button, float, int, IReadOnlyList, IVisualElementScheduledItem (+11 more)
 
-### Community 17 - "Network Core / Network Client Base"
+### Community 28 - "ProductionPopupViewModel (+51)"
 Cohesion: 0.07
-Nodes (34): FS1.Network.Clients, PushClient, ConcurrentDictionary, FS1.Network.Core, NetworkClientBase, Action, CancellationToken, CancellationTokenSource (+26 more)
+Nodes (26): CrewAssignStatus, bool, CmsCrewRow, CmsItemRow, CrewNo, Facility, FacilityId, ICmsProvider (+18 more)
 
-### Community 18 - "Cms / Const"
+### Community 29 - "FacilityEditController (+50)"
 Cohesion: 0.07
-Nodes (50): AccuracyConstPve, AccuracyConstPvp, AttackAccuracyConst, AttackSpeedCoefficient, AttackSpeedDefault, AttackSpeedMax, BaseStatAccuracyRatio, BattlefieldTimeLimit (+42 more)
+Nodes (22): ConsoleCommandGridOverlay, FacilityEditActionBar, FacilityEditTileOverlay, bool, EFacilityState, FacilityId, FacilityNo, FacilitySpawner (+14 more)
 
-### Community 19 - "Game World / Facility Edit Controller"
-Cohesion: 0.07
-Nodes (25): center, ConsoleCommandGridOverlay, FacilityEditActionBar, FacilityEditTileOverlay, bool, EFacilityState, FacilityId, FacilitySpawner (+17 more)
+### Community 30 - "UniTask (+50)"
+Cohesion: 0.09
+Nodes (22): CmsDefaultFacilityRow, CmsDefaultFleetRow, CmsDefaultItemRow, CmsDefaultMailRow, CmsDefaultShipRow, ICmsProvider, ILocalFacilityDatabase, ILocalFleetDatabase (+14 more)
 
-### Community 20 - "Backend Local / Local Mail Backend"
-Cohesion: 0.10
-Nodes (29): Action, Dictionary, EErrorCode, ICmsProvider, ILocalItemDatabase, ILocalMailDatabase, int, Item (+21 more)
-
-### Community 21 - "Editor Diagnostics / Run Local Mail Mutation"
-Cohesion: 0.13
-Nodes (19): FS1.Editor.Diagnostics, RunLocalMailMutationTests, Action, EErrorCode, Func, int, LocalBackendImpl, LocalMailBackend (+11 more)
-
-### Community 22 - "Game World / Facility Spawner"
+### Community 31 - "UniTask (+49)"
 Cohesion: 0.08
-Nodes (26): FacilityChimneyConfig, bool, CancellationToken, CmsFacilityRow, Dictionary, Facility, FacilityId, FacilityNo (+18 more)
+Nodes (10): ILocalTradeEventDatabase, LocalBackendImpl, LocalSaveDatabase, LocalTradePricePercentCatchup, LocalTradePricePercentModel, UniTask, hasLevel2, levelTwoExp (+2 more)
 
-### Community 23 - "Editor Menus / Homestead Sea Wave Animated"
+### Community 32 - "LocalPrologueBackend (+47)"
+Cohesion: 0.05
+Nodes (39): FS1.Backend.Blocking, InputBlockingPrologueBackend, FS1.Backend.Dev, PrologueBackendResolverForDev, Action, IServerRequestBlockService, NetworkResponse, PrologueCompleted (+31 more)
+
+### Community 33 - "LocalFleetModel (+47)"
+Cohesion: 0.09
+Nodes (19): CargoSlot, Fleet, FleetCargo, FleetModelEntry, FleetRow, IEnumerable, List, SaveId (+11 more)
+
+### Community 34 - "HudChromeView (+47)"
+Cohesion: 0.06
+Nodes (30): ChatSection, FS1.Views.Common, HudChromeView, Button, ChatPopupView, ChatPopupViewModel, ConfirmPopupFactory, HudChromeSet (+22 more)
+
+### Community 35 - "ItemStore (+46)"
+Cohesion: 0.05
+Nodes (26): FS1.Core.Base, ViewModelBase, UniTask, CmsFacilityRow, CmsProductionRow, ICmsProvider, ILobbyClient, IReadOnlyList (+18 more)
+
+### Community 36 - "StubLobbyClient (+46)"
+Cohesion: 0.08
+Nodes (25): FS1.Editor.Diagnostics, StubLobbyClient, CheatDelUniqueItem, CheatStorageLevel, CrewStatus, ExpandTile, FacilityGetAllProducedItems, FacilityStatus (+17 more)
+
+### Community 37 - "TutorialGuideOverlayView (+45)"
+Cohesion: 0.09
+Nodes (17): bool, float, GeometryChangedEvent, Inject, IVisualElementScheduledItem, List, long, Rect (+9 more)
+
+### Community 38 - "HomesteadSeaWaveAnimatedTileBuilder (+44)"
 Cohesion: 0.07
 Nodes (20): AnimatedTile, EditorWindow, bool, float, int, MenuItem, Sprite, string (+12 more)
 
-### Community 24 - "Backend Dev / Facility Backend Resolver For"
-Cohesion: 0.08
-Nodes (33): FacilityBackendResolverForDev, FS1.Backend.Dev, Action, CrewNo, FacilityAssignCrew, FacilityBuy, FacilityId, FacilityKeep (+25 more)
+### Community 39 - "FleetStore (+44)"
+Cohesion: 0.06
+Nodes (23): Dictionary, FacilityAddProducedCount, FacilityBuy, FacilityLevelUpStorage, FacilityStatus, Fleet, FleetArrive, FleetAssignCrew (+15 more)
 
-### Community 25 - "Network / C2 L gen"
-Cohesion: 0.05
-Nodes (23): int, AppleLoginAuto, C2lProtocol, CheatDayMissionOpenAll, CheatMaCompleteCreate, CheatMaEnchant, CheckInGetOnlineAdReward, CheckInGetOnlineReward (+15 more)
+### Community 40 - "FacilityStore (+43)"
+Cohesion: 0.06
+Nodes (22): CheatFacilityProducingStart, CheatStorageLevel, Dictionary, Facility, FacilityAddProducedCount, FacilityAssignCrew, FacilityBuy, FacilityChangeProduction (+14 more)
 
-### Community 26 - "Views Login / Save List View"
+### Community 41 - "SaveListView (+43)"
 Cohesion: 0.07
-Nodes (18): Action, bool, Button, CancellationToken, CancellationTokenSource, ConfirmPopupView, IEnumerable, Label (+10 more)
+Nodes (18): Action, bool, Button, CancellationToken, CancellationTokenSource, ConfirmPopupFactory, IEnumerable, Label (+10 more)
 
-### Community 27 - "Editor Diagnostics / Run Local Fleet Mutation"
+### Community 42 - "RunLocalFleetMutationTests (+42)"
 Cohesion: 0.09
 Nodes (21): clock, ctx, FleetSeedRow, FleetTestContext, FS1.Editor.Diagnostics, RunLocalFleetMutationTests, FakeGameClock, FleetSeedRow (+13 more)
 
-### Community 28 - "Backend Dev / Mail Backend Resolver For"
-Cohesion: 0.09
-Nodes (31): FS1.Backend.Dev, MailBackendResolverForDev, Action, IReadOnlyBuildModeState, List, LocalMailBackend, MailDelete, MailId (+23 more)
-
-### Community 29 - "Editor Diagnostics / Run Local Cheat Tests"
-Cohesion: 0.10
-Nodes (19): FS1.Editor.Diagnostics, RunLocalCheatTests, Action, EErrorCode, Func, int, LocalBackendImpl, LocalCheatBackend (+11 more)
-
-### Community 30 - "Backend Local / Uni Task"
-Cohesion: 0.10
-Nodes (21): CmsDefaultFacilityRow, CmsDefaultFleetRow, CmsDefaultItemRow, CmsDefaultMailRow, CmsDefaultShipRow, ILocalCrewDatabase, ILocalFacilityDatabase, ILocalFleetDatabase (+13 more)
-
-### Community 31 - "Editor Diagnostics / Run Local Save Backend"
-Cohesion: 0.09
-Nodes (22): FS1.Editor.Diagnostics, RunLocalSaveBackendTests, ThrowingCrewDatabase, Action, CmsDefaultItemRow, CrewAssignChange, CrewRow, Func (+14 more)
-
-### Community 32 - "Network / EC2l Type"
-Cohesion: 0.05
-Nodes (20): EC2lType, CheatCompletePassQuest, CheckInSpinRoulette, DeleteAccount, EmailLink, EmailLogin, EmailLoginAuto, GuestLogin (+12 more)
-
-### Community 33 - "Editor Diagnostics / Run Local Crew Assign"
+### Community 43 - "RunLocalCrewAssignTests (+42)"
 Cohesion: 0.14
 Nodes (17): CrewAssignRow, FS1.Editor.Diagnostics, Graph, RunLocalCrewAssignTests, Action, backend, Func, int (+9 more)
 
-### Community 34 - "Network / L2 C gen"
+### Community 44 - "IDisposable (+41)"
 Cohesion: 0.05
-Nodes (21): int, CheatMaFinishCreate, CheatServerAge, DeleteAccount, EL2cTypeExtensions, EmailLogin, FleetArrive, FS1.Network.L2C (+13 more)
+Nodes (29): FS1.Core.Base, IReadOnlyReactiveProperty, ReactiveProperty, FS1.Core.DI, HomesteadQuestEntryPoint, FS1.Core.DI, OceanQuestEntryPoint, FS1.Core.DI (+21 more)
 
-### Community 35 - "Views Mail / Mail Hud View"
+### Community 45 - "RunLocalItemWorldTests (+41)"
 Cohesion: 0.08
-Nodes (16): Button, IItemIconService, IMailHudService, Inject, int, Label, MailData, MailId (+8 more)
+Nodes (14): Cap, FS1.Editor.Diagnostics, RunLocalItemWorldTests, Action, Dictionary, int, IReadOnlyDictionary, Item (+6 more)
 
-### Community 36 - "Network / IC2l Packet"
+### Community 46 - "RunLocalPortBackendTests (+40)"
+Cohesion: 0.09
+Nodes (23): FS1.Editor.Diagnostics, RunLocalPortBackendTests, Action, backend, bus, cms, CmsMainQuestRow, CmsProvider (+15 more)
+
+### Community 47 - "GameSceneService (+40)"
+Cohesion: 0.07
+Nodes (23): Action, bool, CancellationTokenSource, CmsPortRow, Func, IGameplayInputBlockState, IPortHudState, ISceneReadinessGate (+15 more)
+
+### Community 48 - "MailHudView (+40)"
+Cohesion: 0.08
+Nodes (17): Button, ICmsProvider, IItemIconService, IMailHudService, Inject, int, Label, MailData (+9 more)
+
+### Community 49 - "ItemQuantityPopupView (+40)"
+Cohesion: 0.08
+Nodes (19): bool, Button, CancellationToken, CancellationTokenSource, ChangeEvent, EItemGrade, IItemIconService, Inject (+11 more)
+
+### Community 50 - "MarketPopupView (+40)"
+Cohesion: 0.09
+Nodes (21): bool, Button, CancellationToken, CancellationTokenSource, CmsItemRow, EItemGrade, ETradeEventType, IItemIconService (+13 more)
+
+### Community 51 - "ISaveMigration (+39)"
 Cohesion: 0.05
-Nodes (21): AuthGetUsers, CheatLumiSetExp, CheatMaFinishCreate, CheatNewSeasonPass, CheatNewUniqueItem, DevLogin, EmailLinkConfirm, FacilityAssignCrew (+13 more)
+Nodes (28): FakeBrokenMigration, FakeMigration, FS1.Editor.Diagnostics, LocalBackendImpl, string, ISaveMigration, FS1.Backend.Local, Migration_0001_InitialSchema (+20 more)
 
-### Community 37 - "Views Ocean / Port Popup View"
-Cohesion: 0.09
-Nodes (15): Button, CancellationToken, CancellationTokenSource, CmsItemRow, CmsPortRow, IItemIconService, Inject, Label (+7 more)
+### Community 52 - "StoragePopupViewModel (+39)"
+Cohesion: 0.08
+Nodes (22): Action, CmsItemRow, EInventoryCategory, ICargoBackend, ICmsProvider, IFacilityStore, IFleetStore, IItemStore (+14 more)
 
-### Community 38 - "Views Main / Hud Header Section"
-Cohesion: 0.09
-Nodes (14): Clickable, EQuestPhase, bool, Button, float, int, IVisualElementScheduledItem, Label (+6 more)
-
-### Community 39 - "Backend Local / Local Prologue Backend"
+### Community 53 - "ServerRequestBlockService (+38)"
 Cohesion: 0.06
-Nodes (30): FS1.Backend.Dev, PrologueBackendResolverForDev, Action, IReadOnlyBuildModeState, NetworkResponse, PrologueCompleted, Proto, UniTask (+22 more)
+Nodes (25): FS1.Models.Application, IServerRequestBlockService, ServerRequestBlockService, HudManager, IObjectResolver, MainViewModel, PopupManager, bool (+17 more)
 
-### Community 40 - "Editor Diagnostics / Run Local Facility Tests"
-Cohesion: 0.14
-Nodes (12): RunLocalFacilityTests, CmsFacilityRow, int, LocalBackendImpl, LocalFacilityBackend, LocalItemModel, LocalSaveDatabase, long (+4 more)
-
-### Community 41 - "Network / EL2c Type"
+### Community 54 - "Co_gen.cs (+38)"
 Cohesion: 0.05
-Nodes (18): EL2cType, AppleRelink, AuthChangeServer, CheatDayMissionOpenAll, CheatMaEnchant, CheatMateAcademyLv, CheckInGetOnlineReward, CheckInStatus (+10 more)
+Nodes (38): AccountSummary, AssumeGuildMasterMsg, ChatChannel, ClientCacheJson, Crew, CrewUnhired, DgScore, Error (+30 more)
 
-### Community 42 - "Editor Diagnostics / Uni Task"
-Cohesion: 0.10
-Nodes (21): CheatItem, CheatNewUniqueItem, CheatStorageLevel, CrewStatus, DefaultFleetNo, FacilityBuy, FacilityNo, FacilityStatus (+13 more)
-
-### Community 43 - "Backend Local / Local Fleet Model"
-Cohesion: 0.11
-Nodes (17): FleetCargo, Fleet, FleetModelEntry, FleetRow, IEnumerable, List, SaveId, ShipModelEntry (+9 more)
-
-### Community 44 - "Network / IL2c Packet"
-Cohesion: 0.06
-Nodes (19): AppleLink, CheatMainQuestGoTo, CheatNewUniqueItem, CheatWasSet, CheckInGetDailyReward, FacilityAssignCrew, FacilityMove, IL2cPacket (+11 more)
-
-### Community 45 - "Game Player / Player Controller"
-Cohesion: 0.08
-Nodes (20): AutoCharacterMover, bool, CancellationToken, float, IAssetLoader, IInputConfig, IList, Inject (+12 more)
-
-### Community 46 - "Views Main / Main View"
-Cohesion: 0.08
-Nodes (25): BottomTraySection, ChatSection, ChatPopupView, ChatPopupViewModel, FacilityId, HudManager, IAssetLoader, IBottomTrayService (+17 more)
-
-### Community 47 - "Models / Facility Store"
-Cohesion: 0.08
-Nodes (18): StubFacilityStore, CheatStorageLevel, Dictionary, Facility, FacilityAssignCrew, FacilityBuy, FacilityKeep, FacilityLevelUpStorage (+10 more)
-
-### Community 48 - "Game DebugTools / Console Command"
-Cohesion: 0.09
-Nodes (17): ConsoleCommand, FS1.Game.DebugTools, bool, IConsoleCommandRegistry, IConsoleTickable, IEnumerable, Inject, int (+9 more)
-
-### Community 49 - "Game World / Homestead Fence Binder"
-Cohesion: 0.10
-Nodes (19): bool, BoundsInt, CancellationToken, IAssetLoader, IGridCoordinateService, IHomesteadMapConfig, Inject, IOwnedAreaService (+11 more)
-
-### Community 50 - "Game World / Ship Approach Animator"
+### Community 55 - "LocalBackendTradeEconomy (+37)"
 Cohesion: 0.12
-Nodes (14): bool, float, Func, GameObject, int, Sprite, SpriteRenderer, string (+6 more)
+Nodes (17): ETradeEventType, GoodsNo, ICmsProvider, ILocalTownCommerceDatabase, ILocalTownInvestAccumDatabase, InvestResult, LocalTownCommerceModel, LocalTownInvestAccumModel (+9 more)
 
-### Community 51 - "ViewModels Main / Main View Model"
-Cohesion: 0.06
-Nodes (21): bool, BottomTrayMode, CancellationTokenSource, CmsFacilityRow, IBottomTrayService, ICmsProvider, IFacilityBackend, IFacilityStore (+13 more)
+### Community 56 - "MqPlaceFacilityPresentationStep (+37)"
+Cohesion: 0.08
+Nodes (24): bool, CameraFollow, CancellationToken, EConstructCategory, Facility, ICmsProvider, IFacilityEditService, IFacilityStore (+16 more)
 
-### Community 52 - "Views Prologue / Prologue Overlay"
-Cohesion: 0.12
-Nodes (17): Button, CancellationToken, CancellationTokenSource, float, IAssetLoader, IDialogueService, Inject, IPrologueConfig (+9 more)
+### Community 57 - "TrackStore (+37)"
+Cohesion: 0.07
+Nodes (19): ETrackingType, Fleet, ICmsProvider, ICrewStore, IFacilityStore, IFleetStore, IItemStore, ILobbyClient (+11 more)
 
-### Community 53 - "Editor Diagnostics / Uni Task"
+### Community 58 - "NavButtonsSection (+36)"
+Cohesion: 0.07
+Nodes (15): MainViewModel, VisualElement, Button, IBottomTrayService, ICameraFollowService, IGameSceneService, LoadSceneMode, Scene (+7 more)
+
+### Community 59 - "LocalItemWorld (+35)"
+Cohesion: 0.10
+Nodes (15): CargoFallbackSplit, Dictionary, EErrorCode, FleetModelEntry, ICmsProvider, IReadOnlyDictionary, IReadOnlyList, Item (+7 more)
+
+### Community 60 - "NetworkResponse (+35)"
+Cohesion: 0.10
+Nodes (20): CheatDelUniqueItem, CheatStorageLevel, CrewStatus, ExpandTile, FleetStatus, FleetTarget, ItemId, ItemStatus (+12 more)
+
+### Community 61 - "LocalItemDatabase (+35)"
+Cohesion: 0.15
+Nodes (17): CmsDefaultItemRow, CmsItemRow, GrantSideEffects, ICmsProvider, IReadOnlyDictionary, Item, ItemRow, List (+9 more)
+
+### Community 62 - "PopupViewBase (+35)"
+Cohesion: 0.08
+Nodes (12): bool, ClickEvent, float, Inject, int, PopupManager, UniTaskCompletionSource, VisualElement (+4 more)
+
+### Community 63 - "RewardPopupView (+35)"
+Cohesion: 0.07
+Nodes (23): bool, Button, CancellationToken, CancellationTokenSource, float, IItemIconService, Inject, IReadOnlyList (+15 more)
+
+### Community 64 - "PlayerController (+34)"
+Cohesion: 0.08
+Nodes (20): AutoCharacterMover, bool, CancellationToken, float, IAssetLoader, IInputConfig, Inject, int (+12 more)
+
+### Community 65 - "CmsManager (+34)"
 Cohesion: 0.11
-Nodes (18): CheatStorageLevel, CrewStatus, FacilityStatus, FleetArrive, FleetStatus, FleetTarget, ItemStatus, Login (+10 more)
+Nodes (9): CmsManager, CmsChatCategoryTable, CmsDefaultFacilityTable, CmsEnumTextTable, CmsFacilityTable, CmsItemTable, CmsMailTable, CmsMarketTable (+1 more)
 
-### Community 54 - "Editor Diagnostics / Run Local Auth Backend"
+### Community 66 - "ConsoleCommand (+34)"
+Cohesion: 0.09
+Nodes (18): ConsoleCommand, CountActiveTouches(), FS1.Game.DebugTools, bool, IEnumerable, Inject, int, KeyDownEvent (+10 more)
+
+### Community 67 - "RunLocalAuthBackendTests (+34)"
 Cohesion: 0.09
 Nodes (19): FakeSteamIdProvider, FS1.Editor.Diagnostics, RunLocalAuthBackendTests, Action, CancellationToken, Func, LocalBackendImpl, LocalSaveDatabase (+11 more)
 
-### Community 55 - "Editor Diagnostics / Uni Task"
-Cohesion: 0.15
-Nodes (8): RunSessionRecoveryManagerTests, TestFakes, ISessionRecoveryDelayPolicy, MenuItem, SessionRecoveryManager, UniTask, UniTaskVoid, TimeSpan
+### Community 68 - "UniTask (+34)"
+Cohesion: 0.13
+Nodes (9): RunSessionRecoveryManagerTests, TestFakes, ISessionRecoveryDelayPolicy, MenuItem, Pong, SessionRecoveryManager, UniTask, UniTaskVoid (+1 more)
 
-### Community 56 - "Editor Diagnostics / Uni Task"
+### Community 69 - "ItemIconView (+33)"
+Cohesion: 0.07
+Nodes (22): DetachFromPanelEvent, Action, bool, ClickEvent, EItemGrade, float, GeometryChangedEvent, int (+14 more)
+
+### Community 70 - "Action (+33)"
+Cohesion: 0.18
+Nodes (15): Action, CheatFacilityProducingStart, CheatStorageLevel, CrewNo, EErrorCode, FacilityAddProducedCount, FacilityAssignCrew, FacilityGetAllProducedItems (+7 more)
+
+### Community 71 - "ShipApproachAnimator (+33)"
+Cohesion: 0.12
+Nodes (14): bool, float, Func, GameObject, int, Phase, Sprite, SpriteRenderer (+6 more)
+
+### Community 72 - "PrologueOverlay (+33)"
+Cohesion: 0.12
+Nodes (16): Button, CancellationToken, CancellationTokenSource, float, GeometryChangedEvent, IAssetLoader, IDialogueService, Inject (+8 more)
+
+### Community 73 - "MainQuestFlowService (+32)"
 Cohesion: 0.11
-Nodes (19): CheatStorageLevel, CrewStatus, DefaultFleetNo, FacilityBuy, FacilityNo, FacilityStatus, FleetArrive, FleetPath (+11 more)
+Nodes (15): FS1.Models.Application, MainQuestFlowService, bool, CancellationTokenSource, CmsMainQuestRow, Dictionary, ICmsProvider, IDialogueService (+7 more)
 
-### Community 57 - "Editor Addressables / .Ensure Registered()"
+### Community 74 - "FacilityBackendResolverForDev (+32)"
+Cohesion: 0.13
+Nodes (23): FacilityBackendResolverForDev, FS1.Backend.Dev, Action, CrewNo, EFacilityState, FacilityAddProducedCount, FacilityAssignCrew, FacilityBuy (+15 more)
+
+### Community 75 - "ProjectLifetimeScope (+32)"
+Cohesion: 0.06
+Nodes (32): ProjectLifetimeScope, DialogueConfig, DialogueOverlayView, BottomTrayView, ChatPopupView, ChatSettingsPopupView, ConfirmPopupView, GoverPopupView (+24 more)
+
+### Community 76 - "LocalPortModel (+32)"
+Cohesion: 0.10
+Nodes (17): Dirty, EPortDirty, Crews, Dictionary, Func, IEnumerable, int, IReadOnlyList (+9 more)
+
+### Community 77 - ".EnsureRegistered() (+31)"
 Cohesion: 0.09
 Nodes (18): AddressableAssetGroup, AddressableAssetSettings, AddressablesAutoRegistrar, AddressablesAutoRegistrarBuildSync, AddressablesAutoRegistryRules, FS1.Editor.Addressables, AssetPostprocessor, BuildReport (+10 more)
 
-### Community 58 - "Views Dialogue / Dialogue Overlay View"
-Cohesion: 0.09
-Nodes (18): DialogueOverlayView, FS1.Views.Dialogue, Action, bool, Color, DialogueViewModel, Dictionary, float (+10 more)
+### Community 78 - "InputBlockingFacilityBackend (+31)"
+Cohesion: 0.14
+Nodes (22): FS1.Backend.Blocking, InputBlockingFacilityBackend, Action, CrewNo, EFacilityState, FacilityAddProducedCount, FacilityAssignCrew, FacilityBuy (+14 more)
 
-### Community 59 - "Game World / Facility Click Handler"
-Cohesion: 0.09
-Nodes (18): bool, Camera, FacilityId, float, Grid, IInteractionState, Inject, IReadOnlyBottomTrayState (+10 more)
-
-### Community 60 - "Cms Manager"
+### Community 79 - "RunCmsTests (+31)"
 Cohesion: 0.12
-Nodes (8): CmsManager, CmsCrewTable, CmsDefaultFacilityTable, CmsDefaultItemTable, CmsEnumTextTable, CmsItemTable, CmsStorageLevelTable, CmsUserLevelTable
+Nodes (3): FS1.Editor.Cms, RunCmsTests, MenuItem
 
-### Community 61 - "Views Main / Production Popup View"
+### Community 80 - "IQuestPresentationStep (+31)"
+Cohesion: 0.08
+Nodes (21): FakeStep, FS1.Editor.Diagnostics, RunMq1CinematicDiagnostics, Action, bool, CancellationToken, Func, int (+13 more)
+
+### Community 81 - "LocalFacilityModel (+31)"
+Cohesion: 0.10
+Nodes (12): EFacilityState, Facility, FacilityModelEntry, FacilityRow, ICmsProvider, IEnumerable, List, SaveId (+4 more)
+
+### Community 82 - "LocalTrackWorld (+31)"
+Cohesion: 0.12
+Nodes (18): CmsMainQuestRow, EErrorCode, EQuestState, ETrackingType, ICmsProvider, ILocalTrackDatabase, IReadOnlyDictionary, IReadOnlyList (+10 more)
+
+### Community 83 - "Mq3PortSelectPresentationStep (+31)"
+Cohesion: 0.09
+Nodes (18): bool, CancellationToken, ICmsProvider, IFleetStore, IGameplayInputBlockState, int, IQuestPresentationPipeline, IReadOnlyBottomTrayState (+10 more)
+
+### Community 84 - "MailHudViewModel (+31)"
+Cohesion: 0.10
+Nodes (14): ICmsProvider, IFacilityStore, IGameClock, IItemStore, IMailBackend, IMailHudService, IMailStore, IRewardPresentationService (+6 more)
+
+### Community 85 - "GoverPopupView (+31)"
+Cohesion: 0.09
+Nodes (17): bool, Button, CancellationTokenSource, EItemGrade, FacilityId, GoverPopupViewModel, IItemIconService, Inject (+9 more)
+
+### Community 86 - "MainView (+31)"
+Cohesion: 0.09
+Nodes (22): ChatPopupView, ChatPopupViewModel, FacilityId, HudManager, IAssetLoader, IBottomTrayService, ICameraFollowService, ICmsProvider (+14 more)
+
+### Community 87 - "PortPopupView (+31)"
 Cohesion: 0.11
-Nodes (10): CompanionStub, bool, Button, FacilityId, float, int, Label, ProductionPopupViewModel (+2 more)
+Nodes (9): Button, CancellationToken, CancellationTokenSource, Label, PortGoodsRow, PortPopupViewModel, UniTaskVoid, VisualElement (+1 more)
 
-### Community 62 - "Views Login / Login View"
+### Community 88 - "LoginView (+30)"
+Cohesion: 0.09
+Nodes (13): DateTime, bool, ChangeEvent, float, IAssetLoader, IBuildModeService, Inject, Label (+5 more)
+
+### Community 89 - "NetworkResponse (+30)"
 Cohesion: 0.12
-Nodes (14): CancellationToken, Inject, ISaveBackend, ISteamIdProvider, SaveId, UniTask, UniTaskVoid, LoadSaveError (+6 more)
+Nodes (14): CheatFacilityProducingStart, CheatItem, CheatStorageLevel, EErrorCode, Error, FacilityAddProducedCount, FacilityChangeProduction, FacilityGetProducedItems (+6 more)
 
-### Community 63 - "Editor Diagnostics / Mono Behaviour"
+### Community 90 - "RemoteFacilityBackend (+30)"
+Cohesion: 0.15
+Nodes (21): Action, CrewNo, EFacilityState, FacilityAddProducedCount, FacilityAssignCrew, FacilityBuy, FacilityChangeProduction, FacilityGetAllProducedItems (+13 more)
+
+### Community 91 - "IFacilityBackend (+29)"
+Cohesion: 0.15
+Nodes (20): FS1.Backend, IFacilityBackend, Action, CrewNo, EFacilityState, FacilityAddProducedCount, FacilityAssignCrew, FacilityBuy (+12 more)
+
+### Community 92 - "string (+29)"
+Cohesion: 0.09
+Nodes (14): CmsEnumTextRow, CmsFacilityRow, CmsMailRow, CmsProductionRow, CmsProductionTable, EConstructCategory, EFacilityType, EMailBodyFormatType (+6 more)
+
+### Community 93 - "Equals() (+29)"
+Cohesion: 0.07
+Nodes (27): Equals(), FS1.Cms, ChatCategoryNo, CrewNo, DefaultFacilityNo, DefaultFleetNo, DefaultItemNo, DefaultMailNo (+19 more)
+
+### Community 94 - ".FirstFleetIdx() (+29)"
+Cohesion: 0.20
+Nodes (5): Fleet, FleetCargo, Item, ItemDiffEvent, TradeSell
+
+### Community 95 - "DialogueOverlayView (+29)"
+Cohesion: 0.09
+Nodes (18): DialogueOverlayView, FS1.Views.Dialogue, bool, Button, Color, Dictionary, float, IAssetLoader (+10 more)
+
+### Community 96 - "LocalBackend (+29)"
+Cohesion: 0.17
+Nodes (11): bool, byte, SaveId, SemaphoreSlim, SQLiteAsyncConnection, ulong, UniTask, Func<ulong, byte[]> (+3 more)
+
+### Community 97 - "LocalMailDatabase (+29)"
+Cohesion: 0.14
+Nodes (16): CmsDefaultMailRow, GrantSideEffects, ICmsProvider, ILocalItemDatabase, IReadOnlyDictionary, IReadOnlyList, ItemRow, List (+8 more)
+
+### Community 98 - "FacilityClickHandler (+29)"
+Cohesion: 0.09
+Nodes (18): bool, Camera, FacilityId, FacilityNo, float, Grid, IInputBoundaryService, IInteractionState (+10 more)
+
+### Community 99 - "PortHudView (+29)"
+Cohesion: 0.09
+Nodes (13): Button, IGameSceneService, Inject, InnPopupView, IPortInnService, IReadOnlyPortHudState, MarketPopupView, PopupFactory (+5 more)
+
+### Community 100 - "HudOverlayState (+28)"
+Cohesion: 0.15
+Nodes (13): Entry, FS1.Models.Application, HudOverlayState, IHudOverlayState, IReadOnlyHudOverlayState, Action, bool, HudChromeSet (+5 more)
+
+### Community 101 - "IInitializable (+28)"
+Cohesion: 0.07
+Nodes (16): FS1.Models.Application, MainQuestAutoFinishService, ConsoleSceneObserver, FS1.Game.DebugTools.Console, IConsoleSceneObserver, Scene, IAccountStore, IOwnedAreaService (+8 more)
+
+### Community 102 - "MonoBehaviour (+28)"
 Cohesion: 0.07
 Nodes (12): CameraTransparencySortSetup, FS1.Game.Camera, CmsTest, FinalIntegrationTest, SimpleAssetTest, FS1.Editor.Diagnostics, TestCmsBatchModeFinal, TestCmsManagerLoading (+4 more)
 
-### Community 64 - "Views Login / Login View"
-Cohesion: 0.09
-Nodes (13): ChangeEvent, DateTime, bool, float, IAssetLoader, IBuildModeService, Inject, Label (+5 more)
-
-### Community 65 - "Backend Local / Local Mail Database"
-Cohesion: 0.14
-Nodes (15): CmsDefaultMailRow, ICmsProvider, ILocalItemDatabase, IReadOnlyDictionary, IReadOnlyList, ItemRow, List, LocalBackend (+7 more)
-
-### Community 66 - "Backend Local / Local Track Database"
+### Community 103 - "LocalTrackDatabase (+28)"
 Cohesion: 0.11
 Nodes (19): bool, ICmsProvider, ILocalItemDatabase, int, LocalBackend, long, MainQuestStateRow, SQLiteConnection (+11 more)
 
-### Community 67 - "Views Main / Nav Buttons Section"
+### Community 104 - "HomesteadMq1ArrivalCinematicRunner (+28)"
 Cohesion: 0.10
-Nodes (11): Button, IBottomTrayService, ICameraFollowService, IGameSceneService, LoadSceneMode, Scene, string, StrokeFillLabel (+3 more)
+Nodes (16): bool, CameraFollow, CancellationToken, CinematicSkipOverlayView, HomesteadShipArrivalBinder, IGameplayInputBlockState, IHomesteadShipArrivalConfig, ISceneReadinessGate (+8 more)
 
-### Community 68 - "Models Application / Ocean Red Dot Tracker"
+### Community 105 - "Mq2GuidedProducePresentationStep (+28)"
+Cohesion: 0.10
+Nodes (17): bool, CancellationToken, Facility, ICmsProvider, IFacilityStore, IGameplayInputBlockState, int, IQuestPresentationPipeline (+9 more)
+
+### Community 106 - "InnPopupView (+28)"
+Cohesion: 0.13
+Nodes (12): bool, Button, CrewNo, IReadOnlyList, IVisualElementScheduledItem, Label, List, string (+4 more)
+
+### Community 107 - "OceanRedDotTracker (+27)"
 Cohesion: 0.10
 Nodes (17): FS1.Models.Application, IOceanRedDotTracker, OceanRedDotTracker, bool, CancellationToken, CancellationTokenSource, Fleet, float (+9 more)
 
-### Community 69 - "Editor Diagnostics / Run Local Mail Load"
+### Community 108 - "RunLocalMailLoadTests (+27)"
 Cohesion: 0.12
 Nodes (15): AttachmentJson, FS1.Editor.Diagnostics, MailSeedRow, RunLocalMailLoadTests, Action, Func, List, LocalBackendImpl (+7 more)
 
-### Community 70 - "Editor Cms / Run Cms Tests"
-Cohesion: 0.13
-Nodes (3): FS1.Editor.Cms, RunCmsTests, MenuItem
-
-### Community 71 - "Views Common / Top Bar View"
+### Community 109 - "TopBarView (+27)"
 Cohesion: 0.11
 Nodes (13): FS1.Views.Common, TopBarView, Button, HudCurrencySet, IHudOverlayState, IItemIconService, Inject, Label (+5 more)
 
-### Community 72 - "Editor Diagnostics / .New Store()"
+### Community 110 - ".NewStore() (+27)"
 Cohesion: 0.16
 Nodes (10): RunItemStoreBusinessTests, bus, IReadOnlyList, Item, lobby, MenuItem, NetworkEventBus, store (+2 more)
 
-### Community 73 - "Backend Local / Uni Task"
-Cohesion: 0.13
-Nodes (13): CmsDefaultFacilityRow, FacilityRow, ILocalCrewDatabase, ILocalItemDatabase, IReadOnlyDictionary, List, LocalBackend, SQLiteConnection (+5 more)
-
-### Community 74 - "Backend Local / List"
-Cohesion: 0.19
-Nodes (13): CmsDefaultItemRow, ICmsProvider, IReadOnlyDictionary, Item, ItemRow, List, LocalBackend, SQLiteConnection (+5 more)
-
-### Community 75 - "Models Application / Hud Overlay State"
-Cohesion: 0.15
-Nodes (13): Entry, FS1.Models.Application, HudOverlayState, IHudOverlayState, IReadOnlyHudOverlayState, Action, bool, HudCurrencySet (+5 more)
-
-### Community 76 - "Models Application / Scene Readiness Gate"
-Cohesion: 0.09
-Nodes (14): FS1.Models.Application, IReadOnlySceneReadinessGate, ISceneReadinessGate, SceneReadinessGate, SceneReadinessGateOptions, ExceptionDispatchInfo, CancellationToken, Dictionary (+6 more)
-
-### Community 77 - "Core Ocean / Ocean Pathfinder"
-Cohesion: 0.16
-Nodes (13): Dictionary, float, HashSet, int, List, Vector2, WorldTilemapData, MinHeap (+5 more)
-
-### Community 78 - "Game World / Homestead Mq1 Arrival Cinematic"
-Cohesion: 0.11
-Nodes (15): bool, CameraFollow, CancellationToken, HomesteadShipArrivalBinder, IGameplayInputBlockState, IHomesteadShipArrivalConfig, ISceneReadinessGate, ITrackStore (+7 more)
-
-### Community 79 - "Views Port / Port Hud View"
-Cohesion: 0.11
-Nodes (10): Button, IInnHudService, IMarketHudService, Inject, IPortHudService, Label, string, FS1.Views.Port (+2 more)
-
-### Community 80 - "Cms / Equals()"
+### Community 111 - "LocalFacilityBackend (+27)"
 Cohesion: 0.08
-Nodes (23): Equals(), FS1.Cms, ChatCategoryNo, CrewNo, DefaultFacilityNo, DefaultFleetNo, DefaultItemNo, DefaultMailNo (+15 more)
+Nodes (22): CmsProductionRow, FacilityChangeProduction, FacilityModelEntry, ICmsProvider, ILocalCrewDatabase, ILocalFacilityDatabase, ILocalFleetDatabase, LocalAssignmentRebuilder (+14 more)
 
-### Community 81 - "Editor Diagnostics / Run Fleet Movement Calculator"
+### Community 112 - "Mq7ReturnHomePresentationStep (+27)"
+Cohesion: 0.10
+Nodes (16): bool, CancellationToken, ICmsProvider, IFleetStore, IGameplayInputBlockState, int, IQuestPresentationPipeline, IReadOnlyUiViewState (+8 more)
+
+### Community 113 - "ICheatBackend (+26)"
+Cohesion: 0.16
+Nodes (18): FS1.Backend, ICheatBackend, Action, CheatDelUniqueItem, CheatFacilityProducingStart, CheatItem, CheatMail, CheatMainQuestGoTo (+10 more)
+
+### Community 114 - "RunSaveEncryptionTests (+26)"
+Cohesion: 0.13
+Nodes (13): FS1.Editor.Diagnostics, RunSaveEncryptionTests, Action, byte, Func, LocalBackendImpl, LocalSaveDatabase, MenuItem (+5 more)
+
+### Community 115 - "OceanPathfinder (+26)"
+Cohesion: 0.16
+Nodes (13): Dictionary, float, HashSet, int, List, Vector2, WorldTilemapData, x (+5 more)
+
+### Community 116 - "FacilitySheepFenceAssetBuilder (+26)"
+Cohesion: 0.14
+Nodes (15): AnimationClip, AnimationCurve, AnimatorController, float, GameObject, int, MenuItem, Sprite (+7 more)
+
+### Community 117 - "HomesteadHud (+26)"
+Cohesion: 0.10
+Nodes (15): bool, BottomTrayView, FacilityId, GeometryChangedEvent, GoverPopupFactory, IDisposable, IFacilityEditService, IHudOverlayState (+7 more)
+
+### Community 118 - "HomesteadArrivalCommitter (+25)"
+Cohesion: 0.11
+Nodes (15): FS1.Models.Application, HomesteadArrivalCommitter, bool, CancellationToken, CancellationTokenSource, Fleet, IFleetBackend, IFleetStore (+7 more)
+
+### Community 119 - "Cms.cs (+25)"
+Cohesion: 0.09
+Nodes (14): CmsItemRow, CmsMarketRow, CmsTileExpansionRow, FS1.Cms, CmsTileExpansionTable, CmsItemBoxRow, CmsPortRow, EInventoryCategory (+6 more)
+
+### Community 120 - "RunFleetMovementCalculatorTests (+25)"
 Cohesion: 0.23
 Nodes (8): FS1.Editor.Diagnostics, RunFleetMovementCalculatorTests, Action, Fleet, float, MenuItem, string, WorldTilemapData
 
-### Community 82 - "Editor Diagnostics / Run Save Encryption Tests"
-Cohesion: 0.14
-Nodes (13): FS1.Editor.Diagnostics, RunSaveEncryptionTests, Action, byte, Func, LocalBackendImpl, LocalSaveDatabase, MenuItem (+5 more)
+### Community 121 - ".ReqFacilityBuy() (+25)"
+Cohesion: 0.08
+Nodes (13): FS1.Editor.Diagnostics, NullTilemapProvider, StubFacilityStore, StubItemStore, CmsFacilityRow, CmsProductionRow, EFacilityState, Facility (+5 more)
 
-### Community 83 - "Backend Local / Local Backend"
-Cohesion: 0.18
-Nodes (10): bool, byte, SaveId, SemaphoreSlim, SQLiteAsyncConnection, ulong, UniTask, IReadOnlyActiveSaveContext (+2 more)
+### Community 122 - "LocalFleetDatabase (+25)"
+Cohesion: 0.15
+Nodes (11): CmsDefaultFleetRow, CmsDefaultShipRow, FleetRow, List, LocalBackend, ShipRow, SQLiteConnection, UniTask (+3 more)
 
-### Community 84 - "Backend Local / Local Facility Model"
-Cohesion: 0.11
-Nodes (12): EFacilityState, Facility, FacilityModelEntry, FacilityRow, ICmsProvider, IEnumerable, List, SaveId (+4 more)
-
-### Community 85 - "Backend Local / Local Track Model"
+### Community 123 - "LocalTrackModel (+25)"
 Cohesion: 0.09
 Nodes (15): CmsMainQuestRow, Dictionary, EQuestState, IReadOnlyDictionary, IReadOnlyList, List, MainQuest, MainQuestStateRow (+7 more)
 
-### Community 86 - "Backend Local / Playtime Tracker"
+### Community 124 - "PlaytimeTracker (+25)"
 Cohesion: 0.11
 Nodes (13): bool, CancellationToken, double, Inject, IReadOnlyActiveSaveContext, IReadOnlyBuildModeState, ISaveBackend, SaveId (+5 more)
 
-### Community 87 - "Game Ocean / Copy Texture Renderer"
-Cohesion: 0.10
-Nodes (16): int, RawImage, Texture2D, Vector2, WorldTilemapData, int, RawImage, Texture2D (+8 more)
+### Community 125 - "ItemTooltip (+25)"
+Cohesion: 0.14
+Nodes (13): Action, Button, EItemGrade, float, GeometryChangedEvent, ItemIconView, Label, PointerDownEvent (+5 more)
 
-### Community 88 - "Game World / Facility Edit Tile Overlay"
+### Community 126 - "FacilityDecoSteamAssetBuilder (+25)"
+Cohesion: 0.13
+Nodes (14): A, AnimationClip, AnimationCurve, AnimatorController, float, GameObject, int, MenuItem (+6 more)
+
+### Community 127 - "Mq5HireCrewPresentationStep (+25)"
+Cohesion: 0.11
+Nodes (15): bool, CancellationToken, ICmsProvider, IGameplayInputBlockState, int, IQuestPresentationPipeline, IReadOnlyUiViewState, ITrackStore (+7 more)
+
+### Community 128 - "Mq6BuyCargoPresentationStep (+25)"
+Cohesion: 0.11
+Nodes (15): bool, CancellationToken, ICmsProvider, IGameplayInputBlockState, int, IQuestPresentationPipeline, IReadOnlyUiViewState, ITrackStore (+7 more)
+
+### Community 129 - "FacilityEditTileOverlay (+25)"
 Cohesion: 0.14
 Nodes (14): float, GameObject, Grid, IAssetLoader, Inject, int, PassabilityManager, Sprite (+6 more)
 
-### Community 89 - "Models / Fleet Store"
-Cohesion: 0.10
-Nodes (15): Dictionary, Fleet, FleetArrive, FleetAssignCrew, FleetPath, FleetStatus, FleetTarget, float (+7 more)
+### Community 130 - "HomesteadFenceBinder (+25)"
+Cohesion: 0.14
+Nodes (16): bool, BoundsInt, IAssetLoader, IGridCoordinateService, IHomesteadMapConfig, Inject, IOwnedAreaService, ISceneReadinessGate (+8 more)
 
-### Community 90 - "ViewModels Mail / Mail Hud View Model"
-Cohesion: 0.12
-Nodes (11): ICmsProvider, IGameClock, IMailBackend, IMailHudService, IMailStore, MailData, MailId, ReactiveProperty (+3 more)
-
-### Community 91 - "Backend Dev / Auth Backend Resolver For"
+### Community 131 - "AuthBackendResolverForDev (+24)"
 Cohesion: 0.08
 Nodes (21): AuthBackendResolverForDev, FS1.Backend.Dev, FakeAuthBackend, FakeLobbyClient, CancellationToken, IAuthRequest, IReadOnlyBuildModeState, Login (+13 more)
 
-### Community 92 - "Editor Diagnostics / Run Boot Di Smoke"
+### Community 132 - "RunBootDiSmoke (+24)"
 Cohesion: 0.16
 Nodes (11): FS1.Editor.Diagnostics, RunBootDiSmoke, Action, Func, IBuildModeService, IObjectResolver, IReadOnlyBuildModeState, MenuItem (+3 more)
 
-### Community 93 - "Editor Diagnostics / Run Local Crew Load"
+### Community 133 - "RunLocalCrewLoadTests (+24)"
 Cohesion: 0.13
 Nodes (14): CrewNoRow, FS1.Editor.Diagnostics, RunLocalCrewLoadTests, Action, Func, HashSet, LocalBackendImpl, LocalSaveDatabase (+6 more)
 
-### Community 94 - "Core Popup / Popup View Base"
-Cohesion: 0.11
-Nodes (9): bool, ClickEvent, Inject, int, PopupManager, UniTaskCompletionSource, VisualElement, FS1.Core.Popup (+1 more)
+### Community 135 - "RunRewardPresentationServiceTests (+24)"
+Cohesion: 0.14
+Nodes (12): CapturingRewardPopupFactory, FS1.Editor.Diagnostics, RunRewardPresentationServiceTests, Action, int, IReadOnlyList, Item, MenuItem (+4 more)
 
-### Community 95 - "Models / Item Store"
+### Community 136 - "RunSessionRecoveryManagerTests.cs (+24)"
 Cohesion: 0.11
-Nodes (13): CmsFacilityRow, ICmsProvider, ILobbyClient, IReadOnlyList, Item, ItemNo, ItemStatus, List (+5 more)
+Nodes (13): FakeAuthCredentialStore, FakeGameSceneService, FakeGatewayConfig, FakeStateLoader, FS1.Editor.Diagnostics, TaskCompletionSourceLite, bool, CmsPortRow (+5 more)
 
-### Community 96 - "Views Port / Market Hud View"
+### Community 137 - "SessionRecoveryManager (+24)"
+Cohesion: 0.10
+Nodes (15): FakeStatusClient, Func, Status, bool, IAuthCredentialStore, IGameSceneService, ILobbyClient, IPostLoginGameStateLoader (+7 more)
+
+### Community 138 - ".NewService() (+24)"
+Cohesion: 0.18
+Nodes (9): RunUnlockSystemTests, FakeUnlockCmsProvider, FakeUnlockTrackStore, EQuestState, EUnlockType, int, svc, track (+1 more)
+
+### Community 139 - "Action (+24)"
+Cohesion: 0.21
+Nodes (15): Action, CrewNo, DefaultFleetNo, EErrorCode, FleetArrive, FleetAssignCrew, FleetModelEntry, FleetPath (+7 more)
+
+### Community 140 - "LocalTradePricePercentCatchup (+24)"
+Cohesion: 0.13
+Nodes (17): CmsPortRow, ETradeEventType, HashSet, ICmsProvider, ILocalTownCommerceDatabase, ILocalTradeEventDatabase, ILocalTradePricePercentDatabase, IMeanReversionRng (+9 more)
+
+### Community 141 - "FacilityProductionGrowOverlay (+24)"
+Cohesion: 0.12
+Nodes (14): bool, CancellationTokenSource, Facility, FacilityId, float, IAssetLoader, ICmsProvider, IFacilityStore (+6 more)
+
+### Community 142 - "Mq7HomeReturnPresentationStep (+24)"
+Cohesion: 0.12
+Nodes (14): bool, CancellationToken, ICmsProvider, IGameplayInputBlockState, int, IQuestPresentationPipeline, ITrackStore, ITutorialGuideState (+6 more)
+
+### Community 143 - "CrewStore (+24)"
+Cohesion: 0.10
+Nodes (14): Crew, CrewHire, CrewPortStatus, CrewStatus, Dictionary, FacilityAssignCrew, FleetAssignCrew, ILobbyClient (+6 more)
+
+### Community 144 - "OceanHud (+24)"
+Cohesion: 0.11
+Nodes (14): bool, BottomTrayView, FacilityId, GeometryChangedEvent, GoverPopupFactory, IDisposable, IHudOverlayState, IInputBoundaryService (+6 more)
+
+### Community 145 - "MarketHudView (+24)"
 Cohesion: 0.11
 Nodes (13): CancellationToken, CancellationTokenSource, CmsItemRow, IItemIconService, IMarketHudService, Inject, Label, ScrollView (+5 more)
 
-### Community 97 - "Models Application / Build Placement Service"
+### Community 146 - "BuildPlacementService (+23)"
 Cohesion: 0.11
 Nodes (14): BuildPlacementService, FS1.Models.Application, IBuildPlacementService, FacilityNo, ICmsProvider, IFacilityStore, IGameplayInputBlockState, IGridCoordinateService (+6 more)
 
-### Community 98 - "Backend Dev / Cheat Backend Resolver For"
-Cohesion: 0.17
-Nodes (17): CheatBackendResolverForDev, FS1.Backend.Dev, Action, CheatItem, CheatMail, CheatMainQuestGoTo, CheatNewUniqueItem, CheatStorageLevel (+9 more)
+### Community 147 - "BottomTrayView (+23)"
+Cohesion: 0.11
+Nodes (13): BottomTraySection, BottomTrayView, FS1.Views.Common, IAssetLoader, ICmsProvider, IInteractionState, Inject, IPortNavigationService (+5 more)
 
-### Community 99 - "Core DI / Project Lifetime Scope"
+### Community 148 - "IConsoleCommand (+23)"
 Cohesion: 0.08
-Nodes (22): ProjectLifetimeScope, DialogueOverlayView, bool, ChatPopupView, ChatSettingsPopupView, GameConfig, HudManager, NetworkConfig (+14 more)
+Nodes (18): CheatUItemCommand, FS1.Game.DebugTools.Console.Commands, FS1.Game.DebugTools.Console.Commands, NoClipCommand, FS1.Game.DebugTools.Console.Commands, ShipaniCommand, ConsoleCommandContext, IReadOnlyList (+10 more)
 
-### Community 100 - "Backend Local / .Insert Cheat Mail Async()"
-Cohesion: 0.23
-Nodes (13): Action, CheatItem, CheatMail, CheatMainQuestGoTo, CheatNewUniqueItem, CheatStorageLevel, EErrorCode, ItemNo (+5 more)
+### Community 149 - "ScriptableObject (+23)"
+Cohesion: 0.09
+Nodes (18): DialogueConfig, FS1.Core.Config, FS1.Core.Config, TutorialConfig, FS1.Network.Core, NetworkConfig, Routes, float (+10 more)
 
-### Community 101 - "Backend Local / Local Fleet Database"
-Cohesion: 0.16
-Nodes (11): CmsDefaultFleetRow, CmsDefaultShipRow, FleetRow, List, LocalBackend, ShipRow, SQLiteConnection, UniTask (+3 more)
+### Community 150 - "LocalPostLoginGameStateLoader (+23)"
+Cohesion: 0.08
+Nodes (18): FS1.Backend.Dev, PostLoginLoaderResolverForDev, IReadOnlyBuildModeState, UniTask, IReadOnlyList, LocalBackend, LocalStoreCompletion, NetworkEventBus (+10 more)
 
-### Community 102 - "Core Navigation / Game Scene Service"
-Cohesion: 0.13
-Nodes (13): Action, bool, CancellationTokenSource, Func, IGameplayInputBlockState, ILoadingOverlay, ISceneReadinessGate, string (+5 more)
+### Community 152 - "RunLocalPortTests (+23)"
+Cohesion: 0.22
+Nodes (8): FS1.Editor.Diagnostics, RunLocalPortTests, Func, HashSet, int, IReadOnlyList, long, MenuItem
 
-### Community 103 - "Models Application / Main Quest Flow Service"
-Cohesion: 0.13
-Nodes (13): FS1.Models.Application, MainQuestFlowService, bool, CancellationTokenSource, CmsMainQuestRow, ICmsProvider, IDialogueService, IQuestPresentationPipeline (+5 more)
-
-### Community 104 - "Cms"
-Cohesion: 0.10
-Nodes (13): CmsEnumTextRow, CmsItemRow, CmsStorageLevelRow, FS1.Cms, CmsItemBoxRow, EInventoryCategory, EItemGrade, EItemType (+5 more)
-
-### Community 105 - "Editor Diagnostics / Uni Task"
-Cohesion: 0.28
-Nodes (3): EErrorCode, Facility, UniTask
-
-### Community 106 - "Editor Diagnostics / Run Local Fleet Load"
-Cohesion: 0.14
-Nodes (13): FleetSeedRow, FS1.Editor.Diagnostics, RunLocalFleetLoadTests, Action, Func, LocalBackendImpl, LocalSaveDatabase, MenuItem (+5 more)
-
-### Community 107 - "Editor Diagnostics / Run Ocean Pathfinder Tests"
-Cohesion: 0.26
-Nodes (7): FS1.Editor.Diagnostics, RunOceanPathfinderTests, Action, MenuItem, string, Vector2, WorldTilemapData
-
-### Community 108 - "Editor Diagnostics / Run Session Recovery Manager"
-Cohesion: 0.12
-Nodes (12): FakeAuthCredentialStore, FakeGameSceneService, FakeGatewayConfig, FakeStateLoader, FS1.Editor.Diagnostics, TaskCompletionSourceLite, bool, int (+4 more)
-
-### Community 110 - "Backend Local / Local Save Backend"
+### Community 153 - "LocalSaveBackend (+23)"
 Cohesion: 0.15
 Nodes (15): CancellationToken, GameClock, ICmsProvider, ILocalSaveDatabase, int, IReadOnlyList, LoadSaveResult, LocalBackend (+7 more)
 
-### Community 111 - "Game World / Homestead Cloud Overlay Controller"
+### Community 154 - "MarketPopupViewModel (+23)"
+Cohesion: 0.11
+Nodes (17): CmsGoodsRow, CmsPortRow, GoodsNo, ICmsProvider, IFleetStore, IReadOnlyList, IReadOnlyPortHudState, ITradeBackend (+9 more)
+
+### Community 155 - "OceanBottomButtonsSection (+23)"
+Cohesion: 0.12
+Nodes (10): Button, ConfirmPopupFactory, IBottomTrayService, ICameraFollowService, IPortNavigationService, string, StrokeFillLabel, VisualElement (+2 more)
+
+### Community 156 - "CameraFollow (+22)"
+Cohesion: 0.12
+Nodes (12): CameraFollow, FS1.Game.Camera, bool, Camera, float, IInputConfig, IInteractionState, Inject (+4 more)
+
+### Community 157 - "RunCameraZoomInputDiagnostics (+22)"
+Cohesion: 0.14
+Nodes (6): FS1.Editor.Diagnostics, RunCameraZoomInputDiagnostics, Action, float, MenuItem, Vector2
+
+### Community 158 - "RunLocalFleetLoadTests (+22)"
+Cohesion: 0.14
+Nodes (13): FleetSeedRow, FS1.Editor.Diagnostics, RunLocalFleetLoadTests, Action, Func, LocalBackendImpl, LocalSaveDatabase, MenuItem (+5 more)
+
+### Community 159 - "RunOceanPathfinderTests (+22)"
+Cohesion: 0.26
+Nodes (7): FS1.Editor.Diagnostics, RunOceanPathfinderTests, Action, MenuItem, string, Vector2, WorldTilemapData
+
+### Community 160 - "FakeFacilityStore (+22)"
+Cohesion: 0.13
+Nodes (11): FakeCrewStore, FakeFacilityStore, FakeFleetStore, FS1.Editor.Diagnostics, Crew, Facility, FacilityNo, Fleet (+3 more)
+
+### Community 161 - ".DeleteAsync() (+22)"
+Cohesion: 0.23
+Nodes (12): Action, EErrorCode, List, MailDelete, MailId, MailRead, MailReceive, MailReceiveAll (+4 more)
+
+### Community 162 - "FacilityFreshCreamSnackHouseAssetBuilder (+22)"
+Cohesion: 0.13
+Nodes (14): A, AnimationClip, AnimationCurve, AnimatorController, float, GameObject, int, MenuItem (+6 more)
+
+### Community 163 - "OceanCamera (+22)"
+Cohesion: 0.15
+Nodes (8): bool, float, List, PinchState, ShipController, Vector2, FS1.Game.Ocean, OceanCamera
+
+### Community 164 - "HomesteadCloudOverlayController (+22)"
 Cohesion: 0.17
 Nodes (12): BoundsInt, Inject, IOwnedAreaService, TileBase, Tilemap, Vector3, BakeStaticClouds(), ClearNearSea() (+4 more)
 
-### Community 112 - "Models / Mail Store"
+### Community 165 - "MailStore (+22)"
 Cohesion: 0.09
 Nodes (13): ILobbyClient, IMailBackend, List, MailDelete, MailRead, MailReceive, MailReceiveAll, MailStatus (+5 more)
 
-### Community 113 - "Models Application / Dialogue Service"
-Cohesion: 0.15
-Nodes (13): DialogueService, FS1.Models.Application, Action, bool, CmsCrewRow, DialogueViewModel, ICmsProvider, IDialogueView (+5 more)
+### Community 166 - "TradeStore (+22)"
+Cohesion: 0.11
+Nodes (13): Dictionary, ILobbyClient, int, IReadOnlyList, List, NetworkEventBus, PortGoods, TradeBuy (+5 more)
 
-### Community 114 - "Game Camera / Camera Follow"
+### Community 167 - "GoverPopupViewModel (+22)"
 Cohesion: 0.13
-Nodes (11): CameraFollow, FS1.Game.Camera, bool, Camera, float, IInputConfig, IInteractionState, Inject (+3 more)
+Nodes (10): bool, IAccountStore, ICmsProvider, IItemStore, IUserBackend, ReactiveProperty, string, UniTask (+2 more)
 
-### Community 115 - "Backend Dev / Fleet Backend Resolver For"
+### Community 168 - "InnPopupViewModel (+22)"
+Cohesion: 0.12
+Nodes (15): CrewNo, CrewUnhired, ICmsProvider, ICrewStore, IItemStore, IPortBackend, IPortInnService, IReadOnlyList (+7 more)
+
+### Community 169 - "HomesteadBottomButtonsSection (+22)"
+Cohesion: 0.13
+Nodes (8): Button, IGameSceneService, string, StrokeFillLabel, UnlockBinder, VisualElement, FS1.Views.Homestead, HomesteadBottomButtonsSection
+
+### Community 170 - "LoginView (+22)"
+Cohesion: 0.15
+Nodes (8): CancellationToken, Inject, ISaveBackend, ISteamIdProvider, UniTaskVoid, LoadSaveError, LoginView, SaveListPopupFactory
+
+### Community 171 - "FacilityEditActionBar (+22)"
+Cohesion: 0.12
+Nodes (9): Action, bool, Button, PointerDownEvent, Sprite, UIDocument, VisualElement, FacilityEditActionBar (+1 more)
+
+### Community 172 - "FleetBackendResolverForDev (+21)"
 Cohesion: 0.14
 Nodes (17): FleetBackendResolverForDev, FS1.Backend.Dev, Action, CrewNo, DefaultFleetNo, FleetArrive, FleetAssignCrew, FleetPath (+9 more)
 
-### Community 116 - "Backend Dev / Post Login Loader Resolver"
-Cohesion: 0.09
-Nodes (16): FS1.Backend.Dev, PostLoginLoaderResolverForDev, IReadOnlyBuildModeState, UniTask, IReadOnlyList, NetworkEventBus, UniTask, ILobbyClient (+8 more)
+### Community 173 - "MailBackendResolverForDev (+21)"
+Cohesion: 0.17
+Nodes (16): FS1.Backend.Dev, MailBackendResolverForDev, Action, IReadOnlyBuildModeState, List, LocalMailBackend, MailDelete, MailId (+8 more)
 
-### Community 117 - "Editor Diagnostics / Run Local Item Load"
+### Community 174 - "RunLocalItemLoadTests (+21)"
 Cohesion: 0.14
 Nodes (12): FS1.Editor.Diagnostics, RunLocalItemLoadTests, Action, Func, LocalBackendImpl, LocalSaveDatabase, MenuItem, SQLiteConnection (+4 more)
 
-### Community 118 - "Editor Diagnostics / Run Local Ship Load"
+### Community 175 - "RunLocalShipLoadTests (+21)"
 Cohesion: 0.13
 Nodes (13): FS1.Editor.Diagnostics, RunLocalShipLoadTests, ShipSeedRow, Action, Func, LocalBackendImpl, LocalSaveDatabase, MenuItem (+5 more)
 
-### Community 119 - "Backend Local / Local Cheat Backend"
-Cohesion: 0.09
-Nodes (18): ICmsProvider, ILocalItemDatabase, ILocalMailDatabase, ItemRow, List, LocalBackend, LocalFacilityBackend, LocalFacilityModel (+10 more)
+### Community 177 - "LocalItemModel (+21)"
+Cohesion: 0.13
+Nodes (9): IEnumerable, Item, ItemModelEntry, ItemRow, List, SaveId, FS1.Backend.Local, ItemModelEntry (+1 more)
 
-### Community 120 - "Backend Local / Local Mail Model"
+### Community 178 - "LocalMailModel (+21)"
 Cohesion: 0.14
 Nodes (12): CmsMailRow, ICmsProvider, IEnumerable, List, Mail, MailModelEntry, MailRow, SaveId (+4 more)
 
-### Community 121 - "Backend Remote / Remote Cheat Backend"
-Cohesion: 0.19
-Nodes (15): Action, CheatItem, CheatMail, CheatMainQuestGoTo, CheatNewUniqueItem, CheatStorageLevel, ILobbyClient, ItemNo (+7 more)
-
-### Community 122 - "Editor Menus / Smoke Qa Menu"
+### Community 179 - "SmokeQaMenu (+21)"
 Cohesion: 0.18
 Nodes (5): FacilitySpawner, int, MenuItem, FS1.Editor, SmokeQaMenu
 
-### Community 123 - "Network / Session Recovery Manager"
-Cohesion: 0.11
-Nodes (13): bool, IAuthCredentialStore, IGameSceneService, IGatewayConfig, ILobbyClient, IPostLoginGameStateLoader, IReadOnlyBuildModeState, ISessionRecoveryDelayPolicy (+5 more)
+### Community 180 - "ChatSection (+21)"
+Cohesion: 0.13
+Nodes (10): ChatPopupViewModel, ClickEvent, HudChromeSet, int, IReadOnlyHudOverlayState, PopupFactory, StrokeFillLabel, VisualElement (+2 more)
 
-### Community 124 - "ICheat Backend"
-Cohesion: 0.20
-Nodes (14): FS1.Backend, ICheatBackend, Action, CheatItem, CheatMail, CheatMainQuestGoTo, CheatNewUniqueItem, CheatStorageLevel (+6 more)
+### Community 181 - "DialogueService (+20)"
+Cohesion: 0.16
+Nodes (12): DialogueService, FS1.Models.Application, Action, bool, CmsCrewRow, DialogueViewModel, ICmsProvider, IDialogueView (+4 more)
 
-### Community 125 - "ViewModels Chat / Chat Popup View Model"
+### Community 182 - "TradePricePercentMeanReversion (+20)"
+Cohesion: 0.13
+Nodes (6): FS1.Backend, IMeanReversionRng, MeanReversionRng, TradePricePercentMeanReversion, IMeanReversionRng, Random
+
+### Community 183 - ".AssignCrewAsync() (+20)"
+Cohesion: 0.15
+Nodes (16): FS1.Backend.Blocking, InputBlockingFleetBackend, Action, CrewNo, DefaultFleetNo, FleetArrive, FleetAssignCrew, FleetPath (+8 more)
+
+### Community 184 - "InputBlockingMailBackend (+20)"
+Cohesion: 0.19
+Nodes (15): FS1.Backend.Blocking, InputBlockingMailBackend, Action, IServerRequestBlockService, List, MailDelete, MailId, MailRead (+7 more)
+
+### Community 185 - "ChatPopupViewModel (+20)"
 Cohesion: 0.12
 Nodes (12): ChatMessage, ChatPopupViewModel, FS1.ViewModels.Chat, RichSpan, WhisperPartner, ChatMessage, Dictionary, HashSet (+4 more)
 
-### Community 126 - "Editor Cms / Cms Localization Gather"
+### Community 186 - "int (+20)"
+Cohesion: 0.12
+Nodes (11): CmsChatCategoryRow, CmsDefaultFacilityRow, CmsUnlockRow, bool, ChatCategoryNo, CmsFacilityRow, DefaultFacilityNo, EChatCategoryType (+3 more)
+
+### Community 187 - "CmsLocalizationGather (+20)"
 Cohesion: 0.17
 Nodes (9): CmsLocalizationGather, FS1.Editor.Cms, en, Func, List, MenuItem, string, key (+1 more)
 
-### Community 127 - "Network / C2 P gen"
+### Community 188 - ".ParseInt() (+20)"
+Cohesion: 0.10
+Nodes (10): CmsCrewRow, CmsDefaultFleetRow, CmsDefaultItemRow, CmsDefaultMailRow, CmsMailRow, CmsMarketRow, CmsPortLevelRow, CmsRegionRow (+2 more)
+
+### Community 189 - "Harness (+20)"
+Cohesion: 0.12
+Nodes (13): FS1.Editor.Diagnostics, Harness, StubDialogueService, StubPipeline, StubQuestHudSectionState, StubTrackStore, ETrackingType, IQuestPresentationStep (+5 more)
+
+### Community 190 - "RunSaveMigrationTests (+20)"
+Cohesion: 0.20
+Nodes (6): RunSaveMigrationTests, byte, int, long, SQLiteConnection, ulong
+
+### Community 191 - "C2P_gen.cs (+20)"
 Cohesion: 0.16
 Nodes (12): EC2pType, int, C2pProtocol, Channels, EC2pTypeExtensions, Fetch, FS1.Network.C2P, IC2pPacket (+4 more)
 
-### Community 128 - "Network / P2 C gen"
+### Community 192 - "P2C_gen.cs (+20)"
 Cohesion: 0.16
 Nodes (12): EP2cType, int, Channels, EP2cTypeExtensions, Fetch, FS1.Network.P2C, IP2cPacket, Join (+4 more)
 
-### Community 129 - "Backend Local / Local Crew Database"
-Cohesion: 0.19
-Nodes (12): CmsDefaultItemRow, CrewAssignChange, CrewRow, IReadOnlyList, List, LocalBackend, SQLiteConnection, UniTask (+4 more)
+### Community 193 - "ShipAnimationFeature (+20)"
+Cohesion: 0.13
+Nodes (15): FS1.Game.DebugTools.Console.Features, ShipAnimationFeature, Action, bool, CancellationTokenSource, float, HomesteadShipArrivalBinder, IAssetLoader (+7 more)
 
-### Community 130 - "Backend Local / Action"
-Cohesion: 0.26
-Nodes (11): Action, DefaultFleetNo, EErrorCode, FleetArrive, FleetModelEntry, FleetPath, FleetTarget, NetworkResponse (+3 more)
+### Community 194 - "ILocalStatusLoader (+20)"
+Cohesion: 0.10
+Nodes (15): UniTask, int, LocalTradePricePercentCatchup, UniTask, ILocalTradePricePercentDatabase, int, LocalBackend, LocalTradePricePercentModel (+7 more)
 
-### Community 131 - "Backend Remote / .Assign Crew Async()"
+### Community 195 - ".ReqCrewPortStatusAsync() (+20)"
+Cohesion: 0.16
+Nodes (12): Action, CrewHire, CrewNo, CrewPortStatus, CrewUnhired, List, NetworkResponse, PortNo (+4 more)
+
+### Community 196 - "LocalTradeBackend (+20)"
+Cohesion: 0.10
+Nodes (20): ICmsProvider, ILocalBackendTradeEconomy, ILocalTradeBoughtDatabase, ILocalTradePricePercentDatabase, LocalBackend, LocalFleetModel, LocalItemModel, LocalItemWorld (+12 more)
+
+### Community 197 - "LocalTradePricePercentDatabase (+20)"
+Cohesion: 0.16
+Nodes (10): IReadOnlyDictionary, List, LocalBackend, string, TradePricePercentRow, UniTask, FS1.Backend.Local, ILocalTradePricePercentDatabase (+2 more)
+
+### Community 198 - "FacilityProductionTicker (+20)"
 Cohesion: 0.15
-Nodes (16): Action, CrewNo, DefaultFleetNo, FleetArrive, FleetAssignCrew, FleetPath, FleetTarget, ILobbyClient (+8 more)
+Nodes (14): bool, CancellationToken, Facility, FacilityId, float, HashSet, ICmsProvider, IFacilityBackend (+6 more)
 
-### Community 132 - "Views Port / Inn Hud View"
+### Community 199 - "InnHudView (+20)"
 Cohesion: 0.12
 Nodes (11): IAssetLoader, IInnHudService, Inject, Label, string, UniTaskVoid, VisualElement, HudViewBase (+3 more)
 
-### Community 133 - "Backend / .Assign Crew Async()"
-Cohesion: 0.20
-Nodes (14): FS1.Backend, IFacilityBackend, Action, CrewNo, FacilityAssignCrew, FacilityBuy, FacilityId, FacilityKeep (+6 more)
+### Community 200 - "ITutorialGuideState (+19)"
+Cohesion: 0.12
+Nodes (7): FS1.Models.Application, IReadOnlyTutorialGuideState, ITutorialGuideState, TutorialGuideState, EConstructCategory, ReactiveProperty, TutorialGuideStage
 
-### Community 134 - "Editor Diagnostics / Fake Step"
+### Community 201 - "NetworkResponse (+19)"
+Cohesion: 0.14
+Nodes (11): CrewStatus, FacilityStatus, FleetStatus, Idempotent, ItemStatus, Login, MailStatus, NetworkResponse (+3 more)
+
+### Community 202 - "CmsEx (+19)"
+Cohesion: 0.11
+Nodes (7): CmsEx, FS1.Cms, bool, Dictionary, int, List, UserLevelProgress
+
+### Community 203 - "Action (+19)"
 Cohesion: 0.13
-Nodes (14): FakeStep, FS1.Editor.Diagnostics, RunMq1CinematicDiagnostics, Action, bool, CancellationToken, Func, int (+6 more)
+Nodes (11): Action, CheatFacilityProducingStart, FacilityAddProducedCount, FacilityChangeProduction, FacilityGetProducedItems, FacilityId, FacilityKeep, FacilityLevelUpStorage (+3 more)
 
-### Community 135 - "Game Ocean / Wind Current System"
+### Community 204 - "Action (+19)"
+Cohesion: 0.13
+Nodes (11): Action, CheatFacilityProducingStart, FacilityAddProducedCount, FacilityChangeProduction, FacilityGetProducedItems, FacilityId, FacilityKeep, FacilityLevelUpStorage (+3 more)
+
+### Community 205 - "LocalTownCommerceDatabase (+19)"
+Cohesion: 0.16
+Nodes (9): List, LocalBackend, string, TownCommerceRow, UniTask, CommerceJson, FS1.Backend.Local, ILocalTownCommerceDatabase (+1 more)
+
+### Community 206 - ".AcceptMainQuestAsync() (+19)"
+Cohesion: 0.22
+Nodes (12): Action, CheatMainQuestGoTo, CmsMainQuestRow, IReadOnlyList, MainQuestNo, NetworkResponse, Proto, TrackMainQuestAccept (+4 more)
+
+### Community 207 - "LocalTrackBackend (+19)"
+Cohesion: 0.12
+Nodes (16): ICmsProvider, ILocalTrackDatabase, IReadOnlyDictionary, LocalBackend, LocalFacilityModel, LocalItemModel, LocalItemWorld, LocalTrackModel (+8 more)
+
+### Community 208 - ".AssignCrewAsync() (+19)"
+Cohesion: 0.16
+Nodes (15): Action, CrewNo, DefaultFleetNo, FleetArrive, FleetAssignCrew, FleetPath, FleetTarget, ILobbyClient (+7 more)
+
+### Community 209 - "RemoteMailBackend (+19)"
+Cohesion: 0.20
+Nodes (14): Action, ILobbyClient, List, MailDelete, MailId, MailRead, MailReceive, MailReceiveAll (+6 more)
+
+### Community 210 - "Mq3PortClaimPresentationStep (+19)"
+Cohesion: 0.15
+Nodes (11): bool, CancellationToken, IGameplayInputBlockState, IQuestPresentationPipeline, ITrackStore, ITutorialGuideState, QuestPresentationRequest, string (+3 more)
+
+### Community 211 - "Mq4EnterInnPresentationStep (+19)"
+Cohesion: 0.15
+Nodes (11): bool, CancellationToken, IGameplayInputBlockState, IQuestPresentationPipeline, ITrackStore, ITutorialGuideState, QuestPresentationRequest, string (+3 more)
+
+### Community 212 - "Mq7HarborPresentationStep (+19)"
+Cohesion: 0.15
+Nodes (11): bool, CancellationToken, IGameplayInputBlockState, IQuestPresentationPipeline, ITrackStore, ITutorialGuideState, QuestPresentationRequest, string (+3 more)
+
+### Community 213 - "ForeignPortReturnPresentationStep (+19)"
+Cohesion: 0.15
+Nodes (11): bool, CancellationToken, IGameplayInputBlockState, IQuestPresentationPipeline, ITrackStore, ITutorialGuideState, QuestPresentationRequest, string (+3 more)
+
+### Community 214 - "Mq3SailPresentationStep (+19)"
+Cohesion: 0.15
+Nodes (14): bool, CancellationToken, IGameplayInputBlockState, IQuestPresentationPipeline, ITrackStore, ITutorialGuideState, QuestPresentationRequest, string (+6 more)
+
+### Community 215 - "C2L_gen.cs (+19)"
 Cohesion: 0.11
-Nodes (13): IOceanConfig, Vector2, Vector2, bool, float, Vector2, FixedSpeedStrategy, FS1.Game.Ocean (+5 more)
+Nodes (11): int, C2lProtocol, CheatMail, EC2lTypeExtensions, FacilityBuy, FacilityGetAllProducedItems, FacilityStatus, FleetAssignCrew (+3 more)
 
-### Community 136 - "ViewModels Login / Login View Model"
+### Community 216 - "L2C_gen.cs (+19)"
 Cohesion: 0.11
-Nodes (16): BuildMode, CancellationToken, IAccountStore, IAuthBackend, IAuthCredentialStore, IBuildModeService, IGameSceneService, IPostLoginGameStateLoader (+8 more)
+Nodes (11): int, CrewHire, CrewPortStatus, EL2cTypeExtensions, FacilityAssignCrew, FacilityBuy, FS1.Network.L2C, L2cProtocol (+3 more)
 
-### Community 137 - "Cms / Equals()"
-Cohesion: 0.11
-Nodes (16): AccountId, ClusterId, Equals(), FS1.Cms, ChannelId, FacilityId, MailId, ShipId (+8 more)
+### Community 217 - "PortPopupViewModel (+19)"
+Cohesion: 0.10
+Nodes (13): CmsPortRow, ICameraFollowService, ICmsProvider, IFleetBackend, IGameSceneService, ITradeBackend, ITradeStore, List (+5 more)
 
-### Community 138 - "Backend / .Assign Crew Async()"
+### Community 218 - "MarketBuyPopupViewModel (+19)"
+Cohesion: 0.12
+Nodes (12): ICmsProvider, IFleetStore, IItemStore, int, IReadOnlyPortHudState, ItemQuantityPopupParams, ITradeBackend, ITradeStore (+4 more)
+
+### Community 219 - ".AssignCrewAsync() (+18)"
 Cohesion: 0.18
 Nodes (14): FS1.Backend, IFleetBackend, Action, CrewNo, DefaultFleetNo, FleetArrive, FleetAssignCrew, FleetPath (+6 more)
 
-### Community 139 - "Backend / .Read Async()"
+### Community 220 - ".DeleteAsync() (+18)"
 Cohesion: 0.22
 Nodes (13): FS1.Backend, IMailBackend, Action, List, MailDelete, MailId, MailRead, MailReceive (+5 more)
 
-### Community 140 - "Cms / int"
-Cohesion: 0.13
-Nodes (9): CmsCrewRow, CmsDefaultItemRow, CmsUserLevelRow, CmsItemRow, CrewNo, DefaultItemNo, ECrewAssignType, int (+1 more)
-
-### Community 141 - "Core Config / Scriptable Object"
-Cohesion: 0.11
-Nodes (16): FS1.Core.Config, PrologueConfig, FS1.Core.Config, TutorialConfig, bool, float, int, List (+8 more)
-
-### Community 142 - "Editor Diagnostics / Run Dialogue Service Tests"
-Cohesion: 0.25
-Nodes (5): RunDialogueServiceTests, DialogueService, ICmsProvider, string, GameplayInputBlockState
-
-### Community 143 - "Views Main / Chat Section"
+### Community 221 - "Proto (+18)"
 Cohesion: 0.14
-Nodes (8): ChatPopupViewModel, ClickEvent, int, PopupFactory, StrokeFillLabel, VisualElement, ChatSection, FS1.Views.Main.Sections
+Nodes (11): CheatFacilityProducingStart, CheatStorageLevel, FacilityAddProducedCount, FacilityChangeProduction, FacilityGetProducedItems, FacilityId, FacilityKeep, FacilityLevelUpStorage (+3 more)
 
-### Community 144 - "Views World / Facility Edit Action Bar"
+### Community 222 - "UniTask (+18)"
+Cohesion: 0.14
+Nodes (11): CheatFacilityProducingStart, FacilityAddProducedCount, FacilityChangeProduction, FacilityGetProducedItems, FacilityId, FacilityKeep, FacilityLevelUpStorage, FacilityMove (+3 more)
+
+### Community 223 - "CmsGoodsRow (+18)"
+Cohesion: 0.13
+Nodes (7): CmsDefaultItemRow, CmsGoodsRow, CmsDefaultItemTable, CmsGoodsTable, CmsItemRow, DefaultItemNo, GoodsNo
+
+### Community 224 - "ColliderVisualizerFeature (+18)"
+Cohesion: 0.13
+Nodes (11): ColVisCommand, FS1.Game.DebugTools.Console.Commands, ColliderVisualizerFeature, FS1.Game.DebugTools.Console.Features, ConsoleCommandContext, IReadOnlyList, UniTask, Action (+3 more)
+
+### Community 225 - "RunDialogueServiceTests (+18)"
+Cohesion: 0.25
+Nodes (5): RunDialogueServiceTests, DialogueService, GameplayInputBlockState, ICmsProvider, string
+
+### Community 226 - "NetworkResponse (+18)"
+Cohesion: 0.14
+Nodes (11): CheatFacilityProducingStart, FacilityAddProducedCount, FacilityChangeProduction, FacilityGetProducedItems, FacilityId, FacilityKeep, FacilityLevelUpStorage, FacilityMove (+3 more)
+
+### Community 227 - "RunMq4PortTutorialDiagnostics.cs (+18)"
+Cohesion: 0.11
+Nodes (13): FakeFleetStore, FakeTrackStore, FakeUiViewState, FS1.Editor.Diagnostics, FakeUiViewState, bool, ETrackingType, EUiView (+5 more)
+
+### Community 228 - "UniTask (+18)"
+Cohesion: 0.24
+Nodes (4): IReadOnlyList, LocalSaveBackend, SaveFileInfo, UniTask
+
+### Community 229 - "UniTask (+18)"
+Cohesion: 0.14
+Nodes (11): CheatFacilityProducingStart, CrewStatus, FacilityAddProducedCount, FacilityChangeProduction, FacilityGetProducedItems, FacilityId, FacilityKeep, FacilityLevelUpStorage (+3 more)
+
+### Community 230 - "LocalCrewDatabase (+18)"
+Cohesion: 0.19
+Nodes (11): CrewAssignChange, CrewRow, IReadOnlyList, List, LocalBackend, SQLiteConnection, UniTask, CrewAssignChange (+3 more)
+
+### Community 231 - "LocalPortDatabase (+18)"
+Cohesion: 0.18
+Nodes (11): ICmsProvider, ILocalItemDatabase, List, LocalBackend, SQLiteConnection, TrackUpsertData, UniTask, FS1.Backend.Local (+3 more)
+
+### Community 232 - "PopupManager (+18)"
+Cohesion: 0.13
+Nodes (10): bool, ClickEvent, IInputBoundaryService, Inject, int, PopupViewBase, Stack, PointerUpEvent (+2 more)
+
+### Community 233 - "ConfirmPopupView (+18)"
+Cohesion: 0.12
+Nodes (12): UniTask, bool, Button, float, int, Label, string, UniTask (+4 more)
+
+### Community 234 - "InputBlockOverlay (+18)"
+Cohesion: 0.12
+Nodes (11): Button, float, IAssetLoader, Inject, Phase, string, UniTaskVoid, VisualElement (+3 more)
+
+### Community 235 - "LoginViewModel (+18)"
+Cohesion: 0.11
+Nodes (15): BuildMode, CancellationToken, IAccountStore, IAuthBackend, IAuthCredentialStore, IBuildModeService, IGameSceneService, IPostLoginGameStateLoader (+7 more)
+
+### Community 236 - "SettlementSection (+18)"
 Cohesion: 0.15
-Nodes (8): Action, bool, Button, Sprite, UIDocument, VisualElement, FacilityEditActionBar, FS1.Views.World
+Nodes (8): Button, IGameSceneService, string, StrokeFillLabel, VisualElement, MainViewSection, FS1.Views.Main.Sections, SettlementSection
 
-### Community 145 - "Editor Diagnostics / Fake Game Clock"
+### Community 237 - "SceneReadinessGate (+17)"
+Cohesion: 0.17
+Nodes (11): FS1.Models.Application, IReadOnlySceneReadinessGate, ISceneReadinessGate, SceneReadinessGate, ExceptionDispatchInfo, CancellationToken, Dictionary, Exception (+3 more)
+
+### Community 238 - "UnlockService (+17)"
+Cohesion: 0.16
+Nodes (10): FS1.Models.Application, IUnlockService, UnlockService, Action, Dictionary, ICmsProvider, ITrackStore, string (+2 more)
+
+### Community 239 - "CollisionOverlayFeature (+17)"
+Cohesion: 0.14
+Nodes (11): CollisionCommand, FS1.Game.DebugTools.Console.Commands, CollisionOverlayFeature, FS1.Game.DebugTools.Console.Features, ConsoleCommandContext, IReadOnlyList, UniTask, Action (+3 more)
+
+### Community 240 - "PosLogFeature (+17)"
+Cohesion: 0.12
+Nodes (12): FS1.Game.DebugTools.Console.Commands, PosLogCommand, FS1.Game.DebugTools.Console.Features, PosLogFeature, ConsoleCommandContext, IReadOnlyList, UniTask, Action (+4 more)
+
+### Community 241 - "CargoBackendResolverForDev (+17)"
+Cohesion: 0.18
+Nodes (14): CargoBackendResolverForDev, FS1.Backend.Dev, Action, DefaultFleetNo, IReadOnlyBuildModeState, ItemLoadCargo, ItemNo, ItemUnloadAllCargo (+6 more)
+
+### Community 242 - "PortBackendResolverForDev (+17)"
+Cohesion: 0.17
+Nodes (14): FS1.Backend.Dev, PortBackendResolverForDev, Action, CrewHire, CrewNo, CrewPortStatus, IReadOnlyBuildModeState, LocalPortBackend (+6 more)
+
+### Community 243 - "TradeBackendResolverForDev (+17)"
+Cohesion: 0.18
+Nodes (14): FS1.Backend.Dev, TradeBackendResolverForDev, Action, GoodsNo, IReadOnlyBuildModeState, LocalTradeBackend, NetworkResponse, PortNo (+6 more)
+
+### Community 244 - "FakeGameClock (+17)"
 Cohesion: 0.13
 Nodes (10): FakeGameClock, FakeWorldTilemapProvider, FleetTestTilemapSupport, FS1.Editor.Diagnostics, DateTimeOffset, int, IWorldTilemapProvider, UniTask (+2 more)
 
-### Community 146 - "Editor Diagnostics / Run Scene Readiness Gate"
+### Community 245 - "Action (+17)"
+Cohesion: 0.16
+Nodes (10): Action, CheatItem, CheatNewUniqueItem, DefaultFleetNo, FleetPath, ItemLoadCargo, ItemNo, ItemUnloadAllCargo (+2 more)
+
+### Community 246 - "RunSceneReadinessGateTests (+17)"
 Cohesion: 0.20
 Nodes (7): FS1.Editor.Diagnostics, RunSceneReadinessGateTests, Func, MenuItem, UniTask, UniTaskVoid, SceneReadinessGate
 
-### Community 147 - "Editor Diagnostics / .New Store()"
-Cohesion: 0.23
-Nodes (7): RunTrackStoreTests, bus, lobby, NetworkEventBus, store, StubLobbyClient, TrackStore
-
-### Community 148 - "Backend Local / Local Item Model"
+### Community 247 - "Proto (+17)"
 Cohesion: 0.15
-Nodes (9): IEnumerable, Item, ItemModelEntry, ItemRow, List, SaveId, FS1.Backend.Local, ItemModelEntry (+1 more)
+Nodes (10): CheatFacilityProducingStart, FacilityAddProducedCount, FacilityChangeProduction, FacilityGetProducedItems, FacilityId, FacilityKeep, FacilityLevelUpStorage, FacilityMove (+2 more)
 
-### Community 149 - "Game World / Camera Zoom Bounds Binder"
+### Community 248 - "ILocalBackendTradeEconomy (+17)"
+Cohesion: 0.23
+Nodes (6): GoodsNo, InvestResult, PortNo, UniTask, FS1.Backend.Local, ILocalBackendTradeEconomy
+
+### Community 249 - ".BuyAsync() (+17)"
+Cohesion: 0.30
+Nodes (10): Action, EErrorCode, GoodsNo, NetworkResponse, PortNo, Proto, TradeBuy, TradePortStatus (+2 more)
+
+### Community 250 - "LocalMailWorld (+17)"
+Cohesion: 0.18
+Nodes (7): Dictionary, ICmsProvider, int, LocalMailModel, MailModelEntry, FS1.Backend.Local.World, LocalMailWorld
+
+### Community 251 - "CameraZoomBoundsBinder (+17)"
 Cohesion: 0.20
 Nodes (9): BoundsInt, Camera, CameraFollow, float, IGridCoordinateService, Inject, IOwnedAreaService, CameraZoomBoundsBinder (+1 more)
 
-### Community 150 - "Models / Crew Store"
+### Community 252 - "PlacementInputBinder (+17)"
+Cohesion: 0.19
+Nodes (10): Camera, Inject, IReadOnlyBuildPlacementState, IReadOnlyGameplayInputBlockState, Vector2, Vector3, FS1.Game.World.Homestead, PlacementInputBinder (+2 more)
+
+### Community 253 - "Equals() (+16)"
+Cohesion: 0.12
+Nodes (14): AccountId, ClusterId, Equals(), FS1.Cms, ChannelId, FacilityId, ItemId, MailId (+6 more)
+
+### Community 254 - "FacilityEditService (+16)"
+Cohesion: 0.18
+Nodes (10): FacilityEditService, FS1.Models.Application, FacilityBuy, FacilityId, FacilityNo, IFacilityBackend, NetworkResponse, UniTask (+2 more)
+
+### Community 255 - "PortHudService (+16)"
+Cohesion: 0.12
+Nodes (11): FS1.Models.Application, IPortHudService, FS1.Models.Application, PortHudService, CmsPortRow, CmsPortRow, HudManager, IDisposable (+3 more)
+
+### Community 256 - "PortInnService (+16)"
+Cohesion: 0.17
+Nodes (8): FS1.Models.Application, IPortInnService, PortInnService, ICrewStore, IGameClock, IPortBackend, PortNo, UniTask
+
+### Community 257 - "ServerRequestBlockState (+16)"
 Cohesion: 0.14
-Nodes (10): Crew, CrewStatus, FacilityAssignCrew, FleetAssignCrew, ILobbyClient, List, NetworkEventBus, ICrewStore (+2 more)
+Nodes (8): FS1.Models.Application, IReadOnlyServerRequestBlockState, IServerRequestBlockState, ServerRequestBlockState, Dictionary, List, long, ReactiveProperty
 
-### Community 151 - "ViewModels Main / .On Main Quest Changed()"
-Cohesion: 0.13
-Nodes (7): CmsMainQuestRow, ETrackingType, FacilityId, FacilityNo, MainQuest, UniTask, UniTaskVoid
-
-### Community 152 - "Core Assets / Addressables Asset Loader"
+### Community 258 - "AddressablesAssetLoader (+16)"
 Cohesion: 0.24
 Nodes (8): AddressablesAssetLoader, FS1.Core.Assets, CancellationToken, Dictionary, IList, T, UniTask, IAssetLoader
 
-### Community 153 - "Core Assets / IDisposable"
-Cohesion: 0.12
-Nodes (12): FS1.Core.Assets, ItemIconService, FS1.Core.Base, IReadOnlyReactiveProperty, ReactiveProperty, CancellationToken, Dictionary, Texture2D (+4 more)
+### Community 259 - "ISaveBackend (+16)"
+Cohesion: 0.21
+Nodes (9): FS1.Backend, ISaveBackend, CancellationToken, IReadOnlyList, LoadSaveResult, NewSaveResult, SaveFileInfo, SaveId (+1 more)
 
-### Community 154 - "Network Clients / .Req Status()"
+### Community 260 - ".LoadCargoAsync() (+16)"
+Cohesion: 0.20
+Nodes (13): FS1.Backend.Blocking, InputBlockingCargoBackend, Action, DefaultFleetNo, IServerRequestBlockService, ItemLoadCargo, ItemNo, ItemUnloadAllCargo (+5 more)
+
+### Community 261 - ".ReqCrewHireAsync() (+16)"
+Cohesion: 0.18
+Nodes (13): FS1.Backend.Blocking, InputBlockingPortBackend, Action, CrewHire, CrewNo, CrewPortStatus, IServerRequestBlockService, NetworkResponse (+5 more)
+
+### Community 262 - ".BuyAsync() (+16)"
+Cohesion: 0.20
+Nodes (13): FS1.Backend.Blocking, InputBlockingTradeBackend, Action, GoodsNo, IServerRequestBlockService, NetworkResponse, PortNo, Proto (+5 more)
+
+### Community 263 - "Harness (+16)"
+Cohesion: 0.13
+Nodes (12): BottomTrayService, BottomTrayState, FakeFacilityStore, Harness, FacilityEditService, FacilityEditState, Facility, FacilityNo (+4 more)
+
+### Community 264 - ".ReqMsg() (+16)"
 Cohesion: 0.18
 Nodes (11): FS1.Network.Clients, IPushClient, Action, ChannelId, Fetch, Idempotent, Msg, NetworkResponse (+3 more)
 
-### Community 155 - "Game World / Grid Coordinate Service"
+### Community 265 - "NetworkClientBase (+16)"
+Cohesion: 0.15
+Nodes (12): ConcurrentDictionary, FS1.Network.Core, NetworkClientBase, int, IReadOnlyList, NetworkConfig, NetworkEventBus, TrackDiff (+4 more)
+
+### Community 266 - "GridCoordinateService (+16)"
 Cohesion: 0.18
 Nodes (10): FS1.Game.World.Coords, GridCoordinateService, Bounds, BoundsInt, Grid, IEnumerable, Vector2Int, Vector3 (+2 more)
 
-### Community 156 - "Core DI / Homestead Quest Entry Point"
+### Community 267 - "TrackBackendResolverForDev (+16)"
+Cohesion: 0.18
+Nodes (13): FS1.Backend.Dev, TrackBackendResolverForDev, Action, IReadOnlyBuildModeState, LocalTrackBackend, MainQuestNo, NetworkResponse, Proto (+5 more)
+
+### Community 268 - "StubTrackBackend (+16)"
+Cohesion: 0.18
+Nodes (12): StubTrackBackend, Action, CancellationToken, int, MainQuestNo, NetworkResponse, Proto, QuestPresentationRequest (+4 more)
+
+### Community 269 - "RunOceanPathFixtureTests (+16)"
+Cohesion: 0.18
+Nodes (9): FS1.Editor.Diagnostics, RunOceanPathFixtureTests, Action, List, MenuItem, string, Vector2, WorldTilemapData (+1 more)
+
+### Community 270 - "RunServerRequestBlockTests (+16)"
+Cohesion: 0.19
+Nodes (4): FS1.Editor.Diagnostics, RunServerRequestBlockTests, Action, MenuItem
+
+### Community 271 - "AccountStore (+16)"
 Cohesion: 0.12
-Nodes (12): FS1.Core.DI, HomesteadQuestEntryPoint, CancellationToken, UniTask, CancellationToken, HomesteadMq1ArrivalCinematicRunner, UniTask, FS1.Game.World.Homestead (+4 more)
+Nodes (9): FakeAccountStore, ExpandTile, ILobbyClient, int, Login, NetworkEventBus, IAccountStore, AccountStore (+1 more)
 
-### Community 157 - "Editor Diagnostics / Action"
+### Community 272 - "StubLobbyClient (+16)"
+Cohesion: 0.12
+Nodes (8): StubLobbyClient, ExpandTile, FacilityGetAllProducedItems, FleetArrive, FleetTarget, MailReceiveAll, T, TrackMainQuestReward
+
+### Community 273 - "EC2lType (+16)"
+Cohesion: 0.12
+Nodes (8): EC2lType, CrewHire, CrewPortStatus, FacilityAddProducedCount, MailReceive, MailReceiveAll, MailStatus, TradeBuy
+
+### Community 274 - ".LoadCargoAsync() (+16)"
+Cohesion: 0.30
+Nodes (10): Action, DefaultFleetNo, EErrorCode, ItemLoadCargo, ItemNo, ItemUnloadAllCargo, ItemUnloadCargo, NetworkResponse (+2 more)
+
+### Community 275 - "LocalFleetBackend (+16)"
+Cohesion: 0.12
+Nodes (15): ICmsProvider, IGameClock, ILocalCrewDatabase, ILocalFleetDatabase, IWorldTilemapProvider, LocalAssignmentRebuilder, LocalBackend, LocalCrewModel (+7 more)
+
+### Community 276 - "LocalTradeBoughtDatabase (+16)"
+Cohesion: 0.18
+Nodes (10): Dictionary, List, LocalBackend, string, TradeBoughtRow, UniTask, BoughtJson, FS1.Backend.Local (+2 more)
+
+### Community 277 - "HudViewBase (+16)"
 Cohesion: 0.15
-Nodes (10): Action, CrewNo, FacilityAssignCrew, FacilityId, FacilityKeep, FacilityLevelUpStorage, FacilityMove, FleetAssignCrew (+2 more)
+Nodes (5): bool, UIDocument, VisualElement, FS1.Core.Navigation, HudViewBase
 
-### Community 158 - "Editor Diagnostics / Uni Task"
-Cohesion: 0.18
-Nodes (5): FleetStatus, LocalMailBackend, MailStatus, Pong, UniTask
-
-### Community 159 - "Editor Diagnostics / Run Ocean Path Fixture"
-Cohesion: 0.18
-Nodes (9): FS1.Editor.Diagnostics, RunOceanPathFixtureTests, Action, List, MenuItem, OceanPathFixture, string, Vector2 (+1 more)
-
-### Community 160 - "Game Ocean / Ship Controller"
+### Community 278 - "ShipController (+16)"
 Cohesion: 0.19
 Nodes (8): bool, float, int, List, OceanCollision, Vector2, FS1.Game.Ocean, ShipController
 
-### Community 161 - "Game World / Placement Input Binder"
-Cohesion: 0.20
-Nodes (9): Camera, Inject, IReadOnlyBuildPlacementState, Vector2, Vector3, FS1.Game.World.Homestead, PlacementInputBinder, IBuildPlacementService (+1 more)
-
-### Community 162 - "Client Network Bootstrap"
+### Community 279 - "ClientNetworkBootstrap (+16)"
 Cohesion: 0.14
 Nodes (10): float, ILobbyClient, Inject, IObjectResolver, IPingConfig, IPushClient, Login, NetworkEventBus (+2 more)
 
-### Community 163 - "Network / Server Error Service"
+### Community 280 - "ServerErrorService (+16)"
 Cohesion: 0.12
 Nodes (13): AccountStore, ICrewStore, IFacilityStore, IGameSceneService, IItemStore, ILobbyClient, int, NetworkEventBus (+5 more)
 
-### Community 164 - "Models Application / IBuild Placement State"
-Cohesion: 0.16
-Nodes (7): BuildPlacementState, FS1.Models.Application, IBuildPlacementState, IReadOnlyBuildPlacementState, FacilityNo, ReactiveProperty, Vector3Int
+### Community 281 - "SmokeQaCommand (+15)"
+Cohesion: 0.17
+Nodes (10): FS1.Game.DebugTools.Console.Commands, SmokeQaCommand, CmsFacilityRow, ConsoleCommandContext, GameObject, int, IReadOnlyList, List (+2 more)
 
-### Community 165 - "ISave Backend"
+### Community 282 - "PersistentHudCoordinator (+15)"
+Cohesion: 0.18
+Nodes (7): FS1.Core.DI, PersistentHudCoordinator, bool, HudViewBase, IObjectResolver, Scene, LoadSceneMode
+
+### Community 283 - ".ReqFleetAssignCrew() (+15)"
+Cohesion: 0.13
+Nodes (10): CrewHire, CrewNo, FacilityAssignCrew, FleetAssignCrew, List, MailDelete, MailId, MailRead (+2 more)
+
+### Community 284 - ".AcceptMainQuestAsync() (+15)"
 Cohesion: 0.22
-Nodes (9): FS1.Backend, ISaveBackend, CancellationToken, IReadOnlyList, LoadSaveResult, NewSaveResult, SaveFileInfo, SaveId (+1 more)
+Nodes (11): FakeTrackBackend, Action, Func, MainQuestNo, NetworkResponse, Proto, TrackMainQuestAccept, TrackMainQuestComplete (+3 more)
 
-### Community 166 - "Cms / bool"
-Cohesion: 0.15
-Nodes (7): CmsDefaultFacilityRow, CmsGoodsRow, CmsGoodsTable, bool, CmsFacilityRow, DefaultFacilityNo, GoodsNo
+### Community 285 - ".ReqFleetAssignCrew() (+15)"
+Cohesion: 0.13
+Nodes (10): CrewHire, CrewNo, FacilityAssignCrew, FleetAssignCrew, List, MailDelete, MailId, MailRead (+2 more)
 
-### Community 167 - "Editor Diagnostics / Network Response"
-Cohesion: 0.25
-Nodes (6): CheatStorageLevel, EErrorCode, Error, FacilityBuy, FacilityNo, NetworkResponse
+### Community 286 - "UniTask (+15)"
+Cohesion: 0.12
+Nodes (9): CheatDelUniqueItem, CheatStorageLevel, CrewStatus, ItemId, ItemStatus, PortStatus, RegisterChat, RegisterNickname (+1 more)
 
-### Community 168 - "Backend Local / .Accumulate Get Items()"
+### Community 287 - "FakeUnlockTrackStore (+15)"
+Cohesion: 0.13
+Nodes (9): FakeUnlockCmsProvider, FakeUnlockTrackStore, FS1.Editor.Diagnostics, cms, CmsUnlockRow, Dictionary, ETrackingType, MainQuest (+1 more)
+
+### Community 288 - "LocalCrewModel (+15)"
+Cohesion: 0.17
+Nodes (9): Crew, CrewModelEntry, CrewRow, IEnumerable, List, SaveId, CrewModelEntry, FS1.Backend.Local (+1 more)
+
+### Community 289 - "LocalPortBackend (+15)"
+Cohesion: 0.13
+Nodes (13): CmsPortRow, ICmsProvider, IReadOnlyList, LocalBackend, LocalCrewModel, LocalItemModel, LocalTrackBackend, NetworkEventBus (+5 more)
+
+### Community 290 - "LocalTradeEventDatabase (+15)"
+Cohesion: 0.20
+Nodes (9): IReadOnlyDictionary, List, LocalBackend, string, TradeEventRow, UniTask, FS1.Backend.Local, ILocalTradeEventDatabase (+1 more)
+
+### Community 291 - ".AccumulateGetItems() (+15)"
 Cohesion: 0.16
 Nodes (12): bool, CmsMainQuestRow, Dictionary, ETrackingType, int, IReadOnlyDictionary, IReadOnlyList, long (+4 more)
 
-### Community 169 - "Views Login / Confirm Popup View"
-Cohesion: 0.14
-Nodes (9): UniTask, bool, Button, Label, string, UniTask, ConfirmPopupView, FS1.Views.Login (+1 more)
+### Community 292 - ".LoadCargoAsync() (+15)"
+Cohesion: 0.22
+Nodes (12): Action, DefaultFleetNo, ILobbyClient, ItemLoadCargo, ItemNo, ItemUnloadAllCargo, ItemUnloadCargo, NetworkResponse (+4 more)
 
-### Community 170 - "Core UI / Loading Overlay"
-Cohesion: 0.13
-Nodes (10): bool, float, IAssetLoader, Inject, string, UniTaskVoid, VisualElement, ILoadingOverlay (+2 more)
+### Community 293 - ".ReqCrewHireAsync() (+15)"
+Cohesion: 0.20
+Nodes (12): Action, CrewHire, CrewNo, CrewPortStatus, ILobbyClient, NetworkResponse, PortNo, PortStatus (+4 more)
 
-### Community 171 - "Game Ocean / Ocean Camera"
-Cohesion: 0.19
-Nodes (6): bool, float, ShipController, Vector2, FS1.Game.Ocean, OceanCamera
+### Community 294 - ".BuyAsync() (+15)"
+Cohesion: 0.22
+Nodes (12): Action, GoodsNo, ILobbyClient, NetworkResponse, PortNo, Proto, TradeBuy, TradePortStatus (+4 more)
 
-### Community 172 - "Game Ocean / Port Marker Manager"
+### Community 295 - "PortMarkerManager (+15)"
 Cohesion: 0.17
 Nodes (10): CmsPortRow, float, GameObject, IReadOnlyList, List, OceanCamera, Vector3, FS1.Game.Ocean (+2 more)
 
-### Community 173 - "Game World / Gameplay Input Binder"
+### Community 296 - "GameplayInputBinder (+15)"
 Cohesion: 0.19
 Nodes (7): CameraFollow, IInputConfig, Inject, IReadOnlyGameplayInputBlockState, PlayerController, FS1.Game.World.Homestead, GameplayInputBinder
 
-### Community 174 - "Models / Track Store"
-Cohesion: 0.13
-Nodes (9): ILobbyClient, List, NetworkEventBus, TrackMainQuestAccept, TrackMainQuestReward, TrackStatus, ITrackStore, FS1.Models (+1 more)
+### Community 297 - "MarketSellPopupViewModel (+15)"
+Cohesion: 0.15
+Nodes (11): ICmsProvider, IFleetStore, IReadOnlyPortHudState, IRewardPresentationService, ItemQuantityPopupParams, ITradeBackend, ITradeStore, MarketSellRow (+3 more)
 
-### Community 175 - "Views Chat / Chat Settings Popup View"
+### Community 298 - "IC2lPacket (+15)"
+Cohesion: 0.12
+Nodes (9): CheatDelUniqueItem, FacilityAssignCrew, FacilityMove, IC2lPacket, Ping, ServiceStatus, TownInvest, TrackMainQuestAccept (+1 more)
+
+### Community 299 - "IL2cPacket (+15)"
+Cohesion: 0.12
+Nodes (8): CheatMail, FacilityPlace, FleetPath, IL2cPacket, ItemUnloadAllCargo, Pong, TownInvest, TrackStatus
+
+### Community 300 - "BottomTrayService (+14)"
+Cohesion: 0.16
+Nodes (8): BottomTrayService, FS1.Models.Application, BottomTrayMode, EConstructCategory, IGameplayInputBlockState, string, IBottomTrayService, IBottomTrayState
+
+### Community 301 - "RewardPresentationService (+14)"
+Cohesion: 0.20
+Nodes (10): FS1.Models.Application, IRewardPresentationService, RewardPresentationService, CmsItemRow, ICmsProvider, IReadOnlyList, Item, List (+2 more)
+
+### Community 302 - ".LoadCargoAsync() (+14)"
+Cohesion: 0.24
+Nodes (11): FS1.Backend, ICargoBackend, Action, DefaultFleetNo, ItemLoadCargo, ItemNo, ItemUnloadAllCargo, ItemUnloadCargo (+3 more)
+
+### Community 303 - ".ReqCrewHireAsync() (+14)"
+Cohesion: 0.22
+Nodes (11): FS1.Backend, IPortBackend, Action, CrewHire, CrewNo, CrewPortStatus, NetworkResponse, PortNo (+3 more)
+
+### Community 304 - ".BuyAsync() (+14)"
+Cohesion: 0.24
+Nodes (11): FS1.Backend, ITradeBackend, Action, GoodsNo, NetworkResponse, PortNo, Proto, TradeBuy (+3 more)
+
+### Community 305 - "TradePriceCalculator (+14)"
+Cohesion: 0.21
+Nodes (5): FS1.Backend, TradePriceCalculator, CmsGoodsRow, CmsPortRow, int
+
+### Community 306 - ".AcceptMainQuestAsync() (+14)"
+Cohesion: 0.22
+Nodes (11): FS1.Backend.Blocking, InputBlockingTrackBackend, Action, IServerRequestBlockService, MainQuestNo, NetworkResponse, Proto, TrackMainQuestAccept (+3 more)
+
+### Community 307 - ".SaveUnloadCargoAsync() (+14)"
+Cohesion: 0.21
+Nodes (10): CargoGrant, ItemRow, List, LocalBackend, TrackUpsertData, UniTask, CargoGrant, FS1.Backend.Local (+2 more)
+
+### Community 308 - "ChatSettingsPopupView (+14)"
 Cohesion: 0.18
 Nodes (6): ChatSettingsPopupView, FS1.Views.Chat, bool, Button, ClickEvent, Label
 
-### Community 176 - "Network Clients / Status Client"
-Cohesion: 0.13
-Nodes (12): FS1.Network.Clients, StatusClient, FakeStatusClient, Func, Status, int, NetworkConfig, NetworkEventBus (+4 more)
+### Community 309 - "LobbyClient (+14)"
+Cohesion: 0.15
+Nodes (8): FS1.Network.Clients, LobbyClient, FacilityStatus, FleetStatus, IGameClock, Login, MailStatus, LoginClient
 
-### Community 177 - "Cms Ex"
-Cohesion: 0.14
-Nodes (6): CmsEx, FS1.Cms, bool, Dictionary, int, List
-
-### Community 178 - "Game DebugTools / Smoke Qa Command"
-Cohesion: 0.16
-Nodes (10): FS1.Game.DebugTools.Console.Commands, SmokeQaCommand, CmsFacilityRow, ConsoleCommandContext, GameObject, int, IReadOnlyList, List (+2 more)
-
-### Community 179 - "Game World / IGrid Coordinate Service"
+### Community 310 - "IGridCoordinateService (+14)"
 Cohesion: 0.21
 Nodes (8): FS1.Game.World.Coords, IGridCoordinateService, Bounds, BoundsInt, IEnumerable, Vector2Int, Vector3, Vector3Int
 
-### Community 180 - "Network Core / Game Clock"
+### Community 311 - "GameClock (+14)"
 Cohesion: 0.16
 Nodes (6): FS1.Network.Core, GameClock, IGameClock, bool, DateTimeOffset, long
 
-### Community 181 - "Network Core / .Post Async()"
+### Community 312 - ".PostAsync() (+14)"
 Cohesion: 0.18
 Nodes (10): FS1.Network.Core, HttpTransport, NetworkResponse, Dictionary, Error, TReq, UniTask, JsonSerializerSettings (+2 more)
 
-### Community 182 - "Editor Diagnostics / Run Core Primitive Tests"
+### Community 313 - "RunCorePrimitiveTests (+14)"
 Cohesion: 0.14
 Nodes (4): FS1.Editor.Diagnostics, RunCorePrimitiveTests, Action, MenuItem
 
-### Community 183 - "Editor Diagnostics / Run Playtime Tracker Tests"
+### Community 314 - ".BuildTownBackend() (+14)"
+Cohesion: 0.19
+Nodes (6): EErrorCode, Error, LocalTownBackend, NetworkResponse, TownInvest, TradeCtx
+
+### Community 315 - "RunMq4PortTutorialDiagnostics (+14)"
+Cohesion: 0.17
+Nodes (10): RunMq4PortTutorialDiagnostics, EQuestState, GameplayInputBlockState, int, MainQuest, MenuItem, QuestPresentationRequest, string (+2 more)
+
+### Community 316 - "RunPlaytimeTrackerTests (+14)"
 Cohesion: 0.19
 Nodes (6): FS1.Editor.Diagnostics, RunPlaytimeTrackerTests, Action, double, MenuItem, string
 
-### Community 184 - "Editor Diagnostics / Run Ship Controller Tests"
+### Community 317 - "RunShipControllerTests (+14)"
 Cohesion: 0.21
 Nodes (7): FS1.Editor.Diagnostics, RunShipControllerTests, Action, GameObject, MenuItem, ShipController, MethodInfo
 
-### Community 185 - "Network / C2 Pf gen"
+### Community 318 - "Action (+14)"
+Cohesion: 0.15
+Nodes (8): Action, CheatMail, FacilityStatus, FleetStatus, Login, MailNo, MailStatus, PrologueCompleted
+
+### Community 319 - "NetworkResponse (+14)"
+Cohesion: 0.18
+Nodes (9): CrewPortStatus, GoodsNo, NetworkResponse, Pong, PortNo, TownInvest, TradeBuy, TradePortStatus (+1 more)
+
+### Community 320 - "RunTransportDispatchTests (+14)"
+Cohesion: 0.14
+Nodes (7): FakeCrewResponse, FakeFacilityResponse, FakeNoGrantResponse, FS1.Editor.Diagnostics, RunTransportDispatchTests, CrewStore, string
+
+### Community 321 - "StubLobbyClient (+14)"
+Cohesion: 0.14
+Nodes (7): StubLobbyClient, FacilityStatus, MailReceiveAll, PrologueCompleted, RegisterNickname, T, TrackMainQuestReward
+
+### Community 322 - "NetworkResponse (+14)"
+Cohesion: 0.13
+Nodes (9): EFacilityState, ExpandTile, FacilityBuy, FacilityNo, FleetArrive, FleetStatus, Login, NetworkResponse (+1 more)
+
+### Community 323 - "C2Pf_gen.cs (+14)"
 Cohesion: 0.21
 Nodes (9): EC2pfType, int, C2pfProtocol, Delete, EC2pfTypeExtensions, FS1.Network.C2Pf, IC2pfPacket, Read (+1 more)
 
-### Community 186 - "Network / Pf2 C gen"
+### Community 324 - "EL2cType (+14)"
+Cohesion: 0.13
+Nodes (8): EL2cType, CheatNewUniqueItem, FacilityChangeProduction, FacilityGetProducedItems, FleetArrive, ItemUnloadCargo, MailReceiveAll, TradeBuy
+
+### Community 325 - "Pf2C_gen.cs (+14)"
 Cohesion: 0.21
 Nodes (9): EPf2cType, int, Delete, EPf2cTypeExtensions, FS1.Network.Pf2C, IPf2cPacket, Pf2cProtocol, Read (+1 more)
 
-### Community 187 - "Factories / Save List Popup Factory"
-Cohesion: 0.16
-Nodes (11): FS1.Factories, SaveListPopupFactory, Action, CancellationToken, ConfirmPopupView, IObjectResolver, SaveId, SaveListMode (+3 more)
+### Community 326 - "SaveListPopupFactory (+14)"
+Cohesion: 0.15
+Nodes (11): FS1.Factories, SaveListPopupFactory, Action, CancellationToken, ConfirmPopupFactory, IObjectResolver, SaveId, SaveListMode (+3 more)
 
-### Community 188 - "Game DebugTools / Ship Animation Feature"
-Cohesion: 0.13
-Nodes (13): FS1.Game.DebugTools.Console.Features, ShipAnimationFeature, bool, CancellationTokenSource, float, HomesteadShipArrivalBinder, IAssetLoader, IGameClock (+5 more)
-
-### Community 189 - "Backend Local / Local Auth Backend"
+### Community 327 - "LocalAuthBackend (+14)"
 Cohesion: 0.13
 Nodes (13): CancellationToken, GameClock, IAuthRequest, ILocalSaveDatabase, ISteamIdProvider, LocalBackend, LocalSaveBackend, Login (+5 more)
 
-### Community 190 - "Backend Local / Local Crew Model"
-Cohesion: 0.18
-Nodes (9): Crew, CrewModelEntry, CrewRow, IEnumerable, List, SaveId, CrewModelEntry, FS1.Backend.Local (+1 more)
+### Community 328 - "LocalTownInvestAccumDatabase (+14)"
+Cohesion: 0.22
+Nodes (9): IReadOnlyDictionary, List, LocalBackend, string, TownInvestAccumRow, UniTask, FS1.Backend.Local, ILocalTownInvestAccumDatabase (+1 more)
 
-### Community 191 - "Core Navigation / Hud View Base"
-Cohesion: 0.16
-Nodes (4): UIDocument, VisualElement, FS1.Core.Navigation, HudViewBase
+### Community 329 - "LocalTradeEventModel (+14)"
+Cohesion: 0.17
+Nodes (8): Dictionary, ETradeEventType, IEnumerable, IReadOnlyDictionary, SaveId, TradeEventRow, FS1.Backend.Local, LocalTradeEventModel
 
-### Community 192 - "Editor Menus / Prologue Setup"
+### Community 330 - "LocalTradeTaxDatabase (+14)"
+Cohesion: 0.22
+Nodes (9): IReadOnlyDictionary, List, LocalBackend, string, TradeTaxPermilleRow, UniTask, FS1.Backend.Local, ILocalTradeTaxDatabase (+1 more)
+
+### Community 331 - ".AcceptMainQuestAsync() (+14)"
+Cohesion: 0.22
+Nodes (11): Action, ILobbyClient, MainQuestNo, NetworkResponse, Proto, TrackMainQuestAccept, TrackMainQuestComplete, TrackMainQuestReward (+3 more)
+
+### Community 332 - "PrologueSetup (+14)"
 Cohesion: 0.20
-Nodes (8): float, MenuItem, PrologueConfig, PrologueOverlay, string, FS1.Editor, PrologueSetup, StringTableCollection
+Nodes (8): float, MenuItem, PrologueConfig, PrologueOverlay, string, StringTableCollection, FS1.Editor, PrologueSetup
 
-### Community 193 - "Game Player / Auto Character Mover"
+### Community 333 - "AutoCharacterMover (+14)"
 Cohesion: 0.14
 Nodes (9): float, Transform, Vector2, Vector3, Vector2, AutoCharacterMover, FS1.Game.Player, FS1.Game.Player (+1 more)
 
-### Community 194 - "ViewModels Ocean / Port Popup View Model"
-Cohesion: 0.13
-Nodes (9): CmsItemRow, CmsPortRow, ICameraFollowService, IFleetBackend, IPortHudService, List, PortPopupButtonMode, FS1.ViewModels.Ocean (+1 more)
-
-### Community 195 - "Models Application / IFacility Edit State"
+### Community 334 - "BottomTrayState (+13)"
 Cohesion: 0.19
-Nodes (7): FacilityEditState, FS1.Models.Application, IFacilityEditState, IReadOnlyFacilityEditState, FacilityId, ReactiveProperty, Vector2
+Nodes (7): BottomTrayState, FS1.Models.Application, IBottomTrayState, IReadOnlyBottomTrayState, BottomTrayMode, EConstructCategory, ReactiveProperty
 
-### Community 196 - "Models Application / Inn Hud Service"
-Cohesion: 0.15
-Nodes (9): FS1.Models.Application, IInnHudService, InnHudService, HudManager, IDisposable, IHudOverlayState, IObjectResolver, string (+1 more)
+### Community 335 - "IFacilityEditService (+13)"
+Cohesion: 0.23
+Nodes (7): FS1.Models.Application, IFacilityEditService, FacilityBuy, FacilityId, FacilityNo, NetworkResponse, UniTask
 
-### Community 197 - "Models Application / IInteraction State"
-Cohesion: 0.16
-Nodes (5): FS1.Models.Application, IInteractionState, InteractionState, IReadOnlyInteractionState, ReactiveProperty
+### Community 336 - "InputBoundaryService (+13)"
+Cohesion: 0.19
+Nodes (6): FS1.Models.Application, IInputBoundaryService, InputBoundaryService, Action, int, UniTaskVoid
 
-### Community 198 - "Models Application / Mail Hud Service"
+### Community 337 - "MailHudService (+13)"
 Cohesion: 0.15
 Nodes (9): FS1.Models.Application, IMailHudService, MailHudService, HudManager, IDisposable, IHudOverlayState, IObjectResolver, string (+1 more)
 
-### Community 199 - "Models Application / Market Hud Service"
-Cohesion: 0.15
-Nodes (9): FS1.Models.Application, IMarketHudService, MarketHudService, HudManager, IDisposable, IHudOverlayState, IObjectResolver, string (+1 more)
+### Community 338 - "UiViewVisibilityState (+13)"
+Cohesion: 0.16
+Nodes (7): FS1.Models.Application, IReadOnlyUiViewState, UiViewVisibilityState, Dictionary, EUiView, IReadOnlyPortHudState, IReadOnlyPopupVisibilityState
 
-### Community 200 - "Core Assets / IAsset Loader"
+### Community 339 - "IAssetLoader (+13)"
 Cohesion: 0.24
 Nodes (6): FS1.Core.Assets, IAssetLoader, CancellationToken, IList, T, UniTask
 
-### Community 201 - "Backend / Memory Auth Credential Store"
+### Community 340 - ".AcceptMainQuestAsync() (+13)"
+Cohesion: 0.24
+Nodes (10): FS1.Backend, ITrackBackend, Action, MainQuestNo, NetworkResponse, Proto, TrackMainQuestAccept, TrackMainQuestComplete (+2 more)
+
+### Community 341 - "MemoryAuthCredentialStore (+13)"
 Cohesion: 0.14
 Nodes (6): FS1.Backend, MemoryAuthCredentialStore, FS1.Backend, NoOpAuthCredentialStore, string, IAuthCredentialStore
 
-### Community 202 - "Core Base / View Model Base"
-Cohesion: 0.14
-Nodes (7): FS1.Core.Base, ViewModelBase, UniTask, FS1.ViewModels.Port, InnHudViewModel, FS1.ViewModels.Port, PortHudViewModel
-
-### Community 203 - "Core Config / Game Config"
-Cohesion: 0.14
-Nodes (13): FS1.Core.Config, GameConfig, ControlMode, bool, float, int, IHomesteadMapConfig, IHomesteadShipArrivalConfig (+5 more)
-
-### Community 204 - "Game DebugTools / Console Command Registry"
-Cohesion: 0.21
-Nodes (9): ConsoleCommandRegistry, FS1.Game.DebugTools.Console, ConsoleCommandContext, Dictionary, IConsoleCommand, IEnumerable, SceneScope, UniTask (+1 more)
-
-### Community 205 - "Editor Diagnostics / .Req Cheat Item()"
-Cohesion: 0.14
-Nodes (7): FS1.Editor.Diagnostics, StubItemStore, CheatItem, CheatNewUniqueItem, CmsFacilityRow, ItemNo, IItemStore
-
-### Community 206 - "Editor Diagnostics / Stub Lobby Client"
+### Community 342 - ".ReqItemLoadCargo() (+13)"
 Cohesion: 0.15
-Nodes (6): FS1.Editor.Diagnostics, StubLobbyClient, FleetStatus, Login, PrologueCompleted, T
+Nodes (8): CheatItem, CheatNewUniqueItem, DefaultFleetNo, FleetPath, ItemLoadCargo, ItemNo, ItemUnloadAllCargo, ItemUnloadCargo
 
-### Community 207 - "Backend Local / Local Fleet Backend"
+### Community 343 - "Action (+13)"
 Cohesion: 0.14
-Nodes (13): ICmsProvider, IGameClock, ILocalCrewDatabase, ILocalFleetDatabase, IWorldTilemapProvider, LocalAssignmentRebuilder, LocalBackend, LocalCrewModel (+5 more)
+Nodes (8): Action, CheatDelUniqueItem, ExpandTile, ItemId, MailReceiveAll, PrologueCompleted, RegisterChat, TrackMainQuestReward
 
-### Community 208 - "Backend Local / .Plan Async()"
+### Community 344 - ".ReqItemLoadCargo() (+13)"
+Cohesion: 0.15
+Nodes (8): CheatItem, CheatNewUniqueItem, DefaultFleetNo, FleetPath, ItemLoadCargo, ItemNo, ItemUnloadAllCargo, ItemUnloadCargo
+
+### Community 345 - "Proto (+13)"
+Cohesion: 0.16
+Nodes (8): CheatMainQuestGoTo, CheatStorageLevel, FacilityGetAllProducedItems, MainQuestNo, Proto, RegisterNickname, TrackMainQuestAccept, TrackMainQuestComplete
+
+### Community 346 - "CmsProviderStub (+13)"
+Cohesion: 0.19
+Nodes (7): CmsProviderStub, FS1.Cms, CmsItemRow, CmsMarketRow, ItemNo, MarketNo, ICmsProvider
+
+### Community 347 - "CmsScriptableObjectImporter (+13)"
+Cohesion: 0.16
+Nodes (6): CmsScriptableObjectImporter, FS1.Editor.Cms, CmsDefaultShipRow, CmsTileExpansionRow, MenuItem, string
+
+### Community 348 - ".ParseBool() (+13)"
+Cohesion: 0.14
+Nodes (6): CmsChatCategoryRow, CmsDefaultFacilityRow, CmsDialogueRow, CmsGoodsRow, CmsItemRow, CmsUnlockRow
+
+### Community 349 - "UnlockBinder (+13)"
+Cohesion: 0.21
+Nodes (9): FS1.Views.Common, UnlockBinder, Action, Button, Func, MainViewModel, string, UnlockNo (+1 more)
+
+### Community 350 - ".SendAsync() (+13)"
+Cohesion: 0.30
+Nodes (7): Action, NetworkResponse, Proto, T, UniTask, TReq, TRes
+
+### Community 351 - ".Destroy() (+13)"
+Cohesion: 0.21
+Nodes (7): FS1.Game.DebugTools, Color, GameObject, Grid, Vector3Int, ConsoleCommandGridOverlay, FS1.Game.World.Homestead
+
+### Community 352 - "UserBackendResolverForDev (+13)"
+Cohesion: 0.19
+Nodes (11): FS1.Backend.Dev, UserBackendResolverForDev, Action, ExpandTile, IReadOnlyBuildModeState, LocalUserBackend, NetworkResponse, Proto (+3 more)
+
+### Community 353 - ".ReqItemLoadCargo() (+13)"
+Cohesion: 0.15
+Nodes (8): CheatItem, CheatNewUniqueItem, DefaultFleetNo, FleetPath, ItemLoadCargo, ItemNo, ItemUnloadAllCargo, ItemUnloadCargo
+
+### Community 354 - "RunLocalTradeTests.cs (+13)"
+Cohesion: 0.14
+Nodes (9): CargoJsonRow, FS1.Editor.Diagnostics, NullTilemapProvider, ParityFixtureFile, ParityFixtureRow, ScriptedRng, int, WorldTilemapData (+1 more)
+
+### Community 355 - ".CodeOfPortStatus() (+13)"
+Cohesion: 0.21
+Nodes (3): List, PortGoods, TradePortStatus
+
+### Community 356 - "RunMainQuestSequencingTests (+13)"
+Cohesion: 0.35
+Nodes (4): RunMainQuestSequencingTests, ICmsProvider, MenuItem, string
+
+### Community 357 - ".RunAllTestsAsync() (+13)"
+Cohesion: 0.20
+Nodes (8): RunMq1GuidedBuildDiagnostics, Action, Func, int, MenuItem, string, UniTask, UniTaskVoid
+
+### Community 358 - "RunRewardPopupGuardTests (+13)"
+Cohesion: 0.20
+Nodes (6): FS1.Editor.Diagnostics, RunRewardPopupGuardTests, Action, List, MenuItem, Type
+
+### Community 359 - "StubLobbyClient (+13)"
+Cohesion: 0.14
+Nodes (7): StubLobbyClient, CheatDelUniqueItem, FacilityStatus, FleetTarget, ItemId, PrologueCompleted, TrackMainQuestReward
+
+### Community 360 - "Action (+13)"
+Cohesion: 0.15
+Nodes (7): Action, ExpandTile, FacilityGetAllProducedItems, Login, RegisterNickname, T, TrackStatus
+
+### Community 361 - ".ReqItemLoadCargo() (+13)"
+Cohesion: 0.15
+Nodes (8): CheatItem, CheatNewUniqueItem, DefaultFleetNo, FleetPath, ItemLoadCargo, ItemNo, ItemUnloadAllCargo, ItemUnloadCargo
+
+### Community 362 - ".ReqItemLoadCargo() (+13)"
+Cohesion: 0.15
+Nodes (8): CheatItem, CheatNewUniqueItem, DefaultFleetNo, FleetPath, ItemLoadCargo, ItemNo, ItemUnloadAllCargo, ItemUnloadCargo
+
+### Community 363 - ".ReqItemLoadCargo() (+13)"
+Cohesion: 0.15
+Nodes (8): CheatItem, CheatNewUniqueItem, DefaultFleetNo, FleetPath, ItemLoadCargo, ItemNo, ItemUnloadAllCargo, ItemUnloadCargo
+
+### Community 364 - ".ReqItemLoadCargo() (+13)"
+Cohesion: 0.15
+Nodes (8): CheatItem, CheatNewUniqueItem, DefaultFleetNo, FleetPath, ItemLoadCargo, ItemNo, ItemUnloadAllCargo, ItemUnloadCargo
+
+### Community 365 - "UniTask (+13)"
+Cohesion: 0.16
+Nodes (8): CheatMainQuestGoTo, FacilityGetAllProducedItems, ItemStatus, MainQuestNo, RegisterChat, TrackMainQuestAccept, TrackMainQuestComplete, UniTask
+
+### Community 366 - "FakeCmsProvider (+13)"
+Cohesion: 0.18
+Nodes (7): FakeCmsProvider, CmsItemRow, CmsMainQuestRow, CmsPortRow, MainQuestNo, PortInn, PortNo
+
+### Community 367 - "LocalCargoBackend (+13)"
+Cohesion: 0.14
+Nodes (13): ICmsProvider, LocalBackend, LocalFacilityModel, LocalFleetModel, LocalItemModel, LocalItemWorld, LocalTrackBackend, long (+5 more)
+
+### Community 368 - "UniTask (+13)"
+Cohesion: 0.20
+Nodes (7): EFacilityState, FacilityBuy, FacilityNo, FleetModelEntry, Item, List, UniTask
+
+### Community 369 - "LocalMailBackend (+13)"
+Cohesion: 0.14
+Nodes (13): ICmsProvider, ILocalMailDatabase, LocalBackend, LocalCrewModel, LocalFacilityModel, LocalItemWorld, LocalMailModel, LocalTrackBackend (+5 more)
+
+### Community 370 - "LocalTownBackend (+13)"
+Cohesion: 0.14
+Nodes (12): ICmsProvider, ILocalBackendTradeEconomy, LocalBackend, LocalItemModel, LocalItemWorld, LocalTownCommerceModel, LocalTownInvestAccumModel, NetworkEventBus (+4 more)
+
+### Community 371 - "LocalTradePricePercentModel (+13)"
+Cohesion: 0.15
+Nodes (8): Dictionary, IEnumerable, int, IReadOnlyDictionary, SaveId, TradePricePercentRow, FS1.Backend.Local, LocalTradePricePercentModel
+
+### Community 372 - ".PlanAsync() (+13)"
 Cohesion: 0.22
 Nodes (9): IReadOnlyList, ISaveMigration, SQLiteAsyncConnection, string, UniTask, FkViolationRow, FS1.Backend.Local, MigrationPlan (+1 more)
 
-### Community 209 - "Game World / Settlement Rule Based Tile"
-Cohesion: 0.20
-Nodes (6): GameConfig, Tilemap, FS1.Game.World.Homestead, SettlementRuleBasedTileMapBuilder, TerrainKind, TileCatalog
+### Community 373 - "WindCurrentSystem (+13)"
+Cohesion: 0.15
+Nodes (9): Vector2, bool, float, Vector2, FS1.Game.Ocean, IShipSpeedStrategy, FS1.Game.Ocean, WindCurrentSystem (+1 more)
 
-### Community 210 - "Game World / Tile Catalog"
+### Community 374 - "SettlementRuleBasedTileMapBuilder (+13)"
+Cohesion: 0.20
+Nodes (6): HomesteadConfig, Tilemap, FS1.Game.World.Homestead, SettlementRuleBasedTileMapBuilder, TerrainKind, TileCatalog
+
+### Community 375 - "TileCatalog (+13)"
 Cohesion: 0.20
 Nodes (8): Dictionary, int, List, string, TileBase, FS1.Game.World.Homestead, TileCatalog, TileCatalogEntry
 
-### Community 211 - "Models Application / Gameplay Input Block State"
+### Community 376 - "GameplayInputBlockState (+12)"
 Cohesion: 0.24
 Nodes (5): FS1.Models.Application, GameplayInputBlockState, HashSet, ReactiveProperty, IGameplayInputBlockState
 
-### Community 212 - "Cms Chat Category Table"
+### Community 377 - "HarvestAllRedDotChecker (+12)"
+Cohesion: 0.19
+Nodes (8): FS1.Models.Application, HarvestAllRedDotChecker, IHarvestAllRedDotChecker, Facility, ICmsProvider, IFacilityStore, IItemStore, ReactiveProperty
+
+### Community 378 - "NetworkResponse (+12)"
+Cohesion: 0.15
+Nodes (7): CrewStatus, FleetArrive, FleetTarget, ItemStatus, NetworkResponse, PortStatus, TrackStatus
+
+### Community 379 - "PushClient (+12)"
+Cohesion: 0.18
+Nodes (8): FS1.Network.Clients, PushClient, CancellationToken, CancellationTokenSource, int, IPushdConfig, UniTaskVoid, IPushClient
+
+### Community 380 - "CmsChatCategoryTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsChatCategoryTable, FS1.Cms, CmsChatCategoryRow, Dictionary, IEnumerable, List
 
-### Community 213 - "Cms Crew Table"
+### Community 381 - "CmsCrewTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsCrewTable, FS1.Cms, CmsCrewRow, Dictionary, IEnumerable, List
 
-### Community 214 - "Cms Default Facility Table"
+### Community 382 - "CmsDefaultFacilityTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsDefaultFacilityTable, FS1.Cms, CmsDefaultFacilityRow, Dictionary, IEnumerable, List
 
-### Community 215 - "Cms Default Fleet Table"
+### Community 383 - "CmsDefaultFleetTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsDefaultFleetTable, FS1.Cms, CmsDefaultFleetRow, Dictionary, IEnumerable, List
 
-### Community 216 - "Cms Default Item Table"
+### Community 384 - "CmsDefaultItemTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsDefaultItemTable, FS1.Cms, CmsDefaultItemRow, Dictionary, IEnumerable, List
 
-### Community 217 - "Cms Default Mail Table"
+### Community 385 - "CmsDefaultMailTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsDefaultMailTable, FS1.Cms, CmsDefaultMailRow, Dictionary, IEnumerable, List
 
-### Community 218 - "Cms Default Ship Table"
+### Community 386 - "CmsDefaultShipTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsDefaultShipTable, FS1.Cms, CmsDefaultShipRow, Dictionary, IEnumerable, List
 
-### Community 219 - "Cms Dialogue Table"
+### Community 387 - "CmsDialogueTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsDialogueTable, FS1.Cms, CmsDialogueRow, Dictionary, IEnumerable, List
 
-### Community 220 - "Cms Enum Text Table"
+### Community 388 - "CmsEnumTextTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsEnumTextTable, FS1.Cms, CmsEnumTextRow, Dictionary, IEnumerable, List
 
-### Community 221 - "Cms Facility Table"
+### Community 389 - "CmsFacilityTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsFacilityTable, FS1.Cms, CmsFacilityRow, Dictionary, IEnumerable, List
 
-### Community 222 - "Cms Goods Table"
+### Community 390 - "CmsGoodsTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsGoodsTable, FS1.Cms, CmsGoodsRow, Dictionary, IEnumerable, List
 
-### Community 223 - "Cms Item Box Table"
+### Community 391 - "CmsItemBoxTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsItemBoxTable, FS1.Cms, CmsItemBoxRow, Dictionary, IEnumerable, List
 
-### Community 224 - "Cms Item Table"
+### Community 392 - "CmsItemTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsItemTable, FS1.Cms, CmsItemRow, Dictionary, IEnumerable, List
 
-### Community 225 - "Cms Mail Table"
+### Community 393 - "CmsMailTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsMailTable, FS1.Cms, CmsMailRow, Dictionary, IEnumerable, List
 
-### Community 226 - "Cms Main Quest Table"
+### Community 394 - "CmsMainQuestTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsMainQuestTable, FS1.Cms, CmsMainQuestRow, Dictionary, IEnumerable, List
 
-### Community 227 - "Cms Port Table"
+### Community 395 - "CmsMarketTable (+12)"
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsMarketTable, FS1.Cms, CmsMarketRow, Dictionary, IEnumerable, List
+
+### Community 396 - "CmsPortLevelTable (+12)"
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsPortLevelTable, FS1.Cms, CmsPortLevelRow, Dictionary, IEnumerable, List
+
+### Community 397 - "CmsPortTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsPortTable, FS1.Cms, CmsPortRow, Dictionary, IEnumerable, List
 
-### Community 228 - "Cms Production Table"
+### Community 398 - "CmsProductionTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsProductionTable, FS1.Cms, CmsProductionRow, Dictionary, IEnumerable, List
 
-### Community 229 - "ICms Provider"
+### Community 399 - "CmsProvider (+12)"
 Cohesion: 0.21
-Nodes (4): ICmsProvider, CmsCrewRow, CrewNo, DefaultFleetNo
+Nodes (4): CmsProvider, ChatCategoryNo, CmsDefaultFacilityRow, DefaultFacilityNo
 
-### Community 230 - "Cms Region Table"
+### Community 400 - "IEnumerable (+12)"
+Cohesion: 0.19
+Nodes (4): CmsChatCategoryRow, CmsPortRow, IEnumerable, PortNo
+
+### Community 401 - "CmsRegionTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsRegionTable, FS1.Cms, CmsRegionRow, Dictionary, IEnumerable, List
 
-### Community 231 - "Editor Cms / Cms Scriptable Object Importer"
+### Community 402 - ".ParseIntList() (+12)"
+Cohesion: 0.15
+Nodes (6): CmsFacilityRow, CmsItemBoxRow, CmsMainQuestRow, CmsPortRow, CmsProductionRow, CmsStorageLevelRow
+
+### Community 403 - "CmsScriptableObjectImporterTest (+12)"
 Cohesion: 0.29
 Nodes (4): CmsScriptableObjectImporterTest, CmsScriptableObjectImporterTestHelper, FS1.Editor.Cms, MenuItem
 
-### Community 232 - "Cms Ship Table"
+### Community 404 - "CmsShipTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsShipTable, FS1.Cms, CmsShipRow, Dictionary, IEnumerable, List
 
-### Community 233 - "Cms Storage Level Table"
+### Community 405 - "CmsStorageLevelTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsStorageLevelTable, FS1.Cms, CmsStorageLevelRow, Dictionary, IEnumerable, List
 
-### Community 234 - "Cms User Level Table"
+### Community 406 - "CmsTileExpansionTable (+12)"
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsTileExpansionTable, FS1.Cms, CmsTileExpansionRow, Dictionary, IEnumerable, List
+
+### Community 407 - "CmsUnlockTable (+12)"
+Cohesion: 0.22
+Nodes (7): AddRow(), CmsUnlockTable, FS1.Cms, CmsUnlockRow, Dictionary, IEnumerable, List
+
+### Community 408 - "CmsUserLevelTable (+12)"
 Cohesion: 0.22
 Nodes (7): AddRow(), CmsUserLevelTable, FS1.Cms, CmsUserLevelRow, Dictionary, IEnumerable, List
 
-### Community 235 - "Game DebugTools / Info Tile Command"
+### Community 409 - "InfoTileCommand (+12)"
 Cohesion: 0.22
 Nodes (8): FS1.Game.DebugTools.Console.Commands, InfoTileCommand, ConsoleCommandContext, Grid, IReadOnlyList, UniTask, Vector3Int, OceanSceneManager
 
-### Community 236 - "Editor Diagnostics / Fake Dialogue View"
+### Community 410 - "ConsoleCommandRegistry (+12)"
+Cohesion: 0.23
+Nodes (8): ConsoleCommandRegistry, FS1.Game.DebugTools.Console, ConsoleCommandContext, Dictionary, IConsoleCommand, IEnumerable, SceneScope, UniTask
+
+### Community 411 - "FakeDialogueView (+12)"
 Cohesion: 0.19
 Nodes (7): FakeDialogueView, FS1.Editor.Diagnostics, Action, DialogueViewModel, int, MenuItem, IDialogueView
 
-### Community 237 - "Models / Account Store"
+### Community 412 - "FakeGrid (+12)"
+Cohesion: 0.26
+Nodes (7): FakeGrid, Bounds, BoundsInt, IEnumerable, Vector3, Vector3Int, Vector2Int
+
+### Community 413 - "RunShipCrewStoreTests (+12)"
+Cohesion: 0.17
+Nodes (3): FS1.Editor.Diagnostics, RunShipCrewStoreTests, MenuItem
+
+### Community 414 - "NetworkResponse (+12)"
 Cohesion: 0.15
-Nodes (7): FakeAccountStore, ILobbyClient, Login, NetworkEventBus, IAccountStore, AccountStore, FS1.Models
+Nodes (7): FleetArrive, ItemStatus, MailStatus, NetworkResponse, Pong, PortStatus, RegisterChat
 
-### Community 238 - "Game DebugTools / Collider Visualizer Feature"
+### Community 415 - "StubLobbyClient (+12)"
+Cohesion: 0.17
+Nodes (6): StubLobbyClient, FacilityGetAllProducedItems, FacilityStatus, FleetArrive, MailReceiveAll, T
+
+### Community 416 - "Proto (+12)"
+Cohesion: 0.15
+Nodes (7): CheatStorageLevel, CrewStatus, FleetTarget, MailStatus, PortStatus, Proto, TrackStatus
+
+### Community 417 - "LocalTownCommerceModel (+12)"
+Cohesion: 0.17
+Nodes (7): Dictionary, IEnumerable, int, SaveId, TownCommerceRow, FS1.Backend.Local, LocalTownCommerceModel
+
+### Community 418 - "LocalTownInvestAccumModel (+12)"
+Cohesion: 0.15
+Nodes (8): Dictionary, IEnumerable, IReadOnlyDictionary, long, SaveId, TownInvestAccumRow, FS1.Backend.Local, LocalTownInvestAccumModel
+
+### Community 419 - "LocalTradePricePercentCvar.cs (+12)"
+Cohesion: 0.24
+Nodes (12): int, string, FS1.Backend.Local, Glut, Impact, LocalTradePricePercentCvar, MeanReversion, Schedule (+4 more)
+
+### Community 420 - "LocalTradeTaxModel (+12)"
+Cohesion: 0.15
+Nodes (8): Dictionary, IEnumerable, int, IReadOnlyDictionary, SaveId, TradeTaxPermilleRow, FS1.Backend.Local, LocalTradeTaxModel
+
+### Community 421 - "LocalFleetWorld (+12)"
+Cohesion: 0.15
+Nodes (7): FleetModelEntry, ICmsProvider, LocalAssignmentRebuilder, LocalFleetModel, UniTask, FS1.Backend.Local.World, LocalFleetWorld
+
+### Community 422 - ".ExpandTileAsync() (+12)"
 Cohesion: 0.21
-Nodes (7): ColliderVisualizerFeature, FS1.Game.DebugTools.Console.Features, Action, GameObject, int, IColliderVisualizerFeature, IConsoleTickable
+Nodes (10): Action, ExpandTile, ILobbyClient, NetworkResponse, Proto, RegisterNickname, UniTask, IUserBackend (+2 more)
 
-### Community 239 - "Editor Menus / Facility Chimney Smoke Asset"
-Cohesion: 0.23
+### Community 423 - "IGameSceneService (+12)"
+Cohesion: 0.19
+Nodes (5): CmsPortRow, TransitionFailureMode, UniTask, FS1.Core.Navigation, IGameSceneService
+
+### Community 424 - "FacilityChimneySmokeAssetBuilder (+12)"
+Cohesion: 0.22
 Nodes (6): float, MenuItem, Sprite, string, FacilityChimneySmokeAssetBuilder, FS1.Editor
 
-### Community 240 - "Game World / Sprite Hit Test"
+### Community 425 - "ShaderRenderer (+12)"
+Cohesion: 0.21
+Nodes (8): int, RawImage, Texture2D, Vector2, WorldTilemapData, Material, FS1.Game.Ocean.Rendering, ShaderRenderer
+
+### Community 426 - "SpriteHitTest (+12)"
 Cohesion: 0.23
 Nodes (8): Dictionary, IReadOnlyList, List, Sprite, SpriteRenderer, Vector2, FS1.Game.World, SpriteHitTest
 
-### Community 241 - "Models Application / Bottom Tray Service"
-Cohesion: 0.20
-Nodes (7): BottomTrayService, FS1.Models.Application, BottomTrayMode, IGameplayInputBlockState, string, IBottomTrayService, IBottomTrayState
+### Community 427 - "ProductionPopupViewModelFactory (+12)"
+Cohesion: 0.15
+Nodes (11): FacilityId, ICmsProvider, ICrewStore, IFacilityBackend, IFacilityStore, IFleetStore, IGameClock, IItemStore (+3 more)
 
-### Community 242 - "Models Application / Facility Edit Service"
-Cohesion: 0.20
-Nodes (7): FacilityEditService, FS1.Models.Application, FacilityId, IBottomTrayService, Vector2, IFacilityEditService, IFacilityEditState
+### Community 428 - "PortPopupViewModelFactory (+12)"
+Cohesion: 0.15
+Nodes (11): CmsPortRow, ICameraFollowService, ICmsProvider, IFleetBackend, IGameSceneService, ITradeBackend, ITradeStore, PortPopupButtonMode (+3 more)
 
-### Community 243 - "Models Application / Port Hud Service"
-Cohesion: 0.17
-Nodes (9): FS1.Models.Application, PortHudService, CmsPortRow, HudManager, IDisposable, IHudOverlayState, IObjectResolver, IPortHudState (+1 more)
+### Community 429 - ".ApplyBuildMode() (+12)"
+Cohesion: 0.18
+Nodes (3): BuildMode, Button, ApplyBuildModeForCliTest()
 
-### Community 244 - "Backend / .Accept Main Quest Async()"
+### Community 430 - "BuildPlacementState (+11)"
+Cohesion: 0.26
+Nodes (7): BuildPlacementState, FS1.Models.Application, IBuildPlacementState, IReadOnlyBuildPlacementState, FacilityNo, ReactiveProperty, Vector3Int
+
+### Community 431 - "HomesteadOceanButtonRedDotChecker (+11)"
 Cohesion: 0.23
-Nodes (9): FS1.Backend, ITrackBackend, Action, MainQuestNo, NetworkResponse, Proto, TrackMainQuestAccept, TrackMainQuestReward (+1 more)
+Nodes (7): FS1.Models.Application, HomesteadOceanButtonRedDotChecker, IHomesteadOceanButtonRedDotChecker, CmsPortRow, ICmsProvider, IFleetStore, ReactiveProperty
 
-### Community 245 - "Core / Bootstrap Controller"
+### Community 432 - "InnHudService (+11)"
+Cohesion: 0.21
+Nodes (9): FS1.Models.Application, IInnHudService, InnHudService, HudManager, IDisposable, IHudOverlayState, IObjectResolver, string (+1 more)
+
+### Community 433 - "MarketHudService (+11)"
+Cohesion: 0.21
+Nodes (9): FS1.Models.Application, IMarketHudService, MarketHudService, HudManager, IDisposable, IHudOverlayState, IObjectResolver, string (+1 more)
+
+### Community 434 - ".ExpandTileAsync() (+11)"
+Cohesion: 0.23
+Nodes (9): FS1.Backend.Blocking, InputBlockingUserBackend, Action, ExpandTile, IServerRequestBlockService, NetworkResponse, Proto, RegisterNickname (+1 more)
+
+### Community 435 - "CinematicSkipOverlayView (+11)"
+Cohesion: 0.18
+Nodes (6): CinematicSkipOverlayView, FS1.Views.Cinematic, SkipForCliTest(), Action, Button, VisualElement
+
+### Community 436 - "ILobbyClient (+11)"
+Cohesion: 0.18
+Nodes (6): FS1.Network.Clients, ILobbyClient, MailReceiveAll, RegisterChat, RegisterNickname, T
+
+### Community 437 - ".ReqCrewPortStatus() (+11)"
+Cohesion: 0.18
+Nodes (7): CrewPortStatus, GoodsNo, PortNo, TownInvest, TradeBuy, TradePortStatus, TradeSell
+
+### Community 438 - ".ReqTradeBuy() (+11)"
+Cohesion: 0.18
+Nodes (7): CrewPortStatus, GoodsNo, PortNo, TownInvest, TradeBuy, TradePortStatus, TradeSell
+
+### Community 439 - "TopBarViewModel (+11)"
+Cohesion: 0.23
+Nodes (5): FS1.ViewModels.Common, TopBarViewModel, ICmsProvider, IFacilityStore, IItemStore
+
+### Community 440 - "BootstrapController (+11)"
 Cohesion: 0.24
 Nodes (7): BootstrapController, FS1.Core, AccountStore, IAssetLoader, Inject, UniTask, UniTaskVoid
 
-### Community 246 - "Network Core / Network Session"
+### Community 441 - "NetworkSession (+11)"
 Cohesion: 0.20
 Nodes (5): FS1.Network.Core, NetworkSession, Dictionary, float, Login
 
-### Community 247 - "Game DebugTools / Console Command Grid Overlay"
-Cohesion: 0.26
-Nodes (6): ConsoleCommandGridOverlay, FS1.Game.DebugTools, Color, GameObject, Grid, Vector3Int
-
-### Community 248 - "Editor Diagnostics / Run Game Clock Tests"
+### Community 442 - "RunGameClockTests (+11)"
 Cohesion: 0.24
 Nodes (4): FS1.Editor.Diagnostics, RunGameClockTests, Action, MenuItem
 
-### Community 249 - "Editor Diagnostics / Stub Lobby Client"
-Cohesion: 0.17
-Nodes (7): FS1.Editor.Diagnostics, StubLobbyClient, DefaultFleetNo, FacilityBuy, FacilityNo, FleetPath, ILobbyClient
+### Community 443 - ".ReqTradeBuy() (+11)"
+Cohesion: 0.18
+Nodes (7): CrewPortStatus, GoodsNo, PortNo, TownInvest, TradeBuy, TradePortStatus, TradeSell
 
-### Community 250 - "Editor / Coast Tile Setup"
+### Community 444 - ".ReqTradeBuy() (+11)"
+Cohesion: 0.18
+Nodes (7): CrewPortStatus, GoodsNo, PortNo, TownInvest, TradeBuy, TradePortStatus, TradeSell
+
+### Community 445 - ".ReqItemLoadCargo() (+11)"
+Cohesion: 0.18
+Nodes (7): CheatNewUniqueItem, DefaultFleetNo, FleetPath, ItemLoadCargo, ItemNo, ItemUnloadAllCargo, ItemUnloadCargo
+
+### Community 446 - ".ReqTradeBuy() (+11)"
+Cohesion: 0.18
+Nodes (7): CrewPortStatus, GoodsNo, PortNo, TownInvest, TradeBuy, TradePortStatus, TradeSell
+
+### Community 447 - ".ReqTradeBuy() (+11)"
+Cohesion: 0.18
+Nodes (7): CrewPortStatus, GoodsNo, PortNo, TownInvest, TradeBuy, TradePortStatus, TradeSell
+
+### Community 448 - ".ReqTradeBuy() (+11)"
+Cohesion: 0.18
+Nodes (7): CrewPortStatus, GoodsNo, PortNo, TownInvest, TradeBuy, TradePortStatus, TradeSell
+
+### Community 449 - "CoastTileSetup (+11)"
 Cohesion: 0.23
 Nodes (6): CoastTileSetup, FS1.Editor, float, int, MenuItem, string
 
-### Community 251 - "Game DebugTools / Collision Overlay Feature"
-Cohesion: 0.23
-Nodes (7): CollisionOverlayFeature, FS1.Game.DebugTools.Console.Features, Action, GameObject, int, ICollisionOverlayFeature, IConsoleSceneObserver
-
-### Community 252 - "Backend Local / Local Assignment Rebuilder"
+### Community 450 - "LocalAssignmentRebuilder (+11)"
 Cohesion: 0.18
 Nodes (9): ICmsProvider, ILocalCrewDatabase, LocalBackend, LocalCrewModel, LocalFacilityModel, LocalFleetModel, UniTask, FS1.Backend.Local (+1 more)
 
-### Community 253 - "Backend Local / .Create()"
+### Community 451 - ".Create() (+11)"
 Cohesion: 0.20
 Nodes (9): Action, EErrorCode, EErrorHandle, NetworkEventBus, NetworkResponse, Proto, T, FS1.Backend.Local (+1 more)
 
-### Community 254 - "Core Toast / Toast Msg"
+### Community 452 - "LocalTradeBoughtModel (+11)"
+Cohesion: 0.18
+Nodes (6): Dictionary, IEnumerable, SaveId, TradeBoughtRow, FS1.Backend.Local, LocalTradeBoughtModel
+
+### Community 453 - "LocalUserBackend (+11)"
+Cohesion: 0.17
+Nodes (11): ICmsProvider, ILocalSaveDatabase, LocalBackend, LocalItemModel, LocalItemWorld, NetworkEventBus, SaveId, SecureInt (+3 more)
+
+### Community 454 - "ToastMsg (+11)"
 Cohesion: 0.21
 Nodes (5): float, VisualElement, IEnumerator, FS1.Core.Toast, ToastMsg
 
-### Community 255 - "Game Ocean / Ship Renderer"
+### Community 455 - "FacilitySteppingStoneBridgeAssetBuilder (+11)"
+Cohesion: 0.21
+Nodes (8): float, int, MenuItem, Rect, Sprite, string, FacilitySteppingStoneBridgeAssetBuilder, FS1.Editor
+
+### Community 456 - "CopyTextureRenderer (+11)"
+Cohesion: 0.21
+Nodes (7): int, RawImage, Texture2D, Vector2, WorldTilemapData, CopyTextureRenderer, FS1.Game.Ocean.Rendering
+
+### Community 457 - "ShipRenderer (+11)"
 Cohesion: 0.21
 Nodes (8): float, int, OceanCamera, RawImage, ShipController, Texture2D, FS1.Game.Ocean, ShipRenderer
 
-### Community 256 - "Game World / Mq1 Fleet Arrival Presentation"
-Cohesion: 0.18
-Nodes (7): CancellationToken, HomesteadMq1ArrivalCinematicRunner, IQuestPresentationPipeline, QuestPresentationRequest, UniTask, FS1.Game.World.Homestead, Mq1FleetArrivalPresentationStep
+### Community 458 - "FacilityProductionVisual (+11)"
+Cohesion: 0.23
+Nodes (8): Animator, bool, FacilitySmoke, int, string, DevSetForceProducingAll(), FacilityProductionVisual, FS1.Game.World.Homestead
 
-### Community 257 - "Models Application / Quest Presentation Pipeline"
+### Community 459 - "OwnedAreaService (+11)"
+Cohesion: 0.18
+Nodes (7): BoundsInt, ICmsProvider, IHomesteadMapConfig, int, Vector3Int, FS1.Game.World.Homestead, OwnedAreaService
+
+### Community 460 - "QuestPresentationPipeline (+11)"
 Cohesion: 0.18
 Nodes (8): CancellationToken, IQuestPresentationStep, List, QuestPresentationRequest, UniTask, IQuestPresentationPipeline, FS1.Models.Application.Presentation, QuestPresentationPipeline
 
-### Community 258 - "ViewModels Login / Save List View Model"
+### Community 461 - "SaveListViewModel (+11)"
 Cohesion: 0.20
 Nodes (8): CancellationToken, ISaveBackend, ISteamIdProvider, SaveId, SaveListMode, UniTask, FS1.ViewModels.Login, SaveListViewModel
 
-### Community 259 - "Models Application / IBottom Tray State"
+### Community 462 - "MarketBuyPopupViewModelFactory (+11)"
+Cohesion: 0.17
+Nodes (10): ICmsProvider, IFleetStore, IItemStore, IReadOnlyPortHudState, ITradeBackend, ITradeStore, MarketGoodsRow, MarketBuyPopupViewModel (+2 more)
+
+### Community 463 - "MarketSellPopupViewModelFactory (+11)"
+Cohesion: 0.17
+Nodes (10): ICmsProvider, IFleetStore, IReadOnlyPortHudState, IRewardPresentationService, ITradeBackend, ITradeStore, MarketSellRow, MarketSellPopupViewModel (+2 more)
+
+### Community 464 - ".Start() (+11)"
+Cohesion: 0.29
+Nodes (4): CancellationToken, UniTask, UniTaskVoid, VisualElement
+
+### Community 465 - "FacilityEditState (+10)"
 Cohesion: 0.24
-Nodes (6): BottomTrayState, FS1.Models.Application, IBottomTrayState, IReadOnlyBottomTrayState, BottomTrayMode, ReactiveProperty
+Nodes (6): FacilityEditState, FS1.Models.Application, IFacilityEditState, IReadOnlyFacilityEditState, FacilityId, ReactiveProperty
 
-### Community 260 - "Cms / string"
+### Community 466 - "MainQuestUnlockEvaluator (+10)"
+Cohesion: 0.18
+Nodes (7): FS1.Models.Application, IUnlockEvaluator, FS1.Models.Application, MainQuestUnlockEvaluator, CmsUnlockRow, CmsUnlockRow, ITrackStore
+
+### Community 467 - "PopupVisibilityState (+10)"
+Cohesion: 0.27
+Nodes (6): FS1.Models.Application, IPopupVisibilityState, IReadOnlyPopupVisibilityState, PopupVisibilityState, EUiView, HashSet
+
+### Community 468 - ".ExpandTileAsync() (+10)"
+Cohesion: 0.25
+Nodes (8): FS1.Backend, IUserBackend, Action, ExpandTile, NetworkResponse, Proto, RegisterNickname, UniTask
+
+### Community 469 - "Equals() (+10)"
 Cohesion: 0.22
-Nodes (5): CmsChatCategoryRow, CmsChatCategoryTable, ChatCategoryNo, EChatCategoryType, string
+Nodes (8): Equals(), FS1.Core.Base, GetHashCode(), SecureKey, SecureInt, SecureLong, SecureDouble, SecureFloat
 
-### Community 261 - "Cms / IEnumerable"
+### Community 470 - ".InvestAsync() (+10)"
+Cohesion: 0.18
+Nodes (9): FS1.Backend.Blocking, InputBlockingTownBackend, Action, IServerRequestBlockService, NetworkResponse, PortNo, Proto, TownInvest (+1 more)
+
+### Community 471 - "UniTask (+10)"
+Cohesion: 0.18
+Nodes (7): EFacilityState, ExpandTile, FacilityBuy, FacilityNo, FleetArrive, FleetTarget, UniTask
+
+### Community 472 - ".ReqFetch() (+10)"
+Cohesion: 0.29
+Nodes (8): Action, ChannelId, Fetch, Msg, NetworkResponse, Proto, Status, UniTask
+
+### Community 473 - "StatusClient (+10)"
+Cohesion: 0.18
+Nodes (9): FS1.Network.Clients, StatusClient, int, NetworkConfig, NetworkEventBus, NetworkResponse, Status, UniTask (+1 more)
+
+### Community 474 - "CmsCrewRow (+10)"
+Cohesion: 0.22
+Nodes (5): CmsCrewRow, CmsCrewTable, CmsRegionRow, CrewNo, ECrewAssignType
+
+### Community 475 - "IEnumerable (+10)"
 Cohesion: 0.22
 Nodes (5): CmsDefaultMailRow, CmsDefaultMailTable, CmsMailRow, DefaultMailNo, IEnumerable
 
-### Community 262 - "Cms Facility Row"
-Cohesion: 0.22
-Nodes (5): CmsFacilityRow, CmsFacilityTable, EConstructCategory, EFacilityType, FacilityNo
-
-### Community 263 - "ViewModels Common / Top Bar View Model"
+### Community 476 - "ICmsProvider (+10)"
 Cohesion: 0.24
-Nodes (5): FS1.ViewModels.Common, TopBarViewModel, ICmsProvider, IFacilityStore, IItemStore
+Nodes (4): FS1.Cms, ICmsProvider, CmsFacilityRow, FacilityNo
 
-### Community 264 - "Game DebugTools / Console Command Helpers"
+### Community 477 - "HomesteadConfig (+10)"
+Cohesion: 0.18
+Nodes (9): FS1.Core.Config, HomesteadConfig, float, int, IAccountStore, FS1.Game.World.Homestead, RuntimeHomesteadMapConfig, IHomesteadMapConfig (+1 more)
+
+### Community 478 - "ConsoleCommandHelpers (+10)"
 Cohesion: 0.24
 Nodes (5): ConsoleCommandHelpers, FS1.Game.DebugTools.Console, Grid, PlayerController, Tilemap
 
-### Community 265 - "Network Core / Id Json Converter"
+### Community 479 - "IdJsonConverter (+10)"
 Cohesion: 0.22
 Nodes (7): FS1.Network.Core, IdJsonConverter, Type, JsonConverter, JsonReader, JsonSerializer, JsonWriter
 
-### Community 266 - "Core DI / Lifetime Scope"
+### Community 480 - "LifetimeScope (+10)"
 Cohesion: 0.18
-Nodes (7): FS1.Core.DI, LoginLifetimeScope, FS1.Core.DI, OceanLifetimeScope, IContainerBuilder, IContainerBuilder, LifetimeScope
+Nodes (7): FS1.Core.DI, LoginLifetimeScope, FS1.Core.DI, PortLifetimeScope, IContainerBuilder, IContainerBuilder, LifetimeScope
 
-### Community 267 - "Editor Diagnostics / .Req Fleet Assign Crew()"
-Cohesion: 0.20
-Nodes (7): FleetAssignCrew, List, MailDelete, MailId, MailRead, MailReceive, ShipId
+### Community 481 - "Proto (+10)"
+Cohesion: 0.22
+Nodes (6): CheatMail, CheatStorageLevel, FleetStatus, MailNo, MailReceiveAll, Proto
 
-### Community 268 - "Editor Diagnostics / Action"
-Cohesion: 0.24
-Nodes (6): Action, FacilityId, FacilityKeep, FacilityLevelUpStorage, FacilityMove, T
-
-### Community 269 - "Network / C2 E gen"
-Cohesion: 0.25
-Nodes (7): EC2eType, int, C2eProtocol, EC2eTypeExtensions, FS1.Network.C2E, IC2ePacket, Status
-
-### Community 270 - "Network / E2 C gen"
-Cohesion: 0.25
-Nodes (7): EE2cType, int, E2cProtocol, EE2cTypeExtensions, FS1.Network.E2C, IE2cPacket, Status
-
-### Community 271 - "Factories / Port Popup Factory"
+### Community 482 - "PortPopupFactory (+10)"
 Cohesion: 0.18
 Nodes (7): FS1.Factories, PortPopupFactory, bool, CmsPortRow, IObjectResolver, PortPopupButtonMode, PortPopupView
 
-### Community 272 - "Game DebugTools / Pos Log Feature"
+### Community 483 - ".ExpandTileAsync() (+10)"
+Cohesion: 0.40
+Nodes (7): Action, EErrorCode, ExpandTile, NetworkResponse, Proto, RegisterNickname, UniTask
+
+### Community 484 - "UIToolkitHitTest (+10)"
 Cohesion: 0.20
-Nodes (7): FS1.Game.DebugTools.Console.Features, PosLogFeature, Action, bool, float, Vector3, IPosLogFeature
+Nodes (6): IPanel, List, UIDocument, Vector2, FS1.Core.UI, UIToolkitHitTest
 
-### Community 273 - "Core Navigation / IGame Scene Service"
-Cohesion: 0.22
-Nodes (4): TransitionFailureMode, UniTask, FS1.Core.Navigation, IGameSceneService
-
-### Community 274 - "Core Utility / Placeholder Sprites"
+### Community 485 - "PlaceholderSprites (+10)"
 Cohesion: 0.24
 Nodes (7): Color, Dictionary, float, int, Sprite, FS1.Core.Utility, PlaceholderSprites
 
-### Community 275 - "Game World / Owned Area Service"
-Cohesion: 0.20
-Nodes (7): BoundsInt, IHomesteadMapConfig, int, Vector3Int, FS1.Game.World.Homestead, OwnedAreaService, IOwnedAreaService
-
-### Community 276 - "Network / Error Info Handler"
+### Community 486 - "ErrorInfoHandler (+10)"
 Cohesion: 0.27
 Nodes (7): EErrorCode, EErrorHandle, List, ErrorInfo, ErrorInfoHandler, FS1.Network.Errors, Proto
 
-### Community 278 - "Views Login / .Start()"
-Cohesion: 0.33
-Nodes (4): CancellationToken, UniTask, UniTaskVoid, VisualElement
-
-### Community 279 - "Models Application / IGameplay Input Block State"
+### Community 487 - "IGameplayInputBlockState (+9)"
 Cohesion: 0.20
 Nodes (3): FS1.Models.Application, IGameplayInputBlockState, IReadOnlyGameplayInputBlockState
 
-### Community 280 - "Core Base / Secure Numeric"
-Cohesion: 0.24
-Nodes (7): Equals(), FS1.Core.Base, GetHashCode(), SecureKey, SecureInt, SecureLong, SecureFloat
+### Community 488 - "IInteractionState (+9)"
+Cohesion: 0.33
+Nodes (5): FS1.Models.Application, IInteractionState, InteractionState, IReadOnlyInteractionState, ReactiveProperty
 
-### Community 281 - "Cms Default Ship Row"
+### Community 489 - "IPortPopupState (+9)"
+Cohesion: 0.24
+Nodes (5): FS1.Models.Application, IPortPopupState, IReadOnlyPortPopupState, PortPopupState, ReactiveProperty
+
+### Community 490 - "ItemIconService (+9)"
+Cohesion: 0.20
+Nodes (7): FS1.Core.Assets, ItemIconService, CancellationToken, Dictionary, Texture2D, UniTask, IItemIconService
+
+### Community 491 - "CameraZoomInput (+9)"
+Cohesion: 0.27
+Nodes (4): CameraZoomInput, FS1.Game.Camera, PinchState, TouchControl
+
+### Community 492 - "Action (+9)"
+Cohesion: 0.20
+Nodes (6): Action, CheatDelUniqueItem, FacilityGetAllProducedItems, ItemId, PrologueCompleted, TrackMainQuestReward
+
+### Community 493 - "CmsDefaultShipRow (+9)"
 Cohesion: 0.24
 Nodes (4): CmsDefaultShipRow, CmsDefaultShipTable, CmsShipRow, DefaultShipNo
 
-### Community 282 - "Cms Mail Row"
-Cohesion: 0.24
-Nodes (4): CmsMailRow, CmsMailTable, EMailBodyFormatType, MailNo
-
-### Community 283 - "Cms Main Quest Row"
+### Community 494 - "CmsMainQuestRow (+9)"
 Cohesion: 0.24
 Nodes (4): CmsMainQuestRow, CmsMainQuestTable, ETrackingType, MainQuestNo
 
-### Community 284 - "Cms Port Row"
-Cohesion: 0.24
-Nodes (4): CmsPortRow, CmsPortTable, CmsRegionRow, PortNo
+### Community 495 - "GameConfig (+9)"
+Cohesion: 0.20
+Nodes (9): FS1.Core.Config, GameConfig, ControlMode, bool, float, int, IInputConfig, IOceanConfig (+1 more)
 
-### Community 285 - "Cms Provider"
-Cohesion: 0.27
-Nodes (4): CmsProvider, FS1.Cms, CmsUserLevelRow, UserLevelNo
-
-### Community 286 - "Core Config / Prologue Entry"
+### Community 496 - "PrologueEntry (+9)"
 Cohesion: 0.20
 Nodes (9): FS1.Core.Config, IPrologueConfig, PrologueEntry, float, int, List, string, PrologueEntryType (+1 more)
 
-### Community 287 - "Game DebugTools / .Available In()"
+### Community 497 - ".AvailableIn() (+9)"
 Cohesion: 0.20
 Nodes (7): FS1.Game.DebugTools.Console, IConsoleCommandRegistry, ConsoleCommandContext, IConsoleCommand, IEnumerable, SceneScope, UniTask
 
-### Community 288 - "Network Core / Network Event Bus"
+### Community 498 - "NetworkEventBus (+9)"
 Cohesion: 0.27
 Nodes (5): FS1.Network.Core, NetworkEventBus, Action, Dictionary, T
 
-### Community 289 - "Game DebugTools / Console Command History"
+### Community 499 - "ConsoleCommandHistory (+9)"
 Cohesion: 0.27
 Nodes (6): ConsoleCommandHistory, FS1.Game.DebugTools, HistoryData, int, List, string
 
-### Community 290 - "Editor Diagnostics / Stub Lobby Client"
-Cohesion: 0.20
-Nodes (5): FS1.Editor.Diagnostics, StubLobbyClient, Login, PrologueCompleted, TrackMainQuestReward
+### Community 500 - ".ReqItemLoadCargo() (+9)"
+Cohesion: 0.22
+Nodes (6): CheatItem, DefaultFleetNo, FleetPath, ItemLoadCargo, ItemNo, ItemUnloadCargo
 
-### Community 291 - "Editor Diagnostics / Action"
-Cohesion: 0.24
-Nodes (5): Action, CheatMail, MailNo, MenuItem, TrackMainQuestReward
-
-### Community 292 - "Editor Diagnostics / Sea Wave Frame Time"
+### Community 501 - "SeaWaveFrameTimeProbe (+9)"
 Cohesion: 0.20
 Nodes (7): FS1.Editor, SeaWaveFrameTimeProbe, bool, double, float, List, MenuItem
 
-### Community 293 - "Game Ocean / Wind Current Data"
+### Community 502 - "WindCurrentData (+9)"
 Cohesion: 0.33
 Nodes (6): direction, byte, Vector2, FS1.Game.Ocean, WindCurrentData, speed
 
-### Community 294 - "Game World / Facility Chimney Config"
+### Community 503 - "C2E_gen.cs (+9)"
+Cohesion: 0.29
+Nodes (7): EC2eType, int, C2eProtocol, EC2eTypeExtensions, FS1.Network.C2E, IC2ePacket, Status
+
+### Community 504 - "E2C_gen.cs (+9)"
+Cohesion: 0.29
+Nodes (7): EE2cType, int, E2cProtocol, EE2cTypeExtensions, FS1.Network.E2C, IE2cPacket, Status
+
+### Community 505 - "FacilityChimneyConfig (+9)"
 Cohesion: 0.22
 Nodes (8): Entry, Dictionary, float, List, Vector2, EditorSetEntries(), FacilityChimneyConfig, FS1.Game.World.Homestead
 
-### Community 295 - "Core Navigation / Hud Manager"
+### Community 506 - "ConfirmPopupFactory (+9)"
+Cohesion: 0.24
+Nodes (6): ConfirmPopupFactory, FS1.Factories, Action, ConfirmPopupView, IObjectResolver, UniTask
+
+### Community 507 - "GoverPopupFactory (+9)"
+Cohesion: 0.24
+Nodes (7): FS1.Factories, GoverPopupFactory, FacilityId, GoverPopupView, ICmsProvider, IFacilityStore, IObjectResolver
+
+### Community 508 - "ProductionPopupFactory (+9)"
+Cohesion: 0.24
+Nodes (7): FS1.Factories, ProductionPopupFactory, FacilityId, ICmsProvider, IFacilityStore, IObjectResolver, ProductionPopupView
+
+### Community 509 - "LocalTradeDatabase (+9)"
+Cohesion: 0.29
+Nodes (5): LocalBackend, UniTask, FS1.Backend.Local, ILocalTradeDatabase, LocalTradeDatabase
+
+### Community 510 - "HudManager (+9)"
 Cohesion: 0.27
 Nodes (4): HudViewBase, Stack, FS1.Core.Navigation, HudManager
 
-### Community 296 - "Core Ocean / .Calculate()"
+### Community 511 - ".Calculate() (+9)"
 Cohesion: 0.27
 Nodes (6): Fleet, FleetMovementResult, Vector2, WorldTilemapData, FleetMovementCalculator, FS1.Core.Ocean
 
-### Community 297 - "Core Ocean / World Tilemap Provider"
-Cohesion: 0.22
-Nodes (8): IAssetLoader, SemaphoreSlim, string, UniTask, WorldTilemapData, IWorldTilemapProvider, FS1.Core.Ocean, WorldTilemapProvider
+### Community 512 - "FacilityDecoLoopAssetBuilder (+9)"
+Cohesion: 0.27
+Nodes (5): MenuItem, Sprite, string, FacilityDecoLoopAssetBuilder, FS1.Editor
 
-### Community 298 - "Core Popup / Popup Manager"
-Cohesion: 0.22
-Nodes (5): int, PopupViewBase, Stack, FS1.Core.Popup, PopupManager
+### Community 513 - "FacilityProductionIdleAssetBuilder (+9)"
+Cohesion: 0.27
+Nodes (5): MenuItem, Sprite, string, FacilityProductionIdleAssetBuilder, FS1.Editor
 
-### Community 299 - "Core UI / Stroke Fill Label"
-Cohesion: 0.20
-Nodes (7): float, Label, string, Vector2, FS1.Core.UI, StrokeFillLabel, VisualElement
-
-### Community 300 - "Game World / Passability Manager"
+### Community 514 - "PassabilityManager (+9)"
 Cohesion: 0.22
 Nodes (6): BoundsInt, TileBase, Tilemap, Vector3Int, FS1.Game.World.Homestead, PassabilityManager
 
-### Community 301 - "Models Application / IQuest Presentation Pipeline"
+### Community 515 - "IQuestPresentationPipeline (+9)"
 Cohesion: 0.22
 Nodes (6): CancellationToken, IQuestPresentationStep, QuestPresentationRequest, UniTask, FS1.Models.Application.Presentation, IQuestPresentationPipeline
 
-### Community 302 - "ViewModels Main / Production Popup View Model"
-Cohesion: 0.20
-Nodes (7): FacilityId, ICmsProvider, IFacilityStore, IReadOnlyList, FS1.ViewModels.Main, ProductionPopupViewModel, RecipeModel
-
-### Community 303 - "ViewModels Ocean / Port Popup View Model"
-Cohesion: 0.20
-Nodes (8): CmsPortRow, ICameraFollowService, IFleetBackend, IPortHudService, PortPopupButtonMode, PortPopupViewModel, FS1.ViewModels.Ocean, PortPopupViewModelFactory
-
-### Community 304 - "Views Login / Dev Login Cache"
+### Community 516 - "DevLoginCache (+8)"
 Cohesion: 0.25
 Nodes (6): account, string, CacheData, DevLoginCache, FS1.Views.Login, password
 
-### Community 305 - "Game World / Pennant Wind Behaviour"
+### Community 517 - "PennantWindBehaviour (+8)"
 Cohesion: 0.28
 Nodes (6): Animator, AnimatorStateInfo, float, FS1.Game.World.Homestead, PennantWindBehaviour, StateMachineBehaviour
 
-### Community 306 - "Models Application / IFacility Edit Service"
-Cohesion: 0.25
-Nodes (4): FS1.Models.Application, IFacilityEditService, FacilityId, Vector2
+### Community 518 - "IBottomTrayService (+8)"
+Cohesion: 0.22
+Nodes (3): FS1.Models.Application, IBottomTrayService, EConstructCategory
 
-### Community 307 - "Models Application / Port Hud State"
+### Community 519 - "PortHudState (+8)"
 Cohesion: 0.22
 Nodes (5): FS1.Models.Application, PortHudState, CmsPortRow, ReactiveProperty, IPortHudState
 
-### Community 308 - "Backend / .Authenticate Async()"
+### Community 520 - "SafeAreaState.cs (+8)"
+Cohesion: 0.31
+Nodes (6): FS1.Models.Application, IReadOnlySafeAreaState, ISafeAreaState, SafeAreaState, ReactiveProperty, Vector4
+
+### Community 521 - ".AuthenticateAsync() (+8)"
 Cohesion: 0.22
 Nodes (7): FS1.Backend, IAuthBackend, CancellationToken, IAuthRequest, Login, NetworkResponse, UniTask
 
-### Community 309 - "Backend / .Complete Async()"
+### Community 522 - ".CompleteAsync() (+8)"
 Cohesion: 0.22
 Nodes (7): FS1.Backend, IPrologueBackend, Action, NetworkResponse, PrologueCompleted, Proto, UniTask
 
-### Community 310 - "Cms Default Fleet Row"
+### Community 523 - "TradeImpactCalculator (+8)"
+Cohesion: 0.22
+Nodes (3): FS1.Backend, TradeImpactCalculator, long
+
+### Community 524 - "CmsDefaultFleetRow (+8)"
 Cohesion: 0.28
 Nodes (3): CmsDefaultFleetRow, CmsDefaultFleetTable, DefaultFleetNo
 
-### Community 311 - "Cms Dialogue Row"
+### Community 525 - "CmsDialogueRow (+8)"
 Cohesion: 0.28
 Nodes (3): CmsDialogueRow, CmsDialogueTable, DialogueNo
 
-### Community 312 - "Cms Item Box Row"
+### Community 526 - "CmsItemBoxRow (+8)"
 Cohesion: 0.28
 Nodes (3): CmsItemBoxRow, CmsItemBoxTable, ItemBoxNo
 
-### Community 313 - "Cms Production Row"
+### Community 527 - "CmsPortRow (+8)"
 Cohesion: 0.28
-Nodes (3): CmsProductionRow, CmsProductionTable, ProductionNo
+Nodes (3): CmsPortRow, CmsPortTable, PortNo
 
-### Community 314 - "Cms Region Row"
+### Community 528 - ".GetPortLevelTable() (+8)"
+Cohesion: 0.28
+Nodes (3): CmsPortLevelRow, CmsPortLevelTable, PortLevelNo
+
+### Community 529 - "CmsRegionRow (+8)"
 Cohesion: 0.28
 Nodes (3): CmsRegionRow, CmsRegionTable, RegionNo
 
-### Community 315 - "Cms Ship Row"
+### Community 530 - "CmsShipRow (+8)"
 Cohesion: 0.28
 Nodes (3): CmsShipRow, CmsShipTable, ShipNo
 
-### Community 316 - "Cms / Item Type Ex"
+### Community 531 - "CmsStorageLevelRow (+8)"
+Cohesion: 0.28
+Nodes (3): CmsStorageLevelRow, CmsStorageLevelTable, StorageLevelNo
+
+### Community 532 - ".GetUserLevelTable() (+8)"
+Cohesion: 0.28
+Nodes (3): CmsUserLevelRow, CmsUserLevelTable, UserLevelNo
+
+### Community 533 - "ItemTypeEx (+8)"
 Cohesion: 0.39
 Nodes (3): FS1.Cms, ItemTypeEx, EItemType
 
-### Community 317 - "Game DebugTools / Move Command"
+### Community 534 - "MoveCommand (+8)"
 Cohesion: 0.33
 Nodes (5): FS1.Game.DebugTools.Console.Commands, MoveCommand, ConsoleCommandContext, IReadOnlyList, UniTask
 
-### Community 318 - "Game DebugTools / Shipani Command"
+### Community 535 - "PrologueConfig (+8)"
 Cohesion: 0.22
-Nodes (7): FS1.Game.DebugTools.Console.Commands, ShipaniCommand, ConsoleCommandContext, float, IReadOnlyList, IShipAnimationFeature, UniTask
+Nodes (8): FS1.Core.Config, PrologueConfig, bool, float, int, List, string, IPrologueConfig
 
-### Community 319 - "Game DebugTools / Console Scene Observer"
-Cohesion: 0.22
-Nodes (5): ConsoleSceneObserver, FS1.Game.DebugTools.Console, IConsoleSceneObserver, Scene, IInitializable
-
-### Community 320 - "Editor Diagnostics / Run Fleet Store Tests"
+### Community 536 - "RunFleetStoreTests (+8)"
 Cohesion: 0.25
 Nodes (4): FS1.Editor.Diagnostics, RunFleetStoreTests, Action, MenuItem
 
-### Community 321 - "Editor Diagnostics / Sprite Hit Test Probe"
+### Community 537 - "RunMq1GuidedBuildDiagnostics.cs (+8)"
+Cohesion: 0.22
+Nodes (5): FakeOwnedArea, FakeTrackStore, FS1.Editor.Diagnostics, ETrackingType, IOwnedAreaService
+
+### Community 538 - ".Run() (+8)"
+Cohesion: 0.22
+Nodes (4): Action, Func, MenuItem, UniTaskVoid
+
+### Community 539 - "SpriteHitTestProbe (+8)"
 Cohesion: 0.25
 Nodes (6): FS1.Editor.Diagnostics, SpriteHitTestProbe, MenuItem, SpriteRenderer, string, Vector2
 
-### Community 322 - "Core Utility / Playtime Format"
+### Community 540 - "FakeItemStore (+8)"
+Cohesion: 0.22
+Nodes (5): FakeItemStore, CmsFacilityRow, CmsProductionRow, Dictionary, ItemNo
+
+### Community 542 - "PlaytimeFormat (+8)"
 Cohesion: 0.31
 Nodes (6): DurationUnitStyle, int, long, FS1.Core.Utility, PlaytimeFormat, PlaytimeFormatOptions
 
-### Community 323 - "Backend Local / Local Storage Guard"
+### Community 543 - "ProducingAniFeature (+8)"
+Cohesion: 0.22
+Nodes (6): FS1.Game.DebugTools.Console.Features, ProducingAniFeature, Action, bool, IConsoleSceneObserver, IProducingAniFeature
+
+### Community 544 - "LocalCrewBackend (+8)"
+Cohesion: 0.22
+Nodes (7): ILocalCrewDatabase, LocalBackend, LocalCrewModel, NetworkEventBus, UniTask, FS1.Backend.Local, LocalCrewBackend
+
+### Community 545 - "LocalItemBackend (+8)"
+Cohesion: 0.22
+Nodes (7): ILocalItemDatabase, LocalBackend, LocalItemModel, NetworkEventBus, UniTask, FS1.Backend.Local, LocalItemBackend
+
+### Community 546 - "LocalStorageGuard (+8)"
 Cohesion: 0.25
 Nodes (5): ICmsProvider, IReadOnlyDictionary, LocalItemModel, FS1.Backend.Local, LocalStorageGuard
 
-### Community 324 - "Game / Homestead Scene Entry Guard"
+### Community 547 - ".InvestAsync() (+8)"
+Cohesion: 0.33
+Nodes (7): Action, EErrorCode, NetworkResponse, PortNo, Proto, TownInvest, UniTask
+
+### Community 548 - "LocalTownCommerceLoader (+8)"
+Cohesion: 0.22
+Nodes (7): ILocalTownCommerceDatabase, int, LocalBackend, LocalTownCommerceModel, UniTask, FS1.Backend.Local, LocalTownCommerceLoader
+
+### Community 549 - "LocalTownInvestAccumLoader (+8)"
+Cohesion: 0.22
+Nodes (7): ILocalTownInvestAccumDatabase, int, LocalBackend, LocalTownInvestAccumModel, UniTask, FS1.Backend.Local, LocalTownInvestAccumLoader
+
+### Community 550 - "LocalTradeBoughtLoader (+8)"
+Cohesion: 0.22
+Nodes (7): ILocalTradeBoughtDatabase, int, LocalBackend, LocalTradeBoughtModel, UniTask, FS1.Backend.Local, LocalTradeBoughtLoader
+
+### Community 551 - "LocalTradeEventLoader (+8)"
+Cohesion: 0.22
+Nodes (7): ILocalTradeEventDatabase, int, LocalBackend, LocalTradeEventModel, UniTask, FS1.Backend.Local, LocalTradeEventLoader
+
+### Community 552 - "LocalTradeTaxLoader (+8)"
+Cohesion: 0.22
+Nodes (7): ILocalTradeTaxDatabase, int, LocalBackend, LocalTradeTaxModel, UniTask, FS1.Backend.Local, LocalTradeTaxLoader
+
+### Community 553 - "AddGuardLocEntries (+8)"
+Cohesion: 0.28
+Nodes (5): MenuItem, string, StringTableCollection, AddGuardLocEntries, FS1.Editor.Localization
+
+### Community 554 - "AddInnHireLocEntries (+8)"
+Cohesion: 0.28
+Nodes (5): MenuItem, string, StringTableCollection, AddInnHireLocEntries, FS1.Editor.Localization
+
+### Community 555 - "AddServerBlockLocEntries (+8)"
+Cohesion: 0.28
+Nodes (5): MenuItem, string, StringTableCollection, AddServerBlockLocEntries, FS1.Editor.Localization
+
+### Community 556 - "AddTileExpansionLocEntries (+8)"
+Cohesion: 0.28
+Nodes (5): MenuItem, string, StringTableCollection, AddTileExpansionLocEntries, FS1.Editor.Localization
+
+### Community 557 - "HomesteadSceneEntryGuard (+8)"
 Cohesion: 0.31
 Nodes (6): IGameSceneService, Inject, IReadOnlyActiveSaveContext, IReadOnlyBuildModeState, FS1.Game, HomesteadSceneEntryGuard
 
-### Community 325 - "Game Ocean / Port Marker Click Handler"
+### Community 558 - "PortMarkerClickHandler (+8)"
 Cohesion: 0.28
 Nodes (6): Action, CmsPortRow, IPointerClickHandler, FS1.Game.Ocean, PortMarkerClickHandler, PointerEventData
 
-### Community 326 - "Game World / Tilemap Builder"
+### Community 559 - "FacilitySmoke (+8)"
+Cohesion: 0.28
+Nodes (5): Animator, SpriteRenderer, Vector2, FacilitySmoke, FS1.Game.World.Homestead
+
+### Community 560 - "TilemapBuilder (+8)"
 Cohesion: 0.25
 Nodes (6): IGridCoordinateService, Inject, Tilemap, Vector3Int, FS1.Game.World.Homestead, TilemapBuilder
 
-### Community 327 - "Views Main / .Rebuild Production List()"
-Cohesion: 0.28
-Nodes (3): VisualElement, RecipeModel, RecipeStub
+### Community 561 - ".CombinedOwned() (+8)"
+Cohesion: 0.31
+Nodes (6): ICmsProvider, IFleetStore, IItemStore, ItemNo, FS1.Models, HomesteadCargoAvailability
 
-### Community 328 - "Models Application / Cinematic Presentation State"
-Cohesion: 0.32
-Nodes (5): CinematicPresentationState, FS1.Models.Application, ICinematicPresentationState, IReadOnlyCinematicPresentationState, ReactiveProperty
+### Community 562 - "IItemStore (+8)"
+Cohesion: 0.22
+Nodes (5): CmsFacilityRow, CmsProductionRow, ItemNo, FS1.Models, IItemStore
 
-### Community 329 - "Models Application / Inn Hud State"
-Cohesion: 0.32
-Nodes (5): FS1.Models.Application, IInnHudState, InnHudState, IReadOnlyInnHudState, ReactiveProperty
+### Community 563 - "GoverPopupViewModelFactory (+8)"
+Cohesion: 0.22
+Nodes (7): GoverPopupViewModel, IAccountStore, ICmsProvider, IItemStore, IUserBackend, FS1.ViewModels.Homestead, GoverPopupViewModelFactory
 
-### Community 330 - "Models Application / IPort Hud State"
+### Community 564 - "IPortHudState (+7)"
 Cohesion: 0.25
 Nodes (4): FS1.Models.Application, IPortHudState, CmsPortRow, IReadOnlyPortHudState
 
-### Community 331 - "Models Application / Mail Hud State"
+### Community 565 - "MailHudState.cs (+7)"
 Cohesion: 0.32
 Nodes (5): FS1.Models.Application, IMailHudState, IReadOnlyMailHudState, MailHudState, ReactiveProperty
 
-### Community 332 - "Models Application / Market Hud State"
+### Community 566 - "RewardPresentationState.cs (+7)"
 Cohesion: 0.32
-Nodes (5): FS1.Models.Application, IMarketHudState, IReadOnlyMarketHudState, MarketHudState, ReactiveProperty
+Nodes (5): FS1.Models.Application, IReadOnlyRewardPresentationState, IRewardPresentationState, RewardPresentationState, ReactiveProperty
 
-### Community 333 - "Models Application / Quest Hud Section State"
-Cohesion: 0.32
-Nodes (5): FS1.Models.Application, IQuestHudSectionState, IReadOnlyQuestHudSectionState, QuestHudSectionState, ReactiveProperty
+### Community 567 - ".ReqFleetAssignCrew() (+7)"
+Cohesion: 0.25
+Nodes (5): CrewHire, CrewNo, FacilityAssignCrew, FleetAssignCrew, ShipId
 
-### Community 334 - "Cms / .Initialize Async()"
+### Community 568 - ".ReqMailDelete() (+7)"
+Cohesion: 0.29
+Nodes (5): List, MailDelete, MailId, MailRead, MailReceive
+
+### Community 569 - ".ReqFleetAssignCrew() (+7)"
+Cohesion: 0.25
+Nodes (5): CrewHire, CrewNo, FacilityAssignCrew, FleetAssignCrew, ShipId
+
+### Community 570 - ".ReqMailDelete() (+7)"
+Cohesion: 0.29
+Nodes (5): List, MailDelete, MailId, MailRead, MailReceive
+
+### Community 571 - ".InitializeAsync() (+7)"
 Cohesion: 0.36
 Nodes (5): Initialize(), CancellationToken, IAssetLoader, T, UniTask
 
-### Community 353 - "Cms / Enum"
+### Community 593 - "Enum.cs (+7)"
 Cohesion: 0.36
-Nodes (3): EHackReasonExtensions, FS1.Cms, EHackReason
+Nodes (3): ESystemMsgTypeExtensions, FS1.Cms, ESystemMsgType
 
-### Community 354 - "Game DebugTools / Cheat Item Command"
+### Community 594 - "CheatItemCommand (+7)"
 Cohesion: 0.25
 Nodes (6): CheatItemCommand, FS1.Game.DebugTools.Console.Commands, ConsoleCommandContext, ICheatBackend, IReadOnlyList, UniTask
 
-### Community 355 - "Game DebugTools / Cheat Mail Command"
+### Community 595 - "CheatMailCommand (+7)"
 Cohesion: 0.25
 Nodes (6): CheatMailCommand, FS1.Game.DebugTools.Console.Commands, ConsoleCommandContext, ICheatBackend, IReadOnlyList, UniTask
 
-### Community 356 - "Game DebugTools / Cheat Pending Mail Command"
+### Community 596 - "CheatPendingMailCommand (+7)"
 Cohesion: 0.25
 Nodes (6): CheatPendingMailCommand, FS1.Game.DebugTools.Console.Commands, ConsoleCommandContext, ICheatBackend, IReadOnlyList, UniTask
 
-### Community 357 - "Game DebugTools / IConsole Command"
-Cohesion: 0.25
-Nodes (6): CheatUItemCommand, FS1.Game.DebugTools.Console.Commands, ConsoleCommandContext, IReadOnlyList, UniTask, IConsoleCommand
-
-### Community 358 - "Game DebugTools / Collision Command"
-Cohesion: 0.25
-Nodes (6): CollisionCommand, FS1.Game.DebugTools.Console.Commands, ConsoleCommandContext, ICollisionOverlayFeature, IReadOnlyList, UniTask
-
-### Community 359 - "Game DebugTools / Col Vis Command"
-Cohesion: 0.25
-Nodes (6): ColVisCommand, FS1.Game.DebugTools.Console.Commands, ConsoleCommandContext, IColliderVisualizerFeature, IReadOnlyList, UniTask
-
-### Community 360 - "Game DebugTools / Dialogue Ui Command"
+### Community 597 - "DialogueUiCommand (+7)"
 Cohesion: 0.25
 Nodes (6): DialogueUiCommand, FS1.Game.DebugTools.Console.Commands, ConsoleCommandContext, IDialogueService, IReadOnlyList, UniTask
 
-### Community 361 - "Game DebugTools / Grid Command"
+### Community 598 - "GridCommand (+7)"
 Cohesion: 0.25
 Nodes (6): FS1.Game.DebugTools.Console.Commands, GridCommand, ConsoleCommandContext, int, IReadOnlyList, UniTask
 
-### Community 362 - "Game DebugTools / Pos Log Command"
+### Community 599 - "ProducingAniCommand (+7)"
 Cohesion: 0.25
-Nodes (6): FS1.Game.DebugTools.Console.Commands, PosLogCommand, ConsoleCommandContext, IPosLogFeature, IReadOnlyList, UniTask
+Nodes (6): FS1.Game.DebugTools.Console.Commands, ProducingAniCommand, ConsoleCommandContext, IProducingAniFeature, IReadOnlyList, UniTask
 
-### Community 363 - "Game DebugTools / Storage Level Command"
+### Community 600 - "StorageLevelCommand (+7)"
 Cohesion: 0.25
 Nodes (6): FS1.Game.DebugTools.Console.Commands, StorageLevelCommand, ConsoleCommandContext, ICheatBackend, IReadOnlyList, UniTask
 
-### Community 364 - "Network Core / Network Config"
-Cohesion: 0.29
-Nodes (5): FS1.Network.Core, NetworkConfig, Routes, int, string
+### Community 601 - "HomesteadLifetimeScope (+7)"
+Cohesion: 0.25
+Nodes (6): FS1.Core.DI, HomesteadLifetimeScope, CinematicSkipOverlayView, Grid, IContainerBuilder, TileBase
 
-### Community 365 - "Editor Diagnostics / .Req Mail Read()"
-Cohesion: 0.29
-Nodes (5): List, MailDelete, MailId, MailRead, MailReceive
+### Community 602 - ".ReqFleetAssignCrew() (+7)"
+Cohesion: 0.25
+Nodes (5): CrewHire, CrewNo, FacilityAssignCrew, FleetAssignCrew, ShipId
 
-### Community 366 - "Editor Diagnostics / .Req Mail Read()"
-Cohesion: 0.29
-Nodes (5): List, MailDelete, MailId, MailRead, MailReceive
-
-### Community 367 - "Editor Diagnostics / .Req Mail Read()"
+### Community 603 - ".ReqMailDelete() (+7)"
 Cohesion: 0.29
 Nodes (5): List, MailDelete, MailId, MailRead, MailReceive
 
-### Community 368 - "Views Dialogue / IDialogue View"
+### Community 604 - ".ReqMailDelete() (+7)"
+Cohesion: 0.29
+Nodes (5): List, MailDelete, MailId, MailRead, MailReceive
+
+### Community 605 - ".ReqFleetAssignCrew() (+7)"
+Cohesion: 0.25
+Nodes (5): CrewHire, CrewNo, FacilityAssignCrew, FleetAssignCrew, ShipId
+
+### Community 606 - ".ReqMailDelete() (+7)"
+Cohesion: 0.29
+Nodes (5): List, MailDelete, MailId, MailRead, MailReceive
+
+### Community 607 - ".ReqFleetAssignCrew() (+7)"
+Cohesion: 0.25
+Nodes (5): CrewHire, CrewNo, FacilityAssignCrew, FleetAssignCrew, ShipId
+
+### Community 608 - ".ReqMailDelete() (+7)"
+Cohesion: 0.29
+Nodes (5): List, MailDelete, MailId, MailRead, MailReceive
+
+### Community 609 - ".ReqFleetAssignCrew() (+7)"
+Cohesion: 0.25
+Nodes (5): CrewHire, CrewNo, FacilityAssignCrew, FleetAssignCrew, ShipId
+
+### Community 610 - ".ReqMailDelete() (+7)"
+Cohesion: 0.29
+Nodes (5): List, MailDelete, MailId, MailRead, MailReceive
+
+### Community 611 - ".ReqFleetAssignCrew() (+7)"
+Cohesion: 0.25
+Nodes (5): CrewHire, CrewNo, FacilityAssignCrew, FleetAssignCrew, ShipId
+
+### Community 612 - ".ReqMailDelete() (+7)"
+Cohesion: 0.29
+Nodes (5): List, MailDelete, MailId, MailRead, MailReceive
+
+### Community 614 - "IDialogueView (+7)"
 Cohesion: 0.29
 Nodes (4): FS1.Views.Dialogue, IDialogueView, Action, DialogueViewModel
 
-### Community 369 - "Backend Local / .Map To Model()"
+### Community 615 - "ItemQuantityPopupFactory (+7)"
+Cohesion: 0.29
+Nodes (5): FS1.Factories, ItemQuantityPopupFactory, IObjectResolver, ItemQuantityPopupParams, ItemQuantityPopupView
+
+### Community 616 - "RewardPopupFactory (+7)"
+Cohesion: 0.25
+Nodes (6): FS1.Factories, RewardPopupFactory, IObjectResolver, IReadOnlyList, RewardEntry, RewardPopupView
+
+### Community 617 - ".MapToModel() (+7)"
 Cohesion: 0.32
 Nodes (6): FleetModelEntry, ShipModelEntry, FleetRow, FleetRowMapper, FS1.Backend.Local, ShipRow
 
-### Community 370 - "Backend Local / Item Row Mapper"
+### Community 618 - "ItemRowMapper.cs (+7)"
 Cohesion: 0.32
 Nodes (5): Item, ItemModelEntry, FS1.Backend.Local, ItemRow, ItemRowMapper
 
-### Community 371 - "Backend Local / Playtime Accumulator"
+### Community 619 - ".ApplyAndPublish() (+7)"
+Cohesion: 0.25
+Nodes (6): GrantSideEffects, LocalCrewModel, LocalFacilityModel, NetworkEventBus, FS1.Backend.Local, LocalGrantSideEffectPublisher
+
+### Community 620 - "LocalTownDatabase (+7)"
+Cohesion: 0.32
+Nodes (5): LocalBackend, UniTask, FS1.Backend.Local, ILocalTownDatabase, LocalTownDatabase
+
+### Community 621 - "LocalTradeTaxWriter (+7)"
+Cohesion: 0.25
+Nodes (6): ILocalTradeTaxDatabase, int, LocalTradeTaxModel, UniTask, FS1.Backend.Local, LocalTradeTaxWriter
+
+### Community 622 - "PlaytimeAccumulator (+7)"
 Cohesion: 0.25
 Nodes (3): double, FS1.Backend.Local, PlaytimeAccumulator
 
-### Community 372 - "Core Ocean / Port Dock Tile Resolver"
-Cohesion: 0.36
-Nodes (5): int, Vector2, WorldTilemapData, FS1.Core.Ocean, PortDockTileResolver
+### Community 623 - "LocalFacilityWorld (+7)"
+Cohesion: 0.25
+Nodes (5): CmsFacilityRow, LocalAssignmentRebuilder, UniTask, FS1.Backend.Local.World, LocalFacilityWorld
 
-### Community 373 - "Core UI / IPrologue Overlay"
+### Community 624 - "IPrologueOverlay (+7)"
 Cohesion: 0.29
 Nodes (4): CancellationToken, UniTask, FS1.Core.UI, IPrologueOverlay
 
-### Community 374 - "Game Ocean / IWorld Renderer"
+### Community 625 - "IWorldRenderer (+7)"
 Cohesion: 0.25
 Nodes (5): Texture2D, Vector2, WorldTilemapData, FS1.Game.Ocean.Rendering, IWorldRenderer
 
-### Community 375 - "Game World / Facility Smoke"
-Cohesion: 0.32
-Nodes (4): SpriteRenderer, Vector2, FacilitySmoke, FS1.Game.World.Homestead
-
-### Community 376 - "Models Application / .Run Async()"
+### Community 626 - ".RunAsync() (+7)"
 Cohesion: 0.29
 Nodes (5): CancellationToken, QuestPresentationRequest, UniTask, FS1.Models.Application.Presentation, IQuestPresentationStep
 
-### Community 377 - "Models / IItem Store"
+### Community 627 - "IFacilityStore (+7)"
 Cohesion: 0.25
-Nodes (4): CmsFacilityRow, ItemNo, FS1.Models, IItemStore
+Nodes (4): Facility, FacilityNo, FS1.Models, IFacilityStore
 
-### Community 378 - "ViewModels Login / Save List View Model"
+### Community 628 - "SaveListViewModelFactory (+7)"
 Cohesion: 0.25
 Nodes (6): ISaveBackend, ISteamIdProvider, SaveListMode, SaveListViewModel, FS1.ViewModels.Login, SaveListViewModelFactory
 
-### Community 379 - "ViewModels Main / Production Popup View Model"
-Cohesion: 0.25
-Nodes (6): FacilityId, ICmsProvider, IFacilityStore, ProductionPopupViewModel, FS1.ViewModels.Main, ProductionPopupViewModelFactory
-
-### Community 380 - "Views Main / Main View Section"
-Cohesion: 0.25
-Nodes (4): MainViewModel, VisualElement, FS1.Views.Main.Sections, MainViewSection
-
-### Community 381 - "Models Application / Build Mode Service"
+### Community 630 - "BuildModeService (+6)"
 Cohesion: 0.29
 Nodes (5): BuildModeService, FS1.Models.Application, BuildMode, IBuildModeState, IBuildModeService
 
-### Community 382 - "Core Assets / .Load Icon Async()"
+### Community 631 - "CinematicPresentationState.cs (+6)"
+Cohesion: 0.43
+Nodes (5): CinematicPresentationState, FS1.Models.Application, ICinematicPresentationState, IReadOnlyCinematicPresentationState, ReactiveProperty
+
+### Community 632 - "InnHudState.cs (+6)"
+Cohesion: 0.43
+Nodes (5): FS1.Models.Application, IInnHudState, InnHudState, IReadOnlyInnHudState, ReactiveProperty
+
+### Community 633 - "MainQuestNos (+6)"
+Cohesion: 0.29
+Nodes (4): FS1.Models.Application, MainQuestNos, float, int
+
+### Community 634 - "MarketHudState.cs (+6)"
+Cohesion: 0.43
+Nodes (5): FS1.Models.Application, IMarketHudState, IReadOnlyMarketHudState, MarketHudState, ReactiveProperty
+
+### Community 635 - "PortNavigationService (+6)"
+Cohesion: 0.29
+Nodes (4): FS1.Models.Application, PortNavigationService, CmsPortRow, IPortNavigationService
+
+### Community 636 - "QuestHudSectionState.cs (+6)"
+Cohesion: 0.43
+Nodes (5): FS1.Models.Application, IQuestHudSectionState, IReadOnlyQuestHudSectionState, QuestHudSectionState, ReactiveProperty
+
+### Community 637 - ".LoadIconAsync() (+6)"
 Cohesion: 0.29
 Nodes (5): FS1.Core.Assets, IItemIconService, CancellationToken, Texture2D, UniTask
 
-### Community 383 - "Network Clients / .Req Status()"
+### Community 638 - "ITownBackend (+6)"
+Cohesion: 0.29
+Nodes (5): FS1.Backend, ITownBackend, ILobbyClient, FS1.Backend.Remote, RemoteTownBackend
+
+### Community 639 - ".InvestAsync() (+6)"
+Cohesion: 0.29
+Nodes (6): Action, NetworkResponse, PortNo, Proto, TownInvest, UniTask
+
+### Community 640 - ".ReqTrackMainQuestAccept() (+6)"
+Cohesion: 0.29
+Nodes (4): CheatMainQuestGoTo, MainQuestNo, TrackMainQuestAccept, TrackMainQuestComplete
+
+### Community 641 - ".ReqStatus() (+6)"
 Cohesion: 0.29
 Nodes (5): FS1.Network.Clients, IStatusClient, NetworkResponse, Status, UniTask
 
-### Community 384 - "Cms / Dictionary"
-Cohesion: 0.43
-Nodes (3): EClientLanguageExtensions, EClientLanguage, Dictionary
+### Community 642 - ".ParseEnumTextRow() (+6)"
+Cohesion: 0.29
+Nodes (3): CmsEnumTextRow, List, T
 
-### Community 385 - "Cms / int"
+### Community 643 - "int (+6)"
 Cohesion: 0.43
-Nodes (3): EGameEventTypeExtensions, EGameEventType, int
+Nodes (3): EAccountTypeExtensions, EAccountType, int
 
-### Community 386 - "Game DebugTools / Col Offset Command"
+### Community 644 - "Dictionary (+6)"
+Cohesion: 0.43
+Nodes (3): EChatCategoryTypeExtensions, Dictionary, EChatCategoryType
+
+### Community 645 - "ColOffsetCommand (+6)"
 Cohesion: 0.29
 Nodes (5): ColOffsetCommand, FS1.Game.DebugTools.Console.Commands, ConsoleCommandContext, IReadOnlyList, UniTask
 
-### Community 387 - "Game DebugTools / Help Command"
+### Community 646 - "HelpCommand (+6)"
 Cohesion: 0.29
 Nodes (5): FS1.Game.DebugTools.Console.Commands, HelpCommand, ConsoleCommandContext, IReadOnlyList, UniTask
 
-### Community 388 - "Game DebugTools / No Clip Command"
-Cohesion: 0.29
-Nodes (5): FS1.Game.DebugTools.Console.Commands, NoClipCommand, ConsoleCommandContext, IReadOnlyList, UniTask
-
-### Community 389 - "Game DebugTools / Radius Command"
+### Community 647 - "RadiusCommand (+6)"
 Cohesion: 0.29
 Nodes (5): FS1.Game.DebugTools.Console.Commands, RadiusCommand, ConsoleCommandContext, IReadOnlyList, UniTask
 
-### Community 390 - "Game DebugTools / Speed Command"
+### Community 648 - "ShowMariCommand (+6)"
+Cohesion: 0.29
+Nodes (5): FS1.Game.DebugTools.Console.Commands, ShowMariCommand, ConsoleCommandContext, IReadOnlyList, UniTask
+
+### Community 649 - "SpeedCommand (+6)"
 Cohesion: 0.29
 Nodes (5): FS1.Game.DebugTools.Console.Commands, SpeedCommand, ConsoleCommandContext, IReadOnlyList, UniTask
 
-### Community 391 - "Game DebugTools / Turn Col Command"
+### Community 650 - "TurnColCommand (+6)"
 Cohesion: 0.29
 Nodes (5): FS1.Game.DebugTools.Console.Commands, TurnColCommand, ConsoleCommandContext, IReadOnlyList, UniTask
 
-### Community 392 - "Game DebugTools / Unlimit Zoom Command"
+### Community 651 - "UnlimitZoomCommand (+6)"
 Cohesion: 0.29
 Nodes (5): FS1.Game.DebugTools.Console.Commands, UnlimitZoomCommand, ConsoleCommandContext, IReadOnlyList, UniTask
 
-### Community 393 - "Game DebugTools / Unlock Move Command"
+### Community 652 - "UnlockMoveCommand (+6)"
 Cohesion: 0.29
 Nodes (5): FS1.Game.DebugTools.Console.Commands, UnlockMoveCommand, ConsoleCommandContext, IReadOnlyList, UniTask
 
-### Community 394 - "Core DI / Homestead Lifetime Scope"
+### Community 653 - ".InvestAsync() (+6)"
 Cohesion: 0.29
-Nodes (5): FS1.Core.DI, HomesteadLifetimeScope, Grid, IContainerBuilder, TileBase
+Nodes (6): Action, NetworkResponse, PortNo, Proto, TownInvest, UniTask
 
-### Community 395 - "Editor Diagnostics / Local Backend Test Support"
+### Community 654 - "LocalBackendTestSupport (+6)"
 Cohesion: 0.48
 Nodes (3): FS1.Editor.Diagnostics, LocalBackendTestSupport, UniTask
 
-### Community 396 - "Editor Diagnostics / .Req Facility Keep()"
+### Community 655 - ".ReqCheatMainQuestGoTo() (+6)"
 Cohesion: 0.29
-Nodes (4): FacilityId, FacilityKeep, FacilityLevelUpStorage, FacilityMove
+Nodes (4): CheatMainQuestGoTo, MainQuestNo, TrackMainQuestAccept, TrackMainQuestComplete
 
-### Community 398 - "Backend Dto / Save Id"
+### Community 656 - ".ReqCheatMainQuestGoTo() (+6)"
+Cohesion: 0.29
+Nodes (4): CheatMainQuestGoTo, MainQuestNo, TrackMainQuestAccept, TrackMainQuestComplete
+
+### Community 657 - ".ReqCheatMainQuestGoTo() (+6)"
+Cohesion: 0.29
+Nodes (4): CheatMainQuestGoTo, MainQuestNo, TrackMainQuestAccept, TrackMainQuestComplete
+
+### Community 658 - ".ReqCheatMainQuestGoTo() (+6)"
+Cohesion: 0.29
+Nodes (4): CheatMainQuestGoTo, MainQuestNo, TrackMainQuestAccept, TrackMainQuestComplete
+
+### Community 660 - "SaveId.cs (+6)"
 Cohesion: 0.33
 Nodes (4): Equals(), FromString(), FS1.Backend.Dto, SaveId
 
-### Community 399 - "Factories / Production Popup Factory"
-Cohesion: 0.29
-Nodes (5): FS1.Factories, ProductionPopupFactory, FacilityId, IObjectResolver, ProductionPopupView
-
-### Community 400 - "Game DebugTools / IShip Animation Feature"
+### Community 661 - "IShipAnimationFeature (+6)"
 Cohesion: 0.38
 Nodes (4): FS1.Game.DebugTools.Console.Features, IShipAnimationFeature, Action, UniTask
 
-### Community 401 - "Backend Local / Mail Row Mapper"
+### Community 662 - "MailRowMapper.cs (+6)"
 Cohesion: 0.33
 Nodes (5): MailModelEntry, AttachmentJson, FS1.Backend.Local, MailRow, MailRowMapper
 
-### Community 402 - "Core Ocean / Ocean Coord Converter"
+### Community 663 - ".InvestAsync() (+6)"
+Cohesion: 0.29
+Nodes (6): Action, NetworkResponse, PortNo, Proto, TownInvest, UniTask
+
+### Community 664 - "OceanCoordConverter (+6)"
 Cohesion: 0.33
 Nodes (4): int, Vector2, FS1.Core.Ocean, OceanCoordConverter
 
-### Community 403 - "Core Ocean / World Tilemap Data"
+### Community 665 - ".Find() (+6)"
+Cohesion: 0.43
+Nodes (4): Vector2, WorldTilemapData, FS1.Core.Ocean, PortDockTileResolver
+
+### Community 666 - "WorldTilemapData (+6)"
 Cohesion: 0.33
 Nodes (4): byte, int, FS1.Core.Ocean, WorldTilemapData
 
-### Community 404 - "Core UI / Scroll View Drag Scroll"
+### Community 667 - ".ApplyAsPadding() (+6)"
+Cohesion: 0.38
+Nodes (4): IPanel, VisualElement, FS1.Core.UI, SafeArea
+
+### Community 668 - "ScrollViewDragScroll (+6)"
 Cohesion: 0.29
 Nodes (5): float, ScrollView, ScrollAxis, FS1.Core.UI, ScrollViewDragScroll
 
-### Community 405 - "Core UI / Uss Gradient"
+### Community 669 - "UssGradient (+6)"
 Cohesion: 0.38
 Nodes (4): Color, Texture2D, FS1.Core.UI, UssGradient
 
-### Community 406 - "Game Ocean / Ocean Collision"
+### Community 670 - "DurationHms (+6)"
+Cohesion: 0.29
+Nodes (4): int, string, DurationHms, FS1.Core.Utility
+
+### Community 671 - "FixedSpeedStrategy (+6)"
+Cohesion: 0.29
+Nodes (5): IOceanConfig, Vector2, IShipSpeedStrategy, FixedSpeedStrategy, FS1.Game.Ocean
+
+### Community 672 - "OceanCollision (+6)"
 Cohesion: 0.38
 Nodes (4): Vector2, WorldTilemapData, FS1.Game.Ocean, OceanCollision
 
-### Community 407 - "Game Ocean / World Tilemap Renderer Driver"
+### Community 673 - "WorldTilemapRendererDriver (+6)"
 Cohesion: 0.38
 Nodes (4): IWorldRenderer, OceanCamera, FS1.Game.Ocean, WorldTilemapRendererDriver
 
-### Community 408 - "Network / Random Session Recovery Delay Policy"
+### Community 674 - ".LoadFenceGatedAsync() (+6)"
+Cohesion: 0.33
+Nodes (3): CancellationToken, UniTask, UniTaskVoid
+
+### Community 675 - "ICrewStore.cs (+6)"
+Cohesion: 0.33
+Nodes (4): PortNo, FS1.Models, ICrewStore, PortInn
+
+### Community 676 - "ITradeStore (+6)"
+Cohesion: 0.29
+Nodes (4): IReadOnlyList, PortGoods, FS1.Models, ITradeStore
+
+### Community 677 - "RandomSessionRecoveryDelayPolicy (+6)"
 Cohesion: 0.29
 Nodes (5): UniTask, ISessionRecoveryDelayPolicy, FS1.Network, RandomSessionRecoveryDelayPolicy, SessionRecoveryOptions
 
-### Community 409 - "ViewModels Port / Market Hud View Model"
-Cohesion: 0.29
-Nodes (5): CmsItemRow, IReadOnlyPortHudState, List, FS1.ViewModels.Port, MarketHudViewModel
+### Community 678 - "UniTask (+6)"
+Cohesion: 0.38
+Nodes (6): SaveId, UniTask, FS1.Views.Login, SteamContinueForCliTest(), SteamLoadGameForCliTest(), SteamNewGameForCliTest()
 
-### Community 410 - "Views Login / Login View"
-Cohesion: 0.29
-Nodes (4): BuildMode, ApplyBuildModeForCliTest(), DevLoginForCliTest(), FS1.Views.Login
+### Community 679 - ".Construct() (+6)"
+Cohesion: 0.24
+Nodes (5): ConfirmPopupFactory, IAssetLoader, Inject, InnPopupViewModel, FS1.Views.Port
 
-### Community 411 - "Models Application / Build Mode State"
+### Community 680 - "BuildModeState (+5)"
 Cohesion: 0.33
 Nodes (4): BuildModeState, FS1.Models.Application, BuildMode, IBuildModeState
 
-### Community 413 - "Models Application / IBuild Mode State"
+### Community 681 - "IBuildModeState (+5)"
 Cohesion: 0.33
 Nodes (4): FS1.Models.Application, IBuildModeState, BuildMode, IReadOnlyBuildModeState
 
-### Community 414 - "Models Application / IDialogue Service"
+### Community 682 - "IDialogueService (+5)"
 Cohesion: 0.33
 Nodes (3): FS1.Models.Application, IDialogueService, Action
 
-### Community 415 - "Models Application / IPort Hud Service"
+### Community 683 - "IPortNavigationService (+5)"
 Cohesion: 0.33
-Nodes (3): FS1.Models.Application, IPortHudService, CmsPortRow
+Nodes (3): FS1.Models.Application, IPortNavigationService, CmsPortRow
 
-### Community 416 - "Models Application / Port Navigation Service"
+### Community 685 - "ServerRequestExemptions (+5)"
 Cohesion: 0.33
-Nodes (4): FS1.Models.Application, PortNavigationService, CmsPortRow, IPortNavigationService
+Nodes (4): FS1.Backend.Blocking, ServerRequestExemptions, HashSet, string
 
-### Community 418 - "Cms Localization"
+### Community 686 - "CmsLocalization (+5)"
 Cohesion: 0.33
 Nodes (3): CmsLocalization, FS1.Cms, RuntimeInitializeOnLoadMethod
 
-### Community 459 - "Game DebugTools / .Execute Async()"
+### Community 687 - "IEnumerable (+5)"
+Cohesion: 0.33
+Nodes (3): ChatCategoryNo, CmsChatCategoryRow, IEnumerable
+
+### Community 710 - ".ExecuteAsync() (+5)"
 Cohesion: 0.33
 Nodes (4): FS1.Game.DebugTools.Console, IConsoleCommand, ConsoleCommandContext, UniTask
 
-### Community 460 - "Core / Number Formatter"
+### Community 711 - "NumberFormatter (+5)"
 Cohesion: 0.40
 Nodes (3): FS1.Core, NumberFormatter, long
 
-### Community 461 - "Core DI / .Configure()"
+### Community 712 - "TownBackendResolverForDev (+5)"
+Cohesion: 0.33
+Nodes (5): FS1.Backend.Dev, TownBackendResolverForDev, IReadOnlyBuildModeState, LocalTownBackend, RemoteTownBackend
+
+### Community 713 - ".Configure() (+5)"
 Cohesion: 0.40
 Nodes (3): FS1.Core.DI, RegisterDebugConsole(), IContainerBuilder
 
-### Community 463 - "Editor Diagnostics / Ocean Path Fixtures Constants"
+### Community 714 - "OceanPathFixturesConstants (+5)"
 Cohesion: 0.33
 Nodes (5): FS1.Editor.Diagnostics, OceanPathFixturesConstants, float, long, OceanPathFixture
 
-### Community 465 - "Editor Diagnostics / Fake Prologue Overlay"
+### Community 715 - "RunLocalFacilityTests.cs (+5)"
+Cohesion: 0.33
+Nodes (5): CargoStrRow, CrewAssignedIdRow, FacilityKeepRow, FacilitySeedRow, FS1.Editor.Diagnostics
+
+### Community 717 - "FakePrologueOverlay (+5)"
 Cohesion: 0.33
 Nodes (3): FakePrologueOverlay, CancellationToken, IPrologueOverlay
 
-### Community 466 - "Editor Diagnostics / .Req Fleet Assign Crew()"
-Cohesion: 0.33
-Nodes (4): CrewNo, FacilityAssignCrew, FleetAssignCrew, ShipId
-
-### Community 467 - "Editor Diagnostics / .Req Fleet Assign Crew()"
-Cohesion: 0.33
-Nodes (4): CrewNo, FacilityAssignCrew, FleetAssignCrew, ShipId
-
-### Community 468 - "Factories / Popup Factory"
+### Community 718 - "PopupFactory (+5)"
 Cohesion: 0.33
 Nodes (4): FS1.Factories, PopupFactory, IObjectResolver, TView
 
-### Community 470 - "Backend Local / Crew Row Mapper"
+### Community 719 - "CrewRowMapper.cs (+5)"
 Cohesion: 0.40
 Nodes (4): CrewModelEntry, CrewRow, CrewRowMapper, FS1.Backend.Local
 
-### Community 471 - "Backend Local / Facility Row Mapper"
+### Community 720 - "FacilityRowMapper.cs (+5)"
 Cohesion: 0.40
 Nodes (4): FacilityModelEntry, FacilityRow, FacilityRowMapper, FS1.Backend.Local
 
-### Community 472 - "Backend Local / Save Migrations"
+### Community 721 - "LocalStoreCompletion (+5)"
+Cohesion: 0.47
+Nodes (3): SaveId, FS1.Backend.Local, LocalStoreCompletion
+
+### Community 722 - "SaveMigrations (+5)"
 Cohesion: 0.40
 Nodes (4): IReadOnlyList, ISaveMigration, FS1.Backend.Local, SaveMigrations
 
-### Community 473 - "Backend Local / Save Migration Sql"
+### Community 723 - "SaveMigrationSql (+5)"
 Cohesion: 0.40
 Nodes (3): List, FS1.Backend.Local, SaveMigrationSql
 
-### Community 474 - "Backend Local / Save Key Derivation"
+### Community 724 - "SaveKeyDerivation (+5)"
 Cohesion: 0.33
 Nodes (4): byte, int, FS1.Backend.Local, SaveKeyDerivation
 
-### Community 475 - "Core Ocean / .Get Async()"
+### Community 725 - ".GetAsync() (+5)"
 Cohesion: 0.33
 Nodes (4): UniTask, WorldTilemapData, FS1.Core.Ocean, IWorldTilemapProvider
 
-### Community 476 - "Editor Menus / Game Config Setup"
+### Community 726 - ".OnClick() (+5)"
+Cohesion: 0.33
+Nodes (4): Action, Button, ButtonExtensions, FS1.Core.UI
+
+### Community 727 - "GameConfigSetup (+5)"
 Cohesion: 0.33
 Nodes (4): MenuItem, string, FS1.Editor, GameConfigSetup
 
-### Community 477 - "Game Ocean / .Calculate()"
+### Community 728 - ".Calculate() (+5)"
 Cohesion: 0.33
 Nodes (4): Vector2, WorldTilemapData, FS1.Game.Ocean, PortEtaCalculator
 
-### Community 478 - ".Get Steam Id Async()"
+### Community 729 - "IOwnedAreaService (+5)"
+Cohesion: 0.33
+Nodes (3): Vector3Int, FS1.Game.World.Homestead, IOwnedAreaService
+
+### Community 730 - ".GetSteamIdAsync() (+5)"
 Cohesion: 0.33
 Nodes (4): CancellationToken, UniTask, FS1.Steam, ISteamIdProvider
 
-### Community 480 - "Game Ocean / Pixel Viewport Canvas Guard"
+### Community 732 - "PixelViewportCanvasGuard (+5)"
 Cohesion: 0.47
 Nodes (3): FS1.Game.Ocean, OnValidate(), PixelViewportCanvasGuard
 
-### Community 481 - "Models Application / Camera Follow Service"
+### Community 733 - "CameraFollowService (+4)"
 Cohesion: 0.40
 Nodes (3): CameraFollowService, FS1.Models.Application, ICameraFollowService
 
-### Community 482 - "Models Application / IBuild Mode Service"
+### Community 734 - "IBuildModeService.cs (+4)"
 Cohesion: 0.40
 Nodes (3): FS1.Models.Application, IBuildModeService, BuildMode
 
-### Community 483 - "Models Application / IPort Navigation Service"
-Cohesion: 0.40
-Nodes (3): FS1.Models.Application, IPortNavigationService, CmsPortRow
-
-### Community 484 - "Backend / IPost Login Game State Loader"
+### Community 735 - "IPostLoginGameStateLoader.cs (+4)"
 Cohesion: 0.40
 Nodes (3): FS1.Backend, IPostLoginGameStateLoader, UniTask
 
-### Community 486 - "Game World / Sorting Layer Util"
+### Community 759 - "SortingLayerUtil (+4)"
 Cohesion: 0.40
 Nodes (3): FS1.Game.World.Coords, SortingLayerUtil, string
 
-### Community 487 - "Editor Diagnostics / .Req Cheat Item()"
+### Community 760 - "OceanLifetimeScope (+4)"
 Cohesion: 0.40
-Nodes (3): CheatItem, CheatNewUniqueItem, ItemNo
+Nodes (3): FS1.Core.DI, OceanLifetimeScope, IContainerBuilder
 
-### Community 488 - "Editor Diagnostics / .Req Track Main Quest"
-Cohesion: 0.40
-Nodes (3): CheatMainQuestGoTo, MainQuestNo, TrackMainQuestAccept
-
-### Community 489 - "Editor Diagnostics / Run Local Facility Tests"
-Cohesion: 0.40
-Nodes (4): CrewAssignedIdRow, FacilityKeepRow, FacilitySeedRow, FS1.Editor.Diagnostics
-
-### Community 490 - "Editor Diagnostics / Run Secure Numeric Tests"
+### Community 761 - "RunSecureNumericTests.cs (+4)"
 Cohesion: 0.40
 Nodes (3): FS1.Editor.Diagnostics, RunSecureNumericTests, MenuItem
 
-### Community 491 - "Editor Diagnostics / .Req Cheat Item()"
-Cohesion: 0.40
-Nodes (3): CheatItem, CheatNewUniqueItem, ItemNo
-
-### Community 492 - "Editor Diagnostics / .Req Track Main Quest"
-Cohesion: 0.40
-Nodes (3): CheatMainQuestGoTo, MainQuestNo, TrackMainQuestAccept
-
-### Community 493 - "Editor Diagnostics / .Req Track Main Quest"
-Cohesion: 0.40
-Nodes (3): CheatMainQuestGoTo, MainQuestNo, TrackMainQuestAccept
-
-### Community 495 - "Game DebugTools / ICollider Visualizer Feature"
+### Community 762 - "IColliderVisualizerFeature.cs (+4)"
 Cohesion: 0.40
 Nodes (3): FS1.Game.DebugTools.Console.Features, IColliderVisualizerFeature, Action
 
-### Community 496 - "Game DebugTools / ICollision Overlay Feature"
+### Community 763 - "ICollisionOverlayFeature.cs (+4)"
 Cohesion: 0.40
 Nodes (3): FS1.Game.DebugTools.Console.Features, ICollisionOverlayFeature, Action
 
-### Community 497 - "Game DebugTools / IPos Log Feature"
+### Community 764 - "IPosLogFeature.cs (+4)"
 Cohesion: 0.40
 Nodes (3): FS1.Game.DebugTools.Console.Features, IPosLogFeature, Action
 
-### Community 498 - "Backend Local / .Assign Crew Async()"
+### Community 765 - "IProducingAniFeature.cs (+4)"
 Cohesion: 0.40
-Nodes (4): CrewNo, FleetAssignCrew, List, ShipId
+Nodes (3): FS1.Game.DebugTools.Console.Features, IProducingAniFeature, Action
 
-### Community 499 - "Core Ocean / Ocean Reachability"
+### Community 766 - "LocalTownCvar.cs (+4)"
+Cohesion: 0.40
+Nodes (4): int, FS1.Backend.Local, LocalTownCvar, PortLevelExpDecay
+
+### Community 767 - "OceanConstants (+4)"
+Cohesion: 0.40
+Nodes (4): float, int, FS1.Core.Ocean, OceanConstants
+
+### Community 768 - "OceanReachability (+4)"
 Cohesion: 0.40
 Nodes (3): int, FS1.Core.Ocean, OceanReachability
 
-### Community 500 - "Editor Menus / Homestead Bake Menu"
+### Community 769 - "HomesteadBakeMenu.cs (+4)"
 Cohesion: 0.40
 Nodes (3): MenuItem, FS1.Editor, HomesteadBakeMenu
 
-### Community 501 - "Game World / IOwned Area Service"
+### Community 770 - "FleetDockStatus.cs (+4)"
 Cohesion: 0.40
-Nodes (3): Vector3Int, FS1.Game.World.Homestead, IOwnedAreaService
+Nodes (3): Fleet, FleetDockStatus, FS1.Models
 
-### Community 502 - "Network / ISession Recovery Delay Policy"
+### Community 771 - "ITrackStore.cs (+4)"
+Cohesion: 0.40
+Nodes (3): ETrackingType, FS1.Models, ITrackStore
+
+### Community 772 - "ISessionRecoveryDelayPolicy.cs (+4)"
 Cohesion: 0.40
 Nodes (3): UniTask, FS1.Network, ISessionRecoveryDelayPolicy
 
-### Community 504 - "UI Login / Early Access Ribbon Banner"
+### Community 774 - ".Construct() (+4)"
+Cohesion: 0.40
+Nodes (4): IItemIconService, Inject, IPortPopupState, PortPopupViewModelFactory
+
+### Community 775 - "Early Access Ribbon Banner (+4)"
 Cohesion: 0.40
 Nodes (5): Compass Navigation Icon, Discord Brand Icon, Early Access Ribbon Banner, Steam Menu Button Hover State, Steam Menu Button Normal State
 
-### Community 507 - "Models Application / Main Quest Nos"
+### Community 779 - "UnlockState.cs (+3)"
 Cohesion: 0.50
-Nodes (3): FS1.Models.Application, MainQuestNos, int
+Nodes (3): FS1.Models.Application, Locked(), UnlockState
 
-### Community 508 - "Network Core / Idempotent Attribute"
+### Community 780 - "IdempotentAttribute.cs (+3)"
 Cohesion: 0.50
 Nodes (3): Attribute, FS1.Network.Core, IdempotentAttribute
 
-### Community 519 - "Core Ocean / Ocean Constants"
+### Community 783 - ".ReqFacilityBuy() (+3)"
 Cohesion: 0.50
-Nodes (3): float, FS1.Core.Ocean, OceanConstants
+Nodes (3): EFacilityState, FacilityBuy, FacilityNo
 
-### Community 520 - "Models Application / Scene Key"
+### Community 790 - ".ReqFacilityBuy() (+3)"
+Cohesion: 0.50
+Nodes (3): EFacilityState, FacilityBuy, FacilityNo
+
+### Community 792 - ".ReqFacilityBuy() (+3)"
+Cohesion: 0.50
+Nodes (3): EFacilityState, FacilityBuy, FacilityNo
+
+### Community 793 - ".ReqFacilityBuy() (+3)"
+Cohesion: 0.50
+Nodes (3): EFacilityState, FacilityBuy, FacilityNo
+
+### Community 795 - ".ReqFacilityBuy() (+3)"
+Cohesion: 0.50
+Nodes (3): EFacilityState, FacilityBuy, FacilityNo
+
+### Community 796 - ".ReqFacilityBuy() (+3)"
+Cohesion: 0.50
+Nodes (3): EFacilityState, FacilityBuy, FacilityNo
+
+### Community 800 - "SteamUnavailableException.cs (+3)"
+Cohesion: 0.50
+Nodes (3): Exception, FS1.Steam, SteamUnavailableException
+
+### Community 802 - ".ComputePortGoods() (+3)"
+Cohesion: 0.50
+Nodes (3): CmsPortRow, List, PortGoods
+
+### Community 803 - "SceneNames.cs (+3)"
+Cohesion: 0.50
+Nodes (3): string, FS1.Core.Navigation, SceneNames
+
+### Community 804 - "SceneKey.cs (+3)"
 Cohesion: 0.50
 Nodes (3): string, FS1.Models.Application.Presentation, SceneKey
 
-### Community 521 - "Network / Item Diff Event"
+### Community 805 - "ItemDiffEvent.cs (+3)"
 Cohesion: 0.50
 Nodes (3): IReadOnlyList, FS1.Network, ItemDiffEvent
 
-### Community 522 - "Network / Item Status Event"
+### Community 806 - "ItemStatusEvent.cs (+3)"
 Cohesion: 0.50
 Nodes (3): IReadOnlyList, FS1.Network, ItemStatusEvent
 
-### Community 523 - "Network / Session Recovery Options"
+### Community 807 - "SessionRecoveryOptions.cs (+3)"
 Cohesion: 0.50
 Nodes (3): int, FS1.Network, SessionRecoveryOptions
 
+### Community 808 - "RewardPopupClassification.cs (+3)"
+Cohesion: 0.50
+Nodes (3): HashSet, FS1.Views.Reward, RewardPopupClassification
+
 ## Knowledge Gaps
-- **2668 isolated node(s):** `FS1.Backend.Dev`, `IReadOnlyBuildModeState`, `RemoteAuthBackend`, `LocalAuthBackend`, `IAuthRequest` (+2663 more)
+- **4425 isolated node(s):** `FS1.Backend.Dev`, `IReadOnlyBuildModeState`, `RemotePrologueBackend`, `LocalPrologueBackend`, `Action` (+4420 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **312 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **222 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `FakePrologueOverlay` connect `Editor Diagnostics / Fake Prologue Overlay` to `Editor Diagnostics / Run Session Recovery Manager`?**
-  _High betweenness centrality (0.071) - this node is a cross-community bridge._
-- **Why does `PrologueOverlay` connect `Views Prologue / Prologue Overlay` to `Editor Diagnostics / Fake Prologue Overlay`, `Editor Diagnostics / Mono Behaviour`?**
-  _High betweenness centrality (0.071) - this node is a cross-community bridge._
-- **Why does `FakeLobbyClient` connect `Editor Diagnostics / Fake Lobby Client` to `Network Clients / Status Client`, `Editor Diagnostics / Stub Lobby Client`, `Editor Diagnostics / .Req Fleet Assign Crew()`, `Editor Diagnostics / Run Session Recovery Manager`?**
-  _High betweenness centrality (0.053) - this node is a cross-community bridge._
-- **What connects `FS1.Backend.Dev`, `IReadOnlyBuildModeState`, `RemoteAuthBackend` to the rest of the system?**
-  _2668 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `Editor Diagnostics / Stub Lobby Client` be split into smaller, more focused modules?**
-  _Cohesion score 0.05216197666437886 - nodes in this community are weakly interconnected._
-- **Should `Network Clients / ILobby Client` be split into smaller, more focused modules?**
-  _Cohesion score 0.06684733514001806 - nodes in this community are weakly interconnected._
-- **Should `Network Clients / Lobby Client` be split into smaller, more focused modules?**
-  _Cohesion score 0.06413730803974707 - nodes in this community are weakly interconnected._
+- **Why does `GameConfig` connect `GameConfig (+9)` to `RunSessionRecoveryManagerTests.cs (+24)`, `PushClient (+12)`, `ScriptableObject (+23)`, `ClientNetworkBootstrap (+16)`?**
+  _High betweenness centrality (0.102) - this node is a cross-community bridge._
+- **Why does `ClientNetworkBootstrap` connect `ClientNetworkBootstrap (+16)` to `MonoBehaviour (+28)`?**
+  _High betweenness centrality (0.075) - this node is a cross-community bridge._
+- **Why does `IPingConfig` connect `ClientNetworkBootstrap (+16)` to `GameConfig (+9)`?**
+  _High betweenness centrality (0.075) - this node is a cross-community bridge._
+- **What connects `FS1.Backend.Dev`, `IReadOnlyBuildModeState`, `RemotePrologueBackend` to the rest of the system?**
+  _4425 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `NetworkResponse (+123)` be split into smaller, more focused modules?**
+  _Cohesion score 0.03933910306845004 - nodes in this community are weakly interconnected._
+- **Should `RunLocalCargoTests (+96)` be split into smaller, more focused modules?**
+  _Cohesion score 0.06314432989690721 - nodes in this community are weakly interconnected._
+- **Should `RunLocalTrackTests (+92)` be split into smaller, more focused modules?**
+  _Cohesion score 0.054464703132304816 - nodes in this community are weakly interconnected._
