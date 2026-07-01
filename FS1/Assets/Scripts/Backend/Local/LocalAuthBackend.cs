@@ -131,6 +131,15 @@ namespace FS1.Backend.Local
             bool isPrologueSeen =
                 await saveDb.GetIsPrologueSeenAsync(backend.ActiveSaveId.Value);
 
+            // Read the persisted homestead expansion count from the users row so the synthesized
+            // Login carries it exactly like the go server's newLoginPacket (which sets
+            // HomesteadExpansionCount from s.HomesteadExpansionCount()). Without this, a re-login
+            // re-seeds AccountStore.HomesteadExpansionCount to 0 and the owned area / 공관 popup
+            // appear reset even though LocalUserBackend.ExpandTileAsync persisted the count.
+            // SERVER-PARITY: go/lobbyd/route/auth/auth.go#newLoginPacket — change both sides.
+            int homesteadExpansionCount =
+                await saveDb.GetHomesteadExpansionCountAsync(backend.ActiveSaveId.Value);
+
             // AccountId and UserId now derive from TWO DISTINCT values (server parity):
             // AccountId from users.account_id (the locally-minted random id, ActiveOwnerId)
             // and UserId from users.user_id (the AUTOINCREMENT row id, ActiveSaveId). The
@@ -173,7 +182,7 @@ namespace FS1.Backend.Local
                 AccessToken = null,
                 AccountCreatedUnixSec = new I64Id(0),
                 NicknameChangeCount = 0,
-                HomesteadExpansionCount = 0,
+                HomesteadExpansionCount = homesteadExpansionCount,
                 IsPrologueSeen = isPrologueSeen,
                 InvitorUserId = new UserId(0),
                 Cached = false,

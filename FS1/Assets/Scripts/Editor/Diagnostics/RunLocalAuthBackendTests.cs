@@ -86,6 +86,9 @@ namespace FS1.Editor.Diagnostics
             await Run("Prologue: store 미완성 → reject(InvalidState), 완료 latch 후 → 성공",
                 TestPrologueRejectsWhenStoreIncomplete, v => passed += v, e => failed += e);
 
+            await Run("HomesteadExpansionCount: users 컬럼값이 synthesized Login 으로 round-trip",
+                TestHomesteadExpansionCountSynthesis, v => passed += v, e => failed += e);
+
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
             string summary = $"=== LocalAuthBackend 테스트 완료: {passed} passed, {failed} failed ===";
@@ -425,6 +428,58 @@ namespace FS1.Editor.Diagnostics
             if (!ok.IsSuccess)
             {
                 throw new Exception("prologue ACK rejected after store marked complete, want success");
+            }
+        }
+
+        // Regression guard: the synthesized Login must carry users.homestead_expansion_count so a
+        // re-login does NOT reset the owned area / 공관 popup. LocalUserBackend.ExpandTileAsync
+        // persists the column; LocalAuthBackend must read it back (the go server's newLoginPacket
+        // sets it from s.HomesteadExpansionCount()). The bug this guards: the count was hardcoded 0
+        // in the synthesized Login, so every re-login looked like the expansion never happened.
+        private static async UniTask TestHomesteadExpansionCountSynthesis()
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+
+            var backend = new LocalBackendImpl();
+            var clock = new GameClock();
+            var saveDb = NewSaveDb(backend);
+            var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), saveDb);
+            var eventBus = new NetworkEventBus();
+            var steamProvider = new FakeSteamIdProvider(TestSteamId);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb);
+
+            clock.UpdateFromServerSec(1_700_000_000L);
+            NewSaveResult created = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
+            if (!created.IsSuccess)
+            {
+                throw new Exception($"precondition create failed: {created.Error}");
+            }
+            SaveId activeSaveId = backend.ActiveSaveId.Value;
+
+            // A fresh save seeds homestead_expansion_count = 0 (column DEFAULT). Write a non-zero
+            // value directly (white-box) to stand in for a prior ExpandTileAsync, so this test
+            // isolates the login-read regression and needs no CMS TileExpansion data. Drain the
+            // async pool first so a second raw handle can open the file; the backend reopens on auth.
+            const int seededCount = 3;
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                raw.Execute(
+                    "UPDATE users SET homestead_expansion_count = ? WHERE user_id = ?",
+                    seededCount, activeSaveId.Value);
+            }
+
+            NetworkResponse<Login> response =
+                await authBackend.AuthenticateAsync(new SteamAuthRequest(), CancellationToken.None);
+            if (!response.IsSuccess)
+            {
+                throw new Exception($"auth failed (ErrorData={response.ErrorData?.Info?.Code})");
+            }
+            if (response.Data.HomesteadExpansionCount != seededCount)
+            {
+                throw new Exception(
+                    $"synthesized Login.HomesteadExpansionCount={response.Data.HomesteadExpansionCount}, " +
+                    $"want {seededCount} (login must read users.homestead_expansion_count)");
             }
         }
 
