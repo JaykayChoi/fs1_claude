@@ -47,6 +47,14 @@ namespace FS1.Backend.Dev
             => buildMode.Current == BuildMode.Steam
                 ? local.RegisterNicknameAsync(nickname, onSuccess, onError)
                 : remote.RegisterNicknameAsync(nickname, onSuccess, onError);
+
+        /// <inheritdoc/>
+        public UniTask<NetworkResponse<ExpandTile>> ExpandTileAsync(
+            Action<ExpandTile> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.ExpandTileAsync(onSuccess, onError)
+                : remote.ExpandTileAsync(onSuccess, onError);
     }
 }
 #endif

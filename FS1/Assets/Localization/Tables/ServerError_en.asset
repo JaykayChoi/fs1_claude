@@ -326,6 +326,14 @@ MonoBehaviour:
     m_Localized: 
     m_Metadata:
       m_Items: []
+  - m_Id: 152677938603347968
+    m_Localized: Level requirement not met.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 152677940725665792
+    m_Localized: Already fully expanded.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

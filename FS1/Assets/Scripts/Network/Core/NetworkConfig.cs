@@ -138,6 +138,12 @@ namespace FS1.Network.Core
             // gate because the client calls it before the status sweep.
             public const string RegisterNickname = "/secure/user/registerNickname";
 
+            // 공관(Gover) 영토 확장 요청 (lobbyd /secure/user/expandTile). 본문 없음 —
+            // 서버가 저장된 homestead_expansion_count 로 다음 TileExpansion 행을 검증/차감한다.
+            // registerNickname 과 달리 store-complete 게이트에서 면제되지 않는다: 확장 비용
+            // 아이템 검증에 완전한 스토어가 필요하므로 facility/buy 와 동일하게 게이트를 통과해야 한다.
+            public const string ExpandTile = "/secure/user/expandTile";
+
             // pushd 직접 라우트 (NetworkConfig.PushdAddress 와 조합). gin Group prefix 없이 그대로 사용.
             public const string PushdStatus = "/status";
             public const string PushdFetch  = "/fetch";

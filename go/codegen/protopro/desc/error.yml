@@ -189,3 +189,9 @@ errors:
     handle: toast
   - name: town_invest_above_max          # investValue exceeds the per-action maximum (min × InvestMaxMultiple)
     handle: toast
+  # 공관 영토 확장(expandTile) 거부 사유 — storage_* 코드를 재사용하지 않는다(CodeStr 로 로컬라이즈되어
+  # 저장고 문구가 노출되기 때문). 각각 전용 handle:toast 코드로 플레이어가 사유를 보고 계속 플레이한다.
+  - name: tile_expansion_level_required  # 다음 TileExpansion 행의 UserLevelLimit 에 유저 레벨이 못 미침
+    handle: toast
+  - name: tile_expansion_max_reached     # 다음 TileExpansion 행이 없음 — 이미 최대까지 확장됨
+    handle: toast

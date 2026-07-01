@@ -323,6 +323,14 @@ MonoBehaviour:
     m_Key: TownInvestAboveMax
     m_Metadata:
       m_Items: []
+  - m_Id: 152677938603347968
+    m_Key: TileExpansionLevelRequired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 152677940725665792
+    m_Key: TileExpansionMaxReached
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

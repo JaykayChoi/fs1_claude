@@ -323,6 +323,7 @@ MonoBehaviour:
   mailHudViewPrefab: {fileID: 8345012223469012348, guid: 1d56c6dd99706484bb395ca1297fe599, type: 3}
   consoleCommandPrefab: {fileID: 6821639116317164244, guid: 3832430ba6f2876498f27564d497e309, type: 3}
   productionPopupViewPrefab: {fileID: 8572232966256138612, guid: c061245cba52ea44995f4615e2e02ab7, type: 3}
+  goverPopupViewPrefab: {fileID: 7451209388220147004, guid: 942e209dc94f46838d3c9c7353208b54, type: 3}
   portPopupViewPrefab: {fileID: 6728399075964626980, guid: ee8d28e0d605d934a8ecd56e23920e0b, type: 3}
   chatPopupViewPrefab: {fileID: 4713677161618604659, guid: d1b5c5dc48e47754cab871739f23aec6, type: 3}
   chatSettingsPopupViewPrefab: {fileID: 2377522920722566161, guid: 14ef69fcc9d832f409665d0861898a09, type: 3}

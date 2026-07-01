@@ -51,6 +51,12 @@ namespace FS1.Core.DI
                 .As<IOwnedAreaService>()
                 .AsSelf();
 
+            // Advances the owned area after a 공관 tile expand: subscribes to
+            // AccountStore.HomesteadExpansionCountChanged (raised by the L2C.ExpandTile response)
+            // and calls OwnedAreaService.Refresh(), so the map grows without a relog. Pure-C#
+            // entry point (Initialize/Dispose lifecycle), scene-scoped alongside OwnedAreaService.
+            builder.RegisterEntryPoint<HomesteadOwnedAreaBinder>(Lifetime.Scoped);
+
             builder.RegisterComponentInHierarchy<TilemapBuilder>();
             builder.RegisterComponentInHierarchy<CameraFollow>();
             builder.RegisterComponentInHierarchy<CameraZoomBoundsBinder>();

@@ -110,8 +110,10 @@ const (
 	CodeTradeNotEnoughStock        ECodeType = 75
 	CodeTownInvestBelowMin         ECodeType = 76
 	CodeTownInvestAboveMax         ECodeType = 77
+	CodeTileExpansionLevelRequired ECodeType = 78
+	CodeTileExpansionMaxReached    ECodeType = 79
 )
-const CodeMax ECodeType = 78
+const CodeMax ECodeType = 80
 
 var gStrsCode = [...]string{
 	"NoError",
@@ -192,6 +194,8 @@ var gStrsCode = [...]string{
 	"TradeNotEnoughStock",
 	"TownInvestBelowMin",
 	"TownInvestAboveMax",
+	"TileExpansionLevelRequired",
+	"TileExpansionMaxReached",
 }
 
 func (this ECodeType) String() string {
@@ -590,6 +594,16 @@ var gErrorList = []*FError{
 	},
 	{
 		CodeTownInvestAboveMax,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeTileExpansionLevelRequired,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeTileExpansionMaxReached,
 		HandleToast,
 		nil,
 	},

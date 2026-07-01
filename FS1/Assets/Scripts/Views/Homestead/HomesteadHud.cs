@@ -30,6 +30,7 @@ namespace FS1.Views.Homestead
     {
         private IHudOverlayState overlay;
         private ProductionPopupFactory popupFactory;
+        private GoverPopupFactory goverPopupFactory;
         private IReadOnlyFacilityEditState facilityEditState;
         private IFacilityEditService facilityEditService;
         private BottomTrayView bottomTray;
@@ -53,6 +54,7 @@ namespace FS1.Views.Homestead
         public void Construct(
             IHudOverlayState overlay,
             ProductionPopupFactory popupFactory,
+            GoverPopupFactory goverPopupFactory,
             IReadOnlyFacilityEditState facilityEditState,
             IFacilityEditService facilityEditService,
             BottomTrayView bottomTray,
@@ -60,6 +62,7 @@ namespace FS1.Views.Homestead
         {
             this.overlay = overlay;
             this.popupFactory = popupFactory;
+            this.goverPopupFactory = goverPopupFactory;
             this.facilityEditState = facilityEditState;
             this.facilityEditService = facilityEditService;
             this.bottomTray = bottomTray;
@@ -212,8 +215,13 @@ namespace FS1.Views.Homestead
             }
             // Defer the open past this frame's input flush (the facility tap is read by the world
             // pointer poll; opening synchronously lets the SAME tap leak into the freshly-shown
-            // popup). See IInputBoundaryService.
-            inputBoundary.OpenUiAfterInputFlush(() => popupFactory.Open(facilityId));
+            // popup). See IInputBoundaryService. Both factories self-gate on the facility's CMS
+            // type, so calling both is safe — only the matching type opens.
+            inputBoundary.OpenUiAfterInputFlush(() =>
+            {
+                popupFactory.Open(facilityId);
+                goverPopupFactory.Open(facilityId);
+            });
         }
 
         private void OnHudGeometryChanged(GeometryChangedEvent evt)

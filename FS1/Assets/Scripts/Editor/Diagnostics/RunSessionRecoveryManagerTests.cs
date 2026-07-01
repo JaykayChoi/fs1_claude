@@ -925,6 +925,10 @@ namespace FS1.Editor.Diagnostics
                 Action<PrologueCompleted> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqPrologueCompleted should not be called");
 
+            public UniTask<NetworkResponse<ExpandTile>> ReqExpandTile(
+                Action<ExpandTile> onSuccess = null, Action<Proto> onError = null) =>
+                throw new NotImplementedException("ReqExpandTile should not be called");
+
             public UniTask<NetworkResponse<RegisterNickname>> ReqRegisterNickname(
                 string nickname, Action<RegisterNickname> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqRegisterNickname should not be called");
@@ -941,6 +945,7 @@ namespace FS1.Editor.Diagnostics
             public FS1.Cms.UserId UserId => default;
             public string Nickname => "";
             public int HomesteadExpansionCount => 0;
+            public event System.Action HomesteadExpansionCountChanged { add { } remove { } }
             public bool IsPrologueSeen => true;
             public void ClearLoginData() { }
         }

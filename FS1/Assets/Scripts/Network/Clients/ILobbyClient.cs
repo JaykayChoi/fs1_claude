@@ -364,6 +364,13 @@ namespace FS1.Network.Clients
             Action<L2C.RegisterNickname> onSuccess = null,
             Action<Proto> onError = null);
 
+        // 공관(Gover) 영토 확장 요청. 요청 본문이 없어 데이터 파라미터를 받지 않는다 —
+        // 서버가 저장된 count 로 다음 확장 단계를 재도출한다. 응답의 NewHomesteadExpansionCount
+        // 로 확장 후 count 를, ItemDiff(음수 델타)로 차감된 비용 아이템을 전달한다.
+        UniTask<NetworkResponse<L2C.ExpandTile>> ReqExpandTile(
+            Action<L2C.ExpandTile> onSuccess = null,
+            Action<Proto> onError = null);
+
         UniTask<NetworkResponse<L2C.CheatMail>> ReqCheatMail(
             MailNo cmsId, string title, string body, string attachment, int expirationSec,
             Action<L2C.CheatMail> onSuccess = null,

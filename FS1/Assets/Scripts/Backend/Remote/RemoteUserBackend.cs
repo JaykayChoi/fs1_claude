@@ -22,5 +22,10 @@ namespace FS1.Backend.Remote
             Action<RegisterNickname> onSuccess = null,
             Action<Proto> onError = null)
             => lobby.ReqRegisterNickname(nickname, onSuccess, onError);
+
+        public UniTask<NetworkResponse<ExpandTile>> ExpandTileAsync(
+            Action<ExpandTile> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqExpandTile(onSuccess, onError);
     }
 }

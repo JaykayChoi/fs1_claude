@@ -93,6 +93,24 @@ namespace FS1.Backend.Local
         // transaction; the caller (LocalUserBackend) refreshes the .bak after it commits.
         UniTask SetCharacterNameAsync(SaveId saveId, string nickname);
 
+        // Reads users.homestead_expansion_count (INTEGER) for the row — the localbackend mirror of
+        // the go server reading s.HomesteadExpansionCount() from its session store. Consumed by
+        // LocalUserBackend to LAZY-SEED its in-memory Secure* count on the first ExpandTile of a
+        // save (it is the SOLE writer of the column, so a single load-at-first-use has zero drift
+        // risk). A missing row reads 0 (ExecuteScalar default) — callers always pass an existing
+        // active save id, so that case never decides anything real.
+        UniTask<int> GetHomesteadExpansionCountAsync(SaveId saveId);
+
+        // The 공관 tile-expansion write-through — the localbackend mirror of the go server's
+        // wdb.SaveExpandTile: bumps users.homestead_expansion_count to newCount AND deducts the
+        // single-item cost (costItemNo × costAmount) from the itemstore, in ONE transaction, so a
+        // tile expansion can never charge the cost without persisting the new count (or vice
+        // versa). The users UPDATE runs FIRST then the item deduct, respecting the go RDB lock
+        // order (users(5) before items(8)). A free expansion (costItemNo <= 0 or costAmount <= 0)
+        // writes only the count. A DB error throws out of here and LocalUserBackend's catch rejects
+        // with its Secure* count + item model still untouched (mutate-after-commit → model == DB).
+        UniTask SaveExpandTileAsync(SaveId saveId, int newCount, int costItemNo, long costAmount);
+
         // The New-Game COMPOSITE — the single RunInTransactionAsync that makes the ENTIRE
         // starter state atomic: count-check (count >= maxSaves → SaveLimitReached) + slot-name
         // COUNT/gen + INSERT users + last_insert_rowid() + INSERT save_state + the domain
@@ -352,6 +370,38 @@ namespace FS1.Backend.Local
                 "UPDATE users SET character_name = ? WHERE user_id = ?",
                 nickname,
                 saveId.Value);
+        }
+
+        public async UniTask<int> GetHomesteadExpansionCountAsync(SaveId saveId)
+        {
+            // Single-column read; a missing row reads 0 (see the interface doc).
+            return await backend.Db.ExecuteScalarAsync<int>(
+                "SELECT homestead_expansion_count FROM users WHERE user_id = ?",
+                saveId.Value);
+        }
+
+        public async UniTask SaveExpandTileAsync(
+            SaveId saveId, int newCount, int costItemNo, long costAmount)
+        {
+            long userId = saveId.Value;
+
+            // Lock order users(5) -> items(8): bump the count FIRST, then deduct the cost, so the
+            // tx acquires the two tables in the same ascending order the go SaveExpandTile uses.
+            // Synchronous conn.* only inside the RunInTransactionAsync lambda (the only tx API in
+            // com.gilzoide-sqlite-net). itemDb.DeductStack is the conn-taking spend primitive the
+            // facility/buy tx also uses (the DB->DB edge); it hits the single folded stack row for
+            // costItemNo. A free expansion writes only the count.
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                conn.Execute(
+                    "UPDATE users SET homestead_expansion_count = ? WHERE user_id = ?",
+                    newCount, userId);
+
+                if (costItemNo > 0 && costAmount > 0)
+                {
+                    itemDb.DeductStack(conn, userId, costItemNo, costAmount);
+                }
+            });
         }
 
         // Shared RNG for the New-Game auto-nickname — a SINGLE instance, NOT new'd per call:

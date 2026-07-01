@@ -120,6 +120,7 @@ namespace FS1.Core.DI
 
         [Header("Popup Prefabs")]
         [SerializeField] private ProductionPopupView productionPopupViewPrefab;
+        [SerializeField] private FS1.Views.Homestead.GoverPopupView goverPopupViewPrefab;
         [SerializeField] private PortPopupView portPopupViewPrefab;
         [SerializeField] private FS1.Views.Chat.ChatPopupView chatPopupViewPrefab;
         [SerializeField] private FS1.Views.Chat.ChatSettingsPopupView chatSettingsPopupViewPrefab;
@@ -319,9 +320,18 @@ namespace FS1.Core.DI
             HomesteadConfig effectiveHomesteadConfig = homesteadConfig != null
                 ? homesteadConfig
                 : ScriptableObject.CreateInstance<HomesteadConfig>();
+            // The SO keeps the ship-arrival binding and is exposed AsSelf so the composite below
+            // can constructor-inject it for the static map-band fields. It is NO LONGER bound
+            // As<IHomesteadMapConfig> directly — the RuntimeHomesteadMapConfig composite owns that
+            // face so IHomesteadMapConfig.ExpansionCount can read the live AccountStore count
+            // (advanced by L2C.ExpandTile) instead of the SO's Inspector field. Every
+            // IHomesteadMapConfig consumer (OwnedAreaService, HomesteadFenceBinder) resolves the
+            // composite unchanged; the SO's As<IHomesteadShipArrivalConfig> consumers are unaffected.
             builder.RegisterInstance(effectiveHomesteadConfig)
-                .As<IHomesteadMapConfig>()
-                .As<IHomesteadShipArrivalConfig>();
+                .As<IHomesteadShipArrivalConfig>()
+                .AsSelf();
+            builder.Register<RuntimeHomesteadMapConfig>(Lifetime.Singleton)
+                .As<IHomesteadMapConfig>();
 
             // DialogueConfig — 다이얼로그 오버레이 연출 튜닝 (타이프라이터 속도, 초상화 셰이크).
             // IDialogueConfig 로만 노출 (동일 규약). CreateInstance fallback 은 직렬화 기본값
@@ -541,6 +551,13 @@ namespace FS1.Core.DI
             }
             builder.Register<ProductionPopupViewModelFactory>(Lifetime.Singleton);
             builder.Register<ProductionPopupFactory>(Lifetime.Singleton);
+            // 공관(Gover) tile-expansion popup — same lazy-factory shape as the production popup.
+            if (goverPopupViewPrefab != null)
+            {
+                builder.RegisterInstance(goverPopupViewPrefab);
+            }
+            builder.Register<FS1.ViewModels.Homestead.GoverPopupViewModelFactory>(Lifetime.Singleton);
+            builder.Register<GoverPopupFactory>(Lifetime.Singleton);
             if (portPopupViewPrefab != null)
             {
                 builder.RegisterInstance(portPopupViewPrefab);

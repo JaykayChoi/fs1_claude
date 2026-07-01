@@ -1,0 +1,81 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="gover-popup.uss" />
+    <ui:VisualElement name="gover-popup__backdrop" class="popup__backdrop">
+        <ui:VisualElement name="gover-popup__panel" class="gover-popup__panel">
+
+            <!-- Header: centered 공관 title, close button pinned right -->
+            <ui:VisualElement class="gover-popup__header">
+                <ui:VisualElement class="gover-popup__header-spacer" picking-mode="Ignore" />
+                <ui:Label name="gover-popup__title" class="gover-popup__title" text="공관" />
+                <ui:VisualElement class="gover-popup__header-btns">
+                    <ui:Button name="gover-popup__close-button" class="common__close-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Body: static territory image (left) + expansion detail column (right) -->
+            <ui:VisualElement class="gover-popup__body">
+
+                <!-- Left: the fixed territory image; the lock overlay covers it when level-locked -->
+                <ui:VisualElement name="gover-popup__image-panel" class="gover-popup__image-panel">
+                    <ui:VisualElement class="gover-popup__image" picking-mode="Ignore" />
+                    <ui:VisualElement name="gover-popup__lock-overlay" class="gover-popup__lock-overlay hidden">
+                        <ui:VisualElement class="gover-popup__lock-icon" />
+                        <ui:VisualElement class="gover-popup__lock-level-row">
+                            <FS1.Core.UI.StrokeFillLabel class="gover-popup__lock-level-caption" text="레벨 제한" picking-mode="Ignore" />
+                            <FS1.Core.UI.StrokeFillLabel name="gover-popup__lock-level-value" class="gover-popup__lock-level-value" text="" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- Right: eyebrow, expansion count, description, tile stat, cost, footer -->
+                <ui:VisualElement class="gover-popup__info">
+                    <ui:Label class="gover-popup__eyebrow" text="◆ 영토 확장" />
+
+                    <ui:VisualElement class="gover-popup__count-row">
+                        <ui:Label class="gover-popup__count-caption" text="확장 횟수" />
+                        <ui:Label name="gover-popup__count-current" class="gover-popup__count-current" text="0" />
+                        <ui:Label class="gover-popup__count-arrow" text="▸" />
+                        <ui:Label name="gover-popup__count-next" class="gover-popup__count-next" text="1" />
+                    </ui:VisualElement>
+
+                    <ui:Label class="gover-popup__desc" text="공관에서 재화를 지불해 정착지의 영토를 넓힙니다. 새 영토에 건물을 짓고 작물을 심어 마을을 키워보세요." />
+
+                    <ui:VisualElement class="gover-popup__divider" />
+
+                    <!-- Expandable-tile stat: owned count on the left, the gained tiles on the right -->
+                    <ui:VisualElement name="gover-popup__tiles-row" class="gover-popup__tiles-row">
+                        <ui:VisualElement class="gover-popup__tiles-info">
+                            <ui:Label class="gover-popup__tiles-caption" text="확장 가능 타일" />
+                            <ui:Label name="gover-popup__owned-value" class="gover-popup__owned-value" text="보유 0 타일" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="gover-popup__tiles-gain">
+                            <ui:Label name="gover-popup__added-value" class="gover-popup__added-value" text="+0" />
+                            <ui:Label class="gover-popup__tiles-unit" text="타일" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- Cost: required-currency caption, cost item icon, amount -->
+                    <ui:VisualElement name="gover-popup__cost-row" class="gover-popup__cost-row">
+                        <ui:Label class="gover-popup__cost-caption" text="필요 재화" />
+                        <ui:VisualElement class="gover-popup__cost-value">
+                            <ui:VisualElement name="gover-popup__cost-icon" class="gover-popup__cost-icon" />
+                            <ui:Label name="gover-popup__cost-amount" class="gover-popup__cost-amount" text="0" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- Inline "재화 부족" shown only when the player cannot afford the cost -->
+                    <ui:Label name="gover-popup__short-msg" class="gover-popup__short-msg hidden" text="재화가 부족합니다" />
+
+                    <ui:VisualElement class="gover-popup__spacer" />
+
+                    <ui:VisualElement class="gover-popup__footer">
+                        <ui:Button name="gover-popup__cancel-button" class="gover-popup__cancel-button" text="취소" />
+                        <ui:Button name="gover-popup__expand-button" class="gover-popup__expand-button" text="영토 확장" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -31,5 +31,21 @@ namespace FS1.Backend
             string nickname,
             Action<RegisterNickname> onSuccess = null,
             Action<Proto> onError = null);
+
+        /// <summary>
+        /// Expands the homestead owned area by ONE step (공관 tile expansion). The request
+        /// carries NO parameters: the backend owns the count and re-derives the next step from
+        /// the stored <c>homestead_expansion_count</c>, so there is no client-supplied desired
+        /// count to trust. Mirrors the go handler
+        /// (<c>go/lobbyd/route/user/expand_tile.go#handleExpandTile</c>): validates the user's
+        /// level against the next <c>TileExpansion</c> row's <c>UserLevelLimit</c>, deducts that
+        /// row's <c>ItemNo × ItemAmount</c> cost, increments + persists the count, and returns the
+        /// new count + the spend delta. Rejects level-too-low
+        /// (<c>TileExpansionLevelRequired</c>), insufficient cost (<c>InsufficientItem</c>), and
+        /// already-at-max (<c>TileExpansionMaxReached</c>) each with its own toast code.
+        /// </summary>
+        UniTask<NetworkResponse<ExpandTile>> ExpandTileAsync(
+            Action<ExpandTile> onSuccess = null,
+            Action<Proto> onError = null);
     }
 }

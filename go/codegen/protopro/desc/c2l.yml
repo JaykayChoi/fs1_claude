@@ -76,6 +76,8 @@ protocols:
         type: string
       - name: client
         type: co.login_client
+  - name: expand_tile # 공관 영토 확장 요청 (본문 없음; 서버가 저장된 count로 다음 TileExpansion 행을 검증)
+    fields:
   - name: facility_add_produced_count
     fields:
       - name: facility_id

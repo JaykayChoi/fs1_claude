@@ -656,6 +656,18 @@ namespace FS1.Network.Clients
                 onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.ExpandTile>> ReqExpandTile(
+            Action<L2C.ExpandTile> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            // 요청 본문이 비어 있어 필드 없는 C2L.ExpandTile 패킷을 그대로 보낸다 (prologueCompleted 와 동일 형태).
+            // withSessionHeaders: true — 인증된 요청. 서버가 세션의 저장된 count 로 다음 확장 단계를 검증한다.
+            string url = config.ServerAddress + NetworkConfig.Routes.ExpandTile;
+            return SendAsync<C2L.ExpandTile, L2C.ExpandTile>(
+                url, new C2L.ExpandTile(), withSessionHeaders: true,
+                onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.CheatMail>> ReqCheatMail(
             MailNo cmsId, string title, string body, string attachment, int expirationSec,
             Action<L2C.CheatMail> onSuccess = null,

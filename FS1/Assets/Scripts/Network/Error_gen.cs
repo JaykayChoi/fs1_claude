@@ -98,6 +98,8 @@ namespace FS1.Network.Errors
         TradeNotEnoughStock = 75,
         TownInvestBelowMin = 76,
         TownInvestAboveMax = 77,
+        TileExpansionLevelRequired = 78,
+        TileExpansionMaxReached = 79,
     }
 
     [Serializable]
@@ -205,6 +207,8 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.TradeNotEnoughStock, CodeStr = "TradeNotEnoughStock", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.TownInvestBelowMin, CodeStr = "TownInvestBelowMin", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.TownInvestAboveMax, CodeStr = "TownInvestAboveMax", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.TileExpansionLevelRequired, CodeStr = "TileExpansionLevelRequired", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.TileExpansionMaxReached, CodeStr = "TileExpansionMaxReached", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

@@ -1,0 +1,389 @@
+/* ============================================================================
+ * gover-popup.uss
+ *
+ * Modal popup for the 공관(Gover) facility — the territory (tile) expansion UI.
+ * UI-Toolkit re-creation of reference/claude_design/gover/공관 팝업.dc.html, but the
+ * left column is a SINGLE static territory image (tile_expand_img.png) with a lock
+ * overlay when level-locked — not the HTML's live 7x7 tile grid. A two-column body:
+ *   - Left  : the territory image + a lock scrim (lock.png + "레벨 제한 {level}/{cap}")
+ *             shown only while the next step is level-locked.
+ *   - Right : "◆ 영토 확장" eyebrow, "확장 횟수 {curr} ▸ {next}", a description, the
+ *             "확장 가능 타일 보유 {owned} / +{N}" stat, the "필요 재화 {icon} {amount}"
+ *             cost, an inline "재화 부족" message, and the 취소 / 영토 확장 footer.
+ *
+ * Every value shown here is bound in C# by GoverPopupView from GoverPopupViewModel.
+ * Authored at the 1920x1080 reference; PanelSettings (Scale-With-Screen-Size, Match
+ * 1.0) does the device scaling. Tokens come from common.uss (imported first).
+ *
+ * SIZING: the panel is 820px tall to MATCH the production popup's height
+ * (.production-popup__panel), and every interior size (fonts, paddings, margins, icon
+ * and button dimensions, plus the panel width) is scaled by that same 820/680 ≈ 1.206
+ * ratio from the original 680px-tall design, so the popup reads at the same visual
+ * weight as the production popup. The one exception is the header spacer, which stays
+ * 60px to match the SHARED .common__close-btn (a fixed 60px component, not scaled here).
+ *
+ * Paired UXML: gover-popup.uxml. Controller: GoverPopupView.cs.
+ * ============================================================================ */
+
+/* ── Panel ──
+ * Outer popup card. Fixed width split between the static image panel (left) and the
+ * flex-grow info column (right). overflow:hidden clips content to the rounded corners.
+ * height:820px matches the production popup; width scaled by the same 1.206 ratio. */
+.gover-popup__panel {
+    width: 1327px;
+    height: 820px;
+    background-color: var(--panel-bg);
+    border-width: 2px;
+    border-color: var(--card-border-hi);
+    border-radius: 16px;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* ── Header ──
+ * Centered 공관 title with the shared close button pinned right. flex-shrink:0 keeps it
+ * from collapsing when the body grows. */
+.gover-popup__header {
+    flex-direction: row;
+    align-items: center;
+    padding: 22px 29px 18px 29px;
+    border-bottom-width: 1px;
+    border-bottom-color: var(--divider-mid);
+    flex-shrink: 0;
+}
+
+/* Invisible left spacer matching the 60px close button width, so the flex-grow title
+ * centers across the WHOLE header rather than only the space left of the close. Stays
+ * 60px (NOT scaled) because the close button (.common__close-btn) is a shared fixed 60px
+ * component; scaling only the spacer would push the title off-center. */
+.gover-popup__header-spacer {
+    width: 60px;
+    flex-shrink: 0;
+}
+
+/* flex-grow:1 spans the gap between the spacer and the close; -unity-text-align centers
+ * the title within that span. */
+.gover-popup__title {
+    flex-grow: 1;
+    font-size: 46px;
+    color: var(--ink);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+/* Holds the close (X) button; sits at the header's far right after the flex-grow title. */
+.gover-popup__header-btns {
+    flex-direction: row;
+}
+
+/* ── Body ──
+ * Two-column row beneath the header. overflow:hidden keeps children inside the rounded
+ * panel; padding insets both columns from the panel edge. */
+.gover-popup__body {
+    flex-direction: row;
+    flex-grow: 1;
+    overflow: hidden;
+    padding: 27px 29px 29px 29px;
+}
+
+/* ── Left: territory image AREA ──
+ * Fixed 506px square panel — the AREA is unchanged (matches the popup's 1.206 scale). The
+ * territory sprite is NOT the panel background; it is a smaller centered CHILD
+ * (.gover-popup__image at 80%), so shrinking the image does not shrink this box. align/justify
+ * center that child; the default relative position anchors the absolute lock overlay to these
+ * bounds so the veil still covers the whole area. */
+.gover-popup__image-panel {
+    width: 506px;
+    height: 506px;
+    flex-shrink: 0;
+    align-self: center;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    border-width: 1px;
+    border-color: var(--item-border);
+    background-color: var(--item-bg);
+}
+
+/* The territory sprite itself — rendered at 80% of the panel (405px) so it sits smaller inside
+ * the unchanged area. scale-to-fit letterboxes the sprite inside this box without distortion. */
+.gover-popup__image {
+    width: 405px;
+    height: 405px;
+    background-image: url("../../../Resources/Art/UI/Icons/tile_expand_img.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* Lock scrim over the image, shown (the `hidden` class removed in C#) only when the next
+ * step is level-locked. Absolute-fills the image panel; a heavy near-opaque veil (0.88)
+ * hides the territory art behind the lock and centers the lock icon + "레벨 제한 {req}" readout. */
+.gover-popup__lock-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 14px;
+    background-color: rgba(6, 10, 8, 0.88);
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+/* The padlock glyph — the imported lock sprite, sized as a fixed 77px badge (64px scaled). */
+.gover-popup__lock-icon {
+    width: 77px;
+    height: 77px;
+    margin-bottom: 10px;
+    background-image: url("../../../Resources/Art/UI/Icons/lock.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* "레벨 제한 {req}" readout row — a caption + the required-level number side by side, both
+ * rendered as StrokeFillLabel (8-direction outline + fill) so they read over the veil. */
+.gover-popup__lock-level-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+/* "레벨 제한" caption — 40px, default StrokeFillLabel fill (white) + dark stroke (common.uss).
+ * margin-right is the gap to the number. */
+.gover-popup__lock-level-caption {
+    font-size: 40px;
+    -unity-font-style: bold;
+    margin-right: 12px;
+}
+
+/* The required-level NUMBER — 40px, fill overridden to red via the StrokeFillLabel fill token
+ * (--sfl-fill-color, read by .stroke-fill-label__fill in common.uss); the dark stroke is kept,
+ * so the number reads red with the same outline as the caption. */
+.gover-popup__lock-level-value {
+    font-size: 40px;
+    -unity-font-style: bold;
+    --sfl-fill-color: var(--red);
+}
+
+/* ── Right: info column ──
+ * flex-grow claims the width left of the image; min-width:0 lets long text wrap instead
+ * of forcing the panel wider. Left padding is the gap to the image. */
+.gover-popup__info {
+    flex-grow: 1;
+    flex-direction: column;
+    min-width: 0;
+    padding-left: 34px;
+}
+
+/* "◆ 영토 확장" eyebrow — small, wide-tracked, gold; sits above the count row. */
+.gover-popup__eyebrow {
+    font-size: 22px;
+    color: var(--gold);
+    letter-spacing: 5px;
+    margin-bottom: 12px;
+}
+
+/* Row: "확장 횟수 {curr} ▸ {next}". align-items:center baselines the caption, values, arrow. */
+.gover-popup__count-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+.gover-popup__count-caption {
+    font-size: 36px;
+    color: var(--ink);
+    -unity-font-style: bold;
+    margin-right: 14px;
+}
+
+/* Current step count — dim (the value being left behind). */
+.gover-popup__count-current {
+    font-size: 36px;
+    color: var(--ink-dim);
+    -unity-font-style: bold;
+}
+
+/* The ▸ transition glyph between current and next count. */
+.gover-popup__count-arrow {
+    font-size: 31px;
+    color: var(--gold-deep);
+    -unity-font-style: bold;
+    margin: 0 12px 0 12px;
+}
+
+/* Next step count — bright gold (the value being moved TO). */
+.gover-popup__count-next {
+    font-size: 36px;
+    color: var(--gold);
+    -unity-font-style: bold;
+}
+
+/* Body description under the count row. white-space:normal wraps the sentence. */
+.gover-popup__desc {
+    font-size: 24px;
+    color: var(--ink-dim);
+    white-space: normal;
+    margin-top: 17px;
+}
+
+/* Hairline separator between the description and the tile/cost stats. */
+.gover-popup__divider {
+    height: 1px;
+    background-color: var(--divider);
+    margin: 24px 0 24px 0;
+}
+
+/* Tile stat row: owned count on the left, the gained "+N 타일" pushed to the right. */
+.gover-popup__tiles-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 19px 22px;
+    border-radius: 14px;
+    background-color: var(--item-bg);
+    border-width: 1px;
+    border-color: var(--item-border);
+}
+
+.gover-popup__tiles-info {
+    flex-direction: column;
+}
+
+.gover-popup__tiles-caption {
+    font-size: 22px;
+    color: var(--ink-dim);
+}
+
+/* "보유 {owned} 타일" — the current total owned tile count (bound whole in C#). */
+.gover-popup__owned-value {
+    font-size: 24px;
+    color: var(--ink);
+    margin-top: 2px;
+}
+
+/* Right-aligned "+N 타일" gain cluster. margin-left:auto pushes it to the row's far right. */
+.gover-popup__tiles-gain {
+    flex-direction: row;
+    align-items: flex-end;
+    margin-left: auto;
+}
+
+/* The big "+N" gained-tiles number — the row's hero value. */
+.gover-popup__added-value {
+    font-size: 51px;
+    color: var(--gold);
+    -unity-font-style: bold;
+}
+
+.gover-popup__tiles-unit {
+    font-size: 24px;
+    color: var(--gold);
+    -unity-font-style: bold;
+    margin-left: 7px;
+    margin-bottom: 7px;
+}
+
+/* Cost row: "필요 재화" caption on the left, the cost icon + amount pushed right. */
+.gover-popup__cost-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 18px 22px;
+    margin-top: 14px;
+    border-radius: 14px;
+    background-color: var(--hover-bg);
+    border-width: 1px;
+    border-color: var(--card-border);
+}
+
+.gover-popup__cost-caption {
+    font-size: 22px;
+    color: var(--ink);
+    -unity-font-style: bold;
+}
+
+/* Icon + amount cluster, pushed to the row's right edge. */
+.gover-popup__cost-value {
+    flex-direction: row;
+    align-items: center;
+    margin-left: auto;
+}
+
+/* Fixed host for the shared ItemIconView (which fills 100% of its parent), built in C#.
+ * 58px = the original 48px scaled by the 1.206 ratio. */
+.gover-popup__cost-icon {
+    width: 58px;
+    height: 58px;
+    flex-shrink: 0;
+    margin-right: 10px;
+}
+
+/* The cost amount. C# recolors it red (var(--red)) when the player can't afford it. */
+.gover-popup__cost-amount {
+    font-size: 36px;
+    color: var(--gold);
+    -unity-font-style: bold;
+}
+
+/* Inline "재화가 부족합니다" alert, shown (the `hidden` class removed in C#) only when the
+ * player cannot afford the cost. Coral to read as a soft warning. */
+.gover-popup__short-msg {
+    font-size: 22px;
+    color: var(--red);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    margin-top: 14px;
+}
+
+/* flex-grow spacer that pushes the footer to the panel's bottom regardless of body height. */
+.gover-popup__spacer {
+    flex-grow: 1;
+    min-height: 17px;
+}
+
+/* ── Footer ── 취소 (secondary) + 영토 확장 (primary CTA), side by side. */
+.gover-popup__footer {
+    flex-direction: row;
+}
+
+/* 취소 — muted ghost button; fixed width so the primary CTA gets the remaining room.
+ * 181x68 = the original 150x56 scaled by the 1.206 ratio. */
+.gover-popup__cancel-button {
+    width: 181px;
+    height: 68px;
+    margin-right: 14px;
+    font-size: 29px;
+    color: var(--ink);
+    -unity-font-style: bold;
+    background-color: var(--mist);
+    border-width: 1px;
+    border-color: var(--item-border);
+    border-radius: 14px;
+    background-image: none;
+    -unity-text-align: middle-center;
+}
+
+.gover-popup__cancel-button:hover {
+    background-color: var(--mist-mid);
+}
+
+/* 영토 확장 — the gold primary CTA; flex-grow fills the rest of the footer width. */
+.gover-popup__expand-button {
+    flex-grow: 1;
+    height: 68px;
+    font-size: 31px;
+    color: rgb(26, 18, 0);
+    -unity-font-style: bold;
+    background-color: var(--gold);
+    border-width: 0;
+    border-radius: 14px;
+    background-image: none;
+    -unity-text-align: middle-center;
+}
+
+.gover-popup__expand-button:hover {
+    background-color: rgb(255, 213, 100);
+}
+
+/* Disabled state (locked / already at max): dim the gold and grey the label so the button
+ * reads as inert. UI Toolkit applies :disabled when SetEnabled(false) is called in C#. */
+.gover-popup__expand-button:disabled {
+    background-color: rgba(243, 196, 74, 0.18);
+    color: var(--ink-dim);
+}

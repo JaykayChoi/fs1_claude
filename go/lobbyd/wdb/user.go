@@ -70,6 +70,39 @@ func UpdateUserIsPrologueSeen(userId cms.FUserId, seen bool) error {
 	return gDbe.ModifySingle(query, seenRaw, userId)
 }
 
+// SaveExpandTile atomically bumps users.homestead_expansion_count to newCount AND
+// consumes the expansion cost items, in ONE transaction. Called by the
+// /user/expandTile handler; the handler mirrors both mutations into the in-memory
+// store itself after this commits (API flow step 5).
+//
+// DB lock order: users(5) FIRST, then items(8) via saveInventoryBatch — matches the
+// defined order accounts → … → users(5) → … → items(8). Doing the users UPDATE
+// before saveInventoryBatch keeps the acquisition ascending (never items-before-users),
+// so no opposite-order lock acquisition is possible.
+//
+// The users write is a ModifySingle keyed on user_id (exactly one matched row). itemDiff
+// may be empty (a free expansion row, ItemNo/ItemAmount == 0): saveInventoryBatch then
+// writes no item rows, but the users UPDATE keeps the batch non-empty so End() never
+// warns on an empty batch.
+func SaveExpandTile(userId cms.FUserId, newCount int, itemDiff *genv.FItemDiff) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	// users(5) first (lock order — users precedes items(8)).
+	batch.ModifySingle(
+		`UPDATE users SET homestead_expansion_count = ?, updated_dt = CURRENT_TIMESTAMP()
+		 WHERE user_id = ?`,
+		newCount, userId,
+	)
+
+	// items(8) next — the expansion cost spend rows.
+	saveInventoryBatch(userId, itemDiff, batch)
+
+	return batch.End()
+}
+
 func CreateUser(accountId cms.FAccountId, serverId cms.FServerId) error {
 	const query string = `
 	INSERT INTO users (account_id, server_id, last_login_dt)

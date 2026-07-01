@@ -70,6 +70,13 @@ protocols:
         type: array.co.crew
   - name: delete_account
     fields:
+  # 공관 영토 확장 응답 — 확장 후 서버가 저장한 count + 비용으로 차감된 아이템 델타(음수).
+  - name: expand_tile
+    fields:
+      - name: new_homestead_expansion_count # 확장 성공 후의 homestead_expansion_count (= 이전 + 1)
+        type: int32
+      - name: item_diff # 확장 비용으로 차감된 아이템 델타 (음수) — facility_buy 와 동일 타입
+        type: array.co.item
   - name: facility_add_produced_count
     fields:
       - name: facility

@@ -27,6 +27,14 @@ namespace FS1.Game.World.Homestead
 
         bool Contains(Vector3Int cell);
 
+        /// <summary>
+        /// Recompute the owned-area bounds from the current expansion count and fire
+        /// <see cref="BoundsChanged"/>. Called after a successful tile expansion (the
+        /// server-granted new count reaches the client via L2C.ExpandTile → AccountStore →
+        /// HomesteadOwnedAreaBinder) so subscribers react without a relog.
+        /// </summary>
+        void Refresh();
+
         event Action<BoundsInt> BoundsChanged;
     }
 }

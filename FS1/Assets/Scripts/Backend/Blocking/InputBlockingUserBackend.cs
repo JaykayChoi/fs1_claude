@@ -34,5 +34,12 @@ namespace FS1.Backend.Blocking
             => blockService.Track(
                 inner.RegisterNicknameAsync(nickname, onSuccess, onError),
                 "User.RegisterNickname");
+
+        public UniTask<NetworkResponse<ExpandTile>> ExpandTileAsync(
+            Action<ExpandTile> onSuccess = null,
+            Action<Proto> onError = null)
+            => blockService.Track(
+                inner.ExpandTileAsync(onSuccess, onError),
+                "User.ExpandTile");
     }
 }

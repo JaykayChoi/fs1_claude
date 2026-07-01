@@ -8,5 +8,7 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/user/registerChat", handleRegisterChat)
 	// 프롤로그 컷신 시청 완료 (멱등). 핸들러는 prologue.go.
 	secure.POST("/user/prologueCompleted", handlePrologueCompleted)
+	// 공관 영토 확장 (본문 없음; 서버가 저장된 count로 다음 TileExpansion 행 검증). 핸들러는 expand_tile.go.
+	secure.POST("/user/expandTile", handleExpandTile)
 	// FS1: changeProfile/changeNickname 미구현
 }

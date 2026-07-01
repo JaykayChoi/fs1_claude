@@ -30,6 +30,7 @@ namespace FS1.Views.Ocean
     {
         private IHudOverlayState overlay;
         private ProductionPopupFactory popupFactory;
+        private GoverPopupFactory goverPopupFactory;
         private IReadOnlyFacilityEditState facilityEditState;
         private BottomTrayView bottomTray;
         private IInputBoundaryService inputBoundary;
@@ -50,12 +51,14 @@ namespace FS1.Views.Ocean
         public void Construct(
             IHudOverlayState overlay,
             ProductionPopupFactory popupFactory,
+            GoverPopupFactory goverPopupFactory,
             IReadOnlyFacilityEditState facilityEditState,
             BottomTrayView bottomTray,
             IInputBoundaryService inputBoundary)
         {
             this.overlay = overlay;
             this.popupFactory = popupFactory;
+            this.goverPopupFactory = goverPopupFactory;
             this.facilityEditState = facilityEditState;
             this.bottomTray = bottomTray;
             this.inputBoundary = inputBoundary;
@@ -158,8 +161,13 @@ namespace FS1.Views.Ocean
                 return;
             }
             // Defer past this frame's input flush so the world tap can't leak into the popup
-            // (see IInputBoundaryService).
-            inputBoundary.OpenUiAfterInputFlush(() => popupFactory.Open(facilityId));
+            // (see IInputBoundaryService). Both factories self-gate on the facility's CMS type,
+            // so calling both is safe — only the matching type opens.
+            inputBoundary.OpenUiAfterInputFlush(() =>
+            {
+                popupFactory.Open(facilityId);
+                goverPopupFactory.Open(facilityId);
+            });
         }
 
         private void OnHudGeometryChanged(GeometryChangedEvent evt)

@@ -2279,6 +2279,9 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<PrologueCompleted>> ReqPrologueCompleted(
                 Action<PrologueCompleted> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
+            public UniTask<NetworkResponse<ExpandTile>> ReqExpandTile(
+                Action<ExpandTile> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
             public UniTask<NetworkResponse<RegisterNickname>> ReqRegisterNickname(
                 string nickname, Action<RegisterNickname> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();

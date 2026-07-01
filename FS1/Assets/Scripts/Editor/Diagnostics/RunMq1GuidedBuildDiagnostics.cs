@@ -75,6 +75,9 @@ namespace FS1.Editor.Diagnostics
                 return CurrentBounds.Contains(cell);
             }
 
+            // Fixed test bounds — nothing to recompute.
+            public void Refresh() { }
+
             public event Action<BoundsInt> BoundsChanged { add { } remove { } }
         }
 

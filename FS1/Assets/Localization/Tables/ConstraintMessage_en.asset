@@ -50,6 +50,10 @@ MonoBehaviour:
     m_Localized: Cancel
     m_Metadata:
       m_Items: []
+  - m_Id: 5959661169528832
+    m_Localized: Not enough currency.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
