@@ -36,7 +36,7 @@ type StoreClient struct {
 	hostUrl string
 }
 
-// NewStoreClient create a appstore server api client
+// NewStoreClient creates a OneStore server API client
 func NewStoreClient(config *StoreConfig) *StoreClient {
 	hostUrl := HostProduction
 	if config.Sandbox {

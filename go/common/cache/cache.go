@@ -167,8 +167,8 @@ func (this *FManager[K, V]) PutStore(key K, store V) {
 
 	if this.entries.Len() >= this.cacheMaxEntries {
 		front := this.entries.Front()
-		// Stop the evicted entry's timer too — previously leaked, leaving a live
-		// timer that would later run expireByTimer for an already-gone key.
+		// Stop the evicted entry's timer too, or it leaks and expireByTimer later
+		// fires against an already-gone key.
 		front.Value.expireTimer.Stop()
 		this.entries.Delete(front.Key)
 		zapper.Info("Cache removed", "Reason", "Full", this.keyName, front.Key)

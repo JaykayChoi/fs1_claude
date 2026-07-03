@@ -23,8 +23,6 @@ import (
 //     ALB 뒤에 떠있는데 ALB DNS 를 알려줘야 하는 경우)
 //   - 운영 환경에서는 yml config 에 advertise 를 명시하는 게 정답. helper 는
 //     명시되지 않은 dev 케이스의 안전망.
-//
-// 운영 가이드는 SESSION_TODO 에 "Phase A-full advertise addr 명시 필수화" 항목.
 func BindToAdvertise(bindAddr string) string {
 	// 이미 host:port 형태 (host 가 비어있지 않음) — 그대로 사용.
 	if !strings.HasPrefix(bindAddr, ":") {

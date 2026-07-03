@@ -81,7 +81,7 @@ type FTradePricePercentCvar struct {
 // FTownCvar — town(상업 발전 + 투자) 도메인 cvar 튜닝 우산. invest 액션의 밸런스 스칼라
 // (골드→point 환산·exp divisor·누적 상한)는 CMS Const 에 있고, cvar 에는 PortLevel exp 시간 감소(decay)
 // 스케줄만 둔다. tradePricePercent 와 별개의 top-level 섹션 — decay 는 10분 시세 스케줄과 무관한 독립
-// cron 이라 시세 도메인이 아닌 town 도메인에 속한다. localbackend 미러: FS1 `LocalInvestCvar`.
+// cron 이라 시세 도메인이 아닌 town 도메인에 속한다. localbackend 미러: FS1 `LocalTownCvar`.
 type FTownCvar struct {
 	PortLevelExpDecay FPortLevelExpDecayCvar `yaml:"portLevelExpDecay"`
 }
@@ -92,7 +92,7 @@ type FTownCvar struct {
 // 회복속도(stability)를 낮춘다. invest(상업 투자)로 오른 exp 를 시간이 다시 깎는 수명주기의 감소 측.
 // catch-up: realmd 다운타임에 누락된 fire 만큼 따라잡는다(phase 2 mean reversion 과 동일 패턴).
 // localbackend 는 cron 이 없어 wall-clock catch-up 으로 같은 간격(IntervalSec)을 적용한다.
-// localbackend 미러: FS1 `LocalInvestCvar.PortLevelExpDecay`(permille) + 코드 상수 IntervalSec.
+// localbackend 미러: FS1 `LocalTownCvar.PortLevelExpDecay`(permille) + 코드 상수 IntervalSec.
 type FPortLevelExpDecayCvar struct {
 	Cron     string `yaml:"cron"`     // 전용 wake-up cron(5필드, 예 "0 0,8,16 * * *" = 8h·하루 3회). realmd 전용; 변경은 재시작 후 적용(잡 등록 시 1회만 읽음).
 	Permille int    `yaml:"permille"` // 발화당 exp 감소율(permille; 1=0.001). exp -= ceil(exp × permille / 1000)

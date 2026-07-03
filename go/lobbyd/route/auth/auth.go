@@ -50,7 +50,7 @@ var (
 
 func Route(w *websvc.FWebSvc) {
 	w.Engine().POST("/login/dev", handleDevLogin)
-	// FS1: apple/google/email 로그인 미구현 (guest 로그인은 제거됨)
+	// FS1: dev 로그인만 지원. apple/google/email 미구현, guest 미지원(의도적).
 	w.Engine().POST("/logout", handleLogout)
 }
 

@@ -117,8 +117,7 @@ func findRepoRoot() (string, error) {
 	}
 }
 
-// Cleanup — 고정 경로 `.bin/` 사용으로 전환 후 의도적 no-op. 이전 temp dir
-// 모델에서는 RemoveAll 했으나, 고정 경로는 다음 실행의 incremental 빌드 + 방화벽
-// 허용 재사용 위해 그대로 둔다. 운영자가 cleanup 원하면 `go/integration/.bin/`
-// 디렉토리 수동 삭제.
+// Cleanup — 고정 경로 `.bin/` 사용이라 의도적 no-op. 고정 경로는 다음 실행의
+// incremental 빌드 + 방화벽 허용(경로 기준) 재사용을 위해 그대로 둔다. 운영자가
+// cleanup 원하면 `go/integration/.bin/` 디렉토리 수동 삭제.
 func (s *BinarySet) Cleanup() {}

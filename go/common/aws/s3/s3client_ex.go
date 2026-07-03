@@ -147,7 +147,7 @@ func (this *FS3ClientEx) DeleteObject(key string) error {
 	return nil
 }
 
-// GenObjectKey generates a canonical object key using the bucket name, account ID, folder, and file.
+// GenObjectKey generates a canonical object key by joining account ID and file name.
 func (this *FS3ClientEx) GenObjectKey(accountId string, file string) string {
 	// Join the account ID, and file into a single path
 	// filepath.Join handles the directory separators

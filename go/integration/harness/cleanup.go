@@ -34,8 +34,8 @@ const devDSN = "root:sq123$@tcp(localhost:3306)/fs1_game?parseTime=true&loc=Loca
 // 본 helper 는 idempotent. New() 가 시작 시 자동 호출.
 //
 // 안전성: account 는 `IntegrationAccountPrefix` 로 시작하는 row 만 삭제. wredis
-// 는 `live:lobbyd:*` / `live:pushd:*` / `live:pushd-notify:*` keys 만. 운영
-// 환경에서 실수로 돌리지 않도록 build tag 로 격리.
+// 는 cleanupRedis 의 `patterns` 슬라이스가 매칭하는 키만 (FS1-CLEANUP marker —
+// 현재 키 집합은 그 슬라이스 참조). 운영 환경에서 실수로 돌리지 않도록 build tag 로 격리.
 func CleanupTestData() error {
 	if err := cleanupMySQL(); err != nil {
 		return fmt.Errorf("mysql cleanup: %w", err)
@@ -221,8 +221,10 @@ func cleanupRedis() error {
 	// tradePricePercentLastAdvanced and reads townCommerce:* (phase 2); buy.go writes tradeBought:*
 	// (phase 3); the schedule's event cycle writes tradeEvents:* (phase 5); the town invest seam
 	// writes townCommerce:* + townInvestAccum:* and the decay cron writes townCommerce:* +
-	// townExpDecayLastAdvanced (town domain).
-	patterns := []string{"live:lobbyd:*", "live:pushd:*", "live:pushd-notify:*", "tradePricePercents:*", "tradePricePercentLastAdvanced", "tradeTaxPermille:*", "townCommerce:*", "tradeBought:*", "tradeEvents:*", "townInvestAccum:*", "townExpDecayLastAdvanced"}
+	// townExpDecayLastAdvanced (town domain). realmd:jobLease:* are the scheduler's per-fire
+	// double-run leases — TTL'd, but a lease left by a killed realmd (crash scenarios use
+	// KillNow) would make the next run's first fires skip for up to the TTL, so drain them too.
+	patterns := []string{"live:lobbyd:*", "live:pushd:*", "live:pushd-notify:*", "tradePricePercents:*", "tradePricePercentLastAdvanced", "tradeTaxPermille:*", "townCommerce:*", "tradeBought:*", "tradeEvents:*", "townInvestAccum:*", "townExpDecayLastAdvanced", "realmd:jobLease:*"}
 	for _, pat := range patterns {
 		var cursor uint64
 		for {

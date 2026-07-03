@@ -27,14 +27,11 @@ func VerifyAppSealingCredential(ORG_CREDENTIAL string, AES_IV string, AES_KEY st
 
 	copy(decryptedBuffer, result[:8])
 	decryptedUTC = int64(binaryLittleEndianToUint64(decryptedBuffer))
-	// fmt.Println("** UTC =", decryptedUTC)
 
 	currentUTC := time.Now().Unix()
 	if math.Abs(float64(currentUTC-decryptedUTC)) > 10 {
 		return fmt.Errorf("Invalid UTC value has sent: %d (current = %d, diff = %d)\n", decryptedUTC, currentUTC, int64(math.Abs(float64(currentUTC-decryptedUTC))))
 	}
-
-	//fmt.Printf("** UTC verified: %d (current = %d, diff = %d)\n", decryptedUTC, currentUTC, int64(math.Abs(float64(currentUTC-decryptedUTC))))
 
 	aesKey2 := make([]byte, 16)
 	copy(aesKey2[:8], decryptedBuffer[:8])

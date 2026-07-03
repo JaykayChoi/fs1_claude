@@ -106,8 +106,9 @@ func Register(serviceType string, nodeId int, addr, ver string, ccuFn func() int
 	go heartbeatLoop(serviceType, nodeId, addr, ver, ccuFn, stopCh, closeFailSignal, threshold)
 
 	// stop 의 전체 본문이 한 번만 실행 — defer chain 에서 같은 stop 이 outer/inner
-	// 양쪽에 걸려있어도 `unregister` Redis round-trip 이 한 번. select-default 만으로는
-	// close(stopCh) 만 dedup 됐는데 unregister 는 매번 실행돼 wasted call 됐다.
+	// 양쪽에 걸려있어도 `unregister` Redis round-trip 이 한 번. sync.Once 로 감싸야
+	// 하는 이유: select-default 로만 막으면 close(stopCh) 는 dedup 되지만 unregister
+	// 는 매 호출마다 실행돼 wasted call 이 된다.
 	var stopOnce sync.Once
 	stop := func() {
 		stopOnce.Do(func() {

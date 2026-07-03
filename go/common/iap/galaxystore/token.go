@@ -23,7 +23,7 @@ type FGenerateResponse struct {
 	CreatedItem FCreatedItem `json:"createdItem"`
 }
 
-// Token represents an Apple Provider Authentication Token (JSON Web Token).
+// Token represents a Galaxy Store service-account JWT (JSON Web Token).
 type Token struct {
 	KeyId    string
 	keyBytes []byte

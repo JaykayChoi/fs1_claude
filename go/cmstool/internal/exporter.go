@@ -69,7 +69,8 @@ func Export(filter FExportFilter) error {
 		return fmt.Errorf("failed to export forbidden word: %w", err)
 	}
 
-	// Client output removed - Unity output handles client data
+	// No client-copy branch here: this exporter emits server CSV only; the
+	// Unity/client-side CMS data is produced separately by the Unity export path.
 
 	if option.ShouldOutputGolang() {
 		if err := copyFolder(filter, "server",

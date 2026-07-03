@@ -210,8 +210,7 @@ func waitFor200(url string, timeout time.Duration) error {
 // 보관만 한다. 실제 stderr 콘솔 출력은 본 writer 와 별도로 MultiWriter 의 첫
 // 인자 (os.Stderr) 가 처리한다 — line prefix 는 붙지 않는다. 디버깅 시 여러
 // process 의 로그가 interleave 되면 builder 별로 분리해 보거나 process 별
-// `name` 으로 grep 해야 한다. (`prefixWriter` 라는 옛 이름은 misleading 이라
-// 새 이름으로 정리.)
+// `name` 으로 grep 해야 한다.
 type captureWriter struct {
 	name string // 식별용. 현재 Write 본문에서는 사용 X — interleaving 분석 시 builder 별 매핑 위함.
 	dst  *strings.Builder

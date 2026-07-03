@@ -45,9 +45,9 @@ func Get(code ECodeType) *FError {
 	if int(code) >= len(gErrorList) {
 		zapper.Warn("Invalid error code", "Code", code)
 		// Preserve the ORIGINAL numeric code and use a non-closing toast handle.
-		// Previously this returned gErrorList[1] (the old CodeGeneral → HandleClose),
-		// which both masqueraded as a different code and dropped the player's
-		// connection on a stale/forward code. Never do that.
+		// Do NOT substitute gErrorList[1] or any HandleClose code for an unknown
+		// code — it would masquerade as a different code and drop the player's
+		// connection on a stale/forward code.
 		return &FError{
 			code:   code,
 			handle: HandleToast,

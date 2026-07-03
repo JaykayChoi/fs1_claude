@@ -17,7 +17,7 @@ const (
 
 var gProduction bool
 
-// GetGonEnv returns service environment of production or development
+// GetRunEnv returns service environment of production or development
 func GetRunEnv() string {
 	if gProduction {
 		return EnvProductionVal

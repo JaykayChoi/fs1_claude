@@ -233,7 +233,7 @@ func RegisterUserIfNotExists(userId cms.FUserId, userName string, sessionId uint
 	s = NewFPushSession(userId, userName, sessionId, guildId)
 	gHub.registerUser(s)
 
-	// D3: register 시 dispatcher 의 notify:user / chat:guild 채널 ref-count 증가.
+	// D3: register 시 dispatcher 의 chat:guild 채널 ref-count 증가 (길드 소속일 때만).
 	// dispatcher 가 nil (테스트 / wredis 미초기화) 이면 noop.
 	subscribeForSession(s)
 

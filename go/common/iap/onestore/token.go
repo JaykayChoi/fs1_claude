@@ -18,7 +18,7 @@ type generateResponse struct {
 	TokenType   string `json:"token_type"` // should be "Bearer"
 }
 
-// Token represents an Apple Provider Authentication Token (JSON Web Token).
+// Token represents a OneStore OAuth2 client-credentials access token.
 type Token struct {
 	sync.Mutex
 
@@ -27,7 +27,7 @@ type Token struct {
 
 	// internal variables
 	HostUrl   string
-	ExpiredAt int64  // The token’s expiration time, in UNIX time. Tokens that expire more than 60 minutes after the time in iat are not valid (Ex: 1623086400)
+	ExpiredAt int64  // The token's expiration time, in UNIX time, derived from the server-returned expires_in (Ex: 1623086400)
 	Bearer    string // Authorized bearer token
 }
 

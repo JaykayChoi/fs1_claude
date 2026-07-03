@@ -243,9 +243,9 @@ func TestUnsubscribeRef_NonLastReleaseSkipsRedisUnsubscribe(t *testing.T) {
 
 func TestUnsubscribeRef_UnknownChannelIsNoOp(t *testing.T) {
 	d, r := newDispatcherWithRecorder()
-	// SubscribeUser 안 했음 — 그래도 panic 안 나고 ref-count negative 도 안 됨.
+	// SubscribeGuild 안 했음 — 그래도 panic 안 나고 ref-count negative 도 안 됨.
 	if err := d.UnsubscribeGuild(cms.FGuildId(99)); err != nil {
-		t.Errorf("UnsubscribeUser on unknown channel: %v", err)
+		t.Errorf("UnsubscribeGuild on unknown channel: %v", err)
 	}
 	if len(r.unsubCalls) != 0 {
 		t.Errorf("doUnsubscribe should not be called for unknown channel, got %v", r.unsubCalls)

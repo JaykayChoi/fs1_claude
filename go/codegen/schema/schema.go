@@ -87,7 +87,7 @@ type FIdSchema struct {
 	Name       string
 	Type       string
 	CSharpType string
-	Arithmetic bool // only for C++ codes
+	Arithmetic bool // only for C# (Unity) — gates operator +/- overloads in cmspro/id_gen_cs.tmpl
 }
 
 type fPreBackRef struct {

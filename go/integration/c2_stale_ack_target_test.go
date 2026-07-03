@@ -27,7 +27,7 @@ import (
 //     **즉시 ack("clear")** 를 요청자(lobbyd-2)에게 회신 — UWO userManager.ts:152 의
 //     offline 즉시 ack 와 동일.
 //   - 따라서 lobbyd-2 의 로그인은 kick 3s timeout 을 타지 않고 빠르게 완료된다
-//     (이전 설계는 silent return → ~3s timeout 이었음).
+//     (no-ack 회귀 시엔 kick 대기가 3s timeout 까지 밀린다).
 //   - users.last_lobbyd_id 가 nodeId=2 로 migrate
 //
 // 본 테스트는 "재시작 노드가 즉시 ack → 발신자 로그인이 timeout 없이 빠름" 을
@@ -146,8 +146,8 @@ func TestC2_StaleAckTargetMatch(t *testing.T) {
 	}
 
 	// ack-on-no-session 검증 (핵심): 재시작 노드가 세션 없음에도 즉시 ack 했으므로
-	// lobbyd-2 의 로그인은 kick 3s timeout 을 타지 않는다. 이전 설계(silent return)
-	// 였다면 KickPrevLobbydAndWait 가 full 3s 를 소모해 botB 로그인이 ~3s+ 걸렸을 것.
+	// lobbyd-2 의 로그인은 kick 3s timeout 을 타지 않는다. no-ack 회귀 시엔
+	// KickPrevLobbydAndWait 가 full 3s 를 소모해 botB 로그인이 ~3s+ 로 밀린다.
 	// kick wait 외 로그인 비용은 양 경로 동일하므로 2.5s 임계가 두 경로를 깨끗이 가른다
 	// (실측 fast-path ~0.13s vs timeout-path ~3s+ — CI 부하 대비 여유).
 	if loginDur > 2500*time.Millisecond {

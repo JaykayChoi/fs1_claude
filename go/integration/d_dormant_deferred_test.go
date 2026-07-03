@@ -19,7 +19,7 @@ import "testing"
 //        2 pushd 모두 받음 — caller (gm_handler 의 broadcast 트리거) dormant
 //
 // caller restore 사이클에서 함께 land 해야 하는 항목은
-// `.claude/memory/TODO.md` 의 "Dormant Caller Restore Carry-Overs" 섹션에
+// `.claude/memory/TODO.md` 의 "When dormant lobbyd callers come back online" 섹션에
 // 등록됨. 본 stub 은 catalog 추적용 placeholder — caller 가 살아나면 본 파일을
 // 삭제하고 d2/d3 별도 파일로 실 구현 추가.
 

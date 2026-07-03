@@ -221,7 +221,7 @@ func (this *FFleetItem) GetOrComputePath(tilemap *FOceanTilemap) (snappedStartX,
 }
 
 // OceanFleetSpeed is the authoritative movement speed for all fleets, in tiles/second.
-// TODO(owner, 2026-12-01): replace with per-fleet derivation from ship spec + wind/current bytemap
+// TODO: replace with per-fleet derivation from ship spec + wind/current bytemap
 const OceanFleetSpeed float64 = 1.0
 
 // Speed returns the fleet's movement speed in tiles/second.

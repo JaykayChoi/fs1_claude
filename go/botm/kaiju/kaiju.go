@@ -90,10 +90,9 @@ type FKaiju struct {
 	lastVerified      *l2c.FVerify
 	loginTime         time.Time
 	// lastPingSentTime is stamped right before each /ping POST and consumed
-	// by onPong to compute round-trip latency. Previously kaiju echoed the
-	// timestamp through Pong.ClientUnixSec, but that field was removed from the
-	// protocol because the production client doesn't need server-side echo
-	// for its GameClock diff calculation.
+	// by onPong to compute round-trip latency. It is stamped locally because
+	// Pong carries no client-echo field — RTT must be computed from this local
+	// stamp, not a round-tripped one.
 	lastPingSentTime time.Time
 	lastPingStat     *FPingStat
 	email            string

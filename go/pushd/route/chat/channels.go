@@ -17,8 +17,7 @@ import (
 //   true  → hub.GetAllChannels() (서버 전체 동적 채널 + cached map).
 //   false → 현재 user 가 가입된 채널만 (s.Store.Channels.ToProto()).
 //
-// 응답: p2c.FChannels.ChannelList ([]co.FChatChannel).
-// 레거시 필드 이름은 Channels 였으나 FS1 proto 에서 ChannelList 로 rename.
+// 응답: p2c.FChannels.ChannelList ([]co.FChatChannel) — s.Store.Channels 와 혼동 주의.
 func handleChannels(c *gin.Context) {
 	packet := &c2p.FChannels{}
 	if err := c.ShouldBindJSON(packet); err != nil {

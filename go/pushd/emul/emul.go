@@ -155,7 +155,7 @@ func procError(lastRes *FLastRes, res *http.Response, err error) {
 	lastRes.StatusCode = res.StatusCode
 
 	if res == nil {
-		// what is this?
+		// Defensive guard: response is nil but the client returned no transport error.
 		lastRes.Err = fmt.Errorf("no response but no error")
 		return
 	}

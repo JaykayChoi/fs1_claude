@@ -616,8 +616,9 @@ func SaveCrewAssignmentsWithFacilityClock(userId cms.FUserId,
 // Mirrors saveVaultsBatch in structure but uses positive filter (IsFacilityType).
 //
 // RDB access order: this runs AFTER vaults and items in saveInventoryBatch
-// because the table lock order is defined in go/CODE.md as accounts → users →
-// vaults → items → facilities. DO NOT reorder these calls without updating CODE.md.
+// because the table lock order is defined in .claude/rules/GO_RULE.md
+// §RDB Locking Order (accounts → … → vaults → items → facilities). DO NOT
+// reorder these calls without updating that order list.
 func saveFacilitiesBatch(userId cms.FUserId, itemDiff *genv.FItemDiff, batch dbe.IBatch) int {
 	builder := dbe.NewInsUpdBuilder("facilities", []string{
 		"user_id", "facility_id", "facility_no", "state",

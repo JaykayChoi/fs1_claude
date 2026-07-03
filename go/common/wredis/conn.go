@@ -6,8 +6,8 @@
 // Phase A full will add Sentinel, nodeId slot lease, Lua eviction, Pub/Sub.
 //
 // Note on package location: this lives under common/ (shared infrastructure)
-// rather than lobbyd/wredis/ (which holds dormant game-logic Redis code from
-// the previous project). Putting infrastructure in common/ avoids cross-binary
+// rather than mirroring the dormant game-logic Redis code from the previous
+// project (reference/old_japchae/go/lobbyd/wredis/). Putting infrastructure in common/ avoids cross-binary
 // imports (gatewayd → lobbyd) and keeps domain concerns separate.
 package wredis
 

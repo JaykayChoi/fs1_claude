@@ -23,18 +23,16 @@ var ErrDispatcherNotStarted = errors.New("FPubSubDispatcher: not started")
 // local broadcast 함수로 라우팅. RPC 기반 broadcast 가 multi-pushd 에서 silent
 // fan-out 누락 되던 문제 (`pickFirstLivePushd` walking-skeleton 한계) 를 해결.
 //
-// 채널 종류:
+// 구독하는 pub/sub 채널 종류:
 //   system:server:{N}          → BroadcastSystemMsg   (boot 정적 구독)
 //   chat:global:server:{N}     → BroadcastChatMsg     (boot 정적 구독)
-//   notify:user:{U}            → BroadcastPersonalSystemMsg  (Phase 후속 — 동적)
-//   game:user:{U}              → BroadcastPersonalGameEvent (동적)
-//   chat:guild:{G}             → BroadcastChatMsg     (Phase 후속 — ref-count 동적)
+//   chat:guild:{G}             → BroadcastChatMsg     (guild join/leave 시 ref-count 동적 구독)
 //
-// 현재 walking-skeleton 은 정적 (system + global chat) 만 구독. 동적 구독
-// (notify:user, chat:guild) 은 후속 sub-work 에서 추가.
+// per-user push (notify:user / game:user) 는 pub/sub 이 아니라 owning pushd 로의
+// RPC 로 전달하므로 (japchae 방식) 여기 구독 채널 종류에서 제외됐다.
 //
 // payload format:
-//   system / notify:user — 그냥 string (BroadcastSystemMsg 의 payload 그대로)
+//   system — string (BroadcastSystemMsg 의 payload 그대로)
 //   chat:global / chat:guild — FMessage JSON
 //
 // 라우팅 함수 (BroadcastSystemMsg 등) 은 field 로 inject — 단위 테스트가 fake
@@ -192,12 +190,12 @@ func decodeChatPayload(payload string) (*FMessage, error) {
 // --- D3: 동적 채널 ref-count subscribe API ---
 //
 // 여러 사용자가 같은 pushd 에 붙어 있을 때 동일 길드 채널을 중복 구독하지 않도록
-// ref-count. 사용자 알림 채널 (notify:user) 은 1:1 이라 ref-count 가 보통 1 이지만
-// dup-login 등 잠시 중복 가능한 케이스를 대비해 동일한 ref-count 경로를 사용한다.
+// ref-count. dup-login 등으로 같은 유저가 잠시 중복 접속해도 안전하도록 동일한
+// ref-count 경로를 쓴다.
 //
 // 호출자 책임:
-//   - register 성공 시 SubscribeUser, unregister 직전 UnsubscribeUser.
-//   - guild join 시 SubscribeGuild, leave 시 UnsubscribeGuild.
+//   - 길드 소속 유저 register 시 SubscribeGuild, unregister 직전 UnsubscribeGuild
+//     (subscribeForSession / unsubscribeForSession 이 대신 호출).
 // 실패 시 ref-count 는 변경되지 않음 (rollback) — caller 는 에러를 무시하거나
 // retry.
 

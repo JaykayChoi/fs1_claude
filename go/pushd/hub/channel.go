@@ -66,7 +66,7 @@ func (cs *fChannel) Id() cms.FChannelId {
 	return cs.FChatChannel.ChanId
 }
 
-// Add adds a new channel to the set.
+// add inserts a user into this channel's member set.
 func (cs *fChannel) add(user *FPushSession) {
 	cs.mu.Lock()
 	defer cs.mu.Unlock()
@@ -82,7 +82,7 @@ func (cs *fChannel) hasUser(userId cms.FUserId) bool {
 	return exist
 }
 
-// Del removes a channel from the set.
+// del removes a user from this channel's member set.
 func (cs *fChannel) del(userId cms.FUserId) error {
 	cs.mu.Lock()
 	defer cs.mu.Unlock()
@@ -95,7 +95,7 @@ func (cs *fChannel) del(userId cms.FUserId) error {
 	return nil
 }
 
-// Clear removes all channels from the set.
+// clear removes all users from this channel's member set.
 func (cs *fChannel) clear() {
 	cs.mu.Lock()
 	defer cs.mu.Unlock()
@@ -103,7 +103,7 @@ func (cs *fChannel) clear() {
 	cs.users = make(map[cms.FUserId]*FPushSession)
 }
 
-// Len returns the number of channels in the set.
+// len returns the number of users in this channel's member set.
 func (cs *fChannel) len() int {
 	cs.mu.RLock()
 	defer cs.mu.RUnlock()

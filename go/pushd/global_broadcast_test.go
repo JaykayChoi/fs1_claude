@@ -32,8 +32,8 @@ import (
 // 우리 클라 (PushClient.RunFetchLoopAsync) 도 같은 응답 포맷을 받아 NetworkEventBus 에
 // publish 하므로, 본 테스트가 통과하면 클라 측 수신 흐름의 서버 계약이 그대로 들어맞음을 의미.
 //
-// 송신 경로 (/chat/msg) 는 본 테스트 범위 외 — pushd 핸들러 (route/chat/msg.go) 가 현재
-// FS1 에서 dormant ( /* */ 처리됨 ) 이라 EndToEnd 검증 불가. CMS 의존 복원 후 별도 테스트로 추가 예정.
+// 송신 경로 (/chat/msg) 는 본 테스트 범위 외 — 송신 흐름의 EndToEnd 검증은
+// multiclient_test.go 가 담당한다.
 func TestGlobalBroadcastReceive(t *testing.T) {
 	// --- 1. yokai 로 사용자 등록 (lobbyd→pushd /register 시뮬레이션) ---
 	yConfig := &emul.FConfig{

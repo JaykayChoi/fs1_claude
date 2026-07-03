@@ -22,8 +22,9 @@ func NewUnityAssetGenerator(templatePath, destPath, csvSourcePath string) *Unity
 	}
 }
 
-// GenerateScriptableObjects generates ScriptableObject .asset files for all CMS tables
-// Note: This function now only logs instructions. Use Unity batch mode instead.
+// GenerateScriptableObjects creates the Tables/ output directory and logs the Unity
+// batch-mode command that actually writes the ScriptableObject .asset files — the
+// .asset generation itself runs inside Unity (CmsScriptableObjectImporter), not here.
 func (g *UnityAssetGenerator) GenerateScriptableObjects() error {
 	zapper.Info("ScriptableObject .asset file generation has been moved to Unity batch mode")
 	zapper.Info("Please run Unity batch mode command:")
@@ -41,7 +42,8 @@ func (g *UnityAssetGenerator) GenerateScriptableObjects() error {
 	return nil
 }
 
-// GenerateScriptableObjectCode generates C# ScriptableObject classes
+// GenerateScriptableObjectCode is a no-op placeholder retained for its log line; the
+// row classes come from cms_gen_cs.tmpl (Cms.cs), not this function.
 func (g *UnityAssetGenerator) GenerateScriptableObjectCode() error {
 	zapper.Info("ScriptableObject classes included in Cms.cs")
 	return nil

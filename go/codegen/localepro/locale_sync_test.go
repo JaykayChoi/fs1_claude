@@ -7,11 +7,10 @@ import (
 	"testing"
 )
 
-// These tests lock the two behaviors that previously broke silently:
-//   1. CRLF-serialized Unity .asset files (the on-disk reality on Windows) must round-trip
-//      through updateSharedData / updateLocaleFile — the bug was an exact "== marker" line
-//      compare that never matched "  m_Entries:\r", so Sync() logged "Add: N" while writing
-//      the file back unchanged.
+// These tests lock two invariants of the Unity .asset locale sync:
+//   1. CRLF-serialized .asset files (the on-disk reality on Windows) must round-trip through
+//      updateSharedData / updateLocaleFile — marker-line matching must tolerate the trailing
+//      '\r' (e.g. "  m_Entries:\r"), never an exact "== marker" compare.
 //   2. A file missing its section marker must FAIL LOUD (the fail-loud guard), not no-op.
 
 // writeTemp writes content to a fresh temp file and returns its path.

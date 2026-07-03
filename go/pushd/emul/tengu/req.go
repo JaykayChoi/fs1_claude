@@ -65,7 +65,6 @@ func (this *FTengu) Fetch(idx int) error {
 // Msg sends a chat message to the given channel.
 // 패킷 구조: c2p.FMessage { ChanId, Msg string } 인데 Msg 필드는 클라 원문이 아니라
 // chat.FClientMsg 를 JSON 으로 한 번 더 감싼 봉투. (서버 측 handleMsg 가 다시 디코드함.)
-// FS1: 레거시 c2p.FMsg → 현재 c2p.FMessage 로 rename.
 func (this *FTengu) Msg(chanId cms.FChannelId, m string) {
 	packet := &c2p.FMessage{
 		ChanId: chanId,
