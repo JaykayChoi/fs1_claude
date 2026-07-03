@@ -1,3 +1,4 @@
+using System;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -458,9 +459,16 @@ namespace FS1.Views.Common
                     iconElement.style.backgroundImage = new StyleBackground(tex);
                 }
             }
-            catch
+            catch (OperationCanceledException)
             {
-                // Best-effort — pill icon load failure is non-critical.
+                // Normal — the pill icon load was cancelled on teardown. Ignore.
+            }
+            catch (Exception e)
+            {
+                // A real load failure (bad address key / missing asset) — surface it instead of
+                // swallowing. Non-fatal (best-effort icon), so warn rather than throw.
+                Debug.LogWarning(
+                    $"[HudChromeView] pill icon load failed for '{address}': {e.Message}");
             }
         }
 

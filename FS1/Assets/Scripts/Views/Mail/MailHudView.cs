@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using FS1.Cms;
 using FS1.Core;
@@ -205,11 +206,11 @@ namespace FS1.Views.Mail
             // Destroy runtime gradient textures to free GPU memory.
             if (heroGradient != null)
             {
-                Object.Destroy(heroGradient);
+                UnityEngine.Object.Destroy(heroGradient);
             }
             if (selectedRowGradient != null)
             {
-                Object.Destroy(selectedRowGradient);
+                UnityEngine.Object.Destroy(selectedRowGradient);
             }
         }
 
@@ -631,9 +632,16 @@ namespace FS1.Views.Mail
                     container.style.backgroundImage = new StyleBackground(tex);
                 }
             }
-            catch
+            catch (OperationCanceledException)
             {
-                // Best-effort — icon load failure is non-critical.
+                // Normal — the icon load was cancelled on teardown / list rebuild. Ignore.
+            }
+            catch (Exception e)
+            {
+                // A real load failure (bad address key / missing asset) — surface it instead of
+                // swallowing. Non-fatal (best-effort icon), so warn rather than throw.
+                Debug.LogWarning(
+                    $"[MailHudView] item icon load failed for '{imageAddress}': {e.Message}");
             }
         }
 

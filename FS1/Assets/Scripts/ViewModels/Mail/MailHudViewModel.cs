@@ -141,6 +141,13 @@ namespace FS1.ViewModels.Mail
                     rewardPresentationService.ShowFromDiff(resp.Data.ItemDiff);
                 }
             }
+            catch (Exception e)
+            {
+                // The backend wraps errors in NetworkResponse, so a throw here is unexpected. Log
+                // it with method context rather than leaving it to the global unobserved-UniTask
+                // handler; the finally still resets the loading flag.
+                UnityEngine.Debug.LogException(e);
+            }
             finally
             {
                 isLoading.Value = false;
@@ -160,6 +167,13 @@ namespace FS1.ViewModels.Mail
                 {
                     rewardPresentationService.ShowFromDiff(resp.Data.ItemDiff);
                 }
+            }
+            catch (Exception e)
+            {
+                // The backend wraps errors in NetworkResponse, so a throw here is unexpected. Log
+                // it with method context rather than leaving it to the global unobserved-UniTask
+                // handler; the finally still resets the loading flag.
+                UnityEngine.Debug.LogException(e);
             }
             finally
             {
