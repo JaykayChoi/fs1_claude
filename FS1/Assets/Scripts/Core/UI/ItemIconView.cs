@@ -153,10 +153,15 @@ namespace FS1.Core.UI
         /// <paramref name="showQuantity"/> is true and the value is &gt;= 1 (the count is
         /// shown even for a single item). <paramref name="enhanceLevel"/> &gt; 0 shows a
         /// green "+N" badge bottom-left.
+        ///
+        /// <paramref name="showZero"/> lowers that threshold to &gt;= 0 so a genuine 0 renders
+        /// as "0" instead of no badge — for slots where 0 is a meaningful state the player must
+        /// see (the 교역소 buy row when the port's stock is bought out). Default off: inventory /
+        /// reward / production icons never want a "0" badge (a 0-count entry simply isn't listed).
         /// </summary>
         public void Bind(
             Texture2D icon, EItemGrade grade, long quantity, int enhanceLevel, bool showQuantity,
-            bool compact = false)
+            bool compact = false, bool showZero = false)
         {
             img.style.backgroundImage = icon != null
                 ? new StyleBackground(icon)
@@ -179,7 +184,7 @@ namespace FS1.Core.UI
             lastQuantity = quantity;
             lastEnhance = enhanceLevel;
 
-            bool showQty = showQuantity && quantity >= 1;
+            bool showQty = showQuantity && quantity >= (showZero ? 0 : 1);
             qtyLabel.style.display = showQty ? DisplayStyle.Flex : DisplayStyle.None;
             if (showQty)
             {

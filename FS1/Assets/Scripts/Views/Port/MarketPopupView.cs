@@ -231,8 +231,9 @@ namespace FS1.Views.Port
                 ItemIconView icon = row.Q<ItemIconView>();
                 if (icon != null && !string.IsNullOrEmpty(data.Item.Image))
                 {
+                    // showZero: keep a bought-out goods showing "0" after the texture lands.
                     LoadItemIconAsync(icon, data.Item.Image, data.Item.ItemGrade,
-                        data.BuyableCount, ct).Forget();
+                        data.BuyableCount, ct, showZero: true).Forget();
                 }
             }
         }
@@ -253,7 +254,8 @@ namespace FS1.Views.Port
 
             var icon = new ItemIconView();
             icon.AddToClassList("item-icon--tile");
-            icon.Bind(null, item.ItemGrade, data.BuyableCount, 0, showQuantity: true);
+            // showZero: a bought-out goods (buyable_count 0) must read "0" on the icon, not blank.
+            icon.Bind(null, item.ItemGrade, data.BuyableCount, 0, showQuantity: true, showZero: true);
             icon.EnableTooltip(item.Name, ResolveTypeText(item), ResolveDescription(item));
             iconSlot.Add(icon);
 
@@ -491,8 +493,10 @@ namespace FS1.Views.Port
             return string.Empty;
         }
 
+        // showZero only matters for the buy list (a bought-out goods must read "0"); the sell
+        // list passes the default false because its held-cargo count is always >= 1.
         private async UniTaskVoid LoadItemIconAsync(ItemIconView icon, string address,
-            EItemGrade grade, int count, CancellationToken ct)
+            EItemGrade grade, int count, CancellationToken ct, bool showZero = false)
         {
             try
             {
@@ -500,7 +504,7 @@ namespace FS1.Views.Port
                 if (ct.IsCancellationRequested || tex == null) return;
 
                 // Re-bind with the resolved texture, keeping the buyable-count + grade.
-                icon.Bind(tex, grade, count, 0, showQuantity: true);
+                icon.Bind(tex, grade, count, 0, showQuantity: true, showZero: showZero);
             }
             catch (OperationCanceledException)
             {
