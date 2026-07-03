@@ -247,18 +247,25 @@ namespace FS1.Game.Camera
             }
 #endif
 
+            // Read the wheel first (a pure, side-effect-free read) and bail when there is no
+            // scroll — this skips the UIToolkitHitTest below on every no-input frame. The hit-test
+            // is the client's one systemic per-frame allocation source (see UIToolkitHitTest);
+            // running it every frame regardless of wheel input was pure waste.
+            float scroll = CameraZoomInput.ReadWheel();
+            if (Mathf.Abs(scroll) <= 0.01f)
+            {
+                return;
+            }
+
+            // There IS scroll: suppress the zoom when the pointer is over a UI Toolkit panel so a
+            // wheel over an open popup / HUD never zooms the world behind it.
             if (UIToolkitHitTest.IsPointerOverUIToolkit(Mouse.current.position.ReadValue()))
             {
                 return;
             }
 
-            // Guards above run first (guard-then-read); the helper only reads raw input.
-            float scroll = CameraZoomInput.ReadWheel();
-            if (Mathf.Abs(scroll) > 0.01f)
-            {
-                targetZoom -= scroll * zoomSpeed * 0.01f;
-                targetZoom = Mathf.Clamp(targetZoom, minZoom, maxZoom);
-            }
+            targetZoom -= scroll * zoomSpeed * 0.01f;
+            targetZoom = Mathf.Clamp(targetZoom, minZoom, maxZoom);
         }
 
         private void HandlePinchZoom()

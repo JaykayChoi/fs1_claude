@@ -201,8 +201,6 @@ namespace FS1.Game.World.Homestead
             bool releasedThisFrame = pointer.press.wasReleasedThisFrame;
             bool isHeld = pointer.press.isPressed;
             Vector2 pointerScreenPos = pointer.position.ReadValue();
-            bool overUI = UIToolkitHitTest.IsPointerOverUIToolkit(pointerScreenPos)
-                || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject());
 
             bool isEditing = facilityEditState != null && facilityEditState.IsEditing.Value;
             FacilityId editingId = facilityEditState != null
@@ -214,9 +212,29 @@ namespace FS1.Game.World.Homestead
             // still held (long-press entry). The press necessarily landed on this sprite — that
             // is what fired the long-press — so a drag may begin here without a fresh press.
             // One-shot: true for exactly this frame, never re-armed on later held frames.
+            // Computed (and wasEditingThisFacility advanced) BEFORE the idle short-circuit so the
+            // edit-mode edge tracking stays correct on every frame regardless of the early-out.
             bool editJustEnteredWhileHeld =
                 isThisFacilityEditing && !wasEditingThisFacility && isHeld && !pressedThisFrame;
             wasEditingThisFacility = isThisFacilityEditing;
+
+            // Idle short-circuit — the single biggest per-frame cost saver. N of these handlers run
+            // Update() every frame (one per placed facility). When THIS facility is not being edited
+            // and there is no pointer activity to process this frame (no fresh press, not held, no
+            // release), everything below is a guaranteed no-op: isPressed can only be true while the
+            // pointer is held, so the pinch / long-press / release branches all stay dormant.
+            // Returning here skips UIToolkitHitTest, which was otherwise run every frame × every
+            // facility even while idle — the client's one systemic per-frame allocation source.
+            if (!isThisFacilityEditing && !pressedThisFrame && !isHeld && !releasedThisFrame)
+            {
+                return;
+            }
+
+            // overUI: pointer is over a UI Toolkit panel or a UGUI object — suppresses starting a
+            // world drag / tap. Computed only past the idle short-circuit, so the hit-test runs at
+            // most on frames with real pointer activity or an active edit on this facility.
+            bool overUI = UIToolkitHitTest.IsPointerOverUIToolkit(pointerScreenPos)
+                || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject());
 
             // Edit mode: delegate entirely to HandleEditModeDrag for the facility being edited.
             if (isThisFacilityEditing && grid != null)

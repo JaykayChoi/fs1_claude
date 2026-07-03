@@ -334,14 +334,6 @@ namespace FS1.Game.Ocean
         // every frame so its baseline stays fresh; application is gated by overMarker.
         private void HandleZoom()
         {
-            bool overMarker = Mouse.current != null
-                && IsPointerOverPortMarker(Mouse.current.position.ReadValue());
-
-            // Suppress zoom when the pointer is over a UI Toolkit panel (an open popup's
-            // full-screen backdrop, a HUD button, etc.) so wheel / pinch over a popup never
-            // zooms the ocean behind it. Same gate the drag path uses; see HandlePointerDrag.
-            bool overUi = IsPrimaryPointerOverUI();
-
             // Capture the viewport extent BEFORE the zoom so we can re-anchor afterwards.
             // ViewW/ViewH are derived from zoomScale, so they must be read before it mutates.
             // Why this matters: in absolute-camera mode `absoluteCameraPos` is the viewport's
@@ -353,15 +345,35 @@ namespace FS1.Game.Ocean
             float oldViewW = ViewW;
             float oldViewH = ViewH;
 
+            // Read both zoom inputs up front. ReadPinchDelta MUST run every frame regardless of
+            // anything else — it latches the two-finger baseline distance, so skipping it would
+            // make the next pinch jump (see CameraZoomInput pitfall [3]). ReadWheel is a pure read.
             float wheel = CameraZoomInput.ReadWheel();
-            if (!overMarker && !overUi && Mathf.Abs(wheel) > 0.01f)
+            float pinchDelta = CameraZoomInput.ReadPinchDelta(ref pinchState);
+
+            bool hasWheel = Mathf.Abs(wheel) > 0.01f;
+            bool hasPinch = pinchDelta != 0f;
+
+            // Only consult the marker raycast and the UI hit-test when there is actual zoom input
+            // to suppress. Both were previously computed every Ocean frame even with no wheel /
+            // pinch; the UI hit-test in particular is the client's one systemic per-frame
+            // allocation source (see UIToolkitHitTest). No input → nothing to suppress → skip them.
+            bool hasZoomInput = hasWheel || hasPinch;
+            bool overMarker = hasZoomInput
+                && Mouse.current != null
+                && IsPointerOverPortMarker(Mouse.current.position.ReadValue());
+            // Suppress zoom when the pointer is over a UI Toolkit panel (an open popup's
+            // full-screen backdrop, a HUD button, etc.) so wheel / pinch over a popup never
+            // zooms the ocean behind it. Same gate the drag path uses; see HandlePointerDrag.
+            bool overUi = hasZoomInput && IsPrimaryPointerOverUI();
+
+            if (!overMarker && !overUi && hasWheel)
             {
                 // Discrete notch per wheel tick (sign only) — preserves prior behavior.
                 zoomScale = Mathf.Clamp(zoomScale * (wheel > 0f ? 1.1f : 0.9f), minZoom, maxZoom);
             }
 
-            float pinchDelta = CameraZoomInput.ReadPinchDelta(ref pinchState);
-            if (!overMarker && !overUi && pinchDelta != 0f)
+            if (!overMarker && !overUi && hasPinch)
             {
                 // Continuous multiplicative step from the raw pinch-distance delta.
                 zoomScale = Mathf.Clamp(

@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -34,6 +33,19 @@ namespace FS1.Core.UI
     {
         // UI Toolkit documents registered here are scanned by IsPointerOverUIToolkit.
         private static readonly List<UIDocument> uiDocuments = new();
+
+        // Per-frame memo for IsPointerOverUIToolkit. Every FacilityClickHandler instance (one per
+        // placed facility) and both gameplay cameras can query the SAME pointer position within a
+        // single frame. The visual tree cannot change between two calls in the same frame, so the
+        // last (frame, pos) result is cached and those N same-frame calls collapse to one real
+        // hit-test. cachedFrame starts at -1 so the first real frame (0) never hits a stale entry.
+        private static int cachedFrame = -1;
+        private static Vector2 cachedPos;
+        private static bool cachedResult;
+
+        // Reused scratch buffer for the "ui-block" query so the per-call hit-test allocates no
+        // List. Main-thread only (Unity UI); cleared and refilled on each use.
+        private static readonly List<VisualElement> blockerBuffer = new();
 
         public static void RegisterUIDocument(UIDocument doc)
         {
@@ -75,6 +87,22 @@ namespace FS1.Core.UI
 
         public static bool IsPointerOverUIToolkit(Vector2 screenPos)
         {
+            // Per-frame memo (see cachedFrame): collapse the many same-frame, same-position
+            // callers (every FacilityClickHandler + both cameras) to a single real hit-test.
+            if (cachedFrame == Time.frameCount && cachedPos == screenPos)
+            {
+                return cachedResult;
+            }
+
+            bool result = ComputePointerOverUIToolkit(screenPos);
+            cachedFrame = Time.frameCount;
+            cachedPos = screenPos;
+            cachedResult = result;
+            return result;
+        }
+
+        private static bool ComputePointerOverUIToolkit(Vector2 screenPos)
+        {
             // Purge destroyed documents defensively — avoids null-ref and list growth.
             uiDocuments.RemoveAll(d => d == null);
 
@@ -99,18 +127,25 @@ namespace FS1.Core.UI
                 // return a Unity-internal element (e.g. unity-content-container inside a
                 // ScrollView's empty area). Without walking up, an empty scroll region
                 // inside a popup wouldn't block world input. The walk stops at any element
-                // whose class list contains at least one non-"unity-" entry.
+                // whose class list contains at least one non-"unity-" entry. Manual foreach
+                // rather than LINQ .Any so the hit-test allocates no delegate/enumerator closure.
                 for (VisualElement cursor = picked; cursor != null; cursor = cursor.parent)
                 {
-                    if (cursor.GetClasses().Any(c => !c.StartsWith("unity-")))
+                    foreach (string cls in cursor.GetClasses())
                     {
-                        return true;
+                        if (!cls.StartsWith("unity-"))
+                        {
+                            return true;
+                        }
                     }
                 }
 
                 // Also check explicit "ui-block" overlay elements that cover world areas
-                // (e.g. the bottom tray panel background).
-                foreach (VisualElement blocker in root.Query<VisualElement>(className: "ui-block").ToList())
+                // (e.g. the bottom tray panel background). Fill the reused buffer instead of
+                // allocating a fresh List per call.
+                blockerBuffer.Clear();
+                root.Query<VisualElement>(className: "ui-block").ToList(blockerBuffer);
+                foreach (VisualElement blocker in blockerBuffer)
                 {
                     if (blocker.worldBound.Contains(panelPos))
                     {
