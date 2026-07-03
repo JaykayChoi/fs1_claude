@@ -96,7 +96,7 @@ Source of truth is the codegen descriptor YAML (`go/codegen/protopro/desc/c2l.ym
 `version:` field). Codegen emits it into the server (`ProtocolVersion`) and the client
 (`C2lProtocol.Version` / `L2cProtocol.Version` constants). The client login packet sources its
 version from those **generated constants** (`LobbyClient.CreateLoginClient`), never a hand-kept
-config value, so a codegen bump can't silently drift. The server **skips** the protocol-version
+config value, so a codegen bump can't silently drift. The go server **skips** the protocol-version
 check when `config.IsDevelopment()` (lobbyd dev env), so dev login is never blocked by a transient
 client/server skew. Do not bump the descriptor `version:` during development.
 

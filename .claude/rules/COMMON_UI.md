@@ -10,7 +10,7 @@ paths:
 
 ## Currency display
 
-Top-left currencies (Gold/Gem/Crew/Storage) and the overlay title/close row are part of the consolidated always-on `HudChromeView` (one UIDocument, sortingOrder 1) — they are NOT a separate top-bar document. The chrome sits at sortingOrder 1 (ABOVE the order-0 feature HUDs such as Mail/Inn) so the folded currency pills + overlay title/close render ON TOP of a focused overlay — the layering the former separate TopBar document provided. (A focused overlay declares `HudChromeSet.None`, hiding profile/quest/medals; only currencies + title/close remain, and they must paint over the overlay.) The pill strip (`top-bar__res-row`) and the title/close row (`top-bar__port-center` / `top-bar__close-row`) live inside `HudChromeView`'s single `main-hud__safe-frame`; the element names keep the `top-bar__*` prefix verbatim.
+Top-left currencies (Gold/Gem/Crew/Storage) and the overlay title/close row are part of the consolidated always-on `HudChromeView` (one UIDocument, sortingOrder 1) — they are NOT a separate top-bar document. The chrome sits at sortingOrder 1 (ABOVE the order-0 feature HUDs such as Mail/Inn) so the folded currency pills + overlay title/close render ON TOP of a focused overlay, staying visible while a full-screen HUD like Mail is open. (A focused overlay declares `HudChromeSet.None`, hiding profile/quest/medals; only currencies + title/close remain, and they must paint over the overlay.) The pill strip (`top-bar__res-row`) and the title/close row (`top-bar__port-center` / `top-bar__close-row`) live inside `HudChromeView`'s single `main-hud__safe-frame`; the element names keep the `top-bar__*` prefix verbatim.
 
 | Layer | Path |
 |---|---|
@@ -30,7 +30,7 @@ Every dismiss button — popup corners and the overlay chrome — MUST use the s
 
 | Layer | Path |
 |---|---|
-| Component | `UI/Common/common.uss` → `.common__close-btn` (icon + size + hover; `color: transparent` hides any `✕` a consumer still has in its UXML `text` — a Unity `Button` renders its own text, so there is no child label to hide). A consumer may shrink the size with a higher-specificity (two-class) selector — e.g. `.common__close-btn.port-popup__close-button` → 32×32. |
+| Component | `UI/Common/common.uss` → `.common__close-btn` (icon + size + hover; `color: transparent` hides any `✕` a consumer still has in its UXML `text` — a Unity `Button` renders its own text, so there is no child label to hide). A consumer may shrink the size with a higher-specificity (two-class) selector — e.g. `.common__close-btn.port-popup__close-button` → 33.33px (`port-popup-view.uss:77-80`; 60 ÷ 1.8, counter-scaling the port popup panel's `scale: 1.8` so the icon still renders ~60px on screen — see `UI_TOOLKIT.md` §USS vs CSS gotchas). |
 | Icon asset | `Resources/Art/UI/Icons/icon-close.png` |
 | Example | `UI/Login/save-list-view.{uxml,uss}` (shared visual + `save-list__close-button` for position only) |
 

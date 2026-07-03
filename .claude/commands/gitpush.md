@@ -14,7 +14,6 @@ If the changes span clearly separate concerns, split them into multiple logical 
 End every commit message with these two lines, each on its own line:
 
 ```
-Co-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>
 Claude-Session: <session-id>
 ```
 

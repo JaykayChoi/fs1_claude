@@ -238,7 +238,7 @@ One structural exception worth stating in the rule itself: **`mail receiveAll` i
 tx, so a single over-capacity mail can't block the batch. Details in `route/mail/mail_receive_all.go`.
 
 Future acquisition sites not yet ported from `reference/old_japchae_go` (comeback rebate, shop buy,
-checkin rewards, port trade) will each need this hook when added.
+checkin rewards) will each need this hook when added.
 
 ## DB Functions (affected rows)
 
@@ -356,6 +356,24 @@ The two sanctioned patterns:
 **Chat / broadcast channels are a different category** — `chat:guild:{guildId}`,
 `chat:global:server:{serverId}`, `system:server:{serverId}` are audience-scoped (multi-recipient,
 not a single user), so they do NOT follow the per-user rule and may remain entity-keyed.
+
+## Redis Key Namespace
+
+One line per key family — see the symbol that builds each key for the exact format:
+
+- `tradePricePercents:{serverId}:{portNo}` (`genv.tradePricePercentsKey`) — per-port per-goods price percent hash
+- `tradePricePercentLastAdvanced` (`genv.tradePricePercentLastAdvancedKey`) — realmd mean-reversion advance stamp, one field per serverId
+- `tradeTaxPermille:{serverId}` (`genv.tradeTaxPermilleKey`) — per-port 총독 tax rate, one field per portNo
+- `townCommerce:{serverId}:{portNo}` (`genv.townCommerceKey`) — town commerce level/exp hash
+- `tradeBought:{serverId}:{userId}:{portNo}` (`genv.tradeBoughtKey`) — per-user per-port bought state
+- `tradeEvents:{serverId}:{portNo}` (`genv.tradeEventsKey`) — per-port active trade events, one field per goodsNo
+- `townInvestAccum:{serverId}:{userId}` (`genv.townInvestAccumKey`) — per-user investment accumulator, one field per portNo
+- `townExpDecayLastAdvanced` (`genv.townExpDecayLastAdvancedKey`) — realmd commerce-exp decay advance stamp, one field per serverId
+- `live:lobbyd:*`, `live:pushd:*`, `live:pushd-notify:*` — node liveness registry
+
+The living inventory of every key family (used for integration-test cleanup) is the `patterns`
+slice in `go/integration/harness/cleanup.go` (`FS1-CLEANUP` marker) — check there for the current
+set rather than trusting this list to stay exhaustive.
 
 ---
 

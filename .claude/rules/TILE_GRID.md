@@ -17,7 +17,7 @@ paths:
 | Grid Cell Layout | **Isometric** (`HomesteadScene.unity`) | Static editor-authored tilemaps |
 | Camera | **Orthographic** | size = 10 |
 | View Style | **QuarterView (Isometric grid)** | |
-| Rendering | **Y-sort, Custom Axis (0, 1, 0)** | Sorting layers Ground / GameplayYSort / Foreground / UI; SpriteSortPoint=Pivot; TilemapRenderer.Mode=Individual on Y-sorted tilemaps |
+| Rendering | **Y-sort, Custom Axis (0, 1, 0)** | Sorting layers per §Y-sort Rules below (draw order, back→front); SpriteSortPoint=Pivot; TilemapRenderer.Mode=Individual on Y-sorted tilemaps |
 
 ## Coordinate Transform Rules
 
@@ -37,7 +37,7 @@ Scope: `Lifetime.Scoped` per scene. Singleton classes MUST NOT cache the instanc
 ## Y-sort Rules
 
 - Camera: `transparencySortMode = CustomAxis`, axis `(0, 1, 0)`. Authoritative source is the URP 2D Renderer Data asset (`m_TransparencySortMode = 3`, axis `(0,1,0)`); `CameraTransparencySortSetup` is a runtime safety net.
-- Sorting Layers (draw order, back→front): `Ground` < `CloudOverlay` < `GameplayYSort` < `Foreground` < `UI`. (`Objects` 레이어도 TagManager에 존재하나 현재 미사용.)
+- Sorting Layers (draw order, back→front): `Ground` < `CloudOverlay` < `GameplayYSort` < `Foreground` < `UI`. (The `Objects` layer also exists in TagManager but is currently unused.)
 - Per-Tilemap settings: visual ground layers may use `TilemapRenderer.Mode = Chunk`; any Y-sorted tilemap MUST use `Mode = Individual`. `TilemapRendererValidator` warns at scene load if violated.
 - Per-SpriteRenderer settings: `sortingLayerName = SortingLayerUtil.GameplayYSort`, `spriteSortPoint = SpriteSortPoint.Pivot`. Mari sprite pivot is set to foot-center via the Sprite Editor; the runtime loads sliced sub-sprites via `IAssetLoader.LoadAllAsync<Sprite>` so the editor pivot reaches runtime.
 - **PlayerController exception**: Mari uses an additional manual `sortingOrder` override every frame — `sortingOrder = -(Mathf.RoundToInt(footY * 100))` where `footY = transform.position.y - 0.08f` (sprite pivot is 16px above bottom at PPU=200, so visual feet are 0.08 world units below transform.position). Facilities and objects rely solely on the CustomAxis transparency sort; the player uses this explicit integer sort on top of it.
@@ -101,12 +101,13 @@ HomesteadConfig.MapSideLengthInTiles × HomesteadConfig.MapSideLengthInTiles
 
 ### Owned Area Side Length
 
-```csharp
-ownedAreaSideLength =
-    FS1.Cms.HomesteadInitialOwnedAreaSideLengthInTiles
-    + AccountStore.HomesteadExpansionCount
-    * FS1.Cms.HomesteadExpansionStepSideLengthInTiles;
 ```
+ownedAreaSideLength = HomesteadInitialOwnedAreaSideLengthInTiles + Σ(TileExpansion[1..ExpansionCount].ExpansionTileLength)
+```
+
+The side length is the initial length plus the SUM of each expansion step's `ExpansionTileLength` (steps can differ per row — it is not a fixed-step multiplication). Authority: `OwnedAreaService.CurrentSideLength` / `OwnedAreaService.SumExpansionTileLength` (`FS1/Assets/Scripts/Game/World/Homestead/OwnedAreaService.cs`), which sums CMS `TileExpansion` rows `No=1..ExpansionCount` via `ICmsProvider.GetTileExpansion`. Do not inline this formula elsewhere — read it from `OwnedAreaService` so a future per-step data change can't silently desync a copy.
+
+**Expansion-count state chain**: CMS `TileExpansion` rows (per-step `ExpansionTileLength`) → `AccountStore.HomesteadExpansionCount` (`FS1/Assets/Scripts/Models/AccountStore.cs`, updated from `L2C.ExpandTile`) → `RuntimeHomesteadMapConfig.ExpansionCount` (`FS1/Assets/Scripts/Game/World/Homestead/RuntimeHomesteadMapConfig.cs`, the `IHomesteadMapConfig` composite that reads `ExpansionCount` live from `AccountStore` while the static map-band fields come from the `HomesteadConfig` asset) → `OwnedAreaService` (reads `IHomesteadMapConfig.ExpansionCount`, lazily recomputes `CurrentBounds` when it changes).
 
 All units are **tile counts per side**.
 
@@ -134,15 +135,17 @@ As a result, `ownedAreaOriginX` decreases as expansion grows, while `ownedAreaOr
 
 ### Reference Test Cases
 
-Conditions: `HomesteadMapSideLengthInTiles=200`, `InitialOwnedAreaSideLength=20`, `ExpansionStepSideLength=20`
+Conditions: `HomesteadMapSideLengthInTiles=200`, `InitialOwnedAreaSideLength=20`. With the current CMS `TileExpansion` data, all 20 step rows carry the same `ExpansionTileLength=4`, so each expansion count adds a uniform 4 tiles per side:
 
 | HomesteadExpansionCount | ownedAreaSideLength | ownedAreaOrigin | x range   | y range    |
 |------------------------:|--------------------:|-----------------|-----------|------------|
 | 0                       | 20                  | `(90, 50)`      | `90~109`  | `50~69`    |
-| 1                       | 40                  | `(80, 50)`      | `80~119`  | `50~89`    |
-| 2                       | 60                  | `(70, 50)`      | `70~129`  | `50~109`   |
-| 3                       | 80                  | `(60, 50)`      | `60~139`  | `50~129`   |
-| 4                       | 100                 | `(50, 50)`      | `50~149`  | `50~149`   |
+| 1                       | 24                  | `(88, 50)`      | `88~111`  | `50~73`    |
+| 2                       | 28                  | `(86, 50)`      | `86~113`  | `50~77`    |
+| 3                       | 32                  | `(84, 50)`      | `84~115`  | `50~81`    |
+| 4                       | 36                  | `(82, 50)`      | `82~117`  | `50~85`    |
+
+At `HomesteadExpansionCount=20` (all CMS rows applied), the owned area reaches `MaxOwnedAreaSideLength=100`: `ownedAreaSideLength=100`, `ownedAreaOrigin=(50, 50)`, `x range=50~149`, `y range=50~149`. If the CMS per-step values ever stop being uniform, recompute from `OwnedAreaService.SumExpansionTileLength` rather than trusting this table.
 
 ## Passability System
 
@@ -152,7 +155,7 @@ Conditions: `HomesteadMapSideLengthInTiles=200`, `InitialOwnedAreaSideLength=20`
 - `PassabilityManager.Block(BoundsInt)` writes a blocker `Tile` (`Assets/Content/Homestead/Art/Tiles/Plains/Isometric/Colliders/ColliderTiles/cube08-a.asset`, wired via `HomesteadLifetimeScope.blockerTile`) into the bounds. `Unblock(BoundsInt)` clears them. Both raise `BlockChanged`.
 - `IsPassable(Vector3Int)` simply tests `!colliderTilemap.HasTile(cell)`.
 - `FacilitySpawner` calls `Block` for `!IsPassable` facilities; `BuildPlacementService.TryConfirm` calls `Block` after a placement is confirmed; `FacilityEditController` calls `Unblock` on entering edit mode and `Block` on exit.
-- The map perimeter is painted with the same blocker tile in `Tilemap-Collider` to bound Mari to the play area. (에디터에서 수동으로 직접 칠한 것 — 런타임 코드로 강제되지 않음.)
+- The map perimeter is painted with the same blocker tile in `Tilemap-Collider` to bound Mari to the play area. (Manually painted in the editor — not enforced by runtime code.)
 
 ### Blocking Tile Spec
 

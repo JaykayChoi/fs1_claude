@@ -300,8 +300,8 @@ CREATE TABLE `ports` (
     `inn_crew_no_1` INT NOT NULL DEFAULT '0',
     `inn_crew_no_2` INT NOT NULL DEFAULT '0',
     `inn_crew_no_3` INT NOT NULL DEFAULT '0',
-    `inn_hired_flags` TINYINT NOT NULL DEFAULT '0',
     `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `inn_hired_flags` TINYINT NOT NULL DEFAULT '0',
     PRIMARY KEY (`user_id`, `port_no`)
 );
 ```

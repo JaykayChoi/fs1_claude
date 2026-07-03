@@ -1,26 +1,45 @@
-# UI Icon Tight-Crop Guide
+# UI Icon Tight-Crop Guide (non-sticker icons)
 
-How to import an AI-generated icon PNG (e.g. files under `reference/ai_generated_img/icon/`) into a UI Toolkit medal button so it fills the button like the existing `icon-harvest-all.png` does.
+How to turn an AI-generated icon PNG into a tightly-cropped PNG that fills a UI
+Toolkit button/element the way `-unity-background-scale-mode: scale-to-fit`
+expects, for icons that are **not** part of the sticker SVG pipeline.
+
+## Which workflow?
+
+- **HUD sticker-style icon** (cream die-cut halo, dark outline, warm flat
+  fills — the top-right/medal-button icon set) → use
+  `.claude/guide/ICON_SVG_GUIDE.md`. That pipeline is SOURCE OF TRUTH for its
+  14 outputs; **never hand-edit them** — edit `final_icons.mjs` and re-run the
+  pipeline instead.
+- **Any other / one-off UI icon** (e.g. the close / return-home / tray-expand
+  family, or a new single-purpose icon that isn't part of the sticker set) →
+  use this guide's AI-generate-then-crop flow.
 
 ## The Problem
 
-AI-generated icon PNGs usually ship as a large square canvas (e.g. 1254×1254) with the medal artwork centered and surrounded by transparent padding plus a soft drop-shadow / glow that fades out into the alpha=0 area.
+AI-generated icon PNGs usually ship as a large square canvas (e.g. 1254×1254) with the artwork centered and surrounded by transparent padding plus a soft drop-shadow / glow that fades out into the alpha=0 area.
 
-Unity's sprite auto-trim picks the bounding box of every pixel with `alpha > 0`, which catches the soft glow. The resulting sprite rect is much larger than the visible medal, so `-unity-background-scale-mode: scale-to-fit` shrinks the medal to fit that oversized rect inside the button, leaving an empty border between the artwork and the button frame.
+Unity's sprite auto-trim picks the bounding box of every pixel with `alpha > 0`, which catches the soft glow. The resulting sprite rect is much larger than the visible icon, so `-unity-background-scale-mode: scale-to-fit` shrinks the icon to fit that oversized rect inside the button, leaving an empty border between the artwork and the button frame.
 
 `scale-and-crop` and tweaking the `.meta` `rect:` field do NOT fix this reliably — Unity recomputes the sprite rect from the source PNG's alpha bounds on every reimport (`AssetDatabase.ForceReserializeAssets` reverts manual rect edits).
 
-The robust fix is to crop the PNG file itself to the *solid* medal bbox before Unity imports it, the same way `icon-harvest-all.png` was authored.
+The robust fix is to crop the PNG file itself to the *solid* icon bbox before Unity imports it, the same way `icon-close.png` / `icon-return-home.png` / `icon-tray-expand.png` were authored.
 
 ## Procedure
 
-1. **Locate the source PNG.** Reference assets live under `reference/ai_generated_img/icon/<name>.png`. Do not modify the reference file; treat it as the untouched source.
+1. **Locate the source PNG.** Reference assets live under
+   `reference/ai_img/icon/new/<name>.png` for icons awaiting processing, and
+   `reference/ai_img/icon/backup/<name>.png` for older AI sources kept for
+   reference. Do not modify the reference file; treat it as the untouched
+   source. Source filenames don't necessarily match the shipped `icon-*`
+   name — e.g. `reference/ai_img/icon/new/comback.png` is the source for
+   `icon-return-home.png`, `top_expand.png` for `icon-tray-expand.png`.
 
 2. **Compute the solid alpha bbox** with Python + PIL + numpy. Use `alpha >= 128` as the solid-pixel threshold to skip the soft glow.
 
    ```bash
    python -c "from PIL import Image; import numpy as np; \
-   im = Image.open('C:/work/fs1_claude/reference/ai_generated_img/icon/<name>.png'); \
+   im = Image.open('C:/work/fs1_claude/reference/ai_img/icon/new/<name>.png'); \
    a = np.array(im.split()[-1]); ys, xs = np.where(a >= 128); \
    print(f'bbox x=[{xs.min()},{xs.max()}] y=[{ys.min()},{ys.max()}] w={xs.max()-xs.min()+1} h={ys.max()-ys.min()+1}')"
    ```
@@ -29,7 +48,7 @@ The robust fix is to crop the PNG file itself to the *solid* medal bbox before U
 
    ```bash
    python -c "from PIL import Image; \
-   Image.open('C:/work/fs1_claude/reference/ai_generated_img/icon/<name>.png') \
+   Image.open('C:/work/fs1_claude/reference/ai_img/icon/new/<name>.png') \
    .crop((<left>, <top>, <xmax+1>, <ymax+1>)) \
    .save('C:/work/fs1_claude/FS1/Assets/Resources/Art/UI/Icons/icon-<kebab-name>.png')"
    ```
@@ -40,7 +59,7 @@ The robust fix is to crop the PNG file itself to the *solid* medal bbox before U
    rm FS1/Assets/Resources/Art/UI/Icons/icon-<kebab-name>.png.meta
    ```
 
-   Do NOT copy `icon-harvest-all.png.meta` and rename it — duplicate GUIDs cause asset conflicts.
+   Do NOT copy an existing icon's `.meta` and rename it — duplicate GUIDs cause asset conflicts.
 
 5. **Refresh and verify.**
 
@@ -53,20 +72,13 @@ The robust fix is to crop the PNG file itself to the *solid* medal bbox before U
 
 ## Button USS
 
-For medal buttons whose artwork is a full circular medallion (matches `.main-hud__medal-btn`'s 108×108 / 135×135 circle), the artwork already has its own brass border. Suppress the USS-painted brass background so it doesn't peek around the artwork:
+The exact styling depends on the consuming element (a 108×108 medal button, a smaller tray toggle, a 60×60 shared close button, …) — check the existing selector for the icon's button before writing a new one. Two recurring patterns:
 
-```css
-#main-hud__<feature>-button {
-    background-image: url("../../../Resources/Art/UI/Icons/icon-<kebab-name>.png");
-    background-color: rgba(0, 0, 0, 0);
-    border-width: 0;
-}
-```
-
-Leave `-unity-background-scale-mode` at the default (`scale-to-fit` inherited from `.main-hud__medal-btn`). With a tight PNG, scale-to-fit fills the button without distortion.
+- If the artwork already carries its own outline/border (no separate chrome needed), suppress the USS-painted background so it doesn't peek around the artwork: `background-color: rgba(0, 0, 0, 0); border-width: 0;`.
+- Leave `-unity-background-scale-mode` at `scale-to-fit` (the common default) so a tight PNG fills the element without distortion, preserving its natural aspect ratio.
 
 ## Notes
 
 - `numpy` may emit harmless MINGW-W64 / `RuntimeWarning` lines on Windows — they do not affect the bbox computation.
-- If the artwork is rectangular rather than circular, the same procedure works; the button will simply render the non-square sprite letterboxed inside the round button frame, which is usually undesirable for medal buttons. Prefer roughly-square source artwork for these buttons.
+- If the artwork is rectangular rather than square, the same procedure works; a round button frame will letterbox the non-square sprite, which is usually undesirable for circular buttons. Prefer roughly-square source artwork for those.
 - The reference source PNG under `reference/` is never modified. Cropping always produces a new file under `FS1/Assets/Resources/Art/UI/Icons/`.

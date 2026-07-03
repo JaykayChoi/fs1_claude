@@ -1,5 +1,7 @@
 Update `.claude/rules/MYSQL_SCHEMA.md` by applying all migration Up sections in filename-ascending order.
 
+**Scope: MySQL only** (`go/mig`). The SQLite schema (`.claude/rules/SQLITE_SCHEMA.md`) is hand-maintained per the `LOCALBACKEND.md` workflow and is NOT covered by this command.
+
 ## Steps
 
 1. List all files in `go/mig/migrations/` sorted by filename ascending

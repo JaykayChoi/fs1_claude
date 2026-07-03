@@ -1,6 +1,7 @@
 ---
 paths:
-  - "FS1/Assets/Scripts/Game/Bootstrap/**"
+  - "FS1/Assets/Scripts/Core/BootstrapController.cs"
+  - "FS1/Assets/Scripts/Core/DI/**"
   - "FS1/Assets/Scripts/Views/Login/**"
   - "FS1/Assets/Scenes/BootstrapScene.unity"
   - "FS1/Assets/Scenes/LoginScene.unity"

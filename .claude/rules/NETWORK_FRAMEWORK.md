@@ -13,7 +13,7 @@ Unity client network framework implemented in `FS1/Assets/Scripts/Network/`.
 - `NetworkClientBase` (abstract, `Network/Core/`) — holds `NetworkSession`, `NetworkEventBus`, `NetworkConfig`. Provides `SendAsync<TReq, TRes>`, `PublishL2CResponse`, `HandleError`, and shared events (`OnSessionExpired`, `OnNetworkError`, `OnServerError`).
 - `ILobbyClient` / `LobbyClient` (`Network/Clients/`) — the lobby (C2L) channel. Extends `NetworkClientBase`. **Only DI-injected interface, never resolve `LobbyClient` concrete or a singleton accessor.**
 - `HttpTransport` (`Network/Core/HttpTransport.cs`) — UnityWebRequest + Newtonsoft.Json HTTP POST layer (do not modify).
-- `NetworkSession` — session state (`X-Secret-Session` header), ping scheduling.
+- `NetworkSession` — session state (`X-Secret-Session` header). Ping cadence lives in `ClientNetworkBootstrap.Update` via `IPingConfig` (`Network/IPingConfig.cs`).
 - `NetworkConfig` — server address (default `localhost:9001`), protocol versions, route constants.
 - `NetworkEventBus` (DI singleton) — type-based pub/sub used by Stores. Stores `Subscribe<T>` in ctor and `Unsubscribe<T>` in `Dispose` (every Store implements `IDisposable`).
 - `ClientNetworkBootstrap` (MonoBehaviour) — drives `lobby.ReqPing()` on Update.
@@ -106,6 +106,8 @@ Register in `ProjectLifetimeScope` as singleton:
 ```csharp
 builder.Register<SomeStore>(Lifetime.Singleton).As<ISomeStore>().AsSelf();
 ```
+
+Constructor subscription here is the sanctioned Store carve-out to DI_GUIDE §7 Rule 3 ("no side effects in DI-resolved constructors") — Stores are eagerly resolved in `RegisterBuildCallback`, so the subscription is guaranteed live before the first server response arrives.
 
 ## Calling a Request
 

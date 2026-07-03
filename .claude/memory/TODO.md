@@ -2,7 +2,7 @@
 
 Outstanding work the codebase carries forward, grouped by **when** each item must be addressed. Completed items are deleted from this file, not checked off.
 
-> **HTML rendering note (for /docs-sync)**: This document is structured around *trigger conditions* rather than topics. The HTML view at `docs/.claude/memory/TODO.html` should make the "when" axis visually dominant — see the [HTML visualization guidance](#html-visualization-guidance-for-docs-sync) section at the bottom for the exact contract.
+> **HTML rendering note (for /docs-sync)**: This document is structured around *trigger conditions* rather than topics. The HTML view at `docs/.claude/memory/TODO.html` should make the "when" axis visually dominant — exact contract: `.claude/commands/docs-sync.md` § TODO.md rendering contract.
 
 ---
 
@@ -38,8 +38,7 @@ Tasks that don't block any release but are good to close out while the relevant 
 
 ### Architecture / DI
 
-- **Remove `viewModel?.Dispose()` from `LoginView.OnDestroy`**: `LoginViewModel` is registered in `LoginLifetimeScope` (VContainer-managed, `Lifetime.Scoped`). Per CLIENT_RULE section 10 rule 12, Views must not call `Dispose()` on VContainer-managed ViewModels — the container tears them down on scene unload. The current `viewModel?.Dispose()` call in `LoginView.OnDestroy` (line ~121) is a double-dispose. It works today only because `ReactiveProperty.Dispose()` is idempotent (clears the subscriber list, subsequent calls are no-ops). Remove the call and verify no regression in the Login → Homestead transition lifecycle.
-- **Remove `TopBarView.ViewModel` public getter**: close the external write path `topBarView.ViewModel.Gold.Value = ...`. Prerequisite: grep all call sites. If zero, one-line removal. If non-zero, introduce `ICurrencyState` / `IReadOnlyCurrencyState` and route `TopBarViewModel` through that pair.
+- **Remove `viewModel?.Dispose()` from `LoginView.OnDestroy`**: `LoginViewModel` is registered in `LoginLifetimeScope` (VContainer-managed, `Lifetime.Scoped`). Per CLIENT_RULE section 10 rule 12, Views must not call `Dispose()` on VContainer-managed ViewModels — the container tears them down on scene unload. The `viewModel?.Dispose()` call in `LoginView.OnDestroy` is a double-dispose. It works today only because `ReactiveProperty.Dispose()` is idempotent (clears the subscriber list, subsequent calls are no-ops). Remove the call and verify no regression in the Login → Homestead transition lifecycle.
 
 ---
 
@@ -156,6 +155,8 @@ Related: `.claude/rules/LOCALIZATION.md` Font Policy section, and the weight-spl
 
 Walking-skeleton functionality is complete. Below covers infrastructure HA, observability, and operational hardening. `.omc/SESSION_TODO.md` tracks in-flight functional work.
 
+> Overlap note: several items below are also specced as tasks in `GO_REFACTORING.md` — Sentinel + per-call Redis timeouts → T-48, nodeId slot lease → T-50, and the Network-security items → T-30/T-31/T-33/T-35/T-64. Execute from the task spec there; this section carries the operational context.
+
 #### Redis HA & registry resilience
 
 - **Sentinel support in `common/wredis`**: current `FConfig` is single-mode only. Add `SentinelAddrs []string` and `MasterName string`; switch to `redis.NewFailoverClient`. Without this, Redis is a single point of failure for service discovery, Pub/Sub kick, and the heartbeat registry.
@@ -204,7 +205,6 @@ Walking-skeleton functionality is complete. Below covers infrastructure HA, obse
 
 #### Operational procedures
 
-- **Incident runbook**: Redis outage, lobbyd crash, pushd crash, realmd crash, DB pool exhaustion, P2C imbalance, dup-kick storm. Per-symptom: detection signal → triage steps → mitigation → escalation.
 - **Migration deployment hint**: the `users.last_lobbyd_id` / `last_pushd_id` migration (`20260517012634-add-last-lobbyd-pushd-columns-to-users.sql`) holds metadata locks during InnoDB online-DDL. For production deployment, either add `ALGORITHM=INPLACE, LOCK=NONE` hints or document a `pt-online-schema-change` path.
 - **gconf semantic separation for multi-shard rollout**: currently `gconf.SqflakeNodeId` (process identity) is overloaded; `session.ServerId()` carries shard identity per user. For multi-shard GM kick / cross-shard admin operations, plan G4 calls for separate `gconf.NodeId` (process) and `gconf.ServerId` (shard, when single-shard-per-lobbyd) fields. Defer unless multi-shard actually ships.
 
@@ -243,26 +243,4 @@ Walking-skeleton progress switched off some lobbyd callers (GM / profile / guild
 
 ---
 
-## HTML visualization guidance (for /docs-sync)
-
-When this file is converted to `docs/.claude/memory/TODO.html`, the HTML must make the **trigger axis** (when each item must be done) the first thing a reader sees. Topic axis comes second.
-
-### Required visual treatment
-
-1. **Top of the page — trigger legend card**: render the [Section legend](#section-legend) table inside a `.summary-card`, and inside it use three coloured badges that match the corresponding section headings:
-   - `<span class="badge">During development</span>` — neutral / info colour.
-   - `<span class="badge danger">Before live launch</span>` — red / warn colour, this is the launch-gating bucket.
-   - `<span class="badge warn">Before implementing X</span>` — yellow / conditional, fires only on a trigger.
-2. **Section heading badges**: prepend each of the three top-level section headings (`During development`, `Before live launch`, `Before implementing X`) with the matching badge so the trigger class is obvious without reading the section title.
-3. **Sub-section grouping inside "Before live launch"**: the launch bucket contains several distinct capability areas (gatewayd S3, font policy, server scalability, network security). Each MUST be rendered as a separate visual card (`.callout` block or table-grouped section) so a reader can spot the "is my area done?" answer at a glance. Do not collapse them into one wall of bullet points.
-4. **Trigger callouts under "Before implementing X"**: every `Trigger:` line must be wrapped in a `<div class="callout info">` (or similar) with a bold `<div class="callout-title">Trigger</div>` so the dependency relationship is visually pulled out of the body text.
-5. **Checklists**: keep the `- [ ]` bullets as HTML checkbox lists (disabled `<input type="checkbox" disabled>`), so the "what remains" feel survives the format conversion.
-6. **No table-of-contents anchors invented**: only the anchors that exist in this markdown (the three section headings + the legend) need to be linkable. Do not invent fake anchor IDs for sub-sections — they will rot.
-7. **Mermaid timeline / flowchart (optional, only if it adds value)**: a small mermaid timeline showing `now → during-development → before-live-launch → live` may be added at the top, but only if it materially clarifies the trigger ordering. Skip if it would just restate the section legend.
-
-### Hard rules
-
-- The HTML translation language stays Korean (per the `/docs-sync` standard) — only this `TODO.md` source is English.
-- Do not add or remove items during conversion. Every bullet here must appear there, and nothing extra.
-- File paths, code identifiers, package names, CLI commands, SQL — keep the original English form, do not localize.
-- Footer must link back to `.claude/memory/TODO.md`.
+HTML rendering: the trigger-axis-dominant contract lives in .claude/commands/docs-sync.md § TODO.md rendering contract.

@@ -309,7 +309,6 @@ var config = new GameConfig
 
 - Growable containers: prefer `List<T>`.
 - Fixed-size containers: prefer arrays.
-- Use collection expressions when available: `string[] vowels = ["a", "e"];`
 
 ### using Statement
 

@@ -23,8 +23,9 @@ appends to this list as more are designated:
 - `pushd` (entire service)
 - chat (채팅)
 
-For the full file/route-level go↔localbackend no-counterpart catalog — including route-level
-non-implementations such as `cheat/setBoolVar` and `cheat/pendingMail` — see
+For the full file/route-level go↔localbackend no-counterpart catalog — including the
+route-level non-implementation `cheat/setBoolVar` and intentional divergences such as
+`cheat/pendingMail` (localbackend materializes the mail row directly instead of queuing) — see
 [`LOCALBACKEND_NO_COUNTERPART.md`](../memory/LOCALBACKEND_NO_COUNTERPART.md).
 
 ## Rule

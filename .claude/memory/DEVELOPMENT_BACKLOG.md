@@ -79,21 +79,21 @@ Scope: gatewayd / lobbyd / realmd / pushd / common / cms / serr / mig / integrat
 claims were refuted or downgraded on re-verification, so **trust the plan file, not memory
 of the review**.
 
-- **Status:** review + re-verification complete; **zero fixes applied yet**. Every task is
+- **Status:** the P0 hotfix batch (T-01..T-23) is applied and externally reviewed
+  (packet: `reference/P0_REVIEW_REQUEST.md`); **P1/P2/P3 remain**. Every remaining task is
   specced (files, exact change, named tests, acceptance criteria) and ready for any session.
 - **Plan & spec:** `.claude/memory/GO_REFACTORING.md` — fully self-contained: as-built
   architecture context, the re-verification triage table, and all tasks. Finding IDs
   (ARCH-x/GW-x/RM-x/PD-x/LC-x/LR-x/LD-x/CM-x) are internal labels defined in that file;
   no other document exists or is needed.
-- **Task structure:** P0 hotfix batch (T-01..T-23 — small independent diffs, each with a
-  named test); P1 security (T-30 secrets→env+rotation, T-31 internal-RPC shared-secret
-  middleware, T-32 OAuth aud/issuer/alg, T-33 appsealing input safety, T-34 mig destructive
-  guards, T-35 selfjwt); P2 concurrency/availability (T-40..T-43 pushd races, T-44 logout
-  unification, T-45 login/logout atomicity, T-46 body limits, T-47 500-not-logout error
-  semantics, T-48..T-50 wredis/sqflake, T-51 realmd eviction job + leader lock, T-52..T-56);
-  P3 feature-gated workstreams (T-60 IAP pipeline, T-61 facility placement validation,
-  T-62 PII erasure, T-63 metrics, T-64 rate limiting, T-65..T-68); P4 deferred/dropped
-  table with reasons.
+- **Remaining task structure:** P1 security (T-30 secrets→env+rotation, T-31 internal-RPC
+  shared-secret middleware, T-32 OAuth aud/issuer/alg, T-33 appsealing input safety, T-34 mig
+  destructive guards, T-35 selfjwt); P2 concurrency/availability (T-40..T-43 pushd races,
+  T-44 logout unification, T-45 login/logout atomicity, T-46 body limits, T-47 500-not-logout
+  error semantics, T-48..T-50 wredis/sqflake, T-51 realmd eviction job + honest tests,
+  T-52..T-56); P3 feature-gated workstreams (T-60 IAP pipeline, T-61 facility placement
+  validation, T-62 PII erasure, T-63 metrics, T-64 rate limiting, T-65..T-68); P4
+  deferred/dropped table with reasons.
 
 ### How to execute (essentials for a fresh session)
 
@@ -103,9 +103,9 @@ of the review**.
   via the heartbeat-freshness cutoff (eviction job = hygiene, not correctness); the lobbyd
   self-SIGINT on Redis loss must be KEPT (degrade-in-place would allow dual-node writes) and
   only needs jitter; `users.last_lobbyd_id` is read only by the self-healing login CAS.
-- Suggested order: P0 batch → T-30 (operator rotation has lead time) + T-56 (named-env
-  config loader — unblocks every `IsProduction()`-keyed guard) → T-31 / T-34 / T-40 / T-41 /
-  T-44 → remaining P2 → P3 as each feature approaches.
+- Suggested order: T-30 (operator rotation has lead time) + T-56 (named-env config loader —
+  unblocks every `IsProduction()`-keyed guard) → T-31 / T-34 / T-40 / T-41 / T-44 →
+  remaining P2 → P3 as each feature approaches.
 - Generated files (`serr/error_gen.go`, `cms/*_gen.go`, `proto/*_gen.go`) are changed via
   the codegen descriptors + re-running codegen, never edited directly — T-47 (new
   `HandleServerError` handle) and T-46 (new `CodeRequestTooLarge`) both go through codegen.
@@ -124,18 +124,12 @@ of the review**.
 
 - **Security:** real DB/AES/API secrets committed to git + passwordless Redis everywhere
   (T-30); unauthenticated GM / realmd-admin / pushd-noti control planes (T-31); OAuth
-  verifiers check no audience and Apple returns a populated identity even on FAILED
-  verification (T-09 hotfix + T-32); `mig reset` = unguarded DROP DATABASE wired into the
-  build pipeline (T-34); `cheat/setBoolVar` lacks the dev gate → any user can flip global
-  economy bypass flags on a cheat build (T-05).
+  verifiers check no audience (T-32 — the T-09 hotfix half is in place); `mig reset` =
+  unguarded DROP DATABASE wired into the build pipeline (T-34).
 - **Crash/correctness:** pushd `FStore.Channels` unguarded map — one Noti+Chat collision
-  kills the whole process, unrecoverable (T-40); gatewayd public endpoint panics on
-  `Platform:"NA"` (T-02); guest-login guard fall-through issues sessions to linked accounts
-  (T-01, latent until the route is wired); unique-item diff bugs — wrong type assert panics,
-  discarded slice disables bad-unique validation (T-03/T-04); static sqflake nodeId →
-  duplicate PKs the moment two instances run from the same config (T-50); login/new-user
-  creation is non-atomic — bricked accounts + permanent population drift on mid-failure
-  (T-45).
+  kills the whole process, unrecoverable (T-40); static sqflake nodeId → duplicate PKs the
+  moment two instances run from the same config (T-50); login/new-user creation is
+  non-atomic — bricked accounts + permanent population drift on mid-failure (T-45).
 - **Incident amplification:** transient DB errors map to 400+HandleClose → mass session
   eviction during any DB blip, and 5xx is invisible to monitoring (T-47); no request body
   limits in any daemon — unauthenticated multi-GB POST buffered up to 3× (T-46); fleet-wide
@@ -229,11 +223,14 @@ shared-singleton blast radius — explicitly rejected in the plan).
 - **Distributed-session architecture review** — kick / pushd per-user / ownership design is
   implemented and integration-tested; open design questions (sweep removal, accountId-keying,
   ack-on-no-session, two ownership records) are written up for external review in
-  `go/docs/dist_session_review.md` (§7). Pending external answers.
+  `reference/dist_session_review.md` (§7). Pending external answers.
 - **changeServer cross-server kick** — dormant. When server-switch is enabled, FS1's
   per-(account,server)-row ownership will not kick the account's session on a different server; an
   explicit account-level prior-session kick must be added. Tripwire documented at
   `go/lobbyd/session/kick_subscriber.go` (`pendingKicks`). Cross-cutting — also belongs in `TODO.md`.
-- **realmd schedule framework** — realmd runs the phase-2 trade 시세 mean-reversion cron
-  (`schedule.RegisterTradePricePercentJob`, hourly per-server) over its server-list provider — its first
-  and currently only registered job.
+- **realmd schedule framework** — realmd runs two registered per-server cron jobs over its
+  server-list provider: the trade 시세 mean-reversion recompute
+  (`schedule.RegisterTradePricePercentJob`, 10-min cadence, with the 교역 이벤트 pass riding
+  each fire) and the PortLevel commerce-exp decay (`RegisterPortLevelExpDecayJob`, ~8h).
+  Every fire is guarded by a per-fire Redis lease (one instance runs, losers skip — see
+  `schedule/job.go`), and downtime catch-up runs off per-server last-advanced stamps.

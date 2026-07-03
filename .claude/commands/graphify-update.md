@@ -77,12 +77,4 @@ Use `detect` instead of `detect_incremental` for full rebuild.
 
 ---
 
-## Scale Reference
-
-| | Unity | lobbyd |
-|-|-------|--------|
-| Files | 83 | 288 |
-| Chunks (22/ea) | 4 | 14 |
-| AST nodes | ~2044 | ~3068 |
-| Final nodes | ~2083 | ~3972 |
-| Communities | 238 | 452 |
+Current scale: see the Summary header of each `graphify-out_*/GRAPH_REPORT.md`.

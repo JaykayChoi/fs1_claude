@@ -44,16 +44,7 @@ FS1/Assets/Scripts/Cms/
 ├── CmsEx.cs                # hand-written — derived lookup maps
 ├── CmsLocalization.cs      # hand-written — locale-aware row text accessor
 └── Tables/                 # ScriptableObject .asset files (outside Resources/)
-    ├── CmsCrewTable.asset
-    ├── CmsDefaultFacilityTable.asset
-    ├── CmsDefaultItemTable.asset
-    ├── CmsEnumTextTable.asset
-    ├── CmsFacilityTable.asset
-    ├── CmsGoodsTable.asset
-    ├── CmsItemBoxTable.asset
-    ├── CmsItemTable.asset
-    ├── CmsPortTable.asset
-    └── CmsRegionTable.asset
+    └── Cms{Name}Table.asset  # one per CMS table — see FS1/Assets/Scripts/Cms/Tables/ for the current set
 ```
 
 Tables live outside `Resources/` — not auto-bundled into the build. Access is exclusively via Addressables (runtime) or `AssetDatabase` (Editor).
@@ -74,7 +65,7 @@ private async UniTask InitializeCmsAsync()
 
 `CmsManager.InitializeAsync`:
 
-1. Runs 10 `UniTask.WhenAll` parallel loads via `IAssetLoader.LoadCachedAsync<T>("CmsXxxTable", ct)` (`AddressablesAssetLoader` under the hood — `Addressables.LoadAssetAsync<T>`).
+1. Runs one `UniTask.WhenAll` parallel load per CMS table via `IAssetLoader.LoadCachedAsync<T>("CmsXxxTable", ct)` (`AddressablesAssetLoader` under the hood — `Addressables.LoadAssetAsync<T>`).
 2. After all tables resolve, runs each table's `.Initialize()` (row → dictionary build).
 3. Runs `ResolveForeignKeys()` to wire FK row references.
 4. Sets `isInitialized = true`.

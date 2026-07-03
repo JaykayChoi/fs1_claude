@@ -31,6 +31,9 @@ Blocked:
   git push --force-with-lease      -> force push
   gh pr create                     -> PR creation
 
+Note: `git checkout <file>` (without `--`) is blocked as branch-like — use `git checkout -- <file>` for file restores.
+Bare `git push` with a trailing pipe (e.g. `2>&1 |`) is misread as remote/branch and blocked — run `git push` without pipes (see gitpush.md).
+
 == .gitignore protection ==
 
 Blocked:

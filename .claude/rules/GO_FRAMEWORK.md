@@ -26,6 +26,13 @@ Project structure, legacy reference, and CMS type conventions for the Go server.
 | `botm/kaiju/` | Test-bot client library (used by lobbyd tests + integration tests) |
 | `integration/` | Multi-process E2E test harness |
 | `cmd/portdist/` | Port-distance tool |
+| `cmd/serverparity/` | CI link-checker for the `// SERVER-PARITY:` comment-anchor contract between go server files and their localbackend twins |
+
+`realmd`'s scheduler model: `realmd/schedule/scheduler.go` (`FScheduler` — cron v3 cadence, panic
+recovery, overlap guard, per-fire Redis lease so only one instance runs each fire), `stagger.go`
+(`StaggeredRun` — timezone/load stagger primitive), `price_percent_rng.go` (`IRng`/`fRng` —
+deterministic seeded RNG for 시세 mean reversion). Read each file's header comment before adding a
+new scheduled job.
 
 ## Folder Status
 
@@ -37,7 +44,7 @@ Carried over from the previous project (japchae) with module rename `japchae` �
 
 ```
 L6  route (API)       route, route/{auth,item,facility,fleet,crew,cheat,mail,
-                                    track,user,rtutil}
+                                    track,user,rtutil,port,town,trade}
 L5  social            social, social/{server,friend}
 L4  world (domain)    world, world/{witem,wfacility,wfleet,wcrew,wmail,wtrack}
 L3  session/subsys    session, subsys, subsys/{admob,apple,galaxystore,google,

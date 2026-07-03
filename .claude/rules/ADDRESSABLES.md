@@ -43,8 +43,6 @@ The build-time safety net (`AddressablesAutoRegistrarBuildSync`) only sweeps fol
 
 Rules with `ForceSingleSprite = true` automatically set `spriteImportMode = Single` on PNG import via `OnPreprocessTexture`. This prevents individual icon PNGs from being imported as Multiple sprite sheets, which breaks `Addressables.LoadAssetAsync<Texture2D>()` resolution.
 
-Currently enforced folders:
-- `Assets/Content/Shared/Art/Items/` — individual item icons (one file = one icon)
 
 When adding a new icon folder (e.g. `Assets/Content/Shared/Art/Skills/`), set `ForceSingleSprite = true` in the rule:
 ```csharp

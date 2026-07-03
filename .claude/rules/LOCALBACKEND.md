@@ -62,6 +62,41 @@ model-mutate / refresh over the shared `Secure*` models) + `LocalXDatabase` (sto
 `LocalXModel` (genv — in-memory `Secure*` authority); where go keeps the logic in route/genv
 there is NO world and the logic stays on `LocalXBackend`.
 
+### Domain map
+
+Item / Crew / Facility / Fleet / Mail / Track are covered by the triad + world prose above (+ §5
+load order). The remaining mutation domains — **read the named `LocalXxxBackend.cs` header before
+touching one; the mechanics live there, not here**:
+
+| Domain | Port | Owns (one-liner) | Mechanics |
+|---|---|---|---|
+| Trade (교역소) | `ITradeBackend` | buy/sell goods between itemstore gold and the FirstFleet cargo hold; PURE composition — no own economy model (shares `LocalItemModel` + `LocalFleetModel`), prices via the `ILocalBackendTradeEconomy` seam; writes only the per-(port,user) `LocalTradeBoughtModel` | header on `LocalTradeBackend.cs` |
+| Town (상업 발전/투자) | `ITownBackend` | gold-consuming commerce investment; mutates the shared `LocalTownCommerceModel` / `LocalTownInvestAccumModel` via the economy seam, charges gold on `LocalItemModel` | header on `LocalTownBackend.cs` |
+| Port (여관) | `IPortBackend` + `ILocalStatusLoader` | inn crew-hire + `crew/port_status` refresh; BOTH a status loader (Order 5) and a mutation backend on ONE shared `LocalPortModel`; hire cost/grant on shared `LocalItemModel` / `LocalCrewModel` | header on `LocalPortBackend.cs` |
+| Cargo (선창) | `ICargoBackend` | fleet cargo load/unload/unloadAll; mutation-ONLY (no model, no loader) — shares `LocalItemModel` + `LocalFleetModel`; the cargo rides Fleet's `FleetStatus` | header on `LocalCargoBackend.cs` |
+| User | `IUserBackend` | nickname register (plain `users.character_name`, no model) + homestead `expand_tile` (cheat-relevant `Secure*` count, lazy-seeded); NOT a status loader | header on `LocalUserBackend.cs` |
+
+**Full triad vs Local-only** (derive from `Backend/`, pointer-style): Auth / Cargo / Cheat /
+Facility / Fleet / Mail / Port / Prologue / Track / Trade / Town / User are **full triads**
+(`IXxxBackend` + `Backend/Remote/RemoteXxxBackend` + `Backend/Local/LocalXxxBackend`). **Item** and
+**Crew** are localbackend **load-only** — no `IItemBackend` / `ICrewBackend` port and no `Remote*`;
+`LocalItemBackend` / `LocalCrewBackend` implement only `ILocalStatusLoader`. **Save** is the one
+port with an interface + `LocalSaveBackend` but **no `Remote*` twin** (save-file CRUD is
+localbackend-specific; online persistence is server-side).
+
+### Economy loader tier (publish-nothing status loaders)
+
+The trade/town economy models are persisted `Secure*` authority (§4 Layer 2) that must load at
+game-load, but they are NOT L2C-status Stores. So a set of thin `ILocalStatusLoader`s runs **inside
+the same login sweep** at Orders 6–11 (AFTER the status-publishing domains, §5) and **publishes
+nothing** — each stamps its shared economy model from the `redis(key,value)` rows instead of
+building an L2C DTO: `LocalTradePricePercentLoader` (6) → `LocalTradeTaxLoader` (7) →
+`LocalTownCommerceLoader` / `LocalTradeEventLoader` (8) → `LocalTradePricePercentCatchupLoader`
+(9 — runs the wall-clock 시세 catch-up over the already-loaded 시세 + commerce models) →
+`LocalTradeBoughtLoader` (10) → `LocalTownInvestAccumLoader` (11). The Order is load-bearing (the
+catch-up at 9 reads the 시세 model filled at 6 and the commerce model at 8). Read the
+`LocalTradePricePercentCatchupLoader.cs` / `LocalTownCommerceLoader.cs` headers.
+
 ### World tier (the localbackend `world/wX` mirror)
 
 A `LocalXWorld` (namespace `FS1.Backend.Local.World`, `Lifetime.Singleton .AsSelf()`, injected
@@ -129,9 +164,8 @@ runtime authority (Layer 2); the validation logic is the rules (Layer 3).
 ### Current SQLite schema
 
 The full table-by-table schema (the snapshot the migration chain produces) is the
-canonical record in `SQLITE_SCHEMA.md` — do not duplicate column lists here. The
-tables are `users`, `save_state`, `items`, `crews`, `ships`, `fleets`, `mails`,
-`facilities`, `main_quests`, `play_tracks`, plus the `migrations` ledger. Invariants:
+canonical record in `SQLITE_SCHEMA.md` — do not duplicate the table/column list here
+(it drifts). Invariants:
 every domain table keys on `user_id` with `FK → users(user_id) ON DELETE CASCADE`;
 `users.user_id` is AUTOINCREMENT (DB-assigned at INSERT, never minted client-side —
 the C# `SaveId` struct wraps it); schema version is per-DB — the set of applied ids in
@@ -177,7 +211,7 @@ section is **how the layers are built** (Steam build only).
 open flow (physical integrity → migrate → schema sanity; **refuse-never-wipe**, §7) +
 rolling `.bak`/restore. Casual-cheat deterrence only. Code: `LocalBackend.cs`,
 `SaveKeyDerivation.cs`, `Backend/Local/Migrations/`. (`.bak` write-rule for new
-mutations: §6 step 5.) **Encryption is a PLAYER-BUILD guarantee only**: the Unity
+mutations: §6 step 6.) **Encryption is a PLAYER-BUILD guarantee only**: the Unity
 Editor and CLI/batchmode tests open a plaintext `.editor.db` (DB-viewer + fast tests;
 see §3 Connection & active-save lifecycle and `LocalBackend.encrypt`). This is not a
 weakening of the shipped build — Layer 1 is fully active in every player build.
@@ -222,8 +256,10 @@ the in-memory model, it never publishes.
 boundary rules: comments in `LocalStorageGuard.cs`) — the localbackend analog of the go
 server's central `witem.ValidateOptionalDiff` hook. Coverage is per-backend by
 necessity, so **any NEW Goods-granting backend must add the guard call**. Current
-sites: mail receive, mail receiveAll (per-mail, go parity), cheat item, track reward.
-New-game seeding bypasses the gate by construction (SeedDefaults writes rows directly).
+sites: mail receive, mail receiveAll (per-mail, go parity), cheat item, track reward,
+facility production settlement (batch collect); `LocalCargoBackend` also uses it as a
+room clamp on cargo unload. New-game seeding bypasses the gate by construction
+(SeedDefaults writes rows directly).
 
 **Layer 2 — RAM (the in-memory authoritative model; required, backend-only).**
 Because Layer 3 validates against the backend's in-memory model (§3) and that model
@@ -249,11 +285,19 @@ same protected state.
   guard on `BuildMode.Steam`**. Synthesis details: comments in
   `Backend/Local/LocalAuthBackend.cs`.
 - **Post-login status**: `LocalPostLoginGameStateLoader` is a **thin orchestrator**
-  running each status domain's `ILocalStatusLoader.LoadAndPublishAsync()` in `Order`
-  (mirroring `RemotePostLoginGameStateLoader`'s 5 lobbyd fetches); per-domain load
-  logic lives in each `LocalXBackend`, never in the orchestrator (§6). There is **no
-  typed-empty fallback** — a status domain with no loader would publish nothing and
-  its Store would keep stale/zero state, so every status domain MUST ship one.
+  running each status domain's `ILocalStatusLoader.LoadAndPublishAsync()` in ascending
+  `Order` (mirroring `RemotePostLoginGameStateLoader`); per-domain load logic lives in each
+  `LocalXBackend`, never in the orchestrator (§6). **Authoritative sweep order** (each domain's
+  `ILocalStatusLoader.Order`, the code source is the `Order` property on each `Local*Backend` +
+  the `LocalPostLoginGameStateLoader` ctor comment): the status-publishing domains run
+  **Item 0 → Crew 1 → Facility 2 → Fleet 3 → Mail 4 → Port 5 → Track 6**, then the
+  publish-nothing economy loaders share Orders 6–11 (§2 "Economy loader tier"). The order is
+  **load-bearing** — Item before Facility (load-time production settlement consumes items),
+  Crew before Facility+Fleet (each derives its assigned crew), Track last of the publishers
+  (store-completeness latch); do NOT renumber a backend's `Order` without re-checking those
+  constraints (spelled out in the ctor comment). There is **no typed-empty fallback** — a status
+  domain with no loader would publish nothing and its Store would keep stale/zero state, so every
+  status domain MUST ship one.
 - **Scene guard**: `HomesteadSceneEntryGuard` returns to LoginScene when gameplay is
   entered in localbackend mode without a loaded save (header comment in
   `Game/HomesteadSceneEntryGuard.cs`). No-op in Dev/Release.
@@ -397,7 +441,7 @@ absent from this client's embedded registry, the save was written by a newer bui
 (go/mig parity; Steam Cloud cross-version safe.)
 
 **Backups.** The rolling `.bak` is the last-known-good snapshot (refreshed after a verified
-open / committed write — §6 step 5). A migration additionally takes a **`.premig`** snapshot
+open / committed write — §6 step 6). A migration additionally takes a **`.premig`** snapshot
 to a distinct path just before the chain runs, so a failure restores the exact
 pre-migration bytes **without clobbering** the `.bak`; `.premig` is deleted only after a
 successful migration + `.bak` refresh. Both copies reuse `BackupVerifiedAsync`'s

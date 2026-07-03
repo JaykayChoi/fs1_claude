@@ -25,7 +25,7 @@ Scene transitions go through `IGameSceneService` (`LoadLogin` / `LoadHomestead` 
 - `DialogueOverlayView` and `TutorialGuideOverlayView` are also persistent prefabs owned by `ProjectLifetimeScope`, eager-resolved hidden at boot on their own UIDocuments (sortingOrder ladder: CLIENT_RULE §13).
 - They MUST NOT be resolved during `RegisterBuildCallback`, because they should not appear over BootstrapScene/LoginScene.
 - Each prefab is registered with `RegisterComponentInNewPrefab(prefab, Lifetime.Scoped).DontDestroyOnLoad()`, and all share one `PanelSettings` asset.
-- Create dependencies before dependents when resolving persistent HUD. Recommended order: `PopupManager`, `HudManager`, `HudChromeView`, `BottomTrayView`, then `PortHudView` / `MailHudView`.
+- Create dependencies before dependents when resolving persistent HUD. See `HUD_COMPOSITION.md`'s "Scene → root-HUD routing" section for the exact resolve order (single source — do not duplicate the order here).
 - The single ESC/back driver is `HudInputDriver` (`ITickable`), not any HUD's `Update`. Each scene's root HUD `OnBackRequested` returns `bottomTray.OnBackRequested()`, so an open tray closes on ESC through the normal `HudManager.HandleBackButton` chain — no special rootless fallback (every scene has a root).
 
 ## In-scene HUD (`HudManager`)

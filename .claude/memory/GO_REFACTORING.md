@@ -3,8 +3,10 @@
 Single consolidated output of a full review of the `go/` backend (gatewayd, lobbyd, realmd,
 pushd, shared infrastructure), performed in three passes: an architecture review, a
 per-server code review, and an **adversarial re-verification of every Critical/High finding
-against the source**. Read-only — no fixes are applied yet. Existing `.md` documentation was
-deliberately ignored as authority during the review; the code was judged on its merits.
+against the source**. Existing `.md` documentation was deliberately ignored as authority
+during the review; the code was judged on its merits. This document carries only the
+REMAINING tasks (P1 and later): the P0 hotfix batch (T-01..T-23) is applied and externally
+reviewed (packet: `reference/P0_REVIEW_REQUEST.md`).
 
 Finding IDs (`ARCH-x`, `GW-x`, `RM-x`, `PD-x`, `LC-x`, `LR-x`, `LD-x`, `CM-x`) are internal
 labels from the review passes, kept for traceability inside this document only — every task
@@ -52,9 +54,9 @@ below restates its problem inline, so no other document is needed.
                                └──────▲────────┘
                                       │ imports lobbyd/wdb
                                ┌──────┴────────┐
-                               │ realmd        │ cron scheduler (0 jobs),
-                               │ (gin admin)   │ /healthz /readyz /admin/allKick(501)
-                               └───────────────┘
+                               │ realmd        │ 2 per-server cron jobs
+                               │ (gin admin)   │ (per-fire Redis lease),
+                               └───────────────┘ /healthz /readyz /admin/allKick(501)
 ```
 
 - **gatewayd**: client bootstrap. `/endpoint/status` applies a version gate + a fleet-wide
@@ -72,11 +74,18 @@ below restates its problem inline, so no other document is needed.
   `users.last_lobbyd_id` claims ownership, then a kick is published to
   `lobbyd:kick:{prevNodeId}` with an in-memory ack waiter (3s timeout; login proceeds
   regardless). Only the login CAS reads `last_lobbyd_id`. Domains: auth (only dev login +
-  logout wired; guest/apple/google/email are stubs), items, facilities, fleets
+  logout wired; apple/google/email are stubs; guest is unsupported by design), items, facilities, fleets
   (server-authoritative movement over an ocean tilemap + A*), crews, mail, main-quest
-  tracks; `subsys/` wraps IAP stores (apple/google/onestore/galaxystore — **no callers
-  yet**), admob, selfjwt (no callers), and the notifier (lobbyd→pushd RPC routed by
-  `users.last_pushd_id` via the `pushd-notify` registry).
+  tracks, trade (buy/sell/port_status — Redis-backed 시세/tax/buyable/market-events), town
+  (invest + commerce levels), port (inn crew generation), crew hire, homestead tile
+  expansion, facility exp/partial-harvest, and fleet cargo load/unload; `subsys/` wraps IAP
+  stores (apple/google/onestore/galaxystore — **no callers yet**), admob, selfjwt (no
+  callers), and the notifier (lobbyd→pushd RPC routed by `users.last_pushd_id` via the
+  `pushd-notify` registry). The trade/town/port/expansion/harvest domains carry their own
+  hardening (atomic commerce Lua, dup-login guarded UPDATEs on mail-receive/expand-tile,
+  per-item-cap harvest backstops) with localbackend mirrors — do not re-harden them
+  wholesale; their residual items are exactly T-45 LC-3b, T-61's buy-place clause, T-65's
+  dup-login cost double-charge, and the two trade P4 rows.
 - **pushd**: chat/notification. Clients use **HTTP long-poll** (`/fetch`, 5s) — not
   websockets. Three gin services on separate ports: Chat (client), Noti (lobbyd internal
   RPC: `/register`, `/personalMsg`, `/systemMsg`, …), Pref (client key-value storage,
@@ -86,13 +95,21 @@ below restates its problem inline, so no other document is needed.
   aho-corasick over a banned-word list. Registers twice in the registry (`pushd`,
   `pushd-notify`).
 - **realmd**: ops daemon — a cron scheduler + server-list provider (polls the `servers`
-  table via `fs1/lobbyd/wdb`) with **zero registered jobs**, plus an admin HTTP service
-  (`/healthz`, `/readyz` deep-ping, `/admin/allKick` = 501 stub). Single-instance by
-  design, nothing enforces it.
+  table via `fs1/lobbyd/wdb`) running **two registered per-server jobs** (trade 시세
+  mean-reversion, ~10-min cadence, with a 교역 이벤트 pass riding each fire; PortLevel
+  commerce-exp decay, ~8h), plus an admin HTTP service (`/healthz`, `/readyz` deep-ping,
+  `/admin/allKick` = 501 stub). Every fire is guarded by a per-fire Redis lease
+  (`schedule/job.go` `run` + `wredis.TryAcquireLease`) so exactly one instance runs each
+  fire; single-instance is otherwise NOT enforced — the lease bounds double-run, not
+  double-registration. Downtime catch-up runs off per-server last-advanced stamps.
 - **Storage**: one MySQL (DSN `loc=Local`, Asia/Seoul, all `_dt` columns server-local; the
-  documented table lock order governs multi-table txs), one Redis (registry + pub/sub).
-  IDs: `aid` random account ids; `sqflake` (41-bit ms timestamp / 8-bit node / 14-bit seq,
-  epoch 2024-04-17) for instance PKs — node id comes from static config.
+  documented table lock order governs multi-table txs), one Redis (registry + pub/sub +
+  the persistent trade/town economy hashes: `tradePricePercents:{server}:{port}`,
+  `tradeTaxPermille:{server}`, `townCommerce:{server}:{port}`, `tradeBought:*`,
+  `tradeEvents:*`, `townInvestAccum:*`, the per-server last-advanced stamps, and
+  `realmd:jobLease:*`). IDs: `aid` random account ids; `sqflake` (41-bit ms timestamp /
+  8-bit node / 14-bit seq, epoch 2024-04-17) for instance PKs — node id comes from static
+  config.
 - **Trust boundaries**: client↔lobbyd via session header; gatewayd public endpoint
   unauthenticated by design; **GM svc, realmd `/admin`, pushd Noti RPC have no auth at all**
   (fixed by T-31); lobbyd↔pushd RPC is plain HTTP; TLS is assumed to terminate at an edge
@@ -118,12 +135,8 @@ were confirmed as originally assessed. **Trust this table over intuition** — s
 | LD-5 (selfjwt no issuer/aud/alg pinning) | High | **Medium — gated** | `GenerateAccessToken*`/`ValidateAccessToken` have zero callers (email login stubbed). Must be fixed before email login ships (T-35), not launch-blocking before that. |
 | PD-4 (concurrent /fetch loses messages) | High | **Low — refuted** | Buffer drain is mutex-guarded; overlapping fetches are self-inflicted client misbehavior with no data race and no loss for a conformant single-flight client. Optional single-flight guard only. |
 | CM-19 (webreq no timeout/limit) | High | **Low — dead code** | `webreq.Req` has zero callers. Fix cheaply anyway (T-22) so the utility is safe-by-default. |
-| RM-4 (no realmd leader election) | High | **Conditional** | Zero jobs today → zero blast radius. Becomes a hard blocker in the same PR that registers the first job (T-51 includes the leader lock). |
+| RM-4 (no realmd leader election) | High | **Closed for double-run; leader gate optional** | Jobs are registered and every fire is per-fire-leased (`schedule/job.go` + `wredis.TryAcquireLease`) — exactly one instance runs each fire. A single-leader gate on `Start()` remains optional hardening only (T-51 step 3). |
 | LR-5 (infra errors → 400 + force logout) | Medium | **High** | Confirmed end-to-end (`CodeGeneral→HandleClose→400→ShouldClose→LockedLogout`); a DB blip mass-evicts sessions and 5xx is invisible to monitoring. Note: `serr/error_gen.go` is codegen output — fix via the codegen descriptor (T-47). |
-
----
-
-## P0 — Completed
 
 ---
 
@@ -197,8 +210,8 @@ One middleware, four apply sites.
   rotation.
 - **Accept**: a validly-signed token for another app (wrong aud) can no longer log in as
   the victim. Edges: token with no aud → reject.
-- **Deps**: T-09 (hotfix half) first; this completes the surface. Gate: MUST land before
-  apple/google login routes are registered.
+- **Deps**: the T-09 hotfix half is in place; this task completes the surface. Gate: MUST
+  land before apple/google login routes are registered.
 
 ### T-33 AppSealing input safety (CM-7, CM-18; CM-6 documented) — S/M
 - **File**: `go/common/appsealing/appsealing.go`; lobbyd subsys init for config validation.
@@ -345,6 +358,14 @@ One middleware, four apply sites.
   - Self-heal the existing brick mode: on re-login, if a users row exists but
     `accounts.last_login_server_id` is unset, adopt the row and fix the column
     idempotently instead of re-entering CreateUser.
+- **LC-3b (giveDefaults seeding — same root)**: `setupNewUser`→`giveDefaults` runs the
+  item / facility / fleet / ship / mail seeds as FIVE separate txs, and runs ONLY inside
+  `if bIsUserCreated` (`route/auth/dev.go`) — so the per-domain idempotency guards (the
+  `count > 0` skips in `route/auth/defaults.go`) are UNREACHABLE on retry: a mid-seed
+  failure leaves a permanently part-seeded account (e.g. items but no fleet/ship —
+  unplayable). Fix by folding the seeds into one composite seeding tx (the localbackend
+  `LocalSaveDatabase.CreateNewSaveAsync` model) or by running the idempotent seeders on
+  EVERY login rather than only on creation.
 - **LC-4 (logout)**: wrap the two `ModifySingle` UPDATEs (accounts → users) in one batch;
   keep the `GoTestingStarted` suppression at the call site.
 - **LC-5 (play-track loss at logout)**: fold the play_tracks UPSERT into the same logout
@@ -463,7 +484,7 @@ One middleware, four apply sites.
 - **Accept**: two same-id instances cannot both serve in production; restart cannot
   re-issue ids; harness and dev single-instance unaffected.
 
-### T-51 realmd: eviction job + leader lock + honest tests (ARCH-1/RM-1 revised, RM-2, RM-4, RM-5) — M
+### T-51 realmd: eviction job + honest tests (ARCH-1/RM-1 revised, RM-2, RM-4, RM-5; per-fire lease guards double-run, leader gate optional) — M
 - **Files**: `go/realmd/realmd.go`, `realmd/gconf/gconf.go`, `realmd/config/default.yml`,
   `go/integration/h1_realmd_atomic_eviction_test.go`.
 - **Change** (one PR — the leader lock is a hard prerequisite of the first job):
@@ -473,8 +494,13 @@ One middleware, four apply sites.
      `wredis.ProcessTimeout` for `lobbyd`, `pushd`, `pushd-notify`; log evicted ids and
      corrupted entries (that triage signal is the real value — liveness itself is already
      bounded by the 30s freshness cutoff).
-  3. RM-4: Redis leader lock gating `gScheduler.Start()` — `SET realmd:leader <instanceId>
-     NX PX 15000` + renewal goroutine (5s); non-leaders serve admin HTTP only.
+  3. RM-4: the scheduler already guards EVERY fire with a per-fire Redis lease
+     (`schedule/job.go` `run` + `wredis.TryAcquireLease` — one instance runs each fire,
+     the loser skips, fail-open without Redis), so accidental double-run is closed.
+     Remaining here is OPTIONAL hardening only: a single-leader gate on
+     `gScheduler.Start()` (`SET realmd:leader <instanceId> NX PX 15000` + renewal
+     goroutine; non-leaders serve admin HTTP only) if per-fire leasing ever proves too
+     chatty — no longer a prerequisite of the jobs.
   4. RM-2: replace the vacuous H1 assertion with a positive one — `KillNow` a lobbyd,
      assert its registry entry is evicted within `2×cleanup.periodSec` (and that it WAS
      present immediately after the kill). Keep the live-node-not-evicted assertion as a
@@ -563,7 +589,7 @@ One middleware, four apply sites.
 
 ## P3 — Feature-gated and operational workstreams
 
-### T-60 IAP purchase pipeline (LD-1 + prerequisites LD-4, LD-9; T-10/T-19 already in P0) — L, own workstream
+### T-60 IAP purchase pipeline (LD-1 + prerequisites LD-4, LD-9; the T-10/T-19 fixes are in place) — L, own workstream
 The verifiers (`apple/google/onestore/galaxystore.ValidateReceipt`,
 `admob.FetchAdMobTransactionInfo`) have **zero callers**; there is no purchase endpoint, no
 idempotency table, no credit path, no audit log. Design skeleton (settled decisions):
@@ -594,11 +620,15 @@ idempotency table, no credit path, no audit log. Design skeleton (settled decisi
 
 ### T-61 facility placement validation (LR-3) — M now + CMS data dependency
 - **Files**: new `wfacility.ValidatePlacement(store, item, posX, posY, dir)`, called from
-  `route/facility/facility.go` `handleMove` (both Inventory→Placed and move/rotate branches).
+  `route/facility/facility.go` `handleMove` (both Inventory→Placed and move/rotate branches)
+  AND `route/facility/buy.go` `handleBuy` — buy-with-`State=Placed` mints an already-placed
+  facility at arbitrary `(x,y)` through `SetFacilityPlacement` with no bounds/overlap
+  validation, so a move-only guard leaves a second door to the identical invalid state.
 - **Phase 1 (ship now, no new data)**: absolute coordinate cap (`0 ≤ pos <
   MaxHomesteadTiles` constant, documented as client-parity); per-user overlap at 1-tile
   granularity via the in-memory placed-facility map (exclude self by FacilityId; pure
-  rotation and move-to-own-tile allowed). Reject with `CodeInvalidParam`.
+  rotation and move-to-own-tile allowed). Reject with `CodeInvalidParam`. Apply the SAME
+  validation to `handleBuy`'s Placed branch — one shared helper, two callers.
 - **Phase 2 (data dependency — request from the user, do not invent)**: grid bounds derived
   from `users.homestead_expansion_count` require a NEW CMS table (expansion → grid W×H);
   multi-tile footprints require a NEW per-facility footprint field. The server has neither
@@ -647,8 +677,12 @@ send-rate bucket with a serr reject. Sizes via config.
 - **LC-9/LC-11** aid: give `New()` a timeout (blocked channel today hangs login forever if
   the fetch goroutine dies), a retry budget in `generate()` with a loud failure, and a
   range-saturation metric.
-- **LC-10** cvar reload: add range/sanity validation in `postLoadCvarFile`
-  (`allocUsersPerServer > 0`, non-empty mult tables) — reject and keep last-good.
+- **LC-10** cvar reload validation: `postLoadCvarFile` in the SHARED `go/cvar` package
+  (used by lobbyd AND realmd, hot-reloaded by its file watcher) currently validates only
+  `ClientCacheJsons`. Add range/sanity validation — `allocUsersPerServer > 0`, non-empty
+  mult tables, and the trade/town tables (시세 band/step/prob values in range, tax permille
+  within `MaxTaxPermille`, non-negative commerce/invest constants) — reject and keep
+  last-good, so a bad hot-reload cannot poison the live economy on both daemons.
 - **LR-13a** inbox cap at insert/resolve time (`EnsureMailbox`/`ResolvePendingMails`).
 - **GW-16/LR-21** trim PII logging (IP/UA/nickname) on hot paths; sample `/endpoint/status`
   logs; remove the service name from public `/health` responses.
@@ -657,6 +691,14 @@ send-rate bucket with a serr reject. Sizes via config.
   pprof bound to localhost, dev `GET /` not registered, when `IsProduction()`.
 - **ARCH-14** boot-assert the process TZ equals the expected zone (`Asia/Seoul`) in
   production (DSN `loc=Local` makes a UTC container silently shift every DATETIME).
+- **Dup-login cost double-charge (crew hire / facility buy)**: the grant side is race-safe
+  (`crews` INSERT … ON DUPLICATE KEY lands once), but the cost consume is an unconditional
+  delta (`UPDATE items SET amount = amount - ?`) — two live sessions in a dup-login window
+  each debit the cost while the crew/facility lands once (`route/crew/hire.go`,
+  `route/facility/buy.go`). The mail-receive / expand-tile state transitions carry guarded
+  UPDATEs already; the shared consume path does not (a conditional
+  `… WHERE amount >= ?` + affected-row assert on `saveInventoryBatch`'s negative deltas
+  closes it, but touches every spend site — do it as one deliberate pass, not per-route).
 
 ### T-66 pushd hardening batch (PD-10..14, 16, 18, 19, 20) — M
 - **PD-10**: length-check and text-filter the DECODED `clientMsg.Msg`, re-marshal a clean
@@ -698,7 +740,7 @@ drain-before-close shutdown invariant actually holds when MySQL stalls.
 | LC-8 session-map sharding | **Measure first** | Real ceiling, but shard only after a load test shows contention; pairs with T-63 metrics. |
 | ARCH-19 multi-pushd `pickFirstLivePushd` broadcasts | **Defer** | Affects dormant callers only; convert to pub/sub fan-out before restoring them. |
 | ARCH-15 per-cluster maintenance gate | **Defer** | All-or-nothing maintenance is acceptable until multi-cluster is real. |
-| ARCH-20 logout tx | **Done by T-45** | Folded in. |
+| ARCH-20 logout tx | **Covered by T-45** | Same change — do not double-count. |
 | CM-17 App Store cert pool | **Delete** | Dead code (`NewCertPool` has no production caller; the embedded pinned root is used). Remove `pool.go`, or fix the error-overwrite + add timeouts if kept. |
 | CM-34 optional `*NoRow` nil derefs | **Doc + audit** | Add doc comments on optional FK fields; grep `route/`/`world/` for unguarded derefs. |
 | CM-35 integration harness isolation (ports TOCTOU, shared dev DB cleanup) | **CI-infra task** | Run serially on a dedicated runner (current model is safe single-host); fix before parallelizing. |
@@ -708,18 +750,19 @@ drain-before-close shutdown invariant actually holds when MySQL stalls.
 | LD-11 fleet speed constant | **Track as coupling note** | Internally consistent today; when per-ship speed ships, update server+client atomically. |
 | LD-12 global item RNG lock | **Do with unboxing feature** | Use the existing `NewItemDiffWithRng` per-request when random rewards ship. |
 | LD-13 notifier best-effort delivery | **Accepted semantics** | Documented walking-skeleton behavior; revisit with multi-pushd. |
+| Trade customs 3-factor int64 overflow margin (`genv/trade.go` GetSellTotal) | **Defer until a tax writer ships** | The MaxTaxPermille cap's overflow derivation covers buyTotal (2 factors) but not the customs product (sellTotal × customsFactor × tax); unreachable today — no 총독/GM route calls SetTaxPermille and the shipped factor is far below the danger zone. Extend the derivation (or clamp the customs factor at cvar load) in the PR that adds the first tax writer. |
+| Mean-reversion catch-up read amplification (per-cycle HGET × port × goods, up to the catch-up cap) | **Defer to T-63 era** | Only after multi-day realmd downtime; bounded by the cap + SkipIfStillRunning. Optimize (HGETALL per port / hoisted port list) when metrics exist to size it. |
 | Redis pub/sub durable delivery (Streams) for system broadcasts | **Separate decision** | At-most-once is acceptable for launch given resync-on-status; document (T-49 includes the doc). |
 
 ## Suggested execution order
 
-1. **P0 batch** (T-01..T-23) — immediate, low risk, independent.
-2. **T-30 secrets rotation** (operator-led, start now — rotation has lead time) and
+1. **T-30 secrets rotation** (operator-led, start now — rotation has lead time) and
    **T-56 config env loader** (unblocks `IsProduction()`-keyed guards in T-30/T-34/T-50).
-3. **T-31 internal auth**, **T-34 mig guards**, **T-40/T-41 pushd races**, **T-44 session
+2. **T-31 internal auth**, **T-34 mig guards**, **T-40/T-41 pushd races**, **T-44 session
    unification** — the highest-impact safety items.
-4. **T-45..T-55** in any order (T-51 needs T-48/T-49 only loosely; T-47 must coordinate
+3. **T-45..T-55** in any order (T-51 needs T-48/T-49 only loosely; T-47 must coordinate
    with the client team; T-46 is independent).
-5. **P3 workstreams** as their features approach: T-32/T-35 before social/email login,
+4. **P3 workstreams** as their features approach: T-32/T-35 before social/email login,
    T-60 before monetization, T-61 phase 1 anytime, T-62 before public launch, T-63/T-64
    strongly advised pre-launch.
 

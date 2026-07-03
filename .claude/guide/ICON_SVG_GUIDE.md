@@ -33,10 +33,15 @@ main-view.uss background-image url(...)  <- per-button ID selectors
   `fleet`(함대, sailing ship). `prologue-skip` (skip-to-end media symbol) is
   rendered by the same pipeline but consumed by the prologue overlay, not a
   HUD button.
-- NOT produced by this pipeline (leave alone): `icon-red-dot.png`,
-  `Item_Pop.png` (top-bar.uss), `quest-reward-chest.png`, and the orphan
-  `icon-ship.png` (a stale asset not in `FINAL` — the fleet glyph ships as
-  `icon-fleet.png`; do not wire `icon-ship.png` to anything).
+- **Only the 14 icons named above are pipeline-derived.** Treat ANY other file
+  in `FS1/Assets/Resources/Art/UI/Icons/` (`icon-red-dot.png`, `Item_Pop.png`,
+  `quest-reward-chest.png`, `icon-close.png`, `icon-return-home.png`,
+  `icon-tray-expand.png`, `tile_expand_img.png`, `lock.png`, the orphan
+  `icon-ship.png`, …) as **foreign** — do not regenerate or overwrite it with
+  this pipeline. `icon-ship.png` is additionally a stale asset not in `FINAL`
+  (the fleet glyph ships as `icon-fleet.png`; do not wire `icon-ship.png` to
+  anything). For how the foreign, non-sticker icons (close / return-home /
+  tray-expand family) are authored, see `ui_image_crop_guide.md`.
 - Archives (gitignored, local only): `reference/icon_candidates/` (style
   exploration: 8 style sets, preview/variants/refine/hq html),
   `reference/unity_assset_backup/Art/UI/Icons/` (pre-sticker original PNGs).

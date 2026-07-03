@@ -75,25 +75,12 @@ unity-cli console --clear --ignore-version-mismatch
 unity-cli menu "FS1/Test/Run LocalFacility Tests" --ignore-version-mismatch
 ```
 
-**Run the heavy `Run Local* Tests` runners ONE AT A TIME.** They are async
-(`menu` returns immediately) and each one hammers the localbackend SQLite backend on
-thread-pool threads; firing a second runner before the first prints its
-`=== ... N passed, M failed ===` summary makes both touch the same DB files
-concurrently and crashes the editor in native code
-(`gilzoide-sqlite-net!sqlite3_prepare` via `SaveMigrationRunner.ApplyAsync`).
-Poll the console for the summary line of one runner before firing the next.
-
 Prefer `menu` over `exec` here: `exec` compiles the snippet with csc on every call, which
-can stall the connector; `menu` has no compile step. The runners are async
-(`UniTaskVoid ... .Forget()`), so the call returns immediately — read the outcome from the
-console after the run: each logs `=== ... N passed, M failed ===`, and most also stash it in
-PlayerPrefs (e.g. `RunBootDiSmoke` writes `dismoke_passed`/`dismoke_failed`,
-`RunLocalFacilityTests` writes the string key `FS1.Test.RunLocalFacilityTests.Result`). Poll
-`unity-cli console --type log,error` for that summary line rather than blocking on one call.
+can stall the connector; `menu` has no compile step.
 
-`Run Boot DI Smoke` needs the live container, so enter Play mode first
-(`unity-cli editor play --wait`), wait until `status` shows `playing`, then fire it via
-`menu` and `editor stop` when done.
+For the one-at-a-time discipline (why concurrent runners crash the editor), completion-line
+polling, and stale-DB recovery: see `.claude/rules/EDITOR_TESTING.md`'s "Diagnostic Test
+Runners" section — that file owns these mechanics; this file only covers the firing command.
 
 ### exec & Connection Quirks
 

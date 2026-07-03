@@ -13,10 +13,10 @@ paths:
 
 ```
 YAML Schema (go/codegen/schema/)     Excel (Design Data)
-  ├─ enum.yaml                            │
-  ├─ id.yaml                              │
-  ├─ const.yaml ←─────── read values ─────┘
-  └─ cms_type.yaml
+  ├─ enum.yml                             │
+  ├─ id.yml                               │
+  ├─ const.yml ←──────── read values ─────┘
+  └─ cms_type.yml
          │
          ▼
   schema.Init() → FAllSchema

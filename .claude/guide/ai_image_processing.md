@@ -205,33 +205,41 @@ Use the full processing pipeline (§5) — artifact removal, tight crop, LANCZOS
 
 **Script:** `tools/python/process_goods_icons.py`
 
-CMS `Item.csv`에서 `ItemType=Goods`인 항목 중 `FS1/Assets/Content/Shared/Art/Items/`에 PNG가 없는 것들을 `reference/ai_img/icon/new/`에서 찾아 처리하는 전용 스크립트.
+Dedicated script that finds `ItemType=Goods` rows in the CMS `Item.csv` whose PNG
+is missing under `FS1/Assets/Content/Shared/Art/Items/`, and processes them from
+`reference/ai_img/icon/new/`.
 
-### 처리 파이프라인
+### Processing pipeline
 
-1. `Item.csv` 파싱 → `ItemType=Goods` + `Image` 필드가 있는 행 필터
-2. `FS1/Assets/Content/Shared/Art/Items/{Image}.png` 존재 여부 확인 → 없는 것만 대상
-3. `reference/ai_img/icon/new/{Image}.png` 에서 소스 로드 (1254×1254 RGBA, 투명 배경)
-4. **Tight crop** — alpha > 10 픽셀의 bounding box로 잘라냄
-5. **Padding 추가** — `Item_Bread.png` 기준 (100×100에서 content 97×97 → 양쪽 ~1.5%)
+1. Parse `Item.csv` → filter rows with `ItemType=Goods` and a non-empty `Image` field
+2. Check whether `FS1/Assets/Content/Shared/Art/Items/{Image}.png` already exists
+   → only missing ones are targeted
+3. Load the source from `reference/ai_img/icon/new/{Image}.png` (1254×1254 RGBA,
+   transparent background)
+4. **Tight crop** — crop to the bounding box of pixels with alpha > 10
+5. **Add padding** — calibrated against `Item_Bread.png` (100×100 canvas, 97×97
+   content → ~1.5% per side)
    - `canvas = ceil(longer_side / 0.97)`
-   - content를 canvas 중앙에 배치 → 짧은 쪽은 자동으로 더 많은 패딩
-6. **100×100으로 리사이즈** — LANCZOS (메타파일이 아닌 실제 PNG 크기)
-7. 목적지에 저장 (기존 파일 덮어쓰기 없음)
+   - Place the content centered on the canvas → the shorter side automatically
+     gets more padding
+6. **Resize to 100×100** — LANCZOS (this is the actual PNG size, not a meta-file
+   setting)
+7. Save to the destination (never overwrites an existing file)
 
-### 패딩 규칙 (비율이 1:1이 아닌 경우)
+### Padding rule (when the aspect ratio isn't 1:1)
 
-- 긴 쪽: `canvas / longer_side ≈ 1/0.97` → 약 1.5% per side
-- 짧은 쪽: canvas 크기가 긴 쪽 기준으로 정해지므로 자동으로 패딩이 더 커짐
-- 결과물은 항상 정사각형 → 100×100 리사이즈
+- Longer side: `canvas / longer_side ≈ 1/0.97` → about 1.5% per side
+- Shorter side: since the canvas size is derived from the longer side, padding
+  is automatically larger
+- The output is always square → resized to 100×100
 
-### 실행
+### Running it
 
 ```bash
 python tools/python/process_goods_icons.py
 ```
 
-출력 예시:
+Example output:
 ```
 Found 104 missing Goods item icons
   [OK]             Item_Rye.png  (865x1204 -> 100x100)
@@ -240,7 +248,7 @@ Found 104 missing Goods item icons
 Done. processed=104  skipped=0  not_found=0
 ```
 
-새 Goods 아이템이 추가될 때마다 재실행하면 됨 — 이미 있는 파일은 스킵.
+Re-run whenever new Goods items are added — files that already exist are skipped.
 
 ## 9. Facility Icon Processing
 
@@ -252,6 +260,9 @@ Done. processed=104  skipped=0  not_found=0
 `tools/python/FACILITY_POSTPROCESSING_V2.md`). This is the ONLY correct pipeline
 for facility building sprites whose art has **no painted ground tile** (the
 3×3 workshop/production set, 5×5 Storage, house-style buildings).
+
+Full step-by-step procedure (source drop folder, script invocation, Unity
+import, verification): `.claude/guide/FACILITY_AI_IMG_IMPORT_GUIDE.md`.
 
 Key properties (full rationale in the workflow doc):
 

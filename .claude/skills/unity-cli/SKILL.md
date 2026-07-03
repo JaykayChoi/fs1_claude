@@ -15,111 +15,11 @@ unity-cli is a command-line tool that controls Unity Editor via HTTP. The Unity 
 
 ## Command Reference
 
-### Check Compilation Errors
+Command syntax: `.claude/rules/UNITY_CLI.md` is authoritative — read it for the full command set.
 
-```bash
-unity-cli console --type error
-unity-cli console --type error --stacktrace short
-unity-cli console --type error,warning --lines 10
-```
-
-Use `--stacktrace short` for filtered stack traces, `full` for raw traces.
-
-### Refresh and Compile
-
-After writing or editing C# scripts, refresh Unity to trigger recompilation:
-
-```bash
-unity-cli refresh_unity --compile request
-```
-
-Then wait a few seconds and check for errors:
-
-```bash
-sleep 3 && unity-cli console --type error
-```
-
-Note: `refresh_unity` may return `"connection closed before response"` — this is normal during recompilation. Just wait and check errors after.
-
-### Play Mode
-
-```bash
-unity-cli editor play          # Enter play mode
-unity-cli editor play --wait   # Enter and wait for it to start
-unity-cli editor stop          # Exit play mode
-unity-cli editor pause         # Pause play mode
-```
-
-### Execute C# Code
-
-Run arbitrary C# inside Unity Editor. Use `return` to get output.
-
-```bash
-# Simple expression
-unity-cli exec "return Application.dataPath;"
-
-# Create GameObjects
-unity-cli exec "var go = new GameObject(\"MyObject\"); return go.name;"
-
-# Create and save a scene
-unity-cli exec "
-var scene = UnityEditor.SceneManagement.EditorSceneManager.NewScene(
-    UnityEditor.SceneManagement.NewSceneSetup.DefaultGameObjects,
-    UnityEditor.SceneManagement.NewSceneMode.Single);
-var go = new GameObject(\"Player\");
-go.AddComponent<MyNamespace.MyComponent>();
-Camera.main.backgroundColor = Color.black;
-UnityEditor.SceneManagement.EditorSceneManager.SaveScene(scene, \"Assets/Scenes/MyScene.unity\");
-return \"Done\";
-"
-
-# Add using directives for custom namespaces
-unity-cli exec --usings "MyGame.Core,MyGame.UI" "return typeof(GameManager).Name;"
-```
-
-Important: Scripts must be compiled before `exec` can reference them. If you get a compile error about missing types, run `refresh_unity --compile request` first and wait.
-
-### Screenshots
-
-```bash
-unity-cli screenshot                                    # Scene view, default size
-unity-cli screenshot --view game                        # Game view
-unity-cli screenshot --view game --width 1280 --height 720
-unity-cli screenshot --output_path "Screenshots/test.png"
-```
-
-### Run Tests
-
-```bash
-unity-cli run_tests --mode EditMode
-unity-cli run_tests --mode PlayMode
-unity-cli run_tests --mode EditMode --filter "MyNamespace.MyTestClass"
-```
-
-### Console Logs
-
-```bash
-unity-cli console                              # All logs
-unity-cli console --type error                 # Errors only
-unity-cli console --type log --lines 5         # Last 5 log entries
-unity-cli console --clear true                 # Clear console
-```
-
-### Menu Items
-
-```bash
-unity-cli menu "File/Save Project"
-unity-cli menu "Assets/Refresh"
-```
-
-### Profiler
-
-```bash
-unity-cli profiler --action status
-unity-cli profiler --action enable
-unity-cli profiler --action hierarchy              # Last frame
-unity-cli profiler --action hierarchy --depth 2    # 2 levels deep
-```
+Two must-know rules before running anything:
+- Always run `unity-cli status --ignore-version-mismatch` first — a connection error on one command does not mean the editor is closed.
+- Pass `--ignore-version-mismatch` on every command, not only `status`.
 
 ## Common Workflows
 

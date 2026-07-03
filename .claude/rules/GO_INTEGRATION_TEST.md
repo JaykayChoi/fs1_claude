@@ -57,7 +57,7 @@ If either Redis or MySQL is unreachable, the harness fails fast with a clear err
 | `harness/process.go` | Spawns a binary with env overrides, captures stdout/stderr, waits for HTTP readiness, kills (graceful or `KillNow`) on teardown. |
 | `harness/ports.go` | Allocates unique TCP ports in the 19000+ range so multiple instances don't collide. |
 | `harness/kill_unix.go` / `kill_windows.go` | OS-specific graceful kill (Unix: SIGTERM → grace → SIGKILL; Windows: TerminateProcess — see godoc for the divergence). |
-| `harness/cleanup.go` | `CleanupTestData()` — deletes `dev_account` rows whose name starts with `IntegrationAccountPrefix` (`it-`) and flushes `live:lobbyd:*` / `live:pushd:*` / `live:pushd-notify:*` keys in Redis. Called automatically by `harness.New(t)`. |
+| `harness/cleanup.go` | `CleanupTestData()` — deletes `dev_account` rows whose name starts with `IntegrationAccountPrefix` (`it-`) and flushes the Redis keys matched by its `patterns` slice (`FS1-CLEANUP` marker — self-maintaining, see that slice for the current key set). Called automatically by `harness.New(t)`. |
 | `a1_smoke_test.go` | Scenario A1 — full stack boots, one bot completes a `/devLogin → /verify` round trip. |
 | `a2_multi_instance_test.go` | Scenario A2 — three lobbyd + two pushd register with distinct nodeIds; verifies dual registration (`pushd` + `pushd-notify`). |
 | `c1_dup_kick_test.go` | Scenario C1 — same account logs in to two lobbyd nodes; first session is kicked, `users.last_lobbyd_id` migrates. |

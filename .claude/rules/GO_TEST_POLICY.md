@@ -70,9 +70,7 @@ Adding a new wredis key prefix (e.g. `chat:guild:`, `notify:user:`, or other use
 - Update **`go/integration/harness/cleanup.go::cleanupRedis`** — add to the `patterns` slice.
 - It scans by prefix with `SCAN` and `DEL`s. Operationally safe: integration tests run against the dev `localhost:6379` Redis only, gated by the `integration` build tag.
 
-Current cleanup targets:
-- `live:lobbyd:*`, `live:pushd:*`, `live:pushd-notify:*` (registry)
-- Future additions (after caller restore): `chat:guild:*`, `notify:user:*`
+Cleanup targets are the `patterns` slice itself (`FS1-CLEANUP` marker) — self-maintaining, do not re-enumerate here.
 
 ## 5. Integration vs in-process test separation
 

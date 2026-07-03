@@ -57,7 +57,7 @@ Reference implementation (ephemeral, recreate if gone):
 ## Verification
 
 1. `unity-cli editor refresh --ignore-version-mismatch`; console must stay clean.
-2. In-game (Steam localbackend lane, per `EDITOR_TESTING.md`): play from Bootstrap,
+2. In-game (Steam localbackend lane, per `.claude/rules/EDITOR_TESTING.md`): play from Bootstrap,
    fire `SteamContinueForCliTest()` on `LoginView`, wait for `HomesteadScene`,
    then `unity-cli screenshot --params '{"view":"game",...}'` and zoom-check:
    - side runs: posts sit directly on the ground tilemap, even spacing

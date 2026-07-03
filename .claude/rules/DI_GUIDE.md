@@ -22,10 +22,13 @@ BootstrapScene
           - NetworkSession, NetworkEventBus, NetworkConfig
           - LobbyClient (ILobbyClient)
           - Backend ports (ports-always; CLIENT_RULE §3): IAuthBackend / IPostLoginGameStateLoader
-            (+ *ForDev resolvers in editor/Steam) and IFacilityBackend / IMailBackend / IFleetBackend
-            → Remote* adapters; localbackend LocalXBackend + ISaveBackend gated by #if FS1_INCLUDE_LOCALBACKEND
+            (+ *ForDev resolvers in editor/Steam) and the domain mutation ports (e.g.
+            IFacilityBackend / IMailBackend / IFleetBackend / ITradeBackend / IPortBackend — see
+            FS1/Assets/Scripts/Backend/ for the full current set) → Remote* adapters; localbackend
+            LocalXBackend + ISaveBackend gated by #if FS1_INCLUDE_LOCALBACKEND
           - GameSceneService (IGameSceneService)
-          - Stores (AccountStore, ItemStore, FacilityStore, CrewStore — IDisposable)
+          - Stores (AccountStore, ItemStore, FacilityStore, CrewStore, FleetStore, MailStore,
+            TrackStore, TradeStore — IDisposable)
           - Application State (BuildCatalogState, FacilityEditState, GameplayInputBlockState, InteractionState)
           - Application Services
           - project-level ViewModels
@@ -91,7 +94,7 @@ Examples:
 - `ILobbyClient` / `LobbyClient` (extends `NetworkClientBase`)
 - `IAssetLoader` / `AddressablesAssetLoader`
 - `IGameSceneService` / `GameSceneService`
-- `AccountStore`, `ItemStore`, `FacilityStore`, `CrewStore` (all `IDisposable`)
+- `AccountStore`, `ItemStore`, `FacilityStore`, `CrewStore`, `FleetStore`, `MailStore`, `TrackStore`, `TradeStore` (all `IDisposable`)
 - Application State (`BuildCatalogState`, `FacilityEditState`, `InteractionState`, `GameplayInputBlockState`)
 - Application Services (`BuildCatalogService`, `FacilityEditService`)
 - project-level ViewModels (`MainViewModel`, `TopBarViewModel`, `LoginViewModel`)
@@ -273,11 +276,13 @@ The current pattern is fine to keep using. Consider migrating if **two or more**
 
 | Condition | Now | Migrate when |
 |---|---|---|
-| Number of child LifetimeScopes | `LoginLifetimeScope` / `HomesteadLifetimeScope` / `OceanLifetimeScope` (3 active) | 4 or more active |
+| Number of child LifetimeScopes | `LoginLifetimeScope` / `HomesteadLifetimeScope` / `OceanLifetimeScope` / `PortLifetimeScope` (4 active) | 4 or more active |
 | Frequency of new scenes | Low | Frequent enough that `parentReference` setup becomes repetitive |
 | Need to reuse `ProjectLifetimeScope` | None | Reused across multiple Unity projects / mods |
 | Distribute as a package | None | Can't place a GameObject in BootstrapScene directly |
 | Test infrastructure | BootstrapScene load required | Tests need root scope without BootstrapScene |
+
+The child-scope count has reached the "4 or more" trigger, but this section's own migration criterion ("consider migrating if **two or more** conditions apply") is not met — only this one condition is true; scene frequency, package reuse, and test infrastructure still don't call for it. The current Bootstrap + DontDestroyOnLoad pattern remains the effective guidance; revisit if a second condition is also triggered.
 
 ---
 
@@ -342,6 +347,8 @@ Pair every subscription with `IDisposable.Dispose` so VContainer auto-unsubscrib
 
 Why this matters: putting `lobby.OnSessionExpired += ...` in a constructor makes the constructor a hidden Initialize. If the type is later registered as a lazy singleton without an eager-resolve, the subscription silently never happens (dead code). If the type is later wrapped by a factory or factory-lambda registration, the subscription still happens but the "create" / "start" boundary is gone and unit tests cannot distinguish them.
 
+**Carve-out — Store constructor subscription.** The Store pattern (`NetworkEventBus.Subscribe<T>` in the constructor, `Unsubscribe<T>` in `Dispose`) is a sanctioned exception to "no side effects in constructors": Stores are eagerly resolved in `RegisterBuildCallback` (CLIENT_RULE §6.3), so the subscription is guaranteed live before the first server response arrives — it does not carry the lazy-singleton dead-subscription risk this rule otherwise guards against. See the Store example in `NETWORK_FRAMEWORK.md`.
+
 ### Rule 4. Boot-mandatory services use `RegisterEntryPoint`, not `RegisterBuildCallback + Resolve`
 
 When a service must be alive from the moment the container finishes building (typically because it subscribes to events that the system starts publishing immediately), register it as an entry point:
@@ -379,6 +386,8 @@ If a class uses `IInitializable.Initialize()` to start its lifecycle, the test h
 - `FS1/Assets/Scripts/Core/DI/LoginLifetimeScope.cs`
 - `FS1/Assets/Scripts/Core/DI/HomesteadLifetimeScope.cs`
 - `FS1/Assets/Scripts/Core/DI/OceanLifetimeScope.cs`
+- `FS1/Assets/Scripts/Core/DI/PortLifetimeScope.cs`
+- `FS1/Assets/Scripts/Core/DI/PortQuestEntryPoint.cs`
 - `FS1/Assets/Scripts/Core/BootstrapController.cs`
 - `FS1/Assets/Scripts/Views/Login/LoginView.cs`
 - `FS1/Assets/Scripts/ViewModels/Login/LoginViewModel.cs`

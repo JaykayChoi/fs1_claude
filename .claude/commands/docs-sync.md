@@ -45,7 +45,7 @@ These are applied **after** the include scan:
 - `**/*.kr.md` — user-managed files. **Never read, write, or touch them** (global CLAUDE.md rule).
 - `FS1/Library/**`, `FS1/Logs/**`, `FS1/Temp/**`, `FS1/obj/**`, `FS1/Builds/**`, `FS1/UserSettings/**` — Unity build/cache output.
 - `FS1/Library/PackageCache/**` — explicit (covered by `FS1/Library/**`, listed here for clarity).
-- `reference/old_uwo/**`, `reference/old_japchae_go/**` — legacy reference dumps.
+- `reference/old_uwo/**`, `reference/old_japchae/**` — legacy reference dumps.
 - `node_modules/**`, `.git/**`.
 - `graphify-out*/**` — generated knowledge-graph dumps.
 - `.omc/**` — OMC state, plans, specs.
@@ -86,7 +86,7 @@ These are applied **after** the include scan:
 
 ### Step 5 — Regenerate the index
 - If at least one new / changed / deleted file was processed, regenerate `docs/index.html`.
-- Group entries by top-level source folder: `.claude/`, `.claude/rules/`, `.claude/memory/`, `.claude/commands/`, `.claude/skills/`, `.claude/hookify`, `go/`, `FS1/`, root.
+- Group entries by top-level source folder: `.claude/`, `.claude/rules/`, `.claude/memory/`, `.claude/commands/`, `.claude/skills/`, `.claude/guide/`, `go/`, `FS1/`, root, and a `.claude/hookify.*.local.md` bucket (these are flat files directly under `.claude/`, not a subfolder — match by filename pattern, not by directory).
 - For each entry: link + one-line Korean description.
 - To keep one-line descriptions stable across runs, store them in the manifest as an optional `description` field per file; generate them once on first conversion and reuse on later index regenerations unless the file was re-converted.
 
@@ -193,6 +193,25 @@ Single-shot mode (`--once`): if `{{ARGUMENTS}}` contains `--once`, skip the loop
 - **Large source** (>200 lines): full Korean translation with depth, 1-3 diagrams.
 - **Medium source**: distilled translation, 0-1 diagrams.
 - **Short source** (<50 lines): summary card + concise body. Do not force a diagram.
+
+### TODO.md rendering contract
+
+Applies specifically to converting `.claude/memory/TODO.md` → `docs/.claude/memory/TODO.html`.
+
+TODO.md is structured around trigger conditions (when each item must be done), not topics. The HTML must make the **trigger axis** visually dominant; the topic axis comes second.
+
+1. **Top of the page — trigger legend card**: render TODO.md's "Section legend" table inside a `.summary-card`, and inside it use three coloured badges that match the corresponding section headings:
+   - `<span class="badge">During development</span>` — neutral / info colour.
+   - `<span class="badge danger">Before live launch</span>` — red / warn colour, this is the launch-gating bucket.
+   - `<span class="badge warn">Before implementing X</span>` — yellow / conditional, fires only on a trigger.
+2. **Section heading badges**: prepend each of the three top-level section headings (`During development`, `Before live launch`, `Before implementing X`) with the matching badge so the trigger class is obvious without reading the section title.
+3. **Sub-section grouping inside "Before live launch"**: the launch bucket contains several distinct capability areas (gatewayd S3, font policy, server scalability, network security). Each MUST be rendered as a separate visual card (`.callout` block or table-grouped section) so a reader can spot the "is my area done?" answer at a glance. Do not collapse them into one wall of bullet points.
+4. **Trigger callouts under "Before implementing X"**: every `Trigger:` line must be wrapped in a `<div class="callout info">` (or similar) with a bold `<div class="callout-title">Trigger</div>` so the dependency relationship is visually pulled out of the body text.
+5. **Checklists**: keep the `- [ ]` bullets as HTML checkbox lists (disabled `<input type="checkbox" disabled>`), so the "what remains" feel survives the format conversion.
+6. **No table-of-contents anchors invented**: only anchors that exist in the TODO.md source (the three section headings + the legend) need to be linkable. Do not invent fake anchor IDs for sub-sections — they will rot.
+7. **Mermaid timeline / flowchart (optional, only if it adds value)**: a small mermaid timeline showing `now → during-development → before-live-launch → live` may be added at the top, but only if it materially clarifies the trigger ordering. Skip if it would just restate the section legend.
+
+Additional hard rule for this file specifically: do not add or remove items during conversion — every bullet in TODO.md must appear in the HTML, and nothing extra.
 
 ## SHA-256 computation
 

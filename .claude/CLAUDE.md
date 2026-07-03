@@ -70,9 +70,8 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 ### Working Style
 - When two requested goals conflict and cannot both be achieved, pick the better one and proceed — but always report the dropped alternative separately so the user can review and choose later. Never silently drop a requested goal.
 - **When building a new feature, the feature name that represents it MUST be decided with the user — never coin it on your own.** A "feature name" is the identifier that names the *feature/system as a whole* and propagates across the codebase (type/class/file/package names, the term used in comments and docs. This does NOT apply to ordinary local variables, parameters, or one-off helpers — those you name yourself. The test: if the name will become *the* word everyone uses to refer to this feature, ask first; if it's incidental to one function, just write it.
-- **Server + LocalBackend parity is mandatory: any change to a `go/` server handler that has a localbackend twin MUST be mirrored in the matching `FS1/Assets/Scripts/Backend/Local/Local*Backend.cs` in the SAME task — never server-only.** When asked to "fix the server", treat the localbackend authority as part of the same deliverable (it is lobbyd's localbackend mirror; see `LOCALBACKEND.md`). If a server change genuinely should NOT be mirrored (rare), say so explicitly and ask before skipping it — do not silently leave them diverged.
-- **When the user says "서버" (server), it always means BOTH `go/` AND the matching `FS1/Assets/Scripts/Backend/Local/Local*Backend.cs` — never just one.** Any request phrased as "서버" applies to both targets together by default. Do not interpret it as the Go server alone.
-- **Subagent deliverables must be written to a file, not returned as the final message.** Subagent final messages are intermittently lost in transit (only a short closing line arrives, and the content is unrecoverable afterward). For any subagent whose report matters (explore findings, reviews), instruct it to Write the full deliverable to a file (e.g. under `.omc/state/`) and read that file back; treat the chat reply as a status line only.
+- **Server + LocalBackend parity is mandatory — and when the user says "서버" it means BOTH targets.** Any change to a `go/` server handler that has a localbackend twin MUST be mirrored in the matching `FS1/Assets/Scripts/Backend/Local/Local*Backend.cs` in the SAME task — never server-only. Likewise any request phrased as "서버" applies to `go/` AND the localbackend together by default — never just one (see `.claude/rules/LOCALBACKEND.md`). If a server change genuinely should NOT be mirrored (rare), say so explicitly and ask before skipping it — do not silently leave them diverged.
+- **Subagent deliverables must be written to a file, not returned as the final message.** Subagent final messages are intermittently lost in transit (only a short closing line arrives, and the content is unrecoverable afterward). For any subagent whose report matters (explore findings, reviews), instruct it to Write the full deliverable to a file (e.g. under `.omc/state/`) and read that file back; treat the chat reply as a status line only. Exception — plan mode is read-only, so file output is impossible there: have the subagent return a structured final message and re-request (SendMessage) or retry if it arrives truncated.
 - **Once implementation has started, do NOT update spec/plan docs (`.omc/specs/`, `.omc/plans/`) to match code changes.** From that point the code + its comments are the source of truth. If a spec/plan update seems genuinely necessary, ASK the user first — never sync them on your own initiative.
 
 ### Terminology — "offline" / "오프라인" is BANNED as a name for the LocalBackend
@@ -82,7 +81,7 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 
 ### Terminology — `server` is the umbrella; use `go server` for the online authority
 - The backend-authority concept **`server`** has TWO kinds: **`go server`** (the lobbyd online server, `go/`) and **`localbackend`** (the Steam local-authority build). `localbackend`'s official counterpart term is **`go server`**, never bare "server".
-- **When a sentence names the online/lobbyd authority specifically — or contrasts it with localbackend — write `go server`, not just `server`.** E.g. "the go server validates X; the localbackend mirrors it", "mirror of the go server's `genv.TradeStore`", "go-server parity".
+- **When a sentence names the online/lobbyd authority specifically — or contrasts it with localbackend — write `go server`, not just `server`.** E.g. "the go server validates X; the localbackend mirrors it", "mirror of the go server's `genv.TradeWorldStore`", "go-server parity".
 - **Keep bare `server` only for** the umbrella concept (a statement true of EITHER authority), or transport/shape-level uses where the go/local distinction is irrelevant (`server response`, `server-aligned time`, `server-state cache`, HTTP `server`). When unsure whether a `server` means the go server specifically, prefer `go server`.
 
 ### Git Rules
@@ -109,7 +108,8 @@ Before adding content to any `.md`, decide **where it belongs** based on how eac
 |---|---|
 | `CLAUDE.md` | **Always** (injected every session) |
 | `.claude/rules/*.md` (`paths:`) | **Proactively, before editing** a file matching the path |
-| `.claude/memory/*.md` | On demand only (must be read deliberately) |
+| `.claude/memory/*.md` | On demand only (must be read deliberately; index: `.claude/memory/MEMORY.md`) |
+| `.claude/guide/*.md` | On demand only — step-by-step recipes (art / animation / build); browse by filename |
 | **Code comments** | **Only when that exact file/region is opened and read** |
 
 **Move to a code comment** (leave the MD with title + map + a precise pointer) when the content is **both**: (a) local to a single code location, **and** (b) only needed while editing that file. Co-located detail can't drift and shows up at the right moment because the file is read anyway. Example pattern: `LOCALBACKEND.md` keeps the domain map and says *"read the header comment on each `LocalXxxBackend` before touching a domain."*
@@ -138,6 +138,10 @@ The MD "No history" rule above is strict for `.md` snapshots. Code comments are 
 |--------|-------------|
 | `FS1/` | Unity client |
 | `go/` | Go server and tools |
+| `reference/` | Read-only archive (hook-protected: no edits/deletes; creating new files is allowed) |
+| `fs1_design_docs/` | Design-doc git submodule — user-managed, hook-protected (exception: `07. Tech/Cheat (Console command).md` is Claude-editable) |
+| `docs/` | HTML mirror of the `.md` docs, generated by `/docs-sync` |
+| `graphify-out_unity/`, `graphify-out_lobbyd/` | Knowledge graphs (see Knowledge Graphs section) |
 
 ### CMS/Codegen File Rules
 - Claude **CAN run codegen** directly (e.g. `go/codegen/codegen.exe`, `graphify`, etc.)
