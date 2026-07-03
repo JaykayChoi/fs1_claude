@@ -681,6 +681,13 @@ namespace FS1.Core.DI
                 .AsSelf();
             builder.Register<FacilityEditService>(Lifetime.Singleton)
                 .As<IFacilityEditService>().AsSelf();
+            // Project-scoped bridge from the scene-scoped FacilitySpawner to the persistent tutorial
+            // overlay (replaces the former FacilitySpawner.Current static; CLIENT_RULE §10.6). The
+            // Homestead spawner registers itself on load; the overlay reads via the read-only face.
+            builder.Register<HomesteadFacilityLocator>(Lifetime.Singleton)
+                .As<IReadOnlyHomesteadFacilityLocator>()
+                .As<IHomesteadFacilityLocator>()
+                .AsSelf();
             builder.Register<InteractionState>(Lifetime.Singleton)
                 .As<IReadOnlyInteractionState>()
                 .As<IInteractionState>()

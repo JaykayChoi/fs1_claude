@@ -31,14 +31,6 @@ namespace FS1.Game.World.Homestead
     /// </summary>
     public sealed class FacilitySpawner : MonoBehaviour
     {
-        // The live Homestead spawner, for the persistent (Project-scoped) guided-produce
-        // overlay to reach scene-scoped facility GameObjects WITHOUT a DI edge it cannot have
-        // (the overlay outlives the scene; the spawner is scene-scoped). Set in Construct,
-        // cleared in OnDestroy, so it is null between scenes — callers must null-check, which is
-        // also the overlay's fail-closed path (no facility resolvable → hide the highlight).
-        // Single Homestead scene at a time, so a single static is unambiguous.
-        public static FacilitySpawner Current { get; private set; }
-
         [SerializeField] private Transform facilityRoot;
         [SerializeField] private GameObject facilityPrefab;
 
@@ -55,6 +47,9 @@ namespace FS1.Game.World.Homestead
         // Production deps handed to each owned facility's FacilityProductionTicker.
         private IFacilityBackend facilityBackend;
         private IGameClock gameClock;
+        // Project-scoped bridge the tutorial overlay reads to resolve facility world bounds; this
+        // scene's spawner registers itself here on load (replaces the former static Current).
+        private IHomesteadFacilityLocator facilityLocator;
         private bool spawned;
 
         // Homestead-scoped in-flight guard for the per-facility auto-settle tick. Owned HERE
@@ -133,7 +128,8 @@ namespace FS1.Game.World.Homestead
             IAssetLoader assetLoader,
             ISceneReadinessGate readinessGate,
             IFacilityBackend facilityBackend,
-            IGameClock gameClock)
+            IGameClock gameClock,
+            IHomesteadFacilityLocator facilityLocator)
         {
             this.cms = cms;
             this.facilityStore = facilityStore;
@@ -145,10 +141,11 @@ namespace FS1.Game.World.Homestead
             this.readinessGate = readinessGate;
             this.facilityBackend = facilityBackend;
             this.gameClock = gameClock;
+            this.facilityLocator = facilityLocator;
             settleCts = new CancellationTokenSource();
             // Publish this scene's spawner so the persistent guided-produce overlay can resolve
             // facility world bounds. Construct runs once per scene load on the single instance.
-            Current = this;
+            facilityLocator.Register(this);
         }
 
         public bool TryGetFacilityObject(FacilityId id, out GameObject go)
@@ -914,13 +911,10 @@ namespace FS1.Game.World.Homestead
 
         private void OnDestroy()
         {
-            // Drop the static so the guided-produce overlay fails closed between scenes (a stale
-            // pointer to a torn-down spawner would otherwise resolve destroyed GameObjects). Guard
-            // against clobbering a newer instance during an additive Home→Home reload.
-            if (Current == this)
-            {
-                Current = null;
-            }
+            // Unregister from the locator so the guided-produce overlay fails closed between scenes
+            // (a stale pointer to a torn-down spawner would otherwise resolve destroyed GameObjects).
+            // Unregister is guarded so an additive Home→Home reload's newer instance isn't cleared.
+            facilityLocator?.Unregister(this);
             if (facilityStore != null)
             {
                 facilityStore.Loaded -= OnFacilityStoreLoaded;

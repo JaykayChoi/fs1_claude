@@ -116,6 +116,9 @@ namespace FS1.Views.Tutorial
         [SerializeField] private Texture2D fingerPointerImage;
 
         private IReadOnlyTutorialGuideState guideState;
+        // Project-scoped bridge to the scene-scoped FacilitySpawner (replaces FacilitySpawner.Current);
+        // fails closed (false) between scenes when no spawner is registered.
+        private IReadOnlyHomesteadFacilityLocator facilityLocator;
 
         private VisualElement root;
         private VisualElement stripTop;
@@ -150,9 +153,12 @@ namespace FS1.Views.Tutorial
         private float produceButtonEnteredTime;
 
         [Inject]
-        public void Construct(IReadOnlyTutorialGuideState guideState)
+        public void Construct(
+            IReadOnlyTutorialGuideState guideState,
+            IReadOnlyHomesteadFacilityLocator facilityLocator)
         {
             this.guideState = guideState;
+            this.facilityLocator = facilityLocator;
         }
 
         private void Start()
@@ -601,14 +607,9 @@ namespace FS1.Views.Tutorial
         // the rect tracks the facility as the camera moves (AC4).
         private Rect? ResolveWorldFacilityLocalRect()
         {
-            FacilitySpawner spawner = FacilitySpawner.Current;
-            if (spawner == null)
-            {
-                return null;
-            }
             int facilityNo = guideState.TargetFacilityNo.Value;
             if (facilityNo == 0
-                || !spawner.TryGetFacilityWorldBounds(new FacilityNo(facilityNo), out Bounds b))
+                || !facilityLocator.TryGetFacilityWorldBounds(new FacilityNo(facilityNo), out Bounds b))
             {
                 return null;
             }
