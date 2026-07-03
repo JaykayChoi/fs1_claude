@@ -15,8 +15,7 @@ below restates its problem inline, so no other document is needed.
 ## How to execute (read this first)
 
 - Each task lists the files, the exact change, the tests to add, and acceptance criteria.
-- Work in phases. **P0 tasks are independent small diffs** — any order, one commit each or
-  batched. P1/P2 tasks may depend on each other; dependencies are noted.
+- Work in phases. P1/P2 tasks may depend on each other; dependencies are noted.
 - Line numbers are anchors from the review pass, not exact positions — locate by symbol name.
 - Follow repo conventions when writing fixes (`.claude/rules/GO_RULE.md` auto-attaches:
   naming `F`/`E`/`I` prefixes, `this` receiver, zapper logging with CamelCase keys,
@@ -133,10 +132,8 @@ were confirmed as originally assessed. **Trust this table over intuition** — s
 | LC-2 (logout/expire/kick interleave) | Critical | **High** | `prepareRemove`'s `isPreparing` CAS prevents double-logout in all orderings; `lockedOnLogout`'s `IsAuthorized` guard makes accounting idempotent. Residual: opposite lock-acquisition order (latent deadlock if anyone holds the manager lock across `onLogout`) and race-determined logout reason. Fix = unification (T-44). |
 | LC-6 / LC-12 (stale `last_lobbyd_id` after crash) | High / Medium | **Low — named impact refuted** | The only production reader of `users.last_lobbyd_id` is the login-path CAS (self-healing). The notifier routes by `last_pushd_id`; GM allKick is a 501 stub. A realmd reclaim job is optional future hardening, required only if a live reader of the column is ever added. |
 | LD-5 (selfjwt no issuer/aud/alg pinning) | High | **Medium — gated** | `GenerateAccessToken*`/`ValidateAccessToken` have zero callers (email login stubbed). Must be fixed before email login ships (T-35), not launch-blocking before that. |
-| PD-4 (concurrent /fetch loses messages) | High | **Low — refuted** | Buffer drain is mutex-guarded; overlapping fetches are self-inflicted client misbehavior with no data race and no loss for a conformant single-flight client. Optional single-flight guard only. |
-| CM-19 (webreq no timeout/limit) | High | **Low — dead code** | `webreq.Req` has zero callers. Fix cheaply anyway (T-22) so the utility is safe-by-default. |
-| RM-4 (no realmd leader election) | High | **Closed for double-run; leader gate optional** | Jobs are registered and every fire is per-fire-leased (`schedule/job.go` + `wredis.TryAcquireLease`) — exactly one instance runs each fire. A single-leader gate on `Start()` remains optional hardening only (T-51 step 3). |
-| LR-5 (infra errors → 400 + force logout) | Medium | **High** | Confirmed end-to-end (`CodeGeneral→HandleClose→400→ShouldClose→LockedLogout`); a DB blip mass-evicts sessions and 5xx is invisible to monitoring. Note: `serr/error_gen.go` is codegen output — fix via the codegen descriptor (T-47). |
+| PD-4 (concurrent /fetch loses messages) | High | **Low — refuted** | Buffer drain is mutex-guarded; overlapping fetches are self-inflicted client misbehavior with no data race and no loss for a conformant single-flight client. Optional single-flight guard only. || RM-4 (no realmd leader election) | High | **Closed for double-run; leader gate optional** | Jobs are registered and every fire is per-fire-leased (`schedule/job.go` + `wredis.TryAcquireLease`) — exactly one instance runs each fire. A single-leader gate on `Start()` remains optional hardening only (T-51 step 3). |
+| LR-5 (infra errors → force logout) | Medium | **Low — monitoring residual only** | Internal/DB-failure sites return per-operation `*_failed` codes, all `handle:toast` (non-closing), so a DB blip does not evict sessions; `CodeGeneral` is `handle:toast` and unreferenced. Residual (T-47): toast failures surface as HTTP 499, not 5xx — a server-side failure is invisible to 5xx monitoring — and `CodePanic` still maps to `HandleClose`. `serr/error_gen.go` is codegen output; handle changes go through the descriptor. |
 
 ---
 
@@ -210,8 +207,7 @@ One middleware, four apply sites.
   rotation.
 - **Accept**: a validly-signed token for another app (wrong aud) can no longer log in as
   the victim. Edges: token with no aud → reject.
-- **Deps**: the T-09 hotfix half is in place; this task completes the surface. Gate: MUST
-  land before apple/google login routes are registered.
+- **Gate**: MUST land before apple/google login routes are registered.
 
 ### T-33 AppSealing input safety (CM-7, CM-18; CM-6 documented) — S/M
 - **File**: `go/common/appsealing/appsealing.go`; lobbyd subsys init for config validation.
@@ -401,23 +397,29 @@ One middleware, four apply sites.
 - **Accept**: an unauthenticated multi-MB POST is rejected before full buffering on all
   four daemons; the body is materialized at most once, capped.
 
-### T-47 infra-error semantics: stop force-logout on DB errors (LR-5, revised High) — M + client dependency
+### T-47 server-error 5xx class for monitoring (LR-5 residual) — S + client dependency
+- **State**: the force-logout half is done — internal/DB failures use per-operation
+  `*_failed` codes (all `handle:toast`, non-closing) and `CodeGeneral` is `handle:toast` and
+  unreferenced, so a transient DB error no longer evicts the session. What remains is
+  monitoring visibility: `toast` maps to HTTP 499, so a server-side failure is
+  indistinguishable from a client-closed request in logs/metrics, and `CodePanic` still maps
+  to `HandleClose` (400).
 - **Files**: codegen descriptor for serr (source of `go/serr/error_gen.go` — do NOT edit
   the generated file), `go/serr/serr.go` (`gHttpCodes`), `go/lobbyd/session/session.go`.
-- **Change**: add Handle `HandleServerError` → HTTP **500**; remap `CodeGeneral` and
-  `CodePanic` from `HandleClose` to it via the codegen descriptor + re-run codegen.
-  `ShouldClose` keeps meaning "close-status" — 500 is NOT close, so `safeAuthRequired` no
-  longer force-logs-out on a transient DB error. Decisions (settled): 500 does NOT evict
-  the session; do NOT auto-mark `shouldNotCache` on non-panic 500 (the API flow mirrors
-  memory only after DB commit, so a failed handler left memory untouched); the panic path
-  keeps its existing `shouldNotCache`.
+- **Change (optional, monitoring-driven)**: add Handle `HandleServerError` → HTTP **500**
+  and remap the internal `*_failed` codes (and optionally `CodePanic`) to it via the codegen
+  descriptor + re-run codegen. `ShouldClose` keeps meaning "close-status" — 500 is NOT
+  close, so this stays non-evicting. Settled decisions carry over: 500 does NOT evict the
+  session; do NOT auto-mark `shouldNotCache` on a non-panic 500 (the API flow mirrors memory
+  only after DB commit, so a failed handler left memory untouched); the panic path keeps its
+  existing `shouldNotCache`.
 - **Client dependency (tracked, must ship together)**: the Unity client treats 400/Close as
   "quit" — it must treat 500/HandleServerError as a retryable transient (keep session, show
   retry). Do not deploy the server half alone.
-- **Tests**: `serr_test.go::TestCodeGeneralIs500NotClose`;
-  `session_test.go::TestServerError500DoesNotLogout`.
-- **Accept**: a DB hiccup no longer evicts sessions en masse; 5xx is distinguishable from
-  4xx in logs/monitoring.
+- **Tests**: `serr_test.go::TestInternalFailureCodesAre500NotClose` (over whichever codes
+  are remapped); `session_test.go::TestServerError500DoesNotLogout`.
+- **Accept**: server-side internal failures are distinguishable as 5xx in logs/monitoring
+  without evicting sessions.
 
 ### T-48 wredis explicit timeouts + Sentinel readiness + stale signal (ARCH-4 revised, ARCH-3, CM-27) — M
 - **File**: `go/common/wredis/conn.go` (`FConfig`, `Init`), `registry.go` (`ListLive`),
@@ -589,7 +591,7 @@ One middleware, four apply sites.
 
 ## P3 — Feature-gated and operational workstreams
 
-### T-60 IAP purchase pipeline (LD-1 + prerequisites LD-4, LD-9; the T-10/T-19 fixes are in place) — L, own workstream
+### T-60 IAP purchase pipeline (LD-1 + prerequisites LD-4, LD-9) — L, own workstream
 The verifiers (`apple/google/onestore/galaxystore.ValidateReceipt`,
 `admob.FetchAdMobTransactionInfo`) have **zero callers**; there is no purchase endpoint, no
 idempotency table, no credit path, no audit log. Design skeleton (settled decisions):

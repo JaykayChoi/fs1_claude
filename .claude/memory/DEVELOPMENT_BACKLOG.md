@@ -89,11 +89,29 @@ of the review**.
 - **Remaining task structure:** P1 security (T-30 secrets→env+rotation, T-31 internal-RPC
   shared-secret middleware, T-32 OAuth aud/issuer/alg, T-33 appsealing input safety, T-34 mig
   destructive guards, T-35 selfjwt); P2 concurrency/availability (T-40..T-43 pushd races,
-  T-44 logout unification, T-45 login/logout atomicity, T-46 body limits, T-47 500-not-logout
-  error semantics, T-48..T-50 wredis/sqflake, T-51 realmd eviction job + honest tests,
+  T-44 logout unification, T-45 login/logout atomicity, T-46 body limits, T-47 server-error
+  5xx monitoring class, T-48..T-50 wredis/sqflake, T-51 realmd eviction job + honest tests,
   T-52..T-56); P3 feature-gated workstreams (T-60 IAP pipeline, T-61 facility placement
   validation, T-62 PII erasure, T-63 metrics, T-64 rate limiting, T-65..T-68); P4
   deferred/dropped table with reasons.
+
+### When to implement (sequencing)
+
+Current stance: **not scheduled as a batch — feature development takes priority.** The online
+go server (lobbyd) service is not near launch, so the P1/P2 server-infra tasks are off the
+critical path, and P0 already removed the immediate crash/security risk — there is no forcing
+function to remediate now. Pull each remaining task in **just-in-time by its trigger** rather
+than up front:
+
+- **T-32 / T-35** — when social / email login is wired (the verifiers have zero callers until then).
+- **T-60** — when monetization / the purchase pipeline ships.
+- **T-61 phase 2** — when the homestead expansion→grid CMS data exists (do not invent it).
+- **The rest of P1/P2** — as a pre-launch hardening pass once the online go server approaches
+  launch, in the plan's suggested order (T-30/T-56 → T-31/T-34/T-40/T-45 → remainder).
+
+Exception — **T-30 secrets** is independent of launch timing: the committed DB/AES/API keys are
+already exposed in git, so the operator rotation + history scrub and the code-side move to env +
+boot assertion may proceed whenever, ahead of the rest.
 
 ### How to execute (essentials for a fresh session)
 
@@ -124,16 +142,17 @@ of the review**.
 
 - **Security:** real DB/AES/API secrets committed to git + passwordless Redis everywhere
   (T-30); unauthenticated GM / realmd-admin / pushd-noti control planes (T-31); OAuth
-  verifiers check no audience (T-32 — the T-09 hotfix half is in place); `mig reset` =
+  verifiers check no audience (T-32); `mig reset` =
   unguarded DROP DATABASE wired into the build pipeline (T-34).
 - **Crash/correctness:** pushd `FStore.Channels` unguarded map — one Noti+Chat collision
   kills the whole process, unrecoverable (T-40); static sqflake nodeId → duplicate PKs the
   moment two instances run from the same config (T-50); login/new-user creation is
   non-atomic — bricked accounts + permanent population drift on mid-failure (T-45).
-- **Incident amplification:** transient DB errors map to 400+HandleClose → mass session
-  eviction during any DB blip, and 5xx is invisible to monitoring (T-47); no request body
-  limits in any daemon — unauthenticated multi-GB POST buffered up to 3× (T-46); fleet-wide
-  simultaneous self-shutdown on Redis loss needs per-node jitter (T-52).
+- **Incident amplification:** server-side internal failures surface as HTTP 499 toast
+  (non-closing, so they no longer evict sessions) but are invisible to 5xx monitoring
+  (T-47); no request body limits in any daemon — unauthenticated multi-GB POST buffered up
+  to 3× (T-46); fleet-wide simultaneous self-shutdown on Redis loss needs per-node jitter
+  (T-52).
 - **Honest-test debt:** the realmd eviction integration test (H1) asserts an eviction loop
   that does not run (its env var maps to a config key nobody reads) and passes vacuously;
   the Redis-outage F-tests are skipped on a premise the shipped client version disproves —
