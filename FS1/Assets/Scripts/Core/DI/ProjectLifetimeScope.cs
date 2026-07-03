@@ -864,6 +864,230 @@ namespace FS1.Core.DI
                 .As<IBuildModeService>()
                 .AsSelf();
 
+            // Backend ports (Remote vs Local per domain) + the LocalBackend infra they need,
+            // extracted for readability (mirrors RegisterDebugConsole). See RegisterBackendPorts.
+            RegisterBackendPorts(builder);
+
+            // Inn freshness policy + gated crew/port_status fetch shared by the PortScene-entry
+            // warmup (PortHudView) and the inn popup (InnPopupViewModel). Reads the CrewStore
+            // port-inn cache; only fetches when the cached snapshot is missing/expired.
+            builder.Register<PortInnService>(Lifetime.Singleton).As<IPortInnService>();
+
+            // ViewModels — Scoped so VContainer can inject Store dependencies into
+            // them when MonoBehaviour Views are wired up via [Inject].
+            builder.Register<MainViewModel>(Lifetime.Scoped);
+            builder.Register<TopBarViewModel>(Lifetime.Scoped);
+            builder.Register<PortHudViewModel>(Lifetime.Scoped);
+            builder.Register<InnPopupViewModel>(Lifetime.Scoped);
+            builder.Register<MarketPopupViewModel>(Lifetime.Scoped);
+            builder.Register<MailHudViewModel>(Lifetime.Scoped);
+
+            // Persistent UI prefabs — VContainer instantiates and keeps them alive
+            // across scene transitions. Registers the MonoBehaviour itself so
+            // Show()/Resolve<>() callers receive the live instance.
+            if (toastMsgPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(toastMsgPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            // Loading overlay — ToastMsg pattern. Scoped + DontDestroyOnLoad so the one
+            // instance survives every scene transition; As<ILoadingOverlay> so the
+            // coordinator (GameSceneService) injects the interface, AsSelf for eager
+            // resolve below. Eagerly instantiated (hidden) in RegisterBuildCallback so it
+            // exists before the first in-game transition.
+            if (loadingOverlayPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(loadingOverlayPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad()
+                    .As<FS1.Core.UI.ILoadingOverlay>()
+                    .AsSelf();
+            }
+            // Input-block overlay — same ownership pattern as LoadingOverlay. Scoped +
+            // DontDestroyOnLoad so the one instance survives every scene; As<IInputBlockOverlay>
+            // so ServerRequestBlockService injects the interface, AsSelf for the eager hidden
+            // resolve below.
+            if (inputBlockOverlayPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(inputBlockOverlayPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad()
+                    .As<FS1.Core.UI.IInputBlockOverlay>()
+                    .AsSelf();
+            }
+            // Prologue overlay — same ownership pattern as LoadingOverlay. Scoped +
+            // DontDestroyOnLoad; As<IPrologueOverlay> for the LoginViewModel gating
+            // branch, AsSelf for the eager hidden instantiation below.
+            if (prologueOverlayPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(prologueOverlayPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad()
+                    .As<FS1.Core.UI.IPrologueOverlay>()
+                    .AsSelf();
+            }
+            // Dialogue overlay View — same ownership pattern. AsSelf for the eager hidden
+            // instantiation below; As<IDialogueView> so DialogueService can resolve the render
+            // port lazily. Deliberately NOT As<IDialogueService> — a MonoBehaviour must not own
+            // the gameplay-input toggle (CLIENT_RULE §3); the pure-C# DialogueService does.
+            if (dialogueOverlayPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(dialogueOverlayPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad()
+                    .As<FS1.Views.Dialogue.IDialogueView>()
+                    .AsSelf();
+            }
+            // Tutorial guide overlay — same ownership pattern. AsSelf only: it is a pure
+            // binder-style renderer of IReadOnlyTutorialGuideState (no service port — nothing
+            // calls INTO it), eagerly instantiated hidden at boot below.
+            if (tutorialGuideOverlayPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(tutorialGuideOverlayPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad()
+                    .AsSelf();
+            }
+            if (popupManagerPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(popupManagerPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (hudManagerPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(hudManagerPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            // Always-on consolidated chrome + the shared bottom tray, both persistent across scenes
+            // like MainView was. HomesteadHud / OceanHud are the THIN scene-default root HUDs — the
+            // coordinator SetRoots whichever is active and drives OnEnter/OnLeave; each declares its
+            // per-scene currency + chrome base entry (the visible medals live in the always-on chrome).
+            if (hudChromeViewPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(hudChromeViewPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (bottomTrayViewPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(bottomTrayViewPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (homesteadHudPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(homesteadHudPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (oceanHudPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(oceanHudPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (portHudViewPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(portHudViewPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            // (Inn 여관 and Market 교역소 are popups, not persistent HUDs — their prefabs are
+            // registered as asset instances for PopupFactory<InnPopupView> /
+            // PopupFactory<MarketPopupView> to lazily Instantiate, above.)
+            if (mailHudViewPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(mailHudViewPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+
+            // Inject into BootstrapController (found in this scene's hierarchy)
+            builder.RegisterComponentInHierarchy<BootstrapController>();
+            builder.RegisterComponentInHierarchy<ClientNetworkBootstrap>();
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            RegisterDebugConsole(builder);
+#endif
+
+            // Eagerly instantiate stores at container build time so their
+            // ClientNetwork event subscriptions are active BEFORE login.
+            // Without this, VContainer's Singleton lifetime is lazy and the
+            // stores are only created when first resolved (e.g. FacilitySpawner
+            // in MainScene), by which time ItemStatus/FacilityStatus packets
+            // have already been published to zero subscribers and lost.
+            builder.RegisterBuildCallback(resolver =>
+            {
+                resolver.Resolve<AccountStore>();
+                resolver.Resolve<ItemStore>();
+                resolver.Resolve<FacilityStore>();
+                resolver.Resolve<CrewStore>();
+                resolver.Resolve<FleetStore>();
+                resolver.Resolve<MailStore>();
+                resolver.Resolve<TrackStore>();
+                resolver.Resolve<TradeStore>();
+                resolver.Resolve<ServerErrorService>();
+                resolver.Resolve<ItemIconService>();
+                // SessionRecoveryManager 는 RegisterEntryPoint 로 등록되어 있어
+                // build 직후 Initialize 가 호출되며 거기서 OnSessionExpired 를
+                // 구독한다 — 여기서 별도로 Resolve 할 필요 없음.
+
+                // Eagerly instantiate persistent UI prefabs so static entry points
+                // (e.g. ToastMsg.Show) work immediately after container build.
+                // ToastMsg 만 즉시 생성 — 글로벌 알림이 일찍부터 가능해야 한다
+                // (CMS 의존 없음). 나머지 HUD 는 BootstrapController 가 CMS 초기화 후 생성.
+                if (toastMsgPrefab != null)
+                {
+                    resolver.Resolve<ToastMsg>();
+                }
+
+                // Loading overlay — eager + hidden like ToastMsg (no CMS dependency), so it
+                // is alive in every scene and exists before the first in-game transition.
+                // It stays hidden (LoadingOverlay starts display:none) until Show().
+                if (loadingOverlayPrefab != null)
+                {
+                    resolver.Resolve<FS1.Core.UI.LoadingOverlay>();
+                }
+
+                // Input-block overlay — eager + hidden like LoadingOverlay (no CMS
+                // dependency), so it is alive in every scene and exists before the first
+                // tracked server request. It stays hidden (display:none) until SetBlocking.
+                // ServerRequestBlockService is a RegisterEntryPoint, so it is constructed at
+                // build and needs this IInputBlockOverlay instance available.
+                if (inputBlockOverlayPrefab != null)
+                {
+                    resolver.Resolve<FS1.Core.UI.InputBlockOverlay>();
+                }
+
+                // Prologue overlay — eager + hidden like LoadingOverlay (no CMS
+                // dependency), so it exists before the first post-login gating branch
+                // can call PlayAsync. It stays hidden (display:none) until then.
+                if (prologueOverlayPrefab != null)
+                {
+                    resolver.Resolve<FS1.Views.Prologue.PrologueOverlay>();
+                }
+
+                // Dialogue overlay — eager + hidden at BOOT (not at CreatePersistentHud, which
+                // only runs at the Homestead/Ocean reveal). The overlay must exist in LoginScene
+                // too, so resolving here runs the View's Start() early; the DontDestroyOnLoad
+                // instance is then present in every scene. It has no CMS dependency to construct
+                // (CMS is touched only at Open), so a boot resolve is safe.
+                if (dialogueOverlayPrefab != null)
+                {
+                    resolver.Resolve<FS1.Views.Dialogue.DialogueOverlayView>();
+                }
+
+                // Tutorial guide overlay — eager + hidden at boot (root carries the "hidden"
+                // class until TutorialGuideState.Stage leaves None), so the DontDestroyOnLoad
+                // instance exists before the first guided stage can fire on Homestead.
+                if (tutorialGuideOverlayPrefab != null)
+                {
+                    resolver.Resolve<FS1.Views.Tutorial.TutorialGuideOverlayView>();
+                }
+
+                // NOTE: the LocalBackend SQLite schema is NOT eager-initialized here
+                // anymore. The DB is now ENCRYPTED with a SQLCipher key derived from
+                // the SteamID, and the SteamID is only known asynchronously at login
+                // (after this container is built). The keyed connection — and the
+                // schema with it — is therefore opened lazily by
+                // LocalBackend.EnsureOpenAsync(steamId), which the first save
+                // operation (ListSavesAsync / CreateNewSaveAsync) invokes once the
+                // user is identified. There is no boot-time SteamID to key with, so
+                // there is nothing to eager-init at container build.
+            });
+        }
+
+        private void RegisterBackendPorts(IContainerBuilder builder)
+        {
             // LocalBackend infrastructure — SQLite connection, save CRUD, Steam ID provider,
             // and the per-frame Steamworks callback pump. All gated so Mobile builds never
             // see these types (FS1_INCLUDE_LOCALBACKEND is OFF on Android/iOS).
@@ -1539,223 +1763,6 @@ namespace FS1.Core.DI
                     r.Resolve<RemotePortBackend>(), r.Resolve<IServerRequestBlockService>()),
                 Lifetime.Singleton).As<IPortBackend>();
 #endif
-
-            // Inn freshness policy + gated crew/port_status fetch shared by the PortScene-entry
-            // warmup (PortHudView) and the inn popup (InnPopupViewModel). Reads the CrewStore
-            // port-inn cache; only fetches when the cached snapshot is missing/expired.
-            builder.Register<PortInnService>(Lifetime.Singleton).As<IPortInnService>();
-
-            // ViewModels — Scoped so VContainer can inject Store dependencies into
-            // them when MonoBehaviour Views are wired up via [Inject].
-            builder.Register<MainViewModel>(Lifetime.Scoped);
-            builder.Register<TopBarViewModel>(Lifetime.Scoped);
-            builder.Register<PortHudViewModel>(Lifetime.Scoped);
-            builder.Register<InnPopupViewModel>(Lifetime.Scoped);
-            builder.Register<MarketPopupViewModel>(Lifetime.Scoped);
-            builder.Register<MailHudViewModel>(Lifetime.Scoped);
-
-            // Persistent UI prefabs — VContainer instantiates and keeps them alive
-            // across scene transitions. Registers the MonoBehaviour itself so
-            // Show()/Resolve<>() callers receive the live instance.
-            if (toastMsgPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(toastMsgPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad();
-            }
-            // Loading overlay — ToastMsg pattern. Scoped + DontDestroyOnLoad so the one
-            // instance survives every scene transition; As<ILoadingOverlay> so the
-            // coordinator (GameSceneService) injects the interface, AsSelf for eager
-            // resolve below. Eagerly instantiated (hidden) in RegisterBuildCallback so it
-            // exists before the first in-game transition.
-            if (loadingOverlayPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(loadingOverlayPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad()
-                    .As<FS1.Core.UI.ILoadingOverlay>()
-                    .AsSelf();
-            }
-            // Input-block overlay — same ownership pattern as LoadingOverlay. Scoped +
-            // DontDestroyOnLoad so the one instance survives every scene; As<IInputBlockOverlay>
-            // so ServerRequestBlockService injects the interface, AsSelf for the eager hidden
-            // resolve below.
-            if (inputBlockOverlayPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(inputBlockOverlayPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad()
-                    .As<FS1.Core.UI.IInputBlockOverlay>()
-                    .AsSelf();
-            }
-            // Prologue overlay — same ownership pattern as LoadingOverlay. Scoped +
-            // DontDestroyOnLoad; As<IPrologueOverlay> for the LoginViewModel gating
-            // branch, AsSelf for the eager hidden instantiation below.
-            if (prologueOverlayPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(prologueOverlayPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad()
-                    .As<FS1.Core.UI.IPrologueOverlay>()
-                    .AsSelf();
-            }
-            // Dialogue overlay View — same ownership pattern. AsSelf for the eager hidden
-            // instantiation below; As<IDialogueView> so DialogueService can resolve the render
-            // port lazily. Deliberately NOT As<IDialogueService> — a MonoBehaviour must not own
-            // the gameplay-input toggle (CLIENT_RULE §3); the pure-C# DialogueService does.
-            if (dialogueOverlayPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(dialogueOverlayPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad()
-                    .As<FS1.Views.Dialogue.IDialogueView>()
-                    .AsSelf();
-            }
-            // Tutorial guide overlay — same ownership pattern. AsSelf only: it is a pure
-            // binder-style renderer of IReadOnlyTutorialGuideState (no service port — nothing
-            // calls INTO it), eagerly instantiated hidden at boot below.
-            if (tutorialGuideOverlayPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(tutorialGuideOverlayPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad()
-                    .AsSelf();
-            }
-            if (popupManagerPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(popupManagerPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad();
-            }
-            if (hudManagerPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(hudManagerPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad();
-            }
-            // Always-on consolidated chrome + the shared bottom tray, both persistent across scenes
-            // like MainView was. HomesteadHud / OceanHud are the THIN scene-default root HUDs — the
-            // coordinator SetRoots whichever is active and drives OnEnter/OnLeave; each declares its
-            // per-scene currency + chrome base entry (the visible medals live in the always-on chrome).
-            if (hudChromeViewPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(hudChromeViewPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad();
-            }
-            if (bottomTrayViewPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(bottomTrayViewPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad();
-            }
-            if (homesteadHudPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(homesteadHudPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad();
-            }
-            if (oceanHudPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(oceanHudPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad();
-            }
-            if (portHudViewPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(portHudViewPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad();
-            }
-            // (Inn 여관 and Market 교역소 are popups, not persistent HUDs — their prefabs are
-            // registered as asset instances for PopupFactory<InnPopupView> /
-            // PopupFactory<MarketPopupView> to lazily Instantiate, above.)
-            if (mailHudViewPrefab != null)
-            {
-                builder.RegisterComponentInNewPrefab(mailHudViewPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad();
-            }
-
-            // Inject into BootstrapController (found in this scene's hierarchy)
-            builder.RegisterComponentInHierarchy<BootstrapController>();
-            builder.RegisterComponentInHierarchy<ClientNetworkBootstrap>();
-
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            RegisterDebugConsole(builder);
-#endif
-
-            // Eagerly instantiate stores at container build time so their
-            // ClientNetwork event subscriptions are active BEFORE login.
-            // Without this, VContainer's Singleton lifetime is lazy and the
-            // stores are only created when first resolved (e.g. FacilitySpawner
-            // in MainScene), by which time ItemStatus/FacilityStatus packets
-            // have already been published to zero subscribers and lost.
-            builder.RegisterBuildCallback(resolver =>
-            {
-                resolver.Resolve<AccountStore>();
-                resolver.Resolve<ItemStore>();
-                resolver.Resolve<FacilityStore>();
-                resolver.Resolve<CrewStore>();
-                resolver.Resolve<FleetStore>();
-                resolver.Resolve<MailStore>();
-                resolver.Resolve<TrackStore>();
-                resolver.Resolve<TradeStore>();
-                resolver.Resolve<ServerErrorService>();
-                resolver.Resolve<ItemIconService>();
-                // SessionRecoveryManager 는 RegisterEntryPoint 로 등록되어 있어
-                // build 직후 Initialize 가 호출되며 거기서 OnSessionExpired 를
-                // 구독한다 — 여기서 별도로 Resolve 할 필요 없음.
-
-                // Eagerly instantiate persistent UI prefabs so static entry points
-                // (e.g. ToastMsg.Show) work immediately after container build.
-                // ToastMsg 만 즉시 생성 — 글로벌 알림이 일찍부터 가능해야 한다
-                // (CMS 의존 없음). 나머지 HUD 는 BootstrapController 가 CMS 초기화 후 생성.
-                if (toastMsgPrefab != null)
-                {
-                    resolver.Resolve<ToastMsg>();
-                }
-
-                // Loading overlay — eager + hidden like ToastMsg (no CMS dependency), so it
-                // is alive in every scene and exists before the first in-game transition.
-                // It stays hidden (LoadingOverlay starts display:none) until Show().
-                if (loadingOverlayPrefab != null)
-                {
-                    resolver.Resolve<FS1.Core.UI.LoadingOverlay>();
-                }
-
-                // Input-block overlay — eager + hidden like LoadingOverlay (no CMS
-                // dependency), so it is alive in every scene and exists before the first
-                // tracked server request. It stays hidden (display:none) until SetBlocking.
-                // ServerRequestBlockService is a RegisterEntryPoint, so it is constructed at
-                // build and needs this IInputBlockOverlay instance available.
-                if (inputBlockOverlayPrefab != null)
-                {
-                    resolver.Resolve<FS1.Core.UI.InputBlockOverlay>();
-                }
-
-                // Prologue overlay — eager + hidden like LoadingOverlay (no CMS
-                // dependency), so it exists before the first post-login gating branch
-                // can call PlayAsync. It stays hidden (display:none) until then.
-                if (prologueOverlayPrefab != null)
-                {
-                    resolver.Resolve<FS1.Views.Prologue.PrologueOverlay>();
-                }
-
-                // Dialogue overlay — eager + hidden at BOOT (not at CreatePersistentHud, which
-                // only runs at the Homestead/Ocean reveal). The overlay must exist in LoginScene
-                // too, so resolving here runs the View's Start() early; the DontDestroyOnLoad
-                // instance is then present in every scene. It has no CMS dependency to construct
-                // (CMS is touched only at Open), so a boot resolve is safe.
-                if (dialogueOverlayPrefab != null)
-                {
-                    resolver.Resolve<FS1.Views.Dialogue.DialogueOverlayView>();
-                }
-
-                // Tutorial guide overlay — eager + hidden at boot (root carries the "hidden"
-                // class until TutorialGuideState.Stage leaves None), so the DontDestroyOnLoad
-                // instance exists before the first guided stage can fire on Homestead.
-                if (tutorialGuideOverlayPrefab != null)
-                {
-                    resolver.Resolve<FS1.Views.Tutorial.TutorialGuideOverlayView>();
-                }
-
-                // NOTE: the LocalBackend SQLite schema is NOT eager-initialized here
-                // anymore. The DB is now ENCRYPTED with a SQLCipher key derived from
-                // the SteamID, and the SteamID is only known asynchronously at login
-                // (after this container is built). The keyed connection — and the
-                // schema with it — is therefore opened lazily by
-                // LocalBackend.EnsureOpenAsync(steamId), which the first save
-                // operation (ListSavesAsync / CreateNewSaveAsync) invokes once the
-                // user is identified. There is no boot-time SteamID to key with, so
-                // there is nothing to eager-init at container build.
-            });
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
