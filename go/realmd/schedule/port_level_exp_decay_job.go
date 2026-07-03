@@ -76,7 +76,9 @@ func runPortLevelExpDecayForServer(srv *wdb.FServer, sched cron.Schedule, now ti
 	last := genv.TownWorldStore.GetTownExpDecayLastAdvanced(ctx, serverId)
 	cycles, newStamp := catchupCycles(sched, last, now, maxDecayCatchupCycles)
 	if cycles <= 0 {
-		return nil // nothing due (a normal fire always yields >=1; 0 only on clock skew)
+		// Nothing due — only an off-schedule fire inside the current cadence slot (a scheduled
+		// fire always yields >=1, and a future stamp re-anchors inside catchupCycles).
+		return nil
 	}
 
 	var firstErr error

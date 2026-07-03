@@ -2,9 +2,13 @@
 package schedule
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"time"
 
 	"fs1/cms"
+	"fs1/common/wredis"
 	"fs1/common/zapper"
 	"fs1/lobbyd/wdb"
 )
@@ -33,9 +37,55 @@ type fJob struct {
 	perCluster func(cms.FClusterId, []*wdb.FServer) error
 }
 
+// jobLeaseTtl bounds how long a CRASHED holder blocks a job on other instances
+// (a normal fire releases at its end). 10 minutes covers every current job's
+// worst-case fire (including the capped downtime catch-up loops) with margin;
+// after a crash the job pauses at most one TTL, then the next fire's stamp
+// catch-up recovers the missed cycles.
+const jobLeaseTtl = 10 * time.Minute
+
 // run dispatches a job by scope. Invoked from the cron goroutine (already
 // wrapped by cron's Recover + SkipIfStillRunning chain — see scheduler.go).
+//
+// Per-fire double-run guard: SkipIfStillRunning serializes only THIS process;
+// a second realmd (double deploy, rolling-restart overlap) fires the same jobs
+// on the same schedule, and the jobs are not idempotent across instances (both
+// read the last-advanced stamp before either writes it, so each applies the
+// full cycle count). A per-job Redis lease lets exactly one instance run each
+// fire; the loser skips, and the winner's stamp advance means the skipped fire
+// needs no replay. FAIL-OPEN on lease errors: with no Redis (dev/tests,
+// ErrNoClient) or a Redis outage, the fire runs anyway — during an outage the
+// jobs' own Redis writes fail regardless, so a double-run cannot corrupt state
+// it could not write, while failing closed would silently stop the schedule.
+//
+// Residual window (accepted): a fire that outlives jobLeaseTtl lets the other
+// instance's next fire overlap its tail (double-apply for that window). The TTL
+// is sized well above worst-case fire duration; runs that long are already
+// pathological and SkipIfStillRunning covers the same-instance case.
 func (this *FScheduler) run(j *fJob) {
+	leaseKey := "realmd:jobLease:" + j.name // FS1-CLEANUP: integration cleanupRedis pattern list
+	acquired, err := wredis.TryAcquireLease(context.Background(), leaseKey, this.leaseToken, jobLeaseTtl)
+	switch {
+	case err != nil:
+		if !errors.Is(err, wredis.ErrNoClient) {
+			zapper.Warn("Job lease acquire failed — running fail-open",
+				"Job", j.name, "Error", err)
+		}
+	case !acquired:
+		zapper.Info("Job lease held by another realmd — skipping fire", "Job", j.name)
+		return
+	default:
+		// Release at fire end so the next scheduled fire never waits out our own
+		// stale lease; the compare-token release makes this a no-op if the lease
+		// already expired and another instance re-acquired it.
+		defer func() {
+			if rerr := wredis.ReleaseLease(context.Background(), leaseKey, this.leaseToken); rerr != nil && !errors.Is(rerr, wredis.ErrNoClient) {
+				zapper.Warn("Job lease release failed (TTL self-heals)",
+					"Job", j.name, "Error", rerr)
+			}
+		}()
+	}
+
 	switch j.scope {
 	case scopeGlobal:
 		this.runGlobal(j)

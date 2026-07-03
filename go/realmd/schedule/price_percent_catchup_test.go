@@ -42,6 +42,27 @@ func TestCatchupCycles_FirstRunAnchors(t *testing.T) {
 	}
 }
 
+// A stamp in the FUTURE (backward wall-clock step: NTP correction, VM migration, hand-edit)
+// re-anchors like a first run — one cycle, stamp = now. Without the re-anchor every fire
+// would yield 0 cycles WITHOUT rewriting the stamp, freezing the job until real time passes
+// the stale stamp (no self-recovery).
+func TestCatchupCycles_FutureStampReanchors(t *testing.T) {
+	sched := mustSched(t, "*/10 * * * *")
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.Local)
+
+	for _, ahead := range []time.Duration{time.Second, time.Hour, 48 * time.Hour} {
+		last := now.Add(ahead)
+		cycles, newStamp := catchupCycles(sched, last.Unix(), now, maxCatchupCycles)
+		if cycles != 1 {
+			t.Fatalf("future stamp (+%v) cycles = %d, want 1 (re-anchor)", ahead, cycles)
+		}
+		if newStamp != now.Unix() {
+			t.Fatalf("future stamp (+%v) newStamp = %d, want now %d (must REWRITE the stamp)",
+				ahead, newStamp, now.Unix())
+		}
+	}
+}
+
 // Steady state: exactly one 10-min slot elapsed since the last stamp ⇒ one cycle.
 func TestCatchupCycles_SteadyStateOne(t *testing.T) {
 	sched := mustSched(t, "*/10 * * * *")

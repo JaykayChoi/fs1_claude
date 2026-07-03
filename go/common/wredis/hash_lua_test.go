@@ -108,3 +108,113 @@ func TestAccumClampScripts_RealLua(t *testing.T) {
 		t.Fatalf("compose: got %v, want 132 (impact +5 survived cron −3); 127 here = lost update", v)
 	}
 }
+
+// TestTieredIntScripts_RealLua runs the ACTUAL tiered-int Lua scripts
+// (addClampIntTierScript + decayPermilleTierScript) against miniredis through the real
+// go-redis client — the only path exercising the Go↔Lua ARGV packing and the integer
+// reply decoding end to end (the genv commerce tests run on the in-memory mirror).
+func TestTieredIntScripts_RealLua(t *testing.T) {
+	mr, err := miniredis.Run()
+	if err != nil {
+		t.Fatalf("miniredis.Run: %v", err)
+	}
+	defer mr.Close()
+
+	if err := Init(&FConfig{Addr: mr.Addr()}); err != nil {
+		t.Fatalf("wredis.Init(miniredis): %v", err)
+	}
+	defer Close()
+
+	if hashBackend() != nil {
+		t.Fatal("in-memory hash backend unexpectedly installed — this test must hit the real Lua")
+	}
+
+	ctx := context.Background()
+	const key = "townCommerce:1:880005"
+	cuts := []FTierCut{{Tier: 1, MinValue: 0}, {Tier: 2, MinValue: 100}, {Tier: 3, MinValue: 300}}
+
+	// --- addClampIntTierScript ---
+
+	// Absent value floors to lo(0), +150 → 150, tier 2; BOTH fields written.
+	tier, v, err := HAddClampIntTier(ctx, key, "exp", "level", 150, 0, 4500, 1, cuts)
+	if err != nil {
+		t.Fatalf("add absent+150: %v", err)
+	}
+	if tier != 2 || v != 150 {
+		t.Fatalf("add absent+150: got tier=%d v=%d, want tier=2 v=150", tier, v)
+	}
+	if raw, herr := HGet(ctx, key, "exp"); herr != nil || raw != "150" {
+		t.Fatalf("value field not written: raw=%q err=%v", raw, herr)
+	}
+	if raw, herr := HGet(ctx, key, "level"); herr != nil || raw != "2" {
+		t.Fatalf("tier field not written: raw=%q err=%v", raw, herr)
+	}
+	// Clamp hi + top tier.
+	if tier, v, _ = HAddClampIntTier(ctx, key, "exp", "level", 100000, 0, 4500, 1, cuts); tier != 3 || v != 4500 {
+		t.Fatalf("add clamp hi: got tier=%d v=%d, want tier=3 v=4500", tier, v)
+	}
+	// A stored value below lo (hand-edited negative) floors to lo BEFORE the add.
+	if err := HSet(ctx, key, "exp", "-50"); err != nil {
+		t.Fatalf("seed negative: %v", err)
+	}
+	if tier, v, _ = HAddClampIntTier(ctx, key, "exp", "level", 30, 0, 4500, 1, cuts); tier != 1 || v != 30 {
+		t.Fatalf("add negative-floor+30: got tier=%d v=%d, want tier=1 v=30", tier, v)
+	}
+	// Corrupt stored value falls back to lo.
+	if err := HSet(ctx, key, "exp", "garbage"); err != nil {
+		t.Fatalf("seed corrupt: %v", err)
+	}
+	if tier, v, _ = HAddClampIntTier(ctx, key, "exp", "level", 120, 0, 4500, 1, cuts); tier != 2 || v != 120 {
+		t.Fatalf("add corrupt→lo+120: got tier=%d v=%d, want tier=2 v=120", tier, v)
+	}
+
+	// --- decayPermilleTierScript ---
+
+	mr.FlushAll()
+	// Absent value: no-op, decayed=false, NOTHING materialized.
+	tier, v, decayed, err := HDecayPermilleTier(ctx, key, "exp", "level", 100, 1, cuts)
+	if err != nil {
+		t.Fatalf("decay absent: %v", err)
+	}
+	if decayed || tier != 1 || v != 0 {
+		t.Fatalf("decay absent: got tier=%d v=%d decayed=%v, want 1/0/false", tier, v, decayed)
+	}
+	if _, herr := HGet(ctx, key, "exp"); herr == nil {
+		t.Fatal("decay no-op must not materialize the value field")
+	}
+	// Seed 1000, 100‰ ⇒ −ceil(1000×0.1)=−100 ⇒ 900, tier 3, decayed.
+	if err := HSet(ctx, key, "exp", "1000"); err != nil {
+		t.Fatalf("seed 1000: %v", err)
+	}
+	if tier, v, decayed, _ = HDecayPermilleTier(ctx, key, "exp", "level", 100, 1, cuts); !decayed || tier != 3 || v != 900 {
+		t.Fatalf("decay 1000@100‰: got tier=%d v=%d decayed=%v, want 3/900/true", tier, v, decayed)
+	}
+	if raw, herr := HGet(ctx, key, "level"); herr != nil || raw != "3" {
+		t.Fatalf("decay tier field not written: raw=%q err=%v", raw, herr)
+	}
+	// Ceil keeps decay >= 1 (3 @ 1‰ ⇒ −1 ⇒ 2), and the floor is 0 (5 @ 1000‰ ⇒ 0).
+	if err := HSet(ctx, key, "exp", "3"); err != nil {
+		t.Fatalf("seed 3: %v", err)
+	}
+	if _, v, decayed, _ = HDecayPermilleTier(ctx, key, "exp", "level", 1, 1, cuts); !decayed || v != 2 {
+		t.Fatalf("decay 3@1‰: got v=%d decayed=%v, want 2/true", v, decayed)
+	}
+	if err := HSet(ctx, key, "exp", "5"); err != nil {
+		t.Fatalf("seed 5: %v", err)
+	}
+	if tier, v, decayed, _ = HDecayPermilleTier(ctx, key, "exp", "level", 1000, 1, cuts); !decayed || tier != 1 || v != 0 {
+		t.Fatalf("decay 5@1000‰: got tier=%d v=%d decayed=%v, want 1/0/true", tier, v, decayed)
+	}
+
+	// --- compose: add lands between decays and survives (the shared-hash contract) ---
+	mr.FlushAll()
+	if err := HSet(ctx, key, "exp", "300"); err != nil {
+		t.Fatalf("seed 300: %v", err)
+	}
+	if _, v, _, _ = HDecayPermilleTier(ctx, key, "exp", "level", 100, 1, cuts); v != 270 {
+		t.Fatalf("compose decay: got v=%d, want 270", v)
+	}
+	if _, v, _ = HAddClampIntTier(ctx, key, "exp", "level", 300, 0, 4500, 1, cuts); v != 570 {
+		t.Fatalf("compose add over live: got v=%d, want 570 (270+300)", v)
+	}
+}

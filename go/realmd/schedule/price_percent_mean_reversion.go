@@ -141,15 +141,3 @@ func clampF64(v, lo, hi float64) float64 {
 	}
 	return v
 }
-
-// signI32 returns -1, 0, or +1 for the sign of v.
-func signI32(v int32) int32 {
-	switch {
-	case v > 0:
-		return 1
-	case v < 0:
-		return -1
-	default:
-		return 0
-	}
-}

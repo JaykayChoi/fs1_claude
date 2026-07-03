@@ -93,12 +93,19 @@ func applyEventBuyableMod(stock int32, event cms.ETradeEventType) int32 {
 	if stock <= 0 {
 		return stock
 	}
+	// cvar.Var() is nil until cvar.Load runs (boot ordering / a config-less unit test) —
+	// the same guard ApplyImpact carries; an active event without a loaded cvar degrades
+	// to the unmodified stock rather than a nil-deref on the buy gate / port_status walk.
+	cv := cvar.Var()
+	if cv == nil {
+		return stock
+	}
 	var multBp int
 	switch event {
 	case cms.TradeEventTypeShortage:
-		multBp = cvar.Var().TradePricePercent.Schedule.TradeEvent.Shortage.BuyableMultBp
+		multBp = cv.TradePricePercent.Schedule.TradeEvent.Shortage.BuyableMultBp
 	case cms.TradeEventTypeGlut:
-		multBp = cvar.Var().TradePricePercent.Schedule.TradeEvent.Glut.BuyableMultBp
+		multBp = cv.TradePricePercent.Schedule.TradeEvent.Glut.BuyableMultBp
 	default:
 		return stock // None / Soar / Slump — no stock effect (cvar not read, so a config-less unit test is safe).
 	}

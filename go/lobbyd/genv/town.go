@@ -156,12 +156,14 @@ func (this *FTownWorldStore) GetCommerce(ctx context.Context, serverId cms.FServ
 	return FCommerce{Level: level, Exp: exp}
 }
 
-// SetCommerce writes one port's commerce level + exp back to the frozen Redis hash
-// (townCommerceKey, fields "level" + "exp") in ONE HMSET. It is the WRITER of the seam
-// GetCommerce reads — driven by the invest action (exp gain) and the decay job (exp loss →
-// level recompute). The caller computes the new (level, exp) — typically via
-// CommerceLevelForExp on a clamped exp — and writes them together so the stored level
-// always matches the stored exp (no read can ever see a level/exp mismatch).
+// SetCommerce writes one port's commerce level + exp to the frozen Redis hash
+// (townCommerceKey, fields "level" + "exp") in ONE HMSET — an ABSOLUTE overwrite for
+// SEEDING and repair (tests seed known states through it; an ops tool may reset a port).
+// It is NOT a gameplay writer: gameplay mutations go through the atomic ops (Invest's
+// add-clamp, DecayCommercePermille) because the hash is shared across uncoordinated
+// writers and an absolute overwrite would clobber a concurrent mutation. The caller
+// supplies a (level, exp) pair that already agrees (level = CommerceLevelForExp(exp)) so
+// no read can see a mismatch.
 func (this *FTownWorldStore) SetCommerce(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, level, exp int32) error {
 	return wredis.HMSet(ctx, townCommerceKey(serverId, portNo), map[string]string{
 		"level": strconv.Itoa(int(level)),
@@ -201,22 +203,30 @@ func (this *FTownWorldStore) SetTownExpDecayLastAdvanced(ctx context.Context, se
 //  2. division = investDivision(ccu) — bigger on busier servers, so the SAME invest grants
 //     LESS exp at high CCU (anti-inflation; mirrors the 시세 recovery-speed CCU coupling).
 //  3. addedExp = floor(investValue / division).
-//  4. exp' = clamp(curExp + addedExp, 0, MaxCommerceExp); level' = CommerceLevelForExp(exp');
-//     written together via SetCommerce (level always matches exp).
+//  4. commerce: ONE atomic Lua step — exp' = clamp(exp + addedExp, 0, MaxCommerceExp),
+//     level' derived from the PortLevel cuts INSIDE the step, level+exp written together.
+//     Atomic because the commerce hash is per-(server,port), SHARED across users: the
+//     per-session mutex serializes only ONE user, so concurrent invests from different
+//     users (and the realmd decay job) are uncoordinated writers — a plain read-compute-
+//     write here would silently lose one user's paid-for exp gain.
 //  5. accum' = min(curAccum + investValue, Const.InvestAccumHardCap); written to the
-//     per-user hash.
+//     per-user hash (session-serialized — no atomic step needed, see setInvestAccum).
 //
 // ccu is the server's live population (the realmd/lobbyd CCU source). A ccu <= 0 uses the
 // default divisor (localbackend single-player parity — InvestExpDivisorDefault). A
-// goldCount <= 0 is a no-op that still returns the current state (the route rejects a
+// goldCount <= 0 is a no-op add that still returns the current state (the route rejects a
 // non-positive / out-of-range count before charging, but the seam stays total). Returns the
 // post-apply state; on a Redis write error the commerce/accum may be partially applied
-// (best-effort, like the other post-commit trade writers) and the error is returned for
-// logging.
+// (best-effort, like the other post-commit trade writers), the returned state carries the
+// INTENDED post-invest values, and the error is returned for logging.
 //
 // SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalBackendTradeEconomy.cs#Invest — change both sides
+// SERVER-PARITY (INTENTIONAL DIVERGENCE): the go side mutates commerce via the atomic
+// wredis Lua step (concurrent cross-user writers); the localbackend twin keeps its plain
+// in-memory Secure* read-modify-write — single-player has exactly one writer, so the
+// atomicity machinery has nothing to defend there. The invest MATH (steps 1-3, 5 and the
+// clamp/level rule) stays mirrored.
 func (this *FTownWorldStore) Invest(ctx context.Context, serverId cms.FServerId, userId cms.FUserId, portNo cms.FPortNo, goldCount int64, ccu int32) (FInvestResult, error) {
-	cur := this.GetCommerce(ctx, serverId, portNo)
 	curAccum := this.GetInvestAccum(ctx, serverId, userId, portNo)
 
 	investValue := goldCount * int64(cms.InvestItemPointValue)
@@ -225,38 +235,78 @@ func (this *FTownWorldStore) Invest(ctx context.Context, serverId cms.FServerId,
 	}
 
 	// addedExp = floor(investValue / division). division is >= InvestExpDivisorMin (>0) for any
-	// ccu, so no divide-by-zero. investValue/division is int64; the result fits int32 because exp
-	// is clamped to MaxCommerceExp (a small CMS bound) immediately below.
+	// ccu, so no divide-by-zero. Pre-clamped to maxExp: the stored exp clamps there anyway, and
+	// keeping the numbers int32-scale honors the wredis tiered-op precision contract (Lua
+	// float64 exactness).
 	division := investDivision(ccu)
 	addedExp := investValue / division
+	maxExp := int64(MaxCommerceExp())
+	if addedExp > maxExp {
+		addedExp = maxExp
+	}
 
-	newExp := int64(cur.Exp) + addedExp
-	if maxExp := int64(MaxCommerceExp()); newExp > maxExp {
-		newExp = maxExp
+	var firstErr error
+	level, exp, cerr := wredis.HAddClampIntTier(ctx, townCommerceKey(serverId, portNo),
+		"exp", "level", addedExp, 0, maxExp, int64(defaultCommerceLevel), portLevelTierCuts())
+	if cerr != nil {
+		// Commerce write failed (Redis blip / uninit client): fall back to read-compute so the
+		// response still carries the INTENDED post-invest state; the error is returned for the
+		// caller's log. Nothing is written on this path.
+		firstErr = cerr
+		cur := this.GetCommerce(ctx, serverId, portNo)
+		newExp := int64(cur.Exp) + addedExp
+		if newExp > maxExp {
+			newExp = maxExp
+		}
+		level, exp = int64(CommerceLevelForExp(int32(newExp))), newExp
 	}
-	if newExp < 0 {
-		newExp = 0
-	}
-	newLevel := CommerceLevelForExp(int32(newExp))
 
 	newAccum := curAccum + investValue
 	if hardCap := int64(cms.InvestAccumHardCap); newAccum > hardCap {
 		newAccum = hardCap
 	}
 
-	res := FInvestResult{Level: newLevel, Exp: int32(newExp), Accum: newAccum}
+	res := FInvestResult{Level: int32(level), Exp: int32(exp), Accum: newAccum}
 
-	// Write commerce (level+exp together) then the accumulator. Best-effort post-commit style:
-	// return the first write error but still attempt the accumulator so a commerce-write blip
-	// doesn't also silently drop the accumulator update.
-	var firstErr error
-	if err := this.SetCommerce(ctx, serverId, portNo, newLevel, int32(newExp)); err != nil {
-		firstErr = err
-	}
+	// Accumulator write, best-effort even after a commerce-write error so a commerce blip
+	// doesn't also silently drop the accumulator update; the first error wins.
 	if err := this.setInvestAccum(ctx, serverId, userId, portNo, newAccum); err != nil && firstErr == nil {
 		firstErr = err
 	}
 	return res, firstErr
+}
+
+// DecayCommercePermille applies ONE commerce-exp decay tick to one port atomically:
+// exp' = max(0, exp − ceil(exp × permille / 1000)), level re-derived from the PortLevel
+// cuts, both written together in one Lua step. exp <= 0 (or an unwritten port) is a no-op
+// that materializes nothing (decayed=false). Atomic for the same reason Invest's commerce
+// write is — the realmd decay cron and cross-user invests are uncoordinated writers of the
+// same shared hash, and the decay amount depends on the LIVE exp, so it must be computed
+// inside the atomic step. The realmd decay cycle is the caller.
+func (this *FTownWorldStore) DecayCommercePermille(ctx context.Context, serverId cms.FServerId, portNo cms.FPortNo, permille int32) (FCommerce, bool, error) {
+	tier, value, decayed, err := wredis.HDecayPermilleTier(ctx, townCommerceKey(serverId, portNo),
+		"exp", "level", int64(permille), int64(defaultCommerceLevel), portLevelTierCuts())
+	if err != nil {
+		return FCommerce{Level: defaultCommerceLevel, Exp: defaultCommerceExp}, false, err
+	}
+	return FCommerce{Level: int32(tier), Exp: int32(value)}, decayed, nil
+}
+
+// portLevelTierCuts builds the exp→level cut list for the atomic commerce ops from the
+// cms.PortLevel table (Tier = PortLevel.No, MinValue = RequiredTotalExp) — the SAME
+// highest-No-whose-RequiredTotalExp-is-met rule CommerceLevelForExp applies, evaluated
+// INSIDE the atomic Lua step so the stored level always matches the exp that same step
+// wrote. Rebuilt per call (the table is ~10 rows, loaded once at boot — same cost model
+// as MaxCommerceExp).
+func portLevelTierCuts() []wredis.FTierCut {
+	cuts := make([]wredis.FTierCut, 0, len(cms.PortLevelArr))
+	for _, row := range cms.PortLevelArr {
+		if row == nil {
+			continue
+		}
+		cuts = append(cuts, wredis.FTierCut{Tier: int64(row.No), MinValue: int64(row.RequiredTotalExp)})
+	}
+	return cuts
 }
 
 // GetInvestAccum reads one user's accumulated invest at one port from the frozen hash.

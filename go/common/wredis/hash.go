@@ -291,6 +291,201 @@ func HAccumulateClampFloatBatch(ctx context.Context, key string, items []FAccumC
 	return accumClampBatchScript.Run(ctx, client, []string{key}, argv...).Err()
 }
 
+// FTierCut is one threshold of a value→tier mapping for the tiered int ops below
+// (HAddClampIntTier / HDecayPermilleTier): a value v maps to the HIGHEST Tier whose
+// MinValue it meets or exceeds (falling back to the caller's default tier when no cut
+// matches). Order of the slice does not matter — the scripts scan all cuts.
+type FTierCut struct {
+	Tier     int64 // the tier this cut grants (e.g. a commerce level)
+	MinValue int64 // minimum value (inclusive) required for this tier
+}
+
+// addClampIntTierScript is the ATOMIC add-clamp for an INT hash field that carries a
+// derived tier in a SIBLING field (e.g. the town commerce hash: "exp" + "level"). The
+// commerce hash has concurrent writers that never coordinate — per-request invest calls
+// from MANY users (the per-session mutex only serializes ONE user) plus the realmd decay
+// cron — so a plain HGET→add→HSET loses updates between the read and the write. This Lua
+// runs the whole mutate as ONE atomic step AND derives the tier from the caller-supplied
+// cuts inside that step, so the stored tier can never disagree with the stored value.
+//
+// Value semantics: absent/corrupt(NaN) stored value falls back to lo (the floor), and a
+// valid-but-below-lo stored value (e.g. a hand-edited negative) is floored to lo BEFORE
+// the add — mirroring the read seam's defensive floor. All math is integral (ints stored
+// as decimal strings; Lua doubles are exact for the int32-scale values the callers pass —
+// callers must pre-clamp `add` into int32 scale, see HAddClampIntTier).
+//
+// KEYS[1]=hash key. ARGV: [1]=value field, [2]=tier field, [3]=add, [4]=lo, [5]=hi,
+// [6]=default tier, [7..]=repeating pairs (tier, minValue). Returns {tier, value} as
+// integers.
+var addClampIntTierScript = redis.NewScript(`
+local v = tonumber(redis.call('HGET', KEYS[1], ARGV[1]))
+local lo = tonumber(ARGV[4])
+local hi = tonumber(ARGV[5])
+if v == nil or v < lo then v = lo end
+v = v + tonumber(ARGV[3])
+if v < lo then v = lo end
+if v > hi then v = hi end
+local tier = tonumber(ARGV[6])
+local i = 7
+while i + 1 <= #ARGV do
+  local t = tonumber(ARGV[i])
+  local m = tonumber(ARGV[i+1])
+  if t ~= nil and m ~= nil and v >= m and t > tier then tier = t end
+  i = i + 2
+end
+redis.call('HSET', KEYS[1], ARGV[1], string.format('%d', v))
+redis.call('HSET', KEYS[1], ARGV[2], string.format('%d', tier))
+return {tier, v}
+`)
+
+// HAddClampIntTier atomically adds `add` to an int hash field (absent/corrupt/below-lo
+// values floor to lo first), clamps the result to [lo, hi], derives the tier from `tiers`
+// (highest Tier whose MinValue the new value meets; defTier when none), writes value and
+// tier together, and returns both. One atomic Lua step, so concurrent uncoordinated
+// writers (cross-user requests, cron jobs) compose additively instead of losing updates.
+//
+// PRECISION CONTRACT: Redis Lua numbers are float64 — exact only below 2^53. Callers must
+// keep add/lo/hi/MinValue within int32-ish scale (the tiered-value use case); this helper
+// does not defend beyond that. Returns ErrNoClient when Init was not called and no test
+// backend is installed.
+func HAddClampIntTier(ctx context.Context, key, valueField, tierField string, add, lo, hi, defTier int64, tiers []FTierCut) (tier, value int64, err error) {
+	if be := hashBackend(); be != nil {
+		tier, value = be.addClampIntTier(key, valueField, tierField, add, lo, hi, defTier, tiers)
+		return tier, value, nil
+	}
+	client := Client()
+	if client == nil {
+		return 0, 0, ErrNoClient
+	}
+	argv := make([]any, 0, 6+len(tiers)*2)
+	argv = append(argv, valueField, tierField,
+		strconv.FormatInt(add, 10),
+		strconv.FormatInt(lo, 10),
+		strconv.FormatInt(hi, 10),
+		strconv.FormatInt(defTier, 10),
+	)
+	for _, tc := range tiers {
+		argv = append(argv, strconv.FormatInt(tc.Tier, 10), strconv.FormatInt(tc.MinValue, 10))
+	}
+	res, err := addClampIntTierScript.Run(ctx, client, []string{key}, argv...).Result()
+	if err != nil {
+		return 0, 0, err
+	}
+	return parseTierValueReply("HAddClampIntTier", res)
+}
+
+// decayPermilleTierScript is the ATOMIC permille-decay sibling of addClampIntTierScript —
+// the realmd decay cron's per-port commerce write. The decay amount depends on the LIVE
+// value (dec = ceil(v × permille / 1000)), so it must be computed inside the atomic block:
+// computing it in Go from a prior read would re-open the read-modify-write race against
+// concurrent invest adds.
+//
+// A value <= 0 (or absent/corrupt) is a NO-OP that writes nothing — an unwritten port hash
+// stays unmaterialized (the fan-out loop touches every port; only developed ports may
+// write). exp > 0 always decays at least 1 (the +999 ceil), so decay never stalls just
+// under a tier cut. Floor is 0.
+//
+// KEYS[1]=hash key. ARGV: [1]=value field, [2]=tier field, [3]=permille, [4]=default tier,
+// [5..]=repeating pairs (tier, minValue). Returns {tier, value, decayed(0|1)} as integers.
+var decayPermilleTierScript = redis.NewScript(`
+local v = tonumber(redis.call('HGET', KEYS[1], ARGV[1]))
+if v == nil or v <= 0 then
+  return {tonumber(ARGV[4]), 0, 0}
+end
+local dec = math.floor((v * tonumber(ARGV[3]) + 999) / 1000)
+v = v - dec
+if v < 0 then v = 0 end
+local tier = tonumber(ARGV[4])
+local i = 5
+while i + 1 <= #ARGV do
+  local t = tonumber(ARGV[i])
+  local m = tonumber(ARGV[i+1])
+  if t ~= nil and m ~= nil and v >= m and t > tier then tier = t end
+  i = i + 2
+end
+redis.call('HSET', KEYS[1], ARGV[1], string.format('%d', v))
+redis.call('HSET', KEYS[1], ARGV[2], string.format('%d', tier))
+return {tier, v, 1}
+`)
+
+// HDecayPermilleTier atomically applies one permille decay tick to an int hash field
+// (dec = ceil(value × permille / 1000), floored at 0), re-derives the tier, and writes
+// value + tier together. A value <= 0 / absent field is a no-op (decayed=false, nothing
+// written) so untouched hashes are never materialized. Same precision contract and
+// ErrNoClient behavior as HAddClampIntTier.
+func HDecayPermilleTier(ctx context.Context, key, valueField, tierField string, permille, defTier int64, tiers []FTierCut) (tier, value int64, decayed bool, err error) {
+	if be := hashBackend(); be != nil {
+		tier, value, decayed = be.decayPermilleTier(key, valueField, tierField, permille, defTier, tiers)
+		return tier, value, decayed, nil
+	}
+	client := Client()
+	if client == nil {
+		return 0, 0, false, ErrNoClient
+	}
+	argv := make([]any, 0, 4+len(tiers)*2)
+	argv = append(argv, valueField, tierField,
+		strconv.FormatInt(permille, 10),
+		strconv.FormatInt(defTier, 10),
+	)
+	for _, tc := range tiers {
+		argv = append(argv, strconv.FormatInt(tc.Tier, 10), strconv.FormatInt(tc.MinValue, 10))
+	}
+	res, err := decayPermilleTierScript.Run(ctx, client, []string{key}, argv...).Result()
+	if err != nil {
+		return 0, 0, false, err
+	}
+	arr, ok := res.([]any)
+	if !ok || len(arr) != 3 {
+		return 0, 0, false, fmt.Errorf("wredis: HDecayPermilleTier unexpected result %T", res)
+	}
+	t, terr := replyInt64(arr[0])
+	v, verr := replyInt64(arr[1])
+	d, derr := replyInt64(arr[2])
+	if terr != nil || verr != nil || derr != nil {
+		return 0, 0, false, fmt.Errorf("wredis: HDecayPermilleTier non-integer reply %v", arr)
+	}
+	return t, v, d != 0, nil
+}
+
+// parseTierValueReply decodes a script's {tier, value} integer array reply.
+func parseTierValueReply(op string, res any) (tier, value int64, err error) {
+	arr, ok := res.([]any)
+	if !ok || len(arr) != 2 {
+		return 0, 0, fmt.Errorf("wredis: %s unexpected result %T", op, res)
+	}
+	t, terr := replyInt64(arr[0])
+	v, verr := replyInt64(arr[1])
+	if terr != nil || verr != nil {
+		return 0, 0, fmt.Errorf("wredis: %s non-integer reply %v", op, arr)
+	}
+	return t, v, nil
+}
+
+// replyInt64 normalizes a go-redis Lua reply element (int64 in practice; string kept as
+// a defensive fallback) to int64.
+func replyInt64(v any) (int64, error) {
+	switch x := v.(type) {
+	case int64:
+		return x, nil
+	case string:
+		return strconv.ParseInt(x, 10, 64)
+	default:
+		return 0, fmt.Errorf("unsupported reply element %T", v)
+	}
+}
+
+// tierFor derives the tier for a value from the cuts (shared by the in-memory mirrors —
+// the same highest-Tier-whose-MinValue-is-met rule the Lua scripts apply).
+func tierFor(value, defTier int64, tiers []FTierCut) int64 {
+	tier := defTier
+	for _, tc := range tiers {
+		if value >= tc.MinValue && tc.Tier > tier {
+			tier = tc.Tier
+		}
+	}
+	return tier
+}
+
 // fInMemoryHash is a minimal map-backed hash store used only by tests (installed
 // via UseInMemoryHashBackendForTest). It implements exactly the HGET/HSET
 // semantics the trade seam relies on — nothing else.
@@ -401,6 +596,72 @@ func (this *fInMemoryHash) accumulateClampBatch(key string, items []FAccumClampI
 		}
 		h[it.Field] = strconv.FormatFloat(v, 'f', -1, 64)
 	}
+}
+
+// addClampIntTier is the in-memory mirror of addClampIntTierScript — the same
+// floor-or-default → add → clamp → derive-tier → write-both under ONE mutex acquisition
+// (the Lua's atomicity), so concurrency tests over the seam observe real compose-not-lose
+// behavior without a live Redis.
+func (this *fInMemoryHash) addClampIntTier(key, valueField, tierField string, add, lo, hi, defTier int64, tiers []FTierCut) (tier, value int64) {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	v := lo
+	if h, ok := this.data[key]; ok {
+		if cur, ok := h[valueField]; ok {
+			if parsed, err := strconv.ParseInt(cur, 10, 64); err == nil && parsed > lo {
+				v = parsed
+			}
+		}
+	}
+	v += add
+	if v < lo {
+		v = lo
+	}
+	if v > hi {
+		v = hi
+	}
+	tier = tierFor(v, defTier, tiers)
+	h := this.data[key]
+	if h == nil {
+		h = map[string]string{}
+		this.data[key] = h
+	}
+	h[valueField] = strconv.FormatInt(v, 10)
+	h[tierField] = strconv.FormatInt(tier, 10)
+	return tier, v
+}
+
+// decayPermilleTier is the in-memory mirror of decayPermilleTierScript — value <= 0 /
+// absent is a no-op that writes nothing; otherwise ceil-permille decay, floor 0, tier
+// re-derived and written with the value, all under one mutex acquisition.
+func (this *fInMemoryHash) decayPermilleTier(key, valueField, tierField string, permille, defTier int64, tiers []FTierCut) (tier, value int64, decayed bool) {
+	this.mu.Lock()
+	defer this.mu.Unlock()
+	var v int64
+	if h, ok := this.data[key]; ok {
+		if cur, ok := h[valueField]; ok {
+			if parsed, err := strconv.ParseInt(cur, 10, 64); err == nil {
+				v = parsed
+			}
+		}
+	}
+	if v <= 0 {
+		return defTier, 0, false
+	}
+	dec := (v*permille + 999) / 1000
+	v -= dec
+	if v < 0 {
+		v = 0
+	}
+	tier = tierFor(v, defTier, tiers)
+	h := this.data[key]
+	if h == nil {
+		h = map[string]string{}
+		this.data[key] = h
+	}
+	h[valueField] = strconv.FormatInt(v, 10)
+	h[tierField] = strconv.FormatInt(tier, 10)
+	return tier, v, true
 }
 
 // UseInMemoryHashBackendForTest installs an in-memory hash store as the backend

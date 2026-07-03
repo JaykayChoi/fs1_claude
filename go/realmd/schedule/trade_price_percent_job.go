@@ -84,7 +84,9 @@ func runTradePricePercentForServer(srv *wdb.FServer, sched cron.Schedule, now ti
 	last := genv.TradeWorldStore.GetTradePricePercentLastAdvanced(ctx, serverId)
 	cycles, newStamp := catchupCycles(sched, last, now, maxCatchupCycles)
 	if cycles <= 0 {
-		return nil // nothing due (a normal fire always yields >=1; 0 only on clock skew)
+		// Nothing due — only an off-schedule fire inside the current cadence slot (a scheduled
+		// fire always yields >=1, and a future stamp re-anchors inside catchupCycles).
+		return nil
 	}
 
 	seed := now.UnixNano() ^ (int64(serverId) << 32)
@@ -127,14 +129,29 @@ func runTradePricePercentForServer(srv *wdb.FServer, sched cron.Schedule, now ti
 
 // catchupCycles returns how many cycles this fire should run and the new last-advanced stamp
 // (unix seconds). last<=0 is the first run: anchor to now and run exactly ONE cycle (every
-// scheduled fire advances once). Otherwise it counts the scheduled fires in (last, now] — 1 in
-// steady state, N after realmd downtime — capped at maxCycles, and newStamp is the time of the
-// last counted fire (so a capped run defers the rest to the next fire). maxCycles is the CALLER's
-// cap (it MUST match the caller's cadence/30-day budget): the 10-min mean reversion passes
-// maxCatchupCycles (4320 = 30d@10min); the 8h PortLevel decay passes maxDecayCatchupCycles
-// (90 = 30d@8h). A shared const would mis-size whichever cadence it was not tuned for.
+// scheduled fire advances once). A stamp in the FUTURE (last > now — a backward wall-clock
+// step: NTP correction, VM migration, a hand-edited value) RE-ANCHORS the same way. Without
+// the re-anchor, every fire would count 0 due cycles and the caller returns WITHOUT rewriting
+// the stamp — freezing this server's job until real time catches up to the stale stamp, with
+// no self-recovery; one re-anchored cycle now is harmless (the math mean-reverts) while a
+// silent multi-hour freeze is not.
+//
+// SERVER-PARITY (INTENTIONAL DIVERGENCE): the localbackend wall-clock catch-up
+// (LocalTradePricePercentCatchup) deliberately does NOT re-anchor on a future stamp — there
+// the clock is the PLAYER's (untrusted): no-advance-on-rollback is its documented casual-
+// cheat defense, and re-anchoring would move the stamp backward, granting free extra cycles
+// when the clock returns. Here the clock is the server's (trusted), so the freeze is an ops
+// hazard, not a cheat defense.
+//
+// Otherwise it counts the scheduled fires in (last, now] — 1
+// in steady state, N after realmd downtime — capped at maxCycles, and newStamp is the time of
+// the last counted fire (so a capped run defers the rest to the next fire). maxCycles is the
+// CALLER's cap (it MUST match the caller's cadence/30-day budget): the 10-min mean reversion
+// passes maxCatchupCycles (4320 = 30d@10min); the 8h PortLevel decay passes
+// maxDecayCatchupCycles (90 = 30d@8h). A shared const would mis-size whichever cadence it was
+// not tuned for.
 func catchupCycles(sched cron.Schedule, last int64, now time.Time, maxCycles int) (cycles int, newStamp int64) {
-	if last <= 0 {
+	if last <= 0 || last > now.Unix() {
 		return 1, now.Unix()
 	}
 	t := time.Unix(last, 0)

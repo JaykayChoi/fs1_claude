@@ -8,6 +8,7 @@ package genv
 
 import (
 	"context"
+	"sync"
 	"testing"
 
 	"fs1/cms"
@@ -202,6 +203,86 @@ func TestInvest_GoldCountZeroOrNegative_NoOp(t *testing.T) {
 	}
 	if a := TownWorldStore.GetInvestAccum(ctx, tServerId, tInvestUser, tInvestPort); a != 600000 {
 		t.Fatalf("accum after no-ops: want 600000, got %d", a)
+	}
+}
+
+// TestInvest_ConcurrentCrossUser_NoLostUpdate — the commerce hash is SHARED across users
+// and the per-session mutex serializes only one user, so concurrent invests from DIFFERENT
+// users must compose additively. Every goroutine's exp gain must survive: the commerce
+// write is one atomic add step, so the final exp is exactly the sum of all adds. A
+// read-compute-write commerce path loses updates here (gold spent, exp gone).
+//
+// 8 users × 25 invests × goldCount 2000 (ccu 0 ⇒ division Default 2000, ItemPointValue 1)
+// ⇒ addedExp 1 each ⇒ final exp exactly 200 (< the 4500 cap; ⇒ lv2).
+func TestInvest_ConcurrentCrossUser_NoLostUpdate(t *testing.T) {
+	defer seedPortLevels(t)()
+	defer wredis.UseInMemoryHashBackendForTest()()
+	ctx := context.Background()
+
+	const users = 8
+	const investsPerUser = 25
+	var wg sync.WaitGroup
+	errCh := make(chan error, users)
+	for u := 0; u < users; u++ {
+		wg.Add(1)
+		go func(userId cms.FUserId) {
+			defer wg.Done()
+			for i := 0; i < investsPerUser; i++ {
+				if _, err := TownWorldStore.Invest(ctx, tServerId, userId, tInvestPort, 2000, 0); err != nil {
+					errCh <- err
+					return
+				}
+			}
+		}(cms.FUserId(7710000 + u))
+	}
+	wg.Wait()
+	close(errCh)
+	for err := range errCh {
+		t.Fatalf("concurrent invest: %v", err)
+	}
+
+	c := TownWorldStore.GetCommerce(ctx, tServerId, tInvestPort)
+	if want := int32(users * investsPerUser); c.Exp != want || c.Level != 2 {
+		t.Fatalf("concurrent invests must compose additively: want {lv2 exp%d}, got {lv%d exp%d}",
+			want, c.Level, c.Exp)
+	}
+}
+
+// TestInvestAndDecay_SequentialExactness — the two gameplay writers of the commerce hash
+// (Invest's add, DecayCommercePermille's ceil-permille subtract) agree on the stored
+// exp/level through an interleaved sequence, and decay reports its no-op on a drained port.
+// invest 600000 ⇒ exp300/lv3 → decay 100‰ ⇒ −ceil(300×0.1)=−30 ⇒ exp270/lv2 → invest
+// 600000 ⇒ exp570/lv3.
+func TestInvestAndDecay_SequentialExactness(t *testing.T) {
+	defer seedPortLevels(t)()
+	defer wredis.UseInMemoryHashBackendForTest()()
+	ctx := context.Background()
+
+	if _, err := TownWorldStore.Invest(ctx, tServerId, tInvestUser, tInvestPort, 600000, 0); err != nil {
+		t.Fatalf("invest #1: %v", err)
+	}
+	c, decayed, err := TownWorldStore.DecayCommercePermille(ctx, tServerId, tInvestPort, 100)
+	if err != nil || !decayed {
+		t.Fatalf("decay: decayed=%v err=%v, want decayed=true err=nil", decayed, err)
+	}
+	if c.Exp != 270 || c.Level != 2 {
+		t.Fatalf("after decay: want {lv2 exp270}, got {lv%d exp%d}", c.Level, c.Exp)
+	}
+	res, err := TownWorldStore.Invest(ctx, tServerId, tInvestUser, tInvestPort, 600000, 0)
+	if err != nil {
+		t.Fatalf("invest #2: %v", err)
+	}
+	if res.Exp != 570 || res.Level != 3 {
+		t.Fatalf("after decay+invest: want {lv3 exp570}, got {lv%d exp%d}", res.Level, res.Exp)
+	}
+
+	// An unwritten port is a decay no-op: nothing decayed, nothing materialized.
+	c2, decayed2, err := TownWorldStore.DecayCommercePermille(ctx, tServerId, tInvestPortY, 100)
+	if err != nil || decayed2 {
+		t.Fatalf("decay on unwritten port: decayed=%v err=%v, want decayed=false err=nil", decayed2, err)
+	}
+	if c2.Level != 1 || c2.Exp != 0 {
+		t.Fatalf("decay no-op state: want {lv1 exp0}, got {lv%d exp%d}", c2.Level, c2.Exp)
 	}
 }
 

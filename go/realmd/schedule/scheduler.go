@@ -4,7 +4,13 @@
 // Design notes (see .omc/plans/realmd-schedule-framework.md):
 //   - One realmd process owns the schedule for ALL servers, so jobs fan out
 //     per-server / per-cluster (job.go) rather than relying on multi-instance
-//     leader election.
+//     leader election. Single-instance is a DEPLOYMENT intent, not something the
+//     code can assume: a double deploy / rolling-restart overlap runs two
+//     realmds, and the jobs are not idempotent across instances (both read the
+//     same last-advanced stamp before either writes it, so each applies the full
+//     cycle count — double mean reversion / decay, doubled event dice). A
+//     per-fire Redis lease in run (job.go) lets exactly one instance run each
+//     fire; the loser skips.
 //   - cron v3 fires every tick on a NEW goroutine with no overlap guard and no
 //     default panic recovery. We restore both via WithChain (see New).
 //   - Stop() returns a context (non-blocking) so the caller can bound the drain
@@ -14,7 +20,10 @@ package schedule
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
+	"strconv"
 	"time"
 
 	"fs1/cms"
@@ -27,8 +36,9 @@ import (
 // FScheduler wraps a cron.Cron and the server-list provider that feeds
 // PerServer / PerCluster fan-out.
 type FScheduler struct {
-	cron     *cron.Cron
-	provider *FServerListProvider
+	cron       *cron.Cron
+	provider   *FServerListProvider
+	leaseToken string // this process's job-lease holder identity (see run in job.go)
 }
 
 // New builds a scheduler.
@@ -55,7 +65,19 @@ func New(provider *FServerListProvider) *FScheduler {
 			cron.Recover(logger),
 		),
 	)
-	return &FScheduler{cron: c, provider: provider}
+	return &FScheduler{cron: c, provider: provider, leaseToken: newLeaseToken()}
+}
+
+// newLeaseToken returns a process-unique job-lease holder token (16 random
+// bytes, hex). What matters is that two realmd PROCESSES never share a token
+// (so the compare-token release cannot delete the other's lease), not
+// unpredictability — the nanotime fallback on a crypto/rand failure is fine.
+func newLeaseToken() string {
+	b := make([]byte, 16)
+	if _, err := rand.Read(b); err != nil {
+		return strconv.FormatInt(time.Now().UnixNano(), 10)
+	}
+	return hex.EncodeToString(b)
 }
 
 // RegisterGlobal schedules a job whose handler runs once per fire.
