@@ -8,6 +8,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"testing"
 
 	"fs1/botm/kaiju"
@@ -838,11 +839,12 @@ func TestMainQuestFacilityBuyHook(t *testing.T) {
 // TestMainQuestMailReceiveHooks — mail receive / receiveAll 의 GetItem 훅 적립 검증
 // (GO_RULE D1/D2 규칙). 첨부 골드가 현재 GetItem 퀘스트 카운트로 적립된다.
 func TestMainQuestMailReceiveHooks(t *testing.T) {
-	// QuestCount 는 기본 메일 드레인으로 적립될 수 있는 양보다 충분히 크게 —
-	// 캡에 닿으면 +7/+5 증분 검증이 불가능해진다
+	// QuestCount 는 기본 메일 드레인으로 적립될 수 있는 양보다 반드시 커야 한다(캡에 닿으면
+	// +7/+5 증분이 보이지 않는다). 기본 메일의 골드 첨부량은 CMS 데이터라 언제든 커질 수
+	// 있으므로(현재 1억) 고정 상수 대신 int32 최대값으로 못박는다.
 	restore := swapMainQuestCms([]*cms.FMainQuestRow{
 		{No: 1, TrackingType: cms.TrackingTypeGetItem,
-			ConditionValue1: int32(cms.ItemNoGold), QuestCount: 1000000},
+			ConditionValue1: int32(cms.ItemNoGold), QuestCount: math.MaxInt32},
 	})
 	defer restore()
 

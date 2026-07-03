@@ -49,6 +49,15 @@ func loadCSV(cmsMap ICmsTable, cmsArrPtr interface{}) error {
 	}
 	name = name[1 : len(name)-len("table")]
 
+	// Reset the destination map + slice so Init is IDEMPOTENT: a second Init in the same
+	// process (a multi-scenario test binary, a reload) must REPLACE each table. The map
+	// side is naturally overwritten by SetMapIndex, but the slice side is APPENDED — an
+	// un-reset slice doubles on the second load and fails the length sanity check below.
+	if m := reflect.ValueOf(cmsMap); m.Len() > 0 {
+		m.Clear()
+	}
+	sliceVal.SetLen(0)
+
 	f, err := os.Open(path.Join(gCSVPath, name+".csv"))
 	if err != nil {
 		return err

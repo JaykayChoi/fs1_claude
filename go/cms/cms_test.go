@@ -18,6 +18,8 @@ func TestDefault(t *testing.T) {
 
 		t.Run("MainQuest", testMainQuest)
 		t.Run("TradeCms", testTradeCms)
+		t.Run("ProductionExp", testProductionExp)
+		t.Run("InitIdempotent", testInitIdempotent)
 
 	} else {
 		t.Fatalf("cms.Init() failed: %v", err)
@@ -128,6 +130,53 @@ func testTradeCms(t *testing.T) {
 			t.Fatalf("Market %d (port %d): ItemNo %d resolves to no IsTradable goods — a market row that can never produce a 시세",
 				m.No, m.PortNo, m.ItemNo)
 		}
+	}
+}
+
+// testProductionExp — 시설 수확 exp 이중지급 가드. 수확 핸들러(get_produced_items /
+// get_all_produced_items)는 레시피 product 들을 grant diff 에 넣은 뒤 exp fold 로
+// cms.ExpItemNo 를 SAME diff 에 별도로 추가하고, product 루프만 GetItem 트래킹에 적립한다.
+// 어떤 레시피가 ExpItemNo 를 product 로 직접 지정하면 (a) product 지급과 exp fold 가
+// 같은 액션으로 coalesce 되어 exp 이중지급, (b) exp 가 GetItem 트래킹에 오적립된다
+// (수확 exp 는 GetItem 적립 제외가 규칙 — AC-A5). exp 는 오직 exp fold 경로로만
+// 지급되어야 한다 — CSV 작성 실수를 여기서 잡는다.
+func testProductionExp(t *testing.T) {
+	if cms.ExpItemNo.IsInvalid() {
+		return // Exp 아이템이 정의되지 않은 데이터셋 — 가드 대상 없음.
+	}
+	for _, prod := range cms.ProductionArr {
+		if prod == nil {
+			continue
+		}
+		for _, row := range prod.ProductItemNosRows {
+			if row != nil && row.No == cms.ExpItemNo {
+				t.Fatalf("Production %d: ProductItemNos must not contain the Exp item (%d) — exp is granted only via the harvest exp fold (route/facility/get_produced_items.go); listing it as a product double-grants exp and mis-accumulates GetItem tracking",
+					prod.No, cms.ExpItemNo)
+			}
+		}
+	}
+}
+
+// testInitIdempotent — cms.Init 은 멱등해야 한다: 같은 프로세스에서의 두 번째 Init(멀티
+// 시나리오 테스트 바이너리, 리로드)은 테이블을 REPLACE 해야 한다. loadCSV 의 slice 가
+// 리셋 없이 append 되면 두 번째 Init 에서 길이가 2배가 되어 sanity 체크에 걸린다
+// ("unexpected array length"). 두 번째 Init 성공 + 테이블/파생 컨테이너 크기 불변을 고정.
+func testInitIdempotent(t *testing.T) {
+	itemLen := len(cms.ItemArr)
+	portLen := len(cms.PortArr)
+	crewNosLen := len(cms.DefaultCrewNos)
+
+	if err := cms.Init("", gLocale); err != nil {
+		t.Fatalf("second cms.Init must succeed (idempotent), got: %v", err)
+	}
+
+	if len(cms.ItemArr) != itemLen || len(cms.PortArr) != portLen {
+		t.Fatalf("second cms.Init changed table sizes: Item %d->%d, Port %d->%d",
+			itemLen, len(cms.ItemArr), portLen, len(cms.PortArr))
+	}
+	if len(cms.DefaultCrewNos) != crewNosLen {
+		t.Fatalf("second cms.Init changed derived DefaultCrewNos: %d->%d",
+			crewNosLen, len(cms.DefaultCrewNos))
 	}
 }
 

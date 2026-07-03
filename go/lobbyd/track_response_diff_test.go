@@ -25,6 +25,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"testing"
 
 	"fs1/cms"
@@ -229,11 +230,13 @@ func TestTrackResponseFacilityBuyCarriesDiff(t *testing.T) {
 // attached Gold accumulates onto the active GetItem(Gold) quest; the inline diff carries
 // the post-grant cumulative count (+7 for receive, +5 more for receiveAll).
 func TestTrackResponseMailReceiveCarriesDiff(t *testing.T) {
-	// QuestCount huge so the default join-mail drain + our attachments never hit the cap
-	// (a capped count would hide the increment).
+	// QuestCount MUST exceed whatever the default join-mail drain accumulates — at the cap,
+	// AccumulateToDiff early-returns and the response carries no MainQuest diff at all. The
+	// default mail's gold attachment is CMS data and can grow arbitrarily (currently 1e8),
+	// so pin the cap at the int32 maximum instead of a fixed constant.
 	restore := swapMainQuestCms([]*cms.FMainQuestRow{
 		{No: 1, TrackingType: cms.TrackingTypeGetItem,
-			ConditionValue1: int32(cms.ItemNoGold), QuestCount: 1000000},
+			ConditionValue1: int32(cms.ItemNoGold), QuestCount: math.MaxInt32},
 	})
 	defer restore()
 

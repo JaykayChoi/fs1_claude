@@ -15,7 +15,12 @@ import (
 // unloadAllCargo against a seeded docked FirstFleet + the dev DB. Mirrors the
 // trade_test.go harness and reuses storage_test.go's buyStorage / placeFacility
 // helpers (goods occupy storage capacity, so any test that holds goods in the
-// itemstore first places a level-1 storage facility = capacity 100).
+// itemstore first places a level-1 storage facility). Capacity-boundary amounts are
+// DERIVED from the live CMS (storageCap = cms.StorageLevel[1].Capacity) — never
+// hardcoded, so a StorageLevel data change cannot silently invalidate the fixtures.
+// Trade prices likewise come from the live seam (trade_test.go's serverBuyTotal /
+// serverBuyPrice) — the 시세 percent is stateful Redis data, so a BasePrice-derived
+// expectation would drift.
 //
 // Session-teardown note: CodeInvalidParam is handle:close (logs the server session
 // out), so those rejections are kept as the bot's LAST request; toast-handle
@@ -38,10 +43,21 @@ func findGoodsItemNos(t *testing.T, n int) []cms.FItemNo {
 	return nil
 }
 
+// storageCap returns the level-1 storage capacity from the live CMS — the boundary the
+// capacity tests derive every seed/expect amount from (see the header note).
+func storageCap(t *testing.T) int {
+	t.Helper()
+	row, ok := cms.StorageLevel[1]
+	if !ok || row.Capacity <= 0 {
+		t.Skip("no level-1 StorageLevel row with a positive capacity in CMS")
+	}
+	return int(row.Capacity)
+}
+
 // dockedBotWithStorage logs a fresh bot in, buys + places a level-1 storage facility
-// (capacity 100) so the itemstore can hold goods, and returns the (reloaded) bot plus
-// its FirstFleet idx. The bot is docked at the homestead (stationary). The caller must
-// defer removeKaijuFromDb on the returned bot.
+// (capacity = cms.StorageLevel[1].Capacity) so the itemstore can hold goods, and returns
+// the (reloaded) bot plus its FirstFleet idx. The bot is docked at the homestead
+// (stationary). The caller must defer removeKaijuFromDb on the returned bot.
 func dockedBotWithStorage(t *testing.T) (*kaiju.FKaiju, cms.FDefaultFleetNo) {
 	t.Helper()
 	k, err := prepareDevToPlay()
@@ -198,32 +214,37 @@ func TestCargoUnloadAllHappy(t *testing.T) {
 }
 
 // TestCargoUnloadAllPartialFill: "전량 하역" fills the warehouse only up to its remaining
-// capacity instead of rejecting the whole batch on overflow. Warehouse 84/100 with 58 in
-// cargo moves exactly 16 (the headroom), credits the itemstore to the cap, and leaves 42 in
-// the hold — the example from the feature request.
+// capacity instead of rejecting the whole batch on overflow. With the itemstore pre-filled
+// to (cap − 16) and 58 in cargo, exactly 16 (the headroom) moves, the itemstore lands on
+// the cap, and 42 stays in the hold — the 84/100 example from the feature request,
+// re-derived from the live capacity.
 func TestCargoUnloadAllPartialFill(t *testing.T) {
 	k, idx := dockedBotWithStorage(t)
 	if !gKeepTestDb {
 		defer removeKaijuFromDb(k)
 	}
 	goodsNo := findGoodsItemNos(t, 1)[0]
+	cap := storageCap(t)
+	if cap <= 58 {
+		t.Skipf("level-1 capacity %d too small for the 58-cargo fixture", cap)
+	}
 
 	// Put 58 into cargo (cheat 58 -> itemstore 58, load all 58 -> itemstore 0, cargo 58),
-	// then refill the itemstore to 84 so only 16 of the 58 fit under the level-1 cap (100).
+	// then refill the itemstore to (cap − 16) so only 16 of the 58 fit under the cap.
 	k.CheatItem(goodsNo, 58)
 	k.ReqItemLoadCargo(idx, goodsNo, 58)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("loadCargo failed: %v"), k.GetLastErr())
 	}
-	k.CheatItem(goodsNo, 84)
+	k.CheatItem(goodsNo, cap-16)
 
 	k.ReqItemUnloadAllCargo(idx)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("unloadAllCargo (partial) failed: %v"), k.GetLastErr())
 	}
 
-	if got := k.CountItem(goodsNo); got != 100 {
-		t.Fatalf(color.Red("partial unloadAll itemstore: want 100 (84+16), got %d"), got)
+	if got := k.CountItem(goodsNo); got != cap {
+		t.Fatalf(color.Red("partial unloadAll itemstore: want %d (cap), got %d"), cap, got)
 	}
 	if amt := cargoAmount(k, idx, goodsNo); amt != 42 {
 		t.Fatalf(color.Red("partial unloadAll cargo leftover: want 42 (58-16), got %d"), amt)
@@ -239,13 +260,14 @@ func TestCargoUnloadAllFullWarehouse(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 	goodsNo := findGoodsItemNos(t, 1)[0]
+	cap := storageCap(t)
 
 	k.CheatItem(goodsNo, 20)
 	k.ReqItemLoadCargo(idx, goodsNo, 20)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("loadCargo failed: %v"), k.GetLastErr())
 	}
-	k.CheatItem(goodsNo, 100) // itemstore 100 == cap -> zero headroom
+	k.CheatItem(goodsNo, cap) // itemstore == cap -> zero headroom
 	cargoBefore := cargoAmount(k, idx, goodsNo)
 
 	k.ReqItemUnloadAllCargo(idx)
@@ -371,8 +393,12 @@ func TestCargoUnloadBlendReadBack(t *testing.T) {
 	if port == nil {
 		t.Skip("no reachable tradable port within the trade gate")
 	}
-	if goods.BasePrice <= 0 {
-		t.Skip("goods has no positive price — cannot produce a distinguishing blend")
+	// P = the seam's live PRE-TAX unit buy price (the cost basis trade/buy records on the
+	// cargo slot); the request echoes the seam's tax-included TOTAL — the 시세 percent is
+	// stateful, so BasePrice-derived expectations would drift (see the header note).
+	p := serverBuyPrice(port, goods)
+	if p <= 0 {
+		t.Skip("goods has no positive live buy price — cannot produce a distinguishing blend")
 	}
 	parkFleetAtDock(t, k, idx, dx, dy)
 
@@ -381,9 +407,10 @@ func TestCargoUnloadBlendReadBack(t *testing.T) {
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("cheat goods failed: %v"), k.GetLastErr())
 	}
-	// Buy 50 of the SAME goods at price P → cargo slot {goods.ItemNo, 50, P}.
-	k.CheatItem(cms.ItemNoGold, int(goods.BasePrice)*50+1000)
-	k.ReqTradeBuy(port.No, goods.No, goods.BasePrice, 50)
+	// Buy 50 of the SAME goods at unit price P → cargo slot {goods.ItemNo, 50, P}.
+	total := serverBuyTotal(port, goods, 50)
+	k.CheatItem(cms.ItemNoGold, int(total)+1000)
+	k.ReqTradeBuy(port.No, goods.No, total, 50)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("trade/buy failed: %v"), k.GetLastErr())
 	}
@@ -398,7 +425,7 @@ func TestCargoUnloadBlendReadBack(t *testing.T) {
 	if got := k.CountItem(goods.ItemNo); got != 100 {
 		t.Fatalf(color.Red("itemstore amount: want 100, got %d"), got)
 	}
-	wantCost := int32((int64(0)*50 + int64(goods.BasePrice)*50) / 100)
+	wantCost := int32((int64(0)*50 + int64(p)*50) / 100)
 	if got := dbAverageCost(t, k, goods.ItemNo); got != wantCost {
 		t.Fatalf(color.Red("blended average_cost read-back: want %d, got %d"), wantCost, got)
 	}
@@ -457,15 +484,18 @@ func TestCargoLoadPropagatesSourceCost(t *testing.T) {
 	if port == nil {
 		t.Skip("no reachable tradable port within the trade gate")
 	}
-	if goods.BasePrice <= 0 {
-		t.Skip("goods has no positive price")
+	// P = the seam's live PRE-TAX unit buy price (the cargo cost basis); the request echoes
+	// the seam's tax-included TOTAL (see the header note on live-derived trade prices).
+	p := serverBuyPrice(port, goods)
+	if p <= 0 {
+		t.Skip("goods has no positive live buy price")
 	}
 	parkFleetAtDock(t, k, idx, dx, dy)
-	p := goods.BasePrice
 
 	// Seed itemstore: buy 50 @ P into cargo, then unload all 50 -> itemstore 50 @ cost P.
-	k.CheatItem(cms.ItemNoGold, int(p)*50+1000)
-	k.ReqTradeBuy(port.No, goods.No, p, 50)
+	total := serverBuyTotal(port, goods, 50)
+	k.CheatItem(cms.ItemNoGold, int(total)+1000)
+	k.ReqTradeBuy(port.No, goods.No, total, 50)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("trade/buy failed: %v"), k.GetLastErr())
 	}
@@ -514,15 +544,18 @@ func TestCargoRoundTripCostStable(t *testing.T) {
 	if port == nil {
 		t.Skip("no reachable tradable port within the trade gate")
 	}
-	if goods.BasePrice <= 0 {
-		t.Skip("goods has no positive price")
+	// P = the seam's live PRE-TAX unit buy price (the cargo cost basis); the request echoes
+	// the seam's tax-included TOTAL (see the header note on live-derived trade prices).
+	p := serverBuyPrice(port, goods)
+	if p <= 0 {
+		t.Skip("goods has no positive live buy price")
 	}
 	parkFleetAtDock(t, k, idx, dx, dy)
-	p := goods.BasePrice
 
 	// Seed itemstore with 60 @ cost P (buy 60 -> unload 60).
-	k.CheatItem(cms.ItemNoGold, int(p)*60+1000)
-	k.ReqTradeBuy(port.No, goods.No, p, 60)
+	total := serverBuyTotal(port, goods, 60)
+	k.CheatItem(cms.ItemNoGold, int(total)+1000)
+	k.ReqTradeBuy(port.No, goods.No, total, 60)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("trade/buy failed: %v"), k.GetLastErr())
 	}
@@ -550,26 +583,27 @@ func TestCargoRoundTripCostStable(t *testing.T) {
 
 // TestCargoUnloadStorageCapacityExceeded verifies the unload path is gated by the storage
 // capacity check (the auto ValidateDiff gate): unloading enough goods to push the warehouse
-// past its level-1 capacity (100) is rejected with CodeStorageCapacityExceeded and the cargo
-// is left untouched.
+// past its level-1 capacity is rejected with CodeStorageCapacityExceeded and the cargo is
+// left untouched.
 func TestCargoUnloadStorageCapacityExceeded(t *testing.T) {
 	k, idx := dockedBotWithStorage(t)
 	if !gKeepTestDb {
 		defer removeKaijuFromDb(k)
 	}
 	goodsNo := findGoodsItemNos(t, 1)[0]
+	cap := storageCap(t)
 
-	// itemstore 100 (== cap). Load 30 into cargo -> itemstore 70, cargo 30.
-	k.CheatItem(goodsNo, 100)
+	// itemstore == cap. Load 30 into cargo -> itemstore cap-30, cargo 30.
+	k.CheatItem(goodsNo, cap)
 	k.ReqItemLoadCargo(idx, goodsNo, 30)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("loadCargo failed: %v"), k.GetLastErr())
 	}
-	// Refill itemstore to the cap (70 -> 100), so unloading the 30 from cargo overflows.
+	// Refill itemstore back to the cap, so unloading the 30 from cargo overflows.
 	k.CheatItem(goodsNo, 30)
 	cargoBefore := cargoAmount(k, idx, goodsNo)
 
-	k.ReqItemUnloadCargo(idx, goodsNo, 30) // 100 + 30 = 130 > cap 100
+	k.ReqItemUnloadCargo(idx, goodsNo, 30) // cap + 30 > cap
 	if k.GetLastSerr() != serr.CodeStorageCapacityExceeded {
 		t.Fatalf(color.Red("over-capacity unload: want CodeStorageCapacityExceeded, got %v"), k.GetLastSerr())
 	}
