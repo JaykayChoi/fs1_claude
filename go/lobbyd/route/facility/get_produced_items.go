@@ -195,6 +195,17 @@ func handleGetProducedItems(c *gin.Context) {
 	// NOTE: no witem.ValidateOptionalDiff here — the headroom clamp above guarantees the
 	// granted Goods total never pushes used over capacity (the partial-fill invariant the
 	// batch handler also relies on), so riding the all-or-nothing gate would defeat it.
+	//
+	// Per-item MaxAmount backstop: the headroom clamp reasons only about the STORAGE total —
+	// the per-item cap is enforced inside the grant pipeline (finalizeItemActionInc), which
+	// on overflow kills that item's action and records it in OverflowItems. The save/apply
+	// loops SKIP a dead action, so without this check the produced_count decrement below
+	// would still commit while the killed grant silently vanishes — permanent output loss.
+	// Reject with the same code ValidateDiff maps OverflowItems to, decrementing nothing.
+	if len(itemDiff.OverflowItems) > 0 {
+		rtutil.JsonSerr(c, serr.CodeItemLimitExceeded)
+		return
+	}
 
 	if err := wdb.SaveFacilityGetProducedItems(s.UserId(), packet.FacilityId, newProducedCount, newProducedProductionNo, itemDiff, trackDiff); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)

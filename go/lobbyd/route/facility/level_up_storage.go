@@ -64,19 +64,12 @@ func handleLevelUpStorage(c *gin.Context) {
 		return
 	}
 
-	// User-level unlock gate: the next level's UnlockLevel must be met. User
-	// level is derived from cumulative Exp = the amount of the Exp vault item
-	// (cms.ExpItemNo, resolved by ItemType==Exp at CMS load). When no Exp item is
-	// defined (ItemNoInvalid) the gate is skipped — there is no Exp to gate on.
-	if !cms.ExpItemNo.IsInvalid() {
-		totalExp := int64(0)
-		if expGroup, ok := s.Store().Inven.MapByItemNo[cms.ExpItemNo]; ok {
-			totalExp = int64(expGroup.GetAmount())
-		}
-		if cms.UserLevelFromExp(totalExp) < nextRow.UnlockLevel {
-			rtutil.JsonSerr(c, serr.CodeStorageUnlockRequired)
-			return
-		}
+	// User-level unlock gate: the next level's UnlockLevel must be met (shared Exp→level
+	// resolution + the no-Exp-item skip rule live in witem.MeetsUserLevel — the same gate
+	// handleExpandTile runs against its UserLevelLimit).
+	if !witem.MeetsUserLevel(s.Store().Inven, nextRow.UnlockLevel) {
+		rtutil.JsonSerr(c, serr.CodeStorageUnlockRequired)
+		return
 	}
 
 	// Consume the next level's material items itemstore-first, drawing any shortfall

@@ -249,6 +249,16 @@ func handleUnloadAllCargo(c *gin.Context) {
 	// total never pushes used over capacity, so the gate's invariant is honored by
 	// construction (ValidateDiff is all-or-nothing and would defeat the partial fill —
 	// same reasoning as get_all_produced_items.go).
+	//
+	// Per-item MaxAmount backstop (same reasoning as the facility collect handlers): the
+	// clamp covers only the storage total; a per-item cap overflow kills that slot's grant
+	// action inside the pipeline (OverflowItems) and the save/apply loops skip it — without
+	// this check the cargo manifest below would still drop the slot while the grant silently
+	// vanishes. Reject, moving nothing.
+	if len(itemDiff.OverflowItems) > 0 {
+		rtutil.JsonSerr(c, serr.CodeItemLimitExceeded)
+		return
+	}
 
 	if err := wdb.SaveItemCargoMove(s.UserId(), fleet.Idx, newCargo, itemDiff, trackDiff); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeFleetSaveFailed, err)

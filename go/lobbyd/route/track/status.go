@@ -44,12 +44,17 @@ func handleStatus(c *gin.Context) {
 	}
 
 	// update server age (server age 위치를 user에서 track으로 이동해야 할지 고민)
+	// A nil User store cannot proceed: the response below reads userStore.RegServer
+	// unconditionally, so continuing past this log would panic three uses later. Not
+	// reachable in a normal sweep (the login sweep loads User before track/status and
+	// RevalidateStoreComplete would reject), so a nil here is genuinely broken state.
 	userStore := s.Store().User
-	if userStore != nil {
-		userStore.RegServer.ServerAge = int32(server.GetAge(userStore.RegServer.ServerId, now))
-	} else {
+	if userStore == nil {
 		zapper.Error("userStore is nil", "UserId", s.NumUserId(), "AccountId", s.NumAccountId())
+		rtutil.JsonSerr(c, serr.CodeInvalidState)
+		return
 	}
+	userStore.RegServer.ServerAge = int32(server.GetAge(userStore.RegServer.ServerId, now))
 
 	// 갱신 — FS1: festival/event/pass/quest/hunt/achievement Refresh 미복원
 	if err := wtrack.RefreshMainQuest(s.UserId(), s.Store()); err != nil {

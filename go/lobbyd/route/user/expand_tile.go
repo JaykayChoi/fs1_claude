@@ -63,19 +63,12 @@ func handleExpandTile(c *gin.Context) {
 		return
 	}
 
-	// User-level gate: the next step's UserLevelLimit must be met. User level is derived
-	// from cumulative Exp = the amount of the Exp vault item (cms.ExpItemNo, resolved by
-	// ItemType==Exp at CMS load). When no Exp item is defined (ItemNoInvalid) the gate is
-	// skipped — there is no Exp to gate on. Mirrors handleLevelUpStorage's exp read.
-	if !cms.ExpItemNo.IsInvalid() {
-		totalExp := int64(0)
-		if expGroup, ok := s.Store().Inven.MapByItemNo[cms.ExpItemNo]; ok {
-			totalExp = int64(expGroup.GetAmount())
-		}
-		if cms.UserLevelFromExp(totalExp) < row.UserLevelLimit {
-			rtutil.JsonSerr(c, serr.CodeTileExpansionLevelRequired)
-			return
-		}
+	// User-level gate: the next step's UserLevelLimit must be met (shared Exp→level
+	// resolution + the no-Exp-item skip rule live in witem.MeetsUserLevel — the same gate
+	// handleLevelUpStorage runs against its UnlockLevel).
+	if !witem.MeetsUserLevel(s.Store().Inven, row.UserLevelLimit) {
+		rtutil.JsonSerr(c, serr.CodeTileExpansionLevelRequired)
+		return
 	}
 
 	// Consume the expansion cost from the ITEMSTORE ONLY — a tile expansion never draws
@@ -101,8 +94,11 @@ func handleExpandTile(c *gin.Context) {
 	}
 
 	// Persist in ONE transaction: the users count bump FIRST then the item spend rows,
-	// respecting the RDB lock order (users(5) before items(8)). See wdb.SaveExpandTile.
-	if err := wdb.SaveExpandTile(s.UserId(), next, itemDiff); err != nil {
+	// respecting the RDB lock order (users(5) before items(8)). The users write is a
+	// compare-and-set on `curr` (see wdb.SaveExpandTile): if another live session for this
+	// user already advanced the count (dup-login window), the whole tx — bump AND cost —
+	// rolls back here instead of double-charging the cost for one expansion.
+	if err := wdb.SaveExpandTile(s.UserId(), curr, next, itemDiff); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeUserSaveFailed, err)
 		return
 	}

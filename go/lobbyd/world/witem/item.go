@@ -600,6 +600,22 @@ func GetStackable(inven *genv.FInven, itemNo cms.FItemNo) *genv.FStackItem {
 	return item.ToStackItem()
 }
 
+// MeetsUserLevel reports whether the user's level meets `required`. User level derives
+// from cumulative Exp = the Exp vault item's total amount (cms.ExpItemNo, resolved by
+// ItemType==Exp at CMS load) through cms.UserLevelFromExp. When no Exp item is defined
+// (ItemNoInvalid) there is no Exp to gate on and every requirement passes — the shared
+// skip rule of the user-level gates (tile expansion UserLevelLimit, storage UnlockLevel).
+func MeetsUserLevel(inven *genv.FInven, required int32) bool {
+	if cms.ExpItemNo.IsInvalid() {
+		return true
+	}
+	totalExp := int64(0)
+	if expGroup, ok := inven.MapByItemNo[cms.ExpItemNo]; ok {
+		totalExp = int64(expGroup.GetAmount())
+	}
+	return cms.UserLevelFromExp(totalExp) >= required
+}
+
 func FindItemByNo(items []co.FItem, no cms.FItemNo) *co.FItem {
 	for i := 0; i < len(items); i++ {
 		if items[i].No == no {
@@ -639,6 +655,24 @@ func prepareItemActionIncSingle(src *genv.FItem, diff *genv.FItemDiff) fItemActi
 		if action.Type() == genv.ItemActionTypeIncStack {
 			ia := action.(*genv.FItemActionIncStack)
 			ia.Amount += int(src.Amount)
+			// Cap re-check on a fold into an already-FINALIZED action: finalize validated
+			// the per-item MaxAmount against the PRE-fold amount, and its Id re-entrancy
+			// guard skips a re-run — so a multi-source grant coalescing the same itemNo
+			// (e.g. two facilities producing the same product in one getAllProducedItems
+			// batch) could otherwise push past the cap with nothing recorded. Re-validate
+			// the folded total exactly as finalize does; on overflow the action dies and
+			// OverflowItems records it, so the caller's ValidateDiff / OverflowItems
+			// backstop rejects the request instead of silently exceeding the cap.
+			if ia.Id != cms.ItemIdInvalid && ia.Err() == nil {
+				totalOwned := 0
+				if ia.AppliedGroup() != nil {
+					totalOwned = ia.AppliedGroup().GetAmount()
+				}
+				if err := cms.CanIncItemAmount(totalOwned, ia.GetAmount(), cms.GetItemMaxAmount(ia.Row())); err != nil {
+					ia.Raise(err)
+					diff.OverflowItems = container.AddUniqueToSlice(diff.OverflowItems, ia.No())
+				}
+			}
 			return fItemActionInc{action, false}
 		}
 		if action.Type() == genv.ItemActionTypeIncUnique {

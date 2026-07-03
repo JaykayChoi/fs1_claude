@@ -168,9 +168,16 @@ func UpdateMailsRead(userId cms.FUserId, mailIds []cms.FMailId, readTime time.Ti
 
 	curTime := timeop.UnixSecNow()
 	for _, mailId := range mailIds {
+		// State-guarded transition (Unread → Read ONLY). The caller filters to Unread mails
+		// from its in-memory mailbox, but that snapshot is per-session: during a dup-login
+		// window (kick failure) a second session's stale snapshot could otherwise DOWNGRADE a
+		// RewardReceived mail back to Read — making its attachment claimable again. The guard
+		// makes the DB the backstop: a non-Unread row matches 0 rows, ModifySingle then fails
+		// the batch and the whole update rolls back.
 		batch.ModifySingle(
-			`UPDATE mails SET state = ?, read_dt = ?, updated_dt = ? WHERE user_id = ? AND id = ?`,
-			cms.MailStateRead, readTime, curTime, userId, mailId,
+			`UPDATE mails SET state = ?, read_dt = ?, updated_dt = ?
+			 WHERE user_id = ? AND id = ? AND state = ?`,
+			cms.MailStateRead, readTime, curTime, userId, mailId, cms.MailStateUnread,
 		)
 	}
 
@@ -179,17 +186,29 @@ func UpdateMailsRead(userId cms.FUserId, mailIds []cms.FMailId, readTime time.Ti
 
 // updateMailReceivedBatch adds a mail state update to REWARD_RECEIVED in the given batch.
 // If expireTime is non-zero, also sets expire_dt (for set_expiry_on_attachment mails).
+//
+// State-guarded transition ((Unread|Read) → RewardReceived ONLY). The route validates the
+// state from its in-memory mailbox, but that snapshot is per-session: during a dup-login
+// window (kick failure) two live sessions each see the mail as claimable and both would
+// commit the unconditional UPDATE — granting the attachment (and its GetItem quest
+// accumulation) TWICE. The guard makes the DB the backstop: an already-received or deleted
+// row matches 0 rows, ModifySingle fails the batch, and the whole tx — item grant, mail
+// state, main_quests — rolls back for the loser.
 func updateMailReceivedBatch(userId cms.FUserId, mailId cms.FMailId, expireTime time.Time, batch dbe.IBatch) {
 	curTime := timeop.UnixSecNow()
 	if !expireTime.IsZero() {
 		batch.ModifySingle(
-			`UPDATE mails SET state = ?, expire_dt = ?, updated_dt = ? WHERE user_id = ? AND id = ?`,
+			`UPDATE mails SET state = ?, expire_dt = ?, updated_dt = ?
+			 WHERE user_id = ? AND id = ? AND state IN (?, ?)`,
 			cms.MailStateRewardReceived, expireTime, curTime, userId, mailId,
+			cms.MailStateUnread, cms.MailStateRead,
 		)
 	} else {
 		batch.ModifySingle(
-			`UPDATE mails SET state = ?, updated_dt = ? WHERE user_id = ? AND id = ?`,
+			`UPDATE mails SET state = ?, updated_dt = ?
+			 WHERE user_id = ? AND id = ? AND state IN (?, ?)`,
 			cms.MailStateRewardReceived, curTime, userId, mailId,
+			cms.MailStateUnread, cms.MailStateRead,
 		)
 	}
 }
@@ -197,8 +216,10 @@ func updateMailReceivedBatch(userId cms.FUserId, mailId cms.FMailId, expireTime 
 // ReceiveMailItems atomically saves inventory diff and updates mail state to REWARD_RECEIVED.
 // If expireTime is non-zero, also sets expire_dt (for set_expiry_on_attachment mails).
 // trackDiff is the GetItem accumulation riding this same tx (nil-safe); single-mail
-// receive passes the per-call diff, receiveAll's per-mail loop passes the AGGREGATED
-// diff on its FINAL successful mail only (one main_quests write, no extra tx).
+// receive passes the per-call diff, and receiveAll's per-mail loop passes EACH mail's
+// FRESH per-mail diff (each carries the running cumulative post-state off the live store,
+// so every mail's quest progress commits atomically with its own items — see
+// route/mail/mail_receive_all.go).
 // DB lock order: items (via saveInventoryBatch) → mails → main_quests.
 func ReceiveMailItems(userId cms.FUserId, mailId cms.FMailId, expireTime time.Time,
 	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {

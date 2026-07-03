@@ -4,6 +4,9 @@ import (
 	"fmt"
 	"fs1/cms"
 	"fs1/common/color"
+	"fs1/common/timeop"
+	"fs1/lobbyd/genv"
+	"fs1/lobbyd/wdb"
 	"fs1/proto/l2c"
 	"fs1/serr"
 	"testing"
@@ -151,6 +154,52 @@ func TestMailReceive(t *testing.T) {
 
 	recvPacket := k.LastL2cPacket().(*l2c.FMailReceive)
 	t.Logf("received items: %d", len(recvPacket.ItemDiff))
+}
+
+// TestMailReceiveDbStateGuard — the mails-row state guard is the DB backstop for the
+// dup-login window: two live sessions each hold an in-memory snapshot showing the mail
+// claimable, so the route pre-checks both pass and only the guarded UPDATE stops the
+// second grant. Driven at the wdb layer (no in-memory mailbox) to hit the guard directly:
+// a second receive of the SAME mail must fail its batch (rollback), and a read AFTER a
+// receive must not downgrade RewardReceived → Read (which would make the attachment
+// claimable again).
+func TestMailReceiveDbStateGuard(t *testing.T) {
+	k, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+
+	mailNo := cms.FMailNo(1)
+	if len(cms.MailArr) > 0 {
+		mailNo = cms.MailArr[0].No
+	}
+	k.ReqCheatMail(mailNo, "Guard Test", "Body", "", 0)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("cheat/mail failed: %v"), k.GetLastErr())
+	}
+	mailId := cms.FMailId(k.LastL2cPacket().(*l2c.FCheatMail).Mail.MailId)
+
+	// First receive (Unread → RewardReceived): the guard matches the Unread row. The empty
+	// item diff is fine — the guard under test is on the mails row, not the grant content.
+	if err := wdb.ReceiveMailItems(k.UserId(), mailId, time.Time{}, genv.NewItemDiff(), nil); err != nil {
+		t.Fatalf(color.Red("first receive failed: %v"), err)
+	}
+
+	// Second receive of the same mail: the guarded UPDATE matches 0 rows → ModifySingle
+	// fails the batch → the whole tx rolls back. err == nil here means the double-grant
+	// backstop is gone.
+	if err := wdb.ReceiveMailItems(k.UserId(), mailId, time.Time{}, genv.NewItemDiff(), nil); err == nil {
+		t.Fatal(color.Red("second receive must fail on the mails state guard"))
+	}
+
+	// Read after receive: the Unread-only guard must refuse the RewardReceived → Read
+	// downgrade (a downgraded mail would be claimable AGAIN).
+	if err := wdb.UpdateMailsRead(k.UserId(), []cms.FMailId{mailId}, timeop.UnixSecNow()); err == nil {
+		t.Fatal(color.Red("read of a received mail must fail on the Unread-only guard"))
+	}
 }
 
 // TestMailDelete — create mail without attachment → delete → verify removed.

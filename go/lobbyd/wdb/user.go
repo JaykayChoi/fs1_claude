@@ -70,8 +70,8 @@ func UpdateUserIsPrologueSeen(userId cms.FUserId, seen bool) error {
 	return gDbe.ModifySingle(query, seenRaw, userId)
 }
 
-// SaveExpandTile atomically bumps users.homestead_expansion_count to newCount AND
-// consumes the expansion cost items, in ONE transaction. Called by the
+// SaveExpandTile atomically bumps users.homestead_expansion_count from curCount to
+// newCount AND consumes the expansion cost items, in ONE transaction. Called by the
 // /user/expandTile handler; the handler mirrors both mutations into the in-memory
 // store itself after this commits (API flow step 5).
 //
@@ -80,11 +80,16 @@ func UpdateUserIsPrologueSeen(userId cms.FUserId, seen bool) error {
 // before saveInventoryBatch keeps the acquisition ascending (never items-before-users),
 // so no opposite-order lock acquisition is possible.
 //
-// The users write is a ModifySingle keyed on user_id (exactly one matched row). itemDiff
-// may be empty (a free expansion row, ItemNo/ItemAmount == 0): saveInventoryBatch then
-// writes no item rows, but the users UPDATE keeps the batch non-empty so End() never
-// warns on an empty batch.
-func SaveExpandTile(userId cms.FUserId, newCount int, itemDiff *genv.FItemDiff) error {
+// The users write is a compare-and-set, guarded on the count the handler derived `next`
+// from (curCount). The handler reads that count from its per-session in-memory store;
+// during a dup-login window (kick failure) TWO live sessions each derive next = N+1 from
+// their own N — unguarded, the count advances once but BOTH sessions' item-cost deltas
+// commit, charging the player twice for one expansion. With the guard the loser matches
+// 0 rows, ModifySingle fails the batch, and its whole tx — count bump AND cost spend —
+// rolls back. itemDiff may be empty (a free expansion row, ItemNo/ItemAmount == 0):
+// saveInventoryBatch then writes no item rows, but the users UPDATE keeps the batch
+// non-empty so End() never warns on an empty batch.
+func SaveExpandTile(userId cms.FUserId, curCount, newCount int, itemDiff *genv.FItemDiff) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
@@ -93,8 +98,8 @@ func SaveExpandTile(userId cms.FUserId, newCount int, itemDiff *genv.FItemDiff) 
 	// users(5) first (lock order — users precedes items(8)).
 	batch.ModifySingle(
 		`UPDATE users SET homestead_expansion_count = ?, updated_dt = CURRENT_TIMESTAMP()
-		 WHERE user_id = ?`,
-		newCount, userId,
+		 WHERE user_id = ? AND homestead_expansion_count = ?`,
+		newCount, userId, curCount,
 	)
 
 	// items(8) next — the expansion cost spend rows.

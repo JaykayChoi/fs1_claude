@@ -4,6 +4,7 @@ package facility
 import (
 	"fs1/cms"
 	"fs1/common/timeop"
+	"fs1/common/zapper"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
@@ -241,8 +242,17 @@ func settleAllFacilities(s *session.FSession, now int64,
 			if cargoPart > 0 {
 				var ch bool
 				newCargo, ch = genv.DecrementCargo(newCargo, spend.ItemNo, int64(cargoPart))
-				cargoChanged = cargoChanged || ch
-				consumedCargo[spend.ItemNo] += cargoPart
+				if ch {
+					cargoChanged = true
+					consumedCargo[spend.ItemNo] += cargoPart
+				} else {
+					// ownedByNo guaranteed invAvail + cargoAvail >= amount, so a no-op decrement
+					// means the affordability accounting and the live cargo diverged. Never
+					// advance consumedCargo off a decrement that did not land — later facilities
+					// in this pass would under-see the remaining cargo; log loudly instead.
+					zapper.Error("Facility settle cargo decrement no-op — accounting/cargo divergence",
+						"ItemNo", int(spend.ItemNo), "CargoPart", cargoPart)
+				}
 			}
 		}
 

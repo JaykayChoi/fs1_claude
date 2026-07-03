@@ -244,6 +244,18 @@ func handleGetAllProducedItems(c *gin.Context) {
 		}
 	}
 
+	// Per-item MaxAmount backstop: the headroom clamp reasons only about the STORAGE total —
+	// the per-item cap is enforced inside the grant pipeline (finalizeItemActionInc + the
+	// same-itemNo coalesce re-check), which on overflow kills that item's action and records
+	// it in OverflowItems. The save/apply loops SKIP a dead action, so without this check the
+	// produced_count decrements in saveRows would still commit while the killed grants
+	// silently vanish — permanent output loss across the whole batch. Reject with the same
+	// code ValidateDiff maps OverflowItems to, committing nothing.
+	if len(itemDiff.OverflowItems) > 0 {
+		rtutil.JsonSerr(c, serr.CodeItemLimitExceeded)
+		return
+	}
+
 	// ONE combined batch save (items before facilities — lock order). The headroom
 	// clamp above guarantees the granted Goods total never pushes used over capacity,
 	// so we do NOT separately ride witem.ValidateOptionalDiff (which is all-or-nothing
