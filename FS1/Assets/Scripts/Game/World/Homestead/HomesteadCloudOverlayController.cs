@@ -15,16 +15,20 @@ namespace FS1.Game.World.Homestead
     /// layer sits BELOW GameplayYSort (a documented Y-sort exception), so the opaque cloud renders
     /// behind facilities/player while still covering unexplored ground.
     ///
-    /// Static zones (outside MaxBounds + sea beyond near-sea reveal) are pre-baked
-    /// into the scene via FS1/Bake All and never touched at runtime.
+    /// Static far zone (outside MaxBounds, minus the sea band handled below) is pre-baked into the
+    /// scene via FS1/Bake All and never touched at runtime.
     ///
-    /// Dynamic zone (MaxBounds 100x100): filled with cloud in Start() after server
-    /// data is available, then CurrentBounds is cleared. Expands clear additional
-    /// tiles via BoundsChanged.
+    /// Dynamic region (repainted at runtime by RebuildClouds): the MaxBounds 100x100 land zone plus
+    /// the near-sea band. Both Start() and OnBoundsChanged() call RebuildClouds, so an in-session
+    /// territory expansion yields exactly the same picture as a relog (which reloads the baked scene
+    /// and repaints once for the final bounds). The repaint is a full rebuild — the incremental
+    /// mirror of HomesteadFenceBinder's ClearAll/ApplyAll — so it stays idempotent.
     ///
-    /// Sea X mask: sea rows (y &lt; ownedBounds.yMin) outside the homestead's horizontal
-    /// cloud boundary are also clouded at runtime so they match the land cloud edge.
-    /// ApplySeaXCloudMask handles this for Start, OnBoundsChanged, and BakeStaticClouds.
+    /// Near-sea reveal: the baked staircase (ClearNearSea) reveals sea WIDE — SeaRevealStartOffset
+    /// extends it well beyond the owned edges — and ApplySeaXCloudMask clips that wide reveal back to
+    /// the current owned width. The mask only ADDS cloud, so widening the area needs the previous,
+    /// narrower clip re-revealed first; RebuildClouds runs ClearNearSea before the mask on every
+    /// update so the visible sea can both grow and shrink with the owned area.
     /// </summary>
     public sealed class HomesteadCloudOverlayController : MonoBehaviour
     {
@@ -56,11 +60,7 @@ namespace FS1.Game.World.Homestead
                 return;
             }
 
-            BoundsInt maxBounds = ownedAreaService.MaxBounds;
-            BoundsInt currentBounds = ownedAreaService.CurrentBounds;
-            FillBounds(maxBounds);
-            ClearOwnedArea(ClampTo(ExpandLandSides(currentBounds, 1), maxBounds));
-            ApplySeaXCloudMask(currentBounds, ownedAreaService.MapBounds);
+            RebuildClouds();
         }
 
         private void OnDestroy()
@@ -110,14 +110,11 @@ namespace FS1.Game.World.Homestead
 
             int mapSize = MapConfig.MapSideLengthInTiles;
             const int maxOwnedSide = 100;
-            const int initialSide = FS1.Cms.HomesteadInitialOwnedAreaSideLengthInTiles.Value;
             int baseOrigin = (mapSize - maxOwnedSide) / 2;
-            int initX = baseOrigin + (maxOwnedSide - initialSide) / 2;
-            int initY = baseOrigin;
 
             var mapBounds = new BoundsInt(0, 0, 0, mapSize, mapSize, 1);
             var maxBounds = new BoundsInt(baseOrigin, baseOrigin, 0, maxOwnedSide, maxOwnedSide, 1);
-            var initialOwned = new BoundsInt(initX, initY, 0, initialSide, initialSide, 1);
+            var initialOwned = InitialOwnedBounds(maxBounds);
 
             cloudTilemap.ClearAllTiles();
             FillOutsideMaxBounds(mapBounds, maxBounds);
@@ -129,14 +126,47 @@ namespace FS1.Game.World.Homestead
         }
 #endif
 
+        // newOwnedBounds equals ownedAreaService.CurrentBounds here (Recompute sets the field, then
+        // fires with it). RebuildClouds re-reads CurrentBounds so Start and this handler share one path.
         private void OnBoundsChanged(BoundsInt newOwnedBounds)
         {
             if (cloudTilemap == null)
             {
                 return;
             }
-            ClearOwnedArea(ClampTo(ExpandLandSides(newOwnedBounds, 1), ownedAreaService.MaxBounds));
-            ApplySeaXCloudMask(newOwnedBounds, ownedAreaService.MapBounds);
+            RebuildClouds();
+        }
+
+        // Idempotent full repaint of the runtime-managed cloud region: the MaxBounds land zone plus
+        // the near-sea band. Called by both Start and OnBoundsChanged so a live expansion matches a
+        // relog exactly (see class header). ClearNearSea re-reveals the full baked staircase before
+        // ApplySeaXCloudMask re-clips it — the add-only mask cannot widen the visible sea on its own.
+        private void RebuildClouds()
+        {
+            BoundsInt maxBounds = ownedAreaService.MaxBounds;
+            BoundsInt currentBounds = ownedAreaService.CurrentBounds;
+            BoundsInt mapBounds = ownedAreaService.MapBounds;
+
+            FillBounds(maxBounds);
+            ClearOwnedArea(ClampTo(ExpandLandSides(currentBounds, 1), maxBounds));
+
+            if (profile != null)
+            {
+                ClearNearSea(mapBounds, InitialOwnedBounds(maxBounds), profile.SeaRevealStartOffset, profile.SeaStepDepth);
+            }
+            ApplySeaXCloudMask(currentBounds, mapBounds);
+        }
+
+        // Initial (pre-expansion) owned bounds — the anchor the near-sea staircase is measured from,
+        // matching the values BakeStaticClouds bakes with. baseOrigin is MaxBounds' origin and the
+        // max owned side is MaxBounds' size; the initial area is centred horizontally, bottom-aligned.
+        private static BoundsInt InitialOwnedBounds(BoundsInt maxBounds)
+        {
+            int maxOwnedSide = maxBounds.size.x;
+            int initialSide = FS1.Cms.HomesteadInitialOwnedAreaSideLengthInTiles.Value;
+            int initX = maxBounds.xMin + (maxOwnedSide - initialSide) / 2;
+            int initY = maxBounds.yMin;
+            return new BoundsInt(initX, initY, 0, initialSide, initialSide, 1);
         }
 
         private void FillBounds(BoundsInt bounds)
@@ -218,25 +248,10 @@ namespace FS1.Game.World.Homestead
             }
         }
 
-#if UNITY_EDITOR
-        private void FillOutsideMaxBounds(BoundsInt mapBounds, BoundsInt maxBounds)
-        {
-            for (int y = mapBounds.yMin; y < mapBounds.yMax; y++)
-            {
-                for (int x = mapBounds.xMin; x < mapBounds.xMax; x++)
-                {
-                    if (x >= maxBounds.xMin && x < maxBounds.xMax &&
-                        y >= maxBounds.yMin && y < maxBounds.yMax)
-                    {
-                        continue;
-                    }
-
-                    cloudTilemap.SetTile(new Vector3Int(x, y, 0), cloudTile);
-                }
-            }
-        }
-
         // Clears cloud from a symmetric staircase-shaped strip of sea below the initial owned area.
+        // Runs at runtime (via RebuildClouds) as well as during the bake: re-revealing the full baked
+        // staircase each update is what lets ApplySeaXCloudMask re-clip the sea to the current owned
+        // width — the mask only adds cloud, so the reveal must be restored before it can widen again.
         // seaRevealStartOffset: tiles in from each edge before sea becomes visible (xMin+offset to xMax-offset at surface).
         // seaStepDepth: Y rows per staircase step; each step narrows the strip by 1 tile on each side.
         private void ClearNearSea(BoundsInt mapBounds, BoundsInt ownedBounds, int seaRevealStartOffset, int seaStepDepth)
@@ -256,6 +271,24 @@ namespace FS1.Game.World.Homestead
                 for (int x = leftBound; x < rightBound; x++)
                 {
                     cloudTilemap.SetTile(new Vector3Int(x, y, 0), null);
+                }
+            }
+        }
+
+#if UNITY_EDITOR
+        private void FillOutsideMaxBounds(BoundsInt mapBounds, BoundsInt maxBounds)
+        {
+            for (int y = mapBounds.yMin; y < mapBounds.yMax; y++)
+            {
+                for (int x = mapBounds.xMin; x < mapBounds.xMax; x++)
+                {
+                    if (x >= maxBounds.xMin && x < maxBounds.xMax &&
+                        y >= maxBounds.yMin && y < maxBounds.yMax)
+                    {
+                        continue;
+                    }
+
+                    cloudTilemap.SetTile(new Vector3Int(x, y, 0), cloudTile);
                 }
             }
         }
