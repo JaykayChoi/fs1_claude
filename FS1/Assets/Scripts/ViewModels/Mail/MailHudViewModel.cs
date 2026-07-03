@@ -141,6 +141,11 @@ namespace FS1.ViewModels.Mail
                     rewardPresentationService.ShowFromDiff(resp.Data.ItemDiff);
                 }
             }
+            catch (OperationCanceledException)
+            {
+                // Normal on teardown (popup closed / scene unload mid-request) — not an error.
+                // Matches the OCE-first idiom of the sibling receive / icon-load catches.
+            }
             catch (Exception e)
             {
                 // The backend wraps errors in NetworkResponse, so a throw here is unexpected. Log
@@ -167,6 +172,11 @@ namespace FS1.ViewModels.Mail
                 {
                     rewardPresentationService.ShowFromDiff(resp.Data.ItemDiff);
                 }
+            }
+            catch (OperationCanceledException)
+            {
+                // Normal on teardown (popup closed / scene unload mid-request) — not an error.
+                // Matches the OCE-first idiom of the sibling receive / icon-load catches.
             }
             catch (Exception e)
             {
