@@ -19,7 +19,7 @@ namespace FS1.Core.UI
     ///
     /// The spinner reuses LoginView's approach: the `loading-compass` Addressables
     /// alias is loaded as a Texture2D and a VisualElement is rotated in Update
-    /// (CompassDegreesPerSecond) while the cover is visible. No new art is
+    /// (CompassSpinner.DegreesPerSecond) while the cover is visible. No new art is
     /// introduced — the same alias the login screen already ships.
     /// </summary>
     [RequireComponent(typeof(UIDocument))]
@@ -28,10 +28,6 @@ namespace FS1.Core.UI
         // The Addressables alias the login screen already loads for its spinner
         // (LoginView.SetupLoadingImagesAsync). Reused verbatim — no new asset.
         private const string CompassAddress = "loading-compass";
-
-        // Matches LoginView.CompassDegreesPerSecond so the spinner spins at the
-        // same rate the player already sees on the login screen.
-        private const float CompassDegreesPerSecond = 120f;
 
         private IAssetLoader assetLoader;
 
@@ -90,14 +86,7 @@ namespace FS1.Core.UI
                 return;
             }
 
-            // Same wrap-at-360 rotation LoginView uses for its compass spinner.
-            compassAngle += CompassDegreesPerSecond * Time.deltaTime;
-            if (compassAngle >= 360f)
-            {
-                compassAngle -= 360f;
-            }
-
-            compass.style.rotate = new StyleRotate(new Rotate(compassAngle));
+            compassAngle = CompassSpinner.Advance(compassAngle, compass, Time.deltaTime);
         }
 
         public void Show()

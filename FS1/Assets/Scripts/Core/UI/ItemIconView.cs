@@ -192,7 +192,7 @@ namespace FS1.Core.UI
                 // "1,234") — the icon/bar/count SIZE auto-fits the slot, no compact sizing.
                 qtyLabel.text = compact
                     ? NumberFormatter.FormatCompact(quantity, 0)
-                    : quantity.ToString("N0");
+                    : NumberFormatter.FormatThousands(quantity);
             }
 
             bool showEnh = enhanceLevel > 0;

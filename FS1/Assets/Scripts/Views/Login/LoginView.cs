@@ -7,6 +7,7 @@ using UnityEngine.Localization.Settings;
 using VContainer;
 using FS1.Core.Assets;
 using FS1.Core.Toast;
+using FS1.Core.UI;
 using FS1.Models;
 using FS1.Models.Application;
 using FS1.ViewModels.Login;
@@ -116,7 +117,6 @@ namespace FS1.Views.Login
         private VisualElement loadingCompass;
         private bool isLoadingVisible;
         private float compassAngle;
-        private const float CompassDegreesPerSecond = 120f;
 
         // Error
         private Label errorLabel;
@@ -182,7 +182,9 @@ namespace FS1.Views.Login
                 UnbindEvents();
             }
 
-            viewModel?.Dispose();
+            // Do NOT dispose viewModel here — LoginViewModel is VContainer-managed (Lifetime.Scoped
+            // in LoginLifetimeScope), so the container disposes it on scene-scope teardown
+            // (CLIENT_RULE §10.12). A View-side Dispose would double-dispose it.
             if (vignetteTexture != null)
             {
                 Destroy(vignetteTexture);
@@ -303,14 +305,8 @@ namespace FS1.Views.Login
         {
             if (isLoadingVisible && loadingCompass != null)
             {
-                compassAngle += CompassDegreesPerSecond * Time.deltaTime;
-                if (compassAngle >= 360f)
-                {
-                    compassAngle -= 360f;
-                }
-
-                loadingCompass.style.rotate =
-                    new StyleRotate(new Rotate(compassAngle));
+                compassAngle = CompassSpinner.Advance(
+                    compassAngle, loadingCompass, Time.deltaTime);
             }
 
             if (isTouchToStartVisible && touchToStartImg != null)

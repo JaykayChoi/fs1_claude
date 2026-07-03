@@ -1,8 +1,10 @@
 namespace FS1.Core
 {
     /// <summary>
-    /// Compact number formatting utility. Abbreviates large numbers with
-    /// metric suffixes (K, M, B, T) and configurable decimal precision.
+    /// Number formatting utility. Two display styles:
+    /// <see cref="FormatCompact(long, int)"/> abbreviates large numbers with metric
+    /// suffixes (K, M, B, T); <see cref="FormatThousands"/> shows the full value with
+    /// thousands separators.
     ///
     /// <code>
     /// NumberFormatter.FormatCompact(12345)        → "12K"
@@ -11,6 +13,8 @@ namespace FS1.Core
     /// NumberFormatter.FormatCompact(1234567, 2)   → "1.23M"
     /// NumberFormatter.FormatCompact(999)           → "999"
     /// NumberFormatter.FormatCompact(-5400, 1)     → "-5.4K"
+    /// NumberFormatter.FormatThousands(1234)        → "1,234"
+    /// NumberFormatter.FormatThousands(1000000)     → "1,000,000"
     /// </code>
     /// </summary>
     public static class NumberFormatter
@@ -61,6 +65,18 @@ namespace FS1.Core
             }
 
             return value.ToString();
+        }
+
+        /// <summary>
+        /// Format a number with thousands separators for full-precision display
+        /// (gold / gem / price / count fields). No abbreviation — use
+        /// <see cref="FormatCompact(long, int)"/> when horizontal space is tight.
+        /// Behaviorally identical to the former inline <c>value.ToString("N0")</c>
+        /// call sites this centralizes.
+        /// </summary>
+        public static string FormatThousands(long value)
+        {
+            return value.ToString("N0");
         }
 
         /// <summary>

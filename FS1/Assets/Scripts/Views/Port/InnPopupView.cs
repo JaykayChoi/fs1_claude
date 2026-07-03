@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
+using FS1.Core;
 using FS1.Core.Assets;
 using FS1.Core.Popup;
 using FS1.Core.Toast;
@@ -292,7 +293,7 @@ namespace FS1.Views.Port
                 }
                 if (cardHirePriceLabels[i] != null)
                 {
-                    cardHirePriceLabels[i].text = crew.HireCost.ToString("N0");
+                    cardHirePriceLabels[i].text = NumberFormatter.FormatThousands(crew.HireCost);
                 }
                 // Paint the crew's REAL portrait (CmsCrewRow.Sprite) into this card's figure.
                 LoadCardPortraitAsync(i, crew.Sprite).Forget();

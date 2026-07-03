@@ -1,4 +1,5 @@
 using FS1.Cms;
+using FS1.Core;
 using FS1.Core.Base;
 using FS1.Models;
 
@@ -59,8 +60,8 @@ namespace FS1.ViewModels.Common
         private void RefreshGold()
         {
             long amount = itemStore.GetItemAmount(ItemNoGold.Value);
-            // ToString("N0") gives a thousand-separator format ("1,234").
-            Gold.Value = amount.ToString("N0");
+            // Thousand-separator format ("1,234") via the shared formatter.
+            Gold.Value = NumberFormatter.FormatThousands(amount);
         }
 
         private void RefreshGem()
@@ -69,7 +70,7 @@ namespace FS1.ViewModels.Common
             // Item_Diamond) is the gem pill's currency.
             long amount = itemStore.GetItemAmount(ItemNoDiamond.Value);
             // Same thousand-separator format as Gold.
-            GemCount.Value = amount.ToString("N0");
+            GemCount.Value = NumberFormatter.FormatThousands(amount);
         }
 
         private void RefreshStorageCapacity()

@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
+using FS1.Core;
 using FS1.Core.Assets;
 using FS1.Core.Popup;
 using FS1.Core.UI;
@@ -258,7 +259,7 @@ namespace FS1.Views.Port
             if (nameLabel != null) nameLabel.text = p.HeaderName ?? string.Empty;
             // Trend writes the __trend label as "{Percent}%" (there is NO __percent element).
             if (trendLabel != null) trendLabel.text = $"{p.Percent}%";
-            if (unitPrice != null) unitPrice.text = p.UnitPrice.ToString("N0");
+            if (unitPrice != null) unitPrice.text = NumberFormatter.FormatThousands(p.UnitPrice);
         }
 
         // ── Preset chips (×1 / ×10 / ×30 / 최대) ──
@@ -365,13 +366,13 @@ namespace FS1.Views.Port
             }
 
             // Gold balance.
-            if (goldValue != null) goldValue.text = p.Gold.ToString("N0");
+            if (goldValue != null) goldValue.text = NumberFormatter.FormatThousands(p.Gold);
 
             // Payment total — red when it exceeds the gold balance.
             long total = p.TotalFor(qty);
             if (totalValue != null)
             {
-                totalValue.text = total.ToString("N0");
+                totalValue.text = NumberFormatter.FormatThousands(total);
                 totalValue.EnableInClassList(
                     "item-quantity-popup__total-value--over", total > p.Gold);
             }

@@ -33,7 +33,6 @@ namespace FS1.Core.UI
     {
         // Reused verbatim from LoginView / LoadingOverlay — no new art.
         private const string CompassAddress = "loading-compass";
-        private const float CompassDegreesPerSecond = 120f;
 
         // The dim + spinner appear only after the request has been pending this
         // long, so a fast (especially localbackend, sub-frame) response never
@@ -179,13 +178,8 @@ namespace FS1.Core.UI
             if (compass != null && (phase == Phase.Visible || phase == Phase.ShowDelay
                 || dimAlpha > 0f))
             {
-                compassAngle += CompassDegreesPerSecond * Time.unscaledDeltaTime;
-                if (compassAngle >= 360f)
-                {
-                    compassAngle -= 360f;
-                }
-
-                compass.style.rotate = new StyleRotate(new Rotate(compassAngle));
+                compassAngle = CompassSpinner.Advance(
+                    compassAngle, compass, Time.unscaledDeltaTime);
             }
         }
 

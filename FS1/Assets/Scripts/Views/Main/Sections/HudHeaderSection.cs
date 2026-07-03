@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.Localization.Settings;
 using UnityEngine.UIElements;
 using FS1.Cms;
+using FS1.Core;
 using FS1.Core.UI;
 using FS1.ViewModels.Main;
 using FS1.Views.Common;
@@ -681,7 +682,7 @@ namespace FS1.Views.Main.Sections
                     var amount = new StrokeFillLabel();
                     amount.AddToClassList("main-hud__quest-floater-amount");
                     amount.pickingMode = PickingMode.Ignore;
-                    amount.text = "+" + reward.Amount.ToString("N0");
+                    amount.text = "+" + NumberFormatter.FormatThousands(reward.Amount);
                     floater.Add(amount);
 
                     questRoot.Add(floater);
