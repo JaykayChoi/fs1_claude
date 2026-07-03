@@ -219,13 +219,13 @@ namespace FS1.Backend.Local
         }
 
         // Parses the fleet's raw JSON cargo manifest into the wire Fleet DTO Cargos list,
-        // the localbackend mirror of the server's fleets.cargo JSON. The go server serializes
+        // the localbackend mirror of the go server's fleets.cargo JSON. The go server serializes
         // each cargo's `item_no` as a QUOTED decimal string ("123"); Newtonsoft maps that
         // quoted form back onto the int `ItemNo` of CargoJson tolerantly, so the localbackend
-        // load round-trips the server shape. A NULL / empty / "[]" / "null" / unparseable
+        // load round-trips the go server shape. A NULL / empty / "[]" / "null" / unparseable
         // manifest yields an EMPTY list (never null) — the load/persist passthrough treats
         // "no cargo" uniformly. Unknown extra JSON keys are ignored by Newtonsoft, so a
-        // server manifest carrying future fields still parses. There is no localbackend cargo
+        // go server manifest carrying future fields still parses. There is no localbackend cargo
         // mutation, so this is read-only emission only.
         private static List<FleetCargo> ParseCargos(string cargoJson)
         {
@@ -387,7 +387,7 @@ namespace FS1.Backend.Local
         //     WaypointCount = len(path) from the SAME cached A* result (a nil path emits
         //     0, which the client treats as "no count to compare against").
         //   - Speed = OceanConstants.OceanFleetSpeed == genv.OceanFleetSpeed (asserted
-        //     equal by the server integration test; tools/set_ocean_fleet_speed.py
+        //     equal by the go server integration test; tools/set_ocean_fleet_speed.py
         //     changes the mirrored constants together).
         // `tilemap` may be null ONLY when the entry is stationary (the short-circuit never
         // touches it); a moving fleet with a null tilemap degrades to the unreachable
@@ -475,7 +475,7 @@ namespace FS1.Backend.Local
         // transient Fleet DTO is built from this model's Secure* positions (SecureInt -> int implicit);
         // FleetDockStatus reads ONLY PosX/PosY/TargetPosX/TargetPosY, so those four fields fully exercise
         // its stationarity + dock-radius logic. Returns false when FirstFleet is unseeded. NOTE the
-        // deliberate server/client formula asymmetry (plan R5): this client-side gate is the STRICTER,
+        // deliberate go-server/client formula asymmetry (plan R5): this client-side gate is the STRICTER,
         // non-wrap-aware dock radius — fail-safe (the client can only under-complete a quest).
         public bool IsFirstEntryDockedAtPort(int portX, int portY)
         {
@@ -511,7 +511,7 @@ namespace FS1.Backend.Local
         // The Cargo field on FleetModelEntry is a raw JSON passthrough for the load/wire path
         // (ParseCargos), but the cargo load/unload AUTHORITY mutates it, so these helpers give
         // the backend a parsed, mutable view that re-serializes back onto the entry. The slot
-        // list is the localbackend mirror of the server's []genv.FFleetCargo. average_cost stays
+        // list is the localbackend mirror of the go server's []genv.FFleetCargo. average_cost stays
         // PLAIN here (a cargo slot is a transient manifest entry, not a persisted Secure* model
         // field — the persisted/validated authority is the items model + the fleets.cargo JSON;
         // a RAM edit of the parsed list changes nothing until it is re-serialized + committed,
@@ -538,9 +538,9 @@ namespace FS1.Backend.Local
 
         // Serializes a cargo slot list back to the entry's raw Cargo JSON string (the localbackend
         // mirror of genv.MarshalCargo): an empty list marshals to NULL (cargo cleared), matching
-        // the column's NULL-means-empty convention and the server's marshal. The keys are
+        // the column's NULL-means-empty convention and the go server's marshal. The keys are
         // snake_case ("item_no" quoted-string / "amount" / "average_cost") so the round-trip
-        // matches the server manifest shape the load path tolerantly parses. The post-commit
+        // matches the go server manifest shape the load path tolerantly parses. The post-commit
         // mutator (ApplyCargo) calls this; it does NOT itself decide what to persist — the
         // backend has already committed the same JSON to the DB.
         internal static string MarshalCargoSlots(List<CargoSlot> slots)
@@ -562,7 +562,7 @@ namespace FS1.Backend.Local
             return JsonConvert.SerializeObject(jsonSlots);
         }
 
-        // True when the entry is mid-voyage (NOT docked) — the localbackend mirror of the server's
+        // True when the entry is mid-voyage (NOT docked) — the localbackend mirror of the go server's
         // item.isFleetMoving: a move-start is recorded AND pos != target. Only a docked
         // (stationary) fleet may load/unload cargo; a moving fleet rejects PortTooFar. Reads the
         // Secure* positions + move-start (the deobfuscation hops run on plaintext a scanner
@@ -590,7 +590,7 @@ namespace FS1.Backend.Local
         // A facility material consume draws the itemstore FIRST, then any shortfall from the
         // FirstFleet's cargo (선창) — but only when the fleet is docked at the homestead (the
         // backend's docking gate). These helpers give that backend the parsed read + the
-        // in-place decrement, the localbackend mirror of the server's genv.CargoAmountByNo /
+        // in-place decrement, the localbackend mirror of the go server's genv.CargoAmountByNo /
         // DecrementCargo (genv/fleet.go). They operate on the parsed CargoSlot list (the same
         // working type the cargo load/unload uses) so the consume backend folds every draw into
         // ONE slot list, marshals it once (MarshalCargoSlots), persists it in the consume tx, and
@@ -623,7 +623,7 @@ namespace FS1.Backend.Local
         // upstream (cargoPart = need - invPart, bounded by CargoAmountByNo) guarantees this. A
         // non-positive amount, a missing slot, or an over-draw leaves the list untouched and
         // returns false (fail-safe: never partial-consume past what the slot holds) — mirroring
-        // the server's DecrementCargo guard.
+        // the go server's DecrementCargo guard.
         internal static bool DecrementCargoSlot(List<CargoSlot> slots, int itemNo, long amount)
         {
             if (slots == null || amount <= 0)
@@ -827,11 +827,11 @@ namespace FS1.Backend.Local
     }
 
     // Newtonsoft target for one element of the fleet `cargo` JSON array — the localbackend
-    // mirror of the server's fleets.cargo manifest entry. The keys are snake_case
+    // mirror of the go server's fleets.cargo manifest entry. The keys are snake_case
     // (`item_no` / `amount` / `average_cost`), so each is mapped via [JsonProperty]; the
-    // server serializes `item_no` as a QUOTED decimal string ("123"), which Newtonsoft
+    // go server serializes `item_no` as a QUOTED decimal string ("123"), which Newtonsoft
     // parses tolerantly onto the int ItemNo. Unknown extra JSON keys are ignored
-    // (Newtonsoft default), so a manifest carrying future server fields still parses.
+    // (Newtonsoft default), so a manifest carrying future go server fields still parses.
     // Plain settable POCO (parameterless ctor + public setters) so JsonConvert can
     // populate it. Read-only — there is no localbackend cargo write path yet.
     public sealed class CargoJson
@@ -846,7 +846,7 @@ namespace FS1.Backend.Local
         public int AverageCost { get; set; }
     }
 
-    // One parsed, mutable cargo slot — the localbackend mirror of the server's genv.FFleetCargo,
+    // One parsed, mutable cargo slot — the localbackend mirror of the go server's genv.FFleetCargo,
     // and the in-memory shape the LocalCargoBackend validates/mutates a fleet's cargo against
     // (load merges into it, unload decrements/drops it). Distinct from CargoJson (the
     // Newtonsoft wire/persist DTO) and FleetCargo (the L2C wire DTO): this is the backend's

@@ -301,7 +301,7 @@ namespace FS1.Backend.Local
                 try
                 {
                     await saveDb.SaveExpandTileAsync(
-                        activeSave, next, hasCost ? costItemNo : 0, hasCost ? costAmount : 0);
+                        activeSave, curr, next, hasCost ? costItemNo : 0, hasCost ? costAmount : 0);
                 }
                 catch
                 {

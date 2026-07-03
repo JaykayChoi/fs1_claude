@@ -32,9 +32,9 @@ namespace FS1.Network.Core
 
         // Protocol versions are NOT configured here. LobbyClient sources them
         // from the codegen'd C2lProtocol.Version / L2cProtocol.Version constants
-        // so they stay locked to the server (descriptor YAML is the single source).
-        // A hand-maintained config value here previously drifted (5/4 vs server 6)
-        // and broke login with ProtocolVersionMismatch.
+        // so they stay locked to the go server (descriptor YAML is the single source) —
+        // a hand-maintained value here can silently drift from the go server and break
+        // login with ProtocolVersionMismatch.
 
         // Runtime URL overrides — gatewayd /endpoint/status 응답으로 동적 갱신.
         // ScriptableObject 인스턴스 자체의 SerializeField 는 건드리지 않고

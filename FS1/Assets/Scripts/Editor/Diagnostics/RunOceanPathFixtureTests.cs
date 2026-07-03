@@ -8,7 +8,7 @@ using UnityEngine;
 namespace FS1.Editor.Diagnostics
 {
     // Editor-only cross-stack determinism test for OceanPathfinder. Loads
-    // the same fixture set the server's Go test (ocean_path_fixture_test.go)
+    // the same fixture set the go server's Go test (ocean_path_fixture_test.go)
     // ran FindPath against, then runs the client's OceanPathfinder against
     // each fixture and asserts the results match — same waypoint count,
     // same wrap-aware PathLength, same eta-at-10s-elapsed quantity.

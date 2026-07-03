@@ -62,9 +62,9 @@ namespace FS1.Network
         // 하지만 본 manager 의 분기에서 호출 안 함.
         //
         // 생성자는 의존성 저장만 — 부수효과(이벤트 구독)는 Initialize() 로 분리.
-        // 이전 ctor 가 jitterMaxMs primitive 를 default value 로 받던 패턴은
-        // VContainer 의 ReflectionInjector 와 호환되지 않아 부팅을 깨뜨렸다.
-        // 정책 객체(ISessionRecoveryDelayPolicy) 로 승격해 두 문제를 동시에 해결.
+        // jitterMaxMs 같은 primitive 를 default value ctor 파라미터로 받으면 VContainer 의
+        // ReflectionInjector 와 호환되지 않아 부팅이 깨진다 (DI_GUIDE §7 Rule 1/2) — 반드시
+        // 정책 객체(ISessionRecoveryDelayPolicy) 로 감싼다.
         public SessionRecoveryManager(
             ILobbyClient lobby,
             NetworkConfig networkConfig,
@@ -122,14 +122,14 @@ namespace FS1.Network
         public void BeginExternalLogin() => externalLoginInProgress = true;
         public void EndExternalLogin() => externalLoginInProgress = false;
 
-        // public UniTask (구 `private UniTaskVoid`) — 운영 흐름은 HandleSessionExpired 의
-        // .Forget() 이 결과 대기 없이 진행하지만, 단위 테스트는 await 으로 완료 후 assert
-        // 가능해야 한다. UniTask 로 노출하면 Forget() 도 그대로 작동 (compat).
+        // public UniTask — 운영 흐름은 HandleSessionExpired 의 .Forget() 이 결과 대기 없이
+        // 진행하지만, 단위 테스트는 await 으로 완료 후 assert 가능해야 한다. UniTask 로
+        // 노출해도 Forget() 은 그대로 작동한다.
         public async UniTask RunRecoveryAsync()
         {
             try
             {
-                // Steam mode has no server session to recover. The LocalAuthBackend
+                // Steam mode has no go server session to recover. The LocalAuthBackend
                 // issues a synthetic local login that never expires, so
                 // OnSessionExpired cannot fire in a meaningful way; any spurious
                 // firing is a no-op here.
@@ -205,13 +205,13 @@ namespace FS1.Network
         // 부팅(최초 로그인) 시 gateway URL 해석 — LoginViewModel.LoginAsync 가
         // AuthenticateAsync 직전에 호출한다. EnableGateway=true 면 ReqStatus 로 동적
         // lobbyd / pushd URL 을 먼저 받아 NetworkConfig 에 적용하므로, 첫 접속부터
-        // hardcoded ServerAddress 가 아닌 gatewayd 가 준 URL 로 붙는다. 이 메서드가
-        // 없던 시절엔 EnableGateway 가 오직 RunRecoveryAsync(세션 만료 복구) 에서만
-        // 소비돼, true 로 설정해도 최초 접속은 늘 hardcoded URL 로 lobbyd 에 직접
-        // 붙는 버그가 있었다.
+        // hardcoded ServerAddress 가 아닌 gatewayd 가 준 URL 로 붙는다. 반드시 부팅
+        // 경로(LoginViewModel)와 복구 경로(RunRecoveryAsync 1단계) 양쪽이 이 메서드를
+        // 공유해야 한다 — 복구 경로만 호출하면 EnableGateway=true 로 설정해도 최초
+        // 접속은 hardcoded URL 로 lobbyd 에 직접 붙게 된다.
         //
         // 세션 복구 흐름(RunRecoveryAsync 의 1단계)과 동일한 게이트를 공유한다:
-        //   - Steam 모드는 서버 세션 자체가 없고 gatewayd 가 제외 기능이므로 skip
+        //   - Steam 모드는 go server 세션 자체가 없고 gatewayd 가 제외 기능이므로 skip
         //     (STEAM_BUILD_MODE.md). 호출부(LoginViewModel)가 buildModeService.Apply
         //     직후 호출하므로 buildModeState.Current 가 이미 정확하다.
         //   - EnableGateway=false 면 NetworkConfig 의 hardcoded URL 만 사용.

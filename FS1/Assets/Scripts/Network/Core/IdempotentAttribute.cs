@@ -11,9 +11,9 @@ namespace FS1.Network.Core
     // work, then 503 returned to client".
     //
     // Eligible:
-    //   (a) READ APIs (*/status, */fetch, */get) — pure reads.
-    //   (b) Uniqueness/availability checks that don't commit on success
-    //       (e.g. /secure/user/registerNickname availability check).
+    //   (a) READ APIs (*/status, */fetch, */get) — pure reads (e.g.
+    //       ILobbyClient.ReqItemStatus, tagged [Idempotent] below).
+    //   (b) Uniqueness/availability checks that don't commit on success.
     //
     // NOT eligible:
     //   (c) State-mutating writes (purchase, item consume, mail delete,

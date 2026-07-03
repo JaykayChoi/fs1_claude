@@ -11,8 +11,7 @@ public class SimpleCmsTest : MonoBehaviour
         TestCmsManagerInitialization();
         TestItemDataAccess();
         TestItemBoxDataAccess();
-        TestMethodNames();
-        
+
         Debug.Log("=== 모든 테스트 완료 ===");
     }
     
@@ -93,20 +92,5 @@ public class SimpleCmsTest : MonoBehaviour
         {
             Debug.LogError($"✗ 아이템 박스 데이터 접근 실패: {e.Message}");
         }
-    }
-    
-    void TestMethodNames()
-    {
-        Debug.Log("\n[테스트 4] 메서드 이름 확인");
-        
-        Debug.Log("✓ CmsManager.GetAllItemRows() - 올바른 메서드 이름");
-        Debug.Log("✓ CmsManager.GetAllItemBoxRows() - 올바른 메서드 이름 (이전: GetAllItemBoxes)");
-        Debug.Log("✓ CmsManager.GetItemBoxTable() - 올바른 메서드 이름");
-        Debug.Log("✓ CmsManager.ItemTable - 올바른 속성 이름");
-        Debug.Log("✓ CmsManager.ItemBoxTable - 올바른 속성 이름");
-        
-        Debug.Log("\n✅ 모든 메서드 이름이 올바르게 수정되었습니다.");
-        Debug.Log("   - GetAllItemBoxes() → GetAllItemBoxRows()");
-        Debug.Log("   - GetAllItems() → GetAllItemRows()");
     }
 }

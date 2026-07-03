@@ -1,6 +1,6 @@
 namespace FS1.Backend
 {
-    // Phase I — 자동 re-login 용 credential 저장소.
+    // 자동 re-login 용 credential 저장소.
     //
     // Walking-skeleton 범위: dev login 의 account/password 만. OAuth (Apple/
     // Google) token 저장은 IAuthSession 등 별도 인터페이스로 확장 가능

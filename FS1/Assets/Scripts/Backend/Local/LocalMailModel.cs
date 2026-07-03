@@ -120,7 +120,7 @@ namespace FS1.Backend.Local
         }
 
         // Flips a mail to Deleted — the post-commit half of DeleteAsync. The localbackend soft
-        // delete keeps the row (state=Deleted) exactly as the server does (it does not drop
+        // delete keeps the row (state=Deleted) exactly as the go server does (it does not drop
         // the row), so the load still returns it and the client filters Deleted out of the
         // displayed mailbox. State re-wrapped through (SecureInt).
         internal void MarkDeleted(MailModelEntry entry)
@@ -163,8 +163,8 @@ namespace FS1.Backend.Local
         //     ItemNo wrapper and Amount via the explicit double cast (I64Id)(long) (SecureLong
         //     -> plain long -> I64Id, the same M2 hop LocalItemModel's amount uses).
         //   - Title / Body: stored value when present; CMS fallback (cms.GetMail(...).Title /
-        //     .Body) when the stored value is null/empty (the server stores per-mail overrides
-        //     but leaves them empty for template mail, mirroring the server's CMS fallback).
+        //     .Body) when the stored value is null/empty (the go server stores per-mail overrides
+        //     but leaves them empty for template mail, mirroring the go server's CMS fallback).
         //   - SenderName / SenderProfile: resolved from the CMS mail row (never stored). A
         //     missing CMS row (cms_id not found) yields empty strings — never throws.
         public List<Mail> ToStatusDtos(ICmsProvider cms, long nowSec)
@@ -225,7 +225,7 @@ namespace FS1.Backend.Local
         }
 
         // Title fallback: the stored per-mail title wins when present; otherwise the CMS
-        // template title (empty when the CMS row is missing). Mirrors the server, which
+        // template title (empty when the CMS row is missing). Mirrors the go server, which
         // leaves the stored title empty for template mail and resolves it from CMS.
         private static string ResolveTitle(MailModelEntry entry, CmsMailRow cmsRow)
         {

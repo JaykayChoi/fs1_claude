@@ -194,8 +194,8 @@ namespace FS1.Game.DebugTools
 
             // Per-frame fan-out to the registered IConsoleTickable services
             // (PosLogFeature, ColliderVisualizerFeature). Unscaled time keeps
-            // debug polling alive through pause / hit-stop / timeScale. Runs on
-            // every platform now that mobile no longer early-returns above.
+            // debug polling alive through pause / hit-stop / timeScale.
+            // Runs on every platform (no platform early-return here).
             if (tickables.Length > 0)
             {
                 float t = Time.unscaledTime;
@@ -326,10 +326,9 @@ namespace FS1.Game.DebugTools
         private void ExecuteCommand(string input)
         {
             Log($"> {input}");
-            // Async fork — registry dispatch returns UniTask, but the caller
-            // SubmitInput is a void event handler. Pre-refactor behavior was
-            // fire-and-forget (the legacy switch returned synchronously and
-            // async cheat commands were `_ = CmdCheatItem(...)`); keeping it.
+            // Async fork — registry dispatch returns UniTask, but SubmitInput
+            // is a synchronous void event handler, so command dispatch must
+            // be fire-and-forget.
             ExecuteCommandAsync(input).Forget();
         }
 

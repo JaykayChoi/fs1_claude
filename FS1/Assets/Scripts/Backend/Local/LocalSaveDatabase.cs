@@ -102,14 +102,20 @@ namespace FS1.Backend.Local
         UniTask<int> GetHomesteadExpansionCountAsync(SaveId saveId);
 
         // The 공관 tile-expansion write-through — the localbackend mirror of the go server's
-        // wdb.SaveExpandTile: bumps users.homestead_expansion_count to newCount AND deducts the
-        // single-item cost (costItemNo × costAmount) from the itemstore, in ONE transaction, so a
-        // tile expansion can never charge the cost without persisting the new count (or vice
-        // versa). The users UPDATE runs FIRST then the item deduct, respecting the go RDB lock
-        // order (users(5) before items(8)). A free expansion (costItemNo <= 0 or costAmount <= 0)
-        // writes only the count. A DB error throws out of here and LocalUserBackend's catch rejects
-        // with its Secure* count + item model still untouched (mutate-after-commit → model == DB).
-        UniTask SaveExpandTileAsync(SaveId saveId, int newCount, int costItemNo, long costAmount);
+        // wdb.SaveExpandTile: bumps users.homestead_expansion_count from curCount to newCount AND
+        // deducts the single-item cost (costItemNo × costAmount) from the itemstore, in ONE
+        // transaction, so a tile expansion can never charge the cost without persisting the new
+        // count (or vice versa). The users UPDATE runs FIRST then the item deduct, respecting the
+        // go RDB lock order (users(5) before items(8)). The count write is a compare-and-set on
+        // curCount — the shape mirror of the go guard (there it backstops the dup-login
+        // two-session race; here the backend is the SOLE writer under its mutation lock, so a
+        // 0-row match can only mean the Secure* count diverged from the DB row) — a mismatch
+        // throws and rolls the tx back. A free expansion (costItemNo <= 0 or costAmount <= 0)
+        // writes only the count. A DB error throws out of here and LocalUserBackend's catch
+        // rejects with its Secure* count + item model still untouched (mutate-after-commit →
+        // model == DB).
+        UniTask SaveExpandTileAsync(
+            SaveId saveId, int curCount, int newCount, int costItemNo, long costAmount);
 
         // The New-Game COMPOSITE — the single RunInTransactionAsync that makes the ENTIRE
         // starter state atomic: count-check (count >= maxSaves → SaveLimitReached) + slot-name
@@ -381,7 +387,7 @@ namespace FS1.Backend.Local
         }
 
         public async UniTask SaveExpandTileAsync(
-            SaveId saveId, int newCount, int costItemNo, long costAmount)
+            SaveId saveId, int curCount, int newCount, int costItemNo, long costAmount)
         {
             long userId = saveId.Value;
 
@@ -393,9 +399,18 @@ namespace FS1.Backend.Local
             // costItemNo. A free expansion writes only the count.
             await backend.Db.RunInTransactionAsync(conn =>
             {
-                conn.Execute(
-                    "UPDATE users SET homestead_expansion_count = ? WHERE user_id = ?",
-                    newCount, userId);
+                // Compare-and-set on curCount (see the interface doc): a 0-row match means the
+                // Secure* count diverged from the DB row — throw to roll the whole tx back rather
+                // than overwrite the row from a diverged model.
+                int bumped = conn.Execute(
+                    "UPDATE users SET homestead_expansion_count = ? " +
+                    "WHERE user_id = ? AND homestead_expansion_count = ?",
+                    newCount, userId, curCount);
+                if (bumped != 1)
+                {
+                    throw new System.InvalidOperationException(
+                        $"expand tile count guard: stored count != {curCount} for save {userId}.");
+                }
 
                 if (costItemNo > 0 && costAmount > 0)
                 {

@@ -16,12 +16,12 @@ namespace FS1.Backend.Local
     // stack GRANT that ALSO writes an ABSOLUTE average_cost over the row (the freshly-blended
     // cost), which neither LocalItemDatabase.GrantAttachments (no average_cost) nor DeductStack
     // covers. Rather than widen the shared items grant primitive with a cargo-only cost param,
-    // the cargo move owns its own composite tx here, exactly as the server gives cargo its own
+    // the cargo move owns its own composite tx here, exactly as the go server gives cargo its own
     // wdb.SaveItemCargoMove instead of routing through the generic inventory save. The fleets
     // write is a single-row cargo-column UPDATE keyed on (user_id, fleet_idx); pos/target/
     // move_start are untouched (a cargo move does not move the fleet — server parity).
     //
-    // DB lock order: items → fleets → main_quests/play_tracks (the server's
+    // DB lock order: items → fleets → main_quests/play_tracks (the go server's
     // items → fleets → main_quests). An unload IS an itemstore acquisition, so it accumulates
     // a GetItem TrackDiff in the SAME tx (LocalTrackDatabase.UpsertInTransaction as the LAST
     // write, after the fleets cargo UPDATE — the canonical lock order). A load does NOT (cargo
@@ -126,7 +126,7 @@ namespace FS1.Backend.Local
                     if (existing.Count > 0)
                     {
                         // Stack-merge: bump the amount AND write the blended cost absolutely
-                        // (NOT a delta) — the server's standalone average_cost UPDATE per granted
+                        // (NOT a delta) — the go server's standalone average_cost UPDATE per granted
                         // item_id, decoupled from the amount accumulation.
                         ItemRow row = existing[0];
                         long newAmount = row.Amount + slot.Count;

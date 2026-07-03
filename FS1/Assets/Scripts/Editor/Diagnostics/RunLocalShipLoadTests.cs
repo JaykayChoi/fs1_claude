@@ -27,7 +27,7 @@ namespace FS1.Editor.Diagnostics
     //   2. LocalFleetBackend.LoadAndPublishAsync publishes FleetStatus.Ships containing
     //      one Ship entry per seeded ship row, each with an EMPTY AssignedCrewNos list
     //      (new saves have no crews assigned yet — the default_ship.assigned_crew_nos
-    //      column was removed from the CMS schema, matching the server).
+    //      column was removed from the CMS schema, matching the go server).
     //
     // The test steam id is distinct from every other runner (each maps to its own
     // LocalBackend_{id}.db file) to avoid cross-runner interference.

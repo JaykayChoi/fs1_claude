@@ -41,7 +41,7 @@ namespace FS1.Backend.Local
     //   path. Instead the ctor holds null and the first steamId-bearing operation
     //   calls EnsureOpenAsync, which derives the key and opens the keyed connection.
     //
-    // Registration (Phase 4 DI wiring — deferred):
+    // Registration (DI wiring):
     //   builder.Register<LocalBackend>(Lifetime.Singleton)
     //       .As<IReadOnlyActiveSaveContext>()
     //       .AsSelf();
@@ -55,15 +55,15 @@ namespace FS1.Backend.Local
     //   - SaveContext_CharacterName is intentionally absent: caching it here would
     //     duplicate users.character_name and violate single-source-of-truth.
     //     LocalAuthBackend resolves the nickname by querying users via
-    //     LocalSaveBackend.LoadSaveAsync at auth time (Phase 4).
+    //     LocalSaveBackend.LoadSaveAsync at auth time.
     //   - account_id is stored as uint to match the AccountId(uint) ctor in
     //     Cms/Id.cs:16. SQLite stores it as INTEGER; sqlite-net round-trips
     //     uint correctly as a positive integer value.
     public sealed class LocalBackend : IReadOnlyActiveSaveContext
     {
-        // Empty blob used for new saves until real state serialization lands.
-        // Stored as BLOB in save_state; loading code treats zero-length as "no
-        // gameplay state yet" and applies defaults (Phase 4 follow-up).
+        // Reserved and intentionally empty. Persisted gameplay state lives in the per-domain
+        // SQLite tables (items, crews, ships, fleets, mails, facilities, ...) — save_blob is
+        // vestigial by design and stays this zero-length placeholder; nothing reads it as state.
         public static readonly byte[] InitialSaveBlob = new byte[0];
 
         // ------------------------------------------------------------------ //
@@ -292,8 +292,8 @@ namespace FS1.Backend.Local
         // Builds the per-user rolling last-known-good BACKUP path
         // (LocalBackend_{steamId}.db.bak). This is a raw byte copy of the
         // ENCRYPTED main DB taken only after VerifyIntegrityAsync passes, so it
-        // is openable with the SAME derived key as the main file (Phase 8b
-        // resilience). Sitting next to the main file means a future Steam Cloud
+        // is openable with the SAME derived key as the main file. Sitting next
+        // to the main file means a future Steam Cloud
         // sync rule can choose to sync or skip it explicitly.
         private string BakPathForSteam(ulong steamId)
         {
@@ -396,11 +396,11 @@ namespace FS1.Backend.Local
 
             string dbPath = PathForSteam(steamId);
 
-            // Phase 8b resilience design — why "live row-writes + verified .bak
-            // snapshot" REPLACES the plan's literal "temp-DB → atomic swap":
-            //   The original plan assumed each save produced a whole-file DB image
-            //   that could be written to a temp path and renamed over the main file
-            //   in one atomic step. That model does not fit Phase 8a's reality: we
+            // Resilience design — why "live row-writes + verified .bak snapshot" is
+            // used instead of a "temp-DB → atomic swap" scheme:
+            //   A temp-DB atomic swap assumes each save produces a whole-file DB image
+            //   that can be written to a temp path and renamed over the main file
+            //   in one atomic step. That does not fit this connection model: we
             //   hold ONE long-lived keyed SQLiteAsyncConnection and persist through
             //   transactional ROW writes (LocalSaveBackend.RunInTransactionAsync),
             //   not by replacing the file. SQLite's own WAL + transaction durability
@@ -796,7 +796,7 @@ namespace FS1.Backend.Local
         }
 
         // ------------------------------------------------------------------ //
-        //  Phase 8b — load-time integrity + structural sanity verification
+        //  Load-time integrity + structural sanity verification
         // ------------------------------------------------------------------ //
 
         // PHYSICAL integrity ONLY ("are the bytes intact?"), run by Lane 1 AFTER a
@@ -920,7 +920,7 @@ namespace FS1.Backend.Local
         }
 
         // ------------------------------------------------------------------ //
-        //  Phase 8b — rolling last-known-good backup snapshot
+        //  Rolling last-known-good backup snapshot
         // ------------------------------------------------------------------ //
 
         // Snapshots the CURRENTLY-VERIFIED main DB to its .bak path. Exposed
@@ -1015,7 +1015,7 @@ namespace FS1.Backend.Local
 
 
         // ------------------------------------------------------------------ //
-        //  Active context mutators (called by LocalSaveBackend — Phase 4)
+        //  Active context mutators (called by LocalSaveBackend)
         // ------------------------------------------------------------------ //
 
         // Sets the active save context triple. Called by LocalSaveBackend after a

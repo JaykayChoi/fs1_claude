@@ -52,7 +52,7 @@ namespace FS1.Backend.Local
         //     one exists, else INSERT a new row (minted item_id, lv 0, opt '{}'). ONE row per
         //     stack item_no (the items-table invariant), so the post-state is one entry per no.
         //   - unique item_no (ItemTypeEx.IsUniqueType): one row per unit — INSERT `amount`
-        //     rows, each a freshly-minted item_id, amount 1, lv 0, opt '{}' (the server's
+        //     rows, each a freshly-minted item_id, amount 1, lv 0, opt '{}' (the go server's
         //     unique-opt machinery is intentionally not ported). The post-state is `amount`
         //     separate entries.
         // `grants` is the per-item_no requested totals (already folded across all attachments
@@ -74,7 +74,7 @@ namespace FS1.Backend.Local
         // ITEMTYPE ROUTER (the localbackend mirror of the go server's saveInventoryBatch routing —
         // witem.IncItemGroupToDiff → diff → saveFacilitiesBatch / saveCrewsBatch / items): each
         // granted item_no is classified by its CMS EItemType and routed to the right table, so a
-        // facility/crew grant NEVER creates a phantom items-table row (the bug this fixes):
+        // facility/crew grant NEVER creates a phantom items-table row:
         //   - facility-type (ItemTypeEx.IsFacilityType): `amount` rows INTO the facilities table
         //     via LocalFacilityDatabase.InsertFacilityForGrant (mint facility_id + state=Inventory
         //     + InitialOpt) on THIS conn. NOT added to the returned items list.
@@ -238,8 +238,8 @@ namespace FS1.Backend.Local
 
                 // ITEMTYPE ROUTER (the localbackend saveInventoryBatch mirror): a facility/crew-type
                 // grant is routed OUT of the items table into its own domain table BEFORE the
-                // items-path cap/insert below, so it never lands as a phantom items row (the bug
-                // L1 fixes). Default/vault items fall through to the existing items path.
+                // items-path cap/insert below, so it never lands as a phantom items row.
+                // Default/vault items fall through to the existing items path.
                 if (ItemTypeEx.IsFacilityType(ir.ItemType))
                 {
                     GrantFacility(conn, userId, ir, amount, cms, sink);
@@ -255,7 +255,7 @@ namespace FS1.Backend.Local
                 // check (witem.finalizeItemActionInc -> cms.CanIncItemAmount(totalOwned, amount,
                 // GetItemMaxAmount(row)) at world/witem/item.go:609/626, invoked for EVERY grant
                 // via IncItemGroupToDiff). This is the SINGLE chokepoint that makes the localbackend
-                // grant path enforce caps IDENTICALLY to the server: every localbackend grant — mail
+                // grant path enforce caps IDENTICALLY to the go server: every localbackend grant — mail
                 // receive, track reward, cheat item, facility produced-items/harvest-all — routes
                 // through GrantAttachments, so dropping here auto-propagates to the in-memory model
                 // mirror AND the published response (both are built from the RETURNED `granted`
@@ -280,7 +280,7 @@ namespace FS1.Backend.Local
                 // It is NOT added to `result`, so the caller's model mirror + response exclude it.
                 // The SOURCE consumption is intentionally NOT reverted (produced_count already
                 // decremented, mail already marked received, etc.) — the over-cap output is simply
-                // LOST, mirroring the server (the consuming side commits regardless of overflow).
+                // LOST, mirroring the go server (the consuming side commits regardless of overflow).
                 //
                 // ACCEPTED EDGE (unreachable today): online IncItemGroupToDiff runs per source
                 // product-row with an incrementally-updated `owned`, while localbackend aggregates all
@@ -380,7 +380,7 @@ namespace FS1.Backend.Local
         // facility instances, each its own facility_id — go's per-unit IncStack FacilityIds loop),
         // each via the static LocalFacilityDatabase.InsertFacilityForGrant on THIS conn (so the
         // rows commit inside the grant tx). The facility_no is resolved from the item's CMS row
-        // (FacilityNoRows[0].No — the client mirror of the server's row.FacilityNo[0]; mail/cheat
+        // (FacilityNoRows[0].No — the client mirror of the go server's row.FacilityNo[0]; mail/cheat
         // grants carry no chosen FacilityNo so the [0] fallback is the deliberate DD4 path). An
         // item with no FacilityNo mapping is warned + skipped (mirrors the seed / the go server's
         // warn-and-skip), granting nothing rather than minting a row with an unresolved type.
@@ -440,20 +440,20 @@ namespace FS1.Backend.Local
         // idempotent crew_no upsert via the static LocalCrewDatabase.InsertCrewForGrant on THIS
         // conn — a crew the user already owns is a no-op (no duplicate row, the go ON DUPLICATE
         // KEY no-op). crew_no is resolved from the item's CMS row (CrewNoRows[0].No — the client
-        // mirror of the server's row.CrewNo[0]); a crew item with no CrewNo mapping is warned +
+        // mirror of the go server's row.CrewNo[0]); a crew item with no CrewNo mapping is warned +
         // skipped (mirrors the seed / the go server). Only a NEWLY inserted crew is recorded in the
         // sink (so the caller publishes exactly one L2C.CrewHire for a real grant + mirrors it into
         // the crew model — a redundant grant of an already-owned crew adds nothing).
         //
-        // PER-TYPE CAP (the crew branch of finalizeFacilityOrCrewActionInc): the server runs
+        // PER-TYPE CAP (the crew branch of finalizeFacilityOrCrewActionInc): the go server runs
         // cms.CanIncItemAmount(owned, amount, MaxAmount) for crew TOO, where `owned` is the binary
         // 0/1 ownership of this crew_no. A crew typically has MaxAmount == 1, so a grant of
-        // amount ≥ 2 (e.g. `cheat item <crewItemNo> 2`) overflows (0 + 2 > 1) and the SERVER
+        // amount ≥ 2 (e.g. `cheat item <crewItemNo> 2`) overflows (0 + 2 > 1) and the GO SERVER
         // rejects it, and an already-owned crew + amount 1 also overflows (1 + 1 > 1). We mirror
         // that here: over-cap (owned + amount > MaxAmount, 0 = unlimited) DROPS THE WHOLE grant —
         // no INSERT, nothing recorded in the sink — exactly like the facility and items branches.
         // Without this the localbackend path would grant one crew for ANY amount, silently diverging
-        // from the server's reject (the server↔localbackend parity gap H1).
+        // from the go server's reject (the go server↔localbackend parity gap H1).
         private void GrantCrew(
             SQLiteConnection conn, long userId, CmsItemRow ir, long amount, GrantSideEffects sink)
         {
@@ -566,9 +566,9 @@ namespace FS1.Backend.Local
         // Routing (ItemTypeEx): skip facility-type and crew-type (their own domains);
         // everything else — including vault-type Money/Exp (e.g. Gold) — is seeded.
         //   - stack (non-unique): ONE row per item_no, amount summed across default rows
-        //     (matches the server's IncItemGroupToDiff accumulation by item_no).
+        //     (matches the go server's IncItemGroupToDiff accumulation by item_no).
         //   - unique (Maseki..SeasonPass): Amount rows, each its own item_id, lv=0, opt='{}'
-        //     (the server's unique-opt machinery is intentionally not ported).
+        //     (the go server's unique-opt machinery is intentionally not ported).
         //
         // item_id minter (Option A): next id = MAX(item_id)+1 for this save (1 for a fresh
         // save), incremented per inserted row. Unique per save (PK is (user_id, item_id));
@@ -589,7 +589,7 @@ namespace FS1.Backend.Local
                 CmsItemRow ir = d.ItemNoRow;
                 if (ir == null)
                 {
-                    // Mirror the server's "No cms item" skip for an unresolved row.
+                    // Mirror the go server's "No cms item" skip for an unresolved row.
                     continue;
                 }
                 if (!ItemTypeEx.BelongsInItemsTable(ir.ItemType))
@@ -606,7 +606,7 @@ namespace FS1.Backend.Local
                 }
 
                 // Observability (NOT validation): warn when a default grant exceeds the item
-                // cap. MaxAmount == 0 means unlimited (mirrors the server GetItemMaxAmount).
+                // cap. MaxAmount == 0 means unlimited (mirrors the go server GetItemMaxAmount).
                 // The full ValidateDiff is deliberately not ported (trusted CMS data); this
                 // only surfaces a misconfigured row — it still inserts.
                 if (ir.MaxAmount != 0 && d.Amount > ir.MaxAmount)

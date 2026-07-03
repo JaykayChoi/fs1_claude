@@ -5,7 +5,7 @@ namespace FS1.Core.Config
 {
     // ─────────────────────────────────────────────────────────────────────────
     // PrologueConfig — ScriptableObject backing every designer-tunable value of
-    // the prologue cutscene (PRD reference/ai_img/prologue/prd.md §5/§6/§7).
+    // the prologue cutscene (PRD reference/ai_img/prologue/backup/new_world/prd.md §5/§6/§7).
     // Lives at Content/Prologue/Config/PrologueConfig.asset (Addressables address
     // "PrologueConfig" via the Config group rule; DI hands it to the overlay as
     // IPrologueConfig from a ProjectLifetimeScope inspector slot, the GameConfig

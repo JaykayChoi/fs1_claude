@@ -4,6 +4,12 @@ using Cysharp.Threading.Tasks;
 
 namespace FS1.Core.Assets
 {
+    // Addressables-backed asset loading port injected wherever runtime code loads an
+    // asset (Resources.Load is forbidden in runtime code — CLIENT_RULE §2 Asset Folder
+    // Policy). LoadAsync is a one-shot load released by the caller via Release(address);
+    // LoadCachedAsync is for assets meant to stay resident across many callers/scenes and
+    // is released only via ReleaseCached(address) — the two APIs track separate handle
+    // sets, so loading the same address through both keeps two independent live handles.
     public interface IAssetLoader
     {
         UniTask<T> LoadAsync<T>(string address, CancellationToken ct = default)

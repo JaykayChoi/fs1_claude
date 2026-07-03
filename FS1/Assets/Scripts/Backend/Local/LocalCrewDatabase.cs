@@ -119,13 +119,13 @@ namespace FS1.Backend.Local
         //
         // Crew ownership is binary, keyed by crew_no (no per-instance id), so the grant is an
         // idempotent crew_no upsert — INSERT OR IGNORE, exactly like SeedDefaults: a crew the
-        // user already owns is a no-op (the server's ON DUPLICATE KEY no-op), never a duplicate
+        // user already owns is a no-op (the go server's ON DUPLICATE KEY no-op), never a duplicate
         // row or a tx abort. assigned_id / ship_cabin_idx take their column DEFAULT 0 (a freshly
         // granted crew is unassigned). Returns true when a NEW row was inserted (the caller then
         // publishes one L2C.CrewHire for it + mirrors it into the crew model), false when the
         // crew was already owned (nothing to publish — the grant added nothing). The caller
         // resolves crewNo from the crew-type item's CmsItemRow.CrewNoRows[0].No (the client mirror
-        // of the server's row.CrewNo[0]); a crew item with no CrewNo mapping is warned+skipped by
+        // of the go server's row.CrewNo[0]); a crew item with no CrewNo mapping is warned+skipped by
         // the caller before reaching here (mirroring SeedDefaults).
         public static bool InsertCrewForGrant(SQLiteConnection conn, long userId, int crewNo)
         {

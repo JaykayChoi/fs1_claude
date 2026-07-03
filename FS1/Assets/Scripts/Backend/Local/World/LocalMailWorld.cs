@@ -13,9 +13,9 @@ namespace FS1.Backend.Local.World
     // the mailbox-size cap, and the memory-apply state flips (read/receive/delete). Method
     // names map 1:1 against go `wmail` (ResolveAttachment / HasAttachment / ApplyRead /
     // ApplyReceive / ApplyDelete) so the localbackend authority greps against the same vocabulary as
-    // the server it mirrors (route -> world -> store), plus the localbackend-only helpers
-    // (FoldAttachments / AccumulateAttachments / ComputeExpiry / NowSec / MailboxCap) that the
-    // route used to inline.
+    // the go server it mirrors (route -> world -> store), plus the localbackend-only helpers
+    // (FoldAttachments / AccumulateAttachments / ComputeExpiry / NowSec / MailboxCap) that live on
+    // this world, not the route.
     //
     // What stays on the ROUTE (LocalMailBackend), NOT here — exactly as go keeps the request
     // envelope in `route/mail`, never `wmail`: the per-backend mutationLock, the SQLite tx (the
@@ -39,11 +39,11 @@ namespace FS1.Backend.Local.World
     public sealed class LocalMailWorld
     {
         // The mailbox capacity cap for receiveAll — bounds the tx size. Mirrors the go server's
-        // cms.MailboxSize (= 100, go/cms/const_gen.go); that const is server-only (not in the
-        // client-side Cms.Const), so the value is mirrored here as a literal. Localbackend
-        // single-player mailboxes are far below this, so the cap effectively never trims, but it
-        // keeps the receiveAll tx bounded for parity with go handleReceiveAll.
-        private const int MailboxSizeCap = 100;
+        // cms.MailboxSize; both sides are fed by the same Const.xlsx CMS source (FS1.Cms.MailboxSize
+        // here, cms.MailboxSize in go), so the value must never be hardcoded on either side.
+        // Localbackend single-player mailboxes are far below this, so the cap effectively never
+        // trims, but it keeps the receiveAll tx bounded for parity with go handleReceiveAll.
+        private static int MailboxSizeCap => FS1.Cms.MailboxSize.Value;
 
         // The Mail in-memory authority — the SHARED DI singleton the loader fills. The state-flip
         // helpers mutate THIS instance (the same one the route validates against), so the model
@@ -61,14 +61,14 @@ namespace FS1.Backend.Local.World
         }
 
         // SERVER-PARITY (INTENTIONAL DIVERGENCE): wall-clock (DateTimeOffset.UtcNow) instead of
-        // timeop.UnixSecNow() — localbackend has no server time source; a clock rollback defeating
+        // timeop.UnixSecNow() — localbackend has no go server time source; a clock rollback defeating
         // mail expiry is an accepted casual-cheat hole (STEAM_BUILD_MODE.md §Cheat-Defense Policy).
         // The current time in unix SECONDS — the unit the mails *_unix_sec columns + the model
         // timestamps use, matching go (wmail/mail.go stamps mail.X Time.Unix() = unix seconds;
         // proto _unix_sec = "unix epoch seconds"). The localbackend L2C DTO must emit the same unit as go.
         //
         // WALL-CLOCK by design, NOT the server-aligned IGameClock: localbackend mail (and the dev
-        // Cheat backend) stamp expiry from DateTimeOffset.UtcNow because there is no server
+        // Cheat backend) stamp expiry from DateTimeOffset.UtcNow because there is no go server
         // time offline — wall-clock is the only source. A system-clock rollback defeating
         // mail expiry is an accepted casual-cheat hole within the documented ceiling
         // (STEAM_BUILD_MODE.md), not a defect. (Fleet uses IGameClock for server-aligned
@@ -170,7 +170,7 @@ namespace FS1.Backend.Local.World
         // in ToStatusDtos) vs go hard delete(mailbox.Mails, id) — localbackend keeps the row for
         // the freshness guard and model integrity; go removes the entry from the in-memory map.
         // Memory-apply soft-delete (go wmail.ApplyDelete) — the post-commit half of DeleteAsync.
-        // Wraps the model's MarkDeleted (state=Deleted, the row is kept exactly as the server's
+        // Wraps the model's MarkDeleted (state=Deleted, the row is kept exactly as the go server's
         // soft delete). MUST be called post-commit by the route (mutate-after-commit); the route
         // owns the tx + publish.
         internal void ApplyDelete(MailModelEntry entry)

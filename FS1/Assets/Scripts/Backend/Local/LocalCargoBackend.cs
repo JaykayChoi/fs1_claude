@@ -44,14 +44,14 @@ namespace FS1.Backend.Local
     // localbackend-only guards with no go analogue — the freshness guard (stale/never-loaded model;
     // the go server's genv is always live) and the tx-throw path — never a routine rejection.
     //
-    // GetItem quest tracking on unload (NOT on load — server parity): the server's unload IS an
+    // GetItem quest tracking on unload (NOT on load — server parity): the go server's unload IS an
     // itemstore acquisition, so it accumulates a GetItem TrackDiff in the SAME tx (unload_cargo.go
     // wtrack.AccumulateToDiff keyed on the granted goods item_no, sized to the amount actually
     // moved). The localbackend path mirrors that via the standard 3-step LocalTrackBackend hook (the
     // Mail/Facility precedent): PrepareGetItemAccumulation BEFORE the tx (snapshot → TrackUpsertData),
     // the upsert written as the LAST step INSIDE LocalCargoDatabase.SaveUnloadCargoAsync's tx, then
     // ApplyAndPublish AFTER commit (model mirror + TrackDiffEvent). A load accumulates nothing
-    // (cargo is not an inventory acquire), exactly as the server.
+    // (cargo is not an inventory acquire), exactly as the go server.
     //
     // SERVER-PARITY: go/lobbyd/route/item/unload_cargo.go#handleUnloadCargo — change both sides
     // SERVER-PARITY: go/lobbyd/route/item/load_cargo.go#handleLoadCargo — change both sides
@@ -76,13 +76,13 @@ namespace FS1.Backend.Local
 
         // The shared facility model — read-only here: LocalStorageGuard reads its
         // PlacedStorageCapacity for the unload grant's storage-capacity gate (the localbackend mirror
-        // of the server's witem.ValidateOptionalDiff storage clause). The SAME DI singleton
+        // of the go server's witem.ValidateOptionalDiff storage clause). The SAME DI singleton
         // LocalFacilityBackend maintains; this backend only READS its capacity, never mutates it.
         private readonly LocalFacilityModel facilityModel;
 
         // The shared Track authority (DI singleton — the SAME instance the status loader fills and
         // Mail/Facility/Cheat accumulate through). An unload grants goods into the itemstore, which
-        // the server tracks as a GetItem acquisition; this backend hooks the SAME 3-step mechanism
+        // the go server tracks as a GetItem acquisition; this backend hooks the SAME 3-step mechanism
         // (PrepareGetItemAccumulation → UpsertInTransaction inside the cargo tx → ApplyAndPublish).
         // Injecting the concrete is registration-free (it is registered .As<ILocalStatusLoader>()
         // .AsSelf()), and there is NO circular dependency — LocalTrackBackend does not inject the
@@ -115,7 +115,7 @@ namespace FS1.Backend.Local
             new System.Threading.SemaphoreSlim(1, 1);
 
         // The hard-coded total cargo capacity (sum of all slot amounts) — the localbackend mirror of
-        // genv.FleetCargoMax (100). Kept in lockstep with the server constant (a real per-fleet
+        // genv.FleetCargoMax (100). Kept in lockstep with the go server constant (a real per-fleet
         // capacity model would replace both together).
         private const long FleetCargoMax = 100;
 
@@ -273,7 +273,7 @@ namespace FS1.Backend.Local
         // The itemstore stack's average_cost is BLENDED (CargoCostBlend) from its current
         // amount/cost + the count units at the cargo slot's AverageCost (the incoming cost),
         // written ABSOLUTELY. The cargo slot is decremented (dropped at 0). The unload IS an
-        // itemstore acquisition, so it accumulates a GetItem TrackDiff in the same tx (the server's
+        // itemstore acquisition, so it accumulates a GetItem TrackDiff in the same tx (the go server's
         // wtrack.AccumulateToDiff keyed on the granted goods item_no, sized to count).
         // SERVER-PARITY: go/lobbyd/route/item/unload_cargo.go#handleUnloadCargo — change both sides
         public async UniTask<NetworkResponse<ItemUnloadCargo>> UnloadCargoAsync(
@@ -341,7 +341,7 @@ namespace FS1.Backend.Local
                 // Compute the BLENDED absolute average_cost for the itemstore grant: blend the
                 // itemstore stack's CURRENT (amount, cost) with the incoming count units at the
                 // cargo slot's AverageCost. The shared formula (CargoCostBlend) is identical to
-                // the server's finalizeItemActionInc blend. `owned` is the pre-grant amount.
+                // the go server's finalizeItemActionInc blend. `owned` is the pre-grant amount.
                 long owned = itemModel.OwnedAmount(itemNoValue);
                 int oldCost = itemModel.StackAverageCost(itemNoValue);
                 int blendedCost = CargoCostBlend.Blend(owned, oldCost, count, slot.AverageCost);
@@ -356,7 +356,7 @@ namespace FS1.Backend.Local
                     new CargoGrant { ItemNo = itemNoValue, Count = count, AverageCost = blendedCost },
                 };
 
-                // GetItem 적립 (the server's unload_cargo.go wtrack.AccumulateToDiff mirror): the
+                // GetItem 적립 (the go server's unload_cargo.go wtrack.AccumulateToDiff mirror): the
                 // unload grants `count` of the goods item_no into the itemstore, so accumulate it
                 // PRE-mutation and thread the upsert into the SAME cargo tx (R2 localbackend same-tx).
                 TrackUpsertData trackUpsert = trackBackend.PrepareGetItemAccumulation(
@@ -425,7 +425,7 @@ namespace FS1.Backend.Local
         // StorageCapacityExceeded. No per-item param/goods gate (the whole hold moves); non-goods
         // cargo is defensively kept in the hold. Each moved chunk accumulates a GetItem TrackDiff
         // in the same tx, keyed on its slot's item_no, sized to the amount ACTUALLY moved (the
-        // server's per-slot wtrack.AccumulateToDiff over `move`, not the full slot).
+        // go server's per-slot wtrack.AccumulateToDiff over `move`, not the full slot).
         // SERVER-PARITY: go/lobbyd/route/item/unload_cargo.go#handleUnloadAllCargo — change both sides
         public async UniTask<NetworkResponse<ItemUnloadAllCargo>> UnloadAllCargoAsync(
             DefaultFleetNo fleetIdx,
@@ -456,7 +456,7 @@ namespace FS1.Backend.Local
                 List<CargoSlot> slots = fleetModel.ParseCargoSlots(fleet);
 
                 // (4) Already empty → idempotent no-op success (no tx, current Fleet snapshot).
-                // The empty ItemDiff matches the server's empty-diff reply (go gate: len==0).
+                // The empty ItemDiff matches the go server's empty-diff reply (go gate: len==0).
                 if (slots.Count == 0)
                 {
                     Fleet emptyDto = fleetModel.ToWireDto(fleet, null);
@@ -543,7 +543,7 @@ namespace FS1.Backend.Local
                 // The cargo keeps only the leftovers (an empty list marshals to SQL NULL).
                 string newCargoJson = LocalFleetModel.MarshalCargoSlots(keptSlots);
 
-                // GetItem 적립 (the server's per-slot wtrack.AccumulateToDiff over `move`): each moved
+                // GetItem 적립 (the go server's per-slot wtrack.AccumulateToDiff over `move`): each moved
                 // chunk grants its slot's item_no into the itemstore, sized to the amount ACTUALLY
                 // moved (grant.Count), so fold the grants into {item_no: moved} and accumulate
                 // PRE-mutation. Each slot is a distinct item_no in a well-formed cargo, but fold
@@ -554,6 +554,21 @@ namespace FS1.Backend.Local
                     accGrants.TryGetValue(g.ItemNo, out long running);
                     accGrants[g.ItemNo] = running + g.Count;
                 }
+
+                // Per-item MaxAmount gate (the go OverflowItems backstop mirror,
+                // unload_cargo.go handleUnloadAllCargo). The room clamp covers only the storage
+                // TOTAL; an over-cap slot would be dropped inside GrantAttachments while the cargo
+                // manifest below still sheds the slot — the moved goods silently vanish. Reject the
+                // whole move instead, keeping the hold untouched. Checked on the per-item_no
+                // aggregated fold against the Secure* item model.
+                foreach (KeyValuePair<int, long> g in accGrants)
+                {
+                    if (!itemWorld.CheckCanInc(g.Key, g.Value))
+                    {
+                        return RejectUnloadAll(EErrorCode.ItemLimitExceeded, onError);
+                    }
+                }
+
                 TrackUpsertData trackUpsert = trackBackend.PrepareGetItemAccumulation(
                     accGrants, out TrackAccumulationResult trackResult);
 

@@ -18,12 +18,12 @@ namespace FS1.Backend.Local
     // SERVER-PARITY: go/lobbyd/route/track/main_quest_reward.go#handleMainQuestReward — change both sides
     // SERVER-PARITY: go/lobbyd/route/track/main_quest_complete.go#handleMainQuestComplete — change both sides
     // Track 도메인 localbackend 백엔드 — 세 역할을 한 인스턴스가 담당한다:
-    //   1. 로그인 status 로더 (ILocalStatusLoader, Order 5) — 서버 RefreshMainQuest 의
+    //   1. 로그인 status 로더 (ILocalStatusLoader, Order 5) — go 서버 RefreshMainQuest 의
     //      미러(스테일 quest no 보정 + R10 advance)까지 로드 시 수행.
     //   2. GetItem 적립 진입점 — Mail receive/receiveAll, Cheat item, Facility buy 가
     //      주입받아 Prepare(같은 tx 기록용 데이터) / ApplyAndPublish(커밋 후 미러) 호출.
     //   3. ITrackBackend mutation 권위 — 메인 퀘스트 보상(RewardMainQuestAsync)과
-    //      cheat goto(GoToMainQuestAsync; LocalCheatBackend 가 위임) — 서버
+    //      cheat goto(GoToMainQuestAsync; LocalCheatBackend 가 위임) — go 서버
     //      handleMainQuestReward / handleMainQuestGoTo 의 localbackend 미러.
     //
     // 적립 흐름 (R2 localbackend 변형 — same-tx):
@@ -33,7 +33,7 @@ namespace FS1.Backend.Local
     //   2. (커밋 후) ApplyAndPublish: 모델 미러 + TrackStatus publish — TrackStore 는
     //      서버 응답과 동일한 L2C 이벤트로만 갱신된다 (Store 불변 규칙).
     //
-    // 보상 self-grant 는 GetItem 적립을 하지 않는다 — 서버와 동일한 의도적 면제
+    // 보상 self-grant 는 GetItem 적립을 하지 않는다 — go 서버와 동일한 의도적 면제
     // (GO_RULE.md GetItem 훅 standing rule 의 면제 조항).
     public sealed class LocalTrackBackend : ITrackBackend, ILocalStatusLoader
     {
@@ -52,7 +52,7 @@ namespace FS1.Backend.Local
 
         // 공유 facility 모델 (DI 싱글턴 — Facility 로더/뮤테이션이 유지하는 그 인스턴스).
         // 보상 grant 의 스토리지 용량 게이트(itemWorld.ValidateOptionalDiff)가 배치된 스토리지
-        // 용량을 READ 한다 — 서버의 tx 전 CheckStorageCapacity 미러. 여기선 읽기 전용.
+        // 용량을 READ 한다 — go 서버의 tx 전 CheckStorageCapacity 미러. 여기선 읽기 전용.
         private readonly LocalFacilityModel facilityModel;
 
         // 공유 item-economy 권위 (go world/witem 미러) — 보상 grant 의 fold/캡+스토리지 게이트/
@@ -91,7 +91,7 @@ namespace FS1.Backend.Local
 
         // Item 0 -> Crew 1 -> Facility 2 -> Fleet 3 -> Mail 4 -> Port 5 -> Track 6
         // (RemotePostLoginGameStateLoader 미러 — crew 는 facility+fleet 앞에 로드되어
-        // 각 도메인이 derived assigned_crew_no 를 채우고, port 는 track 바로 앞(서버가
+        // 각 도메인이 derived assigned_crew_no 를 채우고, port 는 track 바로 앞(go 서버가
         // port.Route 를 track.Route 앞에 등록한 것과 동일), track 은 마지막에 실행되어
         // store 완료 래치를 담당한다).
         public int Order => 6;
@@ -134,7 +134,7 @@ namespace FS1.Backend.Local
                 tracks = JsonConvert.DeserializeObject<Dictionary<string, long>>(playTracksJson);
             }
 
-            // rowless → 모델이 lazy 기본값(CMS 첫 퀘스트)으로 동작 (서버 R1 미러 —
+            // rowless → 모델이 lazy 기본값(CMS 첫 퀘스트)으로 동작 (go 서버 R1 미러 —
             // 여기서 행을 INSERT 하지 않는다). state 는 첫 퀘스트의 부여 규칙으로 파생.
             IReadOnlyList<CmsMainQuestRow> rows = GetQuestRows();
             CmsMainQuestRow firstRow = rows.Count > 0
@@ -144,7 +144,7 @@ namespace FS1.Backend.Local
                 firstRow != null ? LocalTrackWorld.DeriveState(firstRow) : EQuestState.Ready;
             model.LoadFrom(row, tracks, rowlessDerived, backend.ActiveSaveId.GetValueOrDefault());
 
-            // 서버 RefreshMainQuest 미러 — status 시점의 stale-heal / R10 advance(영속화) /
+            // go 서버 RefreshMainQuest 미러 — status 시점의 stale-heal / R10 advance(영속화) /
             // ready→in_progress 정규화. world 가 도메인 로직을 소유한다 (go wtrack.RefreshMainQuest).
             await world.RefreshMainQuest(rows, rowlessDerived);
 
@@ -152,7 +152,7 @@ namespace FS1.Backend.Local
         }
 
         // SERVER-PARITY: go/lobbyd/route/track/main_quest_accept.go#handleMainQuestAccept — change both sides
-        // 서버 /track/mainquest/accept 의 localbackend 권위 미러: ready(시작 대화 미시청) →
+        // go 서버 /track/mainquest/accept 의 localbackend 권위 미러: ready(시작 대화 미시청) →
         // in_progress 전이. 멱등 — 이미 in_progress 면 DB 를 건드리지 않고 현재 스냅샷으로
         // 성공 응답한다. ready 인 rowless 유저의 최초 main_quests upsert 가 될 수 있다.
         public async UniTask<NetworkResponse<TrackMainQuestAccept>> AcceptMainQuestAsync(
@@ -176,17 +176,17 @@ namespace FS1.Backend.Local
                         eventBus, EErrorCode.InvalidState, onError);
                 }
 
-                // 전체 완료 후에는 수락할 퀘스트가 없다 (서버 미러).
+                // 전체 완료 후에는 수락할 퀘스트가 없다 (go 서버 미러).
                 if (model.Rewarded)
                 {
                     return LocalReject.Create<TrackMainQuestAccept>(
                         eventBus, EErrorCode.AlreadyRewarded, onError);
                 }
 
-                // Stale quest-no 가드 (서버 handleMainQuestAccept 미러): Rewarded 체크 후,
+                // Stale quest-no 가드 (go 서버 handleMainQuestAccept 미러): Rewarded 체크 후,
                 // state 체크 전에 배치. 클라가 앞서나간 경우 현재 활성 퀘스트와 다른 no 를
                 // 보낼 수 있다 — 멱등 no-op (현재 스냅샷, DB write 없음).
-                // default(MainQuestNo) 는 미지정 — 서버도 0 이면 건너뜀.
+                // default(MainQuestNo) 는 미지정 — go 서버도 0 이면 건너뜀.
                 if (mainQuestNo != default)
                 {
                     MainQuestNo effective = (MainQuestNo)world.EffectiveQuestNo(rows);
@@ -256,9 +256,9 @@ namespace FS1.Backend.Local
         }
 
         // SERVER-PARITY: go/lobbyd/route/track/main_quest_reward.go#handleMainQuestReward — change both sides
-        // 서버 /track/mainquest/reward 의 localbackend 권위 미러 (GO_RULE 6-step 순서):
+        // go 서버 /track/mainquest/reward 의 localbackend 권위 미러 (GO_RULE 6-step 순서):
         // validate(모델 신선도/rewarded/타입별 완료 판정/그랜트 캡 — quest state 는 보상
-        // 게이트가 아니다: ready 여도 완료 판정만 통과하면 보상 가능, 서버 미러) → 다음 퀘스트 계산 →
+        // 게이트가 아니다: ready 여도 완료 판정만 통과하면 보상 가능, go 서버 미러) → 다음 퀘스트 계산 →
         // 한 tx 영속화(보상 아이템 + main_quests upsert) → 커밋 후 모델 미러 →
         // TrackStatus + ItemDiffEvent publish (online bridge 가 ack.ItemDiff 로 하는 것의
         // localbackend 수동 미러) → ack 반환.
@@ -298,14 +298,14 @@ namespace FS1.Backend.Local
                 }
 
                 // 가드: auto-finish 퀘스트는 보상이 없으므로 reward 가 아니라 complete 로 완료해야
-                // 한다 (서버 main_quest_reward 가드 미러).
+                // 한다 (go 서버 main_quest_reward 가드 미러).
                 if (questRow.IsAutoFinishOnComplete)
                 {
                     return LocalReject.Create<TrackMainQuestReward>(
                         eventBus, EErrorCode.QuestAutoFinishOnly, onError);
                 }
 
-                // 타입별 완료 판정 (서버 wtrack.IsMainQuestCompleted 미러) — world 가 소유한다.
+                // 타입별 완료 판정 (go 서버 wtrack.IsMainQuestCompleted 미러) — world 가 소유한다.
                 EErrorCode? incomplete = world.IsMainQuestCompleted(questRow);
                 if (incomplete != null)
                 {
@@ -313,14 +313,14 @@ namespace FS1.Backend.Local
                         eventBus, incomplete.Value, onError);
                 }
 
-                // 보상 (ItemNo, Amount) 쌍을 item_no 별로 fold (서버의 diff 누적 미러) —
+                // 보상 (ItemNo, Amount) 쌍을 item_no 별로 fold (go 서버의 diff 누적 미러) —
                 // itemWorld.FoldGrant(default 0): 누락/≤0 보상은 스킵(R6, reward 는 default-1 이 아님).
                 Dictionary<int, long> grants =
                     itemWorld.FoldGrant(questRow.RewardItemNos, questRow.RewardItemAmounts, 0L);
 
                 // 캡(ItemLimitExceeded) + 스토리지(StorageCapacityExceeded) 게이트 — go 순서
                 // (캡 먼저, 스토리지 다음) 와 정확한 reject 코드를 보존한 채 itemWorld.ValidateOptionalDiff
-                // 로 통합 (서버 witem.ValidateOptionalDiff 미러). CheckCanInc 는 null/IsInvalid CMS
+                // 로 통합 (go 서버 witem.ValidateOptionalDiff 미러). CheckCanInc 는 null/IsInvalid CMS
                 // 행을 스킵하고 MaxAmount==0 을 무제한으로 처리한다 — 기존 인라인 규칙과 동일.
                 EErrorCode? gateErr = itemWorld.ValidateOptionalDiff(grants, facilityModel);
                 if (gateErr != null)
@@ -329,7 +329,7 @@ namespace FS1.Backend.Local
                         eventBus, gateErr.Value, onError);
                 }
 
-                // 다음 퀘스트 계산 — 서버 wtrack.RewardMainQuest 의 메모리 advance 미러를
+                // 다음 퀘스트 계산 — go 서버 wtrack.RewardMainQuest 의 메모리 advance 미러를
                 // world 가 소유한다 (No+1 진행 / 마지막 퀘스트 rewarded 유지).
                 world.RewardMainQuest(rows, currentNo,
                     out int newNo, out long newCount, out EQuestState newState, out bool newRewarded);
@@ -397,7 +397,7 @@ namespace FS1.Backend.Local
         }
 
         // SERVER-PARITY: go/lobbyd/route/track/main_quest_complete.go#handleMainQuestComplete — change both sides
-        // 서버 /track/mainquest/complete 의 localbackend 권위 미러: auto-finish(IsAutoFinishOnComplete)
+        // go 서버 /track/mainquest/complete 의 localbackend 권위 미러: auto-finish(IsAutoFinishOnComplete)
         // 퀘스트를 보상 없이 다음 퀘스트로 전진시킨다 — RewardMainQuestAsync 에서 grant/cap/storage
         // 단계만 제거하고 auto-finish 가드를 추가한 형태. complete 는 reward 의 대체이므로 동일
         // 완료 판정(world.IsMainQuestCompleted)·다음 퀘스트 계산(world.RewardMainQuest)·전진
@@ -440,7 +440,7 @@ namespace FS1.Backend.Local
                         eventBus, EErrorCode.InvalidState, onError);
                 }
 
-                // 가드: complete 는 auto-finish 퀘스트 전용 (서버 미러). 일반 퀘스트는 reward.
+                // 가드: complete 는 auto-finish 퀘스트 전용 (go 서버 미러). 일반 퀘스트는 reward.
                 if (!questRow.IsAutoFinishOnComplete)
                 {
                     return LocalReject.Create<TrackMainQuestComplete>(
@@ -513,7 +513,7 @@ namespace FS1.Backend.Local
             }
         }
 
-        // cheat goto 의 localbackend 권위 (서버 handleMainQuestGoTo 미러) — LocalCheatBackend 가
+        // cheat goto 의 localbackend 권위 (go 서버 handleMainQuestGoTo 미러) — LocalCheatBackend 가
         // 위임 호출한다 (cheat 백엔드는 모델/DB 를 소유하지 않는 thin delegate; cheat mail 이
         // LocalMailBackend 로 위임하는 것과 같은 구도).
         public async UniTask<NetworkResponse<CheatMainQuestGoTo>> GoToMainQuestAsync(
@@ -546,7 +546,7 @@ namespace FS1.Backend.Local
                         eventBus, EErrorCode.InvalidParamIgnored, onError);
                 }
 
-                // state 는 일반 부여와 동일한 규칙으로 파생 (서버 cheat 핸들러 미러).
+                // state 는 일반 부여와 동일한 규칙으로 파생 (go 서버 cheat 핸들러 미러).
                 EQuestState targetState = LocalTrackWorld.DeriveState(targetRow);
                 try
                 {
@@ -602,7 +602,7 @@ namespace FS1.Backend.Local
                 return null;
             }
 
-            // 적립 계산은 world 가 소유한다 (서버 wtrack.AccumulateToDiff 미러).
+            // 적립 계산은 world 가 소유한다 (go 서버 wtrack.AccumulateToDiff 미러).
             result = world.AccumulateToDiff(GetQuestRows(), grants);
 
             if (!result.HasAny)
@@ -624,7 +624,7 @@ namespace FS1.Backend.Local
             }
             if (result.PlayTrackNewValues.Count > 0)
             {
-                // 적립 반영 후의 전체 dict 를 직렬화 (서버의 단일 JSON 컬럼 교체와 동일)
+                // 적립 반영 후의 전체 dict 를 직렬화 (go 서버의 단일 JSON 컬럼 교체와 동일)
                 Dictionary<string, long> merged = model.ToPlainPlayTracks();
                 foreach (KeyValuePair<string, long> kv in result.PlayTrackNewValues)
                 {
@@ -638,7 +638,7 @@ namespace FS1.Backend.Local
         // 도메인 tx 커밋 후 호출: 모델 미러 + TrackDiff publish. result == null 은 no-op
         // (PrepareGetItemAccumulation 이 null 을 돌려준 호출과 짝).
         //
-        // 온라인 패리티: 서버는 6개 획득 응답에 변경된 TrackDiff(PlayTracks+MainQuest)만
+        // 온라인 패리티: go 서버는 6개 획득 응답에 변경된 TrackDiff(PlayTracks+MainQuest)만
         // 실어 보내고, NetworkClientBase 가 그것을 TrackDiffEvent 로 publish → TrackStore
         // .HandleTrackDiff 가 병합한다. localbackend 도 동일하게 적립 결과(result)로부터 TrackDiff
         // 를 만들어 TrackDiffEvent 로 publish 한다 — 그래서 HandleTrackDiff 가 온라인/localbackend
@@ -652,12 +652,12 @@ namespace FS1.Backend.Local
                 return;
             }
 
-            // 모델 미러는 world 가 소유한다 (서버 wtrack.ApplyTrackDiff 미러); publish 는 라우트.
+            // 모델 미러는 world 가 소유한다 (go 서버 wtrack.ApplyTrackDiff 미러); publish 는 라우트.
             world.ApplyTrackDiff(result);
             eventBus.Publish(new TrackDiffEvent(BuildDiff(result)));
         }
 
-        // 적립 결과 → co.TrackDiff (TrackDiffEvent 페이로드). 서버 genv.ToProtoTrackDiff 의
+        // 적립 결과 → co.TrackDiff (TrackDiffEvent 페이로드). go 서버 genv.ToProtoTrackDiff 의
         // localbackend 미러: 변경된 play track 키(적립 후 절대값)와, 누적 카운트가 바뀐 경우의
         // 현재 메인 퀘스트(No + 새 Count)만 담는다. State/Rewarded 는 적립으로 바뀌지 않으므로
         // DTO 에 의미를 싣지 않는다 (HandleTrackDiff 는 어차피 Count 만 본다).
@@ -696,7 +696,7 @@ namespace FS1.Backend.Local
                 PlayTracks = model.ToPlayTrackDtos(),
                 // TODO: localbackend 데일리 리셋 타이머는 이번 세션 미사용(소비 UI 없음) — 0.
                 DailyResetTimer = 0,
-                // localbackend 엔 서버 개념이 없다 — 기본값 (소비처 없음).
+                // localbackend 엔 go 서버 개념이 없다 — 기본값 (소비처 없음).
                 RegServer = new RegServer(),
             };
         }

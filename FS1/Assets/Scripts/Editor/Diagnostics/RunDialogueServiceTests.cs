@@ -192,8 +192,8 @@ namespace FS1.Editor.Diagnostics
 
             // Discover a real numbering gap dynamically (the last row of the first contiguous
             // block) instead of hardcoding one — the designer-managed Dialogue.csv renumbers
-            // over time, and a hardcoded gap (formerly absent No 13) went stale when new
-            // prologue rows filled it. Row 1 exists (other tests rely on rows 1..5).
+            // over time, so a hardcoded gap number can silently go stale once new rows fill it.
+            // Row 1 exists (other tests rely on rows 1..5).
             int lastBeforeGap = 1;
             while (cms.ContainsDialogue(lastBeforeGap + 1))
             {

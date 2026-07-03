@@ -119,7 +119,7 @@ namespace FS1.Core.Config
         // Interval (in seconds) between client-driven /ping requests.
         // Two purposes:
         //   1. Session keepalive — must remain comfortably below the
-        //      server's SessionTimeoutSec (typically 120-180s).
+        //      go server's SessionTimeoutSec (typically 120-180s).
         //   2. GameClock diff refresh — each Pong response re-anchors the
         //      client's server-time diff, so a shorter interval bounds the
         //      maximum local-clock drift the GameClock can accumulate.

@@ -196,7 +196,7 @@ namespace FS1.Editor.Diagnostics
         // C-4 (the must-exist crew-cache-wipe guard): seed a CrewStore with {A,B} via the
         // full-snapshot CrewStatus, then publish a granted-only CrewHire{C}. The store must hold
         // {A,B,C} (the additive UpsertCrews path) — NOT {C} (which a full-replace would produce,
-        // wiping the previously-owned crew, the C1 bug). Also confirms CrewStatus STILL
+        // wiping the previously-owned crew). Also confirms CrewStatus STILL
         // full-replaces (the unchanged load path): a later CrewStatus{X} leaves only {X}.
         private static void TestCrewStoreRetention()
         {

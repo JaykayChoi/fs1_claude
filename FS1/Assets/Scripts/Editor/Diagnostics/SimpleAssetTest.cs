@@ -8,7 +8,9 @@ public class SimpleAssetTest : MonoBehaviour
     {
         Debug.Log("=== Simple Asset Loading Test ===");
         
-        // Test 1: Direct Resources.Load
+        // Test 1: Direct Resources.Load — legacy diagnostic; Resources.LoadAll/Load no longer
+        // finds CMS tables since they were relocated outside Resources/. CAUTION: if this load
+        // fails, the `return;` below skips Test 2 and Test 3 entirely — they become unreachable.
         Debug.Log("Test 1: Direct Resources.Load<CmsItemTable>...");
         var itemTable = Resources.Load<CmsItemTable>("Cms/CmsItemTable");
         if (itemTable != null)

@@ -50,7 +50,7 @@ namespace FS1.Editor.Diagnostics
     //      LoadAllAsync routes to LocalPostLoginGameStateLoader, which publishes typed
     //      empty events on the container's NetworkEventBus. We subscribe to one of them
     //      (ItemStatus) and assert it fired. The Network path is deliberately NOT
-    //      invoked: it would attempt an HTTP call with no server running.
+    //      invoked: it would attempt an HTTP call with no go server running.
     //
     // Results are stashed in PlayerPrefs (dismoke_passed / dismoke_failed) AND logged
     // as "=== X passed, Y failed ===" so a follow-up exec/console poll can read them.

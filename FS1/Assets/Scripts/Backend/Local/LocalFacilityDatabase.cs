@@ -131,7 +131,7 @@ namespace FS1.Backend.Local
         // its own tx, so the facilities INSERTs commit atomically with the save row and every
         // other domain's seed. Synchronous conn.* only. The minted facility_id (MAX+1 per
         // save) is SQL, so it lives here. Only IsOwned default-facility rows are seeded
-        // (the server's `if !df.IsOwned { continue }`).
+        // (the go server's `if !df.IsOwned { continue }`).
         void SeedDefaults(SQLiteConnection conn, long userId, List<CmsDefaultFacilityRow> rows);
 
         // changeProduction persist (the go SaveFacilityChangeProduction mirror) — UPDATE the
@@ -357,7 +357,7 @@ namespace FS1.Backend.Local
         // here, in the facilities DB, regardless of which domain's tx invokes it).
         //
         // Mints a new facility_id = MAX(facility_id)+1 for the save (the localbackend instance-id
-        // convention, identical to SaveBuyAsync / SeedDefaults — NOT a server snowflake) and
+        // convention, identical to SaveBuyAsync / SeedDefaults — NOT a go-server snowflake) and
         // INSERTs the row at State=Inventory, pos (0,0), direction 0, no production/crew, with the
         // given `opt` (the localbackend mirror of go wfacility.InitialOpt: {"level":1} for a Storage
         // facility, "{}" otherwise — the caller computes it from the resolved facility_no's CMS
@@ -367,7 +367,7 @@ namespace FS1.Backend.Local
         // facility + mirrors it into the facility model (AddBought) under the SAME minted id —
         // the single id source so DB row, model, and event all agree. The caller resolves
         // facility_no from the facility-type item's CmsItemRow.FacilityNoRows[0].No (the client
-        // mirror of the server's row.FacilityNo[0]; mail/cheat grants carry no chosen FacilityNo,
+        // mirror of the go server's row.FacilityNo[0]; mail/cheat grants carry no chosen FacilityNo,
         // so the [0] fallback is the deliberate DD4 path); an item with no FacilityNo mapping is
         // warned+skipped by the caller before reaching here.
         public static long InsertFacilityForGrant(
@@ -418,7 +418,7 @@ namespace FS1.Backend.Local
             }
 
             // No state filter — load EVERY facility row for the active save, including
-            // Inventory-state facilities. A placement Move (Phase 3b) transitions an
+            // Inventory-state facilities. A placement Move transitions an
             // Inventory facility to Placed, so it must be cache-resident before its first
             // Move; filtering by state here would hide it from the model. Every column is
             // listed so the POCO is fully populated (a dropped column would silently read
@@ -490,7 +490,7 @@ namespace FS1.Backend.Local
         // persisting the facility (or vice versa). RunInTransactionAsync takes a SYNCHRONOUS
         // Action<SQLiteConnection> (plain values only); the minted facility_id is captured in
         // a closure var (the LocalSaveBackend minter pattern — localbackend mints MAX(id)+1 per
-        // save, NOT a server snowflake). Each distinct material is deducted exactly once at
+        // save, NOT a go-server snowflake). Each distinct material is deducted exactly once at
         // its folded total via itemDb.DeductStack on this SAME conn (so the items UPDATE is
         // inside this tx). A DB error throws out of here and the backend's catch rejects
         // InvalidState with its models still untouched (mutate-after-commit → model == DB).
@@ -848,7 +848,7 @@ namespace FS1.Backend.Local
                 // 선창 (cargo) fallback — fleets LAST (lock order items → facilities → fleets).
                 // ONE merged cargo UPDATE for the whole settle pass (the cumulative consumedCargo
                 // accounting in the backend folded every facility's draw into one newCargoJson),
-                // mirroring the server's single appendCargoUpdate. cargoChanged == false ⇒ no write.
+                // mirroring the go server's single appendCargoUpdate. cargoChanged == false ⇒ no write.
                 if (cargoChanged)
                 {
                     fleetDb.UpdateCargo(conn, userId, fleetIdx, newCargoJson);
@@ -861,7 +861,7 @@ namespace FS1.Backend.Local
         // only synchronous conn.* calls and never opens its own tx — the whole starter state
         // commits atomically.
         //
-        // Only IsOwned default-facility rows are seeded (the server's `if !df.IsOwned
+        // Only IsOwned default-facility rows are seeded (the go server's `if !df.IsOwned
         // { continue }`). For the current CMS data every DefaultFacility row is IsOwned=0, so
         // this inserts nothing today; the loop is written so a future IsOwned=1 row is seeded
         // automatically without a code change.
@@ -869,13 +869,13 @@ namespace FS1.Backend.Local
         // Column mapping (mirrors genv.FFacilityItem in defaults.go):
         //   - facility_id: a minted sequential instance id (MAX+1 per save, like the items
         //     minter). The DB row needs a unique instance id per save (PK is (user_id,
-        //     facility_id)); the server mints one via wfacility.GenId(), in localbackend a
+        //     facility_id)); the go server mints one via wfacility.GenId(), in localbackend a
         //     deterministic per-save counter suffices under the casual-cheat model.
         //   - facility_no: row.FacilityNo — the CMS facility TYPE (NOT row.No, the
-        //     default-row identity). Matches the server's `No: df.FacilityNo`.
-        //   - state: Placed (the server's cms.FacilityStatePlaced).
+        //     default-row identity). Matches the go server's `No: df.FacilityNo`.
+        //   - state: Placed (the go server's cms.FacilityStatePlaced).
         //   - pos_x/pos_y: the CMS default position.
-        //   - direction: 0 (the default un-flipped orientation; the server's defaults have
+        //   - direction: 0 (the default un-flipped orientation; the go server's defaults have
         //     no direction, so a seeded facility starts un-oriented).
         //   - production_no / produced_count / assigned_crew_no: 0 (a freshly granted
         //     facility produces nothing and has no crew); producing_start_unix_sec: NULL (not
@@ -902,7 +902,7 @@ namespace FS1.Backend.Local
             {
                 if (!d.IsOwned)
                 {
-                    // The server skips non-owned default facilities (defaults.go:82-84).
+                    // The go server skips non-owned default facilities (defaults.go:82-84).
                     continue;
                 }
 
@@ -916,7 +916,7 @@ namespace FS1.Backend.Local
                     : "{}";
 
                 // direction = 0 (the default un-flipped orientation) is written explicitly
-                // to match this INSERT's column-list style; the server's defaults carry no
+                // to match this INSERT's column-list style; the go server's defaults carry no
                 // direction. (assigned_crew_no no longer exists — assignment lives on crews.)
                 conn.Execute(
                     "INSERT INTO facilities " +

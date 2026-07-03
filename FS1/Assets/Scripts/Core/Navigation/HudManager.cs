@@ -61,7 +61,7 @@ namespace FS1.Core.Navigation
             return GoBack();
         }
 
-        // 현재 호출처 없음(미사용 API). 나중에 실제로 wiring 할 때 주의:
+        // PersistentHudCoordinator 가 씬 스왑마다 호출(방어적 net — 보통은 no-op). 주의:
         // 이 메서드는 nav 스택만 리셋하고 각 HUD 의 *HudService.Close() 를 거치지 않으므로,
         // *HudState.IsActive(Inn/Market/Mail/Port HUD 등)가 true 로 남는다. 그 플래그를 신뢰하는
         // 두 소비자가 desync 된다:

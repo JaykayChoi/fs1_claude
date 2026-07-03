@@ -24,7 +24,7 @@ namespace FS1.Network.Clients
     // 자동 re-login 흐름 (ε 프로토콜) 의 첫 단계로 IStatusClient.ReqStatus
     // 호출 → 응답의 ServerUrl 로 LobbyClient 의 base URL 갱신 → ReqDevLogin
     // 재시도. 본 인터페이스는 그 첫 단계만 책임 — re-login orchestration 은
-    // 별도 manager (SESSION_TODO Phase I follow-up).
+    // SessionRecoveryManager 가 담당한다.
     public interface IStatusClient
     {
         UniTask<NetworkResponse<Status>> ReqStatus(string platform, string version);

@@ -16,8 +16,10 @@ namespace FS1.Network.Clients
     // lobbyd /secure/user/registerChat 은 ILobbyClient.ReqRegisterChat 에 있다.
     //
     // 라이프사이클: ClientNetworkBootstrap 이 L2C.Login NetworkEventBus 이벤트 수신 시
-    // ILobbyClient.ReqRegisterChat() → 성공 시 IPushClient.StartFetchLoop() 호출.
-    // 종료 시 ILobbyClient.OnSessionExpired 이벤트 → StopFetchLoop().
+    // ILobbyClient.ReqRegisterChat() → 성공 시 IPushClient.ReqStatus() → 성공 시
+    // StartFetchLoop() 호출. 종료 시 ILobbyClient.OnSessionExpired 와
+    // IPushClient.OnSessionExpired 둘 다 구독 (같은 세션을 공유하므로 먼저 401 을
+    // 받는 쪽이 트리거) → StopFetchLoop().
     //
     // 본 이터레이션 범위: globalChannel 채팅 1개 (Spec Round 2 결정).
     // 채널 join/leave/channels API 는 deferred.

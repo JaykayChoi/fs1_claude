@@ -12,6 +12,13 @@ using UnityEngine;
 
 namespace FS1.Network
 {
+    // Interprets every Proto error's EErrorHandle (Toast/Close/Login) into the matching
+    // client reaction — toast, delayed quit, or a forced logout that clears Stores and
+    // returns to LoginScene. Subscribes to BOTH lobby.OnServerError (online, raised by
+    // NetworkClientBase.HandleError) and the Proto event on NetworkEventBus (localbackend
+    // rejects, published by LocalReject since Local*Backend calls never pass through
+    // NetworkClientBase) — the two sources are mutually exclusive per error, so this is
+    // the single funnel regardless of backend.
     public sealed class ServerErrorService : IDisposable
     {
         private const string TableName = "ServerError";

@@ -72,7 +72,7 @@ namespace FS1.Backend.Local
         }
 
         // Order 5 — port/status loads immediately before track (renumbered to 6), mirroring the
-        // server registering port.Route before track.Route. (item 0, crew 1, facility 2, fleet 3,
+        // go server registering port.Route before track.Route. (item 0, crew 1, facility 2, fleet 3,
         // mail 4, PORT 5, track 6.)
         public int Order => 5;
 
@@ -113,7 +113,7 @@ namespace FS1.Backend.Local
                 int portNoValue = (int)portNo;
 
                 // Unknown / invalid port (no CMS port or region) — reject InvalidParam (mirror
-                // the server's RefreshInnCrews ok=false guard).
+                // the go server's RefreshInnCrews ok=false guard).
                 CmsPortRow portRow = cms.GetPort(portNo);
                 if (portRow == null || portRow.RegionNoRow == null)
                 {
@@ -122,7 +122,7 @@ namespace FS1.Backend.Local
 
                 // Tutorial: owned crew count == the default crew count (CmsEx.DefaultCrewCount, =
                 // a fresh account that has hired no one) → force CrewNoTutorial with inn_updated 0
-                // (mirror of the server len(cms.DefaultCrewNos) gate). The client reads
+                // (mirror of the go server len(cms.DefaultCrewNos) gate). The client reads
                 // inn_updated_sec==0 as the tutorial signal (hide countdown, skip confirm); 0 reads
                 // as expired so it re-fetches.
                 if (crewModel.Entries.Count == CmsEx.DefaultCrewCount)
@@ -228,7 +228,7 @@ namespace FS1.Backend.Local
                 }
 
                 // (3) Tutorial (owned crew count == the default crew count): only CrewNoTutorial is
-                // hireable (mirror server len(cms.DefaultCrewNos)), bypassing the normal inn checks.
+                // hireable (mirror go server len(cms.DefaultCrewNos)), bypassing the normal inn checks.
                 // Normal: validate against the stored inn.
                 bool isTutorial = crewModel.Entries.Count == CmsEx.DefaultCrewCount;
                 if (isTutorial)
@@ -264,6 +264,9 @@ namespace FS1.Backend.Local
                     return LocalReject.Create<CrewHire>(eventBus, EErrorCode.CrewNotInInn, onError);
                 }
 
+                // Placeholder: hire always succeeds today. The failure branch below is
+                // scaffolding for the pending 친밀도-based hire-probability feature (TODO
+                // LocalPortDatabase.cs:145) and is not reachable yet.
                 // TODO hire: 친밀도에 따른 고용 확률 구현 — 지금은 항상 성공.
                 bool hireSucceeded = true;
                 if (!hireSucceeded)
@@ -316,13 +319,13 @@ namespace FS1.Backend.Local
                 int c3 = portData.InnCrews.Count > 2 ? portData.InnCrews[2] : 0;
 
                 // (5.6) GetItem accumulation — a hire grants the crew's backing crew-type item
-                // (crewRow.ItemNoRow), so accumulate GetItem keyed on that ItemNo (the server
+                // (crewRow.ItemNoRow), so accumulate GetItem keyed on that ItemNo (the go server
                 // wtrack.AccumulateToDiff mirror; the Facility-buy localbackend pattern). Prepare snapshots
                 // the model + builds the track upsert BEFORE the tx; SaveCrewHireAsync threads it into
                 // the SAME tx (quest progress commits atomically with the grant); ApplyAndPublish
                 // mirrors the model + publishes the TrackDiff after commit. No backing item / no
                 // matching quest ⇒ both null (DB upsert + ApplyAndPublish are no-ops). Mirrors the
-                // server GetItem standing rule so a crew-acquisition GetItem quest advances in localbackend too.
+                // go server GetItem standing rule so a crew-acquisition GetItem quest advances in localbackend too.
                 TrackUpsertData trackUpsert = null;
                 TrackAccumulationResult trackResult = null;
                 CmsItemRow backingItem = crewRow.ItemNoRow;
@@ -453,7 +456,7 @@ namespace FS1.Backend.Local
         // Maps the inn to the wire type, HIDING crews the player can no longer hire here until
         // reset: a crew already HIRED (success → owned) and a crew that LEFT after a FAILED hire
         // (its slot's hired-flag bit). Both stay in InnCrews so cross-port dedup keeps them out of
-        // OTHER ports until this inn resets. Mirrors the server toProtoCrewUnhired.
+        // OTHER ports until this inn resets. Mirrors the go server toProtoCrewUnhired.
         private List<CrewUnhired> ToCrewUnhired(LocalPortModel.PortDataEntry data)
         {
             var list = new List<CrewUnhired>(data.InnCrews.Count);

@@ -8,7 +8,7 @@ using FS1.Network.Errors;
 
 // Phase I AC #27 — [Idempotent] 마커는 5xx transient failure 에 대해
 // SendWithRetry (jitter+backoff 3 retries) 적용 가능한 endpoint 임을 명시.
-// 호출부 (LobbyClient.cs) 도 SendAsync → SendWithRetry 로 교체되어야 일관성.
+// 호출부 (LobbyClient.cs) 는 모든 [Idempotent] 메서드에서 SendWithRetry 를 사용한다.
 //
 // Eligibility 기준 (IdempotentAttribute.cs 의 명세):
 //   - READ-only (*/status, */fetch, */get) → safe
@@ -65,7 +65,7 @@ namespace FS1.Network.Clients
             Action<L2C.FacilityMove> onSuccess = null,
             Action<Proto> onError = null);
 
-        // Buy-place combine (B2): posX/posY/direction/state populate the new C2L.FFacilityBuy
+        // Buy-place combine (B2): posX/posY/direction/state populate the new C2L.FacilityBuy
         // request fields so one buy can place the facility (State=Placed). Defaults to
         // Inventory/0/0/0 = the legacy buy-to-inventory request.
         UniTask<NetworkResponse<L2C.FacilityBuy>> ReqFacilityBuy(
@@ -77,6 +77,7 @@ namespace FS1.Network.Clients
         // trade/port_status — read-only 시세 fetch for one port. The response carries
         // one Co.PortGoods per tradable goods sold at the port (price/percent/buyable_count);
         // SendAsync publishes L2C.TradePortStatus on NetworkEventBus so TradeStore caches it.
+        // Uses plain SendAsync; not yet classified for retry.
         UniTask<NetworkResponse<L2C.TradePortStatus>> ReqTradePortStatus(
             PortNo portNo,
             Action<L2C.TradePortStatus> onSuccess = null,

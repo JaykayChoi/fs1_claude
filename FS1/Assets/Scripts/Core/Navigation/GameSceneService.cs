@@ -12,10 +12,10 @@ namespace FS1.Core.Navigation
     /// <summary>
     /// The sole sanctioned site for SceneManager calls outside BootstrapController
     /// (CLIENT_RULE §10.9). Beyond the legacy synchronous loads it owns the gated
-    /// transition coordinator, used both by the login→Homestead transition (which
-    /// keeps LoginScene visible until every async homestead visual is loaded) and
-    /// by the in-game Home↔Ocean transitions (which cover the swap with a
-    /// persistent loading overlay until the destination is fully visually ready).
+    /// transition coordinator, used by the login→Homestead transition (which keeps
+    /// LoginScene visible until every async homestead visual is loaded), the in-game
+    /// Home↔Ocean transitions (which cover the swap with a persistent loading overlay
+    /// until the destination is fully visually ready), and LoadPortAsync (foreign-port entry).
     /// </summary>
     public sealed class GameSceneService : IGameSceneService
     {
@@ -25,7 +25,7 @@ namespace FS1.Core.Navigation
         // Seeded with the target port at the top of LoadPortAsync so the persistent-HUD
         // coordinator can read IReadOnlyPortHudState.CurrentPort and show the Port HUD as the
         // PortScene root on reveal. This is the only feature-state dependency on this otherwise
-        // navigation-narrow service (CLIENT_RULE 14) — carrying the port through the shared
+        // navigation-narrow service — carrying the port through the shared
         // PortHudState is cheaper than threading it into every caller + the coordinator.
         private readonly IPortHudState portHudState;
 

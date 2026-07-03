@@ -22,31 +22,30 @@ namespace FS1.Backend.Local
     //     CMS type, the running production-no, and the assigned crew-no — not economy values.
     //   - ProducingStartUnixSec is PLAIN (and nullable): a unix-seconds timestamp, not a value a
     //     casual cheat targets, and NULL is meaningful (not producing).
-    //   - Opt is PLAIN string: the server's JSON options blob, DB-only display/persistence
+    //   - Opt is PLAIN string: the go server's JSON options blob, DB-only display/persistence
     //     data (the Facility DTO has no Opt field, so it is never emitted to the client).
     //
-    // Facility is a MUTATION domain (Phase 3b adds Move/Keep/Buy through IFacilityBackend),
-    // so this model carries a LoadedForSaveId stamp: LoadFrom records the save id the model
-    // was loaded for, and 3b's Move freshness guard rejects a mutation when
-    // LoadedForSaveId != backend.ActiveSaveId (so a stale model loaded for a different save
-    // can never be mutated against the wrong active save). This file ships the LOAD half
-    // only; the stamp is built now so 3b reads it on the same instance.
+    // Facility is a MUTATION domain (Move/Keep/Buy through IFacilityBackend), so this model
+    // carries a LoadedForSaveId stamp: LoadFrom records the save id the model was loaded for,
+    // and the Move freshness guard rejects a mutation when LoadedForSaveId != backend.ActiveSaveId
+    // (so a stale model loaded for a different save can never be mutated against the wrong
+    // active save).
     public sealed class LocalFacilityModel
     {
-        // The authoritative facility entries. Mutated only through LoadFrom (full replace)
-        // today; 3b's Move mutates a single entry after its tx commits.
+        // The authoritative facility entries. Mutated through LoadFrom (full replace) and
+        // through Move, which mutates a single entry after its tx commits.
         private readonly List<FacilityModelEntry> entries = new List<FacilityModelEntry>();
 
         // The save id this model was last loaded for (null = never loaded). Stamped by
-        // LoadFrom and read by 3b's Move freshness guard. Nullable so "never loaded" is a
+        // LoadFrom and read by Move's freshness guard. Nullable so "never loaded" is a
         // distinct state from "loaded for the empty-Guid save" — the guard compares it to
         // the backend's SaveId? ActiveSaveId, and SaveId's == lifts cleanly to nullable
         // operands.
         public SaveId? LoadedForSaveId { get; private set; }
 
-        // The model's entries, exposed read-only so 3b's Move can locate the target
-        // facility on this same instance (the backend owns the single model; the resolver
-        // injects the concrete backend in 3b). LoadFrom is the only mutator today.
+        // The model's entries, exposed read-only so Move can locate the target facility on
+        // this same instance (the backend owns the single model; the resolver injects the
+        // concrete backend).
         internal IReadOnlyList<FacilityModelEntry> Entries => entries;
 
         // The model's entries in facility_id ASCENDING order — the deterministic iteration
@@ -54,7 +53,7 @@ namespace FS1.Backend.Local
         // `slices.Sort(ids)` mirror). Materials are a contested finite pool across all placed
         // facilities in one pass, and Go map iteration / the localbackend list insertion order are
         // both arbitrary, so a fixed facility_id-asc order makes "which facility wins the scarce
-        // material" reproducible AND byte-identical between the server and this localbackend.
+        // material" reproducible AND byte-identical between the go server and this localbackend.
         // Returns a fresh sorted snapshot (the caller does not mutate the underlying list during
         // the pass — it folds spends into a side accumulator and persists after). internal —
         // only same-assembly LocalFacilityBackend.SettleAllFacilities consumes it.
@@ -71,7 +70,7 @@ namespace FS1.Backend.Local
         // FacilityRowMapper.MapToModel, which sets State/PosX/PosY/ProducedCount through a
         // (SecureInt)-cast from the plain row values — so no Secure* field is ever left
         // `default` (default(SecureInt) deobfuscates to a plaintext 0 a scanner could lock
-        // onto). The save id is stamped into LoadedForSaveId for 3b's freshness guard.
+        // onto). The save id is stamped into LoadedForSaveId for Move's freshness guard.
         public void LoadFrom(IEnumerable<FacilityRow> rows, SaveId loadedForSaveId)
         {
             entries.Clear();
@@ -104,7 +103,7 @@ namespace FS1.Backend.Local
         //   - AssignedCrewNo: plain int -> CrewNo wrapper, one cast.
         //   - Opt: plain string, emitted verbatim — the Facility DTO HAS an Opt field
         //     (Co_gen.cs), and FacilityStore.PlacedStorageLevel parses {"level":N} from it
-        //     for the storage-capacity display; the server's ToProtoFacility emits it the
+        //     for the storage-capacity display; the go server's ToProtoFacility emits it the
         //     same way, so localbackend must too (else placed-storage capacity reads as 0 in localbackend).
         public List<Facility> ToStatusDtos()
         {
@@ -117,7 +116,7 @@ namespace FS1.Backend.Local
         }
 
         // Builds the PLAIN L2C Facility DTO for ONE entry. Extracted from ToStatusDtos so
-        // 3b's Move publishes the SAME shape the status load does (a single source of
+        // Move publishes the SAME shape the status load does (a single source of
         // truth for the Secure*->plain unwrap, so a load DTO and a Move DTO can never
         // drift). The explicit double casts are the M2 rule (C# does not chain a
         // Secure*->int implicit conversion into a second user-defined/enum conversion) —
@@ -146,7 +145,7 @@ namespace FS1.Backend.Local
                 AssignedCrewNo = (CrewNo)entry.AssignedCrewNo,
                 // Opt IS emitted — the Facility DTO HAS an Opt field (Co_gen.cs), and
                 // FacilityStore.PlacedStorageLevel parses {"level":N} from it to drive the
-                // storage-capacity display (top bar + 창고 popup). The server's ToProtoFacility
+                // storage-capacity display (top bar + 창고 popup). The go server's ToProtoFacility
                 // emits it identically (wfacility/facility.go), so the localbackend DTO must carry it
                 // too — otherwise a placed storage's capacity reads as 0 in localbackend even though the
                 // model/DB hold the correct level.
@@ -154,7 +153,7 @@ namespace FS1.Backend.Local
             };
         }
 
-        // Locates the authoritative entry for a facility id, for 3b's Move (which mutates
+        // Locates the authoritative entry for a facility id, for Move (which mutates
         // this same instance after its tx commits). The model stores the id as a plain
         // `long FacilityId` (the FacilityId(ulong) bit pattern round-tripped through long,
         // same signedness handling as the row). The caller passes the request's
@@ -496,7 +495,7 @@ namespace FS1.Backend.Local
     // One facility in the authoritative model. Settable plain class (not a readonly record)
     // so FacilityRowMapper.MapToModel can build it field-by-field, mirroring the FacilityRow
     // POCO style. `internal` (not private) because FacilityRowMapper lives in a sibling file
-    // and constructs it, and 3b's Move reaches it via LocalFacilityModel.Entries; it is not
+    // and constructs it, and Move reaches it via LocalFacilityModel.Entries; it is not
     // part of the public model surface.
     //
     // State / PosX / PosY / ProducedCount are Secure*-wrapped — the production state, map

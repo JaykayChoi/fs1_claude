@@ -10,8 +10,8 @@ namespace FS1.Backend.Local.World
 {
     // The result of splitting a folded material requirement itemstore-first / 선창-fallback —
     // the localbackend mirror of the go server's witem.ConsumeWithCargoFallback return
-    // (go witem/cargo_fallback.go). Moved here VERBATIM from LocalFacilityBackend so both this
-    // world and its consumer reference one struct. `InvSpends` is the per-distinct-item_no
+    // (go witem/cargo_fallback.go). Defined here as the single source so both this world and its
+    // consumer reference one struct. `InvSpends` is the per-distinct-item_no
     // ITEMSTORE part (invPart) the route's DB deducts + the model SpendStacks (NOT the full
     // need — the cargo part is consumed separately); `CargoSlots` is the parsed cargo manifest
     // with the cargo parts already removed (in place, AverageCost preserved, slots dropped at 0);
@@ -448,9 +448,9 @@ namespace FS1.Backend.Local.World
 
         // ConsumeWithCargoFallback computes the itemstore-first / 선창-fallback split for a folded
         // per-item_no material requirement — the localbackend mirror of the go server's
-        // witem.ConsumeWithCargoFallback (go witem/cargo_fallback.go). Moved here VERBATIM from
-        // LocalFacilityBackend.SplitMaterialsWithCargoFallback (the four facility-consume sites —
-        // Buy / LevelUp / AddProducedCount / Settle — now call this). The itemstore is drawn
+        // witem.ConsumeWithCargoFallback (go witem/cargo_fallback.go). The single implementation
+        // the four facility-consume sites — Buy / LevelUp / AddProducedCount / Settle — all call.
+        // The itemstore is drawn
         // FIRST; any shortfall is taken from the FirstFleet's cargo, but ONLY when `docked` (the
         // caller passes its IsFirstFleetDockedAtHomestead, so cargo is simply not counted when not
         // docked — preserving today's itemstore-only behavior). `fleet` is the FirstFleet model

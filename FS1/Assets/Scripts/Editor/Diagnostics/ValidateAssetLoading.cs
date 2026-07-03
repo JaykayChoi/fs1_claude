@@ -8,7 +8,8 @@ public class ValidateAssetLoading : MonoBehaviour
     {
         Debug.Log("=== Validating Asset Loading ===");
         
-        // Test 1: Direct Resources.Load
+        // Test 1: Direct Resources.Load — legacy diagnostic; Resources.LoadAll/Load no longer
+        // finds CMS tables since they were relocated outside Resources/.
         Debug.Log("Test 1: Direct Resources.Load<CmsItemTable>...");
         var itemTable = Resources.Load<CmsItemTable>("Cms/CmsItemTable");
         if (itemTable != null)

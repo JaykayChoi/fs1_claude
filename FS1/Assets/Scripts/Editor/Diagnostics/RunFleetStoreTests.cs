@@ -5,12 +5,12 @@ using UnityEngine;
 namespace FS1.Editor.Diagnostics
 {
     // Permanent contract guard for FleetStore constants. The Ocean
-    // server-authority pipeline pins client + server fleet speed to the
+    // server-authority pipeline pins client + go server fleet speed to the
     // same value. FleetStore.OceanFleetSpeedDefault is the corresponding
     // client-side initial value passed to ShipController.Init before the
     // first server FleetStatus arrives; a drift between client default and
-    // server const would make the first frame of motion visibly mismatch
-    // the server's eta math. The value is mirrored in three places (client
+    // go server const would make the first frame of motion visibly mismatch
+    // the go server's eta math. The value is mirrored in three places (client
     // const, go/lobbyd/genv/fleet.go, this test) — change all three at once
     // with tools/set_ocean_fleet_speed.py <value>.
     //
@@ -50,13 +50,13 @@ namespace FS1.Editor.Diagnostics
 
         private static void TestOceanFleetSpeedDefaultMatchesServer()
         {
-            // The expected literal below is kept in sync with the client/server
+            // The expected literal below is kept in sync with the client/go server
             // const by tools/set_ocean_fleet_speed.py — do not hand-edit it alone.
             if (!Mathf.Approximately(FleetStore.OceanFleetSpeedDefault, 1f))
             {
                 throw new System.InvalidOperationException(
                     $"OceanFleetSpeedDefault={FleetStore.OceanFleetSpeedDefault} does not match " +
-                    "the pinned server speed; update all three via tools/set_ocean_fleet_speed.py");
+                    "the pinned go server speed; update all three via tools/set_ocean_fleet_speed.py");
             }
         }
 

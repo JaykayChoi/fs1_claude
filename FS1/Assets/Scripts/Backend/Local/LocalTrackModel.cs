@@ -12,7 +12,7 @@ namespace FS1.Backend.Local
     // 보상 게이트)는 Secure* 로 감싼다; mainQuestNo 는 식별자라 plain.
     //
     // rowless(lazy) 표현: mainQuestNo == 0 → "DB 행 없음" = 메모리 기본값(CMS 첫 퀘스트,
-    // count 0, rewarded false)으로 동작한다 (서버 R1 lazy 규칙 미러 — status 는 INSERT 하지
+    // count 0, rewarded false)으로 동작한다 (go 서버 R1 lazy 규칙 미러 — status 는 INSERT 하지
     // 않고 첫 적립 upsert 가 최초 DB 기록).
     public sealed class LocalTrackModel
     {
@@ -75,7 +75,7 @@ namespace FS1.Backend.Local
         }
 
         // 커밋 후 미러 (mutate-after-commit 규칙) — DB 에 쓴 것과 같은 값으로 갱신.
-        // 적립은 state 를 절대 바꾸지 않는다 (ready 에서도 누적, 서버 R2 미러).
+        // 적립은 state 를 절대 바꾸지 않는다 (ready 에서도 누적, go 서버 R2 미러).
         internal void ApplyAccumulation(TrackAccumulationResult result)
         {
             if (result.MainQuestChanged)
@@ -95,7 +95,7 @@ namespace FS1.Backend.Local
             state = (SecureInt)(int)EQuestState.InProgress;
         }
 
-        // 보상 커밋 후 미러 — 서버 RewardMainQuest 의 메모리 갱신과 동일한 효과를
+        // 보상 커밋 후 미러 — go 서버 RewardMainQuest 의 메모리 갱신과 동일한 효과를
         // 한 번에 적용한다 (다음 퀘스트 진행 + 부여 규칙 state, 또는 마지막 퀘스트
         // rewarded 유지).
         internal void ApplyReward(int newQuestNo, long newCount, EQuestState newState,
@@ -108,7 +108,7 @@ namespace FS1.Backend.Local
         }
 
         // cheat goto 커밋 후 미러 — 지정 퀘스트의 미보상 상태로 점프 (count 0,
-        // rewarded false, 부여 규칙 state; 서버 cheat 핸들러의 메모리 동기화와 동일).
+        // rewarded false, 부여 규칙 state; go 서버 cheat 핸들러의 메모리 동기화와 동일).
         internal void ApplyGoTo(int questNo, EQuestState newState)
         {
             MainQuestNo = questNo;
@@ -118,7 +118,7 @@ namespace FS1.Backend.Local
         }
 
         // 로드 시 self-heal — 저장된 quest no 가 CMS 에서 사라진 경우(행 삭제) 첫 퀘스트로
-        // 되돌린다. 서버 RefreshMainQuest 의 nil-Row 기본값과 동일하게 count/rewarded 는
+        // 되돌린다. go 서버 RefreshMainQuest 의 nil-Row 기본값과 동일하게 count/rewarded 는
         // 유지하되, state 는 새 퀘스트의 부여 규칙으로 재파생한다 (메모리 보정만;
         // 영속화는 다음 적립/보상 upsert 가 담당).
         internal void HealStaleQuestNo(int firstQuestNo, EQuestState derivedState)

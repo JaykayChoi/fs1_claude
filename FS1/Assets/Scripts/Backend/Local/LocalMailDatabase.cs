@@ -107,7 +107,7 @@ namespace FS1.Backend.Local
 
             // No state filter — load every mail row for the active save (including Read /
             // RewardReceived / Deleted), exactly the rows the model needs to publish the
-            // full MailStatus (the client decides what to show; the load mirrors the server,
+            // full MailStatus (the client decides what to show; the load mirrors the go server,
             // which returns the whole mailbox).
             return await backend.Db.QueryAsync<MailRow>(
                 "SELECT user_id, mail_id, cms_id, state, created_unix_sec, read_unix_sec, expire_unix_sec, " +
@@ -123,21 +123,21 @@ namespace FS1.Backend.Local
         //
         // Column mapping (mirrors genv.FMail built by CreateMailFromCms):
         //   - mail_id: a minted sequential instance id (MAX+1 per save, like the items /
-        //     facilities minters). The server uses a sqflake id; the localbackend uses a deterministic
+        //     facilities minters). The go server uses a sqflake id; the localbackend uses a deterministic
         //     per-save counter (PK is (user_id, mail_id)).
-        //   - cms_id: row.MailNo — the CMS mail TYPE (the server's mailRow.No). NOT row.No
+        //   - cms_id: row.MailNo — the CMS mail TYPE (the go server's mailRow.No). NOT row.No
         //     (the default-row identity).
-        //   - state: Unread (the server's cms.MailStateUnread).
+        //   - state: Unread (the go server's cms.MailStateUnread).
         //   - created_unix_sec: `now` (the New-Game create wall-clock, threaded in), mirroring the
-        //     server's timeop.UnixSecNow() in CreateMail. A display timestamp (not cheat-relevant);
+        //     go server's timeop.UnixSecNow() in CreateMail. A display timestamp (not cheat-relevant);
         //     stamping the create time keeps a freshly-seeded starter mail from showing epoch-0
         //     (1970). read_unix_sec / expire_unix_sec: 0 (unread, no expiry computed in the localbackend).
         //   - set_expiry_on_attachment: 0 (CreateMailFromCms passes setExpiryOnAttach=false).
-        //   - title / body: NULL — the server leaves them empty and the load resolves them
+        //   - title / body: NULL — the go server leaves them empty and the load resolves them
         //     from CMS (LocalMailModel.ResolveTitle/ResolveBody fall back to cms.GetMail).
         //     body_format_value: 0.
         //   - attachment: the CMS-resolved attachment JSON, re-serialized through the SAME
-        //     AttachmentJson POCO the Mail LOAD reads. The server stores NULL here and its
+        //     AttachmentJson POCO the Mail LOAD reads. The go server stores NULL here and its
         //     READ path falls back to cms.Mail[cmsId].Attachment (wmail.rawAttachment), but
         //     the localbackend Mail load has NO CMS attachment fallback (LocalMailModel parses the
         //     row column only), so the attachment MUST be materialized into the row now or
@@ -152,7 +152,7 @@ namespace FS1.Backend.Local
             {
                 if (d.MailNoRow == null)
                 {
-                    // Mirror the server's skip of an unresolved default-mail row
+                    // Mirror the go server's skip of an unresolved default-mail row
                     // (defaults.go:179-181). A missing CMS mail row means there is no
                     // cms_id / attachment to seed.
                     continue;
@@ -217,17 +217,35 @@ namespace FS1.Backend.Local
                 // Write expire_unix_sec ONLY for a set_expiry mail (expireUnixSec has a value); a non-set_expiry
                 // mail leaves the column UNTOUCHED, mirroring go ApplyReceive's `if !expireTime.IsZero()`
                 // (B2). The state flip to RewardReceived always runs.
+                //
+                // State-guarded flip ((Unread|Read) -> RewardReceived ONLY) — the shape mirror of the
+                // go server's guarded updateMailReceivedBatch (there the guard backstops the dup-login
+                // two-session race). Single-player has no second session and the backend already
+                // validated the state from its in-memory model under the mutation lock, so a 0-row
+                // match here can only mean model != DB — an invariant breach. Throw to abort the tx
+                // (the items grant + track upsert roll back) rather than double-grant against a
+                // diverged row; the backend's tx-throw path surfaces it as InvalidState.
+                int flipped;
                 if (expireUnixSec.HasValue)
                 {
-                    conn.Execute(
-                        "UPDATE mails SET state = ?, expire_unix_sec = ? WHERE user_id = ? AND mail_id = ?",
-                        (int)EMailState.RewardReceived, expireUnixSec.Value, userId, mailId);
+                    flipped = conn.Execute(
+                        "UPDATE mails SET state = ?, expire_unix_sec = ? " +
+                        "WHERE user_id = ? AND mail_id = ? AND state IN (?, ?)",
+                        (int)EMailState.RewardReceived, expireUnixSec.Value, userId, mailId,
+                        (int)EMailState.Unread, (int)EMailState.Read);
                 }
                 else
                 {
-                    conn.Execute(
-                        "UPDATE mails SET state = ? WHERE user_id = ? AND mail_id = ?",
-                        (int)EMailState.RewardReceived, userId, mailId);
+                    flipped = conn.Execute(
+                        "UPDATE mails SET state = ? " +
+                        "WHERE user_id = ? AND mail_id = ? AND state IN (?, ?)",
+                        (int)EMailState.RewardReceived, userId, mailId,
+                        (int)EMailState.Unread, (int)EMailState.Read);
+                }
+                if (flipped != 1)
+                {
+                    throw new System.InvalidOperationException(
+                        $"mail receive state guard: mail {mailId} is not in a receivable state.");
                 }
                 // GetItem 적립의 track upsert — 같은 tx 의 마지막 (락 순서:
                 // items < mails < main_quests/play_tracks). null 이면 no-op.
@@ -238,7 +256,7 @@ namespace FS1.Backend.Local
 
         // Persists a batch of soft-deletes inside a DB-owned tx (mirrors go wdb.DeleteMails):
         // one UPDATE per mail_id setting state=Deleted (the row is kept — the localbackend soft
-        // delete, exactly like the server). The backend has validated each mail first.
+        // delete, exactly like the go server). The backend has validated each mail first.
         public async UniTask SetMailsDeletedAsync(long userId, IReadOnlyList<long> mailIds)
         {
             await backend.Db.RunInTransactionAsync(conn =>

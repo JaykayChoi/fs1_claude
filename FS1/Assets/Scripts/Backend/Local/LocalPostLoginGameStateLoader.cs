@@ -16,8 +16,8 @@ namespace FS1.Backend.Local
     // (load-only domains) or load + mutations (mutation domains) and is collected here
     // through ILocalStatusLoader.
     //
-    // Contrast RemotePostLoginGameStateLoader (5 lobby status fetches): there the
-    // server owns the logic, so the Remote adapter stays a thin pass-through.
+    // Contrast RemotePostLoginGameStateLoader: there the go server owns the logic, so the
+    // Remote adapter stays a thin pass-through.
     public sealed class LocalPostLoginGameStateLoader : IPostLoginGameStateLoader
     {
         private readonly IReadOnlyList<ILocalStatusLoader> backends;
@@ -35,7 +35,8 @@ namespace FS1.Backend.Local
             LocalStoreCompletion storeCompletion, LocalBackend backend)
         {
             // Real loaders run in Order (mirrors RemotePostLoginGameStateLoader's
-            // Item(0) -> Crew(1) -> Facility(2) -> Fleet(3) -> Mail(4) -> Track(5) sweep). The
+            // Item(0) -> Crew(1) -> Facility(2) -> Fleet(3) -> Mail(4) -> Port(5) -> Track(6)
+            // sweep). The
             // Order is LOAD-BEARING — the same ordering constraints the online sweep documents:
             //   - Item BEFORE Facility: Facility's loader (LocalFacilityBackend, Order 2) now
             //     SETTLES elapsed production on load and CONSUMES materials against the shared
@@ -56,15 +57,15 @@ namespace FS1.Backend.Local
         /// <inheritdoc/>
         public async UniTask LoadAllAsync()
         {
-            // All six status domains (Item / Crew / Facility / Fleet / Mail / Track) now ship
-            // a real loader, so there are no transitional empties left to publish — every
+            // Every status domain (Item / Crew / Facility / Fleet / Mail / Port / Track) now
+            // ships a real loader, so there are no transitional empties left to publish —
             // domain's LocalXBackend registers as ILocalStatusLoader and runs in the loop
             // below, in Order. (The transitional-empties step existed only while domains
             // were being built out one at a time; the last empty was Facility's, removed
             // when its loader shipped.) Per-domain query/business logic still lives in each
             // backend, never here.
             // `backends` is pre-sorted by Order in the ctor — this loop runs item -> crew ->
-            // facility -> fleet -> mail -> track. The order is load-bearing (see ctor): facility's
+            // facility -> fleet -> mail -> port -> track. The order is load-bearing (see ctor): facility's
             // load-time settlement needs item + crew already published. Do not reorder.
             foreach (ILocalStatusLoader backend in backends)
             {

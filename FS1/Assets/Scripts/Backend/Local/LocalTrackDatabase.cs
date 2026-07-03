@@ -22,7 +22,7 @@ namespace FS1.Backend.Local
         // 지급 도메인 tx 에 끼는 적립과 달리 track 단독 쓰기다). tx-owning.
         UniTask UpsertAsync(long userId, TrackUpsertData data);
 
-        // 보상 수령을 ONE tx 로 영속화 (서버 wdb.SaveMainQuestReward 미러):
+        // 보상 수령을 ONE tx 로 영속화 (go 서버 wdb.SaveMainQuestReward 미러):
         // 보상 아이템 grant (itemDb.GrantAttachments, 이 conn 위에서) + main_quests upsert.
         // 락 순서 미러: items < main_quests. granted 아이템들의 POST-STATE 반환. tx-owning.
         UniTask<System.Collections.Generic.List<ItemRow>> SaveRewardAsync(
@@ -110,7 +110,7 @@ namespace FS1.Backend.Local
 
             if (data.HasMainQuest)
             {
-                // 진행 적립의 upsert — 서버 saveMainQuestBatch 미러. rewarded 는 진행
+                // 진행 적립의 upsert — go 서버 saveMainQuestBatch 미러. rewarded 는 진행
                 // 저장 경로에선 항상 현재 상태 그대로 기록된다. state 도 호출측이 넘긴
                 // 현재 메모리 state 그대로 — 적립은 state 를 절대 바꾸지 않으며(R2),
                 // rowless 유저의 최초 INSERT 가 이 경로일 때 파생 state 가 함께 기록된다.
@@ -181,7 +181,7 @@ namespace FS1.Backend.Local
 
         public bool Rewarded;
 
-        // 적립 반영 후의 전체 play_tracks JSON (부분 패치가 아닌 전체 교체 — 서버의
+        // 적립 반영 후의 전체 play_tracks JSON (부분 패치가 아닌 전체 교체 — go 서버의
         // 단일 JSON 컬럼 UpdatePlayTracks 와 동일). null = play track 변경 없음.
         public string PlayTracksJson;
     }

@@ -7,8 +7,7 @@ namespace FS1.Network.Clients
 {
     // FGatewayStatusFailedEvent — gatewayd /endpoint/status 호출 실패 시 NetworkEventBus
     // publish. 운영 환경에서 ops dashboard / 알림 시스템이 이 이벤트를 구독해서 gatewayd
-    // outage 를 detect. 단순 Debug.LogWarning 만 있던 이전 동작은 운영자가 console 을
-    // 직접 보고 있을 때만 detection 가능 — 자동화된 monitoring 으로 격상.
+    // outage 를 자동으로 detect (운영자가 console 을 직접 보고 있지 않아도 되도록).
     public readonly struct FGatewayStatusFailedEvent
     {
         public readonly int StatusCode;
@@ -27,7 +26,7 @@ namespace FS1.Network.Clients
     //   - X-Secret-Session 헤더 미필요 (pre-login)
     //   - LobbyClient/PushClient 와 *base server* 가 다름 (gatewayd vs lobbyd/pushd)
     // 그러나 NetworkEventBus 는 inject 받아 실패 시 FGatewayStatusFailedEvent 발행 —
-    // gatewayd outage 가 silently 묻히지 않도록 (이전 Debug.LogWarning 만 했던 회귀).
+    // gatewayd outage 가 console 로그에만 묻히지 않고 자동 monitoring 에도 잡히도록.
     public sealed class StatusClient : IStatusClient
     {
         // gatewayd /endpoint/status 는 부팅(최초 로그인)의 *동기* 경로에서도 호출되므로

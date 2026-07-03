@@ -7,7 +7,7 @@ namespace FS1.Backend
     //
     // **production 빌드 금지** — password 를 평문으로 보관해 process dump / heap
     // inspection 으로 추출 가능. `#if UNITY_EDITOR || DEVELOPMENT_BUILD` 가드로
-    // release 빌드에서는 컴파일 자체 제외 (code review MEDIUM #5). production 은
+    // release 빌드에서는 컴파일 자체 제외. production 은
     // EncryptedPlayerPrefs 또는 platform-native secure storage 로 교체 (SESSION_TODO).
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     public sealed class MemoryAuthCredentialStore : IAuthCredentialStore

@@ -10,6 +10,12 @@ using FS1.Network.Errors;
 
 namespace FS1.Network.Core
 {
+    // Transport base for every FS1.Network.Clients client (currently ILobbyClient /
+    // LobbyClient). Owns the session/event-bus/config triad and funnels every request
+    // through SendAsync, which publishes success via PublishL2CResponse and routes
+    // failure through HandleError (EErrorHandle: Toast/Close/Login) before forwarding to
+    // the caller's onError. See OnTransientServerError below for why a 5xx failure is
+    // deliberately NOT folded into OnSessionExpired.
     public abstract class NetworkClientBase
     {
         protected readonly NetworkSession session;
@@ -60,15 +66,13 @@ namespace FS1.Network.Core
             return response;
         }
 
-        // Phase I (server-scalability spec AC #27 retry locus):
-        //
         // SendWithRetry wraps SendAsync with backoff+jitter retry for 5xx transient
         // failures. Only callers marked with [Idempotent] should use this — see
         // IdempotentAttribute for the eligibility criterion.
         //
         // Retry policy:
         //   max 3 retries (4 total attempts)
-        //   delay = retryBaseMs * attempt + Random.Range(0, retryJitterMs)
+        //   delay = RetryBaseMs * (attempt + 1) + Random.Range(0, RetryJitterMs)
         //   = [100..600, 200..700, 300..800] for default 100/500.
         //
         // Stop conditions:
@@ -164,7 +168,7 @@ namespace FS1.Network.Core
             // additive upsert-by-id) rather than inventing a new facility event — but
             // FacilityBuy carries a SINGLE Facility, so FAN OUT one event per element
             // (a cheat amount>1 or a multi-attach mail can grant several). This is the
-            // online half of DD1; localbackend LocalBackend publishes the same FacilityBuy(s).
+            // online half of DD1; the localbackend LocalGrantSideEffectPublisher publishes the same FacilityBuy(s).
             IReadOnlyList<Facility> facilities =
                 TryExtractList<Facility>(data, "Facility", facilityPropertyCache, typesWithoutFacility);
             if (facilities != null && facilities.Count > 0)
@@ -180,7 +184,7 @@ namespace FS1.Network.Core
             // L2C.CrewHire (→ CrewStore.HandleCrewHire → UpsertCrews, additive
             // upsert-by-No) rather than a dedicated event — but CrewHire carries a SINGLE
             // Crew, so FAN OUT one event per element, exactly like the Facility→FacilityBuy
-            // fan-out above. The localbackend LocalBackend publishes the same CrewHire(s).
+            // fan-out above. The localbackend LocalGrantSideEffectPublisher publishes the same CrewHire(s).
             IReadOnlyList<Crew> crew = TryExtractList<Crew>(data, "Crew", crewPropertyCache, typesWithoutCrew);
             if (crew != null && crew.Count > 0)
             {
@@ -324,15 +328,13 @@ namespace FS1.Network.Core
             return prop.GetValue(data) as FS1.Network.TrackDiff;
         }
 
-        // Phase A0 walking skeleton (Codex Finding 3 + plan I1):
-        // 세 가지 실패 mode 를 분리해 처리. 이전엔 401만 ClearSession 했고 나머지는
-        // OnNetworkError / OnServerError 만 발생 — recovery 가 모호했다.
+        // HandleError 는 네 가지 실패 mode 를 분리해 처리한다:
         //
         //   Mode 1 — 401 authoritative session 만료 → ClearSession + OnSessionExpired
         //   Mode 2 — StatusCode 0 (UnityWebRequest network failure) → 동일하게 처리
         //            (URL 도달 불가 = 사실상 session 못 씀)
         //   Mode 3 — 5xx server transient → OnTransientServerError. session 유지.
-        //            caller (또는 미래의 SendWithRetry) 가 backoff+jitter 로 재시도.
+        //            caller (SendWithRetry) 가 backoff+jitter 로 재시도.
         //   Mode 4 — 4xx with ErrorData → application error (game logic), 기존 경로
         private void HandleError<T>(NetworkResponse<T> response, Action<Proto> onError)
         {

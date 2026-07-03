@@ -16,11 +16,10 @@ namespace FS1.Backend.Local.World
     // names map 1:1 against go `wtrack` (IsMainQuestCompleted / GetNonAccumulatingValue /
     // IsPlayTrackQuestCompleted / GetPlayTrackKey / GetPlayTrackValue / AccumulateToDiff /
     // ApplyTrackDiff / RewardMainQuest / RefreshMainQuest) so the localbackend authority greps
-    // against the same vocabulary as the server it mirrors AND the online TrackStore.cs (the
-    // three-mirror alignment, MAINQUEST_TRACKING.md): the backend's old self-contained
-    // `CheckCompletion` is SPLIT here into the go pair IsMainQuestCompleted (outer dispatch) +
-    // GetNonAccumulatingValue (per-type value), so one name greps across server wtrack /
-    // TrackStore / localbackend.
+    // against the same vocabulary as the go server it mirrors AND the online TrackStore.cs (the
+    // three-mirror alignment, MAINQUEST_TRACKING.md): completion judgment is split into the go
+    // pair IsMainQuestCompleted (outer dispatch) + GetNonAccumulatingValue (per-type value), so
+    // one name greps across go wtrack / TrackStore / localbackend.
     //
     // What stays on the ROUTE (LocalTrackBackend), NOT here — exactly as go keeps the request
     // envelope in `route/track`, never `wtrack`: the SQLite transaction, the per-backend

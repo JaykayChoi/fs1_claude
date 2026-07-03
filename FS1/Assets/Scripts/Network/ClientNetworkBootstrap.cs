@@ -19,8 +19,10 @@ namespace FS1.Network
     ///
     /// pushd lifecycle:
     ///  • Login 성공 → NetworkEventBus 가 L2C.Login publish → OnLoginReceived 호출 →
-    ///    lobby.ReqRegisterChat() → 성공 시 push.StartFetchLoop().
-    ///  • 세션 만료 → lobby.OnSessionExpired → push.StopFetchLoop().
+    ///    lobby.ReqRegisterChat() → 성공 시 push.ReqStatus() (pushd 세션을 Closed →
+    ///    OnConnected 로 전환) → 성공 시 push.StartFetchLoop().
+    ///  • 세션 만료 → lobby.OnSessionExpired 와 push.OnSessionExpired 둘 다 구독 (같은
+    ///    세션을 공유하므로 먼저 401 을 받는 쪽이 곧 다른 쪽의 만료) → push.StopFetchLoop().
     ///  • IPushClient 는 ProjectLifetimeScope 에서 enablePushd=true 때만 등록되므로
     ///    enablePushd=false 시 push 가 null 이고 모든 pushd 코드가 short-circuit.
     ///

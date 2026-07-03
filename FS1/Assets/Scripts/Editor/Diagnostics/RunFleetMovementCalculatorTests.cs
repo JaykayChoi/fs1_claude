@@ -224,11 +224,11 @@ namespace FS1.Editor.Diagnostics
 
         // Regression guard for the FleetMovementResult.PathLength field.
         // PathLength must equal the wrap-aware Euclidean sum over the FULL
-        // A* result from leg-origin (server-derived start) to the
+        // A* result from leg-origin (go-server-derived start) to the
         // pathfinder-snapped goal, NOT just the remaining tail from the
         // current cursor. This is what makes the client's local eta
         // computation (`moveStartUnixSec + ceil(PathLength / speed)`) match the
-        // server's EtaArrivalUnix arithmetic apples-to-apples — the eta-
+        // go server's EtaArrivalUnix arithmetic apples-to-apples — the eta-
         // diff cross-check in OceanSceneManager depends on the two
         // quantities being defined identically.
         private static void TestPathLengthFieldComputedOverFullPath(WorldTilemapData tilemap)
@@ -254,8 +254,8 @@ namespace FS1.Editor.Diagnostics
         }
 
         // Regression guard for FleetMovementResult.FullPathWaypointCount.
-        // The field must equal len(A* result) from server-derived start to
-        // pathfinder-snapped goal — the same quantity the server packs
+        // The field must equal len(A* result) from go-server-derived start to
+        // pathfinder-snapped goal — the same quantity the go server packs
         // into co.fleet.waypoint_count. At t=moveStart (elapsed=0), the
         // cursor hasn't advanced, so RemainingWaypoints.Count must equal
         // the full count.
@@ -285,7 +285,7 @@ namespace FS1.Editor.Diagnostics
         // Validates the divergence-detection fallback decision via the
         // extracted ShouldFallback pure function. localEta is anchored to
         // MoveStartUnixSec (NOT a `now` clock): localEta = MoveStartUnixSec +
-        // ceil(PathLength/speed), the SAME formula and inputs the server uses
+        // ceil(PathLength/speed), the SAME formula and inputs the go server uses
         // for EtaArrivalUnix. r.PathLength is the FULL leg length (see
         // TestPathLengthFieldComputedOverFullPath), so etaDiff is a pure
         // comparison of the two A* full-path lengths — independent of how long
@@ -294,25 +294,23 @@ namespace FS1.Editor.Diagnostics
         //   (1) eta matches → no fallback.
         //   (2) eta drift > 5s → fallback (true A* corridor divergence).
         //   (3) eta matches but count differs → NO fallback. The count
-        //       comparison is asymmetric (server frozen at leg origin vs
+        //       comparison is asymmetric (go server frozen at leg origin vs
         //       client at current pos) so it is reported via the out-param
         //       for diagnostics but not used in the decision.
         //   (4) stationary (EtaArrivalUnixSec == 0) → no fallback regardless of
-        //       any other field (the server's eta math collapses to 0).
-        //   (5) leg long in flight → no fallback. Regression guard for the
-        //       reported bug: a /fleet/target snapshot re-seeded on Ocean
-        //       re-entry many seconds later. Because localEta anchors to
-        //       MoveStartUnixSec, etaDiff stays 0 regardless of elapsed time. The
-        //       previous `nowUnixSec + PathLength/speed` formula yielded
-        //       etaDiff = elapsedSec here (≈57s in the field repro), false-
-        //       firing /fleet/path on every mid-voyage Ocean re-entry.
+        //       any other field (the go server's eta math collapses to 0).
+        //   (5) leg long in flight → no fallback. localEta anchors to
+        //       MoveStartUnixSec (never `now`), so etaDiff must stay 0
+        //       regardless of how many seconds have elapsed since the leg
+        //       began — a /fleet/target snapshot re-seeded on Ocean re-entry
+        //       long after the leg started must not false-fire the fallback.
         //   (6) non-integer fullLeg/speed → ceil rounding regression guard.
         private static void TestEtaDiffFallbackCountSignal(WorldTilemapData tilemap)
         {
             _ = tilemap; // pure logic test — tilemap parameter kept for signature parity
 
             // Hand-built fleet snapshots. EtaArrivalUnixSec and WaypointCount are
-            // the server-reported values; PathLength and FullPathWaypointCount
+            // the go-server-reported values; PathLength and FullPathWaypointCount
             // are the client-computed result over the FULL leg. Speed is fixed
             // at 5 tiles/s.
             const float speed = 5f;
@@ -320,7 +318,7 @@ namespace FS1.Editor.Diagnostics
             // FULL-leg PathLength — the quantity FleetMovementCalculator
             // actually produces (path from the frozen leg-start to the goal).
             // localEta = MoveStartUnixSec + ceil(500/5) = 1000 + 100 = 1100, which
-            // mirrors the server's EtaArrivalUnix for the same leg.
+            // mirrors the go server's EtaArrivalUnix for the same leg.
             const float fullLegPathLength = 500f;
             const long matchingEtaArrivalUnixSec = moveStartUnixSec + 100; // = 1100
             const int waypointCount = 354;
@@ -365,7 +363,7 @@ namespace FS1.Editor.Diagnostics
                 "eta drift > 5s must trigger fallback");
 
             // (3) eta matches but waypoint count differs → NO fallback.
-            // Count comparison is asymmetric (server frozen at leg origin,
+            // Count comparison is asymmetric (go server frozen at leg origin,
             // client at current pos), so it is reported via the out-param
             // for diagnostics but not used in the decision.
             Fleet countDriftFleet = new Fleet
@@ -402,15 +400,15 @@ namespace FS1.Editor.Diagnostics
                     out _, out _, out _, out _, out _),
                 "stationary (EtaArrivalUnixSec==0) must NOT trigger fallback regardless of PathLength/Count");
 
-            // (5) Leg long in flight → no fallback. This is the reported-bug
-            // regression guard. The snapshot is a /fleet/target reply re-seeded
-            // on Ocean re-entry long after the leg began: the calculator paths
-            // from the frozen leg-start, so r.PathLength is the FULL leg (500)
-            // and the client recomputes the same WaypointCount the server
-            // froze. Because localEta = MoveStartUnixSec + ceil(fullLeg/speed) has
-            // no `now` term, etaDiff is 0 no matter how many seconds elapsed.
-            // The old `nowUnixSec + PathLength/speed` formula produced
-            // etaDiff = elapsedSec here and false-fired the fallback.
+            // (5) Leg long in flight → no fallback. The snapshot is a
+            // /fleet/target reply re-seeded on Ocean re-entry long after the leg
+            // began: the calculator paths from the frozen leg-start, so
+            // r.PathLength is the FULL leg (500) and the client recomputes the
+            // same WaypointCount the go server froze. Because localEta =
+            // MoveStartUnixSec + ceil(fullLeg/speed) has no `now` term, etaDiff
+            // must stay 0 no matter how many seconds have elapsed — eta MUST
+            // derive from MoveStartUnixSec + the full leg length, never from
+            // elapsed/`now`-relative time.
             //
             // This case validates the DECISION FORMULA (the MoveStart anchor),
             // reusing the full-leg `result` above — ShouldFallback reads only

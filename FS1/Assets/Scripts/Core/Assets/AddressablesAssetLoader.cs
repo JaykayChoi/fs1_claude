@@ -8,6 +8,13 @@ using UnityEngine.ResourceManagement.AsyncOperations;
 
 namespace FS1.Core.Assets
 {
+    // IAssetLoader impl backed by Addressables. Tracks live handles in three separate
+    // dictionaries — handles (LoadAsync, released per-address via Release), cachedHandles
+    // (LoadCachedAsync/TryLoadCachedAsync, meant to stay resident and released only via
+    // ReleaseCached), subAssetHandles (LoadAllAsync, sub-asset lists e.g. a sliced sprite
+    // sheet) — each has distinct release semantics, so loading the same address through
+    // two different APIs must not collide in one shared key-space. ReleaseAll tears down
+    // all three at once (scene/session teardown).
     public sealed class AddressablesAssetLoader : IAssetLoader, IDisposable
     {
         private readonly Dictionary<string, AsyncOperationHandle> handles = new();

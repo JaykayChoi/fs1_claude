@@ -64,7 +64,7 @@ namespace FS1.Editor.Diagnostics
                 $"pre-init GetUnixSec should be ~local, got={got} local={local}");
         }
 
-        // After feeding a server time that is 1 hour ahead of local, the
+        // After feeding a go server time that is 1 hour ahead of local, the
         // clock should report ~serverSec on the next read (with main-thread
         // slack tolerance). Also confirms IsInitialized flips.
         private static void TestUpdateAlignsToServer()

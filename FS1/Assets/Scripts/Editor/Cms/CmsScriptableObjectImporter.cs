@@ -2714,7 +2714,9 @@ namespace FS1.Editor.Cms
             if (string.IsNullOrEmpty(value))
                 return result;
                 
-            // CSV format: "(51506,51507,51508)" - remove parentheses and split by comma
+            // CSV format (this field only — the full row is prefixed by a leading
+            // `oid,` column before it): "(51506,51507,51508)" - remove parentheses
+            // and split by comma
             value = value.Trim('(', ')', ' ', '"');
             if (string.IsNullOrEmpty(value))
                 return result;
@@ -2738,7 +2740,9 @@ namespace FS1.Editor.Cms
             if (string.IsNullOrEmpty(value))
                 return result;
 
-            // CSV format: `("None","기초 자원","가공 시설")` - remove outer parentheses
+            // CSV format (this field only — the full row is prefixed by a leading
+            // `oid,` column before it): `("None","기초 자원","가공 시설")` - remove
+            // outer parentheses
             value = value.Trim('(', ')', ' ');
             if (string.IsNullOrEmpty(value))
                 return result;
@@ -2769,7 +2773,9 @@ namespace FS1.Editor.Cms
             if (string.IsNullOrEmpty(value))
                 return result;
                 
-            // CSV format: "(Consumable,Equipment,Monster)" - remove parentheses and split by comma
+            // CSV format (this field only — the full row is prefixed by a leading
+            // `oid,` column before it): "(Consumable,Equipment,Monster)" - remove
+            // parentheses and split by comma
             value = value.Trim('(', ')', ' ', '"');
             if (string.IsNullOrEmpty(value))
                 return result;

@@ -6,18 +6,18 @@ using FS1.Cms;
 namespace FS1.Backend.Local
 {
     // SERVER-PARITY: go/lobbyd/world/wtrack/track.go#AccumulateToDiff — change both sides
-    // GetItem 적립의 순수 계산기 — 서버 wtrack(accumulateToMainQuestDiff +
+    // GetItem 적립의 순수 계산기 — go 서버 wtrack(accumulateToMainQuestDiff +
     // accumulateToPlayTrackDiff)의 localbackend 미러. DB/모델/이벤트를 모르는 pure C# 라서
     // Editor 러너가 단독으로 단위 테스트한다. 세 mutation backend(Mail receive/receiveAll,
     // Cheat item, Facility buy)가 공유하는 단일 규칙 소스.
     //
-    // 서버 규칙 (spec Tracking-type semantics):
+    // go 서버 규칙 (spec Tracking-type semantics):
     //   1. 현재 퀘스트 카운트: TrackingType==GetItem && !UsePlayTrack && !rewarded &&
     //      ConditionValue1==itemNo 일 때 적립, QuestCount 캡.
     //   2. play tracks: UsePlayTrack && 적립형(GetItem) 인 모든 CMS 행의 키 집합 —
     //      미래 퀘스트 포함(사전 적립이 목적). 키 "trackingType:cond1:cond2".
     //      키 집합을 먼저 만들어 중복 (cond1, cond2) 행이 이중 적립되지 않게 한다
-    //      (서버 buildPlayTrackKeys 의 set 과 동일).
+    //      (go 서버 buildPlayTrackKeys 의 set 과 동일).
     public static class TrackAccumulator
     {
         public static string PlayTrackKey(ETrackingType trackingType, int cond1, int cond2)
@@ -30,7 +30,7 @@ namespace FS1.Backend.Local
         // 직접 받아 fake 행으로 단위 테스트가 가능하다; 현재 CMS 에 GetItem/UsePlayTrack
         // 행이 없어 실데이터만으로는 적립 경로를 검증할 수 없기 때문).
         // currentQuestNo <= 0 (rowless 유저) 은 첫 퀘스트(최소 No)로 대체한다
-        // (서버 MainQuestArr[0] 기본값의 미러).
+        // (go 서버 MainQuestArr[0] 기본값의 미러).
         public static TrackAccumulationResult AccumulateGetItems(
             IReadOnlyList<CmsMainQuestRow> questRows,
             int currentQuestNo,
@@ -83,7 +83,7 @@ namespace FS1.Backend.Local
             {
                 foreach (KeyValuePair<int, long> grant in grants)
                 {
-                    // GetItem 조건: cond1 = ItemNo 정확 일치 (서버 genv.IsConditionMet)
+                    // GetItem 조건: cond1 = ItemNo 정확 일치 (go 서버 genv.IsConditionMet)
                     if (grant.Value <= 0 || grant.Key != cond1)
                     {
                         continue;

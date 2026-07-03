@@ -15,8 +15,8 @@ namespace FS1.Game.DebugTools.Console.Features
     public sealed class CollisionOverlayFeature
         : ICollisionOverlayFeature, IConsoleSceneObserver
     {
-        // Tile iteration range around (0,0) for collider scan. Matches the
-        // pre-refactor value from the legacy CmdCollision implementation.
+        // Tile iteration range around (0,0) for collider scan. Covers the full
+        // homestead tile range around origin; retune if map size changes.
         private const int IterRange = 150;
 
         private GameObject overlay;

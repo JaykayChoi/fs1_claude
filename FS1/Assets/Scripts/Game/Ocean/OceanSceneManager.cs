@@ -225,7 +225,7 @@ namespace FS1.Game.Ocean
                 // SeedFleet runs, so an arbitrary zero start is harmless —
                 // the visible ship position arrives via SeedFleet → SetPosition.
                 // Initial speed is the client-side default that matches the
-                // server's genv.OceanFleetSpeed const; ApplyFleetMovement
+                // go server's genv.OceanFleetSpeed const; ApplyFleetMovement
                 // overrides it with `(float)fleet.Speed` on the first reply.
                 shipController.Init(Vector2.zero, collision, FleetStore.OceanFleetSpeedDefault);
                 oceanCamera.Init(shipController, config.MinZoom, config.MaxZoom);
@@ -279,8 +279,8 @@ namespace FS1.Game.Ocean
             }
             catch (System.Exception ex)
             {
-                // Hard asset/catalog throw (the InvalidOperationExceptions above) used to
-                // fault this UniTaskVoid unobserved. Route it through the gate instead so
+                // Hard asset/catalog throw (the InvalidOperationExceptions above) would
+                // otherwise fault this UniTaskVoid unobserved. Route it through the gate instead so
                 // the coordinator's pre-reveal catch fires (manual → toast+retry; automatic
                 // → proceed-after-timeout) rather than the load silently hanging until the
                 // 15s timeout.

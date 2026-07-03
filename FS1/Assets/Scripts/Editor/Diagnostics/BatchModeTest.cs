@@ -10,7 +10,11 @@ public class BatchModeTest
         
         try
         {
-            // Debug: List all assets in Cms/Tables (legacy diagnostic — Resources.LoadAll no longer finds CMS tables since they live outside Resources/).
+            // Debug: List all assets in Cms/Tables (legacy diagnostic — Resources.LoadAll no
+            // longer finds CMS tables since they live outside Resources/). CAUTION: if the
+            // fallback-path search below also fails to find the table, the `return;` on
+            // itemTable == null exits the method WITHOUT reaching either EditorApplication.Exit
+            // call — batch mode would hang indefinitely instead of failing fast.
             Debug.Log("Debug: Listing all assets in Scripts/Cms/Tables folder...");
             var allAssets = Resources.LoadAll<ScriptableObject>("Cms");
             Debug.Log($"Found {allAssets.Length} assets in Cms:");

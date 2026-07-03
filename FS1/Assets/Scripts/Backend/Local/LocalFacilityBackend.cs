@@ -92,8 +92,8 @@ namespace FS1.Backend.Local
         // (e.g. a rapid double-click while the first is awaiting its tx) would BOTH validate
         // pre-spend and BOTH commit — overspending materials, driving an item amount negative,
         // or buying two facilities past the cap. Online the go server serializes every request
-        // per session (one genv, one goroutine at a time); in localbackend there is no server to
-        // serialize, so this lock plays that role. ONE lock shared by Move + Buy because they
+        // per session (one genv, one goroutine at a time); in localbackend there is no go server
+        // to serialize, so this lock plays that role. ONE lock shared by Move + Buy because they
         // share the same facility + items models — a Buy spend and a Move must not interleave
         // either. The lock is held across the tx await and the post-commit mutate+publish, so a
         // second caller blocks until the first has fully published its result.
@@ -152,11 +152,12 @@ namespace FS1.Backend.Local
         private readonly LocalItemWorld itemWorld;
 
         // The localbackend wfleet mirror — the shared thin fleet-domain logic (the go world/wfleet
-        // twin). This backend's 선창 (cargo) fallback gates on the homestead dock judgment, which
-        // used to be a PRIVATE copy here duplicated against LocalFleetBackend's; both now call
-        // the single LocalFleetWorld.IsFirstFleetDockedAtHomestead. A DI singleton over the SAME
-        // shared LocalFleetModel this backend already injects, so the gate reads the very Secure*
-        // fleet state the Fleet loader fills (the cheat-defense invariant is unchanged).
+        // twin). This backend's 선창 (cargo) fallback gates on the homestead dock judgment via the
+        // single LocalFleetWorld.IsFirstFleetDockedAtHomestead — both this backend and
+        // LocalFleetBackend call the SAME method, so the gate can never drift between domains. A
+        // DI singleton over the SAME shared LocalFleetModel this backend already injects, so the
+        // gate reads the very Secure* fleet state the Fleet loader fills (the cheat-defense
+        // invariant is unchanged).
         private readonly LocalFleetWorld fleetWorld;
 
         // The localbackend wfacility mirror — the THIN facility-domain logic (the go world/wfacility
@@ -215,11 +216,11 @@ namespace FS1.Backend.Local
         // double-spend, then publishes the SETTLED FacilityStatus (plus a cumulative
         // ItemDiffEvent) — so a returning player gets all elapsed production settled in
         // one pass instead of firing N per-facility AddProducedCount calls. This is the
-        // localbackend analog of the server serving facility/status: it is the "status-equivalent point".
+        // localbackend analog of the go server serving facility/status: it is the "status-equivalent point".
         //
         // The whole settle → persist → publish block runs under mutationLock (like every other
         // mutation here) — without it a concurrent Buy/Move/Keep during the login sweep could
-        // validate against a half-settled model. The settlement byte-for-byte mirrors the server
+        // validate against a half-settled model. The settlement byte-for-byte mirrors the go server
         // settleAllFacilities + AddProducedCountAsync steps (4)-(9): facility_id-asc order, the
         // cumulative `consumed` accounting, the carry-vs-stop clock model, sticky
         // produced_production_no, NO GetItem hook (consumption only). See SettleAllFacilities.
@@ -228,7 +229,7 @@ namespace FS1.Backend.Local
         // load BEFORE facility (Order 2), so at settlement time the shared item model is
         // populated (to consume materials) and the crew model is loaded (so EnsureRebuiltAsync
         // can derive AssignedCrewNo). Defensively, if the crew model is not loaded we SKIP
-        // settlement and publish the unsettled status (the server's CodeInvalidState analog —
+        // settlement and publish the unsettled status (the go server's CodeInvalidState analog —
         // in localbackend we never crash a login, we just emit the load-only status).
         //
         // SERVER-PARITY: go/lobbyd/route/facility/facility.go#handleStatus — change both sides
@@ -293,7 +294,7 @@ namespace FS1.Backend.Local
         // TEST-ONLY load path: load the model + rebuild + publish the (UN-settled) FacilityStatus,
         // WITHOUT running the batch settlement. The per-facility production endpoint tests
         // (AddProducedCount / GetProducedItems / ChangeProduction / AssignCrew) seed a producing
-        // facility then load and exercise ONE endpoint in isolation — the server analog is calling
+        // facility then load and exercise ONE endpoint in isolation — the go server analog is calling
         // that endpoint without a preceding facility/status, so those tests must NOT have the load
         // settle their seeded state out from under them. Production code always uses
         // LoadAndPublishAsync (which DOES settle); this exists solely so the legacy per-facility
@@ -360,12 +361,12 @@ namespace FS1.Backend.Local
             var mergedSpends = new Dictionary<int, long>();
 
             // 선창 (cargo) fallback — the SECOND cumulative map, the mirror of `consumed` for the
-            // FirstFleet's cargo (the server's settleAllFacilities consumedCargo). When the fleet
+            // FirstFleet's cargo (the go server's settleAllFacilities consumedCargo). When the fleet
             // is docked, ownedByNo ALSO counts the cargo net of what earlier facilities already
             // drew from it (tracked here), so facility B sees the cargo facility A consumed — no
             // intra-batch double-spend. Each spend is split itemstore-first then cargo; all cargo
             // draws fold into ONE shared parsed slot list (cargoSlots), marshaled once into ONE
-            // newCargoJson → ONE fleets UPDATE → ONE published fleet (the server's single newCargo).
+            // newCargoJson → ONE fleets UPDATE → ONE published fleet (the go server's single newCargo).
             bool docked = fleetWorld.IsFirstFleetDockedAtHomestead();
             fleetModel.TryGetFirstEntry(out FleetModelEntry fleet); // null-safe below
             var consumedCargo = new Dictionary<int, long>();
@@ -427,7 +428,7 @@ namespace FS1.Backend.Local
                     consumed.TryGetValue(need.Key, out long already);
                     long ownedNet = itemModel.OwnedAmount(need.Key) - already;
                     // ownedByNo also counts the docked cargo, net of what earlier facilities drew
-                    // from it (consumedCargo) — the server's ownedByNo cargo extension (A6).
+                    // from it (consumedCargo) — the go server's ownedByNo cargo extension (A6).
                     if (docked && fleet != null)
                     {
                         consumedCargo.TryGetValue(need.Key, out long cargoAlready);
@@ -453,7 +454,7 @@ namespace FS1.Backend.Local
                 // The inv part folds into mergedSpends + consumed (the itemstore total); the cargo
                 // part decrements the shared cargoSlots list + folds into consumedCargo. ownedByNo
                 // above already guaranteed inv + cargo covers the spend, so cargoPart never exceeds
-                // the remaining cargo. This is the localbackend mirror of the server settleAllFacilities
+                // the remaining cargo. This is the localbackend mirror of the go server settleAllFacilities
                 // per-spend inv-first/cargo split.
                 int produced = timeCount < materialCount ? timeCount : materialCount;
                 foreach (KeyValuePair<int, long> need in perCycleByNo)
@@ -526,7 +527,7 @@ namespace FS1.Backend.Local
                 return null;
             }
 
-            // Marshal the merged cargo delta ONCE (the server's single newCargo). Null when no
+            // Marshal the merged cargo delta ONCE (the go server's single newCargo). Null when no
             // cargo was drawn (no fleets write); NULL string when the cargo emptied.
             string newCargoJson = cargoChanged
                 ? LocalFleetModel.MarshalCargoSlots(cargoSlots)
@@ -1191,8 +1192,8 @@ namespace FS1.Backend.Local
                     prod.MaterialItemNos, prod.MaterialItemAmounts);
 
                 // 선창 (cargo) fallback: the affordability must count the FirstFleet's cargo when
-                // docked, exactly like the server's cargo-aware ownedByNo — otherwise a facility
-                // whose materials live only in cargo would settle 0 cycles in localbackend while the server
+                // docked, exactly like the go server's cargo-aware ownedByNo — otherwise a facility
+                // whose materials live only in cargo would settle 0 cycles in localbackend while the go server
                 // settles them. Resolve the docking gate + the FirstFleet entry ONCE here, BEFORE
                 // computing materialCount, and add the docked cargo amount into `owned`.
                 bool docked = fleetWorld.IsFirstFleetDockedAtHomestead();
@@ -1500,11 +1501,10 @@ namespace FS1.Backend.Local
                 }
 
                 // Storage too full for even one whole Goods cycle → reject, no state change (the
-                // client mirrors this gate to avoid a doomed request). The ONLY remaining all-or-
-                // nothing case. No per-item CheckCanInc cap gate here anymore: go's single path
-                // dropped ValidateOptionalDiff (and its caps clause) with this change — an over-cap
-                // product is dropped by GrantAttachments instead, the batch-path behavior. Latent
-                // today (all CMS Goods are uncapped).
+                // client mirrors this gate to avoid a doomed request). The per-item MaxAmount is
+                // gated separately at (8c) on the final aggregated grants (the go OverflowItems
+                // backstop mirror) — an over-cap collect rejects there instead of GrantAttachments
+                // silently dropping the grant while produced_count decrements.
                 if (cyclesToGrant <= 0)
                 {
                     return RejectGetProducedItems(EErrorCode.StorageCapacityExceeded, onError);
@@ -1567,6 +1567,20 @@ namespace FS1.Backend.Local
                     {
                         grants.TryGetValue(expItemNo, out long runningExp);
                         grants[expItemNo] = runningExp + expAmount;
+                    }
+                }
+
+                // (8c) Per-item MaxAmount gate (the go OverflowItems backstop mirror,
+                // get_produced_items.go). The storage clamp covers only the Goods TOTAL; an
+                // over-cap item would be dropped inside GrantAttachments while produced_count
+                // still decrements below — permanent output loss. Reject the whole collect
+                // instead, decrementing nothing. Checked against the Secure* item model per
+                // aggregated item_no; exp is included (it rides the same grant and cap).
+                foreach (KeyValuePair<int, long> g in grants)
+                {
+                    if (!itemWorld.CheckCanInc(g.Key, g.Value))
+                    {
+                        return RejectGetProducedItems(EErrorCode.ItemLimitExceeded, onError);
                     }
                 }
 
@@ -1899,6 +1913,22 @@ namespace FS1.Backend.Local
                     grants[expItemNo] = runningExp + totalExp;
                 }
 
+                // (6c) Per-item MaxAmount gate (the go OverflowItems backstop mirror,
+                // get_all_produced_items.go — which also cap-checks the same-itemNo fold across
+                // facilities). The storage clamp covers only the Goods TOTAL; an over-cap item
+                // would be dropped inside GrantAttachments while every saveRow's produced_count
+                // still decrements — permanent output loss across the batch. Reject the whole
+                // batch instead, committing nothing. `grants` already aggregates per item_no
+                // across facilities (and includes the exp fold), so one check per entry covers
+                // the multi-facility same-product case.
+                foreach (KeyValuePair<int, long> g in grants)
+                {
+                    if (!itemWorld.CheckCanInc(g.Key, g.Value))
+                    {
+                        return RejectGetAllProducedItems(EErrorCode.ItemLimitExceeded, onError);
+                    }
+                }
+
                 // (7) Persist (the FIRST await) — grant the aggregated items + write every touched
                 // facility's produced_count + produced_production_no + the track upsert, all in ONE
                 // tx; returns the granted items' post-state. On a DB throw, reject InvalidState
@@ -1955,14 +1985,12 @@ namespace FS1.Backend.Local
                 //
                 // DROP gate: build the diff ONLY for item_nos present in grantedByNo (i.e. actually
                 // granted). GrantAttachments drops any item whose aggregated grant would breach its
-                // MaxAmount cap (the go finalizeItemActionInc OverflowItems mirror), and such an
-                // item_no never lands in `granted` / grantedByNo. Iterating `grants` (the requested
-                // delta) instead would re-surface a dropped over-cap item in the response (and the
-                // reward popup) even though nothing was granted and nothing persisted — so we key on
-                // grantedByNo, carrying the requested delta only for item_nos that survived the cap.
-                // The saveRows / produced_count are UNCHANGED on a drop (the output is lost, exactly
-                // like go consumes produced_count regardless of overflow). Unreachable today — all
-                // CMS Goods are uncapped — but structurally correct for any future capped product.
+                // MaxAmount cap, and such an item_no never lands in `granted` / grantedByNo.
+                // Iterating `grants` (the requested delta) instead would re-surface a dropped item
+                // in the response (and the reward popup) even though nothing was granted. The (6c)
+                // pre-tx CheckCanInc gate rejects any over-cap collect before the tx (mirroring the
+                // go OverflowItems backstop), so a drop here is unreachable by construction — this
+                // gate stays as the response-shape backstop should the two checks ever diverge.
                 var responseItemDiff = new List<Item>(grantedByNo.Count);
                 foreach (KeyValuePair<int, long> g in grants)
                 {
@@ -2175,7 +2203,7 @@ namespace FS1.Backend.Local
                 // DB holds.
                 // GetItem 적립 (GO_RULE 훅 규칙의 localbackend 미러): 시설 구매는 시설의
                 // backing item number(row.ItemNo)로 적립한다 — FacilityNo 가 아님 (GetItem
-                // 키는 ItemNo; 서버 D4 와 동일 규칙). 소모 재료는 미적립 (spend 는 향후
+                // 키는 ItemNo; go 서버 D4 와 동일 규칙). 소모 재료는 미적립 (spend 는 향후
                 // SpendItem 타입의 몫). 적립 변경분은 buy tx 에 same-tx 로 들어간다.
                 TrackUpsertData trackUpsert = null;
                 TrackAccumulationResult trackResult = null;
@@ -2215,7 +2243,7 @@ namespace FS1.Backend.Local
                 // refresh the write-driven backup ONCE for the whole tx (LOCALBACKEND.md §6 step
                 // 5 — one call covers the facility row AND the items rows), then publish BOTH
                 // events that the online bridge (NetworkClientBase.DispatchResponseEffects)
-                // produces from a server FacilityBuy response:
+                // produces from a go server FacilityBuy response:
                 //
                 //   (a) FacilityBuy   → FacilityStore.HandleFacilityBuy upserts the new facility.
                 //   (b) ItemDiffEvent → ItemStore.HandleItemDiff applies the material deductions.
@@ -2232,7 +2260,7 @@ namespace FS1.Backend.Local
                 // are the post-deduction row state (HandleItemDiff overwrites them
                 // unconditionally). SpendStack returns the affected entry so we have Id/Lv/Opt
                 // without a second lookup. FacilityBuy.ItemDiff carries the SAME negative-delta
-                // list so the packet is shape-identical to the server response (the server's
+                // list so the packet is shape-identical to the server response (the go server's
                 // witem.DiffToProtoDiffWithoutState also carries negative amounts for consumed
                 // stacks). ONE diff entry per distinct material (the folded total), matching the
                 // single items-TABLE deduction per material the DB buy tx already applied
@@ -2726,8 +2754,8 @@ namespace FS1.Backend.Local
                     // so publish it in localbackend too — it is idempotent
                     // (FacilityStore.HandleFacilityMove upserts by Id, so re-publishing the
                     // unchanged facility is a no-op for the Store) and keeps the published-event
-                    // surface identical to the server path. Skipping the publish here was the only Move
-                    // success path that diverged from the server path.
+                    // surface identical to the go server path. Skipping the publish here was the only Move
+                    // success path that diverged from the go server path.
                     //
                     // The guard ALSO compares direction: a PURE ROTATION (same tile, new
                     // direction) DID change state and MUST persist, so it must NOT short-circuit
@@ -2875,11 +2903,11 @@ namespace FS1.Backend.Local
         // ── 선창 (cargo) fallback for facility material consumes ──────────────────────────────
         //
         // The homestead dock gate that decides whether a facility consume may draw its shortfall
-        // from the FirstFleet's 선창 (cargo) lives on LocalFleetWorld.IsFirstFleetDockedAtHomestead
-        // (the go wfleet mirror). It used to be a PRIVATE copy here, DUPLICATED with the fleet
-        // domain; the four consume paths above now call fleetWorld.IsFirstFleetDockedAtHomestead()
-        // so there is exactly one copy of the dock-judgment rule (read its header for the
-        // precise FleetDockStatus formula + the deliberate server divergence).
+        // from the FirstFleet's 선창 (cargo) lives SOLELY on LocalFleetWorld.IsFirstFleetDockedAtHomestead
+        // (the go wfleet mirror) — the four consume paths above all call
+        // fleetWorld.IsFirstFleetDockedAtHomestead() so there is exactly one copy of the
+        // dock-judgment rule (read its header for the precise FleetDockStatus formula + the
+        // deliberate go-server divergence).
 
         // Publishes the FirstFleet's updated cargo to FleetStore WITHOUT a movement signal and
         // WITHOUT blanking the ship roster — the C4 fleet-publish for a 선창 (cargo) draw. A facility
@@ -2891,7 +2919,7 @@ namespace FS1.Backend.Local
         // `shipsById` — so the ship roster is preserved (the ship-roster guard). This is deliberately
         // NOT a FleetStatus publish: FleetStore.HandleFleetStatus FULL-REPLACES both the fleet list
         // AND the ship list, so a FleetStatus carrying Fleets=[updatedFleet] would blank Ships. We
-        // also do NOT use the server's per-response `fleet` field (it is not on these localbackend
+        // also do NOT use the go server's per-response `fleet` field (it is not on these localbackend
         // generated response types). ItemDiff is left null — the facility path publishes its OWN
         // material ItemDiffEvent, and ItemStore does not subscribe to ItemUnloadAllCargo, so there is
         // no double-apply. The fleet is DOCKED (stationary) whenever cargo was drawn, so ToWireDto
@@ -2935,9 +2963,9 @@ namespace FS1.Backend.Local
         //   - the facility could settle >= 1 cycle right now: a crew is assigned, a recipe is set
         //     and resolvable in CMS, AND min(timeCount, materialCount) >= 1.
         //
-        // Time alone is NOT sufficient (the bug the stop model fixes): a facility with elapsed
-        // time but no crew or no materials cannot actually produce (AddProducedCount would reject
-        // it), so it must NOT be spuriously blocked. The caller MUST have rebuilt the derived
+        // Time alone is NOT sufficient: a facility with elapsed time but no crew or no materials
+        // cannot actually produce (AddProducedCount would reject it), so it must NOT be
+        // spuriously blocked. The caller MUST have rebuilt the derived
         // assignment view first (entry.AssignedCrewNo current). nowSec is unix SECONDS.
         private bool HasPendingProduction(FacilityModelEntry entry, long nowSec)
         {

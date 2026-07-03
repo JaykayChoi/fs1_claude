@@ -364,9 +364,8 @@ namespace FS1.Core.DI
 
             // Phase I: IStatusClient — gatewayd 의 /endpoint/status 호출.
             // EnableGateway 분기는 SessionRecoveryManager 내부에서 (호출 여부 조절).
-            // 항상 등록해야 SessionRecoveryManager 의 ctor 가 안전하게 inject 받음
-            // — 이전엔 EnableGateway 조건부 등록 + ctor 의 = null default 가 VContainer
-            // 버전 의존성으로 fragile (code review MEDIUM #2 fix).
+            // 항상 등록해야 SessionRecoveryManager 의 ctor 가 안전하게 inject 받음 —
+            // 조건부 등록 + ctor 의 default 파라미터는 VContainer 버전에 따라 fragile.
             builder.Register<StatusClient>(Lifetime.Singleton).As<IStatusClient>().AsSelf();
 
             // IPostLoginGameStateLoader composition-root branch — mirrors the
@@ -383,10 +382,10 @@ namespace FS1.Core.DI
             // Dev build: both impls compiled in; PostLoginLoaderResolverForDev dispatches by
             // BuildMode at call time and is the SOLE IPostLoginGameStateLoader. The two
             // concrete loaders register AsSelf-ONLY so the resolver can inject them
-            // directly — mirrors the IAuthBackend branch below. Previously both the
-            // Network loader AND the resolver registered .As<IPostLoginGameStateLoader>(),
-            // a fragile last-wins where consumers (SessionRecoveryManager / LoginViewModel)
-            // would resolve whichever registered last instead of the build-mode dispatcher.
+            // directly — mirrors the IAuthBackend branch below. Registering both loaders
+            // As<IPostLoginGameStateLoader>() would create a fragile last-wins where
+            // consumers (SessionRecoveryManager / LoginViewModel) resolve whichever
+            // registered last instead of the build-mode dispatcher.
             builder.Register<RemotePostLoginGameStateLoader>(Lifetime.Singleton)
                 .AsSelf();
             builder.Register<LocalPostLoginGameStateLoader>(Lifetime.Singleton).AsSelf();
@@ -939,9 +938,9 @@ namespace FS1.Core.DI
             // server's world/wfleet owns. It wraps the SHARED LocalFleetModel + ICmsProvider +
             // the LocalAssignmentRebuilder (all registered singletons), so the dock gate it
             // exposes validates the very Secure* fleet state the loader fills. Both
-            // LocalFleetBackend AND LocalFacilityBackend inject it: the homestead dock gate used
-            // to be DUPLICATED (a private LocalFacilityBackend copy) — both now call this one
-            // method. AsSelf with no interface (a plain math/model-op layer like LocalItemWorld).
+            // LocalFleetBackend AND LocalFacilityBackend inject it so the homestead dock gate
+            // has exactly one implementation both call. AsSelf with no interface (a plain
+            // math/model-op layer like LocalItemWorld).
             builder.Register<LocalFleetWorld>(Lifetime.Singleton).AsSelf();
             // LocalFacilityWorld is the localbackend wfacility mirror — the THIN facility-domain logic
             // (InitialOpt + the derived crew-assignment view) the go server's world/wfacility owns.
@@ -1082,10 +1081,9 @@ namespace FS1.Core.DI
             // LocalMailModel is a SHARED singleton (like LocalItemModel / LocalCrewModel): the
             // Mail loader/mutations populate it AND LocalMailWorld reads/flips THIS same instance
             // (ApplyRead/ApplyReceive/ApplyDelete) — so the route and the world mutate one model.
-            // Promoted from a per-backend `new` to DI: behavior is unchanged (exactly one
-            // LocalMailBackend singleton, model still loaded per-save via LoadFrom +
-            // LoadedForSaveId), but the world can now inject the same instance. Plain Secure*
-            // model, no dependencies — AsSelf only.
+            // DI-registered (not a per-backend `new`) so LocalMailBackend and LocalMailWorld share
+            // exactly one instance; model still loaded per-save via LoadFrom + LoadedForSaveId.
+            // Plain Secure* model, no dependencies — AsSelf only.
             builder.Register<LocalMailModel>(Lifetime.Singleton).AsSelf();
             // LocalMailWorld is the localbackend wmail mirror — the mail-DOMAIN logic
             // (ResolveAttachment/HasAttachment, the attachment fold, ComputeExpiry, NowSec/
@@ -1756,9 +1754,8 @@ namespace FS1.Core.DI
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // Debug console (in-game backtick-toggled overlay) registrations.
         // Whole subsystem is dev-only — guarded so release/IL2CPP player
-        // builds never see these types. The console MonoBehaviour itself is
-        // still scene-bound here in Phase 3 (registered by Homestead/Ocean
-        // LifetimeScopes); Phase 5 elevates it to a Persistent HUD prefab.
+        // builds never see these types. The console MonoBehaviour is a
+        // Persistent HUD prefab (RegisterComponentInNewPrefab + DontDestroyOnLoad below).
         private void RegisterDebugConsole(IContainerBuilder builder)
         {
             // Registry: stateless aggregator over IEnumerable<IConsoleCommand>.

@@ -21,10 +21,9 @@ namespace FS1.Core.Config
         IHomesteadMapConfig,
         IHomesteadShipArrivalConfig
     {
-        // expansionCount: temporary dev toggle — will move to server data
-        // (AccountStore.HomesteadExpansionCount). Owned-area math reads this
-        // through IHomesteadMapConfig.ExpansionCount; once server-driven,
-        // delete this field and back the interface property with the store.
+        // expansionCount: editor default only. The live IHomesteadMapConfig binding is
+        // RuntimeHomesteadMapConfig, which reads AccountStore.HomesteadExpansionCount, so
+        // this serialized field is no longer the owned-area source. Deletion candidate.
         [Header("Expansion (temporary; will move to server data)")]
         [Tooltip("Number of times the homestead area has been expanded. 0 = initial HomesteadInitialOwnedAreaSideLengthInTiles.")]
         [SerializeField] private int expansionCount;

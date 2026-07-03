@@ -9,6 +9,18 @@ using UnityEngine.InputSystem;
 
 namespace FS1.Game.Ocean
 {
+    // Top-down camera for the Ocean scene: tracks the ship, pans/zooms on user
+    // input, and exposes CameraWorldPos (fractional top-left viewport tile) as
+    // the single source ShaderRenderer and OceanCoordConverter.WorldToScreen
+    // consume to place everything else on screen. Two mutually-exclusive
+    // detach states can override the ship anchor: absoluteCameraMode (tray
+    // port navigation via CenterPortAt) and a cleared CameraAutoFollow (user
+    // drag) — only ResetToShipFollow / ResetPan restore ship-anchored follow.
+    // ZoomScale is clamped to [minZoom, maxZoom] as passed in via Init (backed
+    // by GameConfig.MinZoom/MaxZoom); zoom always re-anchors on the screen-
+    // centre world point, never the viewport corner. Drag/pan and world-click
+    // resolution run off a single unified primary pointer (mouse or one
+    // finger) so both device families share one code path.
     public sealed class OceanCamera : MonoBehaviour
     {
         // Per-frame multiplicative pinch step factor for the Ocean camera. The pinch delta is a

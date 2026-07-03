@@ -63,10 +63,8 @@ namespace FS1.Game.World.Homestead
         public int ExpansionCount => mapConfig != null ? mapConfig.ExpansionCount : 0;
 
         // 소유 영역 한 변 길이 = 초기 변 길이 + 확장 스텝별 타일 수의 누적 합.
-        // 예전엔 스텝마다 동일한 상수(HomesteadExpansionStepSideLengthInTiles)를 곱했지만,
-        // 이제 각 스텝의 증가량이 CMS TileExpansion[k].ExpansionTileLength 로 스텝마다 다를 수
-        // 있으므로 곱셈이 아니라 1..ExpansionCount 행의 합으로 계산한다. 기하(중심 정렬/남쪽
-        // 고정)는 Recompute() 가 이 side 값만 소비하므로 공식만 바뀌고 배치 규칙은 그대로다.
+        // 스텝마다 확장 타일 수가 다를 수 있으므로(CMS TileExpansion[k].ExpansionTileLength),
+        // 1..ExpansionCount 행의 합으로 계산해야 한다 — 단일 상수 곱셈은 틀린다.
         public int CurrentSideLength => HomesteadInitialOwnedAreaSideLengthInTiles + SumExpansionTileLength(ExpansionCount);
 
         public bool Contains(Vector3Int cell)

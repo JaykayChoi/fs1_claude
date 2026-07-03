@@ -24,9 +24,9 @@ namespace FS1.Backend.Local
     // localbackend authority for the Fleet domain (LOCALBACKEND.md §4 Layer 3 / the go server's
     // route/fleet/fleet.go): it implements BOTH
     //   - ILocalStatusLoader (the LOAD half: assemble the L2C FleetStatus from the database
-    //     and publish it) with Order => 2 (the Fleet slot, matching
-    //     RemotePostLoginGameStateLoader's Item 0 -> Facility 1 -> Fleet 2 -> Mail 3 ->
-    //     Crew 4 -> Track 5 order), and
+    //     and publish it) with Order => 3 (the Fleet slot, matching
+    //     RemotePostLoginGameStateLoader's Item 0 -> Crew 1 -> Facility 2 -> Fleet 3 -> Mail 4 ->
+    //     Port 5 -> Track 6 order), and
     //   - IFleetBackend (the MUTATION half: Target / Path / Arrive, faithful mirrors of go's
     //     handleTarget / handleFleetPath / handleArrive).
     //
@@ -40,7 +40,7 @@ namespace FS1.Backend.Local
     // LOCALBACKEND OCEAN MATH REUSE: the localbackend fleet path reuses the CLIENT'S OWN
     // OceanPathfinder / FleetMovementCalculator (relocated to FS1.Core.Ocean) over the SAME
     // cleaned tilemap the Ocean scene renders/paths against (IWorldTilemapProvider) — there
-    // is no server-style pathfinder. The provider runs OceanReachability.MarkInlandWaterAsLand,
+    // is no go-server-style pathfinder. The provider runs OceanReachability.MarkInlandWaterAsLand,
     // which collapses every inland-water pocket into land, so on the cleaned tilemap
     // `!IsLand(t)` is EXACTLY equivalent to go's reach.IsReachableMainSea(t): every remaining
     // sea tile IS the single main reachable component. That is why the Target reachability
@@ -346,7 +346,7 @@ namespace FS1.Backend.Local
         // handleFleetPath. PURE READ: no lock, no persist, no model mutation. Returns the
         // server-authoritative waypoint list for the fleet's active leg, which FleetStore
         // overlays (OCEAN_SYSTEM.md /fleet/path overlay). The response is byte-shape
-        // identical to the server's (FleetPath { Path = FleetWaypoints { No, PathX, PathY }}).
+        // identical to the go server's (FleetPath { Path = FleetWaypoints { No, PathX, PathY }}).
         //
         // Reject codes mirror go: stale/never-loaded model -> InvalidState (go's fleet==nil
         // is CodeInvalidState); fleet-not-found -> InvalidParam (go's MapByIdx miss — a NOT
@@ -356,7 +356,7 @@ namespace FS1.Backend.Local
         // SERVER-PARITY: go/lobbyd/route/fleet/fleet.go#handleFleetPath — change both sides
         // SERVER-PARITY (INTENTIONAL DIVERGENCE): the waypoint list comes from the client
         // OceanPathfinder.FindPath over the cleaned tilemap, NOT go's genv pathfinder (the class-header
-        // OCEAN MATH REUSE divergence — the localbackend has no server-style pathfinder to port).
+        // OCEAN MATH REUSE divergence — the localbackend has no go-server-style pathfinder to port).
         public UniTask<NetworkResponse<FleetPath>> PathAsync(
             DefaultFleetNo fleetIdx,
             Action<FleetPath> onSuccess = null,
@@ -548,7 +548,7 @@ namespace FS1.Backend.Local
                 //
                 // AUTHORITY READ (deliberate — do NOT swap for the display Store): the active
                 // MQ is read from the SHARED LocalTrackModel — the secure genv-mirror AUTHORITY
-                // (the localbackend analog of the server's s.Store().Track.MainQuest.Row.No),
+                // (the localbackend analog of the go server's s.Store().Track.MainQuest.Row.No),
                 // NOT the client ITrackStore display cache that OceanSceneManager uses for the
                 // cosmetic fleet SPEED. This gate is an anti-cheat decision, so it must read the
                 // authority, never a display cache (CLIENT_RULE / STEAM_BUILD_MODE). MainQuestNo

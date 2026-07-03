@@ -24,9 +24,9 @@ namespace FS1.Backend.Local.World
     // (LocalFleetModel) / shared statics (OceanPortProximity) / the existing derive helper
     // (LocalAssignmentRebuilder) rather than re-deriving anything. Wrapping (not
     // re-implementing) keeps the localbackend behaviour byte-identical to the code it consolidates —
-    // there is exactly one copy of each rule. The dock-gate in particular was DUPLICATED between
-    // LocalFleetBackend (via the model) and a private LocalFacilityBackend copy; both now route
-    // through this single world method.
+    // there is exactly one copy of each rule. The dock-gate in particular is the SINGLE method
+    // both LocalFleetBackend (via the model) and LocalFacilityBackend route through — it must
+    // never be re-duplicated on either side.
     //
     // A DI singleton over the SHARED LocalFleetModel (the same instance the Fleet loader fills
     // and every cargo/consume path validates against). It holds no Secure* state of its own —
@@ -91,17 +91,17 @@ namespace FS1.Backend.Local.World
         // the FirstFleet's 선창 (cargo). This is the localbackend authority's docking judgment
         // (LOCALBACKEND.md §4: validate against the in-memory Secure* model, never the Store).
         //
-        // Moved here VERBATIM from the (now removed) private LocalFacilityBackend copy — both
-        // LocalFleetBackend and LocalFacilityBackend now call this single method, eliminating the
-        // duplication. PRECISE TargetPos formula (intentional divergence from the go server,
-        // preserved EXACTLY): the CLIENT and this localbackend use the SAME tight condition
-        // the storage popup / 선창 display use — FleetDockStatus.IsDockedAtPort: the fleet is
-        // STATIONARY (leg-start == target — not mid-voyage) AND parked within the homestead
-        // port's dock radius (squared tile distance <= Cms.DockRadius², via
-        // OceanPortProximity.IsWithinDockRadius). The go server (wfleet.IsFirstFleetDockedAtHomestead)
-        // uses a ROUGHER PosX/PosY guard (RoughPortDistance <= 4 tiles); the difference is
-        // deliberate — the server is the looser authority online, while in localbackend THIS world is the
-        // authority and must agree with the client's 선창 display so "선창 shown ⇒ consume can draw it".
+        // Both LocalFleetBackend and LocalFacilityBackend call this SINGLE method — the dock
+        // judgment must never be re-duplicated on either side. PRECISE TargetPos formula
+        // (intentional divergence from the go server, preserved EXACTLY): the CLIENT and this
+        // localbackend use the SAME tight condition the storage popup / 선창 display use —
+        // FleetDockStatus.IsDockedAtPort: the fleet is STATIONARY (leg-start == target — not
+        // mid-voyage) AND parked within the homestead port's dock radius (squared tile distance
+        // <= Cms.DockRadius², via OceanPortProximity.IsWithinDockRadius). The go server
+        // (wfleet.IsFirstFleetDockedAtHomestead) uses a ROUGHER PosX/PosY guard (RoughPortDistance
+        // <= 4 tiles); the difference is deliberate — the go server is the looser authority online,
+        // while in localbackend THIS world is the authority and must agree with the client's 선창
+        // display so "선창 shown ⇒ consume can draw it".
         //
         // Reads the SECURE* FleetModelEntry positions (TargetPosX/Y and PosX/Y), NEVER the Store
         // — a docked fleet's TargetPos sits ON its dock tile, which the dock-radius check accepts;

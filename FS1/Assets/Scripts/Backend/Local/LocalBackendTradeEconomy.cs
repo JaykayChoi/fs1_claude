@@ -390,7 +390,7 @@ namespace FS1.Backend.Local
         // table (mirroring genv.Invest's SetCommerce + setInvestAccum Redis writes). It does NOT charge
         // gold — a future invest route charges it first (the seam ships caller-less, like the go seam).
         //
-        // SERVER-PARITY (INTENTIONAL DIVERGENCE): go derives the exp divisor from the live server CCU
+        // SERVER-PARITY (INTENTIONAL DIVERGENCE): go derives the exp divisor from the live go server CCU
         // (investDivision(ccu)); the localbackend is single-player, so it uses the DEFAULT divisor (the go
         // ccu<=0 path — InvestExpDivisorDefault), matching town.go Invest comment "A ccu <= 0 uses the
         // default divisor (localbackend single-player parity)". The produced VALUES never match go
@@ -490,7 +490,7 @@ namespace FS1.Backend.Local
         // The divisor converting invest points to commerce exp (addedExp = floor(investValue / division))
         // — the mirror of go genv.investDivision. ccu <= 0 (the localbackend single-player case) uses the
         // flat InvestExpDivisorDefault; a positive ccu scales the divisor by population (less exp per
-        // invest on a busy server), clamped to [Min, Max]. The result is always >= InvestExpDivisorMin
+        // invest on a busy go server), clamped to [Min, Max]. The result is always >= InvestExpDivisorMin
         // (a positive CMS value), so the caller's divide is safe.
         private static long InvestDivision(int ccu)
         {

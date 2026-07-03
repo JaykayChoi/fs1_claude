@@ -37,8 +37,9 @@ namespace FS1.Editor.Diagnostics
     //   - NetworkSession is NOT made valid by Steam auth. LocalAuthBackend takes no
     //     NetworkSession dependency at all, so there is no session for the test to
     //     inspect; the structural guarantee (the backend never touches a session)
-    //     is what the no-server design promises (see IAuthBackend XML doc /
-    //     STEAMWORKS.md), and is asserted indirectly: the publish + return path
+    //     is what LocalAuthBackend's design promises for a build with no go server
+    //     session (see IAuthBackend XML doc / STEAMWORKS.md), and is asserted
+    //     indirectly: the publish + return path
     //     completes without any NetworkSession in the graph.
     //   - DevAuthRequest → ArgumentException (wrong branch).
     //   - Cleared active context → IsSuccess == false (EErrorCode.InvalidState).
