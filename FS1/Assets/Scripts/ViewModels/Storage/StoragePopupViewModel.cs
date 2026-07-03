@@ -65,6 +65,62 @@ namespace FS1.ViewModels.Storage
             }
         }
 
+        // ── Store change observation (drives the popup's live grid refresh) ──────────────
+        //
+        // The View subscribes to these two events instead of reaching into the stores directly
+        // (CLIENT_RULE §10.2: a View never sees a Store). BeginObserving / StopObserving wire this
+        // VM to the underlying store events and are driven by the View's popup open / close, so —
+        // exactly like the former in-View subscription — nothing is subscribed to the stores while
+        // the cached popup is hidden. Subscription lives in a method, never the ctor (DI_GUIDE
+        // Rule 3: no side effects in a DI-resolved constructor).
+
+        /// <summary>Raised when the warehouse inventory changed (an item mutation / a load-unload ItemDiff).</summary>
+        public event Action WarehouseChanged;
+
+        /// <summary>Raised when the first fleet's cargo changed (a load / unload / unload-all).</summary>
+        public event Action CargoChanged;
+
+        private bool observing;
+
+        /// <summary>
+        /// Start mirroring the item + fleet-cargo store events onto <see cref="WarehouseChanged"/> /
+        /// <see cref="CargoChanged"/>. Idempotent. Called by the View on popup open; paired with
+        /// <see cref="StopObserving"/> on close/destroy so a hidden cached popup holds no live
+        /// store subscription.
+        /// </summary>
+        public void BeginObserving()
+        {
+            if (observing)
+            {
+                return;
+            }
+            itemStore.ItemsChanged += OnStoreItemsChanged;
+            fleetStore.FleetCargoChanged += OnStoreCargoChanged;
+            observing = true;
+        }
+
+        /// <summary>Stop mirroring the store events (see <see cref="BeginObserving"/>). Idempotent.</summary>
+        public void StopObserving()
+        {
+            if (!observing)
+            {
+                return;
+            }
+            itemStore.ItemsChanged -= OnStoreItemsChanged;
+            fleetStore.FleetCargoChanged -= OnStoreCargoChanged;
+            observing = false;
+        }
+
+        private void OnStoreItemsChanged()
+        {
+            WarehouseChanged?.Invoke();
+        }
+
+        private void OnStoreCargoChanged()
+        {
+            CargoChanged?.Invoke();
+        }
+
         // Tabs shown after the 전체(All) sentinel, in order: [Facility, Goods, Item].
         public IReadOnlyList<EInventoryCategory> TabCategories => tabCategories;
 

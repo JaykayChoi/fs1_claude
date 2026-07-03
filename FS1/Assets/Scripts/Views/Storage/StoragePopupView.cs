@@ -94,8 +94,6 @@ namespace FS1.Views.Storage
 
         private StoragePopupViewModel viewModel;
         private IItemIconService iconService;
-        private IItemStore itemStore;
-        private IFleetStore fleetStore;
         private ItemQuantityPopupFactory itemQuantityPopupFactory;
 
 
@@ -116,11 +114,11 @@ namespace FS1.Views.Storage
         // no long-press is pending. Set when a touch-down schedules it; cleared on fire/cancel.
         private IVisualElementScheduledItem activeLongPress;
 
-        // Whether OnItemsChanged is subscribed to itemStore.ItemsChanged. Tracked so the
-        // subscribe/unsubscribe stays balanced across open/close (the popup is cached + reused).
+        // Whether OnItemsChanged is subscribed to the ViewModel's WarehouseChanged event. Tracked
+        // so the subscribe/unsubscribe stays balanced across open/close (the popup is cached + reused).
         private bool itemsChangedSubscribed;
 
-        // Whether OnFleetCargoChanged is subscribed to fleetStore.FleetCargoChanged. Same
+        // Whether OnFleetCargoChanged is subscribed to the ViewModel's CargoChanged event. Same
         // open/close balance discipline as itemsChangedSubscribed.
         private bool cargoChangedSubscribed;
 
@@ -139,13 +137,11 @@ namespace FS1.Views.Storage
 
         [Inject]
         public void Construct(
-            StoragePopupViewModel viewModel, IItemIconService iconService, IItemStore itemStore,
-            IFleetStore fleetStore, ItemQuantityPopupFactory itemQuantityPopupFactory)
+            StoragePopupViewModel viewModel, IItemIconService iconService,
+            ItemQuantityPopupFactory itemQuantityPopupFactory)
         {
             this.viewModel = viewModel;
             this.iconService = iconService;
-            this.itemStore = itemStore;
-            this.fleetStore = fleetStore;
             this.itemQuantityPopupFactory = itemQuantityPopupFactory;
         }
 
@@ -175,11 +171,12 @@ namespace FS1.Views.Storage
             }
 
             // Rebuild the warehouse grid whenever the inventory changes (a load/unload's
-            // ItemDiff lands here too). Subscribed per-open, unsubscribed on close, so the
-            // cached popup never holds a live subscription while hidden.
-            if (!itemsChangedSubscribed && itemStore != null)
+            // ItemDiff lands here too). Subscribed per-open to the ViewModel's WarehouseChanged
+            // (not the store directly — CLIENT_RULE §10.2), unsubscribed on close, so the cached
+            // popup never holds a live subscription while hidden.
+            if (!itemsChangedSubscribed)
             {
-                itemStore.ItemsChanged += OnItemsChanged;
+                viewModel.WarehouseChanged += OnItemsChanged;
                 itemsChangedSubscribed = true;
             }
 
@@ -187,12 +184,16 @@ namespace FS1.Views.Storage
             // The fleet store raises this AFTER updating its cargo (inside PublishL2CResponse), so
             // — unlike the request onSuccess callback, which fires while the store is still stale —
             // the grids here always read the post-move cargo. This is what makes the 선창 grid
-            // reflect a load/unload immediately.
-            if (!cargoChangedSubscribed && fleetStore != null)
+            // reflect a load/unload immediately. Routed through the ViewModel's CargoChanged event.
+            if (!cargoChangedSubscribed)
             {
-                fleetStore.FleetCargoChanged += OnFleetCargoChanged;
+                viewModel.CargoChanged += OnFleetCargoChanged;
                 cargoChangedSubscribed = true;
             }
+
+            // Drive the ViewModel's store observation with the popup's open/close lifecycle, so the
+            // underlying stores are observed only while this cached popup is visible.
+            viewModel.BeginObserving();
 
             // Load the warehouse header icon once (Addressables-backed, like the top bar).
             if (!storageIconLoaded && warehouseHeaderIcon != null)
@@ -240,18 +241,20 @@ namespace FS1.Views.Storage
         {
             CancelGridLoads(warehouse);
             CancelGridLoads(shipHold);
-            // Drop the inventory subscription while the cached popup is hidden (re-added on
-            // the next open) — symmetric with the OnPopupOpened subscribe.
-            if (itemsChangedSubscribed && itemStore != null)
+            // Drop the ViewModel-event subscriptions while the cached popup is hidden (re-added on
+            // the next open) — symmetric with the OnPopupOpened subscribe. StopObserving then
+            // releases the VM's own store subscription so nothing observes the stores while hidden.
+            if (itemsChangedSubscribed)
             {
-                itemStore.ItemsChanged -= OnItemsChanged;
+                viewModel.WarehouseChanged -= OnItemsChanged;
                 itemsChangedSubscribed = false;
             }
-            if (cargoChangedSubscribed && fleetStore != null)
+            if (cargoChangedSubscribed)
             {
-                fleetStore.FleetCargoChanged -= OnFleetCargoChanged;
+                viewModel.CargoChanged -= OnFleetCargoChanged;
                 cargoChangedSubscribed = false;
             }
+            viewModel.StopObserving();
             // Cancel any pending touch long-press + drop a half-finished drag ghost so a
             // re-open (the popup is cached) starts clean and no stale timer fires later.
             CancelLongPress();
@@ -1139,16 +1142,21 @@ namespace FS1.Views.Storage
                 cellGradient = null;
             }
             // Defensive: drop the subscriptions if the popup is destroyed while open (OnPopupClosed
-            // normally clears them first).
-            if (itemsChangedSubscribed && itemStore != null)
+            // normally clears them first). Guarded on viewModel in case the popup is torn down
+            // before it was ever constructed/opened.
+            if (viewModel != null)
             {
-                itemStore.ItemsChanged -= OnItemsChanged;
-                itemsChangedSubscribed = false;
-            }
-            if (cargoChangedSubscribed && fleetStore != null)
-            {
-                fleetStore.FleetCargoChanged -= OnFleetCargoChanged;
-                cargoChangedSubscribed = false;
+                if (itemsChangedSubscribed)
+                {
+                    viewModel.WarehouseChanged -= OnItemsChanged;
+                    itemsChangedSubscribed = false;
+                }
+                if (cargoChangedSubscribed)
+                {
+                    viewModel.CargoChanged -= OnFleetCargoChanged;
+                    cargoChangedSubscribed = false;
+                }
+                viewModel.StopObserving();
             }
             base.OnDestroy();
         }
