@@ -28,20 +28,19 @@ paths:
 
 ```
 Assets/Scripts/
-├── Core/             # ViewModelBase, ReactiveProperty, DI scopes + PersistentHudCoordinator, HudManager, PopupManager, ToastMsg, IAssetLoader, IGameSceneService + SceneNames
-│   ├── Ocean/        # FS1.Core.Ocean — pure deterministic ocean math (OceanPathfinder, FleetMovementCalculator, WorldTilemapData, OceanReachability, OceanCoordConverter, OceanConstants, IWorldTilemapProvider); shared by the Ocean scene and the localbackend Fleet backend
-│   BootstrapController.cs
-├── Models/           # Stores (AccountStore, FacilityStore, ItemStore, CrewStore, FleetStore, MailStore, TrackStore, TradeStore) + Application/ (state + services)
-├── ViewModels/       # Per-feature ViewModels (pure C#) + ViewModelFactories
+├── Core/             # Base primitives (ViewModelBase, ReactiveProperty), DI scopes, persistent HUD/popup/toast infra, asset + scene services
+│   └── Ocean/        # FS1.Core.Ocean — pure deterministic ocean math (no scene/render deps); shared by the Ocean scene and the localbackend Fleet backend
+├── Models/           # Stores + Application/ (state + services)
+├── ViewModels/       # Per-feature ViewModels (pure C#) + factories
 ├── Views/            # View controllers (MonoBehaviour + UIDocument)
 ├── Factories/        # Popup / view factories invoked by other Views
 ├── UI/               # UXML + USS (per-feature; shared in Common/)
-├── Game/             # Gameplay systems (World/{Homestead,Coords}, Ocean scene/render, Player, Camera, Debug) — Game/Ocean keeps scene/render (OceanSceneManager, ShipController, renderers, camera, PortMarker*, WindCurrent*); pure ocean math lives in Core/Ocean
+├── Game/             # Gameplay systems (World/{Homestead,Coords}, Ocean scene/render, Player, Camera, Debug); pure ocean math lives in Core/Ocean
 ├── Cms/              # Generated tables + hand-written CmsProvider/CmsEx
-├── Network/          # Transport: ILobbyClient, NetworkClientBase, HttpTransport, NetworkEventBus, protocol DTOs
-├── Backend/          # Domain backend ports (IXBackend) + Remote*/Local* adapters, Dev resolvers, DTOs — ports-always (§3)
-│   └── Local/World/  # FS1.Backend.Local.World — localbackend world layer (LocalXWorld), the go server world/wX mirror; domain validate/value/diff/model-mutate logic the LocalXBackend route calls
-├── Steam/            # Steamworks SDK glue (SteamRuntime, ISteamIdProvider, callbacks); Steam/localbackend build
+├── Network/          # Transport: ILobbyClient, NetworkClientBase, HttpTransport, NetworkEventBus, DTOs
+├── Backend/          # Domain backend ports (IXBackend) + Remote*/Local* adapters — ports-always (§3)
+│   └── Local/World/  # FS1.Backend.Local.World — localbackend world layer, the go server world/wX mirror
+├── Steam/            # Steamworks SDK glue; Steam/localbackend build
 └── Editor/           # Editor tools, importers, Diagnostics
 ```
 
@@ -158,7 +157,7 @@ Responses are also published via `NetworkEventBus` (DI'd singleton) for Store su
 
 Every decorated domain port is wrapped by an `InputBlocking{Domain}Backend` that routes each call through `IServerRequestBlockService.Track`, so an in-flight blocking request raises a screen-wide input cover (`FS1/Assets/Scripts/Backend/Blocking/`, `Models/Application/ServerRequestBlockState`+`Service`, `Core/UI/InputBlockOverlay`).
 
-Standing rule when you **add a new domain `IXBackend` port**: also add its `InputBlocking{Domain}Backend` decorator and bind it as the public port via the factory DI pattern (the underlying backend stays `.AsSelf()`; the decorator wraps it) — copy an existing domain in `ProjectLifetimeScope`. A new port left undecorated **silently bypasses the blocker** (no compile error). Adding a method to an *existing* decorated port is self-enforcing (the decorator won't compile until you forward it). Reads / automatic follow-ups that must NOT block go in `ServerRequestExemptions`. Mechanics + the "why factory, not a marker interface" rationale live in the header comments on `ServerRequestBlockService`, `InputBlockingFacilityBackend`, and `ServerRequestExemptions` — read those before touching this layer.
+Standing rule when you **add a new domain `IXBackend` port**: also add its `InputBlocking{Domain}Backend` decorator and bind it as the public port via the factory DI pattern (the underlying backend stays `.AsSelf()`; the decorator wraps it) — copy an existing domain in `ProjectLifetimeScope.RegisterBackendPorts` (the per-domain Remote/Local port bindings live in that extracted method). A new port left undecorated **silently bypasses the blocker** (no compile error). Adding a method to an *existing* decorated port is self-enforcing (the decorator won't compile until you forward it). Reads / automatic follow-ups that must NOT block go in `ServerRequestExemptions`. Mechanics + the "why factory, not a marker interface" rationale live in the header comments on `ServerRequestBlockService`, `InputBlockingFacilityBackend`, and `ServerRequestExemptions` — read those before touching this layer.
 
 ### CMS access
 
@@ -282,13 +281,15 @@ Network error:
 
 ## 8. Scenes
 
+Scene wiring (per-scene LifetimeScope registrations, binders, spawners) lives in `DI_GUIDE.md` §1, not here — this table is roles only.
+
 | Scene | Role |
 |-------|------|
-| Bootstrap | DI initialization, CMS load, auth check, Store eager initialization, and early persistent services such as ToastMsg. Gameplay HUD is registered here but instantiated lazily by `PersistentHudCoordinator` (entry point, `Core/DI/`) on the first gameplay scene load — login-reveal and MQ1-cinematic deferrals included; see its class comments. |
-| Login | Authentication. `LoginViewModel` injects `IAuthBackend` (+ `IPostLoginGameStateLoader`, `IAuthCredentialStore`, `IBuildModeService`, `SessionRecoveryManager`, `IGameSceneService`) — **not `ILobbyClient`**; the build mode selects Remote vs Local auth. Transitions to `HomesteadScene` on `LoginSucceeded` via `IGameSceneService.LoadHomestead`. |
-| Homestead | Main settlement scene (QuarterView active). Iso `Grid` (cellSize `(1, 0.5, 1)`) with `Tilemap-GroundBase`/`-GroundDetail`/`-Level1Base`/`-Level1Detail` (visual) + `Tilemap-Collider` (passability, no renderer). Scene-bound: `HomesteadLifetimeScope`, `TilemapBuilder`, `PassabilityManager`, `FacilitySpawner`, `PlacementInputBinder`, `FacilityEditController`, `FacilityEditTileOverlay`, `FacilityEditActionBar` (screen-space UI Toolkit edit action bar), `HomesteadShipArrivalBinder` (reflects the primary fleet's homecoming on dock ship no3 via the fleet-agnostic `ShipApproachAnimator`, wall-clock driven), `ConsoleCommandGridOverlay`, `Camera-Main` (with `CameraTransparencySortSetup` + `CameraFollow`), `Mari` (with `PlayerController` + `AutoCharacterMover` — inactive by default, character spawn is a deferred design decision; dev console `showmari` toggles it). The persistent HUD is owned by `ProjectLifetimeScope`; the dev-only `ConsoleCommand` overlay is also a persistent HUD prefab under `ProjectLifetimeScope` (works in every scene including Bootstrap / Login). |
-| Ocean | World-map sea scene. Same persistent HUD; scene-only `OceanLifetimeScope` registers ocean-specific binders/spawners as needed. |
-| Port | UI-only port screen — no camera-rendered world objects. Non-homestead port entry (CMS port `No != 1`) transitions here via `IGameSceneService.LoadPortAsync` (from Ocean: port click / popup-enter; from Homestead: the ocean button when the fleet is parked at an enterable foreign port). Its root HUD is the existing Port HUD, shown via `PortHudService.Open` (`HUD_COMPOSITION.md`). Child `PortLifetimeScope` (`Core/DI/PortLifetimeScope.cs`, `parentReference.TypeName = "FS1.Core.DI.ProjectLifetimeScope"`) registers the quest-presentation plumbing: `PortQuestEntryPoint` (fires `OnSceneReady`/`OnSceneExited(Port)`) plus the guided steps `Mq3PortClaimPresentationStep` / `Mq4EnterInnPresentationStep` / `Mq5HireCrewPresentationStep` / `Mq6BuyCargoPresentationStep` / `Mq7HarborPresentationStep`, each via `RegisterEntryPoint` (DI_GUIDE §7 Rule 4). Return navigation: the harbor (출항소) building routes back to Ocean via `IGameSceneService.LoadOcean()` (`PortHudView.OnBuildingHarborClicked`). |
+| Bootstrap | DI init, CMS load, auth check, eager Store init, early persistent services. The persistent HUD is registered here but lazily instantiated by `PersistentHudCoordinator` on the first gameplay scene. |
+| Login | Authentication. `LoginViewModel` injects the auth port + session/scene services — **never `ILobbyClient`**; the build mode selects Remote vs Local auth. Transitions to Homestead on `LoginSucceeded`. |
+| Homestead | Main settlement scene (QuarterView; iso `Grid`, cellSize `(1, 0.5, 1)`). Placement / grid / Y-sort rules in `FACILITY_ANCHOR.md` + `TILE_GRID.md`. |
+| Ocean | World-map sea scene; same persistent HUD, scene-only `OceanLifetimeScope`. See `OCEAN_SYSTEM.md`. |
+| Port | UI-only port screen (no camera-rendered world). Entered via `IGameSceneService.LoadPortAsync` (CMS port `No != 1`); root HUD via `PortHudService.Open`. Its child `PortLifetimeScope` registers the port quest-presentation steps (§13). Returns to Ocean via the harbor (출항소) building. |
 
 ### Adding a new scene that requires DI
 
@@ -319,7 +320,9 @@ Current pattern:
 ## 10. Coding Rules for AI Agents
 
 1. **Never modify CMS-generated files**: `Cms.cs`, `Const.cs`, `Enum.cs`. Access via `ICmsProvider` / `CmsEx`.
-2. **Dependency direction**: View → ViewModel → Application Service / State → Store. No reverse references. Views never see Stores or Services directly.
+2. **Dependency direction**: View → ViewModel → Application Service / State → Store. No reverse references. **A View never injects a `Store` directly** — this is the hard, universal rule (a feature View reaches server-state only through its ViewModel). For **Services / Application State** the boundary depends on the View's role:
+   - A **feature View** (backed by a dedicated ViewModel, e.g. `InventoryView` → `InventoryViewModel`) routes through its ViewModel and does not inject Services / Application State itself.
+   - A **HUD chrome / section / scene-binder View** (a thin state→UI adapter with no dedicated ViewModel — `HudChromeView` + its sections, `HomesteadHud` / `OceanHud`, the scene `*Binder`s) MAY inject **read-only Application State** (`IReadOnly*State`) and designated infra services (`IGameSceneService`, `IItemIconService`, `IHudOverlayState`, `IDialogueService`, `IInputBoundaryService`, …) directly. This matches the **Scene Binder** row in §3 and the section pattern in `HUD_COMPOSITION.md`. It is NOT a loophole for business logic or state mutation — those still live in a Service / ViewModel; the adapter only reads state and calls the narrow infra service its UI needs.
 3. **DI access in Views**: Views use `[Inject]` methods only. `FindAnyObjectByType<ProjectLifetimeScope>()`, `FindAnyObjectByType<PopupManager>()`, `Container.Resolve<>()`, `Object.Instantiate(prefab)`, and `new ViewModel(...)` from a View are forbidden.
 4. **Composition root exceptions**: `ProjectLifetimeScope`, scene-flow code, and dedicated factories may use `Container.Resolve`, `IObjectResolver`, or `resolver.Instantiate` at the correct lifecycle point.
 5. **No service locator in business code**: Stores, ViewModels, Application Services, and Application State must receive dependencies through constructors.
