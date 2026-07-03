@@ -33,6 +33,10 @@ go/integration/run.sh -run TestA1 -v
 
 From within a Claude session you can run it via the `!` prefix, e.g. `! go\integration\run.ps1 -Run TestJ1`.
 
+**Never run this suite while the in-process suite (`go test ./lobbyd/...`) is running** — they share the
+dev MySQL/Redis and corrupt each other's state; the mechanism and full exclusion rule live in
+`GO_TEST_POLICY.md` §5 (Cross-suite mutual exclusion).
+
 **Do NOT use `go test -tags integration ... ./go/integration/...` directly** — it re-prompts the firewall
 every run (temp-path test binary). The only sanctioned exception is **compile-only** verification, which
 builds no listening binary and never prompts: `go vet -tags integration ./integration/...` (or

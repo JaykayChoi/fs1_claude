@@ -84,6 +84,27 @@ Cleanup targets are the `patterns` slice itself (`FS1-CLEANUP` marker) — self-
 | `t.Parallel()` | OK when the test does not mutate package globals | **Forbidden** — wredis singleton and dev DB/Redis are shared |
 | Runner | `go test ./lobbyd/...` | `go/integration/run.ps1` or `run.sh` |
 
+### Cross-suite mutual exclusion — the two suites MUST NOT run concurrently
+
+Never run the in-process suite (`go test ./lobbyd/...`) and the integration suite
+(`go/integration/run.ps1`) at the same time — including launching one in the background
+while the other runs. Both target the SAME local dev MySQL + Redis, and each corrupts the
+other mid-flight:
+
+- The integration harness (`harness.New`) runs `MustCleanupTestData` at START, flushing
+  the shared Redis trade/town key families (the `patterns` slice in
+  `harness/cleanup.go`). An in-process trade/cargo test that read the live 시세 seam
+  (`serverBuyTotal`) a moment earlier then reaches the handler AFTER the wipe → spurious
+  `TradePriceChanged` failures.
+- The reverse holds too: in-process bots move the shared 시세/이벤트 state (every buy
+  fires ApplyImpact), so integration scenarios asserting trade/event values (the
+  j-series) fail while the in-process suite runs.
+
+The same exclusion applies to ANY other concurrent consumer of the dev MySQL/Redis (a
+second `go test ./lobbyd/...`, a manually spawned lobbyd/realmd against localhost). The
+Unity editor localbackend runners are exempt — they use per-user SQLite, not the dev
+DB/Redis.
+
 ## 6. Load test authoring — multi-instance harness + bot fleet
 
 Location: `go/integration/` (build tag `integration`; ENV gate for nightly/on-demand). Shaped as an N-bot fleet.
