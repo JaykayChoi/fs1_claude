@@ -1018,6 +1018,54 @@ namespace FS1.Cms
     }
     
     
+    public struct ShipyardLevelNo : IEquatable<ShipyardLevelNo>
+    {
+        public int Value { get; }
+        
+        public ShipyardLevelNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(ShipyardLevelNo id) => id.Value;
+        public static implicit operator ShipyardLevelNo(int value) => new ShipyardLevelNo(value);
+
+        public static ShipyardLevelNo Invalid => new ShipyardLevelNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(ShipyardLevelNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is ShipyardLevelNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(ShipyardLevelNo left, ShipyardLevelNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(ShipyardLevelNo left, ShipyardLevelNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
     public struct StorageLevelNo : IEquatable<StorageLevelNo>
     {
         public int Value { get; }

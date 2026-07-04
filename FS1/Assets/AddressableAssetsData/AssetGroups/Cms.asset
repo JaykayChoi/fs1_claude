@@ -90,6 +90,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: a56e1aa1c44990141a2cdb46def8c732
+    m_Address: CmsShipyardLevelTable
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: a59a1c3a83d6d164dbf78ab0cc194216
     m_Address: CmsPortLevelTable
     m_ReadOnly: 0

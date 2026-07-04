@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 25 tables
+    /// AUTO-GENERATED from schema: 26 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,7 +42,7 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 25f; // 25 tables
+                float step = 1f / 26f; // 26 tables
                 
                 
                 // Import chat_category table
@@ -171,6 +171,12 @@ namespace FS1.Editor.Cms
                 progress += step;
                 
                 
+                // Import shipyard_level table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing shipyard_level table...", progress);
+                ImportCsvToScriptableObject<CmsShipyardLevelTable, CmsShipyardLevelRow>("ShipyardLevel", ParseShipyardLevelRow);
+                progress += step;
+                
+                
                 // Import storage_level table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing storage_level table...", progress);
                 ImportCsvToScriptableObject<CmsStorageLevelTable, CmsStorageLevelRow>("StorageLevel", ParseStorageLevelRow);
@@ -200,7 +206,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 25));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 26));
             }
             catch (Exception ex)
             {
@@ -388,6 +394,14 @@ namespace FS1.Editor.Cms
                         EditorUtility.SetDirty(shipTable);
                     }
                     
+                    // Clear shipyard_level table
+                    var shipyardLevelTable = AssetDatabase.LoadAssetAtPath<CmsShipyardLevelTable>(ResourcesCmsPath + "CmsShipyardLevelTable.asset");
+                    if (shipyardLevelTable != null)
+                    {
+                        shipyardLevelTable.ClearRows();
+                        EditorUtility.SetDirty(shipyardLevelTable);
+                    }
+                    
                     // Clear storage_level table
                     var storageLevelTable = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>(ResourcesCmsPath + "CmsStorageLevelTable.asset");
                     if (storageLevelTable != null)
@@ -424,7 +438,7 @@ namespace FS1.Editor.Cms
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 25));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 26));
                 }
                 catch (Exception ex)
                 {
@@ -650,6 +664,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ Ship.csv found: {0}", shipCsvPath));
+                }
+                
+                var shipyardLevelCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "ShipyardLevel.csv"));
+                if (!File.Exists(shipyardLevelCsvPath))
+                {
+                    Debug.LogError(string.Format("ShipyardLevel.csv not found at: {0}", shipyardLevelCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ ShipyardLevel.csv found: {0}", shipyardLevelCsvPath));
                 }
                 
                 var storageLevelCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "StorageLevel.csv"));
@@ -905,6 +929,16 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ ShipTable.asset found with {0} rows", shipTable.GetAllRows().Count()));
                 }
                 
+                var shipyardLevelTable = AssetDatabase.LoadAssetAtPath<CmsShipyardLevelTable>(ResourcesCmsPath + "CmsShipyardLevelTable.asset");
+                if (shipyardLevelTable == null)
+                {
+                    Debug.LogError(string.Format("ShipyardLevelTable.asset not found at: {0}CmsShipyardLevelTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ ShipyardLevelTable.asset found with {0} rows", shipyardLevelTable.GetAllRows().Count()));
+                }
+                
                 var storageLevelTable = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>(ResourcesCmsPath + "CmsStorageLevelTable.asset");
                 if (storageLevelTable == null)
                 {
@@ -1042,6 +1076,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing ship table...");
                 ImportCsvToScriptableObjectBatchMode<CmsShipTable, CmsShipRow>("Ship", ParseShipRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing shipyard_level table...");
+                ImportCsvToScriptableObjectBatchMode<CmsShipyardLevelTable, CmsShipyardLevelRow>("ShipyardLevel", ParseShipyardLevelRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing storage_level table...");
                 ImportCsvToScriptableObjectBatchMode<CmsStorageLevelTable, CmsStorageLevelRow>("StorageLevel", ParseStorageLevelRow);
                 
@@ -1058,7 +1095,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 25 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 26 tables.");
             }
             catch (Exception ex)
             {
@@ -1525,6 +1562,27 @@ namespace FS1.Editor.Cms
                     }
                 }
                 
+                // Fix script references for shipyard_level table
+                var shipyardLevelTablePath = ResourcesCmsPath + "CmsShipyardLevelTable.asset";
+                var shipyardLevelTable = AssetDatabase.LoadAssetAtPath<CmsShipyardLevelTable>(shipyardLevelTablePath);
+                
+                if (shipyardLevelTable != null)
+                {
+                    var serializedObject = new SerializedObject(shipyardLevelTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(shipyardLevelTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(shipyardLevelTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsShipyardLevelTable");
+                        }
+                    }
+                }
+                
                 // Fix script references for storage_level table
                 var storageLevelTablePath = ResourcesCmsPath + "CmsStorageLevelTable.asset";
                 var storageLevelTable = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>(storageLevelTablePath);
@@ -1613,7 +1671,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 25 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 26 tables.");
             }
             catch (Exception ex)
             {
@@ -2232,7 +2290,7 @@ namespace FS1.Editor.Cms
         
         private static CmsShipRow ParseShipRow(string[] values)
         {
-            // ship.csv format: no,name,max_assignable_crew
+            // ship.csv format: no,name,max_assignable_crew,shipyard_level_limit,shipyard_exp,shipbuilding_time_sec,material_item_nos,material_item_amounts
             var row = new CmsShipRow
             {
                 
@@ -2244,6 +2302,42 @@ namespace FS1.Editor.Cms
                 
                 
                 MaxAssignableCrew = ParseInt(values[3]),
+                
+                
+                ShipyardLevelLimit = ParseInt(values[4]),
+                
+                
+                ShipyardExp = ParseInt(values[5]),
+                
+                
+                ShipbuildingTimeSec = ParseInt(values[6]),
+                
+                
+                MaterialItemNos = ParseIntList(values[7]),
+                
+                
+                MaterialItemAmounts = ParseIntList(values[8]),
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsShipyardLevelRow ParseShipyardLevelRow(string[] values)
+        {
+            // shipyard_level.csv format: no,exp_to_next_level,required_total_exp
+            var row = new CmsShipyardLevelRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                ExpToNextLevel = ParseInt(values[2]),
+                
+                
+                RequiredTotalExp = ParseInt(values[3]),
                 
                 
             };

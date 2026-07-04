@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode verification method that uses AssetDatabase (not Resources.Load)
         /// Called from command line after asset creation to verify assets were created correctly
-        /// AUTO-GENERATED from schema: 25 tables
+        /// AUTO-GENERATED from schema: 26 tables
         /// </summary>
         public static void VerifyAssets()
         {
@@ -626,8 +626,36 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 22. Verify StorageLevelTable asset
-                Debug.Log("22. Verifying CmsStorageLevelTable asset...");
+                // 22. Verify ShipyardLevelTable asset
+                Debug.Log("22. Verifying CmsShipyardLevelTable asset...");
+                var shipyardLevelTablePath = "Assets/Scripts/Cms/Tables/CmsShipyardLevelTable.asset";
+                var shipyardLevelTable = AssetDatabase.LoadAssetAtPath<CmsShipyardLevelTable>(shipyardLevelTablePath);
+                
+                if (shipyardLevelTable == null)
+                {
+                    Debug.LogError("✗ CmsShipyardLevelTable not found at: " + shipyardLevelTablePath);
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                Debug.Log("   ✓ CmsShipyardLevelTable asset found at: " + shipyardLevelTablePath);
+                Debug.Log("   Asset file size: " + GetFileSize(shipyardLevelTablePath) + " bytes");
+                
+                // Initialize and check rows
+                shipyardLevelTable.Initialize();
+                var shipyardLevelRows = shipyardLevelTable.GetAllRows().ToList();
+                Debug.Log("   ✓ CmsShipyardLevelTable initialized: " + shipyardLevelRows.Count + " rows");
+                
+                if (shipyardLevelRows.Count == 0)
+                {
+                    Debug.LogError("✗ CmsShipyardLevelTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 23. Verify StorageLevelTable asset
+                Debug.Log("23. Verifying CmsStorageLevelTable asset...");
                 var storageLevelTablePath = "Assets/Scripts/Cms/Tables/CmsStorageLevelTable.asset";
                 var storageLevelTable = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>(storageLevelTablePath);
                 
@@ -654,8 +682,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 23. Verify TileExpansionTable asset
-                Debug.Log("23. Verifying CmsTileExpansionTable asset...");
+                // 24. Verify TileExpansionTable asset
+                Debug.Log("24. Verifying CmsTileExpansionTable asset...");
                 var tileExpansionTablePath = "Assets/Scripts/Cms/Tables/CmsTileExpansionTable.asset";
                 var tileExpansionTable = AssetDatabase.LoadAssetAtPath<CmsTileExpansionTable>(tileExpansionTablePath);
                 
@@ -682,8 +710,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 24. Verify UnlockTable asset
-                Debug.Log("24. Verifying CmsUnlockTable asset...");
+                // 25. Verify UnlockTable asset
+                Debug.Log("25. Verifying CmsUnlockTable asset...");
                 var unlockTablePath = "Assets/Scripts/Cms/Tables/CmsUnlockTable.asset";
                 var unlockTable = AssetDatabase.LoadAssetAtPath<CmsUnlockTable>(unlockTablePath);
                 
@@ -710,8 +738,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 25. Verify UserLevelTable asset
-                Debug.Log("25. Verifying CmsUserLevelTable asset...");
+                // 26. Verify UserLevelTable asset
+                Debug.Log("26. Verifying CmsUserLevelTable asset...");
                 var userLevelTablePath = "Assets/Scripts/Cms/Tables/CmsUserLevelTable.asset";
                 var userLevelTable = AssetDatabase.LoadAssetAtPath<CmsUserLevelTable>(userLevelTablePath);
                 
@@ -739,9 +767,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific data for each table
-                Debug.Log("26. Checking specific data...");
+                Debug.Log("27. Checking specific data...");
                 // Check specific data for each table
-                Debug.Log("26. Checking specific data...");
+                Debug.Log("27. Checking specific data...");
                 
                 var sampleChatCategory = chatCategoryTable.GetRow(1); // Using ID 1 as sample
                 if (sampleChatCategory == null)
@@ -1303,6 +1331,36 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                var sampleShipyardLevel = shipyardLevelTable.GetRow(1); // Using ID 1 as sample
+                if (sampleShipyardLevel == null)
+                {
+                    Debug.LogError("✗ ShipyardLevel 1 not found in CmsShipyardLevelTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ ShipyardLevel 1 found");
+                
+                
                 var sampleStorageLevel = storageLevelTable.GetRow(1); // Using ID 1 as sample
                 if (sampleStorageLevel == null)
                 {
@@ -1399,9 +1457,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("27. Verifying asset GUIDs...");
+                Debug.Log("28. Verifying asset GUIDs...");
                 // Verify asset GUIDs are valid (not 0000000000000000f000000000000000)
-                Debug.Log("27. Verifying asset GUIDs...");
+                Debug.Log("28. Verifying asset GUIDs...");
                 
                 var chatCategoryTableGuid = AssetDatabase.AssetPathToGUID(chatCategoryTablePath);
                 Debug.Log("   CmsChatCategoryTable GUID: " + chatCategoryTableGuid);
@@ -1609,6 +1667,16 @@ namespace FS1.Editor.Cms
                 if (shipTableGuid == "0000000000000000f000000000000000")
                 {
                     Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsShipTable");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var shipyardLevelTableGuid = AssetDatabase.AssetPathToGUID(shipyardLevelTablePath);
+                Debug.Log("   CmsShipyardLevelTable GUID: " + shipyardLevelTableGuid);
+                
+                if (shipyardLevelTableGuid == "0000000000000000f000000000000000")
+                {
+                    Debug.LogError("✗ Invalid GUID detected (0000000000000000f000000000000000) for CmsShipyardLevelTable");
                     EditorApplication.Exit(1);
                     return;
                 }

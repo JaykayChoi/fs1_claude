@@ -16,156 +16,416 @@ MonoBehaviour:
   - No: 1
     NameSource: "\uBC14\uB974\uCE74"
     MaxAssignableCrew: 3
+    ShipyardLevelLimit: 1
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 2
     NameSource: "\uD0C0\uB81B\uD14C"
     MaxAssignableCrew: 3
+    ShipyardLevelLimit: 2
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 3
     NameSource: "\uD55C\uC790 \uCF54\uADF8"
     MaxAssignableCrew: 3
+    ShipyardLevelLimit: 3
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 4
     NameSource: "\uBE0C\uB9AC\uAC04\uD2F4"
     MaxAssignableCrew: 3
+    ShipyardLevelLimit: 4
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 5
     NameSource: "\uCF54\uADF8 \uB77C\uD2F0\uB098"
     MaxAssignableCrew: 3
+    ShipyardLevelLimit: 5
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 6
     NameSource: "\uCF54\uADF8 \uB808\uB3C8\uB2E4"
     MaxAssignableCrew: 3
+    ShipyardLevelLimit: 6
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 7
     NameSource: "\uACBD\uB7C9\uD615 \uAC24\uB9AC"
     MaxAssignableCrew: 3
+    ShipyardLevelLimit: 7
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 8
     NameSource: "\uCE90\uB7EC\uBCA8 \uB77C\uD2F0\uB098"
     MaxAssignableCrew: 3
+    ShipyardLevelLimit: 8
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 9
     NameSource: "\uCE90\uB7EC\uBCA8 \uB808\uB3C8\uB2E4"
     MaxAssignableCrew: 3
+    ShipyardLevelLimit: 9
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 10
     NameSource: "\uC2AC\uB8E8\uD504"
     MaxAssignableCrew: 3
+    ShipyardLevelLimit: 10
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 11
     NameSource: "\uCEE4\uD130"
     MaxAssignableCrew: 3
+    ShipyardLevelLimit: 11
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 12
     NameSource: "\uD3A0\uB8E8\uCE74"
     MaxAssignableCrew: 3
+    ShipyardLevelLimit: 12
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 13
     NameSource: "\uD540\uB124\uC2A4"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 13
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 14
     NameSource: "\uD50C\uB958\uD2B8"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 14
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 15
     NameSource: "\uB098\uC624"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 15
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 16
     NameSource: "\uAC24\uB9AC"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 16
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 17
     NameSource: "\uC0BC\uBD80\uD06C"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 17
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 18
     NameSource: "\uAC08\uB9AC\uC624\uD2B8"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 18
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 19
     NameSource: "\uC2A4\uCFE0\uB108"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 19
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 20
     NameSource: "\uC911\uAC24\uB9AC"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 20
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 21
     NameSource: "\uC911\uCE90\uB7EC\uBCA8"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 21
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 22
     NameSource: "\uBE0C\uB9AC\uADF8"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 22
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 23
     NameSource: "\uCE74\uB77D"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 23
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 24
     NameSource: "\uC9C0\uBCA1"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 24
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 25
     NameSource: "\uD504\uB9AC\uAE43"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 25
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 26
     NameSource: "\uD3F4\uB77C\uCE74"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 26
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 27
     NameSource: "\uBC14\uD06C"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 27
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 28
     NameSource: "\uBC14\uC2A4"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 28
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 29
     NameSource: "\uAC24\uB9AC\uC628"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 29
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 30
     NameSource: "\uC624\uC2A4\uB9CC \uAC24\uB9AC"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 30
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 31
     NameSource: "\uCF54\uB974\uBCB3"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 31
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 32
     NameSource: "\uC0C1\uC5C5\uC6A9 \uCE74\uB77D"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 32
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 33
     NameSource: "\uD50C\uB780\uB354\uC2A4 \uAC24\uB9AC"
     MaxAssignableCrew: 4
+    ShipyardLevelLimit: 33
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 34
     NameSource: "\uC804\uD22C\uC6A9 \uAC24\uB9AC\uC628"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 34
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 35
     NameSource: "\uAD50\uC5ED\uC6A9 \uAC24\uB9AC\uC628"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 35
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 36
     NameSource: "\uB77C\uB808\uC544\uB974"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 36
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 37
     NameSource: "\uC911 \uCE74\uB77D"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 37
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 38
     NameSource: "\uB300\uD615 \uC2A4\uCFE0\uB108"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 38
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 39
     NameSource: "\uB300\uD615 \uAC24\uB9AC\uC628"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 39
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 40
     NameSource: "\uC804\uD22C \uC2AC\uB8E8\uD504"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 40
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 41
     NameSource: "\uAC24\uB9AC\uC5B4\uC2A4"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 41
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 42
     NameSource: "\uBCA0\uB124\uCE58\uC548 \uAC24\uB9AC\uC5B4\uC2A4"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 42
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 43
     NameSource: "\uCF00\uBCA1"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 43
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 44
     NameSource: "\uB300\uD615 \uD504\uB9AC\uAE43"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 44
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 45
     NameSource: "\uBC84\uBBA4\uB2E4 \uC2AC\uB8E8\uD504"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 45
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 46
     NameSource: "\uB871 \uC2A4\uCFE0\uB108"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 46
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 47
     NameSource: "\uC804\uD22C\uC6A9 \uD504\uB9AC\uAE43"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 47
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 48
     NameSource: "\uB9E8\uC624\uBE0C\uC6CC"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 48
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 49
     NameSource: "\uD074\uB9AC\uD37C"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 49
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 50
     NameSource: "\uC804\uC5F4\uD568"
     MaxAssignableCrew: 5
+    ShipyardLevelLimit: 50
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 51
     NameSource: "\uB300\uD615 \uD074\uB9AC\uD37C"
     MaxAssignableCrew: 6
+    ShipyardLevelLimit: 51
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000
   - No: 52
     NameSource: "\uC0BC\uCE35\uAC11\uD310 \uC804\uC5F4\uD568"
     MaxAssignableCrew: 6
+    ShipyardLevelLimit: 52
+    ShipyardExp: 100
+    ShipbuildingTimeSec: 600
+    MaterialItemNos: 320c000001000000
+    MaterialItemAmounts: 0a000000e8030000

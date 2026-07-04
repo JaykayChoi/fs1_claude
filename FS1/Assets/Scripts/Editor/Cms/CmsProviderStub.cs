@@ -143,6 +143,12 @@ namespace FS1.Cms
         public virtual bool ContainsShip(ShipNo id) => throw new System.NotImplementedException();
         public virtual bool ContainsShip(int id) => throw new System.NotImplementedException();
 
+        public virtual CmsShipyardLevelRow GetShipyardLevel(ShipyardLevelNo id) => throw new System.NotImplementedException();
+        public virtual CmsShipyardLevelRow GetShipyardLevel(int id) => throw new System.NotImplementedException();
+        public virtual IEnumerable<CmsShipyardLevelRow> GetAllShipyardLevelRows() => throw new System.NotImplementedException();
+        public virtual bool ContainsShipyardLevel(ShipyardLevelNo id) => throw new System.NotImplementedException();
+        public virtual bool ContainsShipyardLevel(int id) => throw new System.NotImplementedException();
+
         public virtual CmsStorageLevelRow GetStorageLevel(StorageLevelNo id) => throw new System.NotImplementedException();
         public virtual CmsStorageLevelRow GetStorageLevel(int id) => throw new System.NotImplementedException();
         public virtual IEnumerable<CmsStorageLevelRow> GetAllStorageLevelRows() => throw new System.NotImplementedException();

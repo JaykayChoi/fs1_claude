@@ -62,6 +62,8 @@ namespace FS1.Editor.Cms
         
         TestShipDataAccess();
         
+        TestShipyardLevelDataAccess();
+        
         TestStorageLevelDataAccess();
         
         TestTileExpansionDataAccess();
@@ -97,7 +99,7 @@ namespace FS1.Editor.Cms
     
     static void TestChatCategoryDataAccess()
     {
-        Debug.Log("\n[테스트 26] ChatCategory 데이터 접근");
+        Debug.Log("\n[테스트 27] ChatCategory 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -146,7 +148,7 @@ namespace FS1.Editor.Cms
     
     static void TestCrewDataAccess()
     {
-        Debug.Log("\n[테스트 26] Crew 데이터 접근");
+        Debug.Log("\n[테스트 27] Crew 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -196,7 +198,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 26] DefaultFacility 데이터 접근");
+        Debug.Log("\n[테스트 27] DefaultFacility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -242,7 +244,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultFleetDataAccess()
     {
-        Debug.Log("\n[테스트 26] DefaultFleet 데이터 접근");
+        Debug.Log("\n[테스트 27] DefaultFleet 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -284,7 +286,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultItemDataAccess()
     {
-        Debug.Log("\n[테스트 26] DefaultItem 데이터 접근");
+        Debug.Log("\n[테스트 27] DefaultItem 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -326,7 +328,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultMailDataAccess()
     {
-        Debug.Log("\n[테스트 26] DefaultMail 데이터 접근");
+        Debug.Log("\n[테스트 27] DefaultMail 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -366,7 +368,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultShipDataAccess()
     {
-        Debug.Log("\n[테스트 26] DefaultShip 데이터 접근");
+        Debug.Log("\n[테스트 27] DefaultShip 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -408,7 +410,7 @@ namespace FS1.Editor.Cms
     
     static void TestDialogueDataAccess()
     {
-        Debug.Log("\n[테스트 26] Dialogue 데이터 접근");
+        Debug.Log("\n[테스트 27] Dialogue 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -456,7 +458,7 @@ namespace FS1.Editor.Cms
     
     static void TestEnumTextDataAccess()
     {
-        Debug.Log("\n[테스트 26] EnumText 데이터 접근");
+        Debug.Log("\n[테스트 27] EnumText 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -498,7 +500,7 @@ namespace FS1.Editor.Cms
     
     static void TestFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 26] Facility 데이터 접근");
+        Debug.Log("\n[테스트 27] Facility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -564,7 +566,7 @@ namespace FS1.Editor.Cms
     
     static void TestGoodsDataAccess()
     {
-        Debug.Log("\n[테스트 26] Goods 데이터 접근");
+        Debug.Log("\n[테스트 27] Goods 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -612,7 +614,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemDataAccess()
     {
-        Debug.Log("\n[테스트 26] Item 데이터 접근");
+        Debug.Log("\n[테스트 27] Item 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -681,7 +683,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemBoxDataAccess()
     {
-        Debug.Log("\n[테스트 26] ItemBox 데이터 접근");
+        Debug.Log("\n[테스트 27] ItemBox 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -725,7 +727,7 @@ namespace FS1.Editor.Cms
     
     static void TestMailDataAccess()
     {
-        Debug.Log("\n[테스트 26] Mail 데이터 접근");
+        Debug.Log("\n[테스트 27] Mail 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -780,7 +782,7 @@ namespace FS1.Editor.Cms
     
     static void TestMainQuestDataAccess()
     {
-        Debug.Log("\n[테스트 26] MainQuest 데이터 접근");
+        Debug.Log("\n[테스트 27] MainQuest 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -840,7 +842,7 @@ namespace FS1.Editor.Cms
     
     static void TestMarketDataAccess()
     {
-        Debug.Log("\n[테스트 26] Market 데이터 접근");
+        Debug.Log("\n[테스트 27] Market 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -886,7 +888,7 @@ namespace FS1.Editor.Cms
     
     static void TestPortDataAccess()
     {
-        Debug.Log("\n[테스트 26] Port 데이터 접근");
+        Debug.Log("\n[테스트 27] Port 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -937,7 +939,7 @@ namespace FS1.Editor.Cms
     
     static void TestPortLevelDataAccess()
     {
-        Debug.Log("\n[테스트 26] PortLevel 데이터 접근");
+        Debug.Log("\n[테스트 27] PortLevel 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -979,7 +981,7 @@ namespace FS1.Editor.Cms
     
     static void TestProductionDataAccess()
     {
-        Debug.Log("\n[테스트 26] Production 데이터 접근");
+        Debug.Log("\n[테스트 27] Production 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1031,7 +1033,7 @@ namespace FS1.Editor.Cms
     
     static void TestRegionDataAccess()
     {
-        Debug.Log("\n[테스트 26] Region 데이터 접근");
+        Debug.Log("\n[테스트 27] Region 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1076,7 +1078,7 @@ namespace FS1.Editor.Cms
     
     static void TestShipDataAccess()
     {
-        Debug.Log("\n[테스트 26] Ship 데이터 접근");
+        Debug.Log("\n[테스트 27] Ship 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1100,6 +1102,16 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
             }
             else
             {
@@ -1117,9 +1129,51 @@ namespace FS1.Editor.Cms
         }
     }
     
+    static void TestShipyardLevelDataAccess()
+    {
+        Debug.Log("\n[테스트 27] ShipyardLevel 데이터 접근");
+        
+        CmsManager.Initialize();
+        
+        try
+        {
+            var allShipyardLevelRows = CmsManager.GetAllShipyardLevelRows();
+            Debug.Log("✓ GetAllShipyardLevelRows() 성공: " + allShipyardLevelRows.Count() + " 개 항목");
+            
+            var shipyardLevel = CmsManager.GetShipyardLevel(1);
+            if (shipyardLevel != null)
+            {
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("✓ GetShipyardLevel(1) 성공: ID 1");
+                
+            }
+            else
+            {
+                Debug.Log("⚠ GetShipyardLevel(1) 반환값 null (데이터 없음)");
+            }
+            
+            var shipyardLevelTable = CmsManager.GetShipyardLevelTable();
+            Debug.Log("✓ GetShipyardLevelTable() 성공: " + (shipyardLevelTable != null));
+            
+            CmsManager.Clear();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("✗ ShipyardLevel 데이터 접근 실패: " + e.Message);
+        }
+    }
+    
     static void TestStorageLevelDataAccess()
     {
-        Debug.Log("\n[테스트 26] StorageLevel 데이터 접근");
+        Debug.Log("\n[테스트 27] StorageLevel 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1167,7 +1221,7 @@ namespace FS1.Editor.Cms
     
     static void TestTileExpansionDataAccess()
     {
-        Debug.Log("\n[테스트 26] TileExpansion 데이터 접근");
+        Debug.Log("\n[테스트 27] TileExpansion 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1213,7 +1267,7 @@ namespace FS1.Editor.Cms
     
     static void TestUnlockDataAccess()
     {
-        Debug.Log("\n[테스트 26] Unlock 데이터 접근");
+        Debug.Log("\n[테스트 27] Unlock 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1259,7 +1313,7 @@ namespace FS1.Editor.Cms
     
     static void TestUserLevelDataAccess()
     {
-        Debug.Log("\n[테스트 26] UserLevel 데이터 접근");
+        Debug.Log("\n[테스트 27] UserLevel 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1302,7 +1356,7 @@ namespace FS1.Editor.Cms
     
     static void TestMethodNames()
     {
-        Debug.Log("\n[테스트 27] 메서드 이름 검증");
+        Debug.Log("\n[테스트 28] 메서드 이름 검증");
         
         
         Debug.Log("✓ CmsManager.GetAllChatCategoryRows() - 올바른 메서드 이름");
@@ -1389,6 +1443,10 @@ namespace FS1.Editor.Cms
         Debug.Log("✓ CmsManager.GetShipTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.ShipTable - 올바른 속성 이름");
         
+        Debug.Log("✓ CmsManager.GetAllShipyardLevelRows() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GetShipyardLevelTable() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.ShipyardLevelTable - 올바른 속성 이름");
+        
         Debug.Log("✓ CmsManager.GetAllStorageLevelRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetStorageLevelTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.StorageLevelTable - 올바른 속성 이름");
@@ -1449,6 +1507,8 @@ namespace FS1.Editor.Cms
         Debug.Log("   - GetAllRegions() → GetAllRegionRows()");
         
         Debug.Log("   - GetAllShips() → GetAllShipRows()");
+        
+        Debug.Log("   - GetAllShipyardLevels() → GetAllShipyardLevelRows()");
         
         Debug.Log("   - GetAllStorageLevels() → GetAllStorageLevelRows()");
         

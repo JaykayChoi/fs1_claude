@@ -565,6 +565,15 @@ namespace FS1.Cms
         public int No;
         public string NameSource;
         public int MaxAssignableCrew;
+        public int ShipyardLevelLimit;
+        public int ShipyardExp;
+        public int ShipbuildingTimeSec;
+        public List<int> MaterialItemNos;
+        public List<int> MaterialItemAmounts;
+        
+        // Foreign Key References
+        [System.NonSerialized]
+        public List<CmsItemRow> MaterialItemNosRows = new List<CmsItemRow>();
         public string Name =>
             CmsLocalization.Get("CMS", $"ship_{No}_name", NameSource);
 
@@ -576,6 +585,24 @@ namespace FS1.Cms
         public ShipNo GetCmsType()
         {
             return new ShipNo(No);
+        }
+    }
+
+    [Serializable]
+    public class CmsShipyardLevelRow
+    {
+        public int No;
+        public int ExpToNextLevel;
+        public int RequiredTotalExp;
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public ShipyardLevelNo GetCmsType()
+        {
+            return new ShipyardLevelNo(No);
         }
     }
 
@@ -732,6 +759,9 @@ namespace FS1.Cms
         private static CmsShipTable shipTable;
         public static CmsShipTable ShipTable => shipTable;
         
+        private static CmsShipyardLevelTable shipyardLevelTable;
+        public static CmsShipyardLevelTable ShipyardLevelTable => shipyardLevelTable;
+        
         private static CmsStorageLevelTable storageLevelTable;
         public static CmsStorageLevelTable StorageLevelTable => storageLevelTable;
         
@@ -792,6 +822,7 @@ namespace FS1.Cms
                 async UniTask LoadProduction() { productionTable = await LoadTableAsync<CmsProductionTable>(loader, "CmsProductionTable", ct); }
                 async UniTask LoadRegion() { regionTable = await LoadTableAsync<CmsRegionTable>(loader, "CmsRegionTable", ct); }
                 async UniTask LoadShip() { shipTable = await LoadTableAsync<CmsShipTable>(loader, "CmsShipTable", ct); }
+                async UniTask LoadShipyardLevel() { shipyardLevelTable = await LoadTableAsync<CmsShipyardLevelTable>(loader, "CmsShipyardLevelTable", ct); }
                 async UniTask LoadStorageLevel() { storageLevelTable = await LoadTableAsync<CmsStorageLevelTable>(loader, "CmsStorageLevelTable", ct); }
                 async UniTask LoadTileExpansion() { tileExpansionTable = await LoadTableAsync<CmsTileExpansionTable>(loader, "CmsTileExpansionTable", ct); }
                 async UniTask LoadUnlock() { unlockTable = await LoadTableAsync<CmsUnlockTable>(loader, "CmsUnlockTable", ct); }
@@ -820,6 +851,7 @@ namespace FS1.Cms
                     LoadProduction(),
                     LoadRegion(),
                     LoadShip(),
+                    LoadShipyardLevel(),
                     LoadStorageLevel(),
                     LoadTileExpansion(),
                     LoadUnlock(),
@@ -890,6 +922,9 @@ namespace FS1.Cms
                 
                 shipTable.Initialize();
                 Debug.Log($"Loaded ShipTable with {shipTable.GetAllRows().Count()} rows");
+                
+                shipyardLevelTable.Initialize();
+                Debug.Log($"Loaded ShipyardLevelTable with {shipyardLevelTable.GetAllRows().Count()} rows");
                 
                 storageLevelTable.Initialize();
                 Debug.Log($"Loaded StorageLevelTable with {storageLevelTable.GetAllRows().Count()} rows");
@@ -1115,6 +1150,14 @@ namespace FS1.Cms
                 }
                 shipTable.Initialize();
                 Debug.Log($"Loaded ShipTable with {shipTable.GetAllRows().Count()} rows");
+                
+                shipyardLevelTable = AssetDatabase.LoadAssetAtPath<CmsShipyardLevelTable>(TablesAssetFolder + "CmsShipyardLevelTable.asset");
+                if (shipyardLevelTable == null)
+                {
+                    throw new Exception($"Failed to load ShipyardLevelTable at {TablesAssetFolder}CmsShipyardLevelTable.asset");
+                }
+                shipyardLevelTable.Initialize();
+                Debug.Log($"Loaded ShipyardLevelTable with {shipyardLevelTable.GetAllRows().Count()} rows");
                 
                 storageLevelTable = AssetDatabase.LoadAssetAtPath<CmsStorageLevelTable>(TablesAssetFolder + "CmsStorageLevelTable.asset");
                 if (storageLevelTable == null)
@@ -1772,6 +1815,35 @@ namespace FS1.Cms
             return table?.Contains(id) ?? false;
         }
         
+        public static CmsShipyardLevelTable GetShipyardLevelTable()
+        {
+            EnsureInitialized();
+            return shipyardLevelTable;
+        }
+
+        public static CmsShipyardLevelRow GetShipyardLevel(int id)
+        {
+            var table = GetShipyardLevelTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsShipyardLevelRow GetShipyardLevel(ShipyardLevelNo id)
+        {
+            return GetShipyardLevel(id.Value);
+        }
+
+        public static IEnumerable<CmsShipyardLevelRow> GetAllShipyardLevelRows()
+        {
+            var table = GetShipyardLevelTable();
+            return table?.GetAllRows() ?? new List<CmsShipyardLevelRow>();
+        }
+
+        public static bool ContainsShipyardLevel(int id)
+        {
+            var table = GetShipyardLevelTable();
+            return table?.Contains(id) ?? false;
+        }
+        
         public static CmsStorageLevelTable GetStorageLevelTable()
         {
             EnsureInitialized();
@@ -2065,6 +2137,17 @@ namespace FS1.Cms
             foreach (var row in regionTable.GetAllRows())
             {
             }
+            foreach (var row in shipTable.GetAllRows())
+            {
+                foreach (var target in row.MaterialItemNos)
+                {
+                    var fkRow = itemTable.GetRow(target);
+                    if (fkRow != null)
+                    {
+                        row.MaterialItemNosRows.Add(fkRow);
+                    }
+                }
+            }
             foreach (var row in storageLevelTable.GetAllRows())
             {
                 foreach (var target in row.MaterialItemNos)
@@ -2136,6 +2219,8 @@ namespace FS1.Cms
             regionTable = null;
             
             shipTable = null;
+            
+            shipyardLevelTable = null;
             
             storageLevelTable = null;
             

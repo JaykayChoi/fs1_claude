@@ -472,9 +472,15 @@ func (this FRegionTable) KeyName() string {
 type FRegionArr []*FRegionRow
 
 type FShipRow struct {
-	No                FShipNo
-	Name              string
-	MaxAssignableCrew int32
+	No                  FShipNo
+	Name                string
+	MaxAssignableCrew   int32
+	ShipyardLevelLimit  int32
+	ShipyardExp         int32
+	ShipbuildingTimeSec int32
+	MaterialItemNos     []FItemNo
+	MaterialItemAmounts []int32
+	MaterialItemNosRows []*FItemRow
 }
 
 func (this *FShipRow) IsInvalid() bool {
@@ -488,6 +494,24 @@ func (this FShipTable) KeyName() string {
 }
 
 type FShipArr []*FShipRow
+
+type FShipyardLevelRow struct {
+	No               FShipyardLevelNo
+	ExpToNextLevel   int32
+	RequiredTotalExp int32
+}
+
+func (this *FShipyardLevelRow) IsInvalid() bool {
+	return this.No == ShipyardLevelNoInvalid
+}
+
+type FShipyardLevelTable map[FShipyardLevelNo]*FShipyardLevelRow
+
+func (this FShipyardLevelTable) KeyName() string {
+	return "No"
+}
+
+type FShipyardLevelArr []*FShipyardLevelRow
 
 type FStorageLevelRow struct {
 	No                  FStorageLevelNo
@@ -615,6 +639,8 @@ var Region = make(FRegionTable)
 var RegionArr = make(FRegionArr, 0)
 var Ship = make(FShipTable)
 var ShipArr = make(FShipArr, 0)
+var ShipyardLevel = make(FShipyardLevelTable)
+var ShipyardLevelArr = make(FShipyardLevelArr, 0)
 var StorageLevel = make(FStorageLevelTable)
 var StorageLevelArr = make(FStorageLevelArr, 0)
 var TileExpansion = make(FTileExpansionTable)
@@ -650,6 +676,7 @@ func loadCms() error {
 		Production,
 		Region,
 		Ship,
+		ShipyardLevel,
 		StorageLevel,
 		TileExpansion,
 		Unlock,
@@ -678,6 +705,7 @@ func loadCms() error {
 		&ProductionArr,
 		&RegionArr,
 		&ShipArr,
+		&ShipyardLevelArr,
 		&StorageLevelArr,
 		&TileExpansionArr,
 		&UnlockArr,
@@ -904,6 +932,15 @@ func loadCms() error {
 				row.MaterialItemNosRows = append(row.MaterialItemNosRows, dst)
 			} else {
 				return fmt.Errorf("Production %d has invalid MaterialItemNos %d", row.No, target)
+			}
+		}
+	}
+	for _, row := range ShipArr {
+		for _, target := range row.MaterialItemNos {
+			if dst, ok := Item[target]; ok {
+				row.MaterialItemNosRows = append(row.MaterialItemNosRows, dst)
+			} else {
+				return fmt.Errorf("Ship %d has invalid MaterialItemNos %d", row.No, target)
 			}
 		}
 	}

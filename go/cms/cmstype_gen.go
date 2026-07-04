@@ -493,6 +493,29 @@ func (this *FShipNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
+// shipyard_level
+type FShipyardLevelNo int32
+
+const ShipyardLevelNoInvalid FShipyardLevelNo = 0
+
+func (this FShipyardLevelNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FShipyardLevelNo) IsInvalid() bool {
+	return this == ShipyardLevelNoInvalid
+}
+
+func (this FShipyardLevelNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FShipyardLevelNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FShipyardLevelNo(n)
+	return err
+}
+
 // storage_level
 type FStorageLevelNo int32
 

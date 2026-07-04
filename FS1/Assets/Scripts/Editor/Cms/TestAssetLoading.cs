@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     {
         /// <summary>
         /// Test method to debug Resources.Load issue in batch mode
-        /// AUTO-GENERATED from schema: 25 tables
+        /// AUTO-GENERATED from schema: 26 tables
         /// </summary>
         public static void TestResourcesLoad()
         {
@@ -421,6 +421,25 @@ namespace FS1.Editor.Cms
             Debug.Log("   Full path: " + shipFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(shipFullPath));
             
+            // Test ShipyardLevelTable loading
+            Debug.Log("\n1. Testing CmsShipyardLevelTable loading...");
+            
+            // Test 1: Try loading with Resources.Load
+            Debug.Log("   Testing Resources.Load...");
+            var shipyardLevelTableResource = Resources.Load<CmsShipyardLevelTable>("Cms/CmsShipyardLevelTable");
+            Debug.Log("   Resources.Load result: " + (shipyardLevelTableResource == null ? "NULL" : "SUCCESS"));
+            
+            // Test 2: Try loading with AssetDatabase
+            Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
+            var shipyardLevelTableAsset = AssetDatabase.LoadAssetAtPath<CmsShipyardLevelTable>("Assets/Scripts/Cms/Tables/CmsShipyardLevelTable.asset");
+            Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (shipyardLevelTableAsset == null ? "NULL" : "SUCCESS"));
+            
+            // Test 3: Check if file exists
+            Debug.Log("   Checking file existence...");
+            var shipyardLevelFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsShipyardLevelTable.asset");
+            Debug.Log("   Full path: " + shipyardLevelFullPath);
+            Debug.Log("   File exists: " + System.IO.File.Exists(shipyardLevelFullPath));
+            
             // Test StorageLevelTable loading
             Debug.Log("\n1. Testing CmsStorageLevelTable loading...");
             
@@ -783,6 +802,19 @@ namespace FS1.Editor.Cms
                 Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
             }
             
+            var shipyardLevelTestPaths = new[] {
+                "Cms/CmsShipyardLevelTable",
+                "Cms/ShipyardLevelTable",
+                "CmsShipyardLevelTable",
+                "ShipyardLevelTable"
+            };
+            
+            foreach (var path in shipyardLevelTestPaths)
+            {
+                var testResource = Resources.Load<CmsShipyardLevelTable>(path);
+                Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
+            }
+            
             var storageLevelTestPaths = new[] {
                 "Cms/CmsStorageLevelTable",
                 "Cms/StorageLevelTable",
@@ -943,7 +975,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (chatCategoryTableResource != null || crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || defaultMailTableResource != null || defaultShipTableResource != null || dialogueTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null || mailTableResource != null || mainQuestTableResource != null || marketTableResource != null || portTableResource != null || portLevelTableResource != null || productionTableResource != null || regionTableResource != null || shipTableResource != null || storageLevelTableResource != null || tileExpansionTableResource != null || unlockTableResource != null || userLevelTableResource != null)
+            
+            
+            
+            
+            if (chatCategoryTableResource != null || crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || defaultMailTableResource != null || defaultShipTableResource != null || dialogueTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null || mailTableResource != null || mainQuestTableResource != null || marketTableResource != null || portTableResource != null || portLevelTableResource != null || productionTableResource != null || regionTableResource != null || shipTableResource != null || shipyardLevelTableResource != null || storageLevelTableResource != null || tileExpansionTableResource != null || unlockTableResource != null || userLevelTableResource != null)
             {
                 Debug.Log("✓ Resources.Load works!");
                 EditorApplication.Exit(0);

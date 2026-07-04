@@ -1,0 +1,315 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 975e9f050901f184dbf10d013574eb55, type: 3}
+  m_Name: CmsShipyardLevelTable
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsShipyardLevelTable
+  rows:
+  - No: 1
+    ExpToNextLevel: 50
+    RequiredTotalExp: 0
+  - No: 2
+    ExpToNextLevel: 52
+    RequiredTotalExp: 50
+  - No: 3
+    ExpToNextLevel: 54
+    RequiredTotalExp: 102
+  - No: 4
+    ExpToNextLevel: 57
+    RequiredTotalExp: 156
+  - No: 5
+    ExpToNextLevel: 60
+    RequiredTotalExp: 213
+  - No: 6
+    ExpToNextLevel: 63
+    RequiredTotalExp: 273
+  - No: 7
+    ExpToNextLevel: 67
+    RequiredTotalExp: 336
+  - No: 8
+    ExpToNextLevel: 71
+    RequiredTotalExp: 403
+  - No: 9
+    ExpToNextLevel: 76
+    RequiredTotalExp: 474
+  - No: 10
+    ExpToNextLevel: 81
+    RequiredTotalExp: 550
+  - No: 11
+    ExpToNextLevel: 87
+    RequiredTotalExp: 631
+  - No: 12
+    ExpToNextLevel: 93
+    RequiredTotalExp: 718
+  - No: 13
+    ExpToNextLevel: 100
+    RequiredTotalExp: 811
+  - No: 14
+    ExpToNextLevel: 108
+    RequiredTotalExp: 911
+  - No: 15
+    ExpToNextLevel: 117
+    RequiredTotalExp: 1019
+  - No: 16
+    ExpToNextLevel: 127
+    RequiredTotalExp: 1136
+  - No: 17
+    ExpToNextLevel: 138
+    RequiredTotalExp: 1263
+  - No: 18
+    ExpToNextLevel: 151
+    RequiredTotalExp: 1401
+  - No: 19
+    ExpToNextLevel: 164
+    RequiredTotalExp: 1552
+  - No: 20
+    ExpToNextLevel: 179
+    RequiredTotalExp: 1716
+  - No: 21
+    ExpToNextLevel: 195
+    RequiredTotalExp: 1895
+  - No: 22
+    ExpToNextLevel: 213
+    RequiredTotalExp: 2090
+  - No: 23
+    ExpToNextLevel: 232
+    RequiredTotalExp: 2303
+  - No: 24
+    ExpToNextLevel: 254
+    RequiredTotalExp: 2535
+  - No: 25
+    ExpToNextLevel: 278
+    RequiredTotalExp: 2789
+  - No: 26
+    ExpToNextLevel: 303
+    RequiredTotalExp: 3067
+  - No: 27
+    ExpToNextLevel: 331
+    RequiredTotalExp: 3370
+  - No: 28
+    ExpToNextLevel: 362
+    RequiredTotalExp: 3701
+  - No: 29
+    ExpToNextLevel: 395
+    RequiredTotalExp: 4063
+  - No: 30
+    ExpToNextLevel: 431
+    RequiredTotalExp: 4458
+  - No: 31
+    ExpToNextLevel: 471
+    RequiredTotalExp: 4889
+  - No: 32
+    ExpToNextLevel: 514
+    RequiredTotalExp: 5360
+  - No: 33
+    ExpToNextLevel: 560
+    RequiredTotalExp: 5874
+  - No: 34
+    ExpToNextLevel: 611
+    RequiredTotalExp: 6434
+  - No: 35
+    ExpToNextLevel: 665
+    RequiredTotalExp: 7045
+  - No: 36
+    ExpToNextLevel: 724
+    RequiredTotalExp: 7710
+  - No: 37
+    ExpToNextLevel: 788
+    RequiredTotalExp: 8434
+  - No: 38
+    ExpToNextLevel: 858
+    RequiredTotalExp: 9222
+  - No: 39
+    ExpToNextLevel: 932
+    RequiredTotalExp: 10080
+  - No: 40
+    ExpToNextLevel: 1013
+    RequiredTotalExp: 11012
+  - No: 41
+    ExpToNextLevel: 1101
+    RequiredTotalExp: 12025
+  - No: 42
+    ExpToNextLevel: 1195
+    RequiredTotalExp: 13126
+  - No: 43
+    ExpToNextLevel: 1295
+    RequiredTotalExp: 14321
+  - No: 44
+    ExpToNextLevel: 1404
+    RequiredTotalExp: 15616
+  - No: 45
+    ExpToNextLevel: 1522
+    RequiredTotalExp: 17020
+  - No: 46
+    ExpToNextLevel: 1649
+    RequiredTotalExp: 18542
+  - No: 47
+    ExpToNextLevel: 1784
+    RequiredTotalExp: 20191
+  - No: 48
+    ExpToNextLevel: 1930
+    RequiredTotalExp: 21975
+  - No: 49
+    ExpToNextLevel: 2087
+    RequiredTotalExp: 23905
+  - No: 50
+    ExpToNextLevel: 2255
+    RequiredTotalExp: 25992
+  - No: 51
+    ExpToNextLevel: 2436
+    RequiredTotalExp: 28247
+  - No: 52
+    ExpToNextLevel: 2629
+    RequiredTotalExp: 30683
+  - No: 53
+    ExpToNextLevel: 2837
+    RequiredTotalExp: 33312
+  - No: 54
+    ExpToNextLevel: 3060
+    RequiredTotalExp: 36149
+  - No: 55
+    ExpToNextLevel: 3299
+    RequiredTotalExp: 39209
+  - No: 56
+    ExpToNextLevel: 3554
+    RequiredTotalExp: 42508
+  - No: 57
+    ExpToNextLevel: 3827
+    RequiredTotalExp: 46062
+  - No: 58
+    ExpToNextLevel: 4120
+    RequiredTotalExp: 49889
+  - No: 59
+    ExpToNextLevel: 4433
+    RequiredTotalExp: 54009
+  - No: 60
+    ExpToNextLevel: 4768
+    RequiredTotalExp: 58442
+  - No: 61
+    ExpToNextLevel: 5126
+    RequiredTotalExp: 63210
+  - No: 62
+    ExpToNextLevel: 5507
+    RequiredTotalExp: 68336
+  - No: 63
+    ExpToNextLevel: 5916
+    RequiredTotalExp: 73843
+  - No: 64
+    ExpToNextLevel: 6352
+    RequiredTotalExp: 79759
+  - No: 65
+    ExpToNextLevel: 6817
+    RequiredTotalExp: 86111
+  - No: 66
+    ExpToNextLevel: 7313
+    RequiredTotalExp: 92928
+  - No: 67
+    ExpToNextLevel: 7843
+    RequiredTotalExp: 100241
+  - No: 68
+    ExpToNextLevel: 8408
+    RequiredTotalExp: 108084
+  - No: 69
+    ExpToNextLevel: 9009
+    RequiredTotalExp: 116492
+  - No: 70
+    ExpToNextLevel: 9651
+    RequiredTotalExp: 125501
+  - No: 71
+    ExpToNextLevel: 10336
+    RequiredTotalExp: 135152
+  - No: 72
+    ExpToNextLevel: 11064
+    RequiredTotalExp: 145488
+  - No: 73
+    ExpToNextLevel: 11840
+    RequiredTotalExp: 156552
+  - No: 74
+    ExpToNextLevel: 12666
+    RequiredTotalExp: 168392
+  - No: 75
+    ExpToNextLevel: 13545
+    RequiredTotalExp: 181058
+  - No: 76
+    ExpToNextLevel: 14481
+    RequiredTotalExp: 194603
+  - No: 77
+    ExpToNextLevel: 15477
+    RequiredTotalExp: 209084
+  - No: 78
+    ExpToNextLevel: 16535
+    RequiredTotalExp: 224561
+  - No: 79
+    ExpToNextLevel: 17660
+    RequiredTotalExp: 241096
+  - No: 80
+    ExpToNextLevel: 18858
+    RequiredTotalExp: 258756
+  - No: 81
+    ExpToNextLevel: 20130
+    RequiredTotalExp: 277614
+  - No: 82
+    ExpToNextLevel: 21482
+    RequiredTotalExp: 297744
+  - No: 83
+    ExpToNextLevel: 22918
+    RequiredTotalExp: 319226
+  - No: 84
+    ExpToNextLevel: 24444
+    RequiredTotalExp: 342144
+  - No: 85
+    ExpToNextLevel: 26066
+    RequiredTotalExp: 366588
+  - No: 86
+    ExpToNextLevel: 27786
+    RequiredTotalExp: 392654
+  - No: 87
+    ExpToNextLevel: 29612
+    RequiredTotalExp: 420440
+  - No: 88
+    ExpToNextLevel: 31551
+    RequiredTotalExp: 450052
+  - No: 89
+    ExpToNextLevel: 33609
+    RequiredTotalExp: 481603
+  - No: 90
+    ExpToNextLevel: 35792
+    RequiredTotalExp: 515212
+  - No: 91
+    ExpToNextLevel: 38107
+    RequiredTotalExp: 551004
+  - No: 92
+    ExpToNextLevel: 40562
+    RequiredTotalExp: 589111
+  - No: 93
+    ExpToNextLevel: 43167
+    RequiredTotalExp: 629673
+  - No: 94
+    ExpToNextLevel: 45928
+    RequiredTotalExp: 672840
+  - No: 95
+    ExpToNextLevel: 48853
+    RequiredTotalExp: 718768
+  - No: 96
+    ExpToNextLevel: 51957
+    RequiredTotalExp: 767621
+  - No: 97
+    ExpToNextLevel: 55243
+    RequiredTotalExp: 819578
+  - No: 98
+    ExpToNextLevel: 58725
+    RequiredTotalExp: 874821
+  - No: 99
+    ExpToNextLevel: 62414
+    RequiredTotalExp: 933546
+  - No: 100
+    ExpToNextLevel: 0
+    RequiredTotalExp: 995960

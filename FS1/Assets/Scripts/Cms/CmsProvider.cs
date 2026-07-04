@@ -137,6 +137,12 @@ namespace FS1.Cms
         public bool ContainsShip(ShipNo id);
         public bool ContainsShip(int id);
 
+        public CmsShipyardLevelRow GetShipyardLevel(ShipyardLevelNo id);
+        public CmsShipyardLevelRow GetShipyardLevel(int id);
+        public IEnumerable<CmsShipyardLevelRow> GetAllShipyardLevelRows();
+        public bool ContainsShipyardLevel(ShipyardLevelNo id);
+        public bool ContainsShipyardLevel(int id);
+
         public CmsStorageLevelRow GetStorageLevel(StorageLevelNo id);
         public CmsStorageLevelRow GetStorageLevel(int id);
         public IEnumerable<CmsStorageLevelRow> GetAllStorageLevelRows();
@@ -688,6 +694,31 @@ namespace FS1.Cms
         public bool ContainsShip(int id)
         {
             return CmsManager.ContainsShip(id);
+        }
+
+        public CmsShipyardLevelRow GetShipyardLevel(ShipyardLevelNo id)
+        {
+            return CmsManager.GetShipyardLevel(id);
+        }
+
+        public CmsShipyardLevelRow GetShipyardLevel(int id)
+        {
+            return CmsManager.GetShipyardLevel(id);
+        }
+
+        public IEnumerable<CmsShipyardLevelRow> GetAllShipyardLevelRows()
+        {
+            return CmsManager.GetAllShipyardLevelRows();
+        }
+
+        public bool ContainsShipyardLevel(ShipyardLevelNo id)
+        {
+            return CmsManager.ContainsShipyardLevel(id.Value);
+        }
+
+        public bool ContainsShipyardLevel(int id)
+        {
+            return CmsManager.ContainsShipyardLevel(id);
         }
 
         public CmsStorageLevelRow GetStorageLevel(StorageLevelNo id)

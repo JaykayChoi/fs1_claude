@@ -16,7 +16,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode test method that validates CmsManager loading
         /// Called from command line: Unity.exe -batchmode -nographics -quit -executeMethod FS1.Cms.Editor.CmsBatchModeTestRunner.RunTests
-        /// AUTO-GENERATED from schema: 25 tables
+        /// AUTO-GENERATED from schema: 26 tables
         /// </summary>
         public static void RunTests()
         {
@@ -487,8 +487,29 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 23. Check StorageLevelTable
-                Debug.Log("23. Checking StorageLevelTable...");
+                // 23. Check ShipyardLevelTable
+                Debug.Log("23. Checking ShipyardLevelTable...");
+                var shipyardLevelTable = CmsManager.GetShipyardLevelTable();
+                if (shipyardLevelTable == null)
+                {
+                    Debug.LogError("✗ ShipyardLevelTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var shipyardLevelRows = CmsManager.GetAllShipyardLevelRows().ToList();
+                Debug.Log("   ✓ ShipyardLevelTable loaded: " + shipyardLevelRows.Count + " rows");
+                
+                if (shipyardLevelRows.Count == 0)
+                {
+                    Debug.LogError("✗ ShipyardLevelTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 24. Check StorageLevelTable
+                Debug.Log("24. Checking StorageLevelTable...");
                 var storageLevelTable = CmsManager.GetStorageLevelTable();
                 if (storageLevelTable == null)
                 {
@@ -508,8 +529,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 24. Check TileExpansionTable
-                Debug.Log("24. Checking TileExpansionTable...");
+                // 25. Check TileExpansionTable
+                Debug.Log("25. Checking TileExpansionTable...");
                 var tileExpansionTable = CmsManager.GetTileExpansionTable();
                 if (tileExpansionTable == null)
                 {
@@ -529,8 +550,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 25. Check UnlockTable
-                Debug.Log("25. Checking UnlockTable...");
+                // 26. Check UnlockTable
+                Debug.Log("26. Checking UnlockTable...");
                 var unlockTable = CmsManager.GetUnlockTable();
                 if (unlockTable == null)
                 {
@@ -550,8 +571,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 26. Check UserLevelTable
-                Debug.Log("26. Checking UserLevelTable...");
+                // 27. Check UserLevelTable
+                Debug.Log("27. Checking UserLevelTable...");
                 var userLevelTable = CmsManager.GetUserLevelTable();
                 if (userLevelTable == null)
                 {
@@ -572,9 +593,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific items
-                Debug.Log("27. Checking specific items...");
+                Debug.Log("28. Checking specific items...");
                 // Check specific items
-                Debug.Log("27. Checking specific items...");
+                Debug.Log("28. Checking specific items...");
                 
                 var chatCategory1 = CmsManager.GetChatCategory(1); // Using ID 1 as sample
                 if (chatCategory1 == null)
@@ -1136,6 +1157,36 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                var shipyardLevel1 = CmsManager.GetShipyardLevel(1); // Using ID 1 as sample
+                if (shipyardLevel1 == null)
+                {
+                    Debug.LogError("✗ ShipyardLevel 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ ShipyardLevel 1 found");
+                
+                
                 var storageLevel1 = CmsManager.GetStorageLevel(1); // Using ID 1 as sample
                 if (storageLevel1 == null)
                 {
@@ -1299,6 +1350,9 @@ namespace FS1.Editor.Cms
                 
                 Debug.Log("✓ ShipTable rows: " + CmsManager.GetAllShipRows().Count());
                 Debug.Log("✓ Ship assets loaded from: Scripts/Cms/Tables/CmsShipTable.asset");
+                
+                Debug.Log("✓ ShipyardLevelTable rows: " + CmsManager.GetAllShipyardLevelRows().Count());
+                Debug.Log("✓ ShipyardLevel assets loaded from: Scripts/Cms/Tables/CmsShipyardLevelTable.asset");
                 
                 Debug.Log("✓ StorageLevelTable rows: " + CmsManager.GetAllStorageLevelRows().Count());
                 Debug.Log("✓ StorageLevel assets loaded from: Scripts/Cms/Tables/CmsStorageLevelTable.asset");
