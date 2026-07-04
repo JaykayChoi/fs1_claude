@@ -31,6 +31,7 @@ namespace FS1.Views.Homestead
         private IHudOverlayState overlay;
         private ProductionPopupFactory popupFactory;
         private GoverPopupFactory goverPopupFactory;
+        private StoragePopupFactory storagePopupFactory;
         private IReadOnlyFacilityEditState facilityEditState;
         private IFacilityEditService facilityEditService;
         private BottomTrayView bottomTray;
@@ -55,6 +56,7 @@ namespace FS1.Views.Homestead
             IHudOverlayState overlay,
             ProductionPopupFactory popupFactory,
             GoverPopupFactory goverPopupFactory,
+            StoragePopupFactory storagePopupFactory,
             IReadOnlyFacilityEditState facilityEditState,
             IFacilityEditService facilityEditService,
             BottomTrayView bottomTray,
@@ -63,6 +65,7 @@ namespace FS1.Views.Homestead
             this.overlay = overlay;
             this.popupFactory = popupFactory;
             this.goverPopupFactory = goverPopupFactory;
+            this.storagePopupFactory = storagePopupFactory;
             this.facilityEditState = facilityEditState;
             this.facilityEditService = facilityEditService;
             this.bottomTray = bottomTray;
@@ -221,6 +224,7 @@ namespace FS1.Views.Homestead
             {
                 popupFactory.Open(facilityId);
                 goverPopupFactory.Open(facilityId);
+                storagePopupFactory.Open(facilityId);
             });
         }
 

@@ -586,6 +586,9 @@ namespace FS1.Core.DI
             {
                 builder.RegisterInstance(storagePopupViewPrefab);
             }
+            // Storage facility click → storage popup: self-gates on EFacilityType.Storage and reuses
+            // the parameterless PopupFactory above (mirrors ProductionPopupFactory/GoverPopupFactory).
+            builder.Register<StoragePopupFactory>(Lifetime.Singleton);
 
             // Reward acquired (보상 획득) popup — dedicated RewardPopupFactory (not generic
             // PopupFactory<T>) because Open() takes the acquired-reward list. Opened from

@@ -31,6 +31,7 @@ namespace FS1.Views.Ocean
         private IHudOverlayState overlay;
         private ProductionPopupFactory popupFactory;
         private GoverPopupFactory goverPopupFactory;
+        private StoragePopupFactory storagePopupFactory;
         private IReadOnlyFacilityEditState facilityEditState;
         private BottomTrayView bottomTray;
         private IInputBoundaryService inputBoundary;
@@ -52,6 +53,7 @@ namespace FS1.Views.Ocean
             IHudOverlayState overlay,
             ProductionPopupFactory popupFactory,
             GoverPopupFactory goverPopupFactory,
+            StoragePopupFactory storagePopupFactory,
             IReadOnlyFacilityEditState facilityEditState,
             BottomTrayView bottomTray,
             IInputBoundaryService inputBoundary)
@@ -59,6 +61,7 @@ namespace FS1.Views.Ocean
             this.overlay = overlay;
             this.popupFactory = popupFactory;
             this.goverPopupFactory = goverPopupFactory;
+            this.storagePopupFactory = storagePopupFactory;
             this.facilityEditState = facilityEditState;
             this.bottomTray = bottomTray;
             this.inputBoundary = inputBoundary;
@@ -167,6 +170,7 @@ namespace FS1.Views.Ocean
             {
                 popupFactory.Open(facilityId);
                 goverPopupFactory.Open(facilityId);
+                storagePopupFactory.Open(facilityId);
             });
         }
 
