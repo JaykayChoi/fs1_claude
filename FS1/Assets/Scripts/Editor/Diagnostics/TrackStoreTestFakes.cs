@@ -55,6 +55,7 @@ namespace FS1.Editor.Diagnostics
         public IReadOnlyList<Facility> Facilities => facilities;
         public bool IsLoaded => true;
         public int? PlacedStorageLevel => null;
+        public FacilityId? PlacedStorageFacilityId => null;
         public int CountByNo(FacilityNo no)
         {
             int count = 0;

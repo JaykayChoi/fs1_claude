@@ -51,6 +51,10 @@ MonoBehaviour:
     m_Key: Loc_TileExpansionInsufficientItem
     m_Metadata:
       m_Items: []
+  - m_Id: 1404948481
+    m_Key: Loc_StorageLevelLocked
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

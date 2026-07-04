@@ -26,6 +26,24 @@
                 <ui:ScrollView name="storage-popup__wh-grid" class="storage-popup__grid" touch-scroll-type="Elastic">
                     <ui:VisualElement name="storage-popup__wh-grid-inner" class="storage-popup__grid-inner" />
                 </ui:ScrollView>
+                <!-- 창고 레벨업 button — full-width chip pinned to the warehouse panel bottom,
+                     mirroring the 선창 storage-popup__sh-moveall placement. Its inner rows are all
+                     picking-mode Ignore so the whole button stays pressable in every state; C#
+                     (StoragePopupView.RefreshLevelUpButton) toggles the cost row vs the lock row vs
+                     the max-level state and fills the cost. Child order left to right is
+                     [material icon + count]... then the "창고 레벨업" label, so the arrangement reads
+                     "아이콘 개수 창고 레벨업". Each material is an icon with its required count to the
+                     RIGHT (built in C#, BuildLevelUpCost); the lock row (padlock + "Lv.N 필요") shows
+                     INSTEAD of the cost row when level-gated. The label + lock text are set in C#
+                     (localized). -->
+                <ui:Button name="storage-popup__wh-levelup" class="storage-popup__levelup">
+                    <ui:VisualElement name="storage-popup__wh-levelup-cost" class="storage-popup__levelup-cost" picking-mode="Ignore" />
+                    <ui:VisualElement name="storage-popup__wh-levelup-lock" class="storage-popup__levelup-lock" picking-mode="Ignore">
+                        <ui:VisualElement class="storage-popup__levelup-lock-icon" picking-mode="Ignore" />
+                        <ui:Label name="storage-popup__wh-levelup-lock-label" class="storage-popup__levelup-lock-label" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:Label name="storage-popup__wh-levelup-label" class="storage-popup__levelup-label" picking-mode="Ignore" />
+                </ui:Button>
             </ui:VisualElement>
 
             <!-- Ship hold (선창) panel — single 1함대 tab, empty 4-column grid, no drag (no

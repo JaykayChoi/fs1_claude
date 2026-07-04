@@ -18,6 +18,13 @@ namespace FS1.Models
         // malformed. Read by the TopBar capacity cell and the spawner's
         // level-change respawn. Display-only — never a validation source.
         int? PlacedStorageLevel { get; }
+        // FacilityId of the unique placed storage facility (the twin of
+        // PlacedStorageLevel), or null when no storage is placed. Same on-map
+        // (State >= Placed) + FacilityType == Storage identification as
+        // PlacedStorageLevel; storage is unique (Item MaxAmount=1) so the first
+        // match decides. Needed to target facility/levelUpStorage from the
+        // 창고 레벨업 button. Display/routing read — never a validation source.
+        FacilityId? PlacedStorageFacilityId { get; }
         // True when the facility is actively producing (placed + crew assigned
         // + production selected + producing clock set). Clock-keyed to match the
         // server's producing state — materials are NOT part of it (see the impl

@@ -54,6 +54,10 @@ MonoBehaviour:
     m_Localized: Not enough currency.
     m_Metadata:
       m_Items: []
+  - m_Id: 1404948481
+    m_Localized: Your level is too low.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

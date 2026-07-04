@@ -65,6 +65,34 @@ namespace FS1.Models
             }
         }
 
+        // FacilityId of the unique placed storage facility (the twin of
+        // PlacedStorageLevel above), or null when none is placed. Same on-map
+        // (State >= Placed) + FacilityType == Storage identification; storage is
+        // unique (Item MaxAmount=1) so the first storage-typed match decides.
+        // The 창고 레벨업 button reads this to target facility/levelUpStorage —
+        // a pure cache read, never a validation source (mirrors PlacedStorageLevel).
+        public FacilityId? PlacedStorageFacilityId
+        {
+            get
+            {
+                for (int i = 0; i < facilities.Count; i++)
+                {
+                    Facility f = facilities[i];
+                    if (f.State < EFacilityState.Placed)
+                    {
+                        continue;
+                    }
+                    CmsFacilityRow row = cms?.GetFacility(f.No);
+                    if (row == null || row.FacilityType != EFacilityType.Storage)
+                    {
+                        continue;
+                    }
+                    return f.Id;
+                }
+                return null;
+            }
+        }
+
         public event Action Loaded;
         public event Action FacilityUpdated;
 

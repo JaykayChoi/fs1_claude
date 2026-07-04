@@ -32,11 +32,18 @@ namespace FS1.ViewModels.Storage
         // equal until real per-ship cargo stats land).
         private const int FleetCargoMax = 100;
 
+        // ConstraintMessage key toasted by the 창고 레벨업 client guard when the user level gate blocks
+        // the upgrade (LOCALIZATION §B2). The material-short case reuses CommonUI's shared "재료 부족"
+        // (Loc_NotEnoughItem) and is toasted BY THE VIEW from that table (mirroring
+        // ProductionPopupView.OnProduceClicked), so only the level-lock key lives here.
+        private const string StorageLevelLockedBlockKey = "Loc_StorageLevelLocked";
+
         private readonly IItemStore itemStore;
         private readonly IFacilityStore facilityStore;
         private readonly IFleetStore fleetStore;
         private readonly ICmsProvider cms;
         private readonly ICargoBackend cargoBackend;
+        private readonly IFacilityBackend facilityBackend;
 
         // The category tabs after the 전체(All) sentinel: every EInventoryCategory
         // except None(0) and Max — i.e. Facility, Goods, Item — in declaration order.
@@ -45,13 +52,14 @@ namespace FS1.ViewModels.Storage
 
         public StoragePopupViewModel(
             IItemStore itemStore, IFacilityStore facilityStore, IFleetStore fleetStore,
-            ICmsProvider cms, ICargoBackend cargoBackend)
+            ICmsProvider cms, ICargoBackend cargoBackend, IFacilityBackend facilityBackend)
         {
             this.itemStore = itemStore;
             this.facilityStore = facilityStore;
             this.fleetStore = fleetStore;
             this.cms = cms;
             this.cargoBackend = cargoBackend;
+            this.facilityBackend = facilityBackend;
 
             tabCategories = new List<EInventoryCategory>();
             foreach (EInventoryCategory cat in
@@ -80,6 +88,13 @@ namespace FS1.ViewModels.Storage
         /// <summary>Raised when the first fleet's cargo changed (a load / unload / unload-all).</summary>
         public event Action CargoChanged;
 
+        /// <summary>
+        /// Raised when the placed storage facility changed (a level-up applied the
+        /// FacilityLevelUpStorage L2C event → FacilityStore.FacilityUpdated). The View rebuilds
+        /// the 창고 레벨업 button (new next-level cost/lock) and refreshes the capacity text.
+        /// </summary>
+        public event Action StorageLevelChanged;
+
         private bool observing;
 
         /// <summary>
@@ -96,6 +111,7 @@ namespace FS1.ViewModels.Storage
             }
             itemStore.ItemsChanged += OnStoreItemsChanged;
             fleetStore.FleetCargoChanged += OnStoreCargoChanged;
+            facilityStore.FacilityUpdated += OnStoreFacilityUpdated;
             observing = true;
         }
 
@@ -108,6 +124,7 @@ namespace FS1.ViewModels.Storage
             }
             itemStore.ItemsChanged -= OnStoreItemsChanged;
             fleetStore.FleetCargoChanged -= OnStoreCargoChanged;
+            facilityStore.FacilityUpdated -= OnStoreFacilityUpdated;
             observing = false;
         }
 
@@ -119,6 +136,11 @@ namespace FS1.ViewModels.Storage
         private void OnStoreCargoChanged()
         {
             CargoChanged?.Invoke();
+        }
+
+        private void OnStoreFacilityUpdated()
+        {
+            StorageLevelChanged?.Invoke();
         }
 
         // Tabs shown after the 전체(All) sentinel, in order: [Facility, Goods, Item].
@@ -213,6 +235,236 @@ namespace FS1.ViewModels.Storage
         public (int used, int max) WarehouseCapacity()
         {
             return ((int)itemStore.GoodsAmountSum, (int)WarehouseCapacityMax());
+        }
+
+        // ── 창고 레벨업 (storage level-up) ────────────────────────────────────────────
+        //
+        // The warehouse panel's full-width 창고 레벨업 button upgrades the single placed storage
+        // facility to its next CmsStorageLevelRow via IFacilityBackend.LevelUpStorageAsync. All the
+        // presentation predicates the View renders (next-level cost, red-when-short materials, the
+        // user-level lock, the max-level disable) are pure reads over CMS + the two live stores —
+        // the client-side twin of the go server/localbackend levelUpStorage validation, so a doomed
+        // press is blocked with a ConstraintMessage toast instead of round-tripping (LOCALIZATION §B2).
+
+        /// <summary>
+        /// True when a storage facility is placed (so the level-up button has a target). False =
+        /// no storage on the map; the View hides the button entirely (nothing to upgrade).
+        /// </summary>
+        public bool HasPlacedStorage => facilityStore.PlacedStorageFacilityId.HasValue;
+
+        /// <summary>
+        /// The NEXT storage level's CMS row (current PlacedStorageLevel + 1), or null when the
+        /// placed storage is already at the max defined level (no such row). A missing storage
+        /// reads level 0 → the level-1 row, but the View gates on <see cref="HasPlacedStorage"/>.
+        /// </summary>
+        public CmsStorageLevelRow NextStorageLevelRow
+        {
+            get
+            {
+                int currentLevel = facilityStore.PlacedStorageLevel ?? 0;
+                return cms?.GetStorageLevel(currentLevel + 1);
+            }
+        }
+
+        /// <summary>
+        /// Storage is placed AND there is no next-level row — the facility is at max level (the
+        /// button shows "최대 레벨" and is disabled). False when no storage is placed (the button is
+        /// hidden, not "max") or a next level exists.
+        /// </summary>
+        public bool IsMaxLevel => HasPlacedStorage && NextStorageLevelRow == null;
+
+        /// <summary>
+        /// The current user level is below the next level's <c>UnlockLevel</c> — the level gate
+        /// blocks the upgrade (the button shows a lock + "Lv.N 필요" but stays pressable → toasts
+        /// <c>Loc_StorageLevelLocked</c>). Mirrors GoverPopupViewModel's user-level source
+        /// (total-Exp → CmsEx.UserLevelFromExp). False at max level (no next row).
+        /// </summary>
+        public bool IsLevelLocked
+        {
+            get
+            {
+                CmsStorageLevelRow row = NextStorageLevelRow;
+                if (row == null)
+                {
+                    return false;
+                }
+                return CurrentUserLevel < row.UnlockLevel;
+            }
+        }
+
+        /// <summary>The next level's required user level (<c>UnlockLevel</c>); 0 at max level.</summary>
+        public int RequiredUnlockLevel => NextStorageLevelRow?.UnlockLevel ?? 0;
+
+        /// <summary>
+        /// Fold the next level's materials into distinct (itemNo, amount) needs — the client mirror of
+        /// the authority's <c>LocalItemWorld.FoldMaterialNeeds</c> (SERVER-PARITY with go
+        /// <c>witem.FoldMaterialNeeds</c>): a MISSING amount index defaults to 1, a PRESENT amount
+        /// &lt;= 0 is dropped, and duplicate item_no entries are SUMMED into one need. First-seen order
+        /// is preserved so the cost row renders stably. Empty at max level or when the row carries no
+        /// materials. Shared by <see cref="BuildLevelUpMaterials"/> (display) and
+        /// <see cref="IsAnyMaterialShort"/> (guard) so both judge affordability against the SAME folded
+        /// needs the backend actually consumes.
+        /// </summary>
+        private List<(int itemNo, int amount)> FoldLevelUpNeeds()
+        {
+            var order = new List<int>();
+            var needByNo = new Dictionary<int, int>();
+            CmsStorageLevelRow row = NextStorageLevelRow;
+            if (row?.MaterialItemNos == null)
+            {
+                return new List<(int, int)>();
+            }
+            for (int i = 0; i < row.MaterialItemNos.Count; i++)
+            {
+                int itemNo = row.MaterialItemNos[i];
+                // Missing amount index → 1 (FoldMaterialNeeds default); a PRESENT amount <= 0 is dropped.
+                bool hasAmount = row.MaterialItemAmounts != null && i < row.MaterialItemAmounts.Count;
+                int amount = hasAmount ? row.MaterialItemAmounts[i] : 1;
+                if (hasAmount && amount <= 0)
+                {
+                    continue;
+                }
+                if (needByNo.TryGetValue(itemNo, out int prev))
+                {
+                    needByNo[itemNo] = prev + amount;
+                }
+                else
+                {
+                    needByNo[itemNo] = amount;
+                    order.Add(itemNo);
+                }
+            }
+            var needs = new List<(int, int)>(order.Count);
+            foreach (int itemNo in order)
+            {
+                needs.Add((itemNo, needByNo[itemNo]));
+            }
+            return needs;
+        }
+
+        /// <summary>
+        /// Build the next level's material cost as a display list (item no + amount + icon) for the
+        /// button's cost row, from the folded needs (<see cref="FoldLevelUpNeeds"/> — duplicates summed,
+        /// a missing amount = 1). Empty at max level or when the row carries no materials. The View
+        /// renders each as a plain icon + count and calls <see cref="IsMaterialShort"/> per item for
+        /// the red-when-short cue.
+        /// </summary>
+        public List<StorageMaterialVm> BuildLevelUpMaterials()
+        {
+            var list = new List<StorageMaterialVm>();
+            foreach ((int itemNo, int amount) in FoldLevelUpNeeds())
+            {
+                CmsItemRow itemRow = cms?.GetItem(new ItemNo(itemNo));
+                list.Add(new StorageMaterialVm(itemNo, amount, itemRow?.Image));
+            }
+            return list;
+        }
+
+        /// <summary>
+        /// True when the player cannot cover <paramref name="amount"/> of item
+        /// <paramref name="itemNo"/> from the COMBINED homestead pool — warehouse stock PLUS the
+        /// docked first fleet's 선창 cargo — the display-only affordability cue for one cost slot.
+        /// This mirrors the authority: the go server / LocalFacilityBackend level-up draws materials
+        /// itemstore-first then falls back to the fleet hold when docked at home
+        /// (ConsumeWithCargoFallback), so the client must count the same pool via
+        /// <see cref="HomesteadCargoAvailability.CombinedOwned"/> (the shared judgment the production
+        /// popup / build catalog also use). A 0 item/amount is never "short".
+        /// </summary>
+        public bool IsMaterialShort(int itemNo, int amount)
+        {
+            if (itemNo == 0 || amount <= 0)
+            {
+                return false;
+            }
+            return HomesteadCargoAvailability.CombinedOwned(
+                itemStore, fleetStore, cms, new ItemNo(itemNo)) < amount;
+        }
+
+        /// <summary>
+        /// True when ANY of the next level's folded material needs is short (drives the press-time
+        /// guard). Uses <see cref="FoldLevelUpNeeds"/> so a duplicate item_no is judged against its
+        /// SUMMED requirement — matching the backend, not each raw slot independently.
+        /// </summary>
+        public bool IsAnyMaterialShort
+        {
+            get
+            {
+                foreach ((int itemNo, int amount) in FoldLevelUpNeeds())
+                {
+                    if (IsMaterialShort(itemNo, amount))
+                    {
+                        return true;
+                    }
+                }
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Client-guard pre-flight for the 창고 레벨업 button: the ConstraintMessage key to toast when
+        /// the user-level gate blocks the upgrade, or null when the level is met. Mirrors
+        /// ProductionPopupViewModel.GetChangeProductionBlockKey (which likewise returns only its
+        /// ConstraintMessage-backed cases). The material-short case is NOT here — it maps to
+        /// CommonUI's Loc_NotEnoughItem, which the View toasts separately via
+        /// <see cref="IsAnyMaterialShort"/> (exactly as ProductionPopupView does). Max level never
+        /// reaches here (the button is disabled).
+        /// </summary>
+        public string GetLevelUpBlockKey()
+        {
+            return IsLevelLocked ? StorageLevelLockedBlockKey : null;
+        }
+
+        /// <summary>
+        /// Upgrade the placed storage facility to its next level via the facility port. A no-op when
+        /// no storage is placed. On success the FacilityLevelUpStorage L2C event advances
+        /// FacilityStore.PlacedStorageLevel → FacilityUpdated → <see cref="StorageLevelChanged"/>, so
+        /// the View refreshes the capacity + rebuilds the button for the new next level. Errors are
+        /// toasted by the framework error path; the View applies no optimistic UI.
+        /// </summary>
+        public async UniTask LevelUpStorageAsync()
+        {
+            FacilityId? id = facilityStore.PlacedStorageFacilityId;
+            if (!id.HasValue)
+            {
+                return;
+            }
+            await facilityBackend.LevelUpStorageAsync(id.Value);
+        }
+
+        // The player's current level, mirroring GoverPopupViewModel: derived from the cumulative
+        // total Exp held (the Exp item's amount) via the CMS UserLevel thresholds.
+        private int CurrentUserLevel => CmsEx.UserLevelFromExp(ExpItemAmount());
+
+        // The player's cumulative total Exp = the amount of the Exp item held (0 when no Exp item
+        // is defined). Client mirror of the go server's total-Exp read (CmsEx.ExpItemNo guard).
+        private long ExpItemAmount()
+        {
+            int expNo = CmsEx.ExpItemNo;
+            if (expNo == 0)
+            {
+                return 0;
+            }
+            return itemStore.GetItemAmount(new ItemNo(expNo));
+        }
+
+        /// <summary>
+        /// One next-level material cost slot for the 창고 레벨업 button: the item's CMS no + required
+        /// amount + icon address. Built by <see cref="BuildLevelUpMaterials"/>; the View renders each
+        /// as a plain icon + count (count = <see cref="Amount"/>) and reddens the count via
+        /// <see cref="IsMaterialShort"/>.
+        /// </summary>
+        public readonly struct StorageMaterialVm
+        {
+            public int ItemNo { get; }
+            public int Amount { get; }
+            public string IconAddress { get; }
+
+            public StorageMaterialVm(int itemNo, int amount, string iconAddress)
+            {
+                ItemNo = itemNo;
+                Amount = amount;
+                IconAddress = iconAddress;
+            }
         }
 
         // ── Cargo move (창고 ↔ 선창) ──────────────────────────────────────────────────

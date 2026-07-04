@@ -55,6 +55,14 @@ namespace FS1.Views.Storage
         private const string LocCapacityPrefix = "Loc_Storage_Capacity";
         private const string LocFleet1Tab = "Loc_Storage_Fleet1";
         private const string LocMoveAll = "Loc_Storage_MoveAll";
+        private const string LocStorageLevelUp = "Loc_Storage_LevelUp";
+        private const string LocStorageMaxLevel = "Loc_Storage_MaxLevel";
+        // Required-level lock label. A format string with a {0} slot for the level number,
+        // so translations can reorder the number relative to the surrounding text.
+        private const string LocStorageRequiredLevel = "Loc_Storage_RequiredLevel";
+        // Shared "재료 부족" toast (CommonUI), reused for the 창고 레벨업 material-short guard exactly as
+        // ProductionPopupView does — this key lives in CommonUI, NOT ConstraintMessage.
+        private const string LocNotEnoughItem = "Loc_NotEnoughItem";
 
         private const string StorageIconAddress = "Icon_Facility_Storage";
 
@@ -130,6 +138,20 @@ namespace FS1.Views.Storage
         private VisualElement warehouseHeaderIcon;
         private bool storageIconLoaded;
 
+        // 창고 레벨업 button + its inner rows (label / material-cost / lock). All queried once and
+        // driven by RefreshLevelUpButton, which toggles cost vs lock vs max-level and fills the cost.
+        private Button levelUpButton;
+        private Label levelUpLabel;
+        private VisualElement levelUpCostRow;
+        private VisualElement levelUpLockRow;
+        private Label levelUpLockLabel;
+        // Whether OnStorageLevelChanged is subscribed to the VM's StorageLevelChanged event. Kept
+        // open/close-balanced like the other two subscriptions (the popup is cached + reused).
+        private bool storageLevelChangedSubscribed;
+        // Cancels in-flight level-up cost-icon loads; replaced on every button rebuild so a fast
+        // refresh (item/level change) never binds a stale texture to a reused cost icon.
+        private CancellationTokenSource levelUpIconCts;
+
         private StoragePanel warehouse;
         private StoragePanel shipHold;
 
@@ -165,6 +187,12 @@ namespace FS1.Views.Storage
                     // once on the cached prefab's stable button.
                     moveAllButton.clicked += OnMoveAllClicked;
                 }
+                if (levelUpButton != null)
+                {
+                    // 창고 레벨업 — upgrade the placed storage. Wired once on the stable button;
+                    // the per-state cost/lock rendering is done by RefreshLevelUpButton per open.
+                    levelUpButton.clicked += OnLevelUpClicked;
+                }
                 ConfigureGrid(warehouse);
                 ConfigureGrid(shipHold);
                 elementsQueried = true;
@@ -189,6 +217,15 @@ namespace FS1.Views.Storage
             {
                 viewModel.CargoChanged += OnFleetCargoChanged;
                 cargoChangedSubscribed = true;
+            }
+
+            // Rebuild the 창고 레벨업 button when the placed storage changes (a level-up applied via
+            // the FacilityLevelUpStorage store event → StorageLevelChanged). Subscribed per-open,
+            // dropped on close (the cached popup holds no live subscription while hidden).
+            if (!storageLevelChangedSubscribed)
+            {
+                viewModel.StorageLevelChanged += OnStorageLevelChanged;
+                storageLevelChangedSubscribed = true;
             }
 
             // Drive the ViewModel's store observation with the popup's open/close lifecycle, so the
@@ -227,6 +264,7 @@ namespace FS1.Views.Storage
             warehouse.Capacity.text = CapacityText(viewModel.WarehouseCapacityText());
             RebuildTabs(warehouse);
             SelectTab(warehouse, 0);                         // 전체(All) by default
+            RefreshLevelUpButton();                          // 창고 레벨업 cost/lock/max state
 
             if (atHomestead)
             {
@@ -254,6 +292,12 @@ namespace FS1.Views.Storage
                 viewModel.CargoChanged -= OnFleetCargoChanged;
                 cargoChangedSubscribed = false;
             }
+            if (storageLevelChangedSubscribed)
+            {
+                viewModel.StorageLevelChanged -= OnStorageLevelChanged;
+                storageLevelChangedSubscribed = false;
+            }
+            CancelLevelUpIconLoads();
             viewModel.StopObserving();
             // Cancel any pending touch long-press + drop a half-finished drag ghost so a
             // re-open (the popup is cached) starts clean and no stale timer fires later.
@@ -273,6 +317,19 @@ namespace FS1.Views.Storage
             {
                 PopulateGrid(warehouse);
             }
+            // The material affordability (red-when-short counts) tracks the combined warehouse +
+            // docked-선창 pool, so a spend/gain elsewhere must recolor the 창고 레벨업 cost while the
+            // popup is open. (The cargo side is also covered by OnFleetCargoChanged.)
+            RefreshLevelUpButton();
+        }
+
+        // The placed storage changed (a 창고 레벨업 applied its FacilityLevelUpStorage event →
+        // FacilityStore.PlacedStorageLevel advanced). Refresh the capacity readout (its max grew)
+        // and rebuild the button for the NEW next level (new cost / lock / possibly max).
+        private void OnStorageLevelChanged()
+        {
+            warehouse.Capacity.text = CapacityText(viewModel.WarehouseCapacityText());
+            RefreshLevelUpButton();
         }
 
         // A cargo move (load/unload/unloadAll) refreshed the fleet cache. Rebuild BOTH grids from
@@ -282,6 +339,9 @@ namespace FS1.Views.Storage
         private void OnFleetCargoChanged()
         {
             RebuildBothGrids();
+            // The 선창 hold counts toward the level-up material pool (CombinedOwned), so a cargo
+            // change can flip a material's affordability — recolor the cost while the popup is open.
+            RefreshLevelUpButton();
         }
 
         protected override void OnLocaleChanged()
@@ -310,6 +370,12 @@ namespace FS1.Views.Storage
             shipHoldPanel = root.Q<VisualElement>("storage-popup__shiphold");
             warehousePanel = root.Q<VisualElement>("storage-popup__warehouse");
             warehouseHeaderIcon = root.Q<VisualElement>("storage-popup__wh-icon");
+
+            levelUpButton = root.Q<Button>("storage-popup__wh-levelup");
+            levelUpLabel = root.Q<Label>("storage-popup__wh-levelup-label");
+            levelUpCostRow = root.Q<VisualElement>("storage-popup__wh-levelup-cost");
+            levelUpLockRow = root.Q<VisualElement>("storage-popup__wh-levelup-lock");
+            levelUpLockLabel = root.Q<Label>("storage-popup__wh-levelup-lock-label");
 
             warehouse = new StoragePanel
             {
@@ -1114,6 +1180,207 @@ namespace FS1.Views.Storage
             }
         }
 
+        // ── 창고 레벨업 button ─────────────────────────────────────────────────────────
+
+        // Render the 창고 레벨업 button for the current placed-storage state. Three visual states,
+        // all driven by the ViewModel's pure predicates:
+        //   - no storage placed → the button is hidden (nothing to upgrade);
+        //   - max level         → disabled + greyed, "최대 레벨", no cost/lock;
+        //   - level-locked      → the lock row (padlock + "Lv.N 필요"), cost hidden, STILL pressable;
+        //   - otherwise         → the material-cost row (icons + red-when-short counts), pressable.
+        // Called on open, on an inventory change (affordability recolor), and on a storage level-up.
+        private void RefreshLevelUpButton()
+        {
+            if (levelUpButton == null)
+            {
+                return;
+            }
+
+            // Drop any in-flight cost-icon loads before we (maybe) rebuild or hide the row.
+            CancelLevelUpIconLoads();
+
+            if (!viewModel.HasPlacedStorage)
+            {
+                levelUpButton.style.display = DisplayStyle.None;
+                return;
+            }
+            levelUpButton.style.display = DisplayStyle.Flex;
+
+            bool isMax = viewModel.IsMaxLevel;
+            levelUpButton.EnableInClassList("storage-popup__levelup--disabled", isMax);
+            levelUpButton.SetEnabled(!isMax);
+
+            if (isMax)
+            {
+                // 최대 레벨 — no next level; disabled, cost + lock hidden.
+                if (levelUpLabel != null)
+                {
+                    levelUpLabel.text = L(LocStorageMaxLevel, "최대 레벨");
+                }
+                if (levelUpCostRow != null)
+                {
+                    levelUpCostRow.style.display = DisplayStyle.None;
+                }
+                if (levelUpLockRow != null)
+                {
+                    levelUpLockRow.style.display = DisplayStyle.None;
+                }
+                return;
+            }
+
+            if (levelUpLabel != null)
+            {
+                levelUpLabel.text = L(LocStorageLevelUp, "창고 레벨업");
+            }
+
+            if (viewModel.IsLevelLocked)
+            {
+                // Level gate: show the lock + required level INSTEAD of the cost row. The button
+                // stays enabled — a press toasts Loc_StorageLevelLocked (OnLevelUpClicked).
+                if (levelUpCostRow != null)
+                {
+                    levelUpCostRow.style.display = DisplayStyle.None;
+                }
+                if (levelUpLockRow != null)
+                {
+                    levelUpLockRow.style.display = DisplayStyle.Flex;
+                }
+                if (levelUpLockLabel != null)
+                {
+                    levelUpLockLabel.text = string.Format(
+                        L(LocStorageRequiredLevel, "Lv.{0} 필요"), viewModel.RequiredUnlockLevel);
+                }
+                return;
+            }
+
+            // Unlocked: show the material cost (with the red-when-short cue). A press with any
+            // material short toasts Loc_NotEnoughItem; otherwise it fires the upgrade.
+            if (levelUpLockRow != null)
+            {
+                levelUpLockRow.style.display = DisplayStyle.None;
+            }
+            if (levelUpCostRow != null)
+            {
+                levelUpCostRow.style.display = DisplayStyle.Flex;
+            }
+            BuildLevelUpCost();
+        }
+
+        // Build the next-level material entries into the cost row: one [icon + count] pair per
+        // material, the required count to the RIGHT of the icon (per the reference layout). The count
+        // shows immediately; each icon texture is swapped in async. The count text is reddened (the
+        // insufficient modifier) when the warehouse can't cover that material.
+        private void BuildLevelUpCost()
+        {
+            if (levelUpCostRow == null)
+            {
+                return;
+            }
+            levelUpCostRow.Clear();
+            levelUpIconCts = new CancellationTokenSource();
+            CancellationToken ct = levelUpIconCts.Token;
+
+            List<StoragePopupViewModel.StorageMaterialVm> materials =
+                viewModel.BuildLevelUpMaterials();
+            foreach (StoragePopupViewModel.StorageMaterialVm mat in materials)
+            {
+                // Entry: icon on the left, count on the right. Ignore picking so the whole button
+                // stays pressable (the cost row itself is already picking-Ignore in UXML).
+                var entry = new VisualElement();
+                entry.AddToClassList("storage-popup__levelup-mat");
+                entry.pickingMode = PickingMode.Ignore;
+
+                var icon = new VisualElement();
+                icon.AddToClassList("storage-popup__levelup-mat-icon");
+                icon.pickingMode = PickingMode.Ignore;
+
+                var count = new Label(mat.Amount.ToString());
+                count.AddToClassList("storage-popup__levelup-mat-count");
+                count.pickingMode = PickingMode.Ignore;
+                if (viewModel.IsMaterialShort(mat.ItemNo, mat.Amount))
+                {
+                    count.AddToClassList("storage-popup__levelup-mat-count--insufficient");
+                }
+
+                entry.Add(icon);
+                entry.Add(count);
+                levelUpCostRow.Add(entry);
+                LoadLevelUpIconAsync(icon, mat, ct).Forget();
+            }
+        }
+
+        private async UniTaskVoid LoadLevelUpIconAsync(
+            VisualElement icon, StoragePopupViewModel.StorageMaterialVm mat, CancellationToken ct)
+        {
+            if (string.IsNullOrEmpty(mat.IconAddress))
+            {
+                return;
+            }
+            Texture2D tex;
+            try
+            {
+                tex = await iconService.LoadIconAsync(mat.IconAddress, ct);
+            }
+            catch (System.OperationCanceledException)
+            {
+                return;
+            }
+            if (ct.IsCancellationRequested || tex == null)
+            {
+                return;
+            }
+            icon.style.backgroundImage = new StyleBackground(tex);
+        }
+
+        private void CancelLevelUpIconLoads()
+        {
+            levelUpIconCts?.Cancel();
+            levelUpIconCts?.Dispose();
+            levelUpIconCts = null;
+        }
+
+        // 창고 레벨업 click. Pressable in every non-max state: a client-guard toast blocks the two
+        // doomed paths (level-locked → Loc_StorageLevelLocked, material-short → Loc_NotEnoughItem)
+        // WITHOUT sending a request; otherwise fire the upgrade. On success the FacilityLevelUpStorage
+        // L2C event refreshes the button via StorageLevelChanged. async void is the sanctioned UI
+        // handler signature (CLIENT_RULE §10.7); mirrors OnMoveAllClicked's try/catch.
+        private async void OnLevelUpClicked()
+        {
+            if (viewModel == null)
+            {
+                return;
+            }
+            // Max level is gated by the disabled button; defend anyway.
+            if (viewModel.IsMaxLevel)
+            {
+                return;
+            }
+
+            // Level gate — a ConstraintMessage client-guard toast (mirrors GetChangeProductionBlockKey).
+            string blockKey = viewModel.GetLevelUpBlockKey();
+            if (blockKey != null)
+            {
+                ToastMsg.Show(CmsLocalization.Get("ConstraintMessage", blockKey, blockKey));
+                return;
+            }
+            // Material sufficiency — the shared CommonUI "재료 부족" toast, reused exactly as
+            // ProductionPopupView.OnProduceClicked (this key lives in CommonUI, not ConstraintMessage).
+            if (viewModel.IsAnyMaterialShort)
+            {
+                ToastMsg.Show(L(LocNotEnoughItem));
+                return;
+            }
+
+            try
+            {
+                await viewModel.LevelUpStorageAsync();
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[StoragePopupView] LevelUpStorage failed: {e}");
+            }
+        }
+
         // Rebuild BOTH grids from current store state. Called from a cargo move's onSuccess (the
         // response has already updated ItemStore + FleetStore before onSuccess runs). The
         // warehouse is also rebuilt by OnItemsChanged, but rebuilding it here too is idempotent
@@ -1135,6 +1402,7 @@ namespace FS1.Views.Storage
             // (the cached popup is reused / torn down) leaks neither a timer nor a ghost element.
             CancelLongPress();
             RemoveGhost();
+            CancelLevelUpIconLoads();
             // Runtime textures are not GC'd — destroy the cell gradient (CLIENT_RULE §12).
             if (cellGradient != null)
             {
@@ -1155,6 +1423,11 @@ namespace FS1.Views.Storage
                 {
                     viewModel.CargoChanged -= OnFleetCargoChanged;
                     cargoChangedSubscribed = false;
+                }
+                if (storageLevelChangedSubscribed)
+                {
+                    viewModel.StorageLevelChanged -= OnStorageLevelChanged;
+                    storageLevelChangedSubscribed = false;
                 }
                 viewModel.StopObserving();
             }

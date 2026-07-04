@@ -2314,6 +2314,7 @@ namespace FS1.Editor.Diagnostics
             public IReadOnlyList<Facility> Facilities => new List<Facility>();
             public bool IsLoaded => true;
             public int? PlacedStorageLevel => PlacedLevel;
+            public FacilityId? PlacedStorageFacilityId => null;
             public bool IsProducing(Facility facility) => false;
             public int CountByNo(FacilityNo no) => 0;
             public event Action Loaded;

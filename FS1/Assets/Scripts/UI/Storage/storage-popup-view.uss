@@ -222,6 +222,9 @@
  * mid here). Full-width chip pinned to the panel bottom. */
 .storage-popup__moveall {
     flex-shrink: 0;
+    /* Fixed height so this and .storage-popup__levelup are EXACTLY the same height. Both are
+     * border-box, so the outer height is this value regardless of each button's own padding. */
+    height: 74px;
     margin: 6px 18px 18px 18px;
     padding: 16px;
     border-radius: 14px;
@@ -240,4 +243,132 @@
 .storage-popup__moveall > .unity-button__text {
     margin: 0;
     padding: 0;
+}
+
+/* ============================================================================
+ * 창고 레벨업 (storage level-up) button — warehouse panel bottom
+ *
+ * Mirrors the 선창 .storage-popup__moveall chip (same dark-green fill / gold border /
+ * gold-cream text / full-width, bottom-pinned) but hosts its content INSIDE the button:
+ * a material-cost row (an icon + count per material) OR a lock row (padlock + "Lv.N 필요"),
+ * followed by the "창고 레벨업" label, toggled in C# (StoragePopupView.RefreshLevelUpButton).
+ * At max level the button greys out (the --disabled modifier) and shows "최대 레벨" only.
+ * Laid out as a centered row: the cost/lock cluster first, then the label to its right.
+ * ============================================================================ */
+.storage-popup__levelup {
+    flex-shrink: 0;                                  /* never shrink below its content */
+    flex-direction: row;                             /* label + cost/lock share one line */
+    align-items: center;                             /* vertically center label against the icons */
+    justify-content: center;                         /* the whole cluster centered in the chip */
+    margin: 6px 18px 18px 18px;                      /* match .storage-popup__moveall insets */
+    padding: 12px 18px;                              /* horizontal room for the cost cluster + label */
+    height: 74px;                                    /* EXACTLY matches .storage-popup__moveall (border-box) */
+    border-radius: 14px;
+    border-width: 2px;                               /* thicker so the gold line reads solid */
+    border-color: rgb(212, 182, 108);               /* solid gold border (same as moveall) */
+    background-color: rgb(38, 45, 40);               /* dark green (moveall mid, composited) */
+}
+
+.storage-popup__levelup:hover {
+    background-color: rgb(46, 54, 48);               /* same hover lift as moveall */
+}
+
+/* Max-level (disabled) modifier — greyed fill + muted border/text so the chip reads inert.
+ * C# also calls SetEnabled(false); this only supplies the greyed look (UI Toolkit dims a
+ * disabled element slightly, but the explicit desaturated tokens make "최대 레벨" unmistakable). */
+.storage-popup__levelup--disabled {
+    background-color: rgb(34, 38, 36);               /* darker, desaturated slate */
+    border-color: rgba(212, 182, 108, 0.35);        /* faded gold border */
+}
+
+/* The button's own auto-created text element is unused (the label is a child) — collapse it
+ * so it never adds stray height/margin next to our label. */
+.storage-popup__levelup > .unity-button__text {
+    margin: 0;
+    padding: 0;
+    display: none;
+}
+
+/* "창고 레벨업" / "최대 레벨" label — 28px gold-cream bold, matching the moveall text weight.
+ * The label sits AFTER the cost/lock cluster (arrangement: 아이콘 개수 → 창고 레벨업), so
+ * margin-left is the gap FROM that cluster (0 when the cluster is hidden reads fine because the
+ * row is centered). */
+.storage-popup__levelup-label {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: rgb(236, 212, 154);                       /* gold-cream (moveall text) */
+    margin-left: 16px;
+}
+
+/* Muted label color while disabled (max level) — the greyed chip's text. */
+.storage-popup__levelup--disabled .storage-popup__levelup-label {
+    color: rgb(150, 150, 140);
+    margin-left: 0;                                  /* no cluster precedes at max level */
+}
+
+/* Material-cost row — a horizontal strip of [icon + count] material entries (one per next-level
+ * material). Shown only when the upgrade is unlocked; hidden (display:none in C#) while
+ * level-locked or at max level. Built + filled by C# (BuildLevelUpCost). */
+.storage-popup__levelup-cost {
+    flex-direction: row;
+    align-items: center;
+}
+
+/* One material entry — the icon and its required count laid out as a row (count to the RIGHT of
+ * the icon, per the reference). margin-left spaces adjacent entries; the first entry's extra left
+ * margin is harmless (the row is centered). */
+.storage-popup__levelup-mat {
+    flex-direction: row;
+    align-items: center;
+    margin-left: 14px;
+}
+
+/* Material icon — a fixed 40px square filled by C# (background-image = the item texture, loaded
+ * async in LoadLevelUpIconAsync). 40px so it fits inside the 74px button's content box
+ * (74 − 4 border − 24 padding = 46px). scale-to-fit keeps the sprite's aspect. */
+.storage-popup__levelup-mat-icon {
+    width: 40px;
+    height: 40px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* Required-count text to the right of the icon — 28px gold-cream bold (matches the label), with a
+ * small gap from the icon. Turns RED (the insufficient modifier) when the player can't cover it. */
+.storage-popup__levelup-mat-count {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: rgb(236, 212, 154);                       /* gold-cream (same as the label) */
+    margin-left: 6px;
+}
+
+/* Insufficient-count cue — red count when the warehouse can't cover this material (set by C#
+ * via IsMaterialShort). A press then toasts Loc_NotEnoughItem instead of upgrading. */
+.storage-popup__levelup-mat-count--insufficient {
+    color: var(--red);
+}
+
+/* Lock row — padlock glyph + "Lv.N 필요", shown INSTEAD of the cost row when the player's
+ * level is below the next level's UnlockLevel. The button stays pressable (a press toasts
+ * Loc_StorageLevelLocked); this row is display-toggled against the cost row in C#. */
+.storage-popup__levelup-lock {
+    flex-direction: row;
+    align-items: center;
+}
+
+/* Padlock glyph — the shared imported lock sprite (same asset the 공관 lock uses), sized as a
+ * 40px badge to sit inline with the 28px label. */
+.storage-popup__levelup-lock-icon {
+    width: 40px;
+    height: 40px;
+    margin-right: 8px;
+    background-image: url("../../../Resources/Art/UI/Icons/lock.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* "Lv.N 필요" required-level text — 28px red so the gate reads as a blocker (matches the 공관
+ * lock's red required-level number). */
+.storage-popup__levelup-lock-label {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: var(--red);
 }

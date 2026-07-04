@@ -331,6 +331,18 @@ MonoBehaviour:
     m_Key: Loc_TutorialFastTravel
     m_Metadata:
       m_Items: []
+  - m_Id: 1000000001
+    m_Key: Loc_Storage_LevelUp
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1000000002
+    m_Key: Loc_Storage_MaxLevel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1000000003
+    m_Key: Loc_Storage_RequiredLevel
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

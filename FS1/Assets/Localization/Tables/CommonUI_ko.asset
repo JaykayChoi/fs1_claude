@@ -342,6 +342,18 @@ MonoBehaviour:
       \uBE60\uB974\uAC8C \uC774\uB3D9\uD569\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
+  - m_Id: 1000000001
+    m_Localized: "창고 레벨업"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1000000002
+    m_Localized: "최대 레벨"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1000000003
+    m_Localized: "Lv.{0} 필요"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

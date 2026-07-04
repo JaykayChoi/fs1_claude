@@ -302,6 +302,18 @@ MonoBehaviour:
     m_Localized: The fleet travels quickly during the tutorial.
     m_Metadata:
       m_Items: []
+  - m_Id: 1000000001
+    m_Localized: Storage Level Up
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1000000002
+    m_Localized: Max Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1000000003
+    m_Localized: "Lv.{0} required"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
