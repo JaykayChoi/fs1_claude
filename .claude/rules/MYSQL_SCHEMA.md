@@ -48,6 +48,7 @@ CREATE TABLE `users` (
 	`account_id` INT NOT NULL,
 	`server_id` INT NOT NULL,
 	`server_flag` TINYINT NOT NULL DEFAULT '0',
+	`level` INT NOT NULL DEFAULT '1',
 	`homestead_expansion_count` INT NOT NULL DEFAULT '0',
 	`is_prologue_seen` TINYINT NOT NULL DEFAULT '0',
 	`last_login_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
@@ -160,17 +161,17 @@ CREATE TABLE `facilities` (
 	`user_id` INT NOT NULL,
 	`facility_id` BIGINT NOT NULL DEFAULT '0',
 	`facility_no` INT NOT NULL,
-    `state` TINYINT NOT NULL DEFAULT '0',
-    `production_no` INT NOT NULL DEFAULT '0',
-    `produced_production_no` INT NOT NULL DEFAULT '0',
-    `produced_count` INT NOT NULL DEFAULT '0',
-    `producing_start_dt` DATETIME NULL DEFAULT NULL,
-    `pos_x` INT NOT NULL DEFAULT '0',
-    `pos_y` INT NOT NULL DEFAULT '0',
-    `direction` TINYINT NOT NULL DEFAULT (0),
+	`state` TINYINT NOT NULL DEFAULT '0',
+	`production_no` INT NOT NULL DEFAULT '0',
+	`produced_production_no` INT NOT NULL DEFAULT '0',
+	`produced_count` INT NOT NULL DEFAULT '0',
+	`producing_start_dt` DATETIME NULL DEFAULT NULL,
+	`pos_x` INT NOT NULL DEFAULT '0',
+	`pos_y` INT NOT NULL DEFAULT '0',
+	`direction` TINYINT NOT NULL DEFAULT (0),
 	`opt` JSON NOT NULL,
 	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	`created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
 	PRIMARY KEY (`user_id`, `facility_id`),
 	INDEX `idx_facilities_facility_no` (`facility_no`)
 );
@@ -185,7 +186,7 @@ CREATE TABLE `crews` (
 	`assigned_id` BIGINT NOT NULL DEFAULT '0',
 	`ship_cabin_idx` TINYINT NOT NULL DEFAULT '0',
 	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	`created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
 	PRIMARY KEY (`user_id`, `crew_no`)
 );
 ```
@@ -195,29 +196,16 @@ CREATE TABLE `crews` (
 ```sql
 CREATE TABLE `fleets` (
 	`user_id` INT NOT NULL,
-    `fleet_idx` INT NOT NULL,
+	`fleet_idx` INT NOT NULL,
 	`pos_x` INT NOT NULL DEFAULT 0,
-    `pos_y` INT NOT NULL DEFAULT 0,
+	`pos_y` INT NOT NULL DEFAULT 0,
 	`target_pos_x` INT NOT NULL DEFAULT 0,
-    `target_pos_y` INT NOT NULL DEFAULT 0,
+	`target_pos_y` INT NOT NULL DEFAULT 0,
 	`move_start_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
 	`cargo` JSON NULL DEFAULT NULL,
 	`updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+	`created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
 	PRIMARY KEY (`user_id`, `fleet_idx`)
-);
-```
-
-## ships
-
-```sql
-CREATE TABLE `ships` (
-    `user_id` INT NOT NULL,
-    `ship_id` BIGINT NOT NULL,
-	`ship_no` INT NOT NULL,
-    `fleet_idx` INT NOT NULL DEFAULT '0',
-    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-    PRIMARY KEY (`user_id`, `ship_id`)
 );
 ```
 
@@ -290,6 +278,19 @@ CREATE TABLE `play_tracks` (
 );
 ```
 
+## ships
+
+```sql
+CREATE TABLE `ships` (
+    `user_id` INT NOT NULL,
+    `ship_id` BIGINT NOT NULL,
+	`ship_no` INT NOT NULL,
+    `fleet_idx` INT NOT NULL DEFAULT '0',
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`, `ship_id`)
+);
+```
+
 ## ports
 
 ```sql
@@ -301,18 +302,10 @@ CREATE TABLE `ports` (
     `inn_crew_no_2` INT NOT NULL DEFAULT '0',
     `inn_crew_no_3` INT NOT NULL DEFAULT '0',
     `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
-    `inn_hired_flags` TINYINT NOT NULL DEFAULT '0',
+    `inn_hired_flags` TINYINT NOT NULL DEFAULT 0,
     PRIMARY KEY (`user_id`, `port_no`)
 );
 ```
-
-`inn_hired_flags` is a bitmask over the 3 inn slots (bit 0 = inn_crew_no_1, …): a set bit means
-that slot's crew was hire-attempted here and left the inn (hidden from the client via the
-crew/port_status owned+flag filter) but still occupies this port for cross-port dedup until the
-inn resets. Set on BOTH outcomes — a FAILED hire (crew leaves un-owned; the flag is the only thing
-hiding it) and a SUCCESSFUL hire (redundant, since the now-owned crew is already hidden by the
-owned-filter, but recorded so the row reflects the removal). Cleared to 0 when the inn
-(re)generates.
 
 ## crew_unhired_records
 
@@ -323,5 +316,19 @@ CREATE TABLE `crew_unhired_records` (
     `intimacy` TINYINT NOT NULL DEFAULT '0',
     `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     PRIMARY KEY (`user_id`, `crew_no`)
+);
+```
+
+## shipyards
+
+```sql
+CREATE TABLE `shipyards` (
+    `user_id` INT NOT NULL,
+    `level` INT NOT NULL DEFAULT 1,
+    `exp` INT NOT NULL DEFAULT 0,
+    `building_ship_no` INT NOT NULL DEFAULT 0,
+    `building_start_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`)
 );
 ```
