@@ -106,6 +106,25 @@ namespace FS1.Backend.Local
             this.LoadedForSaveId = loadedForSaveId;
         }
 
+        // Appends a freshly-built ship to the authority model (the post-commit half of
+        // shipyard/getShip — mutate-after-commit, so model == DB) and returns its PLAIN Ship DTO
+        // for the FleetGetShip reply. A newly-built ship has an EMPTY roster (null AssignedCrewNos,
+        // like a seeded ship before assignCrew), so no rebuild is needed. Exposed public so the
+        // Shipyard backend (a different domain) can add the ship it minted; ships ride the fleet
+        // domain, so the fleet model owns the ship entries and their DTO shape (ToShipDto).
+        public Ship AddShipAndBuildDto(long shipId, int shipNo, int fleetIdx)
+        {
+            var entry = new ShipModelEntry
+            {
+                ShipId = shipId,
+                ShipNo = shipNo,
+                FleetIdx = fleetIdx,
+                AssignedCrewNos = null,
+            };
+            shipEntries.Add(entry);
+            return ToShipDto(entry);
+        }
+
         // Builds the PLAIN L2C Ship list for the FleetStatus publish. The caller must have
         // run LocalAssignmentRebuilder first so every roster is current.
         public List<Ship> ToShipStatusDtos()

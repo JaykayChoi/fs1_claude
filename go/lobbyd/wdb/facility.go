@@ -454,13 +454,20 @@ func SaveFacilityStatusBatchSettlement(userId cms.FUserId,
 // recipe when fully collected (caller passes the current production_no, 0 when
 // stopped). production_no and producing_start_dt are left untouched (AC-GP3) so a
 // facility that is still crewed keeps producing the same recipe after the collect.
+//
+// userLevel is the nil-safe Part-D users.level write (from witem.UserLevelDeltaFromDiff):
+// nil unless this collect's Exp fold crosses a level threshold. Appended FIRST (users
+// rank 5, before items(8)) so it commits in the same tx as the grant.
 func SaveFacilityGetProducedItems(userId cms.FUserId, facilityId cms.FFacilityId,
 	newProducedCount int32, producedProductionNo cms.FProductionNo,
-	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
+	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff, userLevel *int32) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
 	}
+
+	// users(5) first (lock order) — Part-D level shadow. Nil-safe no-op otherwise.
+	appendUserLevelUpdate(batch, userId, userLevel)
 
 	// items first (lock order) — grant the produced output.
 	saveInventoryBatch(userId, itemDiff, batch)
@@ -509,12 +516,19 @@ type FFacilityGetAllRow struct {
 // UPDATEs are issued as a loop of ModifySingle (each targets one distinct
 // facility_id row). The caller must skip invoking this entirely when there is
 // nothing to persist (gDbe.End() warns on an empty batch).
+//
+// userLevel is the nil-safe Part-D users.level write (from witem.UserLevelDeltaFromDiff):
+// nil unless this harvest-all's aggregated Exp fold crosses a level threshold. Appended
+// FIRST (users rank 5, before items(8)) so it commits in the same tx as the grant.
 func SaveFacilityGetAllProducedItems(userId cms.FUserId, rows []FFacilityGetAllRow,
-	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
+	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff, userLevel *int32) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
 	}
+
+	// users(5) first (lock order) — Part-D level shadow. Nil-safe no-op otherwise.
+	appendUserLevelUpdate(batch, userId, userLevel)
 
 	// items first (lock order) — grant the aggregated produced output.
 	saveInventoryBatch(userId, itemDiff, batch)

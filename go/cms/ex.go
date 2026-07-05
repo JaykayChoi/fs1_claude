@@ -49,6 +49,19 @@ type fUserLevelThreshold struct {
 // (CmsEx rule — no O(n) raw-array scan at callsites).
 var gUserLevelThresholds []fUserLevelThreshold
 
+// fShipyardLevelThreshold mirrors fUserLevelThreshold for the shipyard's own
+// (independent) level curve. The shipyard has its own exp/level, driven by the
+// ShipyardLevel CMS table (RequiredTotalExp is cumulative, exactly like UserLevel).
+type fShipyardLevelThreshold struct {
+	requiredTotalExp int64
+	level            int32
+}
+
+// gShipyardLevelThresholds is the sorted (RequiredTotalExp, level) index for the
+// ShipyardLevel table, precomputed once in postLoad so ShipyardLevelFromExp
+// binary-searches instead of scanning ShipyardLevelArr per call (CmsEx rule).
+var gShipyardLevelThresholds []fShipyardLevelThreshold
+
 // ExpItemNo is the ItemNo of the single Exp (experience) item — the vault item
 // whose total amount equals the user's cumulative Exp. Resolved once in postLoad
 // by ItemType, since the Exp item is identified by ItemType==Exp rather than a
@@ -80,6 +93,9 @@ func postLoad() error {
 		return err
 	}
 	if err := loadUserLevelThresholds(); err != nil {
+		return err
+	}
+	if err := loadShipyardLevelThresholds(); err != nil {
 		return err
 	}
 	if err := loadExpItemNo(); err != nil {
@@ -210,6 +226,24 @@ func loadUserLevelThresholds() error {
 	return nil
 }
 
+// loadShipyardLevelThresholds builds gShipyardLevelThresholds from ShipyardLevelArr,
+// sorted ascending by RequiredTotalExp — the shipyard-level twin of
+// loadUserLevelThresholds. The level No is carried alongside each threshold so the
+// lookup is correct even if the data is unsorted or non-contiguous.
+func loadShipyardLevelThresholds() error {
+	gShipyardLevelThresholds = make([]fShipyardLevelThreshold, 0, len(ShipyardLevelArr))
+	for _, row := range ShipyardLevelArr {
+		gShipyardLevelThresholds = append(gShipyardLevelThresholds, fShipyardLevelThreshold{
+			requiredTotalExp: int64(row.RequiredTotalExp),
+			level:            int32(row.No),
+		})
+	}
+	sort.Slice(gShipyardLevelThresholds, func(i, j int) bool {
+		return gShipyardLevelThresholds[i].requiredTotalExp < gShipyardLevelThresholds[j].requiredTotalExp
+	})
+	return nil
+}
+
 // loadExpItemNo resolves ExpItemNo by scanning ItemArr once for the item whose
 // ItemType is Exp. The Exp item is expected to be unique (a single experience
 // currency); finding more than one is a CMS data-integrity error and fails Init
@@ -257,4 +291,22 @@ func UserLevelFromExp(totalExp int64) int32 {
 		return gUserLevelThresholds[0].level
 	}
 	return gUserLevelThresholds[idx-1].level
+}
+
+// ShipyardLevelFromExp resolves a shipyard's level from its cumulative total exp,
+// the shipyard-level twin of UserLevelFromExp. Returns the level of the highest
+// ShipyardLevel row whose RequiredTotalExp does not exceed totalExp; below the
+// first threshold → the first level; beyond the top → the max level; 0 only when
+// no ShipyardLevel rows exist. O(log n) binary search (CmsEx rule).
+func ShipyardLevelFromExp(totalExp int64) int32 {
+	if len(gShipyardLevelThresholds) == 0 {
+		return 0
+	}
+	idx := sort.Search(len(gShipyardLevelThresholds), func(i int) bool {
+		return gShipyardLevelThresholds[i].requiredTotalExp > totalExp
+	})
+	if idx == 0 {
+		return gShipyardLevelThresholds[0].level
+	}
+	return gShipyardLevelThresholds[idx-1].level
 }

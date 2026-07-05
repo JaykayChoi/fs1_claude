@@ -184,14 +184,14 @@ func TestMailReceiveDbStateGuard(t *testing.T) {
 
 	// First receive (Unread → RewardReceived): the guard matches the Unread row. The empty
 	// item diff is fine — the guard under test is on the mails row, not the grant content.
-	if err := wdb.ReceiveMailItems(k.UserId(), mailId, time.Time{}, genv.NewItemDiff(), nil); err != nil {
+	if err := wdb.ReceiveMailItems(k.UserId(), mailId, time.Time{}, genv.NewItemDiff(), nil, nil); err != nil {
 		t.Fatalf(color.Red("first receive failed: %v"), err)
 	}
 
 	// Second receive of the same mail: the guarded UPDATE matches 0 rows → ModifySingle
 	// fails the batch → the whole tx rolls back. err == nil here means the double-grant
 	// backstop is gone.
-	if err := wdb.ReceiveMailItems(k.UserId(), mailId, time.Time{}, genv.NewItemDiff(), nil); err == nil {
+	if err := wdb.ReceiveMailItems(k.UserId(), mailId, time.Time{}, genv.NewItemDiff(), nil, nil); err == nil {
 		t.Fatal(color.Red("second receive must fail on the mails state guard"))
 	}
 

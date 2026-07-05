@@ -227,7 +227,7 @@ namespace FS1.Editor.Diagnostics
                     backend, new LocalFleetDatabase(backend), eventBus,
                     FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
                     fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms,
-                    new LocalFleetWorld(fleetModel, cms, rebuilder));
+                    new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalShipyardModel());
                 await fleetBackend.LoadAndPublishAsync();
             }
             finally

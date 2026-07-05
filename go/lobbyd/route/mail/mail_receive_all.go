@@ -172,11 +172,23 @@ func handleReceiveAll(c *gin.Context) {
 			wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, item.Amount, int(item.Row.No), 0, mailTrack)
 		}
 
+		// Part D (users.level shadow) — mail attachments are resolved by ItemNo only (no
+		// ItemType filter), so THIS mail's attachment can carry cms.ExpItemNo. Detect BEFORE
+		// ApplyToInventory (reads the OLD Exp total, which by now already reflects mails
+		// 1..N-1 applied earlier in this loop — exactly the per-mail chaining mailTrack
+		// uses) and thread THIS mail's own result into its own tx, mirroring the per-mail
+		// trackDiff below (never a combined post-loop diff/write).
+		var mailUserLevel *int32
+		if lv, changed := witem.UserLevelDeltaFromDiff(s.Store().Inven, itemDiff); changed {
+			mailUserLevel = &lv
+		}
+
 		// Single tx per mail: items + mail state + this mail's main_quests accumulation
-		// commit atomically (lock order items(8) < mails(9) < main_quests(14)). A DB
-		// failure leaves the mail UNRECEIVED and applies nothing — no phantom inventory,
-		// no phantom quest progress.
-		if err := wdb.ReceiveMailItems(s.UserId(), e.mail.Id, e.expireTime, itemDiff, mailTrack); err != nil {
+		// (+ users.level when this mail's Exp fold crosses a threshold) commit atomically
+		// (lock order users(5) < items(8) < mails(9) < main_quests(14)). A DB failure leaves
+		// the mail UNRECEIVED and applies nothing — no phantom inventory, no phantom quest
+		// progress, no phantom level write.
+		if err := wdb.ReceiveMailItems(s.UserId(), e.mail.Id, e.expireTime, itemDiff, mailTrack, mailUserLevel); err != nil {
 			zapper.Error("Failed to receive mail in receive-all batch",
 				"Error", err.Error(), "UserId", s.NumUserId(), "MailId", uint64(e.mail.Id))
 			continue

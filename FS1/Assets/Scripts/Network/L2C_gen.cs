@@ -44,40 +44,42 @@ namespace FS1.Network.L2C
         FacilityStatus = 23,
         FleetArrive = 24,
         FleetAssignCrew = 25,
-        FleetPath = 26,
-        FleetStatus = 27,
-        FleetTarget = 28,
-        ItemLoadCargo = 29,
-        ItemStatus = 30,
-        ItemUnloadAllCargo = 31,
-        ItemUnloadCargo = 32,
-        Login = 33,
-        Logout = 34,
-        MailDelete = 35,
-        MailRead = 36,
-        MailReceive = 37,
-        MailReceiveAll = 38,
-        MailStatus = 39,
-        Pong = 40,
-        PortStatus = 41,
-        PrologueCompleted = 42,
-        RegisterChat = 43,
-        RegisterNickname = 44,
-        ServiceStatus = 45,
-        TownInvest = 46,
-        TrackMainQuestAccept = 47,
-        TrackMainQuestReward = 48,
-        TrackMainQuestComplete = 49,
-        TrackStatus = 50,
-        TradeBuy = 51,
-        TradePortStatus = 52,
-        TradeSell = 53,
-        Verify = 54,
+        FleetBuildShip = 26,
+        FleetGetShip = 27,
+        FleetPath = 28,
+        FleetStatus = 29,
+        FleetTarget = 30,
+        ItemLoadCargo = 31,
+        ItemStatus = 32,
+        ItemUnloadAllCargo = 33,
+        ItemUnloadCargo = 34,
+        Login = 35,
+        Logout = 36,
+        MailDelete = 37,
+        MailRead = 38,
+        MailReceive = 39,
+        MailReceiveAll = 40,
+        MailStatus = 41,
+        Pong = 42,
+        PortStatus = 43,
+        PrologueCompleted = 44,
+        RegisterChat = 45,
+        RegisterNickname = 46,
+        ServiceStatus = 47,
+        TownInvest = 48,
+        TrackMainQuestAccept = 49,
+        TrackMainQuestReward = 50,
+        TrackMainQuestComplete = 51,
+        TrackStatus = 52,
+        TradeBuy = 53,
+        TradePortStatus = 54,
+        TradeSell = 55,
+        Verify = 56,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 55;
+        public const int Max = 57;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -376,6 +378,28 @@ namespace FS1.Network.L2C
     }
 
     [Serializable]
+    public class FleetBuildShip : IL2cPacket
+    {
+        public Shipyard Shipyard { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FleetBuildShip;
+        }
+    }
+
+    [Serializable]
+    public class FleetGetShip : IL2cPacket
+    {
+        public Ship Ship { get; set; }
+        public Shipyard Shipyard { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FleetGetShip;
+        }
+    }
+
+    [Serializable]
     public class FleetPath : IL2cPacket
     {
         public FleetWaypoints Path { get; set; }
@@ -390,6 +414,7 @@ namespace FS1.Network.L2C
     {
         public List<Fleet> Fleets { get; set; }
         public List<Ship> Ships { get; set; }
+        public Shipyard Shipyard { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.FleetStatus;

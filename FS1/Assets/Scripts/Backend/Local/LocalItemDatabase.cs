@@ -136,9 +136,11 @@ namespace FS1.Backend.Local
         // a null post-state (no row). tx-owning.
         // `trackUpsert` (null 허용): GetItem 적립의 track 행 upsert 를 이 tx 의 마지막에
         // 함께 기록 (R2 localbackend same-tx 규칙) — grant 경로(cheat item 지급)만 전달한다.
+        // `newUserLevel` (null 허용): Part D — when a cheat Exp grant/consume crosses a UserLevel
+        // threshold, the caller passes the new level and it is written to users.level IN THIS tx.
         UniTask<ItemRow> CheatStackAsync(
             long userId, int itemNo, long amount, ICmsProvider cms,
-            TrackUpsertData trackUpsert = null);
+            TrackUpsertData trackUpsert = null, int? newUserLevel = null);
 
         // TX-owning DELETE of a SINGLE unique item row by item_id (the cheat/delUniqueItem path —
         // the inverse of CheatStackAsync's grant). Removes the one items row keyed (user_id,
@@ -509,7 +511,7 @@ namespace FS1.Backend.Local
         // pure apply. amount == 0 never reaches here (the backend rejects InvalidParam earlier).
         public async UniTask<ItemRow> CheatStackAsync(
             long userId, int itemNo, long amount, ICmsProvider cms,
-            TrackUpsertData trackUpsert = null)
+            TrackUpsertData trackUpsert = null, int? newUserLevel = null)
         {
             ItemRow post = null;
             await backend.Db.RunInTransactionAsync(conn =>
@@ -541,6 +543,10 @@ namespace FS1.Backend.Local
                 // GetItem 적립의 track upsert — 같은 tx 의 마지막 (items < main_quests/
                 // play_tracks 락 순서). null 이면 no-op (consume 경로는 항상 null).
                 LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
+                // Part D — users.level write-only shadow (no-op when null). users(5) is a lower lock
+                // rank than items(8), but this is a single-user single-writer localbackend DB with no
+                // cross-row contention, so the trailing UPDATE is safe here.
+                LocalUserLevel.WriteInTransaction(conn, userId, newUserLevel);
             });
             return post;
         }

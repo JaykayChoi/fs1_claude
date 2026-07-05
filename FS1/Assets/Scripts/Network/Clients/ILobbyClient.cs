@@ -243,6 +243,19 @@ namespace FS1.Network.Clients
             Action<L2C.FleetAssignCrew> onSuccess = null,
             Action<Proto> onError = null);
 
+        // fleet/buildShip — start ONE shipyard build for shipNo. Response carries the updated
+        // Shipyard + the deducted materials (ItemDiff). Shipyard load rides FleetStatus.Shipyard.
+        UniTask<NetworkResponse<L2C.FleetBuildShip>> ReqFleetBuildShip(
+            ShipNo shipNo,
+            Action<L2C.FleetBuildShip> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // fleet/getShip — collect the finished build (empty request). Response carries the new Ship
+        // + the updated Shipyard.
+        UniTask<NetworkResponse<L2C.FleetGetShip>> ReqFleetGetShip(
+            Action<L2C.FleetGetShip> onSuccess = null,
+            Action<Proto> onError = null);
+
         UniTask<NetworkResponse<L2C.CheatItem>> ReqCheatItem(
             ItemNo no, long amount, int lv = 0,
             Action<L2C.CheatItem> onSuccess = null,

@@ -150,6 +150,12 @@ protocols:
         type: cms.ship_id
       - name: crew_nos # full roster replace, order preserved, [0] = captain (cabin 1); empty = clear
         type: array.cms.crew_no
+  - name: fleet_build_ship
+    fields:
+      - name: ship_no # 건조하려는 ship no
+        type: cms.ship_no
+  - name: fleet_get_ship # 요청 바디 없음 (fleet_status/mail_receive_all 과 동일)
+    fields:
   - name: fleet_path
     fields:
       - name: fleet_idx

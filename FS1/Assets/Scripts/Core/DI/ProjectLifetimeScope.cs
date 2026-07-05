@@ -1186,6 +1186,15 @@ namespace FS1.Core.DI
             // plain delegate layer like LocalItemWorld / LocalFleetWorld).
             builder.Register<LocalFacilityWorld>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalFleetDatabase>(Lifetime.Singleton).As<ILocalFleetDatabase>();
+            // LocalShipyardModel is a SHARED singleton (like LocalItemModel / LocalFleetModel): the
+            // Shipyard loader/mutations populate it AND LocalFleetBackend READS it to compose
+            // FleetStatus.Shipyard (the F2 single-publisher model — there is no shipyard status event
+            // on the go wire, so LocalFleetBackend is the sole publisher and must read the very
+            // instance the Shipyard loader fills). Plain Secure* model, no dependencies — AsSelf only.
+            // The single LocalShipyardBackend (loader Order 3 + IShipyardBackend mutation authority)
+            // is registered ONCE in the IShipyardBackend triad below, NOT here.
+            builder.Register<LocalShipyardModel>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalShipyardDatabase>(Lifetime.Singleton).As<ILocalShipyardDatabase>();
             // Cargo move (item/loadCargo·unloadCargo·unloadAllCargo) owns its own composite
             // tx (itemstore stack +/- ABSOLUTE average_cost write + fleets.cargo UPDATE), so
             // it has a dedicated DB class registered here in the Local infra block (mirroring
@@ -1545,6 +1554,44 @@ namespace FS1.Core.DI
             builder.Register(r => new FS1.Backend.Blocking.InputBlockingFleetBackend(
                     r.Resolve<RemoteFleetBackend>(), r.Resolve<IServerRequestBlockService>()),
                 Lifetime.Singleton).As<IFleetBackend>();
+#endif
+
+            // IShipyardBackend (fleet/buildShip + fleet/getShip) — build-gated triad exactly like
+            // IFleetBackend above:
+            //   - Steam release  : fixed to LocalShipyardBackend (BOTH the ILocalStatusLoader at
+            //                       Order 3 AND the IShipyardBackend mutation authority — one
+            //                       instance, two roles; buildShip/getShip validate the model the
+            //                       loader stamped).
+            //   - Dev build      : Remote + Local both compiled; ShipyardBackendResolverForDev
+            //                       dispatches by BuildMode at call time. LocalShipyardBackend is
+            //                       registered As<ILocalStatusLoader>().AsSelf() ONCE here so the
+            //                       SAME single instance is the loader AND the injected mutation
+            //                       authority (RunBootDiSmoke asserts the reference equality).
+            //   - Network/mobile : LocalBackend excluded; fixed to RemoteShipyardBackend.
+            // Decorated by the global input blocker via a factory wrapping the inner concrete
+            // (.AsSelf) — the decorator is the public IShipyardBackend port. Shipyard load rides
+            // FleetStatus.Shipyard (F2), published by LocalFleetBackend — this backend's loader half
+            // publishes nothing.
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalShipyardBackend>(Lifetime.Singleton)
+                .As<ILocalStatusLoader>().AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingShipyardBackend(
+                    r.Resolve<LocalShipyardBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IShipyardBackend>();
+#elif FS1_INCLUDE_LOCALBACKEND
+            builder.Register<RemoteShipyardBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalShipyardBackend>(Lifetime.Singleton)
+                .As<ILocalStatusLoader>().AsSelf();          // SINGLE instance: loader + (injected into) resolver
+            builder.Register<FS1.Backend.Dev.ShipyardBackendResolverForDev>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingShipyardBackend(
+                    r.Resolve<FS1.Backend.Dev.ShipyardBackendResolverForDev>(),
+                    r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IShipyardBackend>();
+#else
+            builder.Register<RemoteShipyardBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingShipyardBackend(
+                    r.Resolve<RemoteShipyardBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IShipyardBackend>();
 #endif
 
             // ITrackBackend — 메인 퀘스트 보상 포트 (Facility/Mail/Fleet 와 동일한

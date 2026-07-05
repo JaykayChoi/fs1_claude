@@ -60,7 +60,7 @@ func giveDefaultItems(c *gin.Context, s *session.FSession) error {
 
 	// default~ grants are an explicit GetItem-hook exemption (GO_RULE.md) — no track
 	// accumulation rides this save, so trackDiff is nil.
-	if err := wdb.SaveInventory(s.UserId(), itemDiff, nil); err != nil {
+	if err := wdb.SaveInventory(s.UserId(), itemDiff, nil, nil); err != nil {
 		return fmt.Errorf("failed to save default items: %w", err)
 	}
 

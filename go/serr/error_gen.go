@@ -112,8 +112,12 @@ const (
 	CodeTownInvestAboveMax         ECodeType = 77
 	CodeTileExpansionLevelRequired ECodeType = 78
 	CodeTileExpansionMaxReached    ECodeType = 79
+	CodeShipyardBusy               ECodeType = 80
+	CodeShipyardLevelTooLow        ECodeType = 81
+	CodeShipNotBuilding            ECodeType = 82
+	CodeShipStillBuilding          ECodeType = 83
 )
-const CodeMax ECodeType = 80
+const CodeMax ECodeType = 84
 
 var gStrsCode = [...]string{
 	"NoError",
@@ -196,6 +200,10 @@ var gStrsCode = [...]string{
 	"TownInvestAboveMax",
 	"TileExpansionLevelRequired",
 	"TileExpansionMaxReached",
+	"ShipyardBusy",
+	"ShipyardLevelTooLow",
+	"ShipNotBuilding",
+	"ShipStillBuilding",
 }
 
 func (this ECodeType) String() string {
@@ -604,6 +612,26 @@ var gErrorList = []*FError{
 	},
 	{
 		CodeTileExpansionMaxReached,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeShipyardBusy,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeShipyardLevelTooLow,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeShipNotBuilding,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeShipStillBuilding,
 		HandleToast,
 		nil,
 	},

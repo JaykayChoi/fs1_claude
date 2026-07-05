@@ -150,6 +150,26 @@ namespace FS1.Backend.Local
             }
         }
 
+        // Mints + inserts ONE ship row on the CALLER's conn and returns the minted ship_id — the
+        // runtime ship-creation primitive for shipyard/getShip (the localbackend mirror of the go
+        // server minting a fresh ship via wfleet.GenShipId() on getShip). Static + conn-taking so
+        // LocalShipyardDatabase.SaveGetShipAsync can create the ship inside its shipyards→ships tx
+        // while the ships SQL stays here in the fleet DB (ships ride the fleet domain — the same
+        // pattern as LocalFacilityDatabase.InsertFacilityForGrant, which the item-grant router calls
+        // for a facility grant). ship_id is minted MAX(ship_id)+1 per save (the localbackend minter
+        // convention; the server uses a sqflake). Synchronous conn.* only — the caller owns the tx.
+        public static long InsertShipForBuild(
+            SQLiteConnection conn, long userId, int shipNo, int fleetIdx)
+        {
+            long nextShipId = conn.ExecuteScalar<long>(
+                "SELECT IFNULL(MAX(ship_id), 0) + 1 FROM ships WHERE user_id = ?",
+                userId);
+            conn.Execute(
+                "INSERT INTO ships (user_id, ship_id, ship_no, fleet_idx) VALUES (?, ?, ?, ?)",
+                userId, nextShipId, shipNo, fleetIdx);
+            return nextShipId;
+        }
+
         // Seeds the New-Game starter fleets into the fleets table inside the CALLER's
         // RunInTransactionAsync lambda (LocalSaveDatabase's New-Game composite), so it uses
         // only synchronous conn.* calls and never opens its own tx — the whole starter state

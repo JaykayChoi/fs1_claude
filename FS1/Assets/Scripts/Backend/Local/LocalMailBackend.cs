@@ -127,7 +127,7 @@ namespace FS1.Backend.Local
             this.mailWorld = mailWorld;
         }
 
-        public int Order => 4;
+        public int Order => 5;
 
         // The single in-memory model, shared by the load (populates it) and the mutations
         // (validate against + mutate it after their tx commits) on this same backend instance.
@@ -338,13 +338,28 @@ namespace FS1.Backend.Local
                 // for the post-commit publish (the localbackend FacilityBuy/CrewHire bridge).
                 var sink = new GrantSideEffects();
 
+                // Part D — users.level write-only shadow: detect a level change from this mail's Exp
+                // attachment PRE-tx (against the Secure* item model via itemWorld, BEFORE
+                // ApplyGrantedRows mirrors it), then thread the new level into the receive tx.
+                int? newUserLevel = null;
+                int expItemNo = CmsEx.ExpItemNo;
+                if (expItemNo != 0 && grants.TryGetValue(expItemNo, out long expDelta) && expDelta != 0)
+                {
+                    (int lvl, bool changed) =
+                        LocalUserLevel.DeltaFromGrant(itemWorld.OwnedAmount(expItemNo), expDelta);
+                    if (changed)
+                    {
+                        newUserLevel = lvl;
+                    }
+                }
+
                 // Persist (the first await): the DB grants the items + flips the mail state in
                 // ONE atomic tx and returns the granted items' post-state.
                 List<ItemRow> granted;
                 try
                 {
                     granted = await db.SetMailReceivedAsync(
-                        userId, key, expireUnixSec, grants, cms, trackUpsert, sink);
+                        userId, key, expireUnixSec, grants, cms, trackUpsert, sink, newUserLevel);
                 }
                 catch
                 {
@@ -504,6 +519,22 @@ namespace FS1.Backend.Local
                     // the per-mail grant) for the post-commit publish.
                     var sink = new GrantSideEffects();
 
+                    // Part D — users.level write-only shadow: detect a level change from THIS mail's
+                    // Exp attachment PRE-tx against the LIVE Secure* item model (cumulative — each
+                    // successful mail's ApplyGrantedRows updates the model, so a later mail sees the
+                    // raised total). Threaded into this mail's receive tx.
+                    int? newUserLevel = null;
+                    int expItemNo = CmsEx.ExpItemNo;
+                    if (expItemNo != 0 && grants.TryGetValue(expItemNo, out long expDelta) && expDelta != 0)
+                    {
+                        (int lvl, bool changed) =
+                            LocalUserLevel.DeltaFromGrant(itemWorld.OwnedAmount(expItemNo), expDelta);
+                        if (changed)
+                        {
+                            newUserLevel = lvl;
+                        }
+                    }
+
                     // Per-mail atomic tx (the single-receive shape): grant items + flip THIS mail
                     // to RewardReceived. A DB throw leaves the mail UNRECEIVED — skip and continue
                     // (the model is untouched for this mail; apply happens only after success).
@@ -511,7 +542,8 @@ namespace FS1.Backend.Local
                     try
                     {
                         granted = await db.SetMailReceivedAsync(
-                            userId, entry.MailId, expireUnixSec, grants, cms, trackUpsert, sink);
+                            userId, entry.MailId, expireUnixSec, grants, cms, trackUpsert, sink,
+                            newUserLevel);
                     }
                     catch
                     {

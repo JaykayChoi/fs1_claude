@@ -45,8 +45,15 @@ namespace FS1.Models
         private readonly Dictionary<ShipId, Ship> shipsById = new();
         private List<Ship> ships = new();
 
+        // The shipyard snapshot — rides the fleet-status surface (FleetStatus.Shipyard) and is
+        // refreshed by fleet/buildShip + fleet/getShip replies. Pure display cache (no Secure*, no
+        // validation — the LocalShipyardBackend / go server is the authority); null until the first
+        // FleetStatus arrives. The single publisher of shipyard state is the fleet-status surface.
+        private Shipyard shipyard;
+
         public IReadOnlyList<Fleet> Fleets => fleets;
         public IReadOnlyList<Ship> Ships => ships;
+        public Shipyard Shipyard => shipyard;
 
         // The first fleet, matched by fleet No (FirstFleetIdx) — NOT list index — so a
         // future multi-fleet roster cannot pick the wrong entry. Null when no fleet with
@@ -71,6 +78,8 @@ namespace FS1.Models
         public event Action<FS1.Network.FleetWaypoints> FleetPathReceived;
         // Raised when an assignCrew response changed one or more ships' rosters.
         public event Action ShipUpdated;
+        // Raised when the shipyard snapshot changed (status load, buildShip, or getShip).
+        public event Action ShipyardChanged;
         // Raised by RefreshFleetCache after a cargo move updates the cached fleet's cargo. See
         // the IFleetStore.FleetCargoChanged doc: a movement-silent signal that cargo CONTENTS
         // changed, so hold-displaying UIs (StoragePopup ship-hold) can re-render.
@@ -85,6 +94,8 @@ namespace FS1.Models
             eventBus.Subscribe<FleetArrive>(HandleFleetArrive);
             eventBus.Subscribe<FS1.Network.L2C.FleetPath>(HandleFleetPath);
             eventBus.Subscribe<FleetAssignCrew>(HandleFleetAssignCrew);
+            eventBus.Subscribe<FleetBuildShip>(HandleFleetBuildShip);
+            eventBus.Subscribe<FleetGetShip>(HandleFleetGetShip);
             eventBus.Subscribe<TradeBuy>(HandleTradeBuy);
             eventBus.Subscribe<TradeSell>(HandleTradeSell);
             eventBus.Subscribe<ItemLoadCargo>(HandleItemLoadCargo);
@@ -107,6 +118,8 @@ namespace FS1.Models
             eventBus.Unsubscribe<FleetArrive>(HandleFleetArrive);
             eventBus.Unsubscribe<FS1.Network.L2C.FleetPath>(HandleFleetPath);
             eventBus.Unsubscribe<FleetAssignCrew>(HandleFleetAssignCrew);
+            eventBus.Unsubscribe<FleetBuildShip>(HandleFleetBuildShip);
+            eventBus.Unsubscribe<FleetGetShip>(HandleFleetGetShip);
             eventBus.Unsubscribe<TradeBuy>(HandleTradeBuy);
             eventBus.Unsubscribe<TradeSell>(HandleTradeSell);
             eventBus.Unsubscribe<ItemLoadCargo>(HandleItemLoadCargo);
@@ -135,7 +148,50 @@ namespace FS1.Models
             }
             RebuildShipView();
 
+            // Shipyard rides the fleet-status surface (FleetStatus.Shipyard). A full-replace like
+            // the fleet/ship lists — a null value (an older server / an unpopulated status) leaves
+            // the cache untouched rather than nulling a previously-loaded shipyard.
+            if (data.Shipyard != null)
+            {
+                shipyard = data.Shipyard;
+                ShipyardChanged?.Invoke();
+            }
+
             Loaded?.Invoke();
+        }
+
+        // fleet/buildShip reply: the deducted materials (data.ItemDiff) are applied by ItemStore via
+        // the endpoint-agnostic ItemDiffEvent bridge (online DispatchResponseEffects; localbackend
+        // LocalShipyardBackend publishes it), so this only refreshes the shipyard snapshot.
+        private void HandleFleetBuildShip(FleetBuildShip data)
+        {
+            if (data?.Shipyard == null)
+            {
+                return;
+            }
+            shipyard = data.Shipyard;
+            ShipyardChanged?.Invoke();
+        }
+
+        // fleet/getShip reply: the newly-built ship joins the ship cache (upsert by id) and the
+        // shipyard snapshot advances (build slot cleared, exp/level raised).
+        private void HandleFleetGetShip(FleetGetShip data)
+        {
+            if (data == null)
+            {
+                return;
+            }
+            if (data.Ship != null)
+            {
+                shipsById[data.Ship.Id] = data.Ship;
+                RebuildShipView();
+                ShipUpdated?.Invoke();
+            }
+            if (data.Shipyard != null)
+            {
+                shipyard = data.Shipyard;
+                ShipyardChanged?.Invoke();
+            }
         }
 
         // assignCrew response: upsert every affected ship (target + roster losers).
@@ -303,6 +359,7 @@ namespace FS1.Models
             fleets = new List<Fleet>();
             shipsById.Clear();
             ships = new List<Ship>();
+            shipyard = null;
         }
 
         private void HandleSessionExpired()

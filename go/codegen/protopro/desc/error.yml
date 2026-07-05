@@ -195,3 +195,12 @@ errors:
     handle: toast
   - name: tile_expansion_max_reached     # 다음 TileExpansion 행이 없음 — 이미 최대까지 확장됨
     handle: toast
+  # 조선소(shipyard) 건조. 재료 부족은 insufficient_item 재사용(witem ValidateDiff), 아래는 조선소 전용 사유.
+  - name: shipyard_busy                  # 이미 건조 중 (building_ship_no != 0) — 동시에 하나만 건조 가능
+    handle: toast
+  - name: shipyard_level_too_low         # cms Ship.ShipyardLevelLimit 이 shipyard.level 보다 큼
+    handle: toast
+  - name: ship_not_building              # getShip 호출 시 건조 중인 배가 없음
+    handle: toast
+  - name: ship_still_building            # 건조 시간(ShipbuildingTimeSec)이 아직 안 지남
+    handle: toast

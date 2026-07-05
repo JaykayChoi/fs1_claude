@@ -2385,6 +2385,10 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<FacilityGetAllProducedItems>> ReqFacilityGetAllProducedItems(
                 Action<FacilityGetAllProducedItems> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
+            public Cysharp.Threading.Tasks.UniTask<FS1.Network.Core.NetworkResponse<FS1.Network.L2C.FleetBuildShip>> ReqFleetBuildShip(FS1.Cms.ShipNo shipNo, System.Action<FS1.Network.L2C.FleetBuildShip> s = null, System.Action<FS1.Network.Errors.Proto> e = null)
+                => throw new System.NotImplementedException();
+            public Cysharp.Threading.Tasks.UniTask<FS1.Network.Core.NetworkResponse<FS1.Network.L2C.FleetGetShip>> ReqFleetGetShip(System.Action<FS1.Network.L2C.FleetGetShip> s = null, System.Action<FS1.Network.Errors.Proto> e = null)
+                => throw new System.NotImplementedException();
             public UniTask<NetworkResponse<FleetAssignCrew>> ReqFleetAssignCrew(
                 ShipId shipId, List<CrewNo> crewNos,
                 Action<FleetAssignCrew> s = null, Action<Proto> e = null)
@@ -5474,7 +5478,7 @@ namespace FS1.Editor.Diagnostics
             var fleetBackend = new LocalFleetBackend(
                 backend, fleetDb, eventBus,
                 FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
-                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms, new LocalFleetWorld(fleetModel, cms, rebuilder));
+                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms, new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalShipyardModel());
             await fleetBackend.LoadAndPublishAsync();
 
             var trackModel = new LocalTrackModel();
@@ -5861,7 +5865,7 @@ namespace FS1.Editor.Diagnostics
             var fleetBackend = new LocalFleetBackend(
                 backend, fleetDb, eventBus,
                 FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
-                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms, new LocalFleetWorld(fleetModel, cms, rebuilder));
+                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms, new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalShipyardModel());
             await fleetBackend.LoadAndPublishAsync();
 
             var trackModel = new LocalTrackModel();

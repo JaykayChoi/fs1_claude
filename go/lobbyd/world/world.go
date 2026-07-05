@@ -47,6 +47,11 @@ func (this *FItemApplyListener) OnAction(action genv.IItemAction) error {
 		// user-level gates (witem.MeetsUserLevel — tile expansion / storage unlock), and
 		// never spent by anything. No grant-time side-effect needed — the gates derive the
 		// level from the live vault amount on each check (no cached level to recompute).
+		//
+		// Part D (users.level write-only shadow): this listener runs POST-COMMIT and cannot
+		// host an in-tx write. The users.level shadow is instead DETECTED in-tx by
+		// witem.UserLevelDeltaFromDiff (called pre-apply at each Exp-granting route) and
+		// WRITTEN via that route's tx-owning wdb.Save* — see GO_RULE.md (Part D binding).
 		return nil
 	}
 	// FS1: CMS에 ContentStatPackNoRow, EquipNoRow, SkillItemNoRow, MateNoRow, MateSkillNoRow 미구현.

@@ -57,6 +57,73 @@ func (this *FKaiju) ReqFleetStatus() {
 	this.request("/secure/fleet/status", &c2l.FFleetStatus{}, this.onFleetStatus)
 }
 
+func (this *FKaiju) GetShipyard() *genv.FShipyard {
+	if this.store == nil {
+		return nil
+	}
+	return this.store.Shipyard
+}
+
+// ReqFleetBuildShip drives /secure/fleet/buildShip — starts one ship build for
+// shipNo, consuming the ship's materials and stamping the shipyard build slot.
+// The parsed l2c.FFleetBuildShip is exposed via LastL2cPacket(); a reject leaves
+// GetLastErr()/GetLastSerr() set (see the reject-skips-handler note below).
+func (this *FKaiju) ReqFleetBuildShip(shipNo cms.FShipNo) {
+	packet := &c2l.FFleetBuildShip{ShipNo: shipNo}
+	this.request("/secure/fleet/buildShip", packet, this.onFleetBuildShip)
+}
+
+func (this *FKaiju) onFleetBuildShip() (l2c.IPacket, error) {
+	packet := &l2c.FFleetBuildShip{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+	// Mirror the authoritative shipyard state (build slot + start time) the server
+	// just committed. request() only invokes this handler on a genuine success —
+	// a reject is a 400/499 that sets lastRes.err and skips the handler — so this
+	// never sees an error-shaped body.
+	this.store.Shipyard = shipyardFromProto(packet.Shipyard)
+	return packet, nil
+}
+
+// ReqFleetGetShip drives /secure/fleet/getShip — collects a finished build,
+// minting the ship (fleet_idx 0) and advancing the shipyard exp/level.
+func (this *FKaiju) ReqFleetGetShip() {
+	this.request("/secure/fleet/getShip", &c2l.FFleetGetShip{}, this.onFleetGetShip)
+}
+
+func (this *FKaiju) onFleetGetShip() (l2c.IPacket, error) {
+	packet := &l2c.FFleetGetShip{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+	// Mirror the advanced shipyard and add the freshly-minted ship to the fleet's
+	// ship store (creating the sub-stores if a prior fleet/status never ran).
+	this.store.Shipyard = shipyardFromProto(packet.Shipyard)
+	if this.store.Fleet == nil {
+		this.store.Fleet = genv.NewFleet()
+	}
+	if this.store.Fleet.Ships == nil {
+		this.store.Fleet.Ships = genv.NewShip()
+	}
+	this.store.Fleet.Ships.Add(shipFromProto(packet.Ship))
+	return packet, nil
+}
+
+// shipyardFromProto mirrors a co.FShipyard into the bot's in-memory shipyard.
+// BuildingStartTime is gated on the wire's unix stamp (0 == idle/no start).
+func shipyardFromProto(src co.FShipyard) *genv.FShipyard {
+	sy := &genv.FShipyard{
+		Level:          src.Level,
+		Exp:            src.Exp,
+		BuildingShipNo: src.BuildingShipNo,
+	}
+	if src.BuildingStartUnixSec != 0 {
+		sy.BuildingStartTime = time.Unix(int64(src.BuildingStartUnixSec), 0)
+	}
+	return sy
+}
+
 func (this *FKaiju) ReqFleetTarget(fleetIdx cms.FDefaultFleetNo,
 	targetPosX, targetPosY int32) {
 	packet := &c2l.FFleetTarget{

@@ -36,6 +36,8 @@ namespace FS1.Backend.Local
             new Migration_0011_PortInnHiredFlags(),
             new Migration_0012_RenameUsToUnixSec(),
             new Migration_0013_TradePricePercentRedisTable(),
+            new Migration_0014_Shipyards(),
+            new Migration_0015_UsersLevel(),
         };
 
         static SaveMigrations()

@@ -35,8 +35,8 @@ namespace FS1.Backend.Local
             LocalStoreCompletion storeCompletion, LocalBackend backend)
         {
             // Real loaders run in Order (mirrors RemotePostLoginGameStateLoader's
-            // Item(0) -> Crew(1) -> Facility(2) -> Fleet(3) -> Mail(4) -> Port(5) -> Track(6)
-            // sweep). The
+            // Item(0) -> Crew(1) -> Facility(2) -> Shipyard(3) -> Fleet(4) -> Mail(5) -> Port(6) ->
+            // Track(7) sweep). The
             // Order is LOAD-BEARING — the same ordering constraints the online sweep documents:
             //   - Item BEFORE Facility: Facility's loader (LocalFacilityBackend, Order 2) now
             //     SETTLES elapsed production on load and CONSUMES materials against the shared
@@ -45,6 +45,9 @@ namespace FS1.Backend.Local
             //   - Crew BEFORE Facility (+ Fleet): each derives its own assigned_crew_no from the
             //     already-loaded crew; the facility batch settlement only settles a crewed
             //     facility, so it needs the derived AssignedCrewNo current.
+            //   - Shipyard BEFORE Fleet: Shipyard (Order 3) is a PUBLISH-NOTHING loader — it only
+            //     stamps the shared LocalShipyardModel; Fleet (Order 4, the SOLE shipyard publisher)
+            //     reads that model into FleetStatus.Shipyard, so the model must be stamped first.
             //   - Track LAST: it latches store completeness once every preceding domain landed.
             // Each domain encodes its slot via its ILocalStatusLoader.Order; do NOT renumber a
             // backend's Order without re-checking these dependencies.
@@ -65,8 +68,9 @@ namespace FS1.Backend.Local
             // when its loader shipped.) Per-domain query/business logic still lives in each
             // backend, never here.
             // `backends` is pre-sorted by Order in the ctor — this loop runs item -> crew ->
-            // facility -> fleet -> mail -> port -> track. The order is load-bearing (see ctor): facility's
-            // load-time settlement needs item + crew already published. Do not reorder.
+            // facility -> shipyard -> fleet -> mail -> port -> track. The order is load-bearing (see
+            // ctor): facility's load-time settlement needs item + crew already published, and
+            // shipyard must stamp its model before fleet publishes FleetStatus.Shipyard. Do not reorder.
             foreach (ILocalStatusLoader backend in backends)
             {
                 await backend.LoadAndPublishAsync();

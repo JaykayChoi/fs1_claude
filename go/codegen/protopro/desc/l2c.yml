@@ -159,6 +159,18 @@ protocols:
         type: array.co.ship
       - name: crews # every crew whose assigned_id/ship_cabin_idx changed
         type: array.co.crew
+  - name: fleet_build_ship # 조선소 건조 시작. 재료 차감(item_diff) + 조선소 건조 슬롯 점유. 아이템 획득이 아니므로 track_diff 없음.
+    fields:
+      - name: shipyard
+        type: co.shipyard
+      - name: item_diff # 차감된 재료 (음수 delta)
+        type: array.co.item
+  - name: fleet_get_ship # 건조 완료 수령. 새 ship(fleet_idx=0) 생성 + 조선소 exp/level 상승. 아이템 획득이 아니므로 track_diff 없음.
+    fields:
+      - name: ship # 새로 생성된 ship (fleet_idx = 0)
+        type: co.ship
+      - name: shipyard
+        type: co.shipyard
   - name: fleet_path
     fields:
       - name: path
@@ -169,6 +181,8 @@ protocols:
         type: array.co.fleet
       - name: ships
         type: array.co.ship
+      - name: shipyard # 조선소 상태 (component A) — shipyard 는 fleet_status 응답에 동봉되어 내려감
+        type: co.shipyard
   - name: fleet_target
     fields:
       - name: fleet

@@ -143,21 +143,31 @@ Current order:
 10. **mail_pendings**
 11. **facilities**
 12. **crews**
-13. **ships**
-14. **fleets**
-15. **main_quests**
-16. **play_tracks**
-17. **crew_unhired_records**
-18. **ports**
+13. **shipyards**
+14. **ships**
+15. **fleets**
+16. **main_quests**
+17. **play_tracks**
+18. **crew_unhired_records**
+19. **ports**
 
-`crew_unhired_records`(17) is DELETEd in the crew/hire transaction, which acquires
-`items(8) → crews(12) → main_quests(15) → crew_unhired_records(17)` — a valid ascending
-subsequence (`play_tracks`(16) is deferred via `FlushDirty`, never acquired in that tx).
-`ports`(18) is touched ALONE by the inn generator (single-table write, no multi-table
+`crew_unhired_records`(18) is DELETEd in the crew/hire transaction, which acquires
+`items(8) → crews(12) → main_quests(16) → crew_unhired_records(18)` — a valid ascending
+subsequence (`play_tracks`(17) is deferred via `FlushDirty`, never acquired in that tx).
+`ports`(19) is touched ALONE by the inn generator (single-table write, no multi-table
 ordering concern), but is listed so any future same-tx write keeps order.
 
+`shipyards`(13) sits between `crews`(12) and `ships`(14). The two shipyard transactions are
+both valid ascending subsequences: fleet/buildShip acquires `items(8) → shipyards(13)` (a
+material deduct is not a GetItem acquisition, so no `main_quests`), and fleet/getShip acquires
+`shipyards(13) → ships(14)` (creating a ship is not an item grant, so no `main_quests`). The
+`crews`/`ships` placement is REQUIRED and the alternative between `ships`/`fleets` is REJECTED:
+there, getShip's `shipyards → ships` would become descending and DEADLOCK. No shipyard tx
+touches `facilities`/`crews`, and no facility/crew tx touches `shipyards`, so the insertion
+adds no opposite-order acquisition.
+
 `fleets` sits after `ships` and before `main_quests`. This keeps `facilities`(11) strictly
-before `fleets`(14), so a transaction that touches both (the facility-consume-from-cargo saves)
+before `fleets`(15), so a transaction that touches both (the facility-consume-from-cargo saves)
 acquires `items → facilities → fleets → main_quests`, and `SaveTradeBuy`'s `items → fleets →
 main_quests` (no facilities) is a valid subsequence of it — both agree, no opposite-order
 acquisition is possible.
@@ -179,6 +189,32 @@ automatically (semantics and edge cases: `world/witem/storage.go`).
 - **Never discard the `ValidateDiff`/`ValidateOptionalDiff` return value.**
 - Mail receiveAll is a per-mail loop: each successful mail builds + commits its OWN
   trackDiff in its OWN per-mail transaction (see the GetItem rule below).
+
+## users.level Write-Only Shadow (Part D) — STANDING RULE
+
+`users.level` is a **write-only shadow** of the Exp-derived user level: gameplay still
+derives level from the Exp vault item (`witem.MeetsUserLevel` reads the live amount), and
+nothing reads `users.level` back into memory. The column exists only so the value is
+queryable out-of-band.
+
+Detection is **centralized** in `witem.UserLevelDeltaFromDiff(inven, diff)` — Exp only ever
+enters by folding `cms.ExpItemNo` into an item-diff, so one detector at the diff layer covers
+every grant site. The **write** threads per route: the detector's `newLevel` is passed as a
+nil-safe `*int32` into the route's tx-owning `wdb.Save*`, where `appendUserLevelUpdate`
+UPDATEs `users.level` FIRST in the batch (users rank 5).
+
+- **BINDING:** any new `witem.IncItemGroupToDiff` site that can fold `cms.ExpItemNo` MUST call
+  `witem.UserLevelDeltaFromDiff` (PRE-`ApplyToInventory`, so it reads the OLD Exp total) and
+  thread the result into its `Save*`. Skipping it silently drifts `users.level`.
+- The post-commit `world.go` `FItemApplyListener.OnAction` Exp branch CANNOT host the write
+  (it runs after the tx commits) — it carries only a pointer comment to this rule.
+- **Currently wired sites:** facility settlement (`route/facility/get_produced_items.go`,
+  `get_all_produced_items.go`), the cheat item grant (`route/cheat/cheat.go`), and mail
+  attachment receive (`route/mail/mail_receive.go`, `mail_receive_all.go` — `wmail.ResolveAttachment`
+  applies no `ItemType` filter, so an attachment CAN carry `cms.ExpItemNo`; `receiveAll`'s
+  per-mail loop detects and writes per mail, mirroring its per-mail `trackDiff`). Any site that
+  builds an item diff via `IncItemGroupToDiff` WITHOUT wiring the detector is a real gap —
+  find such sites by grepping `IncItemGroupToDiff` call sites and checking each against this list.
 
 ## GetItem Accumulation — STANDING RULE (single transaction)
 

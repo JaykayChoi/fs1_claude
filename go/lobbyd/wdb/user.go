@@ -5,10 +5,31 @@ import (
 	"errors"
 	"fmt"
 	"fs1/cms"
+	"fs1/common/dbe"
 	"fs1/lobbyd/genv"
 	"fs1/proto/co"
 	"time"
 )
+
+// appendUserLevelUpdate appends the users.level write to a batch (Part D — the
+// write-only shadow of the Exp-derived user level; gameplay still derives level from the
+// Exp item, this column is never read back). users is rank 5, so this MUST be appended
+// FIRST in any grant batch (before items(8) and every later table), keeping the
+// acquisition strictly ascending.
+//
+// userLevel is a nil-safe *int32 from witem.UserLevelDeltaFromDiff: nil (no level change
+// / non-Exp grant) is a no-op, so non-grant Save callers stay byte-identical. A single-row
+// UPDATE keyed on user_id.
+func appendUserLevelUpdate(batch dbe.IBatch, userId cms.FUserId, userLevel *int32) {
+	if userLevel == nil {
+		return
+	}
+	batch.ModifySingle(
+		`UPDATE users SET level = ?, updated_dt = CURRENT_TIMESTAMP()
+		 WHERE user_id = ?`,
+		*userLevel, userId,
+	)
+}
 
 // user table
 type FUser struct {

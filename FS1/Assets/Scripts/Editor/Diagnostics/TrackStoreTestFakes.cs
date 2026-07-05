@@ -99,6 +99,7 @@ namespace FS1.Editor.Diagnostics
         public Fleet FirstFleet { get; set; }
 
         public IReadOnlyList<Ship> Ships { get; } = new List<Ship>();
+        public FS1.Network.Shipyard Shipyard => null;
 
         public event Action Loaded { add { } remove { } }
         public event Action FleetTargetUpdated { add { } remove { } }

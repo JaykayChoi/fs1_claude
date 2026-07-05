@@ -435,6 +435,27 @@ namespace FS1.Network.Clients
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.FleetBuildShip>> ReqFleetBuildShip(
+            ShipNo shipNo,
+            Action<L2C.FleetBuildShip> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FleetBuildShip;
+            return SendAsync<C2L.FleetBuildShip, L2C.FleetBuildShip>(
+                url, new C2L.FleetBuildShip { ShipNo = shipNo },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FleetGetShip>> ReqFleetGetShip(
+            Action<L2C.FleetGetShip> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FleetGetShip;
+            return SendAsync<C2L.FleetGetShip, L2C.FleetGetShip>(
+                url, new C2L.FleetGetShip(),
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.CheatItem>> ReqCheatItem(
             ItemNo no, long amount, int lv = 0,
             Action<L2C.CheatItem> onSuccess = null,

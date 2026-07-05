@@ -207,7 +207,15 @@ func handleGetProducedItems(c *gin.Context) {
 		return
 	}
 
-	if err := wdb.SaveFacilityGetProducedItems(s.UserId(), packet.FacilityId, newProducedCount, newProducedProductionNo, itemDiff, trackDiff); err != nil {
+	// Part D (users.level shadow) — detect a level change from the Exp fold BEFORE
+	// ApplyToInventory (the detector reads the OLD Exp total from memory) and thread the
+	// result into the tx-owning Save so it commits in the same tx as the grant.
+	var userLevel *int32
+	if lv, changed := witem.UserLevelDeltaFromDiff(s.Store().Inven, itemDiff); changed {
+		userLevel = &lv
+	}
+
+	if err := wdb.SaveFacilityGetProducedItems(s.UserId(), packet.FacilityId, newProducedCount, newProducedProductionNo, itemDiff, trackDiff, userLevel); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 		return
 	}

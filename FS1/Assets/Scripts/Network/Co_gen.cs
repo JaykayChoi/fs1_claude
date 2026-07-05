@@ -278,6 +278,15 @@ namespace FS1.Network
     }
 
     [Serializable]
+    public class Shipyard
+    {
+        public int Level { get; set; }
+        public int Exp { get; set; }
+        public ShipNo BuildingShipNo { get; set; }
+        public I64Id BuildingStartUnixSec { get; set; }
+    }
+
+    [Serializable]
     public class StackDropItem
     {
         public ItemNo No { get; set; }

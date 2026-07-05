@@ -233,12 +233,27 @@ namespace FS1.Backend.Local
                     trackUpsert = trackBackend.PrepareGetItemAccumulation(grants, out trackResult);
                 }
 
+                // Part D — users.level write-only shadow: detect a level change from an Exp
+                // grant/consume PRE-tx, against the Secure* item model (BEFORE ApplyGrantedRows
+                // mirrors this grant), then thread the new level into the DB tx below. Only the Exp
+                // item moves the user level; any other item_no leaves newUserLevel null (no-op).
+                int? newUserLevel = null;
+                if (itemNo == CmsEx.ExpItemNo)
+                {
+                    (int lvl, bool changed) = LocalUserLevel.DeltaFromGrant(itemModel, amount);
+                    if (changed)
+                    {
+                        newUserLevel = lvl;
+                    }
+                }
+
                 // Persist (the first await): grant/consume the one stack row in a DB tx and read
                 // back its post-state.
                 ItemRow post;
                 try
                 {
-                    post = await itemDb.CheatStackAsync(userId, itemNo, amount, cms, trackUpsert);
+                    post = await itemDb.CheatStackAsync(
+                        userId, itemNo, amount, cms, trackUpsert, newUserLevel);
                 }
                 catch
                 {

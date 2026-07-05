@@ -100,6 +100,10 @@ namespace FS1.Network.Errors
         TownInvestAboveMax = 77,
         TileExpansionLevelRequired = 78,
         TileExpansionMaxReached = 79,
+        ShipyardBusy = 80,
+        ShipyardLevelTooLow = 81,
+        ShipNotBuilding = 82,
+        ShipStillBuilding = 83,
     }
 
     [Serializable]
@@ -209,6 +213,10 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.TownInvestAboveMax, CodeStr = "TownInvestAboveMax", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.TileExpansionLevelRequired, CodeStr = "TileExpansionLevelRequired", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.TileExpansionMaxReached, CodeStr = "TileExpansionMaxReached", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.ShipyardBusy, CodeStr = "ShipyardBusy", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.ShipyardLevelTooLow, CodeStr = "ShipyardLevelTooLow", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.ShipNotBuilding, CodeStr = "ShipNotBuilding", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.ShipStillBuilding, CodeStr = "ShipStillBuilding", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

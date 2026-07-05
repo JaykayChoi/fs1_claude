@@ -52,6 +52,54 @@ func TestUserLevelFromExp(t *testing.T) {
 	}
 }
 
+// TestShipyardLevelFromExp exercises the shipyard-level binary search over a
+// controlled set of thresholds — the shipyard twin of TestUserLevelFromExp. White-box
+// (package cms) so it injects gShipyardLevelThresholds directly instead of depending on
+// real CMS data; the logic under test is the threshold walk, not the CSV contents.
+func TestShipyardLevelFromExp(t *testing.T) {
+	saved := gShipyardLevelThresholds
+	defer func() { gShipyardLevelThresholds = saved }()
+
+	gShipyardLevelThresholds = []fShipyardLevelThreshold{
+		{requiredTotalExp: 0, level: 1},
+		{requiredTotalExp: 50, level: 2},
+		{requiredTotalExp: 150, level: 3},
+	}
+
+	cases := []struct {
+		name     string
+		totalExp int64
+		want     int32
+	}{
+		{"zero exp → first level", 0, 1},
+		{"below second threshold → first level", 49, 1},
+		{"exactly at second threshold → second level", 50, 2},
+		{"between second and third → second level", 149, 2},
+		{"exactly at top threshold → top level", 150, 3},
+		{"far beyond top threshold → top level", 10000, 3},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := ShipyardLevelFromExp(tc.totalExp); got != tc.want {
+				t.Errorf("ShipyardLevelFromExp(%d) = %d, want %d", tc.totalExp, got, tc.want)
+			}
+		})
+	}
+}
+
+// TestShipyardLevelFromExpEmpty verifies the empty-data guard: no ShipyardLevel rows
+// means the function returns 0 rather than panicking on an empty slice.
+func TestShipyardLevelFromExpEmpty(t *testing.T) {
+	saved := gShipyardLevelThresholds
+	defer func() { gShipyardLevelThresholds = saved }()
+
+	gShipyardLevelThresholds = nil
+	if got := ShipyardLevelFromExp(123); got != 0 {
+		t.Errorf("ShipyardLevelFromExp on empty thresholds = %d, want 0", got)
+	}
+}
+
 // TestUserLevelFromExpBelowFirstThreshold verifies that when the lowest level
 // does not start at 0 (RequiredTotalExp > 0), a total below it still clamps up
 // to that lowest level rather than returning 0.

@@ -24,9 +24,10 @@ namespace FS1.Backend.Local
     // localbackend authority for the Fleet domain (LOCALBACKEND.md §4 Layer 3 / the go server's
     // route/fleet/fleet.go): it implements BOTH
     //   - ILocalStatusLoader (the LOAD half: assemble the L2C FleetStatus from the database
-    //     and publish it) with Order => 3 (the Fleet slot, matching
-    //     RemotePostLoginGameStateLoader's Item 0 -> Crew 1 -> Facility 2 -> Fleet 3 -> Mail 4 ->
-    //     Port 5 -> Track 6 order), and
+    //     and publish it) with Order => 4 (the Fleet slot, matching
+    //     RemotePostLoginGameStateLoader's Item 0 -> Crew 1 -> Facility 2 -> Shipyard 3 -> Fleet 4 ->
+    //     Mail 5 -> Port 6 -> Track 7 order; Shipyard 3 loads before Fleet so its Secure* model is
+    //     stamped before this backend composes FleetStatus.Shipyard from it), and
     //   - IFleetBackend (the MUTATION half: Target / Path / Arrive, faithful mirrors of go's
     //     handleTarget / handleFleetPath / handleArrive).
     //
@@ -80,6 +81,15 @@ namespace FS1.Backend.Local
         // NOT wfleet); it resolves the FirstFleet through the world for go grep-fidelity.
         private readonly LocalFleetWorld fleetWorld;
 
+        // The SHARED in-memory shipyard model (the LocalShipyardBackend authority's model, a DI
+        // singleton). Read-only here: LocalFleetBackend is the SOLE publisher of shipyard state —
+        // there is NO shipyard status event on the go wire; shipyard rides FFleetStatus.Shipyard.
+        // LocalShipyardBackend (Order 3, BEFORE this backend's Order 4) STAMPS this model in its
+        // publish-nothing loader half, so at fleet-emit time it is already loaded and this backend
+        // composes FleetStatus.Shipyard from it — mirroring how it reads LocalCrewModel for ship
+        // rosters. This backend NEVER mutates the shipyard model (only LocalShipyardBackend does).
+        private readonly LocalShipyardModel shipyardModel;
+
         // The in-memory authoritative fleet model (the genv mirror; LOCALBACKEND.md §3/§4),
         // which ALSO owns the ship entries (ships ride the fleet domain — no standalone ship
         // model). A SHARED DI singleton (like LocalFacilityModel): this backend is its sole
@@ -116,7 +126,7 @@ namespace FS1.Backend.Local
             LocalFleetModel model, LocalTrackModel trackModel,
             LocalCrewModel crewModel, ILocalCrewDatabase crewDb,
             LocalAssignmentRebuilder rebuilder, ICmsProvider cms,
-            LocalFleetWorld fleetWorld)
+            LocalFleetWorld fleetWorld, LocalShipyardModel shipyardModel)
         {
             this.backend = backend;
             this.db = db;
@@ -125,6 +135,7 @@ namespace FS1.Backend.Local
             this.clock = clock;
             this.model = model;
             this.trackModel = trackModel;
+            this.shipyardModel = shipyardModel;
             this.crewModel = crewModel;
             this.crewDb = crewDb;
             this.rebuilder = rebuilder;
@@ -132,7 +143,7 @@ namespace FS1.Backend.Local
             this.fleetWorld = fleetWorld;
         }
 
-        public int Order => 3;
+        public int Order => 4;
 
         // The single in-memory model, shared by the load (populates it) and the mutations
         // (validate/mutate it) on this same backend instance. Exposed internal for the
@@ -143,6 +154,13 @@ namespace FS1.Backend.Local
         // equality between the DI-resolved LocalCrewModel singleton and the instance
         // injected here (the cheat-defense invariant: one model, two backends).
         public LocalCrewModel CrewModel => crewModel;
+
+        // The SHARED shipyard model — exposed public so RunBootDiSmoke can assert reference
+        // equality between the LocalShipyardBackend's authority model (which the Shipyard
+        // loader/mutations populate) and the instance injected here (which this backend READS
+        // to compose FleetStatus.Shipyard, F2). One model, two backends: if they diverged,
+        // FleetStatus.Shipyard would publish a model the Shipyard loader never stamped.
+        public LocalShipyardModel ShipyardModel => shipyardModel;
 
         // SERVER-PARITY: go/lobbyd/route/fleet/fleet.go#handleStatus — change both sides
         // (mirrors handleStatus's repairStuckPositionsIfNeeded on-load stuck-position snap+persist).
@@ -217,10 +235,16 @@ namespace FS1.Backend.Local
             model.LoadShipsFrom(shipRows, backend.ActiveSaveId);
             await rebuilder.EnsureRebuiltAsync();
 
+            // Shipyard rides the fleet-status surface (F2 single-publisher): read the SHARED
+            // LocalShipyardModel (stamped by LocalShipyardBackend at Order 3, before this Order 4)
+            // into FleetStatus.Shipyard — the localbackend mirror of the go handleStatus setting
+            // out.Shipyard = ToProtoShipyard(...). ToWireDto gates building_start on
+            // BuildingShipNo == 0 (F4). Same cross-domain read as LocalCrewModel for rosters.
             var status = new FleetStatus
             {
                 Fleets = model.ToWireStatusDtos(tilemap),
                 Ships = model.ToShipStatusDtos(),
+                Shipyard = shipyardModel.ToWireDto(),
             };
             eventBus.Publish<FleetStatus>(status);
         }

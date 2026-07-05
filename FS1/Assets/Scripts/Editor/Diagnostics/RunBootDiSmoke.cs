@@ -139,6 +139,15 @@ namespace FS1.Editor.Diagnostics
             // accumulation authority injected into Mail/Cheat/Facility). ---
             RunSingleTrackInstance(container, ref passed, ref failed);
 
+            // --- Assertion 1e: single LocalShipyardBackend instance (loader Order 3 ==
+            // IShipyardBackend mutation authority dispatched to by the resolver / decorator). ---
+            RunSingleShipyardInstance(container, ref passed, ref failed);
+
+            // --- Assertion 1f: shared LocalShipyardModel instance across LocalShipyardBackend
+            // (the loader/mutation authority) and LocalFleetBackend (the sole publisher that
+            // composes FleetStatus.Shipyard from it — F2). ---
+            RunSharedShipyardModel(container, ref passed, ref failed);
+
             // --- Assertion 1d: shared LocalCrewModel instance across LocalFacilityBackend
             // and LocalFleetBackend. Both backends are injected the SAME LocalCrewModel DI
             // singleton from the container. If they each received a different instance,
@@ -402,6 +411,107 @@ namespace FS1.Editor.Diagnostics
                         "the AsSelf LocalTrackBackend is NOT the same instance as the "
                         + "registered ILocalStatusLoader — two instances exist (accumulation "
                         + "would read a model the loader never populated)");
+                }
+
+                passed++;
+                Debug.Log("✓ " + name);
+            }
+            catch (Exception e)
+            {
+                failed++;
+                Debug.LogError("✗ " + name + " → " + e.Message + "\n" + e.StackTrace);
+            }
+        }
+
+        // Shipyard 도메인 미러 (deliverable): LocalShipyardBackend 가 로더(ILocalStatusLoader,
+        // Order 3)이자 리졸버/데코레이터가 디스패치하는 IShipyardBackend 뮤테이션 권위(AsSelf)로서
+        // 단일 인스턴스인지 검증. 두 번 등록되면 buildShip/getShip 이 로더가 채우지 않은
+        // LocalShipyardModel 을 검증하게 되어 모든 뮤테이션이 spuriously reject 된다.
+        private static void RunSingleShipyardInstance(
+            IObjectResolver container, ref int passed, ref int failed)
+        {
+            const string name =
+                "DI: single LocalShipyardBackend (loader instance == AsSelf mutation authority)";
+            try
+            {
+                var asSelf = container.Resolve<LocalShipyardBackend>();
+                if (asSelf == null)
+                {
+                    throw new Exception("Resolve<LocalShipyardBackend>() returned null");
+                }
+
+                IEnumerable<ILocalStatusLoader> loaders =
+                    container.Resolve<IEnumerable<ILocalStatusLoader>>();
+                bool found = false;
+                foreach (ILocalStatusLoader loader in loaders)
+                {
+                    if (ReferenceEquals(loader, asSelf))
+                    {
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found)
+                {
+                    throw new Exception(
+                        "the AsSelf LocalShipyardBackend is NOT the same instance as the "
+                        + "registered ILocalStatusLoader — two instances exist (buildShip/getShip "
+                        + "would validate a model the loader never populated)");
+                }
+
+                passed++;
+                Debug.Log("✓ " + name);
+            }
+            catch (Exception e)
+            {
+                failed++;
+                Debug.LogError("✗ " + name + " → " + e.Message + "\n" + e.StackTrace);
+            }
+        }
+
+        // Proves LocalShipyardModel is a SINGLE shared DI singleton injected into both
+        // LocalShipyardBackend (the loader/mutation authority that STAMPS it) and
+        // LocalFleetBackend (the sole publisher that READS it into FleetStatus.Shipyard, F2).
+        // If the container handed out two instances, LocalFleetBackend would publish a shipyard
+        // model the Shipyard loader never stamped — the client would see stale/zero shipyard
+        // state. Reference-equality on the model exposed via the public accessors is the guard.
+        private static void RunSharedShipyardModel(
+            IObjectResolver container, ref int passed, ref int failed)
+        {
+            const string name =
+                "DI: shared LocalShipyardModel (LocalShipyardBackend.Model == LocalFleetBackend.ShipyardModel)";
+            try
+            {
+                var shipyardBackend = container.Resolve<LocalShipyardBackend>();
+                if (shipyardBackend == null)
+                {
+                    throw new Exception("Resolve<LocalShipyardBackend>() returned null");
+                }
+
+                var fleetBackend = container.Resolve<LocalFleetBackend>();
+                if (fleetBackend == null)
+                {
+                    throw new Exception("Resolve<LocalFleetBackend>() returned null");
+                }
+
+                LocalShipyardModel shipyardOwn = shipyardBackend.Model;
+                LocalShipyardModel fleetReads = fleetBackend.ShipyardModel;
+
+                if (shipyardOwn == null)
+                {
+                    throw new Exception("LocalShipyardBackend.Model is null");
+                }
+                if (fleetReads == null)
+                {
+                    throw new Exception("LocalFleetBackend.ShipyardModel is null");
+                }
+                if (!ReferenceEquals(shipyardOwn, fleetReads))
+                {
+                    throw new Exception(
+                        "LocalShipyardBackend.Model and LocalFleetBackend.ShipyardModel are " +
+                        "different instances — two LocalShipyardModel singletons exist, so " +
+                        "FleetStatus.Shipyard would publish a model the Shipyard loader never stamped");
                 }
 
                 passed++;

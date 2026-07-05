@@ -42,6 +42,8 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/fleet/arrive", handleArrive)
 	secure.POST("/fleet/path", handleFleetPath)
 	secure.POST("/fleet/assignCrew", handleAssignCrew)
+	secure.POST("/fleet/buildShip", handleBuildShip)
+	secure.POST("/fleet/getShip", handleGetShip)
 }
 
 // handleStatus is a READ endpoint: load-from-DB → cache-in-memory → respond.
@@ -95,9 +97,21 @@ func handleStatus(c *gin.Context) {
 	}
 	wfleet.DeriveShipRosters(s.Store().Fleet, s.Store().Crew)
 
+	// Shipyard rides the fleet-status surface (no standalone /shipyard/status). Lazy-
+	// load like the fleet store; a user with no shipyards row gets the {level:1} default.
+	if s.Store().Shipyard == nil {
+		loadedSy, err := wdb.LoadShipyard(s.UserId())
+		if err != nil {
+			rtutil.JsonSerrWithError(c, serr.CodeFleetLoadFailed, err)
+			return
+		}
+		s.Store().Shipyard = loadedSy
+	}
+
 	out := &l2c.FFleetStatus{
-		Fleets: wfleet.ToProtoFleets(fleet, nowFn()),
-		Ships:  wfleet.ToProtoShips(fleet.Ships),
+		Fleets:   wfleet.ToProtoFleets(fleet, nowFn()),
+		Ships:    wfleet.ToProtoShips(fleet.Ships),
+		Shipyard: wfleet.ToProtoShipyard(s.Store().Shipyard),
 	}
 
 	c.JSON(http.StatusOK, out)

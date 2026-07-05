@@ -319,6 +319,16 @@ protocols:
         type: int32
       - name: assigned_crew_nos # derived, ordered by ship_cabin_idx ASC (1-based); first = captain
         type: array.cms.crew_no
+  - name: shipyard
+    fields:
+      - name: level
+        type: int32
+      - name: exp
+        type: int32
+      - name: building_ship_no          # 0 = idle (no build in progress)
+        type: cms.ship_no
+      - name: building_start_unix_sec   # 0 when idle; unix seconds. Idle gated on building_ship_no==0, never a timestamp check.
+        type: cms.i64_id
   - name: stack_drop_item
     fields:
       - name: "no"

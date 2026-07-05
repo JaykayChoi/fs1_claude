@@ -675,8 +675,8 @@ namespace FS1.Editor.Diagnostics
 
             public UniTask<ItemRow> CheatStackAsync(
                 long userId, int itemNo, long amount, FS1.Cms.ICmsProvider cms,
-                TrackUpsertData trackUpsert = null) =>
-                inner.CheatStackAsync(userId, itemNo, amount, cms, trackUpsert);
+                TrackUpsertData trackUpsert = null, int? newUserLevel = null) =>
+                inner.CheatStackAsync(userId, itemNo, amount, cms, trackUpsert, newUserLevel);
 
             public UniTask CheatDelUniqueAsync(long userId, long itemId) =>
                 inner.CheatDelUniqueAsync(userId, itemId);

@@ -1700,7 +1700,7 @@ namespace FS1.Editor.Diagnostics
                 backend, new LocalFleetDatabase(backend), bus,
                 new NullTilemapProvider(), new GameClock(),
                 fleetModel4, new LocalTrackModel(), crewModel4, crewDb4, rebuilder4, cms4,
-                new LocalFleetWorld(fleetModel4, cms4, rebuilder4));
+                new LocalFleetWorld(fleetModel4, cms4, rebuilder4), new LocalShipyardModel());
             FleetStatus captured = null;
             Action<FleetStatus> handler = s => captured = s;
             bus.Subscribe(handler);
@@ -2221,6 +2221,10 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<FacilityGetAllProducedItems>> ReqFacilityGetAllProducedItems(
                 Action<FacilityGetAllProducedItems> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
+            public Cysharp.Threading.Tasks.UniTask<FS1.Network.Core.NetworkResponse<FS1.Network.L2C.FleetBuildShip>> ReqFleetBuildShip(FS1.Cms.ShipNo shipNo, System.Action<FS1.Network.L2C.FleetBuildShip> s = null, System.Action<FS1.Network.Errors.Proto> e = null)
+                => throw new System.NotImplementedException();
+            public Cysharp.Threading.Tasks.UniTask<FS1.Network.Core.NetworkResponse<FS1.Network.L2C.FleetGetShip>> ReqFleetGetShip(System.Action<FS1.Network.L2C.FleetGetShip> s = null, System.Action<FS1.Network.Errors.Proto> e = null)
+                => throw new System.NotImplementedException();
             public UniTask<NetworkResponse<FleetAssignCrew>> ReqFleetAssignCrew(
                 ShipId shipId, List<CrewNo> crewNos,
                 Action<FleetAssignCrew> s = null, Action<Proto> e = null)

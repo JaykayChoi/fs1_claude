@@ -104,11 +104,16 @@ func deleteHuntRewardsBatch(userId cms.FUserId, batch dbe.IBatch) {
 // unchanged. The empty-batch short-circuits below must NOT fire when trackDiff carries a
 // main_quests write — otherwise the accumulation would be silently dropped — so the
 // guards check trackDiff too. DB lock order: items (via saveInventoryBatch) → main_quests.
-func SaveInventory(userId cms.FUserId, diff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
+// userLevel is the nil-safe Part-D users.level write (from witem.UserLevelDeltaFromDiff):
+// nil for every non-Exp-grant caller, keeping them byte-identical. When present it is
+// appended FIRST (users rank 5, before items(8)) so an Exp grant that crosses a level
+// threshold updates users.level in the SAME transaction.
+func SaveInventory(userId cms.FUserId, diff *genv.FItemDiff, trackDiff *genv.FTrackDiff, userLevel *int32) error {
 	trackHasWrite := trackDiff != nil && trackDiff.MainQuest != nil && trackDiff.MainQuest.Row != nil
+	levelHasWrite := userLevel != nil
 
-	// Nothing to write on either side → no tx.
-	if diff.OkCount == 0 && !trackHasWrite {
+	// Nothing to write on any side → no tx.
+	if diff.OkCount == 0 && !trackHasWrite && !levelHasWrite {
 		return nil
 	}
 
@@ -117,10 +122,13 @@ func SaveInventory(userId cms.FUserId, diff *genv.FItemDiff, trackDiff *genv.FTr
 		return err
 	}
 
-	// If the item diff produced no actual row and there is no track write either, the
-	// batch is empty — skip End() (it warns on an empty batch). When trackDiff carries a
-	// write we always proceed so the main_quests upsert commits.
-	if itemCnt := saveInventoryBatch(userId, diff, batch); itemCnt < 1 && !trackHasWrite {
+	// users(5) first (lock order) — Part-D level shadow. Nil-safe no-op otherwise.
+	appendUserLevelUpdate(batch, userId, userLevel)
+
+	// If the item diff produced no actual row and there is no track/level write either,
+	// the batch is empty — skip End() (it warns on an empty batch). A level or track
+	// write keeps the batch non-empty so we always reach End().
+	if itemCnt := saveInventoryBatch(userId, diff, batch); itemCnt < 1 && !trackHasWrite && !levelHasWrite {
 		return nil
 	}
 

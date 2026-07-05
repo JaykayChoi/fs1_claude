@@ -106,7 +106,7 @@ func handleInvest(c *gin.Context) {
 
 	// Single-table inventory transaction (gold debit; items lock rank 8). trackDiff is nil —
 	// invest SPENDS gold, it never grants an item, so the GO_RULE GetItem hook does not apply.
-	if err := wdb.SaveInventory(s.UserId(), itemDiff, nil); err != nil {
+	if err := wdb.SaveInventory(s.UserId(), itemDiff, nil, nil); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeInventorySaveFailed, err)
 		return
 	}

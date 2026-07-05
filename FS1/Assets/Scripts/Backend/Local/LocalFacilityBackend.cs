@@ -1584,6 +1584,20 @@ namespace FS1.Backend.Local
                     }
                 }
 
+                // Part D — users.level write-only shadow: detect a level change from the produced
+                // Exp output PRE-tx, against the Secure* item model (BEFORE ApplyGrantedRows mirrors
+                // this grant), then thread the new level into the settlement tx.
+                int? newUserLevel = null;
+                int expItemNoGp = CmsEx.ExpItemNo;
+                if (expItemNoGp != 0 && grants.TryGetValue(expItemNoGp, out long expDeltaGp) && expDeltaGp != 0)
+                {
+                    (int lvl, bool changed) = LocalUserLevel.DeltaFromGrant(itemModel, expDeltaGp);
+                    if (changed)
+                    {
+                        newUserLevel = lvl;
+                    }
+                }
+
                 // (9) Persist (the FIRST await) — grant the produced items + write the post-collect
                 // produced_count + produced_production_no + the track upsert, all in ONE tx; returns
                 // the granted items' post-state. On a DB throw, reject InvalidState (models untouched).
@@ -1592,7 +1606,7 @@ namespace FS1.Backend.Local
                 {
                     granted = await db.SaveGetProducedItemsAsync(
                         userId, entry.FacilityId, newProducedCount, newProducedProductionNo,
-                        grants, cms, trackUpsert);
+                        grants, cms, trackUpsert, newUserLevel);
                 }
                 catch
                 {
@@ -1929,6 +1943,19 @@ namespace FS1.Backend.Local
                     }
                 }
 
+                // Part D — users.level write-only shadow: detect a level change from the aggregated
+                // produced Exp output PRE-tx, against the Secure* item model (BEFORE ApplyGrantedRows
+                // mirrors this grant), then thread the new level into the batch settlement tx.
+                int? newUserLevel = null;
+                if (expItemNo != 0 && grants.TryGetValue(expItemNo, out long expDeltaGa) && expDeltaGa != 0)
+                {
+                    (int lvl, bool changed) = LocalUserLevel.DeltaFromGrant(itemModel, expDeltaGa);
+                    if (changed)
+                    {
+                        newUserLevel = lvl;
+                    }
+                }
+
                 // (7) Persist (the FIRST await) — grant the aggregated items + write every touched
                 // facility's produced_count + produced_production_no + the track upsert, all in ONE
                 // tx; returns the granted items' post-state. On a DB throw, reject InvalidState
@@ -1937,7 +1964,7 @@ namespace FS1.Backend.Local
                 try
                 {
                     granted = await db.SaveGetAllProducedItemsAsync(
-                        userId, saveRows, grants, cms, trackUpsert);
+                        userId, saveRows, grants, cms, trackUpsert, newUserLevel);
                 }
                 catch
                 {

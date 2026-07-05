@@ -59,6 +59,10 @@ namespace FS1.Views.Reward
             typeof(ItemLoadCargo),
             typeof(ItemUnloadCargo),
             typeof(ItemUnloadAllCargo),
+            // fleet/buildShip: the ItemDiff is the build-material COST (negative). The built ship
+            // is collected later via fleet/getShip (which carries no ItemDiff), so the buildShip
+            // diff must NOT pop the reward popup.
+            typeof(FleetBuildShip),
         };
     }
 }

@@ -42,12 +42,18 @@ CREATE TABLE users (
     last_played_at INTEGER NOT NULL,
     playtime_seconds INTEGER NOT NULL DEFAULT 0,
     save_status TEXT NOT NULL DEFAULT 'active',
-    thumbnail_path TEXT
+    thumbnail_path TEXT,
+    level INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE INDEX idx_users_steam_lastplayed
     ON users(steam_id, last_played_at DESC);
 ```
+
+`level` is a **write-only shadow** of the user level (go MySQL `users.level` parity, DEFAULT 1).
+Gameplay never reads it — the level is still derived on demand from the Exp item
+(`CmsEx.UserLevelFromExp`). It is written IN-tx whenever an Exp grant crosses a UserLevel threshold
+(Part D: detection `LocalUserLevel.DeltaFromGrant`, write `LocalUserLevel.WriteInTransaction`).
 
 ## save_state
 
@@ -102,6 +108,27 @@ CREATE TABLE ships (
 );
 
 CREATE INDEX idx_ships_user_id ON ships(user_id);
+```
+
+## shipyards
+
+One row per user (shipyard build state). `building_ship_no` = the ship currently being built,
+`0` = idle; `building_start_unix_sec` = unix SECONDS the build started (`0` while idle). The wire
+value gates on `building_ship_no == 0` (a stale start on an idle row is never emitted — go/localbackend
+parity). A rowless user is the default `{level 1, exp 0, building 0, start 0}` (the buildShip/getShip
+persist uses INSERT-OR-REPLACE to materialize the row on first mutation, so new saves need no seed).
+
+```sql
+CREATE TABLE shipyards (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    level INTEGER NOT NULL DEFAULT 1,
+    exp INTEGER NOT NULL DEFAULT 0,
+    building_ship_no INTEGER NOT NULL DEFAULT 0,
+    building_start_unix_sec INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id)
+);
+
+CREATE INDEX idx_shipyards_user_id ON shipyards(user_id);
 ```
 
 ## fleets

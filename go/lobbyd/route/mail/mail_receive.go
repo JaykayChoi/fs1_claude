@@ -116,9 +116,18 @@ func handleReceive(c *gin.Context) {
 		wtrack.AccumulateToDiff(s, cms.TrackingTypeGetItem, item.Amount, int(item.Row.No), 0, trackDiff)
 	}
 
+	// Part D (users.level shadow) — an attachment can carry cms.ExpItemNo (attachments are
+	// resolved by ItemNo only, no ItemType filter), so detect a level change BEFORE
+	// ApplyToInventory (reads the OLD Exp total from memory) and thread it into the
+	// tx-owning Save so it commits in the same tx as the grant.
+	var userLevel *int32
+	if lv, changed := witem.UserLevelDeltaFromDiff(s.Store().Inven, itemDiff); changed {
+		userLevel = &lv
+	}
+
 	// DB: atomic batch — grant inventory items + update mail state + main_quests accumulation.
-	// Lock order: items -> mails -> main_quests (per GO_RULE.md).
-	if err := wdb.ReceiveMailItems(s.UserId(), packet.MailId, expireTime, itemDiff, trackDiff); err != nil {
+	// Lock order: users -> items -> mails -> main_quests (per GO_RULE.md).
+	if err := wdb.ReceiveMailItems(s.UserId(), packet.MailId, expireTime, itemDiff, trackDiff, userLevel); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeMailSaveFailed, err)
 		return
 	}

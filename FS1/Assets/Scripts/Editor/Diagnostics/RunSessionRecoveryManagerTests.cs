@@ -846,6 +846,10 @@ namespace FS1.Editor.Diagnostics
                 Action<FacilityGetAllProducedItems> onSuccess = null, Action<Proto> onError = null) =>
                 throw new NotImplementedException("ReqFacilityGetAllProducedItems should not be called");
 
+            public Cysharp.Threading.Tasks.UniTask<FS1.Network.Core.NetworkResponse<FS1.Network.L2C.FleetBuildShip>> ReqFleetBuildShip(FS1.Cms.ShipNo shipNo, System.Action<FS1.Network.L2C.FleetBuildShip> s = null, System.Action<FS1.Network.Errors.Proto> e = null)
+                => throw new System.NotImplementedException();
+            public Cysharp.Threading.Tasks.UniTask<FS1.Network.Core.NetworkResponse<FS1.Network.L2C.FleetGetShip>> ReqFleetGetShip(System.Action<FS1.Network.L2C.FleetGetShip> s = null, System.Action<FS1.Network.Errors.Proto> e = null)
+                => throw new System.NotImplementedException();
             public UniTask<NetworkResponse<FleetAssignCrew>> ReqFleetAssignCrew(
                 ShipId shipId, List<CrewNo> crewNos,
                 Action<FleetAssignCrew> onSuccess = null, Action<Proto> onError = null) =>

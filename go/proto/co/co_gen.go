@@ -214,6 +214,13 @@ type FShip struct {
 	AssignedCrewNos []cms.FCrewNo
 }
 
+type FShipyard struct {
+	Level                int32
+	Exp                  int32
+	BuildingShipNo       cms.FShipNo
+	BuildingStartUnixSec cms.FI64Id
+}
+
 type FStackDropItem struct {
 	No     cms.FItemNo
 	Amount cms.FI64Id

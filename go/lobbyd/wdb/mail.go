@@ -220,13 +220,24 @@ func updateMailReceivedBatch(userId cms.FUserId, mailId cms.FMailId, expireTime 
 // FRESH per-mail diff (each carries the running cumulative post-state off the live store,
 // so every mail's quest progress commits atomically with its own items — see
 // route/mail/mail_receive_all.go).
-// DB lock order: items (via saveInventoryBatch) → mails → main_quests.
+//
+// userLevel is the nil-safe Part-D users.level write (from witem.UserLevelDeltaFromDiff):
+// mail attachments are resolved by ItemNo only (wmail.ResolveAttachment applies no
+// ItemType filter), so an attachment CAN carry cms.ExpItemNo — this is a live Exp-fold
+// site, not a theoretical one. Appended FIRST (users rank 5, before items(8)) so it
+// commits in the same tx as this mail's grant; receiveAll's per-mail loop passes EACH
+// mail's own detector result, mirroring the per-mail trackDiff.
+//
+// DB lock order: users(5) → items (via saveInventoryBatch) → mails → main_quests.
 func ReceiveMailItems(userId cms.FUserId, mailId cms.FMailId, expireTime time.Time,
-	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff) error {
+	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff, userLevel *int32) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
 	}
+
+	// users(5) first (lock order) — Part-D level shadow. Nil-safe no-op otherwise.
+	appendUserLevelUpdate(batch, userId, userLevel)
 
 	saveInventoryBatch(userId, itemDiff, batch)
 	updateMailReceivedBatch(userId, mailId, expireTime, batch)

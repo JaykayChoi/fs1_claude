@@ -50,6 +50,22 @@ namespace FS1.Cms
             }
         }
 
+        // The shipyard-level twin of UserLevelThreshold — pairs one ShipyardLevel row's
+        // cumulative-exp requirement with its level number (client mirror of go's
+        // fShipyardLevelThreshold). The shipyard has its own exp/level curve, independent of
+        // the user level.
+        private readonly struct ShipyardLevelThreshold
+        {
+            public readonly long RequiredTotalExp;
+            public readonly int Level;
+
+            public ShipyardLevelThreshold(long requiredTotalExp, int level)
+            {
+                RequiredTotalExp = requiredTotalExp;
+                Level = level;
+            }
+        }
+
         private static Dictionary<string, CmsEnumTextRow> enumTextRowByEnum;
         private static Dictionary<EConstructCategory, List<CmsFacilityRow>> facilitiesByCategory;
         private static Dictionary<int, CmsFacilityRow> facilityByNo;
@@ -81,6 +97,10 @@ namespace FS1.Cms
         // first access so UserLevelFromExp binary-searches instead of scanning every call (the
         // CmsEx no-raw-iteration rule). null until LoadUserLevelThresholds runs.
         private static List<UserLevelThreshold> userLevelThresholds;
+
+        // Every ShipyardLevel row's (RequiredTotalExp, level) pair, sorted ascending — the
+        // client mirror of go's gShipyardLevelThresholds. null until LoadShipyardLevelThresholds runs.
+        private static List<ShipyardLevelThreshold> shipyardLevelThresholds;
 
         // The ItemNo of the single Exp (experience) item — the item whose total amount equals
         // the user's cumulative Exp. Resolved once by scanning items for ItemType == Exp (the
@@ -209,6 +229,43 @@ namespace FS1.Cms
                 return userLevelThresholds[0].Level;
             }
             return userLevelThresholds[lo - 1].Level;
+        }
+
+        // Resolves a shipyard's level from its cumulative total exp — the client mirror of go
+        // cms.ShipyardLevelFromExp and the shipyard twin of UserLevelFromExp. Returns the level
+        // of the highest ShipyardLevel row whose RequiredTotalExp does not exceed totalExp;
+        // below the first threshold clamps to the first level, beyond the top clamps to the max,
+        // and 0 only when no ShipyardLevel rows exist. O(log n) binary search.
+        public static int ShipyardLevelFromExp(long totalExp)
+        {
+            if (shipyardLevelThresholds == null)
+            {
+                LoadShipyardLevelThresholds();
+            }
+            if (shipyardLevelThresholds.Count == 0)
+            {
+                return 0;
+            }
+
+            int lo = 0;
+            int hi = shipyardLevelThresholds.Count;
+            while (lo < hi)
+            {
+                int mid = lo + ((hi - lo) >> 1);
+                if (shipyardLevelThresholds[mid].RequiredTotalExp > totalExp)
+                {
+                    hi = mid;
+                }
+                else
+                {
+                    lo = mid + 1;
+                }
+            }
+            if (lo == 0)
+            {
+                return shipyardLevelThresholds[0].Level;
+            }
+            return shipyardLevelThresholds[lo - 1].Level;
         }
 
         // Resolves a user's level AND in-level Exp progress from their cumulative total Exp.
@@ -360,6 +417,7 @@ namespace FS1.Cms
             facilitiesByCategory = null;
             facilityByNo = null;
             userLevelThresholds = null;
+            shipyardLevelThresholds = null;
             expItemNo = 0;
             expItemNoResolved = false;
             defaultCrewCount = 0;
@@ -413,6 +471,18 @@ namespace FS1.Cms
                 userLevelThresholds.Add(new UserLevelThreshold(row.RequiredTotalExp, row.No));
             }
             userLevelThresholds.Sort((a, b) => a.RequiredTotalExp.CompareTo(b.RequiredTotalExp));
+        }
+
+        // Builds the ascending-by-RequiredTotalExp shipyard-level threshold list once (the go
+        // loadShipyardLevelThresholds mirror).
+        private static void LoadShipyardLevelThresholds()
+        {
+            shipyardLevelThresholds = new List<ShipyardLevelThreshold>();
+            foreach (CmsShipyardLevelRow row in CmsManager.GetAllShipyardLevelRows())
+            {
+                shipyardLevelThresholds.Add(new ShipyardLevelThreshold(row.RequiredTotalExp, row.No));
+            }
+            shipyardLevelThresholds.Sort((a, b) => a.RequiredTotalExp.CompareTo(b.RequiredTotalExp));
         }
 
         // Resolves ExpItemNo once by scanning items for ItemType == Exp (the go loadExpItemNo

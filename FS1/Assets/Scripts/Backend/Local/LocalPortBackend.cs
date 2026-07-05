@@ -74,7 +74,7 @@ namespace FS1.Backend.Local
         // Order 5 — port/status loads immediately before track (renumbered to 6), mirroring the
         // go server registering port.Route before track.Route. (item 0, crew 1, facility 2, fleet 3,
         // mail 4, PORT 5, track 6.)
-        public int Order => 5;
+        public int Order => 6;
 
         // Exposed so RunBootDiSmoke / tests can assert the loader instance is the mutation authority.
         public LocalPortModel Model => model;

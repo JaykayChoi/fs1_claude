@@ -58,10 +58,13 @@ namespace FS1.Backend.Local
         // items) within THIS same mail tx — the minted facility_ids + granted crew_nos land in the
         // sink so the backend can publish L2C.FacilityBuy / L2C.CrewHire + mirror the facility/crew
         // models post-commit. null when the caller does not consume facility/crew grants.
+        // `newUserLevel` (null 허용): Part D — when a mail attachment's Exp grant crosses a UserLevel
+        // threshold, the caller passes the new level and it is written to users.level IN THIS tx.
         UniTask<List<ItemRow>> SetMailReceivedAsync(
             long userId, long mailId, long? expireUnixSec,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
-            TrackUpsertData trackUpsert = null, GrantSideEffects sink = null);
+            TrackUpsertData trackUpsert = null, GrantSideEffects sink = null,
+            int? newUserLevel = null);
 
         // Persists a batch of soft-deletes in ONE tx (the localbackend mirror of go wdb.DeleteMails):
         // for each mail_id, UPDATE state=Deleted. The backend has validated each mail
@@ -208,7 +211,8 @@ namespace FS1.Backend.Local
         public async UniTask<List<ItemRow>> SetMailReceivedAsync(
             long userId, long mailId, long? expireUnixSec,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
-            TrackUpsertData trackUpsert = null, GrantSideEffects sink = null)
+            TrackUpsertData trackUpsert = null, GrantSideEffects sink = null,
+            int? newUserLevel = null)
         {
             List<ItemRow> granted = null;
             await backend.Db.RunInTransactionAsync(conn =>
@@ -250,6 +254,8 @@ namespace FS1.Backend.Local
                 // GetItem 적립의 track upsert — 같은 tx 의 마지막 (락 순서:
                 // items < mails < main_quests/play_tracks). null 이면 no-op.
                 LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
+                // Part D — users.level write-only shadow (no-op when null).
+                LocalUserLevel.WriteInTransaction(conn, userId, newUserLevel);
             });
             return granted;
         }

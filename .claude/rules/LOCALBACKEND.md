@@ -75,10 +75,13 @@ touching one; the mechanics live there, not here**:
 | Port (여관) | `IPortBackend` + `ILocalStatusLoader` | inn crew-hire + `crew/port_status` refresh; BOTH a status loader (Order 5) and a mutation backend on ONE shared `LocalPortModel`; hire cost/grant on shared `LocalItemModel` / `LocalCrewModel` | header on `LocalPortBackend.cs` |
 | Cargo (선창) | `ICargoBackend` | fleet cargo load/unload/unloadAll; mutation-ONLY (no model, no loader) — shares `LocalItemModel` + `LocalFleetModel`; the cargo rides Fleet's `FleetStatus` | header on `LocalCargoBackend.cs` |
 | User | `IUserBackend` | nickname register (plain `users.character_name`, no model) + homestead `expand_tile` (cheat-relevant `Secure*` count, lazy-seeded); NOT a status loader | header on `LocalUserBackend.cs` |
+| Shipyard (조선소) | `IShipyardBackend` + `ILocalStatusLoader` | fleet `buildShip` / `getShip`; ONE shared `LocalShipyardModel` (`Secure*` Level/Exp/BuildingShipNo/BuildingStartUnixSec); build materials deducted on the shared `LocalItemModel`, the built ship minted into the shared `LocalFleetModel`. Loader (Order 3) PUBLISHES NOTHING — shipyard rides `FleetStatus.Shipyard`, published by `LocalFleetBackend` (the sole publisher). | header on `LocalShipyardBackend.cs` |
 
 **Full triad vs Local-only** (derive from `Backend/`, pointer-style): Auth / Cargo / Cheat /
-Facility / Fleet / Mail / Port / Prologue / Track / Trade / Town / User are **full triads**
-(`IXxxBackend` + `Backend/Remote/RemoteXxxBackend` + `Backend/Local/LocalXxxBackend`). **Item** and
+Facility / Fleet / Mail / Port / Prologue / Shipyard / Track / Trade / Town / User are **full triads**
+(`IXxxBackend` + `Backend/Remote/RemoteXxxBackend` + `Backend/Local/LocalXxxBackend`). Shipyard, like
+Facility / Fleet / Mail / Port, is BOTH an `ILocalStatusLoader` and a mutation backend on one shared
+instance (registered once `.As<ILocalStatusLoader>().AsSelf()`). **Item** and
 **Crew** are localbackend **load-only** — no `IItemBackend` / `ICrewBackend` port and no `Remote*`;
 `LocalItemBackend` / `LocalCrewBackend` implement only `ILocalStatusLoader`. **Save** is the one
 port with an interface + `LocalSaveBackend` but **no `Remote*` twin** (save-file CRUD is
@@ -290,12 +293,14 @@ same protected state.
   `LocalXBackend`, never in the orchestrator (§6). **Authoritative sweep order** (each domain's
   `ILocalStatusLoader.Order`, the code source is the `Order` property on each `Local*Backend` +
   the `LocalPostLoginGameStateLoader` ctor comment): the status-publishing domains run
-  **Item 0 → Crew 1 → Facility 2 → Fleet 3 → Mail 4 → Port 5 → Track 6**, then the
+  **Item 0 → Crew 1 → Facility 2 → Shipyard 3 → Fleet 4 → Mail 5 → Port 6 → Track 7**, then the
   publish-nothing economy loaders share Orders 6–11 (§2 "Economy loader tier"). The order is
   **load-bearing** — Item before Facility (load-time production settlement consumes items),
-  Crew before Facility+Fleet (each derives its assigned crew), Track last of the publishers
-  (store-completeness latch); do NOT renumber a backend's `Order` without re-checking those
-  constraints (spelled out in the ctor comment). There is **no typed-empty fallback** — a status
+  Crew before Facility+Fleet (each derives its assigned crew), **Shipyard before Fleet** (Shipyard
+  is a PUBLISH-NOTHING loader that only stamps its Secure* model; Fleet — the sole shipyard
+  publisher — reads that model into `FleetStatus.Shipyard`, so it must be stamped first), Track last
+  of the publishers (store-completeness latch); do NOT renumber a backend's `Order` without
+  re-checking those constraints (spelled out in the ctor comment). There is **no typed-empty fallback** — a status
   domain with no loader would publish nothing and its Store would keep stale/zero state, so every
   status domain MUST ship one.
 - **Scene guard**: `HomesteadSceneEntryGuard` returns to LoginScene when gameplay is

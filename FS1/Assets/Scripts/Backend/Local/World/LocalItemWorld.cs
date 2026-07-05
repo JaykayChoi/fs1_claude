@@ -328,6 +328,12 @@ namespace FS1.Backend.Local.World
         // (R5 — the three grant paths stay distinct).
         //
         // MUST be called post-commit by the route (mutate-after-commit); the route owns publish (R8).
+        //
+        // Part D pointer (F5): the users.level write-only shadow is NOT written here — this funnel is
+        // POST-COMMIT, so a users.level UPDATE at this site would fall outside the grant tx (violating
+        // the same-tx rule). Instead the level change is DETECTED PRE-apply via
+        // LocalUserLevel.DeltaFromGrant (against the pre-grant Exp total, before this method mirrors
+        // the grant) and WRITTEN inside the tx-owning SaveXxxAsync (LocalUserLevel.WriteInTransaction).
         public List<Item> ApplyGrantedRows(List<ItemRow> granted)
         {
             var itemStatus = new List<Item>(granted != null ? granted.Count : 0);

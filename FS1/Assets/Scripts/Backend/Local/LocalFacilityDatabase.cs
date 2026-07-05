@@ -191,10 +191,13 @@ namespace FS1.Backend.Local
         // accumulation track-row upsert is written at the END of this tx (same-tx, lock-order
         // mirror: items/facilities < main_quests/play_tracks) so the granted output's quest
         // progress commits atomically with the grant. tx-owning.
+        // `newUserLevel` (null 허용): Part D — when the produced output's Exp grant crosses a
+        // UserLevel threshold, the caller passes the new level and it is written to users.level IN
+        // THIS tx.
         UniTask<List<ItemRow>> SaveGetProducedItemsAsync(
             long userId, long facilityId, int newProducedCount, int newProducedProductionNo,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
-            TrackUpsertData trackUpsert = null);
+            TrackUpsertData trackUpsert = null, int? newUserLevel = null);
 
         // getAllProducedItems (harvest-all "모두 획득") batch persist (the go
         // SaveFacilityGetAllProducedItems mirror) — grant the AGGREGATED produced output items via
@@ -213,10 +216,13 @@ namespace FS1.Backend.Local
         // (same-tx, lock-order mirror: items/facilities < main_quests/play_tracks) so the granted
         // output's quest progress commits atomically with the grant. tx-owning — on a DB error this
         // throws and the backend's catch leaves both models untouched (mutate-after-commit).
+        // `newUserLevel` (null 허용): Part D — when the aggregated produced output's Exp grant
+        // crosses a UserLevel threshold, the caller passes the new level and it is written to
+        // users.level IN THIS tx.
         UniTask<List<ItemRow>> SaveGetAllProducedItemsAsync(
             long userId, IReadOnlyList<FacilityGetAllRow> rows,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
-            TrackUpsertData trackUpsert = null);
+            TrackUpsertData trackUpsert = null, int? newUserLevel = null);
 
         // assignCrew combined-tx persist (Option A — the go SaveCrewAssignmentsWithFacilityClock
         // mirror) — open ONE tx and, when `facilityClock != null`, issue the facilities
@@ -683,7 +689,7 @@ namespace FS1.Backend.Local
         public async UniTask<List<ItemRow>> SaveGetProducedItemsAsync(
             long userId, long facilityId, int newProducedCount, int newProducedProductionNo,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
-            TrackUpsertData trackUpsert = null)
+            TrackUpsertData trackUpsert = null, int? newUserLevel = null)
         {
             List<ItemRow> granted = null;
             await backend.Db.RunInTransactionAsync(conn =>
@@ -701,6 +707,8 @@ namespace FS1.Backend.Local
                 // GetItem 적립 track upsert — the last write in this tx (items/facilities <
                 // main_quests/play_tracks lock order). null is a no-op (the SaveBuyAsync mirror).
                 LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
+                // Part D — users.level write-only shadow (no-op when null).
+                LocalUserLevel.WriteInTransaction(conn, userId, newUserLevel);
             });
             return granted;
         }
@@ -720,7 +728,7 @@ namespace FS1.Backend.Local
         public async UniTask<List<ItemRow>> SaveGetAllProducedItemsAsync(
             long userId, IReadOnlyList<FacilityGetAllRow> rows,
             IReadOnlyDictionary<int, long> grants, ICmsProvider cms,
-            TrackUpsertData trackUpsert = null)
+            TrackUpsertData trackUpsert = null, int? newUserLevel = null)
         {
             List<ItemRow> granted = null;
             await backend.Db.RunInTransactionAsync(conn =>
@@ -745,6 +753,8 @@ namespace FS1.Backend.Local
                 // GetItem 적립 track upsert — the last write in this tx (items/facilities <
                 // main_quests/play_tracks lock order). null is a no-op (the SaveBuyAsync mirror).
                 LocalTrackDatabase.UpsertInTransaction(conn, userId, trackUpsert);
+                // Part D — users.level write-only shadow (no-op when null).
+                LocalUserLevel.WriteInTransaction(conn, userId, newUserLevel);
             });
             return granted;
         }

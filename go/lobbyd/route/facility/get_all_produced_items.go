@@ -260,7 +260,15 @@ func handleGetAllProducedItems(c *gin.Context) {
 	// clamp above guarantees the granted Goods total never pushes used over capacity,
 	// so we do NOT separately ride witem.ValidateOptionalDiff (which is all-or-nothing
 	// and would defeat the partial fill); the gate's invariant is honored by construction.
-	if err := wdb.SaveFacilityGetAllProducedItems(s.UserId(), saveRows, itemDiff, trackDiff); err != nil {
+	// Part D (users.level shadow) — detect a level change from the aggregated Exp fold
+	// BEFORE ApplyToInventory (the detector reads the OLD Exp total from memory) and
+	// thread the result into the tx-owning Save so it commits in the same tx as the grant.
+	var userLevel *int32
+	if lv, changed := witem.UserLevelDeltaFromDiff(s.Store().Inven, itemDiff); changed {
+		userLevel = &lv
+	}
+
+	if err := wdb.SaveFacilityGetAllProducedItems(s.UserId(), saveRows, itemDiff, trackDiff, userLevel); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeFacilitySaveFailed, err)
 		return
 	}

@@ -76,7 +76,14 @@ func handleItem(c *gin.Context) {
 			int(grantedItem.Row.No), 0, trackDiff)
 	}
 
-	if err := wdb.SaveInventory(userId, itemDiff, trackDiff); err != nil {
+	// Part D (users.level shadow) — a cheat Exp grant crossing a level threshold updates
+	// users.level in the same tx. Detect BEFORE ApplyToInventory (reads the OLD Exp total).
+	var userLevel *int32
+	if lv, changed := witem.UserLevelDeltaFromDiff(s.Store().Inven, itemDiff); changed {
+		userLevel = &lv
+	}
+
+	if err := wdb.SaveInventory(userId, itemDiff, trackDiff, userLevel); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeInventorySaveFailed, err)
 		return
 	}
@@ -165,7 +172,7 @@ func handleNewUniqueItem(c *gin.Context) {
 
 	// newUniqueItem is NOT a GetItem-hook acquisition site (it is not in the maintained
 	// hooked-paths list) — no track accumulation rides this save, so trackDiff is nil.
-	if err := wdb.SaveInventory(userId, itemDiff, nil); err != nil {
+	if err := wdb.SaveInventory(userId, itemDiff, nil, nil); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeInventorySaveFailed, err)
 		return
 	}
@@ -220,7 +227,7 @@ func handleDelUniqueItem(c *gin.Context) {
 
 	// delUniqueItem is an item REMOVAL, not a GetItem acquisition — no track
 	// accumulation rides this save, so trackDiff is nil.
-	if err := wdb.SaveInventory(userId, itemDiff, nil); err != nil {
+	if err := wdb.SaveInventory(userId, itemDiff, nil, nil); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeInventorySaveFailed, err)
 		return
 	}
