@@ -24,6 +24,12 @@ namespace FS1.Models
         event Action<FleetWaypoints> FleetPathReceived;
         // Raised when an assignCrew response changed one or more ships' rosters.
         event Action ShipUpdated;
+        // Raised when the shipyard snapshot changed (status load, buildShip, or getShip). The
+        // concrete FleetStore already declares + fires this from HandleFleetStatus /
+        // HandleFleetBuildShip / HandleFleetGetShip; exposing it on the interface lets a
+        // ViewModel observe shipyard changes without depending on the concrete Store
+        // (CLIENT_RULE §10.2). Mirrors the existing FleetCargoChanged event below.
+        event Action ShipyardChanged;
         // Raised after a cargo move (trade/buy or item/{load,unload,unloadAll}Cargo) refreshes
         // the cached fleet's cargo. A SILENT cache refresh raises no movement signal, but cargo
         // CONTENTS changed — UIs that display the hold (StoragePopup ship-hold grid) subscribe to

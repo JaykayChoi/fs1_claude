@@ -1,0 +1,126 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="shipyard-popup-view.uss" />
+
+    <!-- PopupViewBase convention: root > backdrop (ElementAt(0)) > panel (ElementAt(0)).
+         A faithful rebuild of reference/claude_design/shipyard 조선소 팝업.dc.html. The panel is
+         a single dark gold-hairline frame; header carries the shipyard LV + exp bar on the left,
+         the 조선소 title in the center, and the shared close on the right. The body is a two-pane
+         split: a left ship catalog (rows built in C#) and a right detail pane (art placeholder,
+         name, a 2 by 2 stats grid, and 필요 자원 (left) + 획득 (right) cells) with a three-state
+         footer (idle build CTA / building progress / done confirm). All list rows, stat tiles, and
+         material/reward cells are built in C# (mirroring the Storage grid); the static chrome
+         (header, pane frames, footer state blocks) is authored here. Titles use the stroked
+         StrokeFillLabel. Stats and the ship art are FAKE placeholders pending CMS columns. -->
+    <ui:VisualElement name="shipyard-popup__backdrop" class="popup__backdrop">
+        <ui:VisualElement name="shipyard-popup__panel" class="shipyard-popup__panel">
+
+            <!-- Header: left = LV + exp; center = title; right = close. -->
+            <ui:VisualElement name="shipyard-popup__header" class="shipyard-popup__header">
+
+                <!-- Left: big shipyard level number + 조선소 경험치 caption over the exp bar. -->
+                <ui:VisualElement name="shipyard-popup__header-left" class="shipyard-popup__header-left">
+                    <ui:VisualElement class="shipyard-popup__lv-group" picking-mode="Ignore">
+                        <ui:Label name="shipyard-popup__lv-tag" class="shipyard-popup__lv-tag" text="LV" picking-mode="Ignore" />
+                        <ui:Label name="shipyard-popup__lv-num" class="shipyard-popup__lv-num" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="shipyard-popup__exp-col" picking-mode="Ignore">
+                        <FS1.Core.UI.StrokeFillLabel name="shipyard-popup__exp-caption" class="shipyard-popup__exp-caption" stroke-offset="2" picking-mode="Ignore" />
+                        <ui:VisualElement class="shipyard-popup__exp-row" picking-mode="Ignore">
+                            <ui:VisualElement class="shipyard-popup__exp-bar-wrap" picking-mode="Ignore">
+                                <ui:VisualElement name="shipyard-popup__exp-bar" class="shipyard-popup__exp-bar" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:Label name="shipyard-popup__exp-label" class="shipyard-popup__exp-label" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- Center: title. -->
+                <FS1.Core.UI.StrokeFillLabel name="shipyard-popup__title" class="shipyard-popup__title" stroke-offset="3" picking-mode="Ignore" />
+
+                <!-- Right zone: a flex-1 wrapper (mirrors header-left) so the center title stays centered;
+                     the shared close sits at its far right. -->
+                <ui:VisualElement name="shipyard-popup__header-right" class="shipyard-popup__header-right" picking-mode="Ignore">
+                    <ui:Button name="shipyard-popup__close" class="common__close-btn shipyard-popup__close" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Body: left catalog + right detail. -->
+            <ui:VisualElement name="shipyard-popup__body" class="shipyard-popup__body">
+
+                <!-- Left: ship catalog. Rows are built in C# into the inner element. -->
+                <ui:VisualElement name="shipyard-popup__catalog" class="shipyard-popup__catalog">
+                    <ui:ScrollView name="shipyard-popup__ship-list" class="shipyard-popup__ship-list" touch-scroll-type="Elastic">
+                        <ui:VisualElement name="shipyard-popup__ship-list-inner" class="shipyard-popup__ship-list-inner" />
+                    </ui:ScrollView>
+                </ui:VisualElement>
+
+                <!-- Right: detail pane (scroll content + fixed footer). -->
+                <ui:VisualElement name="shipyard-popup__detail" class="shipyard-popup__detail">
+                    <ui:ScrollView name="shipyard-popup__detail-scroll" class="shipyard-popup__detail-scroll" touch-scroll-type="Elastic">
+                        <ui:VisualElement name="shipyard-popup__detail-content" class="shipyard-popup__detail-content">
+
+                            <!-- Art placeholder: an empty framed slot (no CMS art asset exists). -->
+                            <ui:VisualElement name="shipyard-popup__art" class="shipyard-popup__art" picking-mode="Ignore">
+                                <ui:Label name="shipyard-popup__art-hint" class="shipyard-popup__art-hint" picking-mode="Ignore" />
+                            </ui:VisualElement>
+
+                            <!-- Info column. -->
+                            <ui:VisualElement name="shipyard-popup__info" class="shipyard-popup__info">
+                                <FS1.Core.UI.StrokeFillLabel name="shipyard-popup__detail-name" class="shipyard-popup__detail-name" stroke-offset="4" picking-mode="Ignore" />
+
+                                <!-- Stats: 4 tiles (label + value + mini bar) built in C#, 2 per row. -->
+                                <ui:VisualElement name="shipyard-popup__stats" class="shipyard-popup__stats" picking-mode="Ignore" />
+
+                                <!-- 필요 자원 (left) + 획득 (right) side by side. Each group = a gold
+                                     StrokeFillLabel caption above a horizontal row of C#-built cells. -->
+                                <ui:VisualElement name="shipyard-popup__reward-groups" class="shipyard-popup__reward-groups" picking-mode="Ignore">
+
+                                    <!-- 필요 자원: material cells built in C# (ItemIconView + name). -->
+                                    <ui:VisualElement name="shipyard-popup__materials-group" class="shipyard-popup__materials-group" picking-mode="Ignore">
+                                        <FS1.Core.UI.StrokeFillLabel name="shipyard-popup__materials-caption" class="shipyard-popup__materials-caption" stroke-offset="2" picking-mode="Ignore" />
+                                        <ui:VisualElement name="shipyard-popup__materials" class="shipyard-popup__materials" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+
+                                    <!-- 획득: two reward cells (exp + built ship) built in C#, mirroring the material cell. -->
+                                    <ui:VisualElement name="shipyard-popup__rewards-group" class="shipyard-popup__rewards-group" picking-mode="Ignore">
+                                        <FS1.Core.UI.StrokeFillLabel name="shipyard-popup__rewards-caption" class="shipyard-popup__rewards-caption" stroke-offset="2" picking-mode="Ignore" />
+                                        <ui:VisualElement name="shipyard-popup__rewards" class="shipyard-popup__rewards" picking-mode="Ignore" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:ScrollView>
+
+                    <!-- Footer: three mutually-exclusive state blocks, toggled in C#. -->
+                    <ui:VisualElement name="shipyard-popup__footer" class="shipyard-popup__footer">
+
+                        <!-- IDLE: optional red note + 건조 시작 button. -->
+                        <ui:VisualElement name="shipyard-popup__footer-idle" class="shipyard-popup__footer-idle">
+                            <ui:Label name="shipyard-popup__idle-note" class="shipyard-popup__idle-note" picking-mode="Ignore" />
+                            <ui:Button name="shipyard-popup__build-btn" class="shipyard-popup__build-btn" />
+                        </ui:VisualElement>
+
+                        <!-- BUILDING: two rows — top: "{name} 건조 중" (left) + 남은 시간 (right); bottom: progress bar. No % (no cancel button). -->
+                        <ui:VisualElement name="shipyard-popup__footer-building" class="shipyard-popup__footer-building">
+                            <ui:VisualElement class="shipyard-popup__building-top" picking-mode="Ignore">
+                                <ui:Label name="shipyard-popup__building-name" class="shipyard-popup__building-name" picking-mode="Ignore" />
+                                <ui:Label name="shipyard-popup__build-remain" class="shipyard-popup__build-remain" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="shipyard-popup__build-bar-wrap" picking-mode="Ignore">
+                                <ui:VisualElement name="shipyard-popup__build-bar" class="shipyard-popup__build-bar" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+
+                        <!-- DONE: completion message + 확인 button. -->
+                        <ui:VisualElement name="shipyard-popup__footer-done" class="shipyard-popup__footer-done">
+                            <ui:Label name="shipyard-popup__done-msg" class="shipyard-popup__done-msg" picking-mode="Ignore" />
+                            <ui:Button name="shipyard-popup__confirm-btn" class="shipyard-popup__confirm-btn" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

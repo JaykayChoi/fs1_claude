@@ -1,0 +1,686 @@
+/* ============================================================================
+ * shipyard-popup-view.uss
+ *
+ * 조선소(Shipyard) build popup — a faithful rebuild of
+ * reference/claude_design/shipyard 조선소 팝업.dc.html, authored at the 1920x1080 reference
+ * (UI_TOOLKIT §1: fixed px, never screen-derived). A single dark gold-hairline panel:
+ * header (LV + exp bar / title / close), a two-pane body (left ship catalog, right ship
+ * detail), and a three-state footer (idle build CTA / building progress / done confirm).
+ * UI Toolkit has no gradients / blur / box-shadow (CLIENT_RULE §12), so the design's
+ * radial dims and blurs become flat fills + hairline borders. Ship rows, stat tiles, and
+ * material cells are built in C# (ShipyardPopupView); this file styles the static chrome
+ * plus the class hooks those C#-built elements attach. Material icons use the shared
+ * ItemIconView (its own USS in common.uss).
+ * ============================================================================ */
+
+/* Dark near-opaque dim behind the panel — matches the reference's near-black stage so the
+ * game does not show through and the gold frame reads as in the design. */
+.shipyard-popup__backdrop {
+    background-color: rgba(5, 7, 10, 0.94);
+}
+
+/* The single framed panel — the reference's dark surface with a gold hairline, rounded.
+ * Fixed 1920-reference size, centered by .popup__backdrop (align/justify center). Copies the
+ * Storage panel frame look (dark slate fill + 2px gold border) so the two popups read as one
+ * design system. */
+.shipyard-popup__panel {
+    width: 1560px;                                   /* fits the 460px catalog + detail pane + gaps at 1920 ref */
+    height: 880px;                                   /* ~86% of 1080, matching the Storage popup's vertical extent */
+    flex-direction: column;
+    border-radius: 16px;
+    background-color: rgb(20, 27, 24);               /* dark slate-teal panel fill (reference surface-panel) */
+    border-width: 3px;                               /* 3px so the gold frame stays solid even at the editor's 0.5x Game-view zoom (2px halved to 1px broke up) */
+    border-color: rgb(200, 172, 104);               /* gold hairline (matches Storage panel border) */
+    overflow: hidden;                                /* clip the header divider + rounded corners */
+}
+
+/* ── Header ── LV+exp (left) / title (center) / close (right) in a 3-column-feel row.
+ * Left and right are pushed to the edges by margin-auto on the title; a bottom hairline
+ * divides the header from the body. */
+.shipyard-popup__header {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 20px 30px;
+    border-bottom-width: 2px;                         /* neutral divider under the header (min 2px so it never breaks up at 0.5x zoom) */
+    border-bottom-color: rgba(196, 172, 108, 0.16);  /* faint gold hairline (reference header border) */
+}
+
+/* Left header cluster — the LV number group next to the exp caption+bar column. flex-grow:1 so
+ * this and the right zone claim equal shares of the free space, leaving the center title truly
+ * centered in the panel (basis auto → content never shrinks). */
+.shipyard-popup__header-left {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    flex-basis: 0;                                    /* basis 0 (not content width) so this zone equals the right zone exactly → title truly centered */
+}
+
+/* Right header zone — mirrors header-left's flex-grow:1 so the two side zones are equal width and
+ * the title sits dead-center; the close is pushed to the far right by justify-content flex-end. */
+.shipyard-popup__header-right {
+    flex-grow: 1;
+    flex-basis: 0;                                    /* equal to header-left so the center title stays centered */
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+/* The big "LV 4" group: small tag + large mono-feel number, baseline-aligned. */
+.shipyard-popup__lv-group {
+    flex-direction: row;
+    align-items: flex-start;                          /* small LV tag hugs the top of the tall number */
+}
+
+/* Small "LV" tag — gold, sitting above-left of the big number (reference layout). */
+.shipyard-popup__lv-tag {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(246, 196, 83);                         /* gold-ui */
+    letter-spacing: 1px;
+    margin-top: 8px;                                  /* drop it to align with the number's cap height */
+    margin-right: 4px;
+}
+
+/* The big shipyard level number — large gold, the header's focal figure. */
+.shipyard-popup__lv-num {
+    font-size: 60px;
+    -unity-font-style: bold;
+    color: rgb(255, 214, 130);                        /* gold-bright */
+    -unity-text-align: middle-left;
+}
+
+/* Exp caption + bar column, to the right of the LV number. */
+.shipyard-popup__exp-col {
+    flex-direction: column;
+    margin-left: 18px;
+    justify-content: center;
+}
+
+/* "조선소 경험치" caption — cream stroked label above the exp bar. */
+.shipyard-popup__exp-caption {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(255, 233, 176);                        /* text-cream */
+    margin-bottom: 8px;
+}
+
+/* Exp bar row — the track+fill and the "cur / max" numeric to its right. */
+.shipyard-popup__exp-row {
+    flex-direction: row;
+    align-items: center;
+}
+
+/* Exp bar track — fixed-width flat dark pill; the fill is a child clipped by overflow.
+ * Fixed width (not flex) so the header's left cluster stays a stable size (UI_TOOLKIT §1). */
+.shipyard-popup__exp-bar-wrap {
+    width: 260px;
+    height: 14px;
+    background-color: rgba(0, 0, 0, 0.5);             /* dark track under the gold fill */
+    border-radius: 7px;                               /* pill = height/2 (UI_TOOLKIT pill rule) */
+    overflow: hidden;                                 /* clip the fill to the rounded track */
+    margin-right: 12px;
+}
+
+/* Exp bar fill — gold, width driven in C# via Length.Percent(expCur/expMax). */
+.shipyard-popup__exp-bar {
+    height: 14px;
+    background-color: rgb(243, 196, 74);              /* --gold */
+    border-radius: 7px;
+    width: 0%;                                        /* C# sets the real fraction each open */
+}
+
+/* "cur / max" exp numeric — dim, right of the bar. */
+.shipyard-popup__exp-label {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(158, 160, 143);                        /* text-dim */
+}
+
+/* Center title "조선소" — big cream stroked label. Centered by the equal flex-grow:1 side zones
+ * (header-left / header-right), NOT by auto margins (auto margins only centered it in the leftover
+ * space, so the wide LV cluster shoved it off-center). */
+.shipyard-popup__title {
+    font-size: 46px;
+    -unity-font-style: bold;
+    color: rgb(255, 233, 176);                        /* text-cream */
+    flex-shrink: 0;
+    letter-spacing: -0.8px;
+}
+
+/* Close button — icon/size from shared .common__close-btn; only header spacing added here. */
+.shipyard-popup__close {
+    margin-left: 16px;
+}
+
+/* ── Body ── left catalog + right detail, filling the panel below the header. */
+.shipyard-popup__body {
+    flex-grow: 1;
+    flex-direction: row;
+    padding: 24px;
+    min-height: 0;                                    /* let the flex children own their own scroll height */
+}
+
+/* Left catalog panel — fixed-width framed column holding the scrollable ship list. */
+.shipyard-popup__catalog {
+    width: 460px;
+    flex-shrink: 0;
+    flex-direction: column;
+    background-color: rgba(0, 0, 0, 0.22);            /* darker inset than the panel (reference surface-panel-2) */
+    border-width: 2px;
+    border-color: rgba(232, 235, 239, 0.16);         /* faint neutral inset border */
+    border-radius: 14px;
+    overflow: hidden;
+    margin-right: 22px;                               /* gap to the detail pane */
+}
+
+/* Ship list scroller fills the catalog column. */
+.shipyard-popup__ship-list {
+    flex-grow: 1;
+}
+
+/* Ship list inner — a vertical stack of C#-built rows with padding. */
+.shipyard-popup__ship-list-inner {
+    flex-direction: column;
+    padding: 12px;
+}
+
+/* One ship row (built in C#) — name + right-side Lv chip (or "건조 중" text), a relative box so
+ * the lock overlay can absolutely fill it. Vertical margin spaces adjacent rows. No icon (per the
+ * design: rows show name + level only). */
+.shipyard-popup__ship-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);                  /* transparent until selected (no layout shift) */
+    background-color: rgba(255, 255, 255, 0.02);     /* barely-there row fill (reference resting row) */
+}
+
+/* Hovered ship row — subtle lift so the catalog feels interactive. */
+.shipyard-popup__ship-row:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Selected ship row — gold border + brighter fill (the reference's selected card). */
+.shipyard-popup__ship-row--selected {
+    border-color: rgb(255, 214, 130);                /* gold-bright selected outline */
+    background-color: rgba(50, 58, 52, 0.9);         /* olive-lifted selected fill */
+}
+
+/* Ship row name — white stroked label, grows to fill the row middle. */
+.shipyard-popup__ship-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-left;
+}
+
+/* Right column of a ship row — the Lv chip stacked over the optional 건조 중 badge. */
+.shipyard-popup__ship-right {
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+/* "조선소 Lv N" chip — gold variant (unlocked): gold text on a dark pill with a gold border. */
+.shipyard-popup__ship-lv-chip {
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(246, 196, 83);                         /* gold-ui */
+    background-color: rgba(10, 14, 12, 0.55);
+    border-width: 2px;
+    border-color: rgb(200, 172, 104);               /* gold border */
+}
+
+/* Locked Lv chip — ember/red variant when the ship's required level exceeds the shipyard level. */
+.shipyard-popup__ship-lv-chip--locked {
+    color: rgb(224, 96, 72);                          /* ember */
+    background-color: rgba(44, 16, 12, 0.55);
+    border-color: rgba(224, 82, 48, 0.55);
+}
+
+/* "건조 중" text on the currently-building ship — REPLACES the Lv chip (not stacked under it), so
+ * the row stays a single line and its height never grows. Gold, same footprint as the Lv chip. */
+.shipyard-popup__ship-building-badge {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(246, 196, 83);                         /* gold-ui */
+}
+
+/* Lock overlay — a dim scrim filling a locked row with a centered padlock glyph. Non-interactive
+ * (the row still selects). Absolutely positioned over the row's content. */
+.shipyard-popup__ship-lock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    border-radius: 12px;
+    background-color: rgba(6, 9, 7, 0.62);           /* opaque-ish scrim so a locked row visibly dims behind the padlock */
+    align-items: center;
+    justify-content: center;
+}
+
+/* Padlock glyph inside the lock overlay — the shared lock sprite, gold-tinted by the asset. */
+.shipyard-popup__ship-lock-icon {
+    width: 34px;
+    height: 34px;
+    background-image: url("../../../Resources/Art/UI/Icons/lock.png");
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* ── Detail pane ── scroll content + fixed footer, filling the remaining width. */
+.shipyard-popup__detail {
+    flex-grow: 1;
+    flex-direction: column;
+    background-color: rgba(0, 0, 0, 0.22);            /* same inset as the catalog (reference surface-panel-2) */
+    border-width: 2px;
+    border-color: rgba(232, 235, 239, 0.16);
+    border-radius: 14px;
+    overflow: hidden;
+    min-height: 0;
+}
+
+/* Detail scroll region grows; the footer below it stays fixed. */
+.shipyard-popup__detail-scroll {
+    flex-grow: 1;
+}
+
+/* Detail content — art slot beside the info column. */
+.shipyard-popup__detail-content {
+    flex-direction: row;
+    padding: 26px;
+}
+
+/* Art placeholder slot — an empty framed dark box (NO CMS art asset). Fixed size at 1920 ref. */
+.shipyard-popup__art {
+    width: 380px;
+    height: 380px;
+    flex-shrink: 0;
+    margin-right: 26px;
+    border-radius: 14px;
+    background-color: rgb(16, 26, 21);               /* deep inset (reference art radial flattened) */
+    border-width: 2px;
+    border-color: rgba(232, 235, 239, 0.18);
+    align-items: center;
+    justify-content: center;
+}
+
+/* Art placeholder hint text — dim centered note that an illustration goes here. */
+.shipyard-popup__art-hint {
+    font-size: 20px;
+    color: rgb(120, 128, 118);                        /* dim placeholder text */
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* Info column — name, flavor, stats, pills, materials stacked; grows to fill. */
+.shipyard-popup__info {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+/* Detail ship name — large cream stroked heading. */
+.shipyard-popup__detail-name {
+    font-size: 40px;
+    -unity-font-style: bold;
+    color: rgb(255, 233, 176);                        /* text-cream */
+    margin-bottom: 12px;
+}
+
+/* Stats grid — 4 tiles wrapping 2 per row, matching the HTML's grid-template-columns:1fr 1fr.
+ * space-between puts the column gap BETWEEN the two 48%-wide tiles (48+48+gap≈100%), so the tiles
+ * stay exactly 2-per-row at ANY info-column width instead of the old fixed 320px that only fit 1. */
+.shipyard-popup__stats {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+/* One stat tile (built in C#) — label+value row over a mini bar. width:48% (percent, not fixed px)
+ * so two tiles fill the row with the space-between gap; margin is bottom-only (the horizontal gap
+ * comes from justify-content, matching the HTML 2-column grid). */
+.shipyard-popup__stat {
+    width: 48%;
+    flex-direction: column;
+    padding: 13px 16px;
+    margin: 0 0 12px 0;
+    background-color: rgba(0, 0, 0, 0.2);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.16);
+    border-radius: 10px;
+}
+
+/* Stat tile top row — label on the left, value on the right. */
+.shipyard-popup__stat-head {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 9px;
+}
+
+/* Stat label (속도/선창/내구/화포) — dim caption. */
+.shipyard-popup__stat-label {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(158, 160, 143);                        /* text-dim */
+}
+
+/* Stat value — cream figure (FAKE deterministic placeholder). */
+.shipyard-popup__stat-value {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: rgb(255, 233, 176);                        /* text-cream */
+}
+
+/* Stat mini-bar track — thin dark pill; the fill child is width-driven in C#. */
+.shipyard-popup__stat-bar-wrap {
+    height: 10px;
+    background-color: rgba(0, 0, 0, 0.45);
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+/* Stat mini-bar fill — teal, width set in C# from the FAKE stat percent. */
+.shipyard-popup__stat-bar {
+    height: 10px;
+    background-color: rgb(111, 191, 194);            /* --teal */
+    border-radius: 5px;
+    width: 0%;
+}
+
+/* Row holding the two side-by-side sections: 필요 자원 (left) + 획득 (right). flex-start so the
+ * groups pack from the left with the fixed inter-group gap (materials-group's margin-right); the
+ * groups sit at the TOP (align-items flex-start) so their captions line up. Both groups are
+ * flex-shrink:0 (natural width) — at the current CMS data (every ship has 2 materials) that is
+ * 2 material cells + 2 reward cells ≈ 448px, well within the ~564px info column. A hypothetical
+ * 5-material ship would overflow the column (see the material cell size note); no such ship exists. */
+.shipyard-popup__reward-groups {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: flex-start;
+    margin-bottom: 4px;                               /* small tail gap below the two groups */
+}
+
+/* 필요 자원 group — caption stacked over its material cells, kept at natural width with a fixed
+ * gap to the 획득 group on its right. */
+.shipyard-popup__materials-group {
+    flex-direction: column;
+    flex-shrink: 0;
+    margin-right: 20px;                               /* the gap between 필요자원 (left) and 획득 (right) */
+}
+
+/* 획득 group — caption stacked over its reward cells, natural width, immediately right of 필요자원. */
+.shipyard-popup__rewards-group {
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+/* "필요 자원" caption — gold stroked section heading over the material cells. */
+.shipyard-popup__materials-caption {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(246, 196, 83);                         /* gold-ui */
+    margin-bottom: 12px;
+}
+
+/* "획득" caption — same gold stroked heading style as 필요 자원, over the reward cells. */
+.shipyard-popup__rewards-caption {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(246, 196, 83);                         /* gold-ui */
+    margin-bottom: 12px;
+}
+
+/* Material cells row — one C#-built [icon + name] per required material, left-aligned. FIXED width
+ * reserving exactly 3 slots (3 × 96px cell + gaps) so 필요자원 never resizes with the material count
+ * (2-3 today) — the 획득 section to its right therefore stays at a constant x. flex-wrap keeps a
+ * 4th+ cell from widening the row (no such ship in CMS). */
+.shipyard-popup__materials {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 324px;                                     /* 3 × (96 cell + 12 gap) = 324, the reserved 3-slot width */
+}
+
+/* One material cell — a fixed-slot ItemIconView above its name label, centered. Margin forms
+ * the inter-cell gap. */
+.shipyard-popup__material {
+    width: 96px;
+    flex-direction: column;
+    align-items: center;
+    margin: 0 12px 12px 0;
+}
+
+/* Material icon slot — fixed 80px square the ItemIconView fills (it draws image+grade+count). */
+.shipyard-popup__material-icon {
+    width: 80px;
+    height: 80px;
+    margin-bottom: 6px;
+}
+
+/* Material name label under the icon — cream, wraps for long names. */
+.shipyard-popup__material-name {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(255, 233, 176);                        /* text-cream */
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* 획득 reward cells row — one C#-built [icon-or-placeholder + name] per reward, mirroring the
+ * material cells row exactly. FIXED width reserving exactly 2 slots — 획득 is ALWAYS two cells
+ * (exp + built ship), so this width never changes. */
+.shipyard-popup__rewards {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 216px;                                     /* 2 × (96 cell + 12 gap) = 216, the reserved 2-slot width */
+}
+
+/* One reward cell — identical footprint to a material cell (ItemIconView / placeholder box above
+ * its name label). Margin forms the inter-cell gap. */
+.shipyard-popup__reward {
+    width: 96px;
+    flex-direction: column;
+    align-items: center;
+    margin: 0 12px 12px 0;
+}
+
+/* Reward icon slot — fixed 80px square the ItemIconView fills (exp reward: real Item_Exp icon +
+ * count), identical to the material icon slot. */
+.shipyard-popup__reward-icon {
+    width: 80px;
+    height: 80px;
+    margin-bottom: 6px;
+}
+
+/* Reward placeholder box — a framed empty 80px square used when there is NO texture to show: the
+ * built ship (FAKE — no CMS ship art/icon exists) and the degenerate exp case (no Exp item in CMS,
+ * CmsEx.ExpItemNo == 0). Matches the ship-row / art placeholder look (dark inset fill + neutral
+ * hairline) so it reads as an intentional empty slot, not a broken icon. */
+.shipyard-popup__reward-placeholder {
+    width: 80px;
+    height: 80px;
+    margin-bottom: 6px;
+    border-radius: 10px;
+    background-color: rgb(30, 38, 33);               /* flat inset box (same as the ship-row icon) */
+    border-width: 2px;
+    border-color: rgba(232, 235, 239, 0.2);
+    align-items: center;
+    justify-content: center;
+}
+
+/* Count shown inside the placeholder box ONLY in the degenerate exp case (no Exp item icon to
+ * load, but the granted amount must still read). Gold, centered — a plain stand-in for the
+ * ItemIconView count badge the real exp icon would carry. */
+.shipyard-popup__reward-placeholder-count {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(255, 214, 130);                        /* gold-bright */
+    -unity-text-align: middle-center;
+}
+
+/* Reward name label under the icon/placeholder — cream, wraps, identical to the material name. */
+.shipyard-popup__reward-name {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(255, 233, 176);                        /* text-cream */
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* ── Footer ── FIXED-height strip below the detail scroll; one of three state blocks shows.
+ * Height is a FIXED px (not min-height/auto) so it never resizes between the idle / building /
+ * done states — a stable footer keeps the ship-info scroll region above it a stable size too
+ * (the panel is fixed 1560x880, so a fixed footer ⇒ fixed detail-scroll). 116px clears the
+ * tallest state's content within the 18px top/bottom padding: idle 건조 시작 button 64px, the
+ * 2-line building row (~24px name + 10px gap + 16px bar ≈ 50px), and done 확인 button 56px —
+ * all fit inside 116 − 36 = 80px with margin to spare. justify-content centers the active
+ * block vertically in the fixed band. */
+.shipyard-popup__footer {
+    flex-shrink: 0;
+    height: 116px;                                    /* FIXED (see block comment) — do not switch back to min-height/auto */
+    padding: 18px 26px;
+    border-top-width: 2px;                            /* divider separating footer from the scroll content (min 2px) */
+    border-top-color: rgba(196, 172, 108, 0.16);
+    background-color: rgba(0, 0, 0, 0.24);            /* slightly darker footer band */
+    justify-content: center;
+}
+
+/* IDLE footer — right-aligned note + 건조 시작 button. */
+.shipyard-popup__footer-idle {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+/* Disabled-CTA note (locked / unaffordable / shipyard busy) — ember text left of the button. */
+.shipyard-popup__idle-note {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(224, 96, 72);                          /* ember */
+    margin-right: 18px;
+}
+
+/* 건조 시작 button — gold pill CTA (reference primary gold button). FIXED width (not min-width) so
+ * the button never resizes with its text. The 확인 button copies this exact size (건조 시작 standard). */
+.shipyard-popup__build-btn {
+    width: 240px;
+    height: 64px;
+    padding: 0 28px;
+    border-width: 0;
+    border-radius: 12px;
+    background-color: rgb(243, 196, 74);            /* --gold */
+    background-image: none;                          /* reset Unity Button default bg (UI_TOOLKIT gotcha) */
+    color: rgb(26, 18, 0);                           /* dark ink on gold */
+    font-size: 30px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+/* Disabled 건조 시작 — greyed so "cannot build" reads inert. */
+.shipyard-popup__build-btn:disabled {
+    background-color: rgb(90, 84, 66);              /* desaturated gold */
+    color: rgba(26, 18, 0, 0.6);
+}
+
+.shipyard-popup__build-btn > .unity-button__text {
+    margin: 0;
+    padding: 0;
+}
+
+/* BUILDING footer — two stacked rows: a top info row ("{name} 건조 중" | 남은 시간) over the
+ * full-width progress bar. Column so the bar sits UNDER the text line (the user's 2-line layout). */
+.shipyard-popup__footer-building {
+    flex-direction: column;
+    justify-content: center;
+}
+
+/* Top info row of the building footer — name+건조중 on the left, 남은 시간 on the right. */
+.shipyard-popup__building-top {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+}
+
+/* "{name} 건조 중" label — gold-bright, left of the top row. */
+.shipyard-popup__building-name {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(255, 214, 130);                        /* gold-bright */
+    white-space: nowrap;
+}
+
+/* Build progress track — FULL WIDTH under the info row (stretch); the fill child is C#-driven. */
+.shipyard-popup__build-bar-wrap {
+    width: 100%;
+    height: 16px;
+    background-color: rgba(0, 0, 0, 0.5);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+/* Build progress fill — gold, width = Length.Percent(fraction*100) set on the ~100ms tick. */
+.shipyard-popup__build-bar {
+    height: 16px;
+    background-color: rgb(243, 196, 74);            /* --gold */
+    border-radius: 8px;
+    width: 0%;
+}
+
+/* "남은 {remain}" — dim countdown on the right of the top info row (no % shown). */
+.shipyard-popup__build-remain {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(158, 160, 143);                        /* text-dim */
+    white-space: nowrap;
+}
+
+/* DONE footer — completion message (left) + 확인 button (right). */
+.shipyard-popup__footer-done {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Completion message — bold gold-bright announcement. */
+.shipyard-popup__done-msg {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: rgb(255, 214, 130);                        /* gold-bright */
+    white-space: normal;
+    flex-shrink: 1;
+    margin-right: 18px;
+}
+
+/* 확인 button — gold pill CTA, SAME fixed size as 건조 시작 (240x64, font 30) so the footer CTA
+ * button is identical across the idle/done states (건조 시작 standard). */
+.shipyard-popup__confirm-btn {
+    width: 240px;
+    height: 64px;
+    padding: 0 28px;
+    border-width: 0;
+    border-radius: 12px;
+    background-color: rgb(243, 196, 74);            /* --gold */
+    background-image: none;                          /* reset Unity Button default bg */
+    color: rgb(26, 18, 0);
+    font-size: 30px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    flex-shrink: 0;
+}
+
+.shipyard-popup__confirm-btn > .unity-button__text {
+    margin: 0;
+    padding: 0;
+}

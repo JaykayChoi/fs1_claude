@@ -92,6 +92,7 @@ namespace FS1.Editor.Diagnostics
             public event Action FleetTargetUpdated { add { } remove { } }
             public event Action<FleetWaypoints> FleetPathReceived { add { } remove { } }
             public event Action ShipUpdated { add { } remove { } }
+            public event Action ShipyardChanged { add { } remove { } }
             public event Action FleetCargoChanged { add { } remove { } }
             public void Clear() { }
         }

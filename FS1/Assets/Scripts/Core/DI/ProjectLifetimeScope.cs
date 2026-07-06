@@ -125,6 +125,7 @@ namespace FS1.Core.DI
         [SerializeField] private FS1.Views.Chat.ChatPopupView chatPopupViewPrefab;
         [SerializeField] private FS1.Views.Chat.ChatSettingsPopupView chatSettingsPopupViewPrefab;
         [SerializeField] private FS1.Views.Storage.StoragePopupView storagePopupViewPrefab;
+        [SerializeField] private FS1.Views.Shipyard.ShipyardPopupView shipyardPopupViewPrefab;
         [SerializeField] private FS1.Views.Reward.RewardPopupView rewardPopupViewPrefab;
         // Shared ConfirmPopupView prefab — wired by the ungated ConfirmPopupFactory
         // and reused by SaveListPopupFactory. UNGATED: the confirm popup is usable
@@ -589,6 +590,19 @@ namespace FS1.Core.DI
             // Storage facility click → storage popup: self-gates on EFacilityType.Storage and reuses
             // the parameterless PopupFactory above (mirrors ProductionPopupFactory/GoverPopupFactory).
             builder.Register<StoragePopupFactory>(Lifetime.Singleton);
+
+            // Shipyard (조선소) popup — parameterless generic factory + DI-singleton VM (Storage
+            // precedent). The VM injects IShipyardBackend (InputBlocking-decorated port) + FleetStore
+            // + ICmsProvider + IItemStore. Opened from a shipyard facility click.
+            builder.Register<FS1.ViewModels.Shipyard.ShipyardPopupViewModel>(Lifetime.Singleton);
+            builder.Register<PopupFactory<FS1.Views.Shipyard.ShipyardPopupView>>(Lifetime.Singleton);
+            if (shipyardPopupViewPrefab != null)
+            {
+                builder.RegisterInstance(shipyardPopupViewPrefab);
+            }
+            // Shipyard facility click → shipyard popup: self-gates on EFacilityType.Shipyard and
+            // reuses the parameterless PopupFactory above (mirrors StoragePopupFactory).
+            builder.Register<ShipyardPopupFactory>(Lifetime.Singleton);
 
             // Reward acquired (보상 획득) popup — dedicated RewardPopupFactory (not generic
             // PopupFactory<T>) because Open() takes the acquired-reward list. Opened from
