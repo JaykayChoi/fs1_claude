@@ -152,6 +152,37 @@ text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
 
 Tiers: **Heavy (3-4px)** for primary HUD text, **Medium (2px)** for secondary labels, **Light (1-1.5px)** for chat. Omit for text on solid backgrounds. Always pair with `text-shadow`. Outline width must be less than font asset's SDF atlas padding in texels — if 4px clips, fall back to 3px.
 
+## Border lines — never let them break up
+
+A visible border (`border-width`) **MUST be at least 2px**. A 1px border renders as a
+sub-pixel line and visibly breaks up / disappears in places at the editor Game-view's 0.5x
+zoom and at some device scales. Use **2px** for inner frames / dividers and **3px** for the
+main panel/modal outline that must read as one solid line.
+
+- Never author a `border-width: 1px` for a line the player should see. If a hairline look is
+  wanted, achieve it with color/opacity at 2px, not by thinning to 1px.
+- Beware: `overflow: hidden` combined with `border-radius` can clip an element's **own** border
+  at the rounded corners, so the corners look cut off even at 2px+. If a rounded, clipped
+  element's border breaks only at the corners, move the visible border onto a non-clipping
+  wrapper (or drop `overflow: hidden` there) rather than thickening the border further.
+
+## Section sizing must be stable — fixed by default
+
+A section's size (width and height) **MUST NOT change with its content** — text length, item
+count, or state (idle / active / building / loading / …). A section that grows or shrinks as its
+content changes makes the whole layout jump and is treated as a bug.
+
+- Author every section at fixed 1920-reference sizes (UI_TOOLKIT.md §1) and **reserve space for
+  the maximum expected content**: a fixed N-slot row (render the real items, leave the unused
+  slots as empty reserved space), a fixed-height footer/panel that fits every state without
+  clipping, a fixed-`width` button (never `min-width`, which grows with the label).
+- State blocks that swap in the same spot (e.g. idle / building / done footers) must all fit the
+  **same fixed box**, so switching state never resizes the container.
+
+**This is a strong default, not an absolute ban.** If a situation genuinely requires a
+content-driven / variable size, **ASK the user first** and get approval before implementing it —
+never silently make a section resize by content or state.
+
 ## Back-button priority (in `HudInputDriver.Tick`)
 
 The single ESC/back driver is `HudInputDriver` (`ITickable`, registered as an entry point in `ProjectLifetimeScope`) — not any HUD's `Update`.
