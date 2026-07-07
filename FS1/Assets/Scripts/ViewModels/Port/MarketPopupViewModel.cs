@@ -156,7 +156,7 @@ namespace FS1.ViewModels.Port
         {
             var result = new List<MarketSellRow>();
 
-            Fleet fleet = fleetStore.FirstFleet;
+            FS1.Network.Fleet fleet = fleetStore.FirstFleet;
             if (fleet?.Cargos == null)
             {
                 return result;

@@ -286,6 +286,7 @@ CREATE TABLE `ships` (
     `ship_id` BIGINT NOT NULL,
 	`ship_no` INT NOT NULL,
     `fleet_idx` INT NOT NULL DEFAULT '0',
+    `fleet_formation_idx` INT NOT NULL DEFAULT '0',
     `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     PRIMARY KEY (`user_id`, `ship_id`)
 );

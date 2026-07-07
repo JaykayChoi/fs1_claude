@@ -208,10 +208,11 @@ type FReward struct {
 }
 
 type FShip struct {
-	Id              cms.FShipId
-	No              cms.FShipNo
-	FleetIdx        int32
-	AssignedCrewNos []cms.FCrewNo
+	Id                cms.FShipId
+	No                cms.FShipNo
+	FleetIdx          int32
+	FleetFormationIdx int32
+	AssignedCrewNos   []cms.FCrewNo
 }
 
 type FShipyard struct {

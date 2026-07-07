@@ -321,8 +321,16 @@ func ConsumeUniqueItemToDiff(item *genv.FUniqueItem, diff *genv.FItemDiff) {
 	diff.OkCount++
 }
 
+// consumeStackItemToDiff is the low-level DecStack primitive — the CAPSTONE of the single
+// Goods-material consume door. It is UNEXPORTED on purpose: no route package can call it, so
+// a new consume site is structurally forced onto a named door (ConsumeWithCargoFallback /
+// ConsumeWithCargoFallbackBatch / SpendCurrency / MoveWarehouseToCargo) rather than silently
+// skipping the 선창 cargo-fallback path. The in-package named ops above wrap it.
+//
 // SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#ConsumeStackItemToDiff — change both sides
-func ConsumeStackItemToDiff(item *genv.FStackItem, amount int, diff *genv.FItemDiff) {
+// (the C# twin keeps its exported name; the go primitive is unexported as the compiler wall — the
+// anchor names the C# target, which is unchanged.)
+func consumeStackItemToDiff(item *genv.FStackItem, amount int, diff *genv.FItemDiff) {
 	itemNo := item.GetRow().No
 
 	if amount < 0 {
@@ -369,12 +377,12 @@ func ConsumeStackItemToDiff(item *genv.FStackItem, amount int, diff *genv.FItemD
 }
 
 // AddStackItemToDiff CREDITS `amount` units of `item` (an already-resolved stack)
-// into `diff` — the symmetric INVERSE of ConsumeStackItemToDiff above (which
+// into `diff` — the symmetric INVERSE of consumeStackItemToDiff above (which
 // debits). It is the single sanctioned stack-credit entry point: trade-sell gold
 // proceeds use it, and future refunds / reward grants of a KNOWN stack should reuse
 // it rather than hand-building an IncStack action.
 //
-// Sign convention (shared with ConsumeStackItemToDiff): `amount` is a POSITIVE
+// Sign convention (shared with consumeStackItemToDiff): `amount` is a POSITIVE
 // magnitude — never a negative "inverse debit". A credit carries no sufficiency
 // check (unlike a debit), subject only to the storage-capacity gate that runs later
 // inside ValidateDiff. amount == 0 is a no-op; a negative amount is a programmer

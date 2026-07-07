@@ -6,6 +6,7 @@ using Cysharp.Threading.Tasks;
 using FS1.Backend;
 using FS1.Backend.Dto;
 using FS1.Backend.Local;
+using FS1.Backend.Local.World;
 using FS1.Cms;
 using FS1.Network;
 using FS1.Network.Core;
@@ -108,6 +109,22 @@ namespace FS1.Editor.Diagnostics
                 TestGetShipRejectStillBuilding, v => passed += v, e => failed += e);
             await Run("getShip: 시간 경과 후 수령 -> 성공 + ship 발주 + slot 해제 + exp/level 증가",
                 TestGetShipHappy, v => passed += v, e => failed += e);
+
+            // 선창 (cargo) fallback build cases (AC1–AC5) — docked buildShip draws its material
+            // shortfall from the FirstFleet's 선창, warehouse-first (the go build_ship cargo fix mirror).
+            await Run("buildShip AC1 docked 전량 선창: warehouse 목재=0, 선창=need → 성공, 선창 소진, " +
+                "warehouse 불변, 응답 Fleet 존재",
+                TestBuildShipCargoAllFromCargo, v => passed += v, e => failed += e);
+            await Run("buildShip AC2 미정박: warehouse 목재=0, 선창 있어도 미집계 → InsufficientItem, 불변",
+                TestBuildShipCargoNotDockedRejects, v => passed += v, e => failed += e);
+            await Run("buildShip AC3 docked 부분 분할: warehouse=need/2, 선창=나머지 → 성공, 양쪽 소진, " +
+                "ItemDiff 목재=-invPart, 응답 Fleet 존재",
+                TestBuildShipCargoPartialSplit, v => passed += v, e => failed += e);
+            await Run("buildShip AC4 docked warehouse 전량: warehouse=need, 선창=여분 → 성공, 선창 불변, " +
+                "cargoChanged=false, 응답 Fleet 없음",
+                TestBuildShipCargoWarehouseCoversAll, v => passed += v, e => failed += e);
+            await Run("buildShip AC5 docked 합산 부족: warehouse+선창 < need → InsufficientItem, 불변",
+                TestBuildShipCargoCombinedInsufficient, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -388,6 +405,131 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
+        // --- 선창 (cargo) fallback build cases (AC1–AC5) ---
+
+        // AC1 — docked, warehouse Goods=0, 선창 Goods=need → build SUCCEEDS drawing the whole Goods
+        // requirement from cargo. 선창 Goods → 0, warehouse Goods stays 0, the Money materials are spent
+        // from the itemstore, and the reply carries the updated Fleet (cargoChanged ⇒ Fleet present).
+        private static async UniTask TestBuildShipCargoAllFromCargo()
+        {
+            CargoBuildFixture f = await NewCargoBuildFixtureAsync(
+                warehouseGoods: 0, cargoGoods: -1, docked: true); // cargoGoods -1 ⇒ = need
+            NetworkResponse<FleetBuildShip> resp = await f.Ctx.Shipyard.BuildShipAsync((ShipNo)ship1Row.No);
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"AC1 build rejected: {resp.ErrorData?.Info?.Code}");
+            }
+            if (resp.Data.Fleet == null)
+            {
+                throw new Exception("AC1: reply Fleet is null — a docked-선창 build must carry the updated Fleet");
+            }
+            await AssertRawCargoAmount(f.Ctx.UserId, f.GoodsNo, 0);   // cargo drained
+            await AssertRawItemAmount(f.Ctx.UserId, f.GoodsNo, 0);   // warehouse untouched (was 0)
+            // The Goods material was fully cargo-covered ⇒ invPart 0 ⇒ NOT on the itemstore ItemDiff.
+            if (TryFindDelta(resp.Data.ItemDiff, f.GoodsNo, out _))
+            {
+                throw new Exception("AC1: Goods material must NOT appear in the itemstore ItemDiff (fully from cargo)");
+            }
+            AssertMoneySpent(resp.Data.ItemDiff, f.Money);
+        }
+
+        // AC2 — NOT docked, warehouse Goods=0, 선창 Goods=need → cargo is not counted, so the build
+        // REJECTS InsufficientItem and nothing is written (cargo intact, warehouse 0, not building).
+        private static async UniTask TestBuildShipCargoNotDockedRejects()
+        {
+            CargoBuildFixture f = await NewCargoBuildFixtureAsync(
+                warehouseGoods: 0, cargoGoods: -1, docked: false);
+            NetworkResponse<FleetBuildShip> resp = await f.Ctx.Shipyard.BuildShipAsync((ShipNo)ship1Row.No);
+            AssertReject(resp.IsSuccess, resp.ErrorData?.Info?.Code, EErrorCode.InsufficientItem, "AC2 not-docked");
+            await AssertRawCargoAmount(f.Ctx.UserId, f.GoodsNo, f.NeedGoods); // cargo untouched
+            if (f.Ctx.Shipyard.Model.IsBuilding())
+            {
+                throw new Exception("AC2: model must not be building after a rejected build");
+            }
+        }
+
+        // AC3 (the core partial-split case) — docked, warehouse Goods=floor(need/2), 선창 Goods=the rest
+        // → BOTH are drained (invPart + cargoPart == need). warehouse Goods → 0, 선창 Goods → 0, the
+        // itemstore ItemDiff carries the Goods invPart (negative), and the reply carries the Fleet.
+        private static async UniTask TestBuildShipCargoPartialSplit()
+        {
+            long need = ClassifyNeedGoods();
+            if (need < 2)
+            {
+                Debug.Log("  (skip AC3 partial-split: ship_no 1 Goods need < 2, cannot split)");
+                return;
+            }
+            long warehousePart = need / 2;
+            CargoBuildFixture f = await NewCargoBuildFixtureAsync(
+                warehouseGoods: warehousePart, cargoGoods: need - warehousePart, docked: true);
+            NetworkResponse<FleetBuildShip> resp = await f.Ctx.Shipyard.BuildShipAsync((ShipNo)ship1Row.No);
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"AC3 build rejected: {resp.ErrorData?.Info?.Code}");
+            }
+            if (resp.Data.Fleet == null)
+            {
+                throw new Exception("AC3: reply Fleet is null — a partial-cargo build must carry the Fleet");
+            }
+            await AssertRawItemAmount(f.Ctx.UserId, f.GoodsNo, 0);  // warehouse invPart drained
+            await AssertRawCargoAmount(f.Ctx.UserId, f.GoodsNo, 0); // cargo shortfall drained
+            // invPart == warehousePart appears NEGATIVE on the itemstore ItemDiff.
+            if (!TryFindDelta(resp.Data.ItemDiff, f.GoodsNo, out long goodsDelta) || goodsDelta != -warehousePart)
+            {
+                throw new Exception($"AC3: Goods ItemDiff delta={goodsDelta}, want {-warehousePart} (invPart)");
+            }
+            AssertMoneySpent(resp.Data.ItemDiff, f.Money);
+        }
+
+        // AC4 — docked but warehouse Goods=need covers it all, 선창 Goods=extra → warehouse Goods → 0,
+        // 선창 UNTOUCHED, cargoChanged==false so the reply carries NO Fleet (mirror of buy.go).
+        private static async UniTask TestBuildShipCargoWarehouseCoversAll()
+        {
+            long need = ClassifyNeedGoods();
+            const long cargoExtra = 80L;
+            CargoBuildFixture f = await NewCargoBuildFixtureAsync(
+                warehouseGoods: need, cargoGoods: cargoExtra, docked: true);
+            NetworkResponse<FleetBuildShip> resp = await f.Ctx.Shipyard.BuildShipAsync((ShipNo)ship1Row.No);
+            if (!resp.IsSuccess)
+            {
+                throw new Exception($"AC4 build rejected: {resp.ErrorData?.Info?.Code}");
+            }
+            if (resp.Data.Fleet != null)
+            {
+                throw new Exception("AC4: reply Fleet must be null when the warehouse covers all (no cargo drawn)");
+            }
+            await AssertRawItemAmount(f.Ctx.UserId, f.GoodsNo, 0);          // warehouse drained
+            await AssertRawCargoAmount(f.Ctx.UserId, f.GoodsNo, cargoExtra); // cargo untouched
+            if (!TryFindDelta(resp.Data.ItemDiff, f.GoodsNo, out long goodsDelta) || goodsDelta != -need)
+            {
+                throw new Exception($"AC4: Goods ItemDiff delta={goodsDelta}, want {-need}");
+            }
+        }
+
+        // AC5 — docked, warehouse Goods + 선창 Goods < need → REJECT InsufficientItem (distinct from
+        // AC2: cargo IS counted here, but combined is still short). Nothing written.
+        private static async UniTask TestBuildShipCargoCombinedInsufficient()
+        {
+            long need = ClassifyNeedGoods();
+            if (need < 3)
+            {
+                Debug.Log("  (skip AC5 combined-insufficient: ship_no 1 Goods need < 3)");
+                return;
+            }
+            long warehousePart = 1;
+            long cargoPart = 1; // combined 2 < need (>=3)
+            CargoBuildFixture f = await NewCargoBuildFixtureAsync(
+                warehouseGoods: warehousePart, cargoGoods: cargoPart, docked: true);
+            NetworkResponse<FleetBuildShip> resp = await f.Ctx.Shipyard.BuildShipAsync((ShipNo)ship1Row.No);
+            AssertReject(resp.IsSuccess, resp.ErrorData?.Info?.Code, EErrorCode.InsufficientItem, "AC5 combined-insufficient");
+            await AssertRawCargoAmount(f.Ctx.UserId, f.GoodsNo, cargoPart);      // cargo untouched
+            await AssertRawItemAmount(f.Ctx.UserId, f.GoodsNo, warehousePart);   // warehouse untouched
+            if (f.Ctx.Shipyard.Model.IsBuilding())
+            {
+                throw new Exception("AC5: model must not be building after a rejected build");
+            }
+        }
+
         // --- Helpers ---
 
         // Wraps a fully-loaded shipyard test fixture so a test reaches the mutation surface + the
@@ -453,12 +595,18 @@ namespace FS1.Editor.Diagnostics
 
             var clock = new FakeGameClock(now);
             var eventBus = new NetworkEventBus();
+            var cms = new CmsProvider();
+            // The fleet model is left UNLOADED here (no rows) so IsFirstFleetDockedAtHomestead reads
+            // "no fleet → not docked" — the itemstore-only build path these non-cargo cases exercise.
+            // The docked-선창 cases use FreshLoadedShipyardDockedAsync, which loads a docked fleet.
             var fleetModel = new LocalFleetModel();
             var shipyardModel = new LocalShipyardModel();
             var itemDb = new LocalItemDatabase(backend);
+            var fleetDb = new LocalFleetDatabase(backend);
             var shipyardBackend = new LocalShipyardBackend(
-                backend, new LocalShipyardDatabase(backend, itemDb), eventBus, clock,
-                shipyardModel, itemModel, fleetModel, new CmsProvider());
+                backend, new LocalShipyardDatabase(backend, itemDb, fleetDb), eventBus, clock,
+                shipyardModel, new LocalItemWorld(itemModel, cms), fleetModel,
+                NewFleetWorld(backend, fleetModel, cms), cms);
             await shipyardBackend.LoadAndPublishAsync();
 
             return new ShipyardTestContext(
@@ -614,6 +762,286 @@ namespace FS1.Editor.Diagnostics
                 new LocalFacilityDatabase(backend, new LocalItemDatabase(backend), crewDb),
                 new LocalFleetDatabase(backend),
                 new LocalMailDatabase(backend, new LocalItemDatabase(backend)));
+        }
+
+        // Builds a LocalFleetWorld over the shared fleet model (the homestead dock gate the shipyard
+        // backend reads). The rebuilder's crew/facility models are throwaway — buildShip never calls
+        // DeriveShipRosters, only IsFirstFleetDockedAtHomestead (fleetModel + cms).
+        private static LocalFleetWorld NewFleetWorld(
+            LocalBackendImpl backend, LocalFleetModel fleetModel, ICmsProvider cms)
+        {
+            var rebuilder = new LocalAssignmentRebuilder(
+                backend, new LocalCrewDatabase(backend), new LocalCrewModel(),
+                new LocalFacilityModel(), fleetModel, cms);
+            return new LocalFleetWorld(fleetModel, cms, rebuilder);
+        }
+
+        // --- 선창 (cargo) fallback build fixture + helpers ---
+
+        // A cargo-build fixture: the loaded backend context + the classified ship materials so an AC
+        // test asserts against the specific Goods material and the Money materials it must spend.
+        private sealed class CargoBuildFixture
+        {
+            public ShipyardTestContext Ctx { get; }
+            public int GoodsNo { get; }
+            public long NeedGoods { get; }
+            public Dictionary<int, long> Money { get; }
+
+            public CargoBuildFixture(
+                ShipyardTestContext ctx, int goodsNo, long needGoods, Dictionary<int, long> money)
+            {
+                Ctx = ctx;
+                GoodsNo = goodsNo;
+                NeedGoods = needGoods;
+                Money = money;
+            }
+        }
+
+        // Creates a fresh save, seeds the Money materials in full (so gold is never the limiter),
+        // seeds `warehouseGoods` of the ship's single Goods material into the itemstore, docks (or
+        // undocks) the FirstFleet at the homestead with `cargoGoods` of that Goods material in its
+        // 선창, loads the item + fleet models, and constructs the real shipyard backend. A cargoGoods
+        // of -1 means "= the Goods need" (the all-from-cargo case). The fleet model is loaded from the
+        // docked/undocked row so IsFirstFleetDockedAtHomestead reads the seeded position.
+        private static async UniTask<CargoBuildFixture> NewCargoBuildFixtureAsync(
+            long warehouseGoods, long cargoGoods, bool docked)
+        {
+            await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
+
+            var backend = new LocalBackendImpl();
+            var saveBackend = new LocalSaveBackend(
+                backend, new GameClock(), new CmsProvider(), NewSaveDb(backend));
+            NewSaveResult result =
+                await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
+            if (!result.IsSuccess)
+            {
+                throw new Exception($"CreateNew IsSuccess=false, Error={result.Error}");
+            }
+            long userId = result.SaveId.Value.Value;
+
+            var cms = new CmsProvider();
+            (int goodsNo, long needGoods, Dictionary<int, long> money) = ClassifyMaterials(cms);
+            if (goodsNo == 0)
+            {
+                throw new Exception("ship_no 1 has no Goods material — cargo cases cannot run");
+            }
+            long cargoAmount = cargoGoods < 0 ? needGoods : cargoGoods;
+
+            // Seed materials + dock the fleet on a raw connection (drain first — CreateNew ran
+            // fire-and-forget writes on the shared pool).
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            using (var raw = OpenRaw())
+            {
+                foreach (KeyValuePair<int, long> kv in money)
+                {
+                    SeedMaterial(raw, userId, kv.Key, kv.Value);
+                }
+                if (warehouseGoods > 0)
+                {
+                    SeedMaterial(raw, userId, goodsNo, warehouseGoods);
+                }
+                string cargoJson = cargoAmount > 0 ? CargoJsonOf(goodsNo, cargoAmount) : null;
+                if (docked)
+                {
+                    DockFleetWithCargo(raw, userId, cms, cargoJson);
+                }
+                else
+                {
+                    UndockFleetWithCargo(raw, userId, cms, cargoJson);
+                }
+            }
+
+            LocalItemModel itemModel = await LoadItemModel(backend);
+
+            // Load the fleet model straight from the docked/undocked row (LoadFrom parses the cargo
+            // JSON), so IsFirstFleetDockedAtHomestead + ConsumeWithCargoFallback see the seeded state.
+            var fleetDb = new LocalFleetDatabase(backend);
+            var fleetModel = new LocalFleetModel();
+            List<FleetRow> fleetRows = await fleetDb.GetActiveSaveFleetRowsAsync();
+            fleetModel.LoadFrom(fleetRows, backend.ActiveSaveId);
+
+            var clock = new FakeGameClock(1000L);
+            var eventBus = new NetworkEventBus();
+            var shipyardModel = new LocalShipyardModel();
+            var itemDb = new LocalItemDatabase(backend);
+            var shipyardBackend = new LocalShipyardBackend(
+                backend, new LocalShipyardDatabase(backend, itemDb, fleetDb), eventBus, clock,
+                shipyardModel, new LocalItemWorld(itemModel, cms), fleetModel,
+                NewFleetWorld(backend, fleetModel, cms), cms);
+            await shipyardBackend.LoadAndPublishAsync();
+
+            var ctx = new ShipyardTestContext(
+                backend, shipyardBackend, itemModel, fleetModel, clock, eventBus, userId);
+            return new CargoBuildFixture(ctx, goodsNo, needGoods, money);
+        }
+
+        // Classifies ship_no 1's folded materials into (the single Goods material no + its need) and
+        // the Money materials (gold). A ship's build cost is 목재 (Goods) + 골드 (Money) — the Goods one
+        // is the cargo-eligible material; the Money ones stay itemstore-only.
+        private static (int goodsNo, long needGoods, Dictionary<int, long> money) ClassifyMaterials(
+            ICmsProvider cms)
+        {
+            int goodsNo = 0;
+            long needGoods = 0;
+            var money = new Dictionary<int, long>();
+            foreach (KeyValuePair<int, long> kv in FoldMaterials(ship1Row))
+            {
+                CmsItemRow row = cms.GetItem(kv.Key);
+                if (row != null && row.ItemType == EItemType.Goods)
+                {
+                    goodsNo = kv.Key;
+                    needGoods = kv.Value;
+                }
+                else
+                {
+                    money[kv.Key] = kv.Value;
+                }
+            }
+            return (goodsNo, needGoods, money);
+        }
+
+        // The Goods need for ship_no 1 (0 if it has no Goods material) — used by AC3/AC5 to size their
+        // splits without re-creating a save.
+        private static long ClassifyNeedGoods()
+        {
+            (_, long needGoods, _) = ClassifyMaterials(new CmsProvider());
+            return needGoods;
+        }
+
+        // Docks the FirstFleet at the homestead port (CMS port No.1) with `cargoJson` (NULL for empty).
+        // pos == target == the homestead tile ⇒ IsFirstFleetDockedAtHomestead reads stationary AND
+        // within the dock radius. One fleet row per save, so the UPDATE keys on user_id only.
+        private static void DockFleetWithCargo(
+            SQLite.SQLiteConnection raw, long userId, ICmsProvider cms, string cargoJson)
+        {
+            CmsPortRow home = cms.GetPort(PortNoHomestead.Value.Value);
+            if (home == null)
+            {
+                throw new Exception("CMS homestead port (No.1) row missing — cannot dock the fleet");
+            }
+            raw.Execute(
+                "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, target_pos_y = ?, " +
+                "move_start_unix_sec = NULL, cargo = ? WHERE user_id = ?",
+                home.PosX, home.PosY, home.PosX, home.PosY, cargoJson, userId);
+        }
+
+        // Moves the FirstFleet far from the homestead (NOT docked) with `cargoJson`. pos == target
+        // keeps it stationary so the not-docked verdict is purely the distance gate. The offset is
+        // well beyond the dock radius, so the cargo must NOT be counted.
+        private static void UndockFleetWithCargo(
+            SQLite.SQLiteConnection raw, long userId, ICmsProvider cms, string cargoJson)
+        {
+            CmsPortRow home = cms.GetPort(PortNoHomestead.Value.Value);
+            if (home == null)
+            {
+                throw new Exception("CMS homestead port (No.1) row missing");
+            }
+            int farX = home.PosX + 100;
+            int farY = home.PosY + 100;
+            raw.Execute(
+                "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, target_pos_y = ?, " +
+                "move_start_unix_sec = NULL, cargo = ? WHERE user_id = ?",
+                farX, farY, farX, farY, cargoJson, userId);
+        }
+
+        // Builds a single-slot cargo manifest JSON for `itemNo` x `amount` (average_cost 0), matching
+        // the server's quoted-item_no shape so LoadFrom round-trips it.
+        private static string CargoJsonOf(int itemNo, long amount)
+        {
+            return $"[{{\"item_no\":\"{itemNo}\",\"amount\":{amount},\"average_cost\":0}}]";
+        }
+
+        // Asserts the amount of `itemNo` carried in the raw fleets.cargo manifest (0 when absent /
+        // NULL). Drains the shared pool first (a preceding build ran a tx + BackupVerifiedAsync).
+        private static async UniTask AssertRawCargoAmount(long userId, int itemNo, long expect)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            string json;
+            using (var raw = OpenRaw())
+            {
+                List<CargoStrRow> rows = raw.Query<CargoStrRow>(
+                    "SELECT cargo FROM fleets WHERE user_id = ?", userId);
+                json = rows.Count > 0 ? rows[0].Cargo : null;
+            }
+            long actual = CargoAmountInJson(json, itemNo);
+            if (actual != expect)
+            {
+                throw new Exception(
+                    $"raw fleets.cargo item_no {itemNo} amount={actual}, want {expect} (json={json ?? "NULL"})");
+            }
+        }
+
+        // Asserts the raw items.amount for `itemNo` (0 when absent). Drains the shared pool first.
+        private static async UniTask AssertRawItemAmount(long userId, int itemNo, long expect)
+        {
+            await LocalBackendTestSupport.DrainAndResetPoolAsync();
+            long actual;
+            using (var raw = OpenRaw())
+            {
+                actual = raw.ExecuteScalar<long>(
+                    "SELECT COALESCE(SUM(amount), 0) FROM items WHERE user_id = ? AND item_no = ?",
+                    userId, itemNo);
+            }
+            if (actual != expect)
+            {
+                throw new Exception($"raw items item_no {itemNo} amount={actual}, want {expect}");
+            }
+        }
+
+        // Asserts every Money material carries a strictly-negative delta of -amount on the reply
+        // ItemDiff (Money is never in cargo, so its invPart == the full need).
+        private static void AssertMoneySpent(IReadOnlyList<Item> itemDiff, Dictionary<int, long> money)
+        {
+            foreach (KeyValuePair<int, long> kv in money)
+            {
+                if (!TryFindDelta(itemDiff, kv.Key, out long delta) || delta != -kv.Value)
+                {
+                    throw new Exception(
+                        $"Money material {kv.Key}: ItemDiff delta={delta}, want {-kv.Value}");
+                }
+            }
+        }
+
+        // Tolerant parse of the cargo manifest for the assertions — sums the amounts for `itemNo`
+        // (item_no is a quoted string in the manifest; Newtonsoft coerces it to int). NULL/empty → 0.
+        private static long CargoAmountInJson(string json, int itemNo)
+        {
+            if (string.IsNullOrEmpty(json) || json == "null" || json == "[]")
+            {
+                return 0;
+            }
+            List<CargoJsonRow> parsed =
+                Newtonsoft.Json.JsonConvert.DeserializeObject<List<CargoJsonRow>>(json);
+            if (parsed == null)
+            {
+                return 0;
+            }
+            long total = 0;
+            foreach (CargoJsonRow c in parsed)
+            {
+                if (c.ItemNo == itemNo)
+                {
+                    total += c.Amount;
+                }
+            }
+            return total;
+        }
+
+        // Row POCO for the raw cargo-column read (sqlite-net maps the nullable TEXT column).
+        private sealed class CargoStrRow
+        {
+            [SQLite.Column("cargo")]
+            public string Cargo { get; set; }
+        }
+
+        // POCO for parsing the cargo manifest (item_no is a quoted string; Newtonsoft coerces it).
+        private sealed class CargoJsonRow
+        {
+            [Newtonsoft.Json.JsonProperty("item_no")]
+            public int ItemNo { get; set; }
+
+            [Newtonsoft.Json.JsonProperty("amount")]
+            public long Amount { get; set; }
         }
     }
 }

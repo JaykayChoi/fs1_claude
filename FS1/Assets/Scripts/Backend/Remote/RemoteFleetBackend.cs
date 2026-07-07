@@ -42,5 +42,11 @@ namespace FS1.Backend.Remote
             Action<FleetAssignCrew> onSuccess = null,
             Action<Proto> onError = null)
             => lobby.ReqFleetAssignCrew(shipId, crewNos, onSuccess, onError);
+
+        public UniTask<NetworkResponse<FleetChangeFleet>> ChangeFleetAsync(
+            DefaultFleetNo fleetIdx, int formationIdx, ShipId shipId, List<CrewNo> crewNos,
+            Action<FleetChangeFleet> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqFleetChangeFleet(fleetIdx, formationIdx, shipId, crewNos, onSuccess, onError);
     }
 }

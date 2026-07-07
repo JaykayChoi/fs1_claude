@@ -162,10 +162,14 @@ namespace FS1.Cms
         public int No;
         public int ShipNo;
         public int FleetIdx;
+        public int FleetFormationIdx;
+        public int AssignedCrewNo;
         
         // Foreign Key References
         [System.NonSerialized]
         public CmsShipRow ShipNoRow;
+        [System.NonSerialized]
+        public CmsCrewRow AssignedCrewNoRow;
 
         public bool IsInvalid()
         {
@@ -2007,6 +2011,9 @@ namespace FS1.Cms
             {
                 {
                     row.ShipNoRow = shipTable.GetRow(row.ShipNo);
+                }
+                {
+                    row.AssignedCrewNoRow = crewTable.GetRow(row.AssignedCrewNo);
                 }
             }
             foreach (var row in dialogueTable.GetAllRows())

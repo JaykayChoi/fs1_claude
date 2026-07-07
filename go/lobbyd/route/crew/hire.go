@@ -123,17 +123,15 @@ func handleCrewHire(c *gin.Context) {
 	// 제거된 것으로 표시하고(owned 필터가 이미 가리므로 보강 차원), 응답에 고용 후 inn(inn_crews)을
 	// 실어 보내 클라가 port_status 재호출 없이 해당 port 캐시를 덮어쓰게 한다.
 
-	// Consume the hire cost from the ITEMSTORE ONLY — a hire never draws from 선창 cargo (unlike
-	// facility/buy). Some crews may be free (HireItemNo == 0) — then there is no consume and
-	// item_diff carries only the (negative-free) grant.
+	// Consume the hire cost from the ITEMSTORE ONLY — every crew's HireItemNo in CMS is 골드
+	// (Money, verified across Crew.csv: values are 0=free or 1=gold), which is never in 선창
+	// cargo, so this is a currency spend, NOT a Goods cargo-fallback consume. Some crews are
+	// free (HireItemNo == 0) — then there is no consume and item_diff carries only the
+	// (negative-free) grant. SpendCurrency is Money-guarded (it panics on a Goods itemNo); if
+	// a future crew ever costs a Goods material it must route through ConsumeWithCargoFallback.
 	itemDiff := genv.NewItemDiff()
 	if crewRow.HireItemNo != 0 && crewRow.HireItemAmount > 0 {
-		stack := witem.GetStackable(s.Store().Inven, crewRow.HireItemNo)
-		if stack == nil || witem.CountByNo(s.Store().Inven, crewRow.HireItemNo) < int(crewRow.HireItemAmount) {
-			rtutil.JsonSerr(c, serr.CodeInsufficientItem)
-			return
-		}
-		witem.ConsumeStackItemToDiff(stack, int(crewRow.HireItemAmount), itemDiff)
+		witem.SpendCurrency(s.Store().Inven, crewRow.HireItemNo, int(crewRow.HireItemAmount), itemDiff)
 		if err := witem.ValidateOptionalDiff(c, s, itemDiff); err != nil {
 			rtutil.JsonSerrFull(c, err)
 			return

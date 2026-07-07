@@ -49,38 +49,39 @@ const (
 	C2lFleetArrive                 EC2lType = 25
 	C2lFleetAssignCrew             EC2lType = 26
 	C2lFleetBuildShip              EC2lType = 27
-	C2lFleetGetShip                EC2lType = 28
-	C2lFleetPath                   EC2lType = 29
-	C2lFleetStatus                 EC2lType = 30
-	C2lFleetTarget                 EC2lType = 31
-	C2lItemLoadCargo               EC2lType = 32
-	C2lItemStatus                  EC2lType = 33
-	C2lItemUnloadAllCargo          EC2lType = 34
-	C2lItemUnloadCargo             EC2lType = 35
-	C2lLogout                      EC2lType = 36
-	C2lMailDelete                  EC2lType = 37
-	C2lMailRead                    EC2lType = 38
-	C2lMailReceive                 EC2lType = 39
-	C2lMailReceiveAll              EC2lType = 40
-	C2lMailStatus                  EC2lType = 41
-	C2lPing                        EC2lType = 42
-	C2lPortStatus                  EC2lType = 43
-	C2lPrologueCompleted           EC2lType = 44
-	C2lRegisterChat                EC2lType = 45
-	C2lRegisterNickname            EC2lType = 46
-	C2lServiceStatus               EC2lType = 47
-	C2lTownInvest                  EC2lType = 48
-	C2lTrackMainQuestAccept        EC2lType = 49
-	C2lTrackMainQuestReward        EC2lType = 50
-	C2lTrackMainQuestComplete      EC2lType = 51
-	C2lTrackStatus                 EC2lType = 52
-	C2lTradeBuy                    EC2lType = 53
-	C2lTradePortStatus             EC2lType = 54
-	C2lTradeSell                   EC2lType = 55
-	C2lVerify                      EC2lType = 56
+	C2lFleetChangeFleet            EC2lType = 28
+	C2lFleetGetShip                EC2lType = 29
+	C2lFleetPath                   EC2lType = 30
+	C2lFleetStatus                 EC2lType = 31
+	C2lFleetTarget                 EC2lType = 32
+	C2lItemLoadCargo               EC2lType = 33
+	C2lItemStatus                  EC2lType = 34
+	C2lItemUnloadAllCargo          EC2lType = 35
+	C2lItemUnloadCargo             EC2lType = 36
+	C2lLogout                      EC2lType = 37
+	C2lMailDelete                  EC2lType = 38
+	C2lMailRead                    EC2lType = 39
+	C2lMailReceive                 EC2lType = 40
+	C2lMailReceiveAll              EC2lType = 41
+	C2lMailStatus                  EC2lType = 42
+	C2lPing                        EC2lType = 43
+	C2lPortStatus                  EC2lType = 44
+	C2lPrologueCompleted           EC2lType = 45
+	C2lRegisterChat                EC2lType = 46
+	C2lRegisterNickname            EC2lType = 47
+	C2lServiceStatus               EC2lType = 48
+	C2lTownInvest                  EC2lType = 49
+	C2lTrackMainQuestAccept        EC2lType = 50
+	C2lTrackMainQuestReward        EC2lType = 51
+	C2lTrackMainQuestComplete      EC2lType = 52
+	C2lTrackStatus                 EC2lType = 53
+	C2lTradeBuy                    EC2lType = 54
+	C2lTradePortStatus             EC2lType = 55
+	C2lTradeSell                   EC2lType = 56
+	C2lVerify                      EC2lType = 57
 )
 
-const C2lMax EC2lType = 57
+const C2lMax EC2lType = 58
 
 var gC2lNames = [...]string{
 	"CheatDelUniqueItem",
@@ -111,6 +112,7 @@ var gC2lNames = [...]string{
 	"FleetArrive",
 	"FleetAssignCrew",
 	"FleetBuildShip",
+	"FleetChangeFleet",
 	"FleetGetShip",
 	"FleetPath",
 	"FleetStatus",
@@ -390,6 +392,17 @@ type FFleetBuildShip struct {
 
 func (this *FFleetBuildShip) PacketType() EC2lType {
 	return C2lFleetBuildShip
+}
+
+type FFleetChangeFleet struct {
+	FleetIdx          cms.FDefaultFleetNo
+	FleetFormationIdx int32
+	ShipId            cms.FShipId
+	CrewNos           []cms.FCrewNo
+}
+
+func (this *FFleetChangeFleet) PacketType() EC2lType {
+	return C2lFleetChangeFleet
 }
 
 type FFleetGetShip struct {

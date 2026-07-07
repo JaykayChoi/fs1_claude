@@ -274,6 +274,7 @@ namespace FS1.Network
         public ShipId Id { get; set; }
         public ShipNo No { get; set; }
         public int FleetIdx { get; set; }
+        public int FleetFormationIdx { get; set; }
         public List<CrewNo> AssignedCrewNos { get; set; }
     }
 

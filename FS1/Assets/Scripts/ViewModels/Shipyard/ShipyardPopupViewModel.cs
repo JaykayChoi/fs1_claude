@@ -17,10 +17,12 @@ namespace FS1.ViewModels.Shipyard
     /// build state machine (idle / building / done) over <see cref="IFleetStore.Shipyard"/>.
     ///
     /// Real data: ship names / required shipyard level / build time / material costs (CMS), the
-    /// shipyard level + exp (fleet store), and material affordability (item store — the SAME
-    /// items pool the go server / LocalShipyardBackend validates buildShip against; NOT the
-    /// docked-cargo pool). FAKE placeholders (clearly marked, pending future CMS columns): the
-    /// 4 detail stats (속도/선창/내구/화포), the flavor paragraph, and the art slot.
+    /// shipyard level + exp (fleet store), and material affordability judged against the SAME
+    /// combined pool the go server / LocalShipyardBackend actually consumes buildShip from:
+    /// warehouse stock PLUS, when the FirstFleet is docked at the homestead port, that fleet's
+    /// 선창 cargo (via <see cref="HomesteadCargoAvailability.CombinedOwned"/>). FAKE placeholders
+    /// (clearly marked, pending future CMS columns): the 4 detail stats (속도/선창/내구/화포), the
+    /// flavor paragraph, and the art slot.
     ///
     /// Display-only: it never mutates a store. The two mutations go through the InputBlocking-
     /// decorated <see cref="IShipyardBackend"/> port; their responses refresh
@@ -58,10 +60,12 @@ namespace FS1.ViewModels.Shipyard
         // Rule 3: no side effects in a DI-resolved constructor).
 
         /// <summary>
-        /// Raised when the shipyard snapshot OR the item inventory changed — the popup rebuilds its
-        /// header, catalog badges/locks, materials affordability, and footer state. Folds both the
-        /// fleet store's ShipyardChanged (build slot / exp / level) and the item store's ItemsChanged
-        /// (a build's material deduction, or any spend/gain that flips affordability).
+        /// Raised when the shipyard snapshot, the item inventory, OR the docked 선창 cargo changed —
+        /// the popup rebuilds its header, catalog badges/locks, materials affordability, and footer
+        /// state. Folds the fleet store's ShipyardChanged (build slot / exp / level), the item store's
+        /// ItemsChanged (a build's warehouse deduction, or any spend/gain that flips affordability),
+        /// and the fleet store's FleetCargoChanged (a docked 선창 load/unload/build that changes the
+        /// cargo half of the combined affordability pool).
         /// </summary>
         public event Action ShipyardChanged;
 
@@ -81,6 +85,7 @@ namespace FS1.ViewModels.Shipyard
                 return;
             }
             fleetStore.ShipyardChanged += OnStoreShipyardChanged;
+            fleetStore.FleetCargoChanged += OnFleetCargoChanged;
             itemStore.ItemsChanged += OnStoreItemsChanged;
             observing = true;
         }
@@ -93,6 +98,7 @@ namespace FS1.ViewModels.Shipyard
                 return;
             }
             fleetStore.ShipyardChanged -= OnStoreShipyardChanged;
+            fleetStore.FleetCargoChanged -= OnFleetCargoChanged;
             itemStore.ItemsChanged -= OnStoreItemsChanged;
             observing = false;
         }
@@ -103,6 +109,14 @@ namespace FS1.ViewModels.Shipyard
         }
 
         private void OnStoreItemsChanged()
+        {
+            ShipyardChanged?.Invoke();
+        }
+
+        // A docked 선창 load/unload/build changed the cargo half of the combined affordability pool
+        // (HomesteadCargoAvailability.CombinedOwned) with no shipyard or warehouse signal, so
+        // re-render materials affordability. Mirrors the ItemsChanged wiring above.
+        private void OnFleetCargoChanged()
         {
             ShipyardChanged?.Invoke();
         }
@@ -267,7 +281,9 @@ namespace FS1.ViewModels.Shipyard
             foreach ((int itemNo, long amount) in FoldSelectedNeeds())
             {
                 CmsItemRow itemRow = cms.GetItem(new ItemNo(itemNo));
-                bool isShort = itemStore.GetItemAmount(new ItemNo(itemNo)) < amount;
+                bool isShort =
+                    HomesteadCargoAvailability.CombinedOwned(
+                        itemStore, fleetStore, cms, new ItemNo(itemNo)) < amount;
                 list.Add(new ShipMaterialVm(
                     itemNo: itemNo,
                     amount: amount,
@@ -329,9 +345,11 @@ namespace FS1.ViewModels.Shipyard
         }
 
         /// <summary>
-        /// True when EVERY folded material need of the selected ship is affordable from the item
-        /// store (the pool the buildShip authority validates against — NOT the docked cargo). An
-        /// empty requirement is trivially affordable.
+        /// True when EVERY folded material need of the selected ship is affordable from the combined
+        /// pool the buildShip authority actually consumes: warehouse stock plus, when the FirstFleet
+        /// is docked at the homestead port, that fleet's 선창 cargo
+        /// (<see cref="HomesteadCargoAvailability.CombinedOwned"/>). An empty requirement is trivially
+        /// affordable.
         /// </summary>
         public bool SelectedAffordable
         {
@@ -339,7 +357,8 @@ namespace FS1.ViewModels.Shipyard
             {
                 foreach ((int itemNo, long amount) in FoldSelectedNeeds())
                 {
-                    if (itemStore.GetItemAmount(new ItemNo(itemNo)) < amount)
+                    if (HomesteadCargoAvailability.CombinedOwned(
+                            itemStore, fleetStore, cms, new ItemNo(itemNo)) < amount)
                     {
                         return false;
                     }
@@ -349,9 +368,12 @@ namespace FS1.ViewModels.Shipyard
         }
 
         // Fold the selected ship's material lists into distinct summed needs — the client mirror of
-        // LocalShipyardBackend's spend fold: iterate min(Nos, Amounts), skip amount <= 0, sum
-        // duplicate item_nos, preserve first-seen order for a stable cost row. A MISSING amount index
-        // is NOT defaulted to 1 (the authority uses min(count), so an unmatched No is simply ignored).
+        // the authority's spend fold (go witem.FoldMaterialNeeds / LocalShipyardBackend): iterate the
+        // material Nos, skip amount <= 0, sum duplicate item_nos, preserve first-seen order for a
+        // stable cost row. The authority defaults a missing amount index to 1; this fold instead
+        // iterates min(Nos, Amounts). Both agree because every cms.Ship row is authored with
+        // equal-length MaterialItemNos/MaterialItemAmounts (D1 invariant the authority relies on), so
+        // no No is ever unmatched — the two folds produce identical needs.
         private List<(int itemNo, long amount)> FoldSelectedNeeds()
         {
             var order = new List<int>();

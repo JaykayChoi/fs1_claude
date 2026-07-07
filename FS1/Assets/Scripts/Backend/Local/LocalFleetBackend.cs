@@ -54,6 +54,19 @@ namespace FS1.Backend.Local
     // is read from IGameClock.GetUnixSec() so the elapsed-time math is server-aligned.
     public sealed class LocalFleetBackend : IFleetBackend, ILocalStatusLoader
     {
+        // The number of ship slots one fleet exposes (1함대 grid = 10). Mirror of go
+        // change_fleet.go fleetMaxSlots.
+        private const int FleetMaxSlots = 10;
+
+        // FleetSlotUnlockLevels[i] is the captain (user) level that unlocks fleet slot (i+2).
+        // Slot 1 is always open, so this 9-entry table covers slots 2..10. Hardcoded by design —
+        // there is no CMS row for it yet; a ship joining a fleet takes the next free slot, and
+        // that slot's required level gates the move (ChangeFleetAsync's slot-lock).
+        // SERVER-PARITY: go/lobbyd/route/fleet/change_fleet.go#fleetSlotUnlockLevels — the go copy
+        // MUST match value-for-value; go and C# cannot share a literal, so the two copies are kept
+        // in sync by this reciprocal comment.
+        private static readonly int[] FleetSlotUnlockLevels = { 5, 10, 15, 20, 25, 30, 35, 40, 45 };
+
         private readonly LocalBackend backend;
         private readonly ILocalFleetDatabase db;
         private readonly NetworkEventBus eventBus;
@@ -102,6 +115,13 @@ namespace FS1.Backend.Local
         // mutation freshness guard (one stamp shared by the fleet and ship surfaces).
         private readonly LocalFleetModel model;
 
+        // The SHARED Secure* item model (the LocalItemBackend loader's model, a DI singleton;
+        // NOT new'd here). Read-only here: ChangeFleetAsync's fleet-slot-unlock gate derives the
+        // user level from cumulative Exp = the Exp vault item's total amount (CmsEx.ExpItemNo /
+        // UserLevelFromExp), read from this model — the localbackend analog of the go server's
+        // witem.MeetsUserLevel(s.Store().Inven, lv). This backend never mutates the item model.
+        private readonly LocalItemModel itemModel;
+
         // The SHARED in-memory track model (the LocalTrackBackend authority's model, a DI
         // singleton). Read-only here: ArriveAsync reads MainQuestNo to detect an MQ3/7
         // fast-travel leg and skip the too-early gate, mirroring the go server's
@@ -126,7 +146,8 @@ namespace FS1.Backend.Local
             LocalFleetModel model, LocalTrackModel trackModel,
             LocalCrewModel crewModel, ILocalCrewDatabase crewDb,
             LocalAssignmentRebuilder rebuilder, ICmsProvider cms,
-            LocalFleetWorld fleetWorld, LocalShipyardModel shipyardModel)
+            LocalFleetWorld fleetWorld, LocalShipyardModel shipyardModel,
+            LocalItemModel itemModel)
         {
             this.backend = backend;
             this.db = db;
@@ -135,6 +156,7 @@ namespace FS1.Backend.Local
             this.clock = clock;
             this.model = model;
             this.trackModel = trackModel;
+            this.itemModel = itemModel;
             this.shipyardModel = shipyardModel;
             this.crewModel = crewModel;
             this.crewDb = crewDb;
@@ -643,10 +665,20 @@ namespace FS1.Backend.Local
         // ONE tx (crewDb.UpdateAssignmentsAsync — the go SaveCrewAssignments single-batch
         // mirror; assignCrew touches ONLY crews rows).
         //
-        // Validations (same order + same reject codes as go): duplicate crew_no in the
-        // roster; ship exists/owned; len(crew_nos) ≤ cms.Ship.MaxAssignableCrew; each crew
-        // exists; each crew's crew_assign_type == Ship — each → InvalidParam. Freshness /
-        // tx-throw → InvalidState (the established localbackend convention).
+        // The roster validate + change-set build (dup / capacity / member type +
+        // last-write-wins diff) is shared with ChangeFleetAsync via BuildRosterChanges — the
+        // localbackend mirror of go's extracted buildRosterChanges. Order mirrors go
+        // handleAssignCrew exactly (freshness → force-load → ship lookup → buildRosterChanges),
+        // so the dup/capacity/member rejects are evaluated AFTER the ship is resolved (a
+        // deliberate reorder from the pre-extraction inline form, for go parity + one code path).
+        //
+        // Reject codes: malformed roster / ship-not-found → InvalidParam. Freshness / tx-throw
+        // → InvalidState (the established localbackend convention).
+        //
+        // NOTE — assignCrew stays the UNGUARDED crew backdoor (no fleet_idx / slot-lock check).
+        // ALL client fleet-ship roster edits route through ChangeFleetAsync, which owns the
+        // "fleet_idx>=1 ⇒ >=1 crew" + slot-unlock invariants; this method only ever mutates the
+        // roster, never a ship's fleet_idx (go handleAssignCrew parity).
         //
         // SERVER-PARITY: go/lobbyd/route/fleet/fleet.go#handleAssignCrew — change both sides
         public async UniTask<NetworkResponse<FleetAssignCrew>> AssignCrewAsync(
@@ -657,24 +689,7 @@ namespace FS1.Backend.Local
             await mutationLock.WaitAsync();
             try
             {
-                // (1) Duplicate crew_no in the roster is a malformed request (go checks
-                // before any store access). A null list is treated as empty (clear).
-                var requested = new List<int>(crewNos != null ? crewNos.Count : 0);
-                var seen = new HashSet<int>();
-                if (crewNos != null)
-                {
-                    foreach (CrewNo no in crewNos)
-                    {
-                        int value = (int)no;
-                        if (!seen.Add(value))
-                        {
-                            return RejectAssign(EErrorCode.InvalidParam, onError);
-                        }
-                        requested.Add(value);
-                    }
-                }
-
-                // (2) Freshness guard (LOCALBACKEND.md G1) on the fleet model (which owns the
+                // (1) Freshness guard (LOCALBACKEND.md G1) on the fleet model (which owns the
                 // ship entries — ships ride the fleet domain); a never-loaded/stale model
                 // rejects like the other mutations. The fleet and ship surfaces share one
                 // LoadedForSaveId stamp.
@@ -686,86 +701,32 @@ namespace FS1.Backend.Local
 
                 long userId = backend.ActiveSaveId.Value.Value;
 
-                // (3) Force-load the crew model + bring every derived roster current — the
+                // (2) Force-load the crew model + bring every derived roster current — the
                 // change-set diffs against the target's CURRENT roster. The await before
                 // the remaining validations is safe under mutationLock (the TargetAsync
                 // tilemap-await precedent).
                 await rebuilder.EnsureRebuiltAsync();
 
-                // (4) Ship exists — not-found rejects InvalidParam (go MapById miss).
+                // (3) Ship exists — not-found rejects InvalidParam (go MapById miss).
                 if (!model.TryGetShipEntry((ulong)shipId, out ShipModelEntry target))
                 {
                     return RejectAssign(EErrorCode.InvalidParam, onError);
                 }
 
-                // (5) Roster size cap — cms.Ship[ship_no].MaxAssignableCrew. A ship_no
-                // absent from CMS rejects like go's `!ok`.
-                CmsShipRow shipRow = cms.GetShip((ShipNo)target.ShipNo);
-                if (shipRow == null || requested.Count > shipRow.MaxAssignableCrew)
+                // (4) Roster validation (dup / capacity / member type) + change-set build,
+                // shared with ChangeFleetAsync (the go buildRosterChanges mirror). ok=false =
+                // a malformed roster → InvalidParam (the same schema-level reject the inline
+                // checks produced before the extraction).
+                if (!BuildRosterChanges(
+                        target, crewNos,
+                        out List<CrewAssignChange> changes,
+                        out List<ShipModelEntry> affectedShips,
+                        out List<CrewModelEntry> affectedCrews))
                 {
                     return RejectAssign(EErrorCode.InvalidParam, onError);
                 }
 
-                // (6) Validate EVERY roster member before building any change
-                // (all-or-nothing): exists in the user's crews + ship-assignable.
-                foreach (int no in requested)
-                {
-                    if (!crewModel.TryGetEntry(no, out _))
-                    {
-                        return RejectAssign(EErrorCode.InvalidParam, onError);
-                    }
-                    CmsCrewRow crewRow = cms.GetCrew((CrewNo)no);
-                    if (crewRow == null || crewRow.CrewAssignType != ECrewAssignType.Ship)
-                    {
-                        return RejectAssign(EErrorCode.InvalidParam, onError);
-                    }
-                }
-
-                var changes = new List<CrewAssignChange>();
-                var affectedShips = new List<ShipModelEntry> { target };
-                var affectedCrews = new List<CrewModelEntry>();
-
-                // Old roster members absent from the new list → fully unassigned (0,0).
-                if (target.AssignedCrewNos != null)
-                {
-                    foreach (int oldNo in target.AssignedCrewNos)
-                    {
-                        if (seen.Contains(oldNo))
-                        {
-                            continue;
-                        }
-                        changes.Add(new CrewAssignChange { CrewNo = oldNo });
-                        if (crewModel.TryGetEntry(oldNo, out CrewModelEntry removed))
-                        {
-                            affectedCrews.Add(removed);
-                        }
-                    }
-                }
-
-                // New roster: crew_nos[i] → cabin i+1 (1-BASED; [0] = captain). A crew
-                // arriving from another ship pulls that ship into the affected set so its
-                // shrunken roster is re-emitted.
-                for (int i = 0; i < requested.Count; i++)
-                {
-                    int no = requested[i];
-                    crewModel.TryGetEntry(no, out CrewModelEntry crewEntry);
-                    long oldShipId = crewEntry.AssignedId;
-                    if (oldShipId != 0 && oldShipId != target.ShipId &&
-                        model.TryGetShipEntry((ulong)oldShipId, out ShipModelEntry otherShip) &&
-                        !affectedShips.Contains(otherShip))
-                    {
-                        affectedShips.Add(otherShip);
-                    }
-                    changes.Add(new CrewAssignChange
-                    {
-                        CrewNo = no,
-                        AssignedId = target.ShipId,
-                        ShipCabinIdx = i + 1,
-                    });
-                    affectedCrews.Add(crewEntry);
-                }
-
-                // (7) Persist — ONE tx for the whole change-set. On a DB throw, reject
+                // (5) Persist — ONE tx for the whole change-set. On a DB throw, reject
                 // InvalidState (models untouched — mutate-after-commit).
                 try
                 {
@@ -776,7 +737,7 @@ namespace FS1.Backend.Local
                     return RejectAssign(EErrorCode.InvalidState, onError);
                 }
 
-                // (8) After commit: mirror the changes into the crew model, refresh every
+                // (6) After commit: mirror the changes into the crew model, refresh every
                 // derived roster through the single sanctioned helper (pure in-memory),
                 // refresh the backup, publish the SAME L2C FleetAssignCrew an online
                 // response carries (FleetStore upserts every ship; CrewStore every crew).
@@ -814,10 +775,333 @@ namespace FS1.Backend.Local
             }
         }
 
+        // The localbackend Fleet-ChangeFleet authority — a faithful mirror of go's
+        // change_fleet.go handleChangeFleet. Moves a ship between the DOCK (fleetIdx 0) and a
+        // FLEET (fleetIdx>=1):
+        //   - dock→fleet (fleetIdx>=1): requires crewNos.Count>=1 AND an unlocked target slot;
+        //     assigns that roster AND sets the ship's fleet_idx.
+        //   - fleet→dock (fleetIdx==0): clears the ship's roster (crewNos ignored) AND sets
+        //     fleet_idx=0.
+        //
+        // ATOMICITY (the whole point of this endpoint): the ship's fleet_idx change AND the
+        // crew-roster changes commit in ONE SQLite transaction (db.SaveChangeFleetAsync), so the
+        // "fleet_idx>=1 ⇒ >=1 crew" invariant is NEVER half-applied — a crash between the two
+        // writes can never leave a fleet-slotted ship with an empty roster (or vice versa). The
+        // roster validate + diff is shared with AssignCrewAsync via BuildRosterChanges. The
+        // response carries the moved ship + every affected crew (a crew pulled off ANOTHER ship
+        // rides the crews[] array; the client re-derives that ship, so a single Ship suffices —
+        // go handleChangeFleet's contract).
+        //
+        // INVARIANT — assignCrew stays the UNGUARDED crew backdoor (no fleet_idx / slot-lock
+        // check), so ALL client fleet-ship roster edits MUST route through changeFleet to keep
+        // the invariant intact (mirroring go handleChangeFleet's NOTE). The client also pre-guards
+        // empty-crew / slot-lock / cross-ship steal, so reaching those rejects here means a
+        // crafted request → InvalidParam (schema-level, matching AssignCrew's roster rejects).
+        //
+        // Reject codes mirror go (a specific reason per rejection): ship-not-found / empty-crew on
+        // a join / locked-or-out-of-range slot / malformed roster → InvalidParam. Freshness
+        // (stale/never-loaded fleet OR item model) / tx-throw → InvalidState (the localbackend-only
+        // guards with no go analogue).
+        //
+        // SERVER-PARITY: go/lobbyd/route/fleet/change_fleet.go#handleChangeFleet — change both sides
+        public async UniTask<NetworkResponse<FleetChangeFleet>> ChangeFleetAsync(
+            DefaultFleetNo fleetIdx, int formationIdx, ShipId shipId, List<CrewNo> crewNos,
+            Action<FleetChangeFleet> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                // (1) Freshness guard on the fleet model (owns the ship entries).
+                if (model.LoadedForSaveId == null ||
+                    model.LoadedForSaveId != backend.ActiveSaveId)
+                {
+                    return RejectChangeFleet(EErrorCode.InvalidState, onError);
+                }
+
+                long userId = backend.ActiveSaveId.Value.Value;
+
+                // (2) Force-load the crew model + bring every derived roster current — the
+                // change-set diffs against the target's CURRENT roster.
+                await rebuilder.EnsureRebuiltAsync();
+
+                // (3) Ship exists — not-found rejects InvalidParam (go MapById miss).
+                if (!model.TryGetShipEntry((ulong)shipId, out ShipModelEntry target))
+                {
+                    return RejectChangeFleet(EErrorCode.InvalidParam, onError);
+                }
+
+                int targetFleetIdx = (int)fleetIdx;
+
+                // The in-fleet formation position the ship will occupy. Dock ships (fleet 0) always
+                // sit at position 0 (the client-sent value is IGNORED for the dock); a fleet join
+                // uses the client-sent slot index (validated below). Mirrors go handleChangeFleet's
+                // `formationIdx := int32(0)` default that only the fleet branch overwrites.
+                int resolvedFormationIdx = 0;
+
+                // (4) Direction split (go handleChangeFleet). Joining a fleet uses the requested
+                // roster and gates the target slot; moving to the dock clears the roster
+                // (rosterNos = null → BuildRosterChanges unassigns the whole current roster) and
+                // forces formation 0.
+                List<CrewNo> rosterNos = crewNos;
+                if (targetFleetIdx == 0)
+                {
+                    rosterNos = null;
+                }
+                else
+                {
+                    // dock→fleet: at least one crew is mandatory (the invariant).
+                    if (crewNos == null || crewNos.Count == 0)
+                    {
+                        return RejectChangeFleet(EErrorCode.InvalidParam, onError);
+                    }
+
+                    // Item-model freshness guard: the slot-unlock gate reads the shared Secure*
+                    // item model for the user level, so a stale/never-loaded model must reject
+                    // rather than gate against another save's Exp. Mirrors ExpandTileAsync's guard.
+                    if (itemModel.LoadedForSaveId == null ||
+                        itemModel.LoadedForSaveId != backend.ActiveSaveId)
+                    {
+                        return RejectChangeFleet(EErrorCode.InvalidState, onError);
+                    }
+
+                    resolvedFormationIdx = formationIdx;
+
+                    // Slot-lock (go handleChangeFleet): fleet_formation_idx IS the 1-based slot
+                    // number (slot 1 = formation 1, matching the CMS DefaultShip seed). The target
+                    // slot must be an UNLOCKED slot in range [1, FleetMaxSlots] AND <= the user's
+                    // unlocked slot count. The client only ever offers the lowest empty unlocked
+                    // slot; this covers a crafted/race request. A locked/out-of-range slot is a
+                    // routine player-actionable rejection, so it uses the specific handle:toast
+                    // FleetSlotLocked — NOT InvalidParam (handle:close), which would force-quit the
+                    // online client on an ordinary compose. Mirrors the go handler's
+                    // CodeFleetSlotLocked (this method's SERVER-PARITY anchor above). The client
+                    // also guards this pre-flight (FleetPopupViewModel.TryGetComposeBlockKey).
+                    if (resolvedFormationIdx < 1 || resolvedFormationIdx > FleetMaxSlots ||
+                        resolvedFormationIdx > UnlockedFleetSlotCount())
+                    {
+                        return RejectChangeFleet(EErrorCode.FleetSlotLocked, onError);
+                    }
+
+                    // No two ships in the same fleet may share a formation slot (they would collide
+                    // in the grid). Excludes the target itself so re-issuing the same fleet for a
+                    // ship already in it does not self-collide. A crafted collision → InvalidParam
+                    // (go handleChangeFleet's schema-level reject; the client never offers an
+                    // occupied slot).
+                    foreach (ShipModelEntry sh in model.ShipEntries)
+                    {
+                        if (sh.ShipId != target.ShipId && sh.FleetIdx == targetFleetIdx &&
+                            sh.FleetFormationIdx == resolvedFormationIdx)
+                        {
+                            return RejectChangeFleet(EErrorCode.InvalidParam, onError);
+                        }
+                    }
+                }
+
+                // (5) Roster validate + change-set build (shared with AssignCrewAsync). The
+                // affectedShips set is unused here — changeFleet's response carries only the
+                // single moved Ship (the go contract); other ships re-derive from crews[].
+                if (!BuildRosterChanges(
+                        target, rosterNos,
+                        out List<CrewAssignChange> changes,
+                        out List<ShipModelEntry> _,
+                        out List<CrewModelEntry> affectedCrews))
+                {
+                    return RejectChangeFleet(EErrorCode.InvalidParam, onError);
+                }
+
+                // (6) Persist the fleet move + roster changes in ONE tx (the atomicity guarantee).
+                // On a DB throw, reject InvalidState (models untouched — mutate-after-commit).
+                try
+                {
+                    await db.SaveChangeFleetAsync(
+                        userId, target.ShipId, targetFleetIdx, resolvedFormationIdx, changes);
+                }
+                catch
+                {
+                    return RejectChangeFleet(EErrorCode.InvalidState, onError);
+                }
+
+                // (7) After commit: mirror crew changes into the crew model, set the ship's
+                // fleet_idx, re-derive every roster (pure in-memory), refresh the backup, then
+                // publish the SAME L2C FleetChangeFleet an online response carries (FleetStore
+                // upserts the moved ship's fleet_idx + roster; CrewStore upserts every crew).
+                foreach (CrewAssignChange change in changes)
+                {
+                    if (crewModel.TryGetEntry(change.CrewNo, out CrewModelEntry changed))
+                    {
+                        crewModel.ApplyAssignment(changed, change.AssignedId, change.ShipCabinIdx);
+                    }
+                }
+                model.ApplyShipFleetPlacement(target, targetFleetIdx, resolvedFormationIdx);
+                rebuilder.Rebuild();
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                var result = new FleetChangeFleet
+                {
+                    Ship = model.ToShipDto(target),
+                    Crews = new List<Crew>(affectedCrews.Count),
+                };
+                foreach (CrewModelEntry crewItem in affectedCrews)
+                {
+                    result.Crews.Add(crewModel.ToDto(crewItem));
+                }
+                eventBus.Publish<FleetChangeFleet>(result);
+                onSuccess?.Invoke(result);
+
+                return new NetworkResponse<FleetChangeFleet> { IsSuccess = true, Data = result };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
+        // The shared roster validate + change-set builder — the localbackend mirror of the go
+        // server's buildRosterChanges (route/fleet/roster_change.go), extracted so BOTH
+        // AssignCrewAsync and ChangeFleetAsync apply the SAME roster rules instead of duplicating
+        // them. requestedCrewNos is `target`'s NEW FULL ROSTER, order preserved (crewNos[i] →
+        // cabin i+1, 1-BASED; [0] = captain).
+        //
+        // PURE: no DB write, no model mutation — the caller persists (crewDb.UpdateAssignmentsAsync
+        // or db.SaveChangeFleetAsync) and mirrors memory. A null/empty list is VALID: it clears
+        // the whole roster (ChangeFleetAsync's fleet→dock direction uses it). Declarative
+        // last-write-wins: old roster members absent from the list reset to (0,0); a crew on
+        // ANOTHER ship is pulled off it (that ship joins affectedShips so its shrunken roster is
+        // re-emitted by callers that publish it).
+        //
+        // Returns false on a malformed roster (duplicate crew_no, unknown crew, non-Ship assign
+        // type, over cabin capacity) — the caller rejects InvalidParam. Requires the crew model +
+        // derived rosters to already be current (the caller runs rebuilder.EnsureRebuiltAsync).
+        private bool BuildRosterChanges(
+            ShipModelEntry target, List<CrewNo> requestedCrewNos,
+            out List<CrewAssignChange> changes,
+            out List<ShipModelEntry> affectedShips,
+            out List<CrewModelEntry> affectedCrews)
+        {
+            changes = new List<CrewAssignChange>();
+            affectedShips = new List<ShipModelEntry> { target };
+            affectedCrews = new List<CrewModelEntry>();
+
+            // Duplicate crew_no in the roster is a malformed request (go checks before any store
+            // access). A null list is treated as empty (clear).
+            var requested = new List<int>(requestedCrewNos != null ? requestedCrewNos.Count : 0);
+            var seen = new HashSet<int>();
+            if (requestedCrewNos != null)
+            {
+                foreach (CrewNo no in requestedCrewNos)
+                {
+                    int value = (int)no;
+                    if (!seen.Add(value))
+                    {
+                        return false;
+                    }
+                    requested.Add(value);
+                }
+            }
+
+            // Roster size cap — cms.Ship[ship_no].MaxAssignableCrew. A ship_no absent from CMS
+            // rejects like go's `!exists`.
+            CmsShipRow shipRow = cms.GetShip((ShipNo)target.ShipNo);
+            if (shipRow == null || requested.Count > shipRow.MaxAssignableCrew)
+            {
+                return false;
+            }
+
+            // Validate EVERY roster member before building any change (all-or-nothing): exists in
+            // the user's crews + ship-assignable.
+            foreach (int no in requested)
+            {
+                if (!crewModel.TryGetEntry(no, out _))
+                {
+                    return false;
+                }
+                CmsCrewRow crewRow = cms.GetCrew((CrewNo)no);
+                if (crewRow == null || crewRow.CrewAssignType != ECrewAssignType.Ship)
+                {
+                    return false;
+                }
+            }
+
+            // Old roster members absent from the new list → fully unassigned (0,0).
+            if (target.AssignedCrewNos != null)
+            {
+                foreach (int oldNo in target.AssignedCrewNos)
+                {
+                    if (seen.Contains(oldNo))
+                    {
+                        continue;
+                    }
+                    changes.Add(new CrewAssignChange { CrewNo = oldNo });
+                    if (crewModel.TryGetEntry(oldNo, out CrewModelEntry removed))
+                    {
+                        affectedCrews.Add(removed);
+                    }
+                }
+            }
+
+            // New roster: crew_nos[i] → cabin i+1 (1-BASED; [0] = captain). A crew arriving from
+            // another ship pulls that ship into the affected set so its shrunken roster is
+            // re-emitted.
+            for (int i = 0; i < requested.Count; i++)
+            {
+                int no = requested[i];
+                crewModel.TryGetEntry(no, out CrewModelEntry crewEntry);
+                long oldShipId = crewEntry.AssignedId;
+                if (oldShipId != 0 && oldShipId != target.ShipId &&
+                    model.TryGetShipEntry((ulong)oldShipId, out ShipModelEntry otherShip) &&
+                    !affectedShips.Contains(otherShip))
+                {
+                    affectedShips.Add(otherShip);
+                }
+                changes.Add(new CrewAssignChange
+                {
+                    CrewNo = no,
+                    AssignedId = target.ShipId,
+                    ShipCabinIdx = i + 1,
+                });
+                affectedCrews.Add(crewEntry);
+            }
+
+            return true;
+        }
+
+        // How many of a fleet's slots are open at the user's current level: slot 1 is always
+        // open, plus one per FleetSlotUnlockLevels threshold met — the localbackend mirror of go
+        // change_fleet.go unlockedFleetSlotCount. User level derives from cumulative Exp = the Exp
+        // vault item's total amount (CmsEx.ExpItemNo / UserLevelFromExp), read from the shared
+        // Secure* item model — the localbackend analog of go's witem.MeetsUserLevel(inven, lv).
+        // When no Exp item is defined (CmsEx.ExpItemNo == 0) there is no Exp to gate on and every
+        // threshold passes (go's cms.ExpItemNo.IsInvalid() skip), so all 10 slots are unlocked.
+        private int UnlockedFleetSlotCount()
+        {
+            int expItemNo = CmsEx.ExpItemNo;
+            int userLevel = int.MaxValue; // No Exp item → every threshold passes (go's skip).
+            if (expItemNo != 0)
+            {
+                long totalExp = itemModel.OwnedAmount(expItemNo);
+                userLevel = CmsEx.UserLevelFromExp(totalExp);
+            }
+            int count = 1;
+            foreach (int lv in FleetSlotUnlockLevels)
+            {
+                if (userLevel >= lv)
+                {
+                    count++;
+                }
+            }
+            return count;
+        }
+
         private NetworkResponse<FleetAssignCrew> RejectAssign(
             EErrorCode code, Action<Proto> onError)
         {
             return LocalReject.Create<FleetAssignCrew>(eventBus, code, onError);
+        }
+
+        private NetworkResponse<FleetChangeFleet> RejectChangeFleet(EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<FleetChangeFleet>(eventBus, code, onError);
         }
 
         private NetworkResponse<FleetTarget> RejectTarget(EErrorCode code, Action<Proto> onError)

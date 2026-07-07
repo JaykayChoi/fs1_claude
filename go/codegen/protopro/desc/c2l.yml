@@ -154,6 +154,16 @@ protocols:
     fields:
       - name: ship_no # 건조하려는 ship no
         type: cms.ship_no
+  - name: fleet_change_fleet # 선박을 도크(fleet_idx=0)↔함대(fleet_idx>=1) 로 이동 + 편성 시 항해사 로스터 배치
+    fields:
+      - name: fleet_idx # 이동할 대상 함대 (0 = 도크, 1+ = 함대). fleet_idx>=1 로 이동 시 crew_nos 최소 1명 필수
+        type: cms.default_fleet_no
+      - name: fleet_formation_idx # 함대 슬롯 위치: 0=도크(어느 함대에도 없음), 1..10=함대 슬롯 번호(맨 앞=1, 0 아님). dock(fleet_idx=0) 이동 시 0. 편성 시 가장 앞 빈 슬롯 번호
+        type: int32
+      - name: ship_id
+        type: cms.ship_id
+      - name: crew_nos # 함대 편성 시 배치할 로스터, order preserved, [0] = captain (cabin 1). 도크(fleet_idx=0) 이동 시 무시/비움
+        type: array.cms.crew_no
   - name: fleet_get_ship # 요청 바디 없음 (fleet_status/mail_receive_all 과 동일)
     fields:
   - name: fleet_path

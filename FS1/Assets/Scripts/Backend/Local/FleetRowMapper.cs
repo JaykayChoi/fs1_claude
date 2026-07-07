@@ -55,6 +55,9 @@ namespace FS1.Backend.Local
 
         [Column("fleet_idx")]
         public int FleetIdx { get; set; }
+
+        [Column("fleet_formation_idx")]
+        public int FleetFormationIdx { get; set; }
     }
 
     public sealed class FleetRow
@@ -133,10 +136,11 @@ namespace FS1.Backend.Local
 
         // Converts a primitive ShipRow into the in-memory authoritative ship entry (held on
         // LocalFleetModel — ships ride the fleet domain). Everything maps PLAIN (no Secure*):
-        // ship_id / ship_no are identity/type, fleet_idx is a slot pointer (not an
-        // amount/cap/level — the same pointer/slot rationale as crews.assigned_id).
-        // AssignedCrewNos starts null — it is the DERIVED roster LocalAssignmentRebuilder
-        // fills from the crew model. Overloads MapToModel(FleetRow) by parameter type.
+        // ship_id / ship_no are identity/type, fleet_idx AND fleet_formation_idx are slot
+        // pointers/indices (not an amount/cap/level — the same pointer/slot rationale as
+        // crews.assigned_id). AssignedCrewNos starts null — it is the DERIVED roster
+        // LocalAssignmentRebuilder fills from the crew model. Overloads MapToModel(FleetRow) by
+        // parameter type.
         internal static ShipModelEntry MapToModel(ShipRow row)
         {
             return new ShipModelEntry
@@ -144,6 +148,7 @@ namespace FS1.Backend.Local
                 ShipId = row.ShipId,
                 ShipNo = row.ShipNo,
                 FleetIdx = row.FleetIdx,
+                FleetFormationIdx = row.FleetFormationIdx,
                 AssignedCrewNos = null,
             };
         }

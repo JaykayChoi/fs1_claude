@@ -196,7 +196,7 @@ func SaveFleets(userId cms.FUserId, items []*genv.FFleetItem) error {
 // crews map by DeriveShipRosters (the ships table has no crew column).
 func LoadShips(userId cms.FUserId) (*genv.FShip, error) {
 	const query string = `
-	SELECT ship_id, ship_no, fleet_idx FROM ships WHERE user_id = ? ORDER BY ship_id
+	SELECT ship_id, ship_no, fleet_idx, fleet_formation_idx FROM ships WHERE user_id = ? ORDER BY ship_id
 	`
 
 	ret := genv.NewShip()
@@ -211,7 +211,7 @@ func LoadShips(userId cms.FUserId) (*genv.FShip, error) {
 
 	for rows.Next() {
 		item := &genv.FShipItem{}
-		if err := rows.Scan(&item.Id, &item.No, &item.FleetIdx); err != nil {
+		if err := rows.Scan(&item.Id, &item.No, &item.FleetIdx, &item.FleetFormationIdx); err != nil {
 			return nil, err
 		}
 		ret.Add(item)
@@ -247,12 +247,12 @@ func SaveShips(userId cms.FUserId, items []*genv.FShipItem) error {
 	}
 
 	builder := dbe.NewInsUpdBuilder("ships", []string{
-		"user_id", "ship_id", "ship_no", "fleet_idx", "updated_dt",
+		"user_id", "ship_id", "ship_no", "fleet_idx", "fleet_formation_idx", "updated_dt",
 	})
 
 	curTime := timeop.UnixSecNow()
 	for _, s := range items {
-		builder.AddValues(userId, s.Id, s.No, s.FleetIdx, curTime)
+		builder.AddValues(userId, s.Id, s.No, s.FleetIdx, s.FleetFormationIdx, curTime)
 	}
 
 	builder.AddUpdate("updated_dt = VALUES(updated_dt)")

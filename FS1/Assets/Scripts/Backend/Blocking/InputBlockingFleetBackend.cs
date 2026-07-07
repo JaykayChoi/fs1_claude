@@ -62,5 +62,13 @@ namespace FS1.Backend.Blocking
             => blockService.Track(
                 inner.AssignCrewAsync(shipId, crewNos, onSuccess, onError),
                 "Fleet.AssignCrew");
+
+        public UniTask<NetworkResponse<FleetChangeFleet>> ChangeFleetAsync(
+            DefaultFleetNo fleetIdx, int formationIdx, ShipId shipId, List<CrewNo> crewNos,
+            Action<FleetChangeFleet> onSuccess = null,
+            Action<Proto> onError = null)
+            => blockService.Track(
+                inner.ChangeFleetAsync(fleetIdx, formationIdx, shipId, crewNos, onSuccess, onError),
+                "Fleet.ChangeFleet");
     }
 }

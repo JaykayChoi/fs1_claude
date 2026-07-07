@@ -119,6 +119,7 @@ namespace FS1.Network.Core
             public const string FleetPath = "/secure/fleet/path";
             public const string FleetArrive = "/secure/fleet/arrive";
             public const string FleetAssignCrew = "/secure/fleet/assignCrew";
+            public const string FleetChangeFleet = "/secure/fleet/changeFleet";
             public const string FleetBuildShip = "/secure/fleet/buildShip";
             public const string FleetGetShip = "/secure/fleet/getShip";
 

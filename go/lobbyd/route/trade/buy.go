@@ -167,17 +167,13 @@ func handleBuy(c *gin.Context) {
 		return
 	}
 
-	// gold — debit serverTotal (the full tax-included total for `count`, NOT × count)
-	// from the vault gold stack via an item diff. GetStackable is table-agnostic (vault
-	// vs items resolved inside the save), so gold lands wherever its CMS item type dictates.
+	// gold — debit serverTotal (the full tax-included total for `count`, NOT × count) from
+	// the vault gold via the Money-guarded currency door. SpendCurrency asserts ItemNoGold is
+	// Money (it can never warehouse-only a Goods material) and marks InsufficientItems when
+	// the user holds no gold, so ValidateDiff below yields CodeInsufficientItem uniformly.
 	goldCost := int(serverTotal)
-	goldStack := witem.GetStackable(s.Store().Inven, cms.ItemNoGold)
-	if goldStack == nil {
-		rtutil.JsonSerr(c, serr.CodeInsufficientItem)
-		return
-	}
 	itemDiff := genv.NewItemDiff()
-	witem.ConsumeStackItemToDiff(goldStack, goldCost, itemDiff)
+	witem.SpendCurrency(s.Store().Inven, cms.ItemNoGold, goldCost, itemDiff)
 	if err := witem.ValidateDiff(c, s, itemDiff); err != nil {
 		rtutil.JsonSerrFull(c, err)
 		return

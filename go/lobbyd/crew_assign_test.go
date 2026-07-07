@@ -163,20 +163,29 @@ func TestGiveDefaultShips(t *testing.T) {
 		if item.Id == 0 {
 			t.Fatal(color.Red("seeded ship has zero ship_id"))
 		}
-		if len(item.AssignedCrewNos) != 0 {
-			t.Fatalf(color.Red("new user ship %d must start crew-less, got %v"),
-				item.Id, item.AssignedCrewNos)
-		}
-		found := false
-		for _, ds := range cms.DefaultShipArr {
-			if ds.ShipNo == item.No && ds.FleetIdx == item.FleetIdx {
-				found = true
+		// Each seeded ship mirrors a DefaultShip row, keyed by (ship_no, fleet_idx,
+		// fleet_formation_idx). Its derived roster must match that row's assigned_crew_no
+		// (0 = crew-less; non-zero = exactly that crew at cabin 1, placed by giveDefaultShips).
+		var ds *cms.FDefaultShipRow
+		for _, d := range cms.DefaultShipArr {
+			if d.ShipNo == item.No && d.FleetIdx == item.FleetIdx &&
+				d.FleetFormationIdx == item.FleetFormationIdx {
+				ds = d
 				break
 			}
 		}
-		if !found {
-			t.Fatalf(color.Red("ship (no=%d fleet_idx=%d) matches no DefaultShip row"),
-				item.No, item.FleetIdx)
+		if ds == nil {
+			t.Fatalf(color.Red("ship (no=%d fleet_idx=%d formation=%d) matches no DefaultShip row"),
+				item.No, item.FleetIdx, item.FleetFormationIdx)
+		}
+		if ds.AssignedCrewNo == 0 {
+			if len(item.AssignedCrewNos) != 0 {
+				t.Fatalf(color.Red("ship %d has no assigned_crew_no but roster is %v"),
+					item.Id, item.AssignedCrewNos)
+			}
+		} else if len(item.AssignedCrewNos) != 1 || item.AssignedCrewNos[0] != ds.AssignedCrewNo {
+			t.Fatalf(color.Red("ship %d roster must be [%d] (DefaultShip.assigned_crew_no), got %v"),
+				item.Id, ds.AssignedCrewNo, item.AssignedCrewNos)
 		}
 	}
 

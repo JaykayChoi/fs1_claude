@@ -2,10 +2,14 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using VContainer;
 using FS1.Cms;
 using FS1.Core.Assets;
 using FS1.Core.Ocean;
+using FS1.Core.UI;
+using FS1.Factories;
 using FS1.Game.World.Coords;
 using FS1.Models;
 using FS1.Models.Application;
@@ -57,6 +61,11 @@ namespace FS1.Game.World.Homestead
         // so a same-address controller would collide with the sprite load above.
         private const string MovingShipControllerAddress = "Facility_Ship_2_Pennant";
 
+        // Max pointer travel (screen px) between press and release still counted as a tap on the
+        // docked ship — beyond this the gesture is treated as a camera pan that began on the ship,
+        // so the tap is rejected (a minimal stand-in for FacilityClickHandler's camera-move guard).
+        private const float TapMoveTolerancePx = 12f;
+
         private IFleetStore fleetStore;
         private IGameClock clock;
         private IWorldTilemapProvider tilemapProvider;
@@ -64,6 +73,25 @@ namespace FS1.Game.World.Homestead
         private IGridCoordinateService grid;
         private IAssetLoader assetLoader;
         private ISceneReadinessGate gate;
+        // Docked-ship-tap deps (open the 함대 편성 popup on a tap of the parked home fleet). This
+        // binder is a Scene Binder, so it MAY hold read-only Application State + designated infra
+        // services directly (CLIENT_RULE §3 / §10.2). input gates the tap by the world-interaction
+        // lock (dialogue / build placement / cinematic); inputBoundary defers the popup open past
+        // the input flush so the opening tap can't leak into the popup backdrop.
+        private IReadOnlyGameplayInputBlockState input;
+        private IInputBoundaryService inputBoundary;
+        private FleetPopupFactory fleetPopupFactory;
+
+        // Docked-ship press tracking. A tap = press that lands on the static docked ship sprite,
+        // then a release on the sprite with < TapMoveTolerancePx of travel.
+        private bool shipPressed;
+        private Vector2 shipPressScreenPos;
+
+        // The world camera, resolved lazily and re-acquired on null (including a destroyed camera's
+        // "fake null"). Required because Home↔Ocean loads HomesteadScene ADDITIVELY, so a camera
+        // captured in Awake could point at the Ocean camera (destroyed at reveal) — see the same
+        // pattern + rationale on FacilityClickHandler.MainCamera.
+        private UnityEngine.Camera mainCamera;
 
         private FacilitySpawner facilitySpawner;
         private ShipApproachAnimator animator;
@@ -172,7 +200,10 @@ namespace FS1.Game.World.Homestead
             IAssetLoader assetLoader,
             ISceneReadinessGate gate,
             FacilitySpawner facilitySpawner,
-            ICmsProvider cms)
+            ICmsProvider cms,
+            IReadOnlyGameplayInputBlockState input,
+            IInputBoundaryService inputBoundary,
+            FleetPopupFactory fleetPopupFactory)
         {
             this.fleetStore = fleetStore;
             this.clock = clock;
@@ -183,6 +214,9 @@ namespace FS1.Game.World.Homestead
             this.gate = gate;
             this.facilitySpawner = facilitySpawner;
             this.cms = cms;
+            this.input = input;
+            this.inputBoundary = inputBoundary;
+            this.fleetPopupFactory = fleetPopupFactory;
 
             // Create the animator now (plain object; the moving-ship sprite is loaded async
             // and assigned in InitAsync) so the static docked/empty dock states work from the
@@ -267,6 +301,9 @@ namespace FS1.Game.World.Homestead
             else
             {
                 ApplyShipState();
+                // Tap-to-open the fleet popup — only in the real-fleet path (never during a
+                // cinematic) and only when ApplyShipState left the static docked ship shown.
+                TryHandleDockedShipTap();
             }
 
             // The dock is resolved and its situation-correct at-rest state was applied THIS frame
@@ -354,6 +391,143 @@ namespace FS1.Game.World.Homestead
                 return;
             }
             animator.SetEmpty(dockRenderer);
+        }
+
+        // ── Docked-ship tap → open 함대 편성(FleetPopup) ─────────────────────────────────────
+        // The dock ship is a DefaultFacility spawned WITHOUT a FacilityClickHandler (it is not
+        // IsMovable), so there is no existing click seam to reuse. This binder already owns the dock
+        // renderer and the docked-state decision, so it is the natural, self-contained seam — it
+        // never touches the facility-click routing, so existing facility taps are unaffected. Fires
+        // only when the STATIC docked ship is actually shown (dockRenderer.enabled — SetDocked
+        // enables it; SetEmpty / the arrival slide disable it), so a tap during transit or the
+        // arrival animation is ignored. World-tap safety mirrors FacilityClickHandler: gated by the
+        // world-interaction lock, suppressed over UI, read through the unified Pointer.current
+        // (touch-safe — CLIENT_RULE §10 rule 13), and rejected when the pointer moved past a small
+        // tolerance since press (a camera pan that began on the ship).
+        private void TryHandleDockedShipTap()
+        {
+            // Not showing the static docked ship (empty / mid-slide) — nothing tappable.
+            if (dockRenderer == null || !dockRenderer.enabled)
+            {
+                shipPressed = false;
+                return;
+            }
+            // World interaction locked (dialogue / build placement / cinematic) — no world tap.
+            if (input != null && input.IsWorldInteractionBlocked.Value)
+            {
+                shipPressed = false;
+                return;
+            }
+
+            // Pointer.current is the unified primary pointer (Mouse in the editor Game view,
+            // Touchscreen on device / Simulator). Touch is NOT synthesized onto Mouse.current, so a
+            // mouse-only read would miss every touch tap.
+            Pointer pointer = Pointer.current;
+            if (pointer == null)
+            {
+                return;
+            }
+
+            if (pointer.press.wasPressedThisFrame)
+            {
+                Vector2 screen = pointer.position.ReadValue();
+                shipPressScreenPos = screen;
+                shipPressed = !IsPointerOverUi(screen) && IsPointerOverShip(screen);
+            }
+            else if (pointer.press.wasReleasedThisFrame)
+            {
+                if (shipPressed)
+                {
+                    Vector2 screen = pointer.position.ReadValue();
+                    bool moved = (screen - shipPressScreenPos).sqrMagnitude
+                        > TapMoveTolerancePx * TapMoveTolerancePx;
+                    if (!moved && !IsPointerOverUi(screen) && IsPointerOverShip(screen))
+                    {
+                        OpenFleetForDockedShip();
+                    }
+                }
+                shipPressed = false;
+            }
+        }
+
+        // True when the pointer is over a UI Toolkit panel or a UGUI object — suppresses starting a
+        // world tap (same two-source guard FacilityClickHandler uses).
+        private bool IsPointerOverUi(Vector2 screenPos)
+        {
+            return UIToolkitHitTest.IsPointerOverUIToolkit(screenPos)
+                || (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject());
+        }
+
+        // Two-phase sprite hit test against the docked ship, identical to FacilityClickHandler's tap
+        // path: cheap AABB broad-phase (bounds.Contains) then the precise alpha-outline narrow-phase
+        // (SpriteHitTest.Contains), which rejects taps on transparent corners of the bounding box.
+        private bool IsPointerOverShip(Vector2 screenPos)
+        {
+            UnityEngine.Camera cam = MainCamera;
+            if (cam == null || dockRenderer == null)
+            {
+                return false;
+            }
+            Vector2 worldPos = cam.ScreenToWorldPoint(screenPos);
+            return dockRenderer.bounds.Contains(
+                    new Vector3(worldPos.x, worldPos.y, dockRenderer.bounds.center.z))
+                && SpriteHitTest.Contains(dockRenderer, worldPos);
+        }
+
+        // Open the fleet popup focused on the parked home fleet's ship. The docked visual represents
+        // the primary fleet (fleet No FleetStore.FirstFleetIdx); focus its first assigned ship so the
+        // popup opens on that ship's tab + selection. When the primary fleet has no ship assigned
+        // (the dock visual is driven purely by fleet position), fall back to a focus-less open — the
+        // popup then picks a sensible default (an accepted fallback per the wiring spec). The open is
+        // deferred past the input flush so the opening tap can't leak into the popup backdrop.
+        private void OpenFleetForDockedShip()
+        {
+            ShipId? focus = TryGetPrimaryFleetShipId(out ShipId shipId) ? shipId : (ShipId?)null;
+            if (inputBoundary != null)
+            {
+                inputBoundary.ClaimWorldReleaseGesture();
+                inputBoundary.OpenUiAfterInputFlush(() => fleetPopupFactory?.Open(focus));
+            }
+            else
+            {
+                fleetPopupFactory?.Open(focus);
+            }
+        }
+
+        // The primary fleet's first assigned ship (the docked visual represents fleet
+        // FleetStore.FirstFleetIdx parked at home). False when that fleet has no ship — the caller
+        // then opens the popup without a focus.
+        private bool TryGetPrimaryFleetShipId(out ShipId shipId)
+        {
+            shipId = default;
+            if (fleetStore == null)
+            {
+                return false;
+            }
+            foreach (Ship ship in fleetStore.Ships)
+            {
+                if (ship.FleetIdx == FleetStore.FirstFleetIdx)
+                {
+                    shipId = ship.Id;
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Lazily resolves the world camera, re-acquiring it when the cached reference is null
+        // (including a destroyed camera's fake-null — see the mainCamera field for the additive-load
+        // reason). Returns null only when no MainCamera-tagged camera exists; callers guard.
+        private UnityEngine.Camera MainCamera
+        {
+            get
+            {
+                if (mainCamera == null)
+                {
+                    mainCamera = UnityEngine.Camera.main;
+                }
+                return mainCamera;
+            }
         }
 
         // ── Cinematic override API (consumed by HomesteadMq1ArrivalCinematicRunner) ───────

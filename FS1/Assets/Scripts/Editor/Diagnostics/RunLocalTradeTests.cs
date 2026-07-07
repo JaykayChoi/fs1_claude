@@ -4635,7 +4635,7 @@ namespace FS1.Editor.Diagnostics
                 backend, new LocalFleetDatabase(backend), bus,
                 new NullTilemapProvider(), new GameClock(),
                 fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms,
-                new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalShipyardModel());
+                new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalShipyardModel(), new LocalItemModel());
 
             // Dock the FirstFleet at the trade port (pos == target == the CMS port marker, stationary)
             // so the buy/sell dock gate (Decision 4 — IsFirstEntryDockedAtPort) passes. The fleet

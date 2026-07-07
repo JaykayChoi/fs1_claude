@@ -38,6 +38,7 @@ namespace FS1.Backend.Local
             new Migration_0013_TradePricePercentRedisTable(),
             new Migration_0014_Shipyards(),
             new Migration_0015_UsersLevel(),
+            new Migration_0016_ShipFleetFormationIdx(),
         };
 
         static SaveMigrations()

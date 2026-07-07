@@ -1,0 +1,845 @@
+/* ============================================================================
+ * fleet-popup-view.uss
+ *
+ * 함대 편성(FleetPopup) popup — a faithful rebuild of
+ * reference/claude_design/fleet 함대 편성 팝업.dc.html, authored at the 1920x1080 reference
+ * (UI_TOOLKIT §1: fixed px, never screen-derived). A single dark gold-hairline panel:
+ * header (현재 함대 전력 number / 함대 편성 title / close), a 도크·1함대·2함대 tab strip, a
+ * two-pane body (left = dock ship list OR a 10-slot fleet grid; right = ship detail), and an
+ * in-place 항해사 선택 (navigator picker) overlay child of the panel. UI Toolkit has no
+ * gradients/blur/box-shadow (CLIENT_RULE §12), so the design's radial dims + blurs become flat
+ * fills + hairline borders (every visible border >= 2px per UI_RULE). All list rows, slot cells,
+ * stat tiles, and crew boxes/rows are built in C# (FleetPopupView); this file styles the static
+ * chrome plus the class hooks those C#-built elements attach. Crew icons use the shared
+ * ItemIconView (its own USS in common.uss). Section sizes are fixed so switching tab / selection /
+ * picker state never resizes the layout (UI_RULE "Section sizing must be stable").
+ * ============================================================================ */
+
+/* Dark near-opaque dim behind the panel — matches the reference near-black stage so the game does
+ * not show through and the gold frame reads as designed (copied from the Shipyard popup backdrop). */
+.fleet-popup__backdrop {
+    background-color: rgba(5, 7, 10, 0.94);
+}
+
+/* The single framed panel — dark surface + gold hairline, rounded. Fixed 1920-reference size,
+ * centered by .popup__backdrop. 3px border so the frame stays solid at the editor's 0.5x Game-view
+ * zoom (UI_RULE: main outline 3px). overflow hidden clips the header divider, rounded corners, and
+ * keeps the nav overlay inside the panel. */
+.fleet-popup__panel {
+    width: 1560px;                                   /* fits the growing left pane + 560px detail + gaps at 1920 ref */
+    height: 880px;                                   /* ~86% of 1080, matching the Shipyard popup extent */
+    flex-direction: column;
+    border-radius: 16px;
+    background-color: rgb(20, 27, 24);               /* dark slate-teal panel fill (reference surface-panel) */
+    border-width: 3px;                               /* main modal outline (UI_RULE: 3px so it never breaks up at 0.5x) */
+    border-color: rgb(200, 172, 104);               /* gold hairline (matches Shipyard panel border) */
+    overflow: hidden;
+}
+
+/* ── Header ── 전력 (left) / title (center) / close (right). Left + right zones are equal flex so
+ * the center title stays dead-center; a bottom hairline divides header from the tab strip. */
+.fleet-popup__header {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 18px 30px;
+    border-bottom-width: 2px;                         /* neutral divider under the header (min 2px) */
+    border-bottom-color: rgba(196, 172, 108, 0.16);  /* faint gold hairline (reference header border) */
+}
+
+/* Left header cluster — the 현재 함대 전력 caption stacked over the big power number. flex-basis 0 +
+ * grow 1 so it exactly equals the right zone → the center title is truly centered. */
+.fleet-popup__header-left {
+    flex-direction: column;
+    justify-content: center;
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+/* Right header zone — mirrors header-left's flex so the title stays centered; close pushed far right. */
+.fleet-popup__header-right {
+    flex-grow: 1;
+    flex-basis: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+/* "현재 함대 전력" caption — small gold label above the power number. */
+.fleet-popup__power-caption {
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(246, 196, 83);                         /* gold-ui */
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+}
+
+/* Power row — the big number + the 전투력 suffix, baseline-ish aligned. */
+.fleet-popup__power-row {
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+/* The big FAKE 전투력 number — large gold, the header's focal figure. */
+.fleet-popup__power-num {
+    font-size: 42px;
+    -unity-font-style: bold;
+    color: rgb(255, 214, 130);                        /* gold-bright */
+    -unity-text-align: middle-left;
+}
+
+/* "전투력" suffix — dim, right of the number. */
+.fleet-popup__power-suffix {
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(158, 160, 143);                        /* text-dim */
+    margin-left: 8px;
+    margin-bottom: 6px;                               /* lift off the baseline to sit under the number's cap */
+}
+
+/* Center title "함대 편성" — big cream stroked label, centered by the equal flex side zones. */
+.fleet-popup__title {
+    font-size: 46px;
+    -unity-font-style: bold;
+    color: rgb(255, 233, 176);                        /* text-cream */
+    flex-shrink: 0;
+    letter-spacing: -0.8px;
+}
+
+/* Close button — icon/size from shared .common__close-btn; only header spacing added here. */
+.fleet-popup__close {
+    margin-left: 16px;
+}
+
+/* ── Tab strip ── 도크 / 1함대 / 2함대 buttons in a row under the header. */
+.fleet-popup__tabs {
+    flex-direction: row;
+    flex-shrink: 0;
+    padding: 14px 30px 0 30px;
+}
+
+/* One tab button — fixed width (never resizes with its label, UI_RULE) resting pill; the active +
+ * locked variants are toggled by C# adding/removing modifier classes. Reset the Unity Button
+ * default bg (UI_TOOLKIT gotcha). */
+.fleet-popup__tab {
+    width: 150px;
+    height: 52px;
+    margin-right: 12px;
+    border-width: 2px;                                /* visible tab outline (min 2px) */
+    border-bottom-width: 0;                           /* tabs sit on the body; no bottom edge */
+    border-color: rgba(232, 235, 239, 0.16);         /* faint neutral resting border */
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+    background-color: rgba(255, 255, 255, 0.02);      /* barely-there resting fill */
+    background-image: none;                           /* reset Unity Button default bg */
+    color: rgb(158, 160, 143);                        /* text-dim resting label */
+    font-size: 24px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.fleet-popup__tab:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Active tab — gold border + lifted olive fill + cream label (the reference selected tab). */
+.fleet-popup__tab--active {
+    border-color: rgb(255, 214, 130);                /* gold-bright active outline */
+    background-color: rgba(50, 58, 52, 0.98);        /* olive-lifted active fill */
+    color: rgb(255, 233, 176);                        /* text-cream active label */
+}
+
+/* Locked tab (2함대) — dimmed to read as not-yet-available; the click only toasts. */
+.fleet-popup__tab--locked {
+    opacity: 0.6;
+}
+
+/* ── Body ── left pane + right detail, filling the panel below the tab strip. */
+.fleet-popup__body {
+    flex-grow: 1;
+    flex-direction: row;
+    padding: 18px 30px 30px 30px;
+    min-height: 0;                                    /* let the flex children own their scroll height */
+}
+
+/* Left pane — grows to fill the remaining width; framed inset column holding the title + scroll. */
+.fleet-popup__left {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    flex-direction: column;
+    background-color: rgba(0, 0, 0, 0.22);            /* darker inset than the panel (reference surface-panel-2) */
+    border-width: 2px;
+    border-color: rgba(232, 235, 239, 0.16);
+    border-radius: 14px;
+    overflow: hidden;
+    margin-right: 22px;                               /* gap to the detail pane */
+}
+
+/* Left pane title row — the pane title (도크 / 1함대) on the left, a count caption on the right. */
+.fleet-popup__left-head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    padding: 16px 20px;
+    border-bottom-width: 2px;                          /* divider under the pane title (min 2px) */
+    border-bottom-color: rgba(196, 172, 108, 0.16);
+}
+
+/* Left pane title — cream stroked label. */
+.fleet-popup__left-title {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: rgb(255, 233, 176);                        /* text-cream */
+}
+
+/* Left pane count caption — dim (e.g. "N 척" for the dock, "N / M 편성" for a fleet). */
+.fleet-popup__left-count {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(158, 160, 143);                        /* text-dim */
+}
+
+/* Left scroller fills the pane below the title row. */
+.fleet-popup__left-scroll {
+    flex-grow: 1;
+}
+
+/* Left inner — the C#-built content container (dock rows in a column, or the slot grid via wrap). */
+.fleet-popup__left-inner {
+    flex-direction: column;
+    padding: 16px;
+}
+
+/* ── Dock ship row (built in C#) ── icon box + name/stat column + optional crew pill. */
+.fleet-popup__dock-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    border-width: 2px;                                /* selectable-row outline (min 2px), transparent until selected */
+    border-color: rgba(0, 0, 0, 0);
+    background-color: rgba(255, 255, 255, 0.02);
+}
+
+.fleet-popup__dock-row:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Selected dock row — gold border + lifted fill (the reference selected card). */
+.fleet-popup__dock-row--selected {
+    border-color: rgb(255, 214, 130);                /* gold-bright selected outline */
+    background-color: rgba(50, 58, 52, 0.9);         /* olive-lifted selected fill */
+}
+
+/* Dock row icon box — a fixed framed square standing in for the ship icon (no per-ship art). */
+.fleet-popup__dock-icon {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    margin-right: 14px;
+    border-radius: 10px;
+    background-color: rgb(30, 38, 33);
+    border-width: 2px;
+    border-color: rgba(232, 235, 239, 0.2);
+}
+
+/* Dock row text column — name over the FAKE stat line, grows to fill. */
+.fleet-popup__dock-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    flex-direction: column;
+}
+
+/* Dock row ship name — white bold. */
+.fleet-popup__dock-name {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+}
+
+/* Dock row FAKE stat line — dim mono-ish summary. */
+.fleet-popup__dock-line {
+    font-size: 18px;
+    color: rgb(158, 160, 143);                        /* text-dim */
+    margin-top: 2px;
+}
+
+/* Crew pill on a dock/slot row — gold "동료 N" chip shown when the ship has assigned crew. */
+.fleet-popup__crew-pill {
+    flex-shrink: 0;
+    padding: 4px 12px;
+    border-radius: 11px;                              /* pill = height/2 (UI_TOOLKIT pill rule) */
+    background-color: rgba(10, 14, 12, 0.6);
+    border-width: 2px;
+    border-color: rgb(200, 172, 104);
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(246, 196, 83);                         /* gold-ui */
+}
+
+/* Empty-list hint (dock has no ships) — dim centered note filling the pane. */
+.fleet-popup__empty-hint {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(120, 128, 118);
+    -unity-text-align: middle-center;
+    white-space: normal;
+    padding: 40px 20px;
+}
+
+/* ── Fleet slot grid (built in C#) ── 10 cells laid out 5-per-row / 2 rows. The inner container
+ * gets this class when the fleet grid is shown. space-between spreads the 5 cells edge-to-edge so
+ * the row fills the pane width exactly (the cell width leaves ~12px between-gaps that justify fills);
+ * the per-cell bottom margin is the only vertical gap between the two rows. */
+.fleet-popup__slot-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+/* One slot cell — a FIXED cell (never resizes with content, UI_RULE) with its slot number, centered
+ * content. Sized to fill the left-pane box: width so 5 cells + space-between gaps span the ~876px
+ * inner width, and a TALL height so the 2 rows (2 x 232 + 2 x 12 gap + 32 padding = 520px) fill the
+ * ~526px scroll viewport — 10 slots pack the box with no wasted vertical space (no trailing right
+ * margin: horizontal gaps come from the grid's space-between). */
+.fleet-popup__slot {
+    width: 166px;
+    height: 232px;
+    margin: 0 0 12px 0;
+    border-radius: 12px;
+    border-width: 2px;                                /* slot outline (min 2px) */
+    border-color: rgba(232, 235, 239, 0.16);
+    background-color: rgba(255, 255, 255, 0.02);
+    align-items: center;
+    justify-content: center;
+    padding: 12px 8px;
+}
+
+.fleet-popup__slot:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Filled slot — lifted olive fill (a ship occupies it). */
+.fleet-popup__slot--filled {
+    background-color: rgba(46, 54, 48, 0.9);
+}
+
+/* Selected slot — gold outline over whatever fill it has. */
+.fleet-popup__slot--selected {
+    border-color: rgb(255, 214, 130);                /* gold-bright selected outline */
+}
+
+/* Locked slot — dashed dim outline + darker fill so it reads inert. */
+.fleet-popup__slot--locked {
+    border-color: rgba(255, 255, 255, 0.12);
+    background-color: rgba(0, 0, 0, 0.28);
+    opacity: 0.75;
+}
+
+/* Empty-disabled slot — unlocked + empty but NOT the single active (lowest-empty) 편성 target.
+ * Dimmed, inert placeholder: no ＋/편성 glyph, no click. Reads clearly as "reserved, not yet
+ * composable" (only the lowest empty unlocked slot is composable — go/localbackend contract).
+ * Keeps the base 2px border (UI_RULE) but faint, and drops opacity so it sits between an active
+ * empty slot and a level-locked one. */
+.fleet-popup__slot--empty-disabled {
+    border-color: rgba(255, 255, 255, 0.08);
+    background-color: rgba(0, 0, 0, 0.18);
+    opacity: 0.5;
+}
+
+/* No hover lift on a disabled empty slot — it must not imply it is clickable. */
+.fleet-popup__slot--empty-disabled:hover {
+    background-color: rgba(0, 0, 0, 0.18);
+}
+
+/* Slot number badge — small dim mono figure at the cell's top-left. */
+.fleet-popup__slot-no {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: rgb(158, 160, 143);                        /* text-dim */
+}
+
+/* Slot ship name — white centered, wraps. */
+.fleet-popup__slot-name {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* Slot sub-line — the crew count (filled) or "편성" prompt (empty); dim. */
+.fleet-popup__slot-sub {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: rgb(158, 160, 143);                        /* text-dim */
+    margin-top: 6px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* Empty-slot ＋ glyph — gold plus in the cell center. */
+.fleet-popup__slot-plus {
+    font-size: 40px;
+    color: rgb(246, 196, 83);                         /* gold-ui */
+}
+
+/* Locked-slot req note — dim, wraps, centered under a lock read. */
+.fleet-popup__slot-lock-note {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: rgb(158, 160, 143);                        /* text-dim */
+    -unity-text-align: middle-center;
+    white-space: normal;
+    margin-top: 4px;
+}
+
+/* ── Right detail pane ── scroll content filling a FIXED width so the left pane's growth never
+ * shifts the detail (stable-section rule). */
+.fleet-popup__detail {
+    width: 560px;
+    flex-shrink: 0;
+    flex-direction: column;
+    background-color: rgba(0, 0, 0, 0.22);            /* same inset as the left pane (reference surface-panel-2) */
+    border-width: 2px;
+    border-color: rgba(232, 235, 239, 0.16);
+    border-radius: 14px;
+    overflow: hidden;
+    min-height: 0;
+}
+
+/* Detail scroll region fills the pane. */
+.fleet-popup__detail-scroll {
+    flex-grow: 1;
+}
+
+/* Detail content column — art, name, stats, nav, actions stacked. */
+.fleet-popup__detail-content {
+    flex-direction: column;
+    padding: 22px;
+}
+
+/* Empty-selection hint — dim centered note (shown when no ship is selected). */
+.fleet-popup__detail-empty {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(120, 128, 118);
+    -unity-text-align: middle-center;
+    white-space: normal;
+    padding: 60px 20px;
+}
+
+/* Ship block — the whole selected-ship detail column; toggled against the empty hint in C#. */
+.fleet-popup__ship-block {
+    flex-direction: column;
+}
+
+/* Detail ship name — large cream stroked heading. */
+.fleet-popup__detail-name {
+    font-size: 38px;
+    -unity-font-style: bold;
+    color: rgb(255, 233, 176);                        /* text-cream */
+    margin-bottom: 14px;
+}
+
+/* Stats grid — 4 FAKE tiles wrapping 2 per row (space-between gives the column gap so the tiles
+ * stay 2-per-row at any pane width, mirroring the Shipyard stats grid). */
+.fleet-popup__stats {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+/* One stat tile (built in C#) — label+value row over a mini bar. 48% width so two fill the row. */
+.fleet-popup__stat {
+    width: 48%;
+    flex-direction: column;
+    padding: 12px 15px;
+    margin: 0 0 12px 0;
+    background-color: rgba(0, 0, 0, 0.2);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.16);
+    border-radius: 10px;
+}
+
+/* Stat tile top row — label on the left, value on the right. */
+.fleet-popup__stat-head {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+/* Stat label (속도/선창/내구/화포) — dim caption. */
+.fleet-popup__stat-label {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: rgb(158, 160, 143);                        /* text-dim */
+}
+
+/* Stat value — cream figure (FAKE deterministic placeholder). */
+.fleet-popup__stat-value {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(255, 233, 176);                        /* text-cream */
+}
+
+/* Stat mini-bar track — thin dark pill; the fill child is width-driven in C#. */
+.fleet-popup__stat-bar-wrap {
+    height: 10px;
+    background-color: rgba(0, 0, 0, 0.45);
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+/* Stat mini-bar fill — teal, width set in C# from the FAKE stat percent. */
+.fleet-popup__stat-bar {
+    height: 10px;
+    background-color: rgb(111, 191, 194);            /* --teal */
+    border-radius: 5px;
+    width: 0%;
+}
+
+/* ── Navigator section ── caption + count over the roster boxes (+ ＋). A top hairline divides it
+ * from the stats above. */
+.fleet-popup__nav-section {
+    flex-direction: column;
+    border-top-width: 2px;                            /* divider above the navigator section (min 2px) */
+    border-top-color: rgba(196, 172, 108, 0.16);
+    padding-top: 14px;
+    margin-bottom: 16px;
+}
+
+/* Nav section head row — "항해사" caption + the "N / M" count chip. */
+.fleet-popup__nav-head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 11px;
+}
+
+/* "항해사" caption — gold stroked heading. */
+.fleet-popup__nav-caption {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(246, 196, 83);                         /* gold-ui */
+    margin-right: 10px;
+}
+
+/* Nav count chip — "selected / capacity" on a dark gold-bordered pill. */
+.fleet-popup__nav-count {
+    padding: 3px 12px;
+    border-radius: 12px;
+    background-color: rgba(10, 14, 12, 0.55);
+    border-width: 2px;
+    border-color: rgb(200, 172, 104);
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(255, 214, 130);                        /* gold-bright */
+}
+
+/* Nav boxes row — the assigned-crew icon boxes + the ＋ box, wrapping. */
+.fleet-popup__nav-boxes {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+/* One assigned-crew box (built in C#) — a fixed framed square holding the crew's ItemIconView. */
+.fleet-popup__nav-box {
+    width: 72px;
+    height: 72px;
+    margin: 0 10px 10px 0;
+    border-radius: 10px;
+    border-width: 2px;
+    border-color: rgb(200, 172, 104);               /* gold border (an assigned nav) */
+    background-color: rgba(42, 50, 44, 0.95);
+    align-items: center;
+    justify-content: center;
+}
+
+.fleet-popup__nav-box:hover {
+    background-color: rgba(56, 64, 58, 0.95);
+}
+
+/* The crew icon inside a nav box — fixed square the ItemIconView fills. */
+.fleet-popup__nav-box-icon {
+    width: 60px;
+    height: 60px;
+}
+
+/* The ＋ add box — dashed gold outline, opens the picker. Same footprint as a nav box. */
+.fleet-popup__nav-add {
+    width: 72px;
+    height: 72px;
+    margin: 0 10px 10px 0;
+    border-radius: 10px;
+    border-width: 2px;                                /* dashed-look gold outline (min 2px) */
+    border-color: rgba(246, 196, 83, 0.5);
+    background-color: rgba(0, 0, 0, 0.18);
+    align-items: center;
+    justify-content: center;
+}
+
+.fleet-popup__nav-add:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* ＋ glyph inside the add box — gold. */
+.fleet-popup__nav-add-plus {
+    font-size: 34px;
+    color: rgb(246, 196, 83);                         /* gold-ui */
+}
+
+/* ── Actions row ── 편성 (dock) / 함대에서 제외 (in-fleet), right-aligned. Each shows exclusively. */
+.fleet-popup__actions {
+    flex-direction: row;
+    justify-content: flex-end;
+}
+
+/* 편성 button — gold pill CTA (FIXED size so it never resizes with its label). */
+.fleet-popup__assign-btn {
+    width: 220px;
+    height: 60px;
+    padding: 0 24px;
+    border-width: 0;
+    border-radius: 12px;
+    background-color: rgb(243, 196, 74);            /* --gold */
+    background-image: none;                          /* reset Unity Button default bg */
+    color: rgb(26, 18, 0);                           /* dark ink on gold */
+    font-size: 28px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.fleet-popup__assign-btn > .unity-button__text {
+    margin: 0;
+    padding: 0;
+}
+
+/* 함대에서 제외 button — wood/neutral pill CTA (FIXED size). */
+.fleet-popup__remove-btn {
+    width: 220px;
+    height: 60px;
+    padding: 0 24px;
+    border-width: 2px;                                /* visible outline on the darker button (min 2px) */
+    border-radius: 12px;
+    border-color: rgb(200, 172, 104);               /* gold border */
+    background-color: rgba(56, 44, 30, 0.95);        /* wood-dark fill */
+    background-image: none;                          /* reset Unity Button default bg */
+    color: rgb(255, 233, 176);                        /* text-cream */
+    font-size: 28px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.fleet-popup__remove-btn > .unity-button__text {
+    margin: 0;
+    padding: 0;
+}
+
+/* ── 항해사 선택 overlay ── an absolute full-panel layer (child of the panel) dimming the popup and
+ * centering the picker card. Toggled by the C# adding/removing .hidden (display:none). */
+.fleet-popup__nav-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Overlay dim backdrop — click closes the picker (wired in C#). Fills the whole overlay behind the
+ * card. */
+.fleet-popup__nav-backdrop {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(5, 7, 10, 0.68);
+}
+
+/* Picker card — a fixed-size dark gold-hairline panel centered over the dim. */
+.fleet-popup__nav-panel {
+    width: 620px;
+    height: 700px;
+    flex-direction: column;
+    border-radius: 16px;
+    background-color: rgb(20, 27, 24);
+    border-width: 3px;                                /* the picker's own modal outline (UI_RULE: 3px) */
+    border-color: rgb(200, 172, 104);
+    overflow: hidden;
+}
+
+/* Picker header — title + running count chip + close-X, over a bottom hairline. */
+.fleet-popup__nav-panel-head {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    padding: 16px 22px;
+    border-bottom-width: 2px;                          /* header divider (min 2px) */
+    border-bottom-color: rgba(196, 172, 108, 0.16);
+}
+
+/* "항해사 선택" title — cream stroked heading. */
+.fleet-popup__nav-title {
+    font-size: 34px;
+    -unity-font-style: bold;
+    color: rgb(255, 233, 176);                        /* text-cream */
+}
+
+/* Picker running count chip — "selected / capacity 배치" on a gold-bordered pill, left of the close. */
+.fleet-popup__nav-panel-count {
+    margin-left: 16px;
+    padding: 5px 14px;
+    border-radius: 14px;
+    background-color: rgba(10, 14, 12, 0.6);
+    border-width: 2px;
+    border-color: rgb(200, 172, 104);
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: rgb(255, 214, 130);                        /* gold-bright */
+}
+
+/* Picker close-X — pushed to the far right of the header. */
+.fleet-popup__nav-close {
+    margin-left: auto;
+}
+
+/* Picker crew list scroller fills the card between header + footer. */
+.fleet-popup__nav-list {
+    flex-grow: 1;
+}
+
+/* Picker list inner — a vertical stack of C#-built crew rows. */
+.fleet-popup__nav-list-inner {
+    flex-direction: column;
+    padding: 16px;
+}
+
+/* One picker crew row (built in C#) — icon box + name/marker column + a selected/empty check. */
+.fleet-popup__nav-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 12px 14px;
+    margin-bottom: 9px;
+    border-radius: 12px;
+    border-width: 2px;                                /* selectable-row outline (min 2px), faint until selected */
+    border-color: rgba(196, 172, 108, 0.16);
+    background-color: rgba(255, 255, 255, 0.02);
+}
+
+.fleet-popup__nav-row:hover {
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+/* Selected picker row — gold border + lifted fill. */
+.fleet-popup__nav-row--selected {
+    border-color: rgb(255, 214, 130);                /* gold-bright selected outline */
+    background-color: rgba(50, 58, 52, 0.95);
+}
+
+/* Dimmed picker row — a crew that cannot be added (on another ship, or capacity reached). */
+.fleet-popup__nav-row--dim {
+    opacity: 0.5;
+}
+
+/* Picker row icon box — a fixed framed square holding the crew's ItemIconView. */
+.fleet-popup__nav-row-icon-box {
+    width: 60px;
+    height: 60px;
+    flex-shrink: 0;
+    margin-right: 14px;
+    border-radius: 10px;
+    background-color: rgba(42, 50, 44, 0.95);
+    border-width: 2px;
+    border-color: rgba(232, 235, 239, 0.2);
+    align-items: center;
+    justify-content: center;
+}
+
+/* The crew icon inside a picker row's box — fixed square the ItemIconView fills. */
+.fleet-popup__nav-row-icon {
+    width: 48px;
+    height: 48px;
+}
+
+/* Picker row text column — name (+ 승선중 marker) grows to fill the row middle. */
+.fleet-popup__nav-row-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    flex-direction: column;
+}
+
+/* Picker row crew name — cream bold. */
+.fleet-popup__nav-row-name {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(255, 233, 176);                        /* text-cream */
+}
+
+/* 승선중 marker under the name — dim "{ship} 승선중" note when the crew is on another ship. */
+.fleet-popup__nav-row-marker {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: rgb(158, 160, 143);                        /* text-dim */
+    margin-top: 3px;
+    white-space: normal;
+}
+
+/* Selected check — a gold filled circle at the row's right (selected crew). */
+.fleet-popup__nav-check {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 15px;                              /* pill/circle = height/2 */
+    background-color: rgb(231, 165, 46);             /* gold check fill */
+    border-width: 2px;
+    border-color: rgb(255, 224, 138);
+}
+
+/* Empty circle — an unfilled outline at the row's right (unselected crew). */
+.fleet-popup__nav-check--empty {
+    background-color: rgba(0, 0, 0, 0);
+    border-color: rgba(255, 255, 255, 0.24);
+}
+
+/* Picker footer — right-aligned 확인 over a top hairline. */
+.fleet-popup__nav-footer {
+    flex-direction: row;
+    justify-content: flex-end;
+    flex-shrink: 0;
+    padding: 14px 22px;
+    border-top-width: 2px;                            /* footer divider (min 2px) */
+    border-top-color: rgba(196, 172, 108, 0.16);
+    background-color: rgba(0, 0, 0, 0.24);
+}
+
+/* 확인 button — gold pill CTA (FIXED size). */
+.fleet-popup__nav-confirm {
+    width: 200px;
+    height: 60px;
+    padding: 0 24px;
+    border-width: 0;
+    border-radius: 12px;
+    background-color: rgb(243, 196, 74);            /* --gold */
+    background-image: none;                          /* reset Unity Button default bg */
+    color: rgb(26, 18, 0);
+    font-size: 28px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.fleet-popup__nav-confirm > .unity-button__text {
+    margin: 0;
+    padding: 0;
+}

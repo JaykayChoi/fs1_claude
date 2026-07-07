@@ -17,7 +17,6 @@ import (
 	"fs1/serr"
 	"math"
 	"net/http"
-	"slices"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -42,6 +41,7 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/fleet/arrive", handleArrive)
 	secure.POST("/fleet/path", handleFleetPath)
 	secure.POST("/fleet/assignCrew", handleAssignCrew)
+	secure.POST("/fleet/changeFleet", handleChangeFleet)
 	secure.POST("/fleet/buildShip", handleBuildShip)
 	secure.POST("/fleet/getShip", handleGetShip)
 }
@@ -522,16 +522,6 @@ func handleAssignCrew(c *gin.Context) {
 		return
 	}
 
-	// Duplicate crew_no in the roster is a malformed request.
-	seen := make(map[cms.FCrewNo]struct{}, len(packet.CrewNos))
-	for _, no := range packet.CrewNos {
-		if _, dup := seen[no]; dup {
-			rtutil.JsonSerr(c, serr.CodeInvalidParam)
-			return
-		}
-		seen[no] = struct{}{}
-	}
-
 	s := session.Default(c)
 
 	if !rtutil.ValidateStoreComplete(c, s.Store()) {
@@ -563,57 +553,14 @@ func handleAssignCrew(c *gin.Context) {
 		return
 	}
 
-	shipRow, ok := cms.Ship[target.No]
-	if !ok || len(packet.CrewNos) > int(shipRow.MaxAssignableCrew) {
+	// Roster validation (dup / capacity / member type) + change-set build is
+	// shared with handleChangeFleet via buildRosterChanges. ok=false means a
+	// malformed roster — the same schema-level reject this handler applied inline
+	// before the extraction.
+	changes, affectedShips, affectedCrews, ok := buildRosterChanges(target, packet.CrewNos, crew, ship)
+	if !ok {
 		rtutil.JsonSerr(c, serr.CodeInvalidParam)
 		return
-	}
-
-	// Validate every roster member BEFORE building any change (all-or-nothing).
-	for _, no := range packet.CrewNos {
-		if _, ok := crew.Map[no]; !ok {
-			rtutil.JsonSerr(c, serr.CodeInvalidParam)
-			return
-		}
-		crewRow, ok := cms.Crew[no]
-		if !ok || crewRow.CrewAssignType != cms.CrewAssignTypeShip {
-			rtutil.JsonSerr(c, serr.CodeInvalidParam)
-			return
-		}
-	}
-
-	var changes []wdb.FCrewAssignChange
-	affectedShips := []*genv.FShipItem{target}
-	var affectedCrews []*genv.FCrewItem
-
-	// Old roster members absent from the new list → fully unassigned (0,0).
-	for _, oldNo := range target.AssignedCrewNos {
-		if _, kept := seen[oldNo]; kept {
-			continue
-		}
-		changes = append(changes, wdb.FCrewAssignChange{No: oldNo})
-		if item, ok := crew.Map[oldNo]; ok {
-			affectedCrews = append(affectedCrews, item)
-		}
-	}
-
-	// New roster: crew_nos[i] → cabin i+1 (1-BASED; [0] = captain). Crews
-	// arriving from another ship pull that ship into the affected set so its
-	// shrunken roster is re-emitted.
-	for i, no := range packet.CrewNos {
-		item := crew.Map[no]
-		if oldShipId := cms.FShipId(item.AssignedId); oldShipId != 0 && oldShipId != target.Id {
-			if otherShip, ok := ship.MapById[oldShipId]; ok &&
-				!slices.Contains(affectedShips, otherShip) {
-				affectedShips = append(affectedShips, otherShip)
-			}
-		}
-		changes = append(changes, wdb.FCrewAssignChange{
-			No:           no,
-			AssignedId:   cms.FUi64Id(target.Id),
-			ShipCabinIdx: int8(i + 1),
-		})
-		affectedCrews = append(affectedCrews, item)
 	}
 
 	if err := wdb.SaveCrewAssignments(s.UserId(), changes); err != nil {

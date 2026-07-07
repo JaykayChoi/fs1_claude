@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"fs1/cms"
-	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
 	"fs1/lobbyd/wdb"
@@ -70,50 +69,70 @@ func handleBuildShip(c *gin.Context) {
 		return
 	}
 
-	// Build the material-deduct diff (mirror crew/hire.go's consume): each material
-	// no × amount is consumed from the itemstore. An insufficient material rejects with
-	// CodeInsufficientItem via witem.ValidateOptionalDiff below.
-	itemDiff := genv.NewItemDiff()
-	for i, matNo := range shipRow.MaterialItemNos {
-		amount := 0
-		if i < len(shipRow.MaterialItemAmounts) {
-			amount = int(shipRow.MaterialItemAmounts[i])
-		}
-		if matNo == 0 || amount <= 0 {
-			continue
-		}
-		stack := witem.GetStackable(s.Store().Inven, matNo)
-		if stack == nil || witem.CountByNo(s.Store().Inven, matNo) < amount {
-			rtutil.JsonSerr(c, serr.CodeInsufficientItem)
+	// Consume materials itemstore-FIRST, drawing any shortfall from the FirstFleet's 선창
+	// (cargo) when docked at the homestead — the SAME cargo-fallback door facility/buy uses,
+	// so a material absent from the itemstore but present in docked cargo is now valid (the
+	// bug fix: build-ship previously charged the itemstore ONLY). FoldMaterialNeeds folds the
+	// parallel (MaterialItemNos, MaterialItemAmounts) arrays into per-ItemNo totals; every
+	// cms.Ship row has equal-length material arrays (asserted by TestShipMaterialArraysEqualLength),
+	// so the default-missing-amount=1 rule never fires here — it is a guard, not a live path.
+	// A Money material (골드) is never in cargo, so its cargoAvail is 0 and it stays
+	// itemstore-only, byte-identical to before.
+	needByNo := witem.FoldMaterialNeeds(shipRow.MaterialItemNos, shipRow.MaterialItemAmounts)
+	itemDiff, newCargo, cargoChanged := witem.ConsumeWithCargoFallback(s.Store(), needByNo)
+
+	// Validate the inventory part with ValidateOptionalDiff (NOT ValidateDiff): when the 선창
+	// cargo covered the ENTIRE cost, itemDiff is empty yet the consume is valid — ValidateDiff
+	// would reject that empty diff. ValidateOptionalDiff still runs the storage gate and the
+	// insufficiency path (a true itemstore+cargo shortfall is marked InsufficientItems), so a
+	// real shortfall is still rejected with CodeInsufficientItem, mirroring facility/buy.
+	if len(shipRow.MaterialItemNos) > 0 {
+		if err := witem.ValidateOptionalDiff(c, s, itemDiff); err != nil {
+			rtutil.JsonSerrFull(c, err)
 			return
 		}
-		witem.ConsumeStackItemToDiff(stack, amount, itemDiff)
-	}
-	if err := witem.ValidateOptionalDiff(c, s, itemDiff); err != nil {
-		rtutil.JsonSerrFull(c, err)
-		return
 	}
 
 	now := nowFn()
 
-	// Persist: material deduct + build-slot stamp in one tx. Save from a COPY so the
-	// live model is only mutated after the commit succeeds (mutate-after-commit).
+	// FirstFleet idx for the cargo UPDATE (only used when cargoChanged). A nil fleet ⇒
+	// cargoChanged is false (the helper never draws cargo without a docked fleet).
+	fleet := wfleet.FirstFleet(s.Store())
+	var fleetIdx cms.FDefaultFleetNo
+	if fleet != nil {
+		fleetIdx = fleet.Idx
+	}
+
+	// Persist: material deduct + build-slot stamp (+ the 선창 cargo tail when cargoChanged)
+	// in one tx. Save from a COPY so the live model is only mutated after the commit succeeds
+	// (mutate-after-commit).
 	syToSave := *shipyard
 	syToSave.BuildingShipNo = packet.ShipNo
 	syToSave.BuildingStartTime = now
-	if err := wdb.SaveBuildShip(s.UserId(), itemDiff, &syToSave); err != nil {
+	if err := wdb.SaveBuildShip(s.UserId(), itemDiff, &syToSave,
+		fleetIdx, newCargo, cargoChanged); err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeFleetSaveFailed, err)
 		return
 	}
 
-	// Memory mirror (API flow step 5): apply the deduct to inventory, stamp the slot.
+	// Memory mirror (API flow step 5): apply the deduct to inventory, stamp the slot, and
+	// mirror the cargo decrement ONLY when cargo was drawn (GO_RULE step 5).
 	witem.ApplyToInventory(s, itemDiff)
 	shipyard.BuildingShipNo = packet.ShipNo
 	shipyard.BuildingStartTime = now
+	if cargoChanged && fleet != nil {
+		fleet.Cargo = newCargo
+	}
 
 	out := &l2c.FFleetBuildShip{
 		Shipyard: wfleet.ToProtoShipyard(shipyard),
 		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
+	}
+	// The updated Fleet rides the response ONLY when cargo changed (optional field); a
+	// fleet_idx==0 (zero value) is the client's "no fleet update" sentinel (DefaultFleet No
+	// is 1, never 0). Uses the build's `now` for the fleet's position/eta derivation.
+	if cargoChanged && fleet != nil {
+		out.Fleet = wfleet.ToProtoFleet(fleet, now)
 	}
 	c.JSON(http.StatusOK, out)
 }

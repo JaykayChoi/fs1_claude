@@ -126,6 +126,7 @@ namespace FS1.Core.DI
         [SerializeField] private FS1.Views.Chat.ChatSettingsPopupView chatSettingsPopupViewPrefab;
         [SerializeField] private FS1.Views.Storage.StoragePopupView storagePopupViewPrefab;
         [SerializeField] private FS1.Views.Shipyard.ShipyardPopupView shipyardPopupViewPrefab;
+        [SerializeField] private FS1.Views.Fleet.FleetPopupView fleetPopupViewPrefab;
         [SerializeField] private FS1.Views.Reward.RewardPopupView rewardPopupViewPrefab;
         // Shared ConfirmPopupView prefab — wired by the ungated ConfirmPopupFactory
         // and reused by SaveListPopupFactory. UNGATED: the confirm popup is usable
@@ -603,6 +604,20 @@ namespace FS1.Core.DI
             // Shipyard facility click → shipyard popup: self-gates on EFacilityType.Shipyard and
             // reuses the parameterless PopupFactory above (mirrors StoragePopupFactory).
             builder.Register<ShipyardPopupFactory>(Lifetime.Singleton);
+
+            // 함대 편성(FleetPopup) popup — DI-singleton VM + parameterless generic PopupFactory
+            // (Shipyard precedent). The VM injects IFleetStore + ICrewStore + IItemStore +
+            // ICmsProvider + IFleetBackend (the InputBlocking-decorated port). FleetPopupFactory is a
+            // dedicated parameterized factory (Open(ShipId? focusShipId)) that reuses the generic
+            // PopupFactory and applies the focus via the singleton VM. Opened from the HUD 함대 button
+            // / a homestead ship click (wired in a later task).
+            builder.Register<FS1.ViewModels.Fleet.FleetPopupViewModel>(Lifetime.Singleton);
+            builder.Register<PopupFactory<FS1.Views.Fleet.FleetPopupView>>(Lifetime.Singleton);
+            if (fleetPopupViewPrefab != null)
+            {
+                builder.RegisterInstance(fleetPopupViewPrefab);
+            }
+            builder.Register<FleetPopupFactory>(Lifetime.Singleton);
 
             // Reward acquired (보상 획득) popup — dedicated RewardPopupFactory (not generic
             // PopupFactory<T>) because Open() takes the acquired-reward list. Opened from

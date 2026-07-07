@@ -557,6 +557,9 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<FleetAssignCrew>> ReqFleetAssignCrew(ShipId shipId, List<CrewNo> crewNos, Action<FleetAssignCrew> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
 
+            public UniTask<NetworkResponse<FleetChangeFleet>> ReqFleetChangeFleet(DefaultFleetNo fleetIdx, int formationIdx, ShipId shipId, List<CrewNo> crewNos, Action<FleetChangeFleet> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+
             public UniTask<NetworkResponse<CheatItem>> ReqCheatItem(ItemNo no, long amt, int lv = 0, Action<CheatItem> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
 

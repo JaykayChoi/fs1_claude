@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using FS1.Backend;
+using FS1.Backend.Local.World;
 using FS1.Cms;
 using FS1.Network;
 using FS1.Network.Core;
@@ -28,6 +29,22 @@ namespace FS1.Backend.Local
     //   double-emit or emit a status event that does not exist on the wire. Do NOT "fix" this to
     //   follow the generic sec6-step-2 "assemble DTO + Publish" recipe. Order 3 guarantees the model
     //   is stamped BEFORE Fleet (Order 4) publishes FleetStatus.Shipyard from it.
+    //
+    // ★ 선창 (cargo) build materials — buildShip counts the FirstFleet's docked 선창 toward the
+    //   material cost (warehouse-first, cargo for the shortfall), exactly like Facility.Buy, via the
+    //   single door itemWorld.ConsumeWithCargoFallback gated on fleetWorld.IsFirstFleetDockedAtHomestead.
+    //   The 선창 lives on the SHARED LocalFleetModel (the same instance the Fleet loader fills and every
+    //   cargo/consume path mutates). buildShip writes the FirstFleet's new cargo column INSIDE the SINGLE
+    //   SaveBuildShip tx (the SaveFacilityBuy cross-domain pattern — items → shipyards → fleets, NOT a
+    //   separate LocalFleetDatabase call), then post-commit mutates LocalFleetModel.ApplyCargo and
+    //   publishes the Fleet-carrying FleetBuildShip so FleetStore refreshes its cached 선창 (a localbackend
+    //   publish bypasses NetworkClientBase.DispatchResponseEffects — LOCALBACKEND.md §6 GOTCHA). Because
+    //   the 선창 mutation shares LocalFleetModel with LocalFleetBackend/LocalCargoBackend, cross-domain
+    //   serialization here relies on the GLOBAL InputBlocking{Shipyard/Fleet/Cargo}Backend decorator
+    //   (one in-flight blocking request at a time, screen-wide), NOT the per-backend mutationLock (which
+    //   only serializes this backend against itself). The mutationLock guards buildShip/getShip on this
+    //   instance; it does NOT guard a concurrent LocalCargoBackend touching the same fleet cargo — the
+    //   input blocker does.
     //
     // SINGLE shared instance (the cheat-defense load-bearing invariant): the loader role populates
     // the in-memory Secure* model, and the mutation role validates against THAT same model — so both
@@ -55,14 +72,30 @@ namespace FS1.Backend.Local
         // It MUST be the same instance LocalFleetBackend is injected with.
         private readonly LocalShipyardModel model;
 
-        // The SHARED items model (the cross-domain spend pattern — buildShip deducts build materials
-        // against THIS same instance the Item loader fills, exactly like Facility.Buy; shipyards has
-        // no items of its own). Read-only sufficiency check pre-tx, SpendStack post-commit.
-        private readonly LocalItemModel itemModel;
+        // The localbackend `world/witem` mirror (the shared item-economy math/model-op layer) — the
+        // SINGLE DOOR for buildShip's material consumption. buildShip routes ALL its build materials
+        // (Goods 목재 + Money 골드) through itemWorld.ConsumeWithCargoFallback (docked-선창-aware; gold
+        // is never in cargo so it stays itemstore-only), and the itemstore deductions through
+        // ConsumeStackItemToDiff — so no bare LocalItemModel consume is invoked directly here
+        // (RunCargoFallbackGuardTests). Holds the SAME shared LocalItemModel the Item loader fills, so
+        // it is a behaviour-identical wrapper, never a second source of truth (the cross-domain spend
+        // pattern — buildShip deducts against the shared items model exactly like Facility.Buy;
+        // shipyards has no items of its own).
+        private readonly LocalItemWorld itemWorld;
+
+        // The localbackend `world/wfleet` mirror — the homestead dock gate. buildShip counts the
+        // FirstFleet's 선창 (cargo) toward the material cost ONLY when the fleet is docked at the
+        // homestead (fleetWorld.IsFirstFleetDockedAtHomestead), mirroring Facility.Buy; not docked ⇒
+        // cargo is not counted (byte-identical to the itemstore-only build). The SINGLE dock-judgment
+        // method both this backend and LocalFacilityBackend route through — never re-duplicated.
+        private readonly LocalFleetWorld fleetWorld;
 
         // The SHARED fleet model (ships ride the fleet domain — the fleet model owns the ship
-        // entries). getShip appends the freshly-built ship to it post-commit so a later
-        // fleet/assignCrew sees it, and builds the FleetGetShip.Ship DTO from it.
+        // entries AND the FirstFleet's 선창 cargo manifest). getShip appends the freshly-built ship to
+        // it post-commit so a later fleet/assignCrew sees it, and builds the FleetGetShip.Ship DTO
+        // from it. buildShip reads/mutates the FirstFleet's cargo through it (ParseCargoSlots via the
+        // world's ConsumeWithCargoFallback, ApplyCargo post-commit) and builds the published Fleet DTO
+        // (ToWireDto) so FleetStore refreshes its cached 선창 after a docked-cargo build.
         private readonly LocalFleetModel fleetModel;
 
         // CMS — the ship row (materials, ShipyardLevelLimit, ShipyardExp, ShipbuildingTimeSec).
@@ -77,16 +110,17 @@ namespace FS1.Backend.Local
 
         public LocalShipyardBackend(
             LocalBackend backend, ILocalShipyardDatabase db, NetworkEventBus eventBus,
-            IGameClock clock, LocalShipyardModel model, LocalItemModel itemModel,
-            LocalFleetModel fleetModel, ICmsProvider cms)
+            IGameClock clock, LocalShipyardModel model, LocalItemWorld itemWorld,
+            LocalFleetModel fleetModel, LocalFleetWorld fleetWorld, ICmsProvider cms)
         {
             this.backend = backend;
             this.db = db;
             this.eventBus = eventBus;
             this.clock = clock;
             this.model = model;
-            this.itemModel = itemModel;
+            this.itemWorld = itemWorld;
             this.fleetModel = fleetModel;
+            this.fleetWorld = fleetWorld;
             this.cms = cms;
         }
 
@@ -147,67 +181,62 @@ namespace FS1.Backend.Local
                 }
 
                 // (5) Fold the material requirement by item_no (a ship may list the same item_no
-                // twice) and validate sufficiency against the Secure* items model (NEVER the display
-                // Store) — the go server's witem.ValidateOptionalDiff → CodeInsufficientItem mirror.
-                var spends = new Dictionary<int, long>();
-                if (shipRow.MaterialItemNos != null && shipRow.MaterialItemAmounts != null)
+                // twice) then validate + split each material itemstore-first / docked-선창-fallback
+                // through the SINGLE door — the go build_ship.go FoldMaterialNeeds + ConsumeWithCargoFallback
+                // mirror (RunCargoFallbackGuardTests: no bare LocalItemModel consume here). When the
+                // FirstFleet is docked at the homestead the material shortfall is drawn from its 선창
+                // (cargo), exactly like Facility.Buy; not docked ⇒ cargo is not counted, so InvSpends ==
+                // needByNo and the result is byte-identical to the old itemstore-only build. Gold (Money)
+                // is never in cargo, so it always resolves itemstore-only. Insufficient TOTAL (itemstore
+                // + docked cargo) → the SAME InsufficientItem reject (go witem.ValidateOptionalDiff →
+                // CodeInsufficientItem; no new code). Validated against the Secure* models, NEVER the Store.
+                Dictionary<int, long> needByNo = itemWorld.FoldMaterialNeeds(
+                    shipRow.MaterialItemNos, shipRow.MaterialItemAmounts);
+
+                bool docked = fleetWorld.IsFirstFleetDockedAtHomestead();
+                fleetModel.TryGetFirstEntry(out FleetModelEntry fleet); // null-safe; split guards null
+                CargoFallbackSplit split =
+                    itemWorld.ConsumeWithCargoFallback(needByNo, docked, fleet, fleetModel);
+                if (!split.Ok)
                 {
-                    int count = Math.Min(shipRow.MaterialItemNos.Count, shipRow.MaterialItemAmounts.Count);
-                    for (int i = 0; i < count; i++)
-                    {
-                        int itemNo = shipRow.MaterialItemNos[i];
-                        long amount = shipRow.MaterialItemAmounts[i];
-                        if (amount <= 0)
-                        {
-                            continue;
-                        }
-                        spends.TryGetValue(itemNo, out long running);
-                        spends[itemNo] = running + amount;
-                    }
-                }
-                foreach (KeyValuePair<int, long> kv in spends)
-                {
-                    if (!itemModel.HasStack(kv.Key, kv.Value))
-                    {
-                        return RejectBuild(EErrorCode.InsufficientItem, onError);
-                    }
+                    return RejectBuild(EErrorCode.InsufficientItem, onError);
                 }
 
                 long nowSec = clock.GetUnixSec();
+                int fleetIdx = fleet != null ? fleet.FleetIdx : 0;
 
-                // (6) Persist (the FIRST persisting await) — DB-owned tx: deduct materials +
-                // materialize the shipyard row (building slot + start). On a throw, reject
-                // InvalidState (model untouched — mutate-after-commit → model == DB).
+                // (6) Persist (the FIRST persisting await) — DB-owned tx: deduct the itemstore part
+                // (split.InvSpends — NOT the full need; the cargo part is drawn from fleets.cargo) +
+                // materialize the shipyard row (building slot + start), AND — when cargo was drawn —
+                // write the FirstFleet's new cargo column in the SAME tx (items → shipyards → fleets;
+                // the SaveFacilityBuy cross-domain pattern). On a throw, reject InvalidState (both
+                // models untouched — mutate-after-commit → model == DB).
                 try
                 {
                     await db.SaveBuildShipAsync(
-                        userId, (int)model.Level, (int)model.Exp, (int)shipNo, nowSec, spends);
+                        userId, (int)model.Level, (int)model.Exp, (int)shipNo, nowSec, split.InvSpends,
+                        fleetIdx, split.NewCargoJson, split.CargoChanged);
                 }
                 catch
                 {
                     return RejectBuild(EErrorCode.InvalidState, onError);
                 }
 
-                // (7) After commit: spend the materials in the items model + build the negative
-                // item-diff, mutate the shipyard model, refresh the backup, then publish. The
-                // localbackend item-diff bridge: publish ItemDiffEvent ourselves so ItemStore applies
-                // the deltas (online DispatchResponseEffects does that from FleetBuildShip.ItemDiff,
-                // but a localbackend publish on the bus bypasses it — LOCALBACKEND.md §6 GOTCHA).
-                var itemDiff = new List<Item>();
-                foreach (KeyValuePair<int, long> kv in spends)
+                // (7) After commit: spend the ITEMSTORE materials (invPart) in the items model + build
+                // the negative item-diff (cargo was consumed in place in fleets.cargo, so it is NOT in
+                // this diff — it rides the Fleet publish below, server parity), mirror the cargo
+                // decrement into the fleet model, mutate the shipyard model, refresh the backup, then
+                // publish. The localbackend item-diff bridge: publish ItemDiffEvent ourselves so
+                // ItemStore applies the deltas (online DispatchResponseEffects does that from
+                // FleetBuildShip.ItemDiff, but a localbackend publish on the bus bypasses it —
+                // LOCALBACKEND.md §6 GOTCHA).
+                List<Item> itemDiff = itemWorld.ConsumeStackItemToDiff(split.InvSpends);
+
+                // Mirror the cargo decrement into the fleet model (mutate-after-commit — the DB tx
+                // already wrote the same JSON to fleets.cargo). Only when cargo was drawn.
+                if (split.CargoChanged && fleet != null)
                 {
-                    ItemModelEntry entry = itemModel.SpendStack(kv.Key, kv.Value);
-                    if (entry != null)
-                    {
-                        itemDiff.Add(new Item
-                        {
-                            Id = (ItemId)(ulong)entry.Id,
-                            No = (ItemNo)entry.No,
-                            Amount = (I64Id)(-kv.Value),
-                            Lv = entry.Lv,
-                            Opt = entry.Opt,
-                        });
-                    }
+                    fleetModel.ApplyCargo(fleet, split.CargoSlots);
                 }
 
                 model.ApplyBuildShip((int)shipNo, nowSec);
@@ -218,6 +247,16 @@ namespace FS1.Backend.Local
                     Shipyard = model.ToWireDto(),
                     ItemDiff = itemDiff,
                 };
+                // When the docked 선창 covered part of the materials, carry the updated FirstFleet so
+                // FleetStore refreshes its cached 선창 (a localbackend publish bypasses
+                // DispatchResponseEffects — §6 GOTCHA; FleetStore.HandleFleetBuildShip reads data.Fleet).
+                // A build only ever draws cargo from a DOCKED (stationary) fleet, so ToWireDto takes the
+                // stationary short-circuit and never touches the tilemap — null is safe. Skipped when no
+                // cargo changed (regression-safe: an itemstore-only build carries no Fleet, mirror of buy.go).
+                if (split.CargoChanged && fleet != null)
+                {
+                    result.Fleet = fleetModel.ToWireDto(fleet, null);
+                }
                 if (itemDiff.Count > 0)
                 {
                     eventBus.Publish(new ItemDiffEvent(itemDiff));

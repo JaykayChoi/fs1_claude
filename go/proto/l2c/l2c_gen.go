@@ -48,39 +48,40 @@ const (
 	L2cFleetArrive                 EL2cType = 24
 	L2cFleetAssignCrew             EL2cType = 25
 	L2cFleetBuildShip              EL2cType = 26
-	L2cFleetGetShip                EL2cType = 27
-	L2cFleetPath                   EL2cType = 28
-	L2cFleetStatus                 EL2cType = 29
-	L2cFleetTarget                 EL2cType = 30
-	L2cItemLoadCargo               EL2cType = 31
-	L2cItemStatus                  EL2cType = 32
-	L2cItemUnloadAllCargo          EL2cType = 33
-	L2cItemUnloadCargo             EL2cType = 34
-	L2cLogin                       EL2cType = 35
-	L2cLogout                      EL2cType = 36
-	L2cMailDelete                  EL2cType = 37
-	L2cMailRead                    EL2cType = 38
-	L2cMailReceive                 EL2cType = 39
-	L2cMailReceiveAll              EL2cType = 40
-	L2cMailStatus                  EL2cType = 41
-	L2cPong                        EL2cType = 42
-	L2cPortStatus                  EL2cType = 43
-	L2cPrologueCompleted           EL2cType = 44
-	L2cRegisterChat                EL2cType = 45
-	L2cRegisterNickname            EL2cType = 46
-	L2cServiceStatus               EL2cType = 47
-	L2cTownInvest                  EL2cType = 48
-	L2cTrackMainQuestAccept        EL2cType = 49
-	L2cTrackMainQuestReward        EL2cType = 50
-	L2cTrackMainQuestComplete      EL2cType = 51
-	L2cTrackStatus                 EL2cType = 52
-	L2cTradeBuy                    EL2cType = 53
-	L2cTradePortStatus             EL2cType = 54
-	L2cTradeSell                   EL2cType = 55
-	L2cVerify                      EL2cType = 56
+	L2cFleetChangeFleet            EL2cType = 27
+	L2cFleetGetShip                EL2cType = 28
+	L2cFleetPath                   EL2cType = 29
+	L2cFleetStatus                 EL2cType = 30
+	L2cFleetTarget                 EL2cType = 31
+	L2cItemLoadCargo               EL2cType = 32
+	L2cItemStatus                  EL2cType = 33
+	L2cItemUnloadAllCargo          EL2cType = 34
+	L2cItemUnloadCargo             EL2cType = 35
+	L2cLogin                       EL2cType = 36
+	L2cLogout                      EL2cType = 37
+	L2cMailDelete                  EL2cType = 38
+	L2cMailRead                    EL2cType = 39
+	L2cMailReceive                 EL2cType = 40
+	L2cMailReceiveAll              EL2cType = 41
+	L2cMailStatus                  EL2cType = 42
+	L2cPong                        EL2cType = 43
+	L2cPortStatus                  EL2cType = 44
+	L2cPrologueCompleted           EL2cType = 45
+	L2cRegisterChat                EL2cType = 46
+	L2cRegisterNickname            EL2cType = 47
+	L2cServiceStatus               EL2cType = 48
+	L2cTownInvest                  EL2cType = 49
+	L2cTrackMainQuestAccept        EL2cType = 50
+	L2cTrackMainQuestReward        EL2cType = 51
+	L2cTrackMainQuestComplete      EL2cType = 52
+	L2cTrackStatus                 EL2cType = 53
+	L2cTradeBuy                    EL2cType = 54
+	L2cTradePortStatus             EL2cType = 55
+	L2cTradeSell                   EL2cType = 56
+	L2cVerify                      EL2cType = 57
 )
 
-const L2cMax EL2cType = 57
+const L2cMax EL2cType = 58
 
 var gL2cNames = [...]string{
 	"CheatDelUniqueItem",
@@ -110,6 +111,7 @@ var gL2cNames = [...]string{
 	"FleetArrive",
 	"FleetAssignCrew",
 	"FleetBuildShip",
+	"FleetChangeFleet",
 	"FleetGetShip",
 	"FleetPath",
 	"FleetStatus",
@@ -385,10 +387,20 @@ func (this *FFleetAssignCrew) PacketType() EL2cType {
 type FFleetBuildShip struct {
 	Shipyard co.FShipyard
 	ItemDiff []co.FItem
+	Fleet    co.FFleet
 }
 
 func (this *FFleetBuildShip) PacketType() EL2cType {
 	return L2cFleetBuildShip
+}
+
+type FFleetChangeFleet struct {
+	Ship  co.FShip
+	Crews []co.FCrew
+}
+
+func (this *FFleetChangeFleet) PacketType() EL2cType {
+	return L2cFleetChangeFleet
 }
 
 type FFleetGetShip struct {

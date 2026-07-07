@@ -1,2 +1,2 @@
-﻿OID,No,ShipNo,FleetIdx
-1,1,1,1
+﻿OID,No,ShipNo,FleetIdx,FleetFormationIdx,AssignedCrewNo
+1,1,1,1,1,1

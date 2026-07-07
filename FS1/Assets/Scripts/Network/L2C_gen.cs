@@ -45,41 +45,42 @@ namespace FS1.Network.L2C
         FleetArrive = 24,
         FleetAssignCrew = 25,
         FleetBuildShip = 26,
-        FleetGetShip = 27,
-        FleetPath = 28,
-        FleetStatus = 29,
-        FleetTarget = 30,
-        ItemLoadCargo = 31,
-        ItemStatus = 32,
-        ItemUnloadAllCargo = 33,
-        ItemUnloadCargo = 34,
-        Login = 35,
-        Logout = 36,
-        MailDelete = 37,
-        MailRead = 38,
-        MailReceive = 39,
-        MailReceiveAll = 40,
-        MailStatus = 41,
-        Pong = 42,
-        PortStatus = 43,
-        PrologueCompleted = 44,
-        RegisterChat = 45,
-        RegisterNickname = 46,
-        ServiceStatus = 47,
-        TownInvest = 48,
-        TrackMainQuestAccept = 49,
-        TrackMainQuestReward = 50,
-        TrackMainQuestComplete = 51,
-        TrackStatus = 52,
-        TradeBuy = 53,
-        TradePortStatus = 54,
-        TradeSell = 55,
-        Verify = 56,
+        FleetChangeFleet = 27,
+        FleetGetShip = 28,
+        FleetPath = 29,
+        FleetStatus = 30,
+        FleetTarget = 31,
+        ItemLoadCargo = 32,
+        ItemStatus = 33,
+        ItemUnloadAllCargo = 34,
+        ItemUnloadCargo = 35,
+        Login = 36,
+        Logout = 37,
+        MailDelete = 38,
+        MailRead = 39,
+        MailReceive = 40,
+        MailReceiveAll = 41,
+        MailStatus = 42,
+        Pong = 43,
+        PortStatus = 44,
+        PrologueCompleted = 45,
+        RegisterChat = 46,
+        RegisterNickname = 47,
+        ServiceStatus = 48,
+        TownInvest = 49,
+        TrackMainQuestAccept = 50,
+        TrackMainQuestReward = 51,
+        TrackMainQuestComplete = 52,
+        TrackStatus = 53,
+        TradeBuy = 54,
+        TradePortStatus = 55,
+        TradeSell = 56,
+        Verify = 57,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 57;
+        public const int Max = 58;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -382,9 +383,21 @@ namespace FS1.Network.L2C
     {
         public Shipyard Shipyard { get; set; }
         public List<Item> ItemDiff { get; set; }
+        public Fleet Fleet { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.FleetBuildShip;
+        }
+    }
+
+    [Serializable]
+    public class FleetChangeFleet : IL2cPacket
+    {
+        public Ship Ship { get; set; }
+        public List<Crew> Crews { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FleetChangeFleet;
         }
     }
 

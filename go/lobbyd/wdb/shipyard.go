@@ -38,15 +38,22 @@ func LoadShipyard(userId cms.FUserId) (*genv.FShipyard, error) {
 
 // SaveBuildShip atomically applies a build start in ONE transaction: the material
 // deductions (itemDiff, items(8)) FIRST, then the shipyards row upsert recording the
-// in-progress build. Lock order items(8) → shipyards (shipyards is ranked between
-// crews(12) and ships in GO_RULE) — strictly ascending.
+// in-progress build, then the 선창 cargo-fallback tail (fleets(15)) when the material
+// consume drew a shortfall from the FirstFleet's cargo. Lock order items(8) →
+// shipyards(13) → fleets(15) — strictly ascending (GO_RULE.md §RDB Locking Order).
 //
 // The shipyards write is INSERT ... ON DUPLICATE KEY UPDATE so a user whose row does
 // not yet exist (no prior getShip/buildShip) is created, while an existing row has its
 // build slot + start stamped. building_start_dt = sy.BuildingStartTime (the build's
 // now). Level/Exp are written from sy on INSERT (defaults for a brand-new row) and
 // left untouched on UPDATE.
-func SaveBuildShip(userId cms.FUserId, itemDiff *genv.FItemDiff, sy *genv.FShipyard) error {
+//
+// fleetIdx/newCargo/cargoChanged carry the cargo-fallback tail: when the build materials
+// drew a shortfall from docked cargo, the fleets UPDATE rides this same transaction in the
+// canonical slot (after shipyards, mirror of SaveFacilityBuy's appendCargoUpdate tail).
+// cargoChanged=false ⇒ byte-identical to the pre-cargo behavior (no fleets write).
+func SaveBuildShip(userId cms.FUserId, itemDiff *genv.FItemDiff, sy *genv.FShipyard,
+	fleetIdx cms.FDefaultFleetNo, newCargo []genv.FFleetCargo, cargoChanged bool) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
@@ -55,7 +62,7 @@ func SaveBuildShip(userId cms.FUserId, itemDiff *genv.FItemDiff, sy *genv.FShipy
 	// items(8) first (lock order) — the material deduct.
 	saveInventoryBatch(userId, itemDiff, batch)
 
-	// shipyards next (lock order). ON DUPLICATE KEY covers the no-row user.
+	// shipyards(13) next (lock order). ON DUPLICATE KEY covers the no-row user.
 	const query string = `
 	INSERT INTO shipyards (user_id, level, exp, building_ship_no, building_start_dt)
 	VALUES (?, ?, ?, ?, ?)
@@ -65,6 +72,11 @@ func SaveBuildShip(userId cms.FUserId, itemDiff *genv.FItemDiff, sy *genv.FShipy
 		updated_dt = CURRENT_TIMESTAMP()
 	`
 	batch.ModifyN(1, query, userId, sy.Level, sy.Exp, sy.BuildingShipNo, sy.BuildingStartTime)
+
+	// fleets(15) last (lock order) — cargo-fallback tail, no-op unless cargo changed.
+	if err := appendCargoUpdate(batch, userId, fleetIdx, newCargo, cargoChanged); err != nil {
+		return err
+	}
 
 	return batch.End()
 }
@@ -95,9 +107,9 @@ func SaveGetShip(userId cms.FUserId, newShip *genv.FShipItem, sy *genv.FShipyard
 
 	// ships next (lock order): the new ship row, mirroring SaveShips' INSERT builder.
 	builder := dbe.NewInsUpdBuilder("ships", []string{
-		"user_id", "ship_id", "ship_no", "fleet_idx", "updated_dt",
+		"user_id", "ship_id", "ship_no", "fleet_idx", "fleet_formation_idx", "updated_dt",
 	})
-	builder.AddValues(userId, newShip.Id, newShip.No, newShip.FleetIdx, timeop.UnixSecNow())
+	builder.AddValues(userId, newShip.Id, newShip.No, newShip.FleetIdx, newShip.FleetFormationIdx, timeop.UnixSecNow())
 	builder.AddUpdate("updated_dt = VALUES(updated_dt)")
 	query, vals := builder.Build()
 	batch.ModifyN(builder.RowCount(), query, vals...)

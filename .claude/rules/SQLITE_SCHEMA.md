@@ -104,6 +104,7 @@ CREATE TABLE ships (
     ship_id INTEGER NOT NULL,
     ship_no INTEGER NOT NULL,
     fleet_idx INTEGER NOT NULL DEFAULT 0,
+    fleet_formation_idx INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, ship_id)
 );
 

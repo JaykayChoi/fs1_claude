@@ -3,6 +3,7 @@ using UnityEngine.Localization.Settings;
 using UnityEngine.UIElements;
 using FS1.Cms;
 using FS1.Core.Navigation;
+using FS1.Core.Toast;
 using FS1.Core.UI;
 using FS1.ViewModels.Main;
 using FS1.Views.Common;
@@ -159,6 +160,14 @@ namespace FS1.Views.Homestead
         // on failure so a re-tap retries. The click handler stays sync per the UniTask convention.
         private void OnOceanButtonClicked()
         {
+            // 1함대에 편성된 선박이 하나도 없으면 출항할 수 없다 — 토스트 후 return.
+            if (!viewModel.HasFirstFleetShip())
+            {
+                ToastMsg.Show(CmsLocalization.Get(
+                    "ConstraintMessage", "Loc_FleetNoShips", "1함대에 편성된 선박이 하나도 없습니다."));
+                return;
+            }
+
             CmsPortRow enterablePort = viewModel.EnterablePort;
             if (enterablePort != null)
             {

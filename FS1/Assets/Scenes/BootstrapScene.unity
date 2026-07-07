@@ -329,6 +329,7 @@ MonoBehaviour:
   chatSettingsPopupViewPrefab: {fileID: 2377522920722566161, guid: 14ef69fcc9d832f409665d0861898a09, type: 3}
   storagePopupViewPrefab: {fileID: 667798071839889156, guid: 7e4406eb0f89a0b48bf50a0f69494150, type: 3}
   shipyardPopupViewPrefab: {fileID: 5375265528285534752, guid: fb8bc7c66bfad314691410c449a25666, type: 3}
+  fleetPopupViewPrefab: {fileID: 5375265528285534753, guid: fa11efa11efa11efa11efa11efa11e06, type: 3}
   rewardPopupViewPrefab: {fileID: 5156414504638953081, guid: 86ea20d755847c644a5f8e474a8567a3, type: 3}
   confirmDeleteSavePopupPrefab: {fileID: 6384882918303565665, guid: 36037509eccf08045a8b2a7ddcf8a771, type: 3}
   saveListPopupPrefab: {fileID: 5529875926678540081, guid: 34268d865a323074bb16ba6fab0fd287, type: 3}

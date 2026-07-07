@@ -163,6 +163,21 @@ namespace FS1.ViewModels.Main
                 fleetStore.FirstFleet, homePort.PosX, homePort.PosY);
         }
 
+        // True when the 1함대 (FirstFleetIdx) has at least one ship composed into it. The Homestead
+        // ocean button (sail out) is blocked with a toast when this is false — an empty fleet cannot
+        // set sail.
+        public bool HasFirstFleetShip()
+        {
+            foreach (Ship ship in fleetStore.Ships)
+            {
+                if (ship.FleetIdx == FleetStore.FirstFleetIdx)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         // The non-homestead port the fleet can currently enter (null when none / red dot hidden).
         // Read by HomesteadBottomButtonsSection at ocean-button click to route to PortScene vs OceanScene and
         // pass the target port. Delegates to the tracker, which writes it atomically with the badge.

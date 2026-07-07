@@ -88,17 +88,13 @@ func handleInvest(c *gin.Context) {
 		return
 	}
 
-	// Gold sufficiency + debit. GetStackable is table-agnostic (vault vs items resolved inside
-	// the save); a nil stack means no gold at all. ConsumeStackItemToDiff builds the negative
-	// delta; ValidateDiff enforces sufficiency (and the standing storage-capacity gate, a no-op
-	// for a pure debit) — its CodeInsufficientItem is the gold-not-enough rejection.
-	goldStack := witem.GetStackable(s.Store().Inven, cms.ItemNoGold)
-	if goldStack == nil {
-		rtutil.JsonSerr(c, serr.CodeInsufficientItem)
-		return
-	}
+	// Gold sufficiency + debit via the Money-guarded currency door. SpendCurrency asserts
+	// ItemNoGold is Money (never a warehouse-only Goods consume) and marks InsufficientItems
+	// when the user holds no gold; ValidateDiff then enforces sufficiency (and the standing
+	// storage-capacity gate, a no-op for a pure debit) — CodeInsufficientItem is the
+	// gold-not-enough rejection.
 	itemDiff := genv.NewItemDiff()
-	witem.ConsumeStackItemToDiff(goldStack, int(goldCount), itemDiff)
+	witem.SpendCurrency(s.Store().Inven, cms.ItemNoGold, int(goldCount), itemDiff)
 	if err := witem.ValidateDiff(c, s, itemDiff); err != nil {
 		rtutil.JsonSerrFull(c, err)
 		return

@@ -1326,7 +1326,7 @@ namespace FS1.Editor.Diagnostics
             var fleetBackend = new LocalFleetBackend(
                 backend, new LocalFleetDatabase(backend), bus,
                 new NullTilemapProvider(), new GameClock(),
-                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms, new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalShipyardModel());
+                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms, new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalShipyardModel(), new LocalItemModel());
             await fleetBackend.LoadAndPublishAsync();
 
             // Facility model — loaded by a real LocalFacilityBackend so the unload storage gate

@@ -460,31 +460,15 @@ namespace FS1.Backend.Local
                 foreach (KeyValuePair<int, long> need in perCycleByNo)
                 {
                     long spend = need.Value * produced;
-
-                    consumed.TryGetValue(need.Key, out long invAlready);
-                    long invAvail = itemModel.OwnedAmount(need.Key) - invAlready;
-                    if (invAvail < 0)
-                    {
-                        invAvail = 0;
-                    }
-                    long invPart = spend < invAvail ? spend : invAvail; // min(spend, invAvail)
-                    long cargoPart = spend - invPart;
-
-                    if (invPart > 0)
-                    {
-                        mergedSpends.TryGetValue(need.Key, out long mergedRunning);
-                        mergedSpends[need.Key] = mergedRunning + invPart;
-                        consumed[need.Key] = invAlready + invPart;
-                    }
-                    if (cargoPart > 0 && cargoSlots != null)
-                    {
-                        if (LocalFleetModel.DecrementCargoSlot(cargoSlots, need.Key, cargoPart))
-                        {
-                            consumedCargo.TryGetValue(need.Key, out long cargoRunning);
-                            consumedCargo[need.Key] = cargoRunning + cargoPart;
-                            cargoChanged = true;
-                        }
-                    }
+                    // Route each spend through the SAME named batch door as the single-shot consume —
+                    // the itemstore-first/선창-fallback split with the cross-facility accumulators
+                    // (consumed / consumedCargo / mergedSpends) advanced BY REF and cargoSlots mutated
+                    // in place, so a later (higher facility_id) facility sees both reductions (no
+                    // intra-batch double-spend). The facility iteration stays here (L6). Returns whether
+                    // THIS spend drew from cargo — OR it into the running flag.
+                    bool drewCargo = itemWorld.ConsumeWithCargoFallbackBatch(
+                        need.Key, spend, mergedSpends, cargoSlots, consumed, consumedCargo);
+                    cargoChanged = cargoChanged || drewCargo;
                 }
 
                 // (9) Stop model (produced_production_no never written here — STICKY):

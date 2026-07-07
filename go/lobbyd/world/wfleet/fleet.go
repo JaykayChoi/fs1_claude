@@ -27,10 +27,34 @@ func GenShipId() cms.FShipId {
 	return cms.FShipId(gShipIdGen.Next())
 }
 
-// ToProtoShips serializes the user's whole ship collection for the wire.
+// ToProtoShips serializes the user's whole ship collection for the wire. The result is
+// sorted by (fleet_idx, fleet_formation_idx, id) so the order is DETERMINISTIC — iterating
+// the ship map alone is random per Go's map semantics, which would reshuffle the client's
+// fleet grid every login. Sorting on the persisted formation position gives a stable,
+// meaningful order (front slots first) that the client renders slot-by-slot.
 func ToProtoShips(ship *genv.FShip) []co.FShip {
-	result := make([]co.FShip, 0, ship.Count())
+	items := make([]*genv.FShipItem, 0, ship.Count())
 	for _, item := range ship.MapById {
+		items = append(items, item)
+	}
+	slices.SortFunc(items, func(a, b *genv.FShipItem) int {
+		if a.FleetIdx != b.FleetIdx {
+			return int(a.FleetIdx - b.FleetIdx)
+		}
+		if a.FleetFormationIdx != b.FleetFormationIdx {
+			return int(a.FleetFormationIdx - b.FleetFormationIdx)
+		}
+		// ship_id is a large sqflake value — compare directly (a subtraction could overflow int).
+		if a.Id < b.Id {
+			return -1
+		}
+		if a.Id > b.Id {
+			return 1
+		}
+		return 0
+	})
+	result := make([]co.FShip, 0, len(items))
+	for _, item := range items {
 		result = append(result, ToProtoShip(item))
 	}
 	return result
@@ -42,10 +66,11 @@ func ToProtoShips(ship *genv.FShip) []co.FShip {
 // wfleet.DeriveShipRosters — every emission site runs it first.
 func ToProtoShip(s *genv.FShipItem) co.FShip {
 	return co.FShip{
-		Id:              s.Id,
-		No:              s.No,
-		FleetIdx:        s.FleetIdx,
-		AssignedCrewNos: slices.Clone(s.AssignedCrewNos),
+		Id:                s.Id,
+		No:                s.No,
+		FleetIdx:          s.FleetIdx,
+		FleetFormationIdx: s.FleetFormationIdx,
+		AssignedCrewNos:   slices.Clone(s.AssignedCrewNos),
 	}
 }
 

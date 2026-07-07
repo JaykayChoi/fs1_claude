@@ -2393,6 +2393,10 @@ namespace FS1.Editor.Diagnostics
                 ShipId shipId, List<CrewNo> crewNos,
                 Action<FleetAssignCrew> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FleetChangeFleet>> ReqFleetChangeFleet(
+                DefaultFleetNo fleetIdx, int formationIdx, ShipId shipId, List<CrewNo> crewNos,
+                Action<FleetChangeFleet> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
             public UniTask<NetworkResponse<CheatItem>> ReqCheatItem(
                 ItemNo no, long amt, int lv = 0,
                 Action<CheatItem> s = null, Action<Proto> e = null)
@@ -5478,7 +5482,7 @@ namespace FS1.Editor.Diagnostics
             var fleetBackend = new LocalFleetBackend(
                 backend, fleetDb, eventBus,
                 FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
-                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms, new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalShipyardModel());
+                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms, new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalShipyardModel(), new LocalItemModel());
             await fleetBackend.LoadAndPublishAsync();
 
             var trackModel = new LocalTrackModel();
@@ -5865,7 +5869,7 @@ namespace FS1.Editor.Diagnostics
             var fleetBackend = new LocalFleetBackend(
                 backend, fleetDb, eventBus,
                 FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
-                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms, new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalShipyardModel());
+                fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms, new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalShipyardModel(), new LocalItemModel());
             await fleetBackend.LoadAndPublishAsync();
 
             var trackModel = new LocalTrackModel();

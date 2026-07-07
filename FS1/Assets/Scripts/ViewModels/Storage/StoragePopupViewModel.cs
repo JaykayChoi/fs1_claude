@@ -188,7 +188,7 @@ namespace FS1.ViewModels.Storage
         private long CargoUsed()
         {
             long used = 0;
-            Fleet first = fleetStore.FirstFleet;
+            FS1.Network.Fleet first = fleetStore.FirstFleet;
             if (first?.Cargos != null)
             {
                 foreach (FleetCargo cargo in first.Cargos)
@@ -515,7 +515,7 @@ namespace FS1.ViewModels.Storage
         // MaxUnload and to validate an unload target.
         private long CargoSlotAmount(ItemNo itemNo)
         {
-            Fleet first = fleetStore.FirstFleet;
+            FS1.Network.Fleet first = fleetStore.FirstFleet;
             if (first?.Cargos == null)
             {
                 return 0;
@@ -673,7 +673,7 @@ namespace FS1.ViewModels.Storage
         public List<StorageEntryVm> BuildShipHoldEntries()
         {
             var entries = new List<StorageEntryVm>();
-            Fleet first = fleetStore.FirstFleet;
+            FS1.Network.Fleet first = fleetStore.FirstFleet;
             if (first?.Cargos == null)
             {
                 return entries;

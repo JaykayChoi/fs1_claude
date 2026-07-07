@@ -243,6 +243,19 @@ namespace FS1.Network.Clients
             Action<L2C.FleetAssignCrew> onSuccess = null,
             Action<Proto> onError = null);
 
+        // fleet/changeFleet — move a ship between the dock (fleetIdx 0) and a fleet
+        // (fleetIdx>=1). Joining a fleet requires crewNos>=1 and assigns that roster
+        // atomically with the fleet_idx change (the "fleet_idx>=1 ⇒ >=1 crew" invariant) AND
+        // places the ship at formationIdx (the fleet slot NUMBER: 1..10, front slot = 1 — 0 is
+        // reserved for the dock); moving to the dock clears the roster (crewNos ignored) and
+        // forces formationIdx 0. Response
+        // carries the moved ship + every affected crew. State-mutating — NOT eligible for
+        // SendWithRetry.
+        UniTask<NetworkResponse<L2C.FleetChangeFleet>> ReqFleetChangeFleet(
+            DefaultFleetNo fleetIdx, int formationIdx, ShipId shipId, List<CrewNo> crewNos,
+            Action<L2C.FleetChangeFleet> onSuccess = null,
+            Action<Proto> onError = null);
+
         // fleet/buildShip — start ONE shipyard build for shipNo. Response carries the updated
         // Shipyard + the deducted materials (ItemDiff). Shipyard load rides FleetStatus.Shipyard.
         UniTask<NetworkResponse<L2C.FleetBuildShip>> ReqFleetBuildShip(

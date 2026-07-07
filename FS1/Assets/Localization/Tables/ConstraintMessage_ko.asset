@@ -58,6 +58,24 @@ MonoBehaviour:
     m_Localized: "\uC720\uC800 \uB808\uBCA8\uC774 \uBD80\uC871\uD569\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
+  - m_Id: 7736110838829056
+    m_Localized: "\uC544\uC9C1 \uAD6C\uD604\uB418\uC9C0 \uC54A\uC740 \uAE30\uB2A5\uC785\uB2C8\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7747628523442176
+    m_Localized: "\uD568\uB300\uC5D0 \uBE48 \uD3B8\uC131 \uC2AC\uB86F\uC774 \uC5C6\uC2B5\uB2C8\uB2E4"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7933373427077120
+    m_Localized: "1\uD568\uB300\uC5D0 \uD3B8\uC131\uB41C \uC120\uBC15\uC774 \uD558\uB098\uB3C4
+      \uC5C6\uC2B5\uB2C8\uB2E4."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7933373594849280
+    m_Localized: "\uC815\uCC29\uC9C0\uC5D0 \uC815\uBC15\uB41C \uD568\uB300\uB9CC
+      \uD3B8\uC131\uC744 \uBCC0\uACBD\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

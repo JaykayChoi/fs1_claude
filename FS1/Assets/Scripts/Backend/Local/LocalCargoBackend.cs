@@ -204,8 +204,10 @@ namespace FS1.Backend.Local
                 }
 
                 // (7) sufficiency — the itemstore must hold enough of the goods to move → else
-                // InsufficientItem (go gate 7). Validated against the Secure* items model.
-                if (!itemModel.HasStack(itemNoValue, count))
+                // InsufficientItem (go gate 7). Validated against the Secure* items model via the world
+                // affordability read (CheckCost — no bare LocalItemModel probe here, per
+                // RunCargoFallbackGuardTests).
+                if (!itemWorld.CheckCost(itemNoValue, count))
                 {
                     return RejectLoad(EErrorCode.InsufficientItem, onError);
                 }
@@ -235,11 +237,12 @@ namespace FS1.Backend.Local
                 // deduct the moved goods from the itemstore (the source average_cost is left
                 // unchanged: SpendStack only changes amount), apply the new cargo manifest to the
                 // fleet — refresh the write-driven backup once per committed tx, then publish.
-                // The consume + its NEGATIVE-delta ItemDiff (the localbackend ItemDiffEvent bridge —
-                // DispatchResponseEffects does not run in localbackend; spends → negative deltas matched by
-                // Id) is the shared witem.ConsumeStackItemToDiff: a single {itemNo: count} spend.
-                List<Item> itemDiff =
-                    itemWorld.ConsumeStackItemToDiff(new Dictionary<int, long> { { itemNoValue, count } });
+                // The warehouse debit + its NEGATIVE-delta ItemDiff (the localbackend ItemDiffEvent
+                // bridge — DispatchResponseEffects does not run in localbackend; spends → negative deltas
+                // matched by Id) is the single named warehouse→선창 door witem.MoveWarehouseToCargo: the
+                // itemstore-dec half (the cargo-inc half is the MergeCargoSlot above + the ApplyCargo
+                // below — see MoveWarehouseToCargo's phase-split note).
+                List<Item> itemDiff = itemWorld.MoveWarehouseToCargo(itemNoValue, count);
                 fleetModel.ApplyCargo(fleet, slots);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 

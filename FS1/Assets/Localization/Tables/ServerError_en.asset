@@ -334,6 +334,26 @@ MonoBehaviour:
     m_Localized: Already fully expanded.
     m_Metadata:
       m_Items: []
+  - m_Id: 154465908092162048
+    m_Localized: The fleet slot is locked.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162049
+    m_Localized: 
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162050
+    m_Localized: 
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162051
+    m_Localized: 
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162052
+    m_Localized: 
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

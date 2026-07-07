@@ -508,7 +508,16 @@ func makeStackItemDiff(c *gin.Context, s *session.FSession,
 			return nil
 		}
 
-		witem.ConsumeStackItemToDiff(ig.ToStackItem(), amount, itemDiff)
+		// Dev-only: build the DecStack action INLINE rather than through a witem consume
+		// export. The general Goods-material consume door is witem.ConsumeWithCargoFallback
+		// (cargo-aware) and the low-level primitive is UNEXPORTED, so no route package can
+		// warehouse-only a Goods material; this dev cheat is the ONE local exception and stays
+		// inline so it opens no general escape hatch. CanDecAmount was validated just above, so
+		// the action is guaranteed decrementable — append it and count it as the single ok action.
+		stackItem := ig.ToStackItem()
+		action := genv.NewItemActionDecStack(stackItem, amount)
+		itemDiff.Actions = append(itemDiff.Actions, action)
+		itemDiff.OkCount++
 	}
 
 	if err := witem.ValidateDiff(c, s, itemDiff); err != nil {

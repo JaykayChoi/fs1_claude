@@ -22,13 +22,19 @@ namespace FS1.Backend.Local
 
         // buildShip persist (the go wdb.SaveBuildShip mirror): deduct each distinct material once at
         // its folded total via itemDb.DeductStack on THIS conn (the DB→DB edge), THEN write the
-        // shipyards row (building slot + start), all in ONE atomic tx. Lock order items(8) →
-        // shipyards. `level`/`exp` are unchanged by a build (passed through so the whole-row
-        // INSERT-OR-REPLACE keeps them). buildingStartSec is unix SECONDS (never *1e6). A DB error
-        // throws and the backend's catch leaves its models untouched (mutate-after-commit).
+        // shipyards row (building slot + start), THEN (when cargoChanged) write the FirstFleet's new
+        // 선창 cargo column, all in ONE atomic tx. Lock order items(8) → shipyards(13) → fleets(15) —
+        // ascending, so a docked-선창 build that draws its material shortfall from cargo commits the
+        // gold/material deduct AND the cargo decrement atomically (the SaveFacilityBuy cross-domain
+        // pattern, NOT a separate LocalFleetDatabase call). `level`/`exp` are unchanged by a build
+        // (passed through so the whole-row INSERT-OR-REPLACE keeps them). buildingStartSec is unix
+        // SECONDS (never *1e6). cargoChanged == false ⇒ no fleets write (byte-identical to the
+        // itemstore-only build). A DB error throws and the backend's catch leaves its models untouched
+        // (mutate-after-commit).
         UniTask SaveBuildShipAsync(
             long userId, int level, int exp, int buildingShipNo, long buildingStartSec,
-            IReadOnlyDictionary<int, long> spends);
+            IReadOnlyDictionary<int, long> spends,
+            int fleetIdx, string newCargoJson, bool cargoChanged);
 
         // getShip persist (the go wdb.SaveGetShip mirror): clear the build slot + advance the
         // exp/level curve on the shipyards row, THEN INSERT the freshly-built ships row (fleet_idx =
@@ -51,10 +57,19 @@ namespace FS1.Backend.Local
         // write). Only DeductStack is called here, only from inside SaveBuildShipAsync's tx.
         private readonly ILocalItemDatabase itemDb;
 
-        public LocalShipyardDatabase(LocalBackend backend, ILocalItemDatabase itemDb)
+        // The fleets DB, injected so SaveBuildShipAsync can write the FirstFleet's new 선창 cargo
+        // column inside the SAME shipyards tx when a docked build drew its material shortfall from
+        // cargo (the SaveFacilityBuy cross-domain pattern — UpdateCargo runs on THIS conn, the DB→DB
+        // edge, AFTER the shipyards write to keep lock order items → shipyards → fleets). Only
+        // UpdateCargo is called, only from inside SaveBuildShipAsync's tx when cargoChanged.
+        private readonly ILocalFleetDatabase fleetDb;
+
+        public LocalShipyardDatabase(
+            LocalBackend backend, ILocalItemDatabase itemDb, ILocalFleetDatabase fleetDb)
         {
             this.backend = backend;
             this.itemDb = itemDb;
+            this.fleetDb = fleetDb;
         }
 
         public async UniTask<List<ShipyardRow>> GetActiveSaveShipyardRowsAsync()
@@ -72,13 +87,15 @@ namespace FS1.Backend.Local
 
         public async UniTask SaveBuildShipAsync(
             long userId, int level, int exp, int buildingShipNo, long buildingStartSec,
-            IReadOnlyDictionary<int, long> spends)
+            IReadOnlyDictionary<int, long> spends,
+            int fleetIdx, string newCargoJson, bool cargoChanged)
         {
             await backend.Db.RunInTransactionAsync(conn =>
             {
-                // Lock order items(8) → shipyards: deduct each distinct material once at its folded
-                // total FIRST (the DB→DB edge — the UPDATE runs on THIS conn, inside this tx), then
-                // materialize the shipyards row.
+                // Lock order items(8) → shipyards(13) → fleets(15): deduct each distinct material
+                // (itemstore part) once at its folded total FIRST (the DB→DB edge — the UPDATE runs on
+                // THIS conn, inside this tx), then materialize the shipyards row, then (when a docked
+                // build drew from cargo) write the FirstFleet's new cargo column.
                 if (spends != null)
                 {
                     foreach (KeyValuePair<int, long> kv in spends)
@@ -96,6 +113,15 @@ namespace FS1.Backend.Local
                     "(user_id, level, exp, building_ship_no, building_start_unix_sec) " +
                     "VALUES (?, ?, ?, ?, ?)",
                     userId, level, exp, buildingShipNo, buildingStartSec);
+
+                // 선창 (cargo) fallback — write the FirstFleet's new cargo column AFTER the
+                // items+shipyards writes (lock order items → shipyards → fleets) when the docked cargo
+                // covered part of the material shortfall. The DB→DB edge keeps the fleets SQL in the
+                // fleets DB. cargoChanged == false ⇒ byte-identical to the itemstore-only build.
+                if (cargoChanged)
+                {
+                    fleetDb.UpdateCargo(conn, userId, fleetIdx, newCargoJson);
+                }
             });
         }
 

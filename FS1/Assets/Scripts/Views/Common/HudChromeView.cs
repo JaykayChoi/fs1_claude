@@ -73,6 +73,12 @@ namespace FS1.Views.Common
         private TopBarViewModel topBarViewModel;
         private IItemIconService iconService;
         private IHudOverlayState overlay;
+        // The 함대 편성(FleetPopup) opener for the top-right fleet button. Passed through to
+        // HudHeaderSection, which owns the fleet button's unlock-gated click. HudChromeView is a
+        // HUD-chrome adapter, so it MAY hold this infra factory directly (CLIENT_RULE §10.2 —
+        // designated infra services), mirroring how it already holds chatPopupFactory /
+        // confirmPopupFactory for its hosted sections.
+        private FleetPopupFactory fleetPopupFactory;
 
         private VisualElement root;
         private VisualElement safeFrame;
@@ -127,7 +133,8 @@ namespace FS1.Views.Common
             IPortNavigationService portNavigationService,
             TopBarViewModel topBarViewModel,
             IItemIconService iconService,
-            IHudOverlayState overlay)
+            IHudOverlayState overlay,
+            FleetPopupFactory fleetPopupFactory)
         {
             this.viewModel = viewModel;
             this.overlayState = overlayState;
@@ -142,6 +149,7 @@ namespace FS1.Views.Common
             this.topBarViewModel = topBarViewModel;
             this.iconService = iconService;
             this.overlay = overlay;
+            this.fleetPopupFactory = fleetPopupFactory;
         }
 
         private void Start()
@@ -197,7 +205,7 @@ namespace FS1.Views.Common
 
             // Host the existing chrome sections against THIS document's root. Their Q queries
             // resolve against the hud-chrome.uxml markup (same main-hud__* names).
-            hudHeader = new HudHeaderSection(root, viewModel, claimBurstIcons);
+            hudHeader = new HudHeaderSection(root, viewModel, claimBurstIcons, fleetPopupFactory);
             chat = new ChatSection(root, viewModel, chatPopupFactory, chatPopupViewModel, overlayState);
             settlement = new SettlementSection(root, viewModel, gameScene);
             // The per-scene medal groups, formerly hosted by the deleted HomesteadHud / OceanHud.

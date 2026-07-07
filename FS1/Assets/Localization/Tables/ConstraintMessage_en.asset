@@ -58,6 +58,22 @@ MonoBehaviour:
     m_Localized: Your level is too low.
     m_Metadata:
       m_Items: []
+  - m_Id: 7736110838829056
+    m_Localized: This feature is not yet available.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7747628523442176
+    m_Localized: No open fleet slot available.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7933373427077120
+    m_Localized: No ships are assigned to the 1st fleet.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7933373594849280
+    m_Localized: Only a fleet moored at the settlement can be reconfigured.
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

@@ -435,6 +435,24 @@ namespace FS1.Network.Clients
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.FleetChangeFleet>> ReqFleetChangeFleet(
+            DefaultFleetNo fleetIdx, int formationIdx, ShipId shipId, List<CrewNo> crewNos,
+            Action<L2C.FleetChangeFleet> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FleetChangeFleet;
+            return SendAsync<C2L.FleetChangeFleet, L2C.FleetChangeFleet>(
+                url,
+                new C2L.FleetChangeFleet
+                {
+                    FleetIdx = fleetIdx,
+                    FleetFormationIdx = formationIdx,
+                    ShipId = shipId,
+                    CrewNos = crewNos,
+                },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.FleetBuildShip>> ReqFleetBuildShip(
             ShipNo shipNo,
             Action<L2C.FleetBuildShip> onSuccess = null,

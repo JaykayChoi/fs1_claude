@@ -119,6 +119,9 @@ namespace FS1.Backend.Local
                 ShipId = shipId,
                 ShipNo = shipNo,
                 FleetIdx = fleetIdx,
+                // A newly-built ship starts at dock position 0 (go getShip mints it at the dock,
+                // fleet_idx 0 / formation 0; ships.fleet_formation_idx DEFAULT 0 mirrors this).
+                FleetFormationIdx = 0,
                 AssignedCrewNos = null,
             };
             shipEntries.Add(entry);
@@ -127,14 +130,38 @@ namespace FS1.Backend.Local
 
         // Builds the PLAIN L2C Ship list for the FleetStatus publish. The caller must have
         // run LocalAssignmentRebuilder first so every roster is current.
+        //
+        // The list is sorted by (fleet_idx, fleet_formation_idx, ship_id) — the localbackend
+        // mirror of go wfleet.ToProtoShips' deterministic order. Without it the emit order would
+        // follow the model's insertion order, which is not the front-slots-first order the fleet
+        // grid renders; sorting on the persisted formation position gives the same stable order
+        // both runtimes produce, so a relog never reshuffles the grid.
         public List<Ship> ToShipStatusDtos()
         {
-            var ships = new List<Ship>(shipEntries.Count);
-            foreach (ShipModelEntry entry in shipEntries)
+            var sorted = new List<ShipModelEntry>(shipEntries);
+            sorted.Sort(CompareShipEntries);
+            var ships = new List<Ship>(sorted.Count);
+            foreach (ShipModelEntry entry in sorted)
             {
                 ships.Add(ToShipDto(entry));
             }
             return ships;
+        }
+
+        // Deterministic (fleet_idx, fleet_formation_idx, ship_id) comparison — the localbackend
+        // twin of go wfleet.ToProtoShips' slices.SortFunc. ship_id is a large minted value, so it
+        // is compared directly (a subtraction could overflow int), mirroring the go comparator.
+        private static int CompareShipEntries(ShipModelEntry a, ShipModelEntry b)
+        {
+            if (a.FleetIdx != b.FleetIdx)
+            {
+                return a.FleetIdx.CompareTo(b.FleetIdx);
+            }
+            if (a.FleetFormationIdx != b.FleetFormationIdx)
+            {
+                return a.FleetFormationIdx.CompareTo(b.FleetFormationIdx);
+            }
+            return a.ShipId.CompareTo(b.ShipId);
         }
 
         // Builds the PLAIN Ship DTO for ONE entry — the single source of truth for the
@@ -157,6 +184,7 @@ namespace FS1.Backend.Local
                 Id = (ShipId)(ulong)entry.ShipId,
                 No = (ShipNo)entry.ShipNo,
                 FleetIdx = entry.FleetIdx,
+                FleetFormationIdx = entry.FleetFormationIdx,
                 AssignedCrewNos = crewNos,
             };
         }
@@ -178,6 +206,20 @@ namespace FS1.Backend.Local
             }
             entry = null;
             return false;
+        }
+
+        // Sets a ship entry's fleet_idx AND in-fleet formation position ATOMICALLY (the post-commit
+        // half of fleet/changeFleet — mutate-after-commit, so model == DB). Both are PLAIN ints
+        // (slot pointers/indices, not cheat-relevant numerics — see the ShipModelEntry field
+        // comments), so this is a direct assignment. The two move together to mirror go
+        // handleChangeFleet's `target.FleetIdx = fleetIdx; target.FleetFormationIdx = formationIdx`.
+        // The ship's crew roster is NOT touched here: the crew changes flow through
+        // crewModel.ApplyAssignment + LocalAssignmentRebuilder, exactly like assignCrew (the
+        // rebuilder refills every ship's derived AssignedCrewNos from the mutated crews).
+        internal void ApplyShipFleetPlacement(ShipModelEntry entry, int fleetIdx, int formationIdx)
+        {
+            entry.FleetIdx = fleetIdx;
+            entry.FleetFormationIdx = formationIdx;
         }
 
         // Returns the FIRST loaded fleet, or false when none is loaded. Target/Arrive carry
@@ -838,6 +880,14 @@ namespace FS1.Backend.Local
         public int ShipNo { get; set; }
 
         public int FleetIdx { get; set; }
+
+        // FleetFormationIdx is this ship's slot position WITHIN its fleet: 0 = dock (dock ships
+        // keep 0); 1..10 = the fleet slot NUMBER, front slot = 1 (NOT 0 — 0 is reserved for the
+        // dock). The fleet grid renders each ship into the slot == its FleetFormationIdx.
+        // PLAIN (not Secure*) — like FleetIdx it is a slot pointer/index, not an amount/cap/level
+        // (the same pointer/slot rationale as crews.assigned_id). Mirror of go
+        // genv.FShipItem.FleetFormationIdx (persisted in ships.fleet_formation_idx).
+        public int FleetFormationIdx { get; set; }
 
         // DERIVED, memory-only roster: crews whose assigned_id == this ship, ordered by
         // ship_cabin_idx ASC (1-based — the first element is the captain in cabin 1).

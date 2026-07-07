@@ -41,6 +41,10 @@ namespace FS1.Backend.Local
         // SeedDefaultShips (not SeedDefaults) so it does not clash with the fleet seed.
         void SeedDefaultShips(SQLiteConnection conn, long userId, List<CmsDefaultShipRow> rows);
 
+        // Places each DefaultShip's assigned_crew_no on its seeded ship (cabin 1) — call AFTER
+        // both SeedDefaultShips and the crew-type default-item grants (crews rows must exist).
+        void AssignDefaultShipCrews(SQLiteConnection conn, long userId, List<CmsDefaultShipRow> rows);
+
         // The New-Game starter-fleet seed primitive, mirroring the OUTCOME of lobbyd
         // giveDefaultFleets (auth/defaults.go). Conn-TAKING: it participates in the
         // CALLER-owned New-Game transaction (LocalSaveDatabase's composite) and NEVER opens
@@ -61,6 +65,17 @@ namespace FS1.Backend.Local
         // tx-owning.
         UniTask SetFleetArriveAsync(
             long userId, int fleetIdx, int posX, int posY, long moveStartSec);
+
+        // Persists a fleet-move (fleet/changeFleet) — the ship's fleet_idx + fleet_formation_idx
+        // change AND the crew-roster change-set commit in ONE transaction, so the
+        // "fleet_idx>=1 ⇒ >=1 crew" invariant is never half-applied (the localbackend mirror of go
+        // wdb.SaveChangeFleet). Writes the crews rows first, then the ships UPDATE (lock order
+        // crews before ships — GO_RULE.md). tx-owning. The ships UPDATE uses a plain Execute that
+        // tolerates 0 rows: a no-op move (same fleet_idx + formation) matches nothing under SQLite
+        // changes(), and that is a legal success, not an error — so this must NOT use a strict
+        // single-row assert.
+        UniTask SaveChangeFleetAsync(
+            long userId, long shipId, int fleetIdx, int formationIdx, List<CrewAssignChange> changes);
 
         // Conn-TAKING, SYNCHRONOUS cargo-column UPDATE — the DB→DB edge the facility 선창
         // (cargo) fallback uses INSIDE a facility-consume tx (mirroring ILocalItemDatabase.DeductStack
@@ -112,7 +127,8 @@ namespace FS1.Backend.Local
             // No state filter (a ship row is pure identity + fleet slot) — load every ship
             // row for the active save.
             return await backend.Db.QueryAsync<ShipRow>(
-                "SELECT user_id, ship_id, ship_no, fleet_idx FROM ships WHERE user_id = ?",
+                "SELECT user_id, ship_id, ship_no, fleet_idx, fleet_formation_idx " +
+                "FROM ships WHERE user_id = ?",
                 backend.ActiveSaveId.Value.Value);
         }
 
@@ -125,6 +141,13 @@ namespace FS1.Backend.Local
         //   - ship_no: row.ShipNo — the CMS ship TYPE (NOT row.No, the default-row identity).
         //     Matches the server's `No: ds.ShipNo`.
         //   - fleet_idx: row.FleetIdx — which fleet this ship belongs to.
+        //   - fleet_formation_idx: row.FleetFormationIdx — its 1-based slot within that fleet
+        //     (slot 1 = formation 1), mirroring go giveDefaultShips' `FleetFormationIdx: ds.FleetFormationIdx`.
+        //
+        // The DefaultShip crew placement (assigned_crew_no) is applied SEPARATELY by
+        // AssignDefaultShipCrews AFTER the crew-type default items are seeded — in the localbackend
+        // composite tx the crew grants run AFTER this ship seed, so the crews rows do not exist yet
+        // here (unlike go, where giveDefaultItems seeds crews BEFORE giveDefaultShips).
         public void SeedDefaultShips(SQLiteConnection conn, long userId, List<CmsDefaultShipRow> rows)
         {
             // Idempotency guard — mirror go giveDefaultShips' `CountShips > 0` early-return
@@ -141,12 +164,44 @@ namespace FS1.Backend.Local
             foreach (CmsDefaultShipRow d in rows)
             {
                 conn.Execute(
-                    "INSERT INTO ships (user_id, ship_id, ship_no, fleet_idx) " +
-                    "VALUES (?, ?, ?, ?)",
+                    "INSERT INTO ships (user_id, ship_id, ship_no, fleet_idx, fleet_formation_idx) " +
+                    "VALUES (?, ?, ?, ?, ?)",
                     userId,
                     nextShipId++,
                     d.ShipNo,
-                    d.FleetIdx);
+                    d.FleetIdx,
+                    d.FleetFormationIdx);
+            }
+        }
+
+        // Places each DefaultShip's assigned_crew_no on its seeded ship at cabin 1 (captain) —
+        // the localbackend mirror of go giveDefaultShips' SaveCrewAssignments. Runs on the caller's
+        // New-Game composite conn AFTER both SeedDefaultShips (the ships rows) AND the crew-type
+        // default-item grants (the crews rows) — the localbackend seed order runs crew grants LAST,
+        // so this cannot live inside SeedDefaultShips. The ship_id is re-looked-up by
+        // (ship_no, fleet_idx, fleet_formation_idx), which uniquely identifies a DefaultShip's ship.
+        // The referenced crew MUST be a default-seeded crew (a CMS-data invariant); a stray
+        // assigned_crew_no simply no-ops here (SQLite UPDATE of 0 rows) rather than throwing.
+        public void AssignDefaultShipCrews(SQLiteConnection conn, long userId, List<CmsDefaultShipRow> rows)
+        {
+            foreach (CmsDefaultShipRow d in rows)
+            {
+                if (d.AssignedCrewNo == 0)
+                {
+                    continue;
+                }
+                long shipId = conn.ExecuteScalar<long>(
+                    "SELECT IFNULL(MIN(ship_id), 0) FROM ships " +
+                    "WHERE user_id = ? AND ship_no = ? AND fleet_idx = ? AND fleet_formation_idx = ?",
+                    userId, d.ShipNo, d.FleetIdx, d.FleetFormationIdx);
+                if (shipId == 0)
+                {
+                    continue;
+                }
+                conn.Execute(
+                    "UPDATE crews SET assigned_id = ?, ship_cabin_idx = 1 " +
+                    "WHERE user_id = ? AND crew_no = ?",
+                    shipId, userId, d.AssignedCrewNo);
             }
         }
 
@@ -164,8 +219,12 @@ namespace FS1.Backend.Local
             long nextShipId = conn.ExecuteScalar<long>(
                 "SELECT IFNULL(MAX(ship_id), 0) + 1 FROM ships WHERE user_id = ?",
                 userId);
+            // fleet_formation_idx = 0: a newly-built ship starts at dock position 0 (go getShip
+            // mints it at the dock; ships.fleet_formation_idx DEFAULT 0 would cover this, but the
+            // column is written explicitly for parity with the go INSERT builder).
             conn.Execute(
-                "INSERT INTO ships (user_id, ship_id, ship_no, fleet_idx) VALUES (?, ?, ?, ?)",
+                "INSERT INTO ships (user_id, ship_id, ship_no, fleet_idx, fleet_formation_idx) " +
+                "VALUES (?, ?, ?, ?, 0)",
                 userId, nextShipId, shipNo, fleetIdx);
             return nextShipId;
         }
@@ -252,6 +311,46 @@ namespace FS1.Backend.Local
                     "UPDATE fleets SET pos_x = ?, pos_y = ?, target_pos_x = ?, " +
                     "target_pos_y = ?, move_start_unix_sec = ? WHERE user_id = ? AND fleet_idx = ?",
                     posX, posY, posX, posY, moveStartSec, userId, fleetIdx);
+            });
+        }
+
+        // Persists a fleet-move + roster change-set in ONE DB-owned transaction (the localbackend
+        // mirror of go wdb.SaveChangeFleet). The crews rows are written FIRST, then the ship's
+        // fleet_idx + fleet_formation_idx — canonical lock order crews(12) → ships(14) (GO_RULE.md).
+        // Both writes commit atomically so the "fleet_idx>=1 ⇒ >=1 crew" invariant can never be
+        // half-applied (a crash between them can't leave a fleet-slotted ship with an empty roster,
+        // or vice versa).
+        //
+        // The crew UPDATE loop is IDENTICAL to LocalCrewDatabase.UpdateAssignments (same SQL,
+        // same column set). It is inlined here rather than routed through the crews DB deliberately:
+        // injecting ILocalCrewDatabase into this class would ripple through every test-runner
+        // construction of LocalFleetDatabase for no runtime benefit (the write is a trivial,
+        // stable UPDATE). If the crews assignment SQL ever changes, update BOTH sites.
+        //
+        // The ships UPDATE (fleet_idx AND fleet_formation_idx, mirroring go SaveChangeFleet) is a
+        // PLAIN Execute, deliberately NOT a strict single-row assert: moving a ship to the
+        // fleet_idx + formation it already holds is a no-op that SQLite's changes() reports as 0
+        // matched rows — a legal success, not an error. A single-row assert would wrongly throw on
+        // that no-op and abort the whole tx.
+        public async UniTask SaveChangeFleetAsync(
+            long userId, long shipId, int fleetIdx, int formationIdx, List<CrewAssignChange> changes)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                if (changes != null)
+                {
+                    foreach (CrewAssignChange change in changes)
+                    {
+                        conn.Execute(
+                            "UPDATE crews SET assigned_id = ?, ship_cabin_idx = ? " +
+                            "WHERE user_id = ? AND crew_no = ?",
+                            change.AssignedId, change.ShipCabinIdx, userId, change.CrewNo);
+                    }
+                }
+                conn.Execute(
+                    "UPDATE ships SET fleet_idx = ?, fleet_formation_idx = ? " +
+                    "WHERE user_id = ? AND ship_id = ?",
+                    fleetIdx, formationIdx, userId, shipId);
             });
         }
 

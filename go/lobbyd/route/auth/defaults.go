@@ -182,11 +182,14 @@ func giveDefaultFleets(c *gin.Context, s *session.FSession) error {
 
 // giveDefaultShips seeds DefaultShip rows. ship_id is minted from the wfleet
 // ship sqflake namespace (mirrors giveDefaultFacilities / wfacility.GenId);
-// fleet_idx comes straight from the CMS row.
+// fleet_idx + fleet_formation_idx come straight from the CMS row.
 //
-// Deliberately NO crew assignment at seed time — the user removed
-// default_ship.assigned_crew_nos from the CMS schema; new users start with
-// zero assigned crews.
+// A DefaultShip with a non-zero assigned_crew_no also PLACES that crew on the
+// seeded ship (cabin 1 = captain): the crew row already exists (default crews are
+// seeded by giveDefaultItems, which runs FIRST), so this only UPDATEs its
+// assigned_id/ship_cabin_idx. The referenced crew MUST be a default-seeded crew —
+// an assigned_crew_no pointing at an unowned crew makes SaveCrewAssignments'
+// ModifySingle fail loudly at account creation (a CMS-data error to fix).
 //
 // Idempotent: returns without writing if the user already has ship rows.
 func giveDefaultShips(c *gin.Context, s *session.FSession) error {
@@ -207,14 +210,34 @@ func giveDefaultShips(c *gin.Context, s *session.FSession) error {
 	items := make([]*genv.FShipItem, 0, len(cms.DefaultShipArr))
 	for _, ds := range cms.DefaultShipArr {
 		items = append(items, &genv.FShipItem{
-			Id:       wfleet.GenShipId(),
-			No:       ds.ShipNo,
-			FleetIdx: ds.FleetIdx,
+			Id:                wfleet.GenShipId(),
+			No:                ds.ShipNo,
+			FleetIdx:          ds.FleetIdx,
+			FleetFormationIdx: ds.FleetFormationIdx,
 		})
 	}
 
 	if err := wdb.SaveShips(s.UserId(), items); err != nil {
 		return err
+	}
+
+	// Place each DefaultShip's assigned_crew_no on its ship at cabin 1 (captain).
+	// items[i] corresponds to cms.DefaultShipArr[i] (same iteration order above).
+	var crewChanges []wdb.FCrewAssignChange
+	for i, ds := range cms.DefaultShipArr {
+		if ds.AssignedCrewNo == 0 {
+			continue
+		}
+		crewChanges = append(crewChanges, wdb.FCrewAssignChange{
+			No:           ds.AssignedCrewNo,
+			AssignedId:   cms.FUi64Id(items[i].Id),
+			ShipCabinIdx: 1,
+		})
+	}
+	if len(crewChanges) > 0 {
+		if err := wdb.SaveCrewAssignments(s.UserId(), crewChanges); err != nil {
+			return err
+		}
 	}
 
 	// Ships live under the fleet store (store.Fleet.Ships). giveDefaultFleets
@@ -227,6 +250,20 @@ func giveDefaultShips(c *gin.Context, s *session.FSession) error {
 	}
 	for _, item := range items {
 		s.Store().Fleet.Ships.Add(item)
+	}
+
+	// Memory mirror of the crew placement is deferred: the register flow does not
+	// load the crew store (no LoadCrew), so s.Store().Crew is empty here and the
+	// client picks the assignments up fresh at crew/status. If a future flow loads
+	// crews before this runs, mirror + re-derive so the in-session rosters match DB.
+	if s.Store().Crew != nil && len(crewChanges) > 0 {
+		for _, ch := range crewChanges {
+			if item, ok := s.Store().Crew.Map[ch.No]; ok {
+				item.AssignedId = ch.AssignedId
+				item.ShipCabinIdx = ch.ShipCabinIdx
+			}
+		}
+		wfleet.DeriveShipRosters(s.Store().Fleet, s.Store().Crew)
 	}
 
 	return nil

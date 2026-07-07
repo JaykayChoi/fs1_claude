@@ -331,6 +331,26 @@ MonoBehaviour:
     m_Key: TileExpansionMaxReached
     m_Metadata:
       m_Items: []
+  - m_Id: 154465908092162048
+    m_Key: FleetSlotLocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162049
+    m_Key: ShipyardBusy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162050
+    m_Key: ShipyardLevelTooLow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162051
+    m_Key: ShipNotBuilding
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162052
+    m_Key: ShipStillBuilding
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

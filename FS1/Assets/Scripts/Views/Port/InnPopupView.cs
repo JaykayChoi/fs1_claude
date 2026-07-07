@@ -44,7 +44,7 @@ namespace FS1.Views.Port
         private const string LocNoCrewKey = "Loc_Inn_NoCrew";
         private const string LocRefreshCountdownKey = "Loc_Inn_RefreshCountdown"; // "{0}" = HH:MM:SS
         private const string LocIntimacyKey = "Loc_Inn_Intimacy";                 // "{0}" = value (… / 100)
-        private const string LocGiftNotYetKey = "Loc_FeatureNotYetAvailable";     // shared with UnlockService
+        private const string LocGiftNotYetKey = "Loc_FeatureNotYetAvailable";     // ConstraintMessage (client guard)
         private const string LocInnExpiredKey = "Loc_InnExpired";                 // ConstraintMessage (client guard)
         private const string LocNotEnoughGoldKey = "Loc_NotEnoughGold";           // ConstraintMessage (afford guard)
         private const string LocHireConfirmKey = "Loc_Inn_HireConfirm";           // confirm-before-hire prompt
@@ -53,7 +53,6 @@ namespace FS1.Views.Port
         private const string FallbackNoCrew = "고용할 수 있는 동료가 없습니다";
         private const string FallbackRefreshCountdown = "갱신까지 {0}";
         private const string FallbackIntimacy = "{0} / 100";
-        private const string FallbackGift = "아직 구현되지 않은 기능입니다";
         private const string FallbackInnExpired = "여관 정보가 만료되었습니다";
         private const string FallbackNotEnoughGold = "골드가 부족합니다";
         private const string FallbackHireConfirm =
@@ -370,7 +369,7 @@ namespace FS1.Views.Port
         // 선물하기 — not implemented yet (shared "feature not yet available" message).
         private void OnGiftClicked()
         {
-            ToastMsg.Show(CmsLocalization.Get(TableCommonUI, LocGiftNotYetKey, FallbackGift));
+            ToastMsg.Show(CmsLocalization.Get(TableConstraint, LocGiftNotYetKey, "아직 구현되지 않은 기능입니다"));
         }
 
         // Hire success-rate (intimacy) tier 1–5 from the 0–100 value: 1 = 0–19 (red, low success)

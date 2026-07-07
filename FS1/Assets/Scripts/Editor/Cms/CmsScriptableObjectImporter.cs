@@ -1833,7 +1833,7 @@ namespace FS1.Editor.Cms
         
         private static CmsDefaultShipRow ParseDefaultShipRow(string[] values)
         {
-            // default_ship.csv format: no,ship_no,fleet_idx
+            // default_ship.csv format: no,ship_no,fleet_idx,fleet_formation_idx,assigned_crew_no
             var row = new CmsDefaultShipRow
             {
                 
@@ -1845,6 +1845,12 @@ namespace FS1.Editor.Cms
                 
                 
                 FleetIdx = ParseInt(values[3]),
+                
+                
+                FleetFormationIdx = ParseInt(values[4]),
+                
+                
+                AssignedCrewNo = ParseInt(values[5]),
                 
                 
             };

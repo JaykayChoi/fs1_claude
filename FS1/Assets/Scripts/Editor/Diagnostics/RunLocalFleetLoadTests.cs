@@ -224,7 +224,7 @@ namespace FS1.Editor.Diagnostics
                     backend, new LocalFleetDatabase(backend), eventBus,
                     FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
                     fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms,
-                    new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalShipyardModel());
+                    new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalShipyardModel(), new LocalItemModel());
                 await fleetBackend.LoadAndPublishAsync();
             }
             finally
@@ -387,7 +387,7 @@ namespace FS1.Editor.Diagnostics
                     backend, new LocalFleetDatabase(backend), eventBus,
                     FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
                     fleetModel2, new LocalTrackModel(), crewModel2, crewDb2, rebuilder2, cms2,
-                    new LocalFleetWorld(fleetModel2, cms2, rebuilder2), new LocalShipyardModel());
+                    new LocalFleetWorld(fleetModel2, cms2, rebuilder2), new LocalShipyardModel(), new LocalItemModel());
                 await fleetBackend.LoadAndPublishAsync();
             }
             finally

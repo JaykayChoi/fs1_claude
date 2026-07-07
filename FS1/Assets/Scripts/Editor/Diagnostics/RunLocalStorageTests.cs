@@ -1700,7 +1700,7 @@ namespace FS1.Editor.Diagnostics
                 backend, new LocalFleetDatabase(backend), bus,
                 new NullTilemapProvider(), new GameClock(),
                 fleetModel4, new LocalTrackModel(), crewModel4, crewDb4, rebuilder4, cms4,
-                new LocalFleetWorld(fleetModel4, cms4, rebuilder4), new LocalShipyardModel());
+                new LocalFleetWorld(fleetModel4, cms4, rebuilder4), new LocalShipyardModel(), new LocalItemModel());
             FleetStatus captured = null;
             Action<FleetStatus> handler = s => captured = s;
             bus.Subscribe(handler);
@@ -2228,6 +2228,10 @@ namespace FS1.Editor.Diagnostics
             public UniTask<NetworkResponse<FleetAssignCrew>> ReqFleetAssignCrew(
                 ShipId shipId, List<CrewNo> crewNos,
                 Action<FleetAssignCrew> s = null, Action<Proto> e = null)
+                => throw new NotImplementedException();
+            public UniTask<NetworkResponse<FleetChangeFleet>> ReqFleetChangeFleet(
+                DefaultFleetNo fleetIdx, int formationIdx, ShipId shipId, List<CrewNo> crewNos,
+                Action<FleetChangeFleet> s = null, Action<Proto> e = null)
                 => throw new NotImplementedException();
             public UniTask<NetworkResponse<CheatItem>> ReqCheatItem(
                 ItemNo no, long amt, int lv = 0,

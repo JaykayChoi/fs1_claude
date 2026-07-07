@@ -330,7 +330,7 @@ namespace FS1.Editor.Diagnostics
 
             var portBackend = new LocalPortBackend(
                 backend, new LocalPortDatabase(backend, itemDb), bus, cms, portModel, crewModel, itemModel,
-                trackBackend);
+                new LocalItemWorld(itemModel, cms), trackBackend);
             await portBackend.LoadAndPublishAsync();
             return (portBackend, cms, bus);
         }

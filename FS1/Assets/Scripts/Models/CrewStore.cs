@@ -41,6 +41,10 @@ namespace FS1.Models
             // reflects assignments without waiting for the next full CrewStatus.
             eventBus.Subscribe<FacilityAssignCrew>(HandleFacilityAssignCrew);
             eventBus.Subscribe<FleetAssignCrew>(HandleFleetAssignCrew);
+            // fleet/changeFleet carries every crew whose assigned_id changed when a ship moves
+            // between the dock and a fleet (joining assigns a roster, docking clears it) — upsert
+            // each by No, exactly like the assignCrew handlers.
+            eventBus.Subscribe<FleetChangeFleet>(HandleFleetChangeFleet);
             // Crew GRANT sink (crew/hire response; cheat item / mail attachments synthesize
             // the same packet). The transport is the crew/hire response packet L2C.CrewHire —
             // emitted by the server's hire reply, and synthesized by NetworkClientBase from a
@@ -58,6 +62,7 @@ namespace FS1.Models
             eventBus.Unsubscribe<CrewPortStatus>(HandleCrewPortStatus);
             eventBus.Unsubscribe<FacilityAssignCrew>(HandleFacilityAssignCrew);
             eventBus.Unsubscribe<FleetAssignCrew>(HandleFleetAssignCrew);
+            eventBus.Unsubscribe<FleetChangeFleet>(HandleFleetChangeFleet);
             eventBus.Unsubscribe<CrewHire>(HandleCrewHire);
             lobby.OnSessionExpired -= HandleSessionExpired;
         }
@@ -88,6 +93,11 @@ namespace FS1.Models
         }
 
         private void HandleFleetAssignCrew(FleetAssignCrew data)
+        {
+            UpsertCrews(data?.Crews);
+        }
+
+        private void HandleFleetChangeFleet(FleetChangeFleet data)
         {
             UpsertCrews(data?.Crews);
         }

@@ -90,6 +90,15 @@ namespace FS1.Backend.Dev
             => buildMode.Current == BuildMode.Steam
                 ? local.AssignCrewAsync(shipId, crewNos, onSuccess, onError)
                 : remote.AssignCrewAsync(shipId, crewNos, onSuccess, onError);
+
+        /// <inheritdoc/>
+        public UniTask<NetworkResponse<FleetChangeFleet>> ChangeFleetAsync(
+            DefaultFleetNo fleetIdx, int formationIdx, ShipId shipId, List<CrewNo> crewNos,
+            Action<FleetChangeFleet> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.ChangeFleetAsync(fleetIdx, formationIdx, shipId, crewNos, onSuccess, onError)
+                : remote.ChangeFleetAsync(fleetIdx, formationIdx, shipId, crewNos, onSuccess, onError);
     }
 }
 #endif

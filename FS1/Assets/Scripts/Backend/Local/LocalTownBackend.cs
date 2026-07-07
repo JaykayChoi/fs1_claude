@@ -184,11 +184,12 @@ namespace FS1.Backend.Local
                 // 0, R5), then apply the commerce/accum gain through the economy seam, refresh the
                 // write-driven backup once for the committed tx, and publish.
                 //
-                // The gold consume delta (NEGATIVE amount) — the localbackend ItemDiffEvent bridge
-                // (DispatchResponseEffects does not run in localbackend; a spend → negative delta
-                // matched by Id).
-                List<Item> itemDiff =
-                    itemWorld.ConsumeStackItemToDiff(new Dictionary<int, long> { { goldItemNo, goldCount } });
+                // The gold consume delta (NEGATIVE amount) via the Money-guarded currency door
+                // (SpendCurrency — gold is Money, never in 선창; the guard makes it impossible to
+                // warehouse-only-consume a Goods material through this path). Feeds the localbackend
+                // ItemDiffEvent bridge (DispatchResponseEffects does not run in localbackend; a spend →
+                // negative delta matched by Id).
+                List<Item> itemDiff = itemWorld.SpendCurrency(goldItemNo, goldCount);
 
                 // Apply the commerce-exp gain + the accumulator (economy.Invest is self-contained: it
                 // mutates the shared commerce/accum models AND write-through persists them). Post-commit

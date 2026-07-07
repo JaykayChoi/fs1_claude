@@ -6,6 +6,7 @@ using UnityEngine.UIElements;
 using FS1.Cms;
 using FS1.Core;
 using FS1.Core.UI;
+using FS1.Factories;
 using FS1.ViewModels.Main;
 using FS1.Views.Common;
 
@@ -65,6 +66,9 @@ namespace FS1.Views.Main.Sections
         // particles — wired on the MainView prefab and passed through the ctor.
         private readonly IReadOnlyList<VectorImage> burstIcons;
 
+        // Opens the 함대 편성(FleetPopup) when the top-right fleet button is tapped (and unlocked).
+        private readonly FleetPopupFactory fleetPopupFactory;
+
         // Recurring glow-pulse handle for the completable marker; null when not pulsing.
         private IVisualElementScheduledItem glowSchedule;
         private bool glowPulseOn;
@@ -106,10 +110,12 @@ namespace FS1.Views.Main.Sections
         private StrokeFillLabel menuLabel;
 
         public HudHeaderSection(
-            VisualElement root, MainViewModel viewModel, IReadOnlyList<VectorImage> burstIcons)
+            VisualElement root, MainViewModel viewModel, IReadOnlyList<VectorImage> burstIcons,
+            FleetPopupFactory fleetPopupFactory)
             : base(root, viewModel)
         {
             this.burstIcons = burstIcons;
+            this.fleetPopupFactory = fleetPopupFactory;
         }
 
         public override void Setup()
@@ -184,8 +190,10 @@ namespace FS1.Views.Main.Sections
         {
             // Unlock-gated top-right buttons. The binder owns each click (the old direct
             // `.clicked +=` is removed so a locked tap can't double-fire) and the wrapping
-            // fbtn-col's hidden class. Crew/Fleet have no real action yet (no-op onUnlocked) so a
-            // locked-but-visible tap still toasts. extra-menu is NOT an unlock target — keep it direct.
+            // fbtn-col's hidden class. Fleet opens the 함대 편성 popup (no focus ship — the HUD
+            // button carries no specific ship context); Crew has no real action yet (no-op
+            // onUnlocked) so a locked-but-visible tap still toasts. extra-menu is NOT an unlock
+            // target — keep it direct.
             unfoldBinder = UnlockBinder.Bind(
                 unfoldButton, unfoldButton?.parent, UnlockNoTopRightExpandButton.Value, viewModel,
                 viewModel.OnUnfoldClicked);
@@ -201,7 +209,8 @@ namespace FS1.Views.Main.Sections
             crewBinder = UnlockBinder.Bind(
                 crewButton, crewButton?.parent, UnlockNoCrewButton.Value, viewModel, NoOp);
             fleetBinder = UnlockBinder.Bind(
-                fleetButton, fleetButton?.parent, UnlockNoFleetButton.Value, viewModel, NoOp);
+                fleetButton, fleetButton?.parent, UnlockNoFleetButton.Value, viewModel,
+                OpenFleetPopup);
             if (extraMenuButton != null) extraMenuButton.clicked += viewModel.ToggleMenu;
 
             viewModel.PlayerName.ValueChanged += OnPlayerNameChanged;
@@ -759,10 +768,18 @@ namespace FS1.Views.Main.Sections
             }
         }
 
-        // Crew/Fleet have no wired action yet; the unlock binder still gates their visibility and
-        // toasts a locked-but-visible tap. This is the no-op the binder runs when they unlock.
+        // Crew has no wired action yet; the unlock binder still gates its visibility and toasts a
+        // locked-but-visible tap. This is the no-op the binder runs when it unlocks.
         private static void NoOp()
         {
+        }
+
+        // Open the 함대 편성(FleetPopup) from the top-right fleet button — no focus ship, so the
+        // popup restores its last selection / a sensible default. Run only when unlocked (the
+        // UnlockBinder gates this handler; a locked-but-visible tap toasts instead).
+        private void OpenFleetPopup()
+        {
+            fleetPopupFactory?.Open();
         }
     }
 }

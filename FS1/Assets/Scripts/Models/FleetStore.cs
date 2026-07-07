@@ -94,6 +94,7 @@ namespace FS1.Models
             eventBus.Subscribe<FleetArrive>(HandleFleetArrive);
             eventBus.Subscribe<FS1.Network.L2C.FleetPath>(HandleFleetPath);
             eventBus.Subscribe<FleetAssignCrew>(HandleFleetAssignCrew);
+            eventBus.Subscribe<FleetChangeFleet>(HandleFleetChangeFleet);
             eventBus.Subscribe<FleetBuildShip>(HandleFleetBuildShip);
             eventBus.Subscribe<FleetGetShip>(HandleFleetGetShip);
             eventBus.Subscribe<TradeBuy>(HandleTradeBuy);
@@ -118,6 +119,7 @@ namespace FS1.Models
             eventBus.Unsubscribe<FleetArrive>(HandleFleetArrive);
             eventBus.Unsubscribe<FS1.Network.L2C.FleetPath>(HandleFleetPath);
             eventBus.Unsubscribe<FleetAssignCrew>(HandleFleetAssignCrew);
+            eventBus.Unsubscribe<FleetChangeFleet>(HandleFleetChangeFleet);
             eventBus.Unsubscribe<FleetBuildShip>(HandleFleetBuildShip);
             eventBus.Unsubscribe<FleetGetShip>(HandleFleetGetShip);
             eventBus.Unsubscribe<TradeBuy>(HandleTradeBuy);
@@ -162,9 +164,14 @@ namespace FS1.Models
 
         // fleet/buildShip reply: the deducted materials (data.ItemDiff) are applied by ItemStore via
         // the endpoint-agnostic ItemDiffEvent bridge (online DispatchResponseEffects; localbackend
-        // LocalShipyardBackend publishes it), so this only refreshes the shipyard snapshot.
+        // LocalShipyardBackend publishes it). When a docked-선창 build drew part of its materials from
+        // the FirstFleet's cargo the reply ALSO carries the updated Fleet (data.Fleet present only
+        // then), so refresh the cached fleet's cargo — a build that consumed 선창 changes cargo
+        // CONTENTS with no movement (RefreshFleetCacheIfPresent no-ops when Fleet is absent, i.e. an
+        // itemstore-only build). Then refresh the shipyard snapshot.
         private void HandleFleetBuildShip(FleetBuildShip data)
         {
+            RefreshFleetCacheIfPresent(data?.Fleet);
             if (data?.Shipyard == null)
             {
                 return;
@@ -207,6 +214,24 @@ namespace FS1.Models
             {
                 shipsById[ship.Id] = ship;
             }
+            RebuildShipView();
+            ShipUpdated?.Invoke();
+        }
+
+        // changeFleet response: the single moved Ship carries its new fleet_idx AND its new
+        // roster (dock↔fleet move). Upsert it by id and raise the same ShipUpdated signal the
+        // assignCrew path raises. changeFleet returns ONLY this one moved Ship, and that is
+        // sufficient because the client never triggers a cross-ship crew steal through changeFleet:
+        // the navigator picker forbids selecting a crew already aboard a different ship (it marks it
+        // 승선중 / non-selectable), so no roster-loser ship exists to go stale here. (Contrast the
+        // assignCrew path, whose response DOES carry every affected ship.) Absent Ship = nothing to apply.
+        private void HandleFleetChangeFleet(FleetChangeFleet data)
+        {
+            if (data?.Ship == null)
+            {
+                return;
+            }
+            shipsById[data.Ship.Id] = data.Ship;
             RebuildShipView();
             ShipUpdated?.Invoke();
         }

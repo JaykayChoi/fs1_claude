@@ -55,6 +55,22 @@ MonoBehaviour:
     m_Key: Loc_StorageLevelLocked
     m_Metadata:
       m_Items: []
+  - m_Id: 7736110838829056
+    m_Key: Loc_FeatureNotYetAvailable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7747628523442176
+    m_Key: Loc_FleetSlotLocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7933373427077120
+    m_Key: Loc_FleetNoShips
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7933373594849280
+    m_Key: Loc_FleetNotAtSettlement
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

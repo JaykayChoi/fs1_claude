@@ -53,6 +53,41 @@ func (this *FKaiju) onFleetAssignCrew() (l2c.IPacket, error) {
 	return packet, nil
 }
 
+// ReqFleetChangeFleet drives /secure/fleet/changeFleet — moves a ship between the
+// dock (fleetIdx 0) and a fleet (fleetIdx>=1). Joining a fleet assigns crewNos as the
+// ship's roster (>=1 required); moving to the dock clears the roster (crewNos ignored).
+// The response carries the moved ship + every crew whose assignment changed.
+func (this *FKaiju) ReqFleetChangeFleet(
+	fleetIdx cms.FDefaultFleetNo, formationIdx int32, shipId cms.FShipId, crewNos []cms.FCrewNo) {
+	packet := &c2l.FFleetChangeFleet{
+		FleetIdx:          fleetIdx,
+		FleetFormationIdx: formationIdx,
+		ShipId:            shipId,
+		CrewNos:           crewNos,
+	}
+	this.request("/secure/fleet/changeFleet", packet, this.onFleetChangeFleet)
+}
+
+func (this *FKaiju) onFleetChangeFleet() (l2c.IPacket, error) {
+	packet := &l2c.FFleetChangeFleet{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+
+	// Mirror the moved ship (fleet_idx updated) + every affected crew. Ships ride the
+	// fleet store; ensure the sub-stores exist (a changeFleet can precede fleet/status).
+	if this.store.Fleet == nil {
+		this.store.Fleet = genv.NewFleet()
+	}
+	if this.store.Fleet.Ships == nil {
+		this.store.Fleet.Ships = genv.NewShip()
+	}
+	this.store.Fleet.Ships.Add(shipFromProto(packet.Ship))
+	this.applyCrewProtos(packet.Crews)
+
+	return packet, nil
+}
+
 func (this *FKaiju) ReqFleetStatus() {
 	this.request("/secure/fleet/status", &c2l.FFleetStatus{}, this.onFleetStatus)
 }
@@ -226,10 +261,11 @@ func (this *FKaiju) onFleetStatus() (l2c.IPacket, error) {
 // already cabin-ordered (1-based on the server; [0] = captain).
 func shipFromProto(src co.FShip) *genv.FShipItem {
 	return &genv.FShipItem{
-		Id:              src.Id,
-		No:              src.No,
-		FleetIdx:        src.FleetIdx,
-		AssignedCrewNos: append([]cms.FCrewNo(nil), src.AssignedCrewNos...),
+		Id:                src.Id,
+		No:                src.No,
+		FleetIdx:          src.FleetIdx,
+		FleetFormationIdx: src.FleetFormationIdx,
+		AssignedCrewNos:   append([]cms.FCrewNo(nil), src.AssignedCrewNos...),
 	}
 }
 

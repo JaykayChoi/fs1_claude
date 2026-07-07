@@ -37,5 +37,15 @@ namespace FS1.Backend
             ShipId shipId, List<CrewNo> crewNos,
             Action<FleetAssignCrew> onSuccess = null,
             Action<Proto> onError = null);
+
+        // fleet/changeFleet: move a ship between dock (fleetIdx 0) and a fleet (fleetIdx>=1).
+        // Joining a fleet assigns crewNos (>=1 required) atomically with the fleet_idx change AND
+        // places the ship at formationIdx (the fleet slot NUMBER: 1..10, front slot = 1 — 0 is
+        // reserved for the dock); moving to the dock clears the roster and forces formationIdx 0.
+        // Response carries the moved ship + affected crews.
+        UniTask<NetworkResponse<FleetChangeFleet>> ChangeFleetAsync(
+            DefaultFleetNo fleetIdx, int formationIdx, ShipId shipId, List<CrewNo> crewNos,
+            Action<FleetChangeFleet> onSuccess = null,
+            Action<Proto> onError = null);
     }
 }

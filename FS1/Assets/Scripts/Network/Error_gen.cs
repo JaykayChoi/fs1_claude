@@ -104,6 +104,7 @@ namespace FS1.Network.Errors
         ShipyardLevelTooLow = 81,
         ShipNotBuilding = 82,
         ShipStillBuilding = 83,
+        FleetSlotLocked = 84,
     }
 
     [Serializable]
@@ -217,6 +218,7 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.ShipyardLevelTooLow, CodeStr = "ShipyardLevelTooLow", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.ShipNotBuilding, CodeStr = "ShipNotBuilding", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.ShipStillBuilding, CodeStr = "ShipStillBuilding", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.FleetSlotLocked, CodeStr = "FleetSlotLocked", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

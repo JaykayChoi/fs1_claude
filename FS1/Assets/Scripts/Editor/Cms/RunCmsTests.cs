@@ -389,6 +389,10 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
+                
+                
                 Debug.Log("✓ GetDefaultShip(1) 성공: ID 1");
                 
             }

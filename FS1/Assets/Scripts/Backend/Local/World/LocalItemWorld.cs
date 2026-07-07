@@ -545,6 +545,130 @@ namespace FS1.Backend.Local.World
                 : null;
             return result;
         }
+
+        // ConsumeWithCargoFallbackBatch consumes ONE material spend (itemNo × amount) for the
+        // facility status-batch settlement, itemstore-FIRST then 선창 cargo — the cargo-aware per-spend
+        // split extracted from LocalFacilityBackend.SettleAllFacilities. The facility iteration, the
+        // affordability (ownedByNo) pre-pass, and the settle bookkeeping STAY on the backend (L6); this
+        // op owns ONLY the split, so the settle loop routes every cargo-aware spend through the SAME
+        // named door as the single-shot ConsumeWithCargoFallback. It is a legitimate cargo-aware door
+        // (itemstore FIRST, cargo covers the shortfall) — NOT a warehouse-only Goods consume.
+        //
+        // The two batch-cumulative accumulators are advanced BY REFERENCE so the next (higher
+        // facility_id) facility in the pass sees BOTH reductions — the invariant that stops an
+        // intra-batch double-spend:
+        //   - consumed:      itemstore units drawn so far this batch (per item_no) — the caller's
+        //     ownedByNo subtracts it, and this op adds each drawn invPart into it.
+        //   - consumedCargo: 선창 cargo units drawn so far this batch (per item_no).
+        // `mergedSpends` is the pass-wide per-item_no ITEMSTORE total the caller persists +
+        // ConsumeStackItemToDiff-es post-commit (the localbackend defers the diff build to post-commit,
+        // where go builds it inline into mergedDiff — the pre-tx/post-commit split, otherwise identical).
+        // `cargoSlots` is the running shared parsed cargo list, mutated IN PLACE (DecrementCargoSlot),
+        // or null when the fleet is not docked (then cargoPart is always 0 by the caller's ownedByNo,
+        // so no cargo is drawn). Returns whether THIS spend drew from cargo — the caller ORs it into its
+        // running cargoChanged flag. The caller's ownedByNo already guaranteed combined sufficiency
+        // (invAvail + cargoAvail >= amount), so the cargo part never exceeds the remaining cargo; a
+        // no-op DecrementCargoSlot (accounting/cargo divergence — unreachable given ownedByNo) does NOT
+        // advance consumedCargo, so a later facility never under-sees the remaining cargo.
+        // SERVER-PARITY: go/lobbyd/world/witem/cargo_fallback.go#ConsumeWithCargoFallbackBatch — change both sides
+        internal bool ConsumeWithCargoFallbackBatch(
+            int itemNo, long amount,
+            Dictionary<int, long> mergedSpends, List<CargoSlot> cargoSlots,
+            Dictionary<int, long> consumed, Dictionary<int, long> consumedCargo)
+        {
+            // Net-available itemstore for this spend = live owned minus what earlier (lower
+            // facility_id) facilities already drew this pass. Clamp at 0 defensively.
+            consumed.TryGetValue(itemNo, out long invAlready);
+            long invAvail = itemModel.OwnedAmount(itemNo) - invAlready;
+            if (invAvail < 0)
+            {
+                invAvail = 0;
+            }
+            long invPart = amount < invAvail ? amount : invAvail; // min(amount, invAvail)
+            long cargoPart = amount - invPart;
+
+            bool cargoChanged = false;
+            if (invPart > 0)
+            {
+                mergedSpends.TryGetValue(itemNo, out long mergedRunning);
+                mergedSpends[itemNo] = mergedRunning + invPart;
+                consumed[itemNo] = invAlready + invPart;
+            }
+            if (cargoPart > 0 && cargoSlots != null)
+            {
+                if (LocalFleetModel.DecrementCargoSlot(cargoSlots, itemNo, cargoPart))
+                {
+                    consumedCargo.TryGetValue(itemNo, out long cargoRunning);
+                    consumedCargo[itemNo] = cargoRunning + cargoPart;
+                    cargoChanged = true;
+                }
+            }
+            return cargoChanged;
+        }
+
+        // MoveWarehouseToCargo debits `count` units of a Goods stack's itemNo from the itemstore
+        // (warehouse) and returns the matching NEGATIVE-delta Item list — the itemstore (warehouse)
+        // half of a warehouse→선창 (item/loadCargo) move. It is the ONE inherently warehouse-only-Goods
+        // need (you cannot load cargo FROM cargo); routing loadCargo's warehouse debit through this
+        // named door means no bare itemstore-consume is invoked directly at that site.
+        //
+        // SERVER-PARITY (INTENTIONAL DIVERGENCE): go's MoveWarehouseToCargo FUSES the warehouse-dec AND
+        // the cargo-inc (MergeCargo) into one call returning newCargo. The localbackend cannot fuse them:
+        // the destination cargo JSON must be built PRE-tx (it is written in the loadCargo tx), while the
+        // itemstore SpendStack must run POST-commit (mutate-after-commit — model == DB). So the cargo-inc
+        // stays on LocalFleetModel.MergeCargoSlot (pre-tx, per this codebase's item-world/fleet-model
+        // split — a cargo slot is a fleet-manifest op, not an item-world op); THIS method owns only the
+        // post-commit warehouse-dec half. Behaviour is byte-identical to the fused go op.
+        // MUST be called post-commit by the route (mutate-after-commit); the route owns publish.
+        // SERVER-PARITY: go/lobbyd/world/witem/cargo_fallback.go#MoveWarehouseToCargo — change both sides
+        public List<Item> MoveWarehouseToCargo(int itemNo, long count)
+        {
+            return ConsumeStackItemToDiff(new Dictionary<int, long> { { itemNo, count } });
+        }
+
+        // SpendCurrency debits `amount` units of a Money currency itemNo from the itemstore and builds
+        // the matching NEGATIVE-delta Item list — the single named op for currency (gold) spends, the
+        // deliberately Money-GUARDED sibling of ConsumeWithCargoFallback. Currency lives only in the
+        // vault and is NEVER held in the FirstFleet's 선창 (cargo holds Goods only), so there is
+        // intentionally NO cargo fallback here.
+        //
+        // The Money guard is what makes the single-door structure airtight: a Goods material can NEVER
+        // be warehouse-only-consumed through this door, because a non-Money itemNo throws (a routing bug
+        // — the material belongs on ConsumeWithCargoFallback — caught LOUDLY rather than silently
+        // skipping cargo). This is the C# mirror of the go panic; it can only fire on a programmer error.
+        //   - amount <= 0 is a no-op (a free cost — the caller's row carries no charge).
+        //   - Affordability is the caller's PRE-tx concern (CheckCost); this is the post-commit spend
+        //     (like ConsumeStackItemToDiff). A missing stack yields an empty list (ConsumeStackItemToDiff
+        //     skips a null spent entry), exactly as the caller's CheckCost would already have rejected.
+        // MUST be called post-commit by the route (mutate-after-commit); the route owns publish.
+        // SERVER-PARITY: go/lobbyd/world/witem/cargo_fallback.go#SpendCurrency — change both sides
+        public List<Item> SpendCurrency(int itemNo, long amount)
+        {
+            CmsItemRow row = cms.GetItem(itemNo);
+            if (row == null || row.ItemType != EItemType.Money)
+            {
+                // Money-guard: the currency door only spends Money. A Goods material reaching here is a
+                // routing bug (it belongs on ConsumeWithCargoFallback) — throw so it can never silently
+                // become a warehouse-only Goods consume.
+                throw new InvalidOperationException(
+                    $"SpendCurrency called with non-Money itemNo {itemNo} (currency door only)");
+            }
+            if (amount <= 0)
+            {
+                return new List<Item>();
+            }
+            return ConsumeStackItemToDiff(new Dictionary<int, long> { { itemNo, amount } });
+        }
+
+        // HasCurrency answers "does the itemstore hold ANY stack row of this currency itemNo" — the
+        // existence probe (NOT a consume), routed through the world so no backend touches LocalItemModel
+        // directly (the source-guard invariant, RunCargoFallbackGuardTests). Mirrors the go trade/sell
+        // goldStack != nil gate: HasStack(itemNo, 0) is true iff a row exists (any amount >= 0). No
+        // Money-guard — a read never mutates, so it cannot open a warehouse-only-Goods consume hole.
+        public bool HasCurrency(int itemNo)
+        {
+            return itemModel.HasStack(itemNo, 0);
+        }
     }
 }
 #endif

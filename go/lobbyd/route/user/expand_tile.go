@@ -71,22 +71,17 @@ func handleExpandTile(c *gin.Context) {
 		return
 	}
 
-	// Consume the expansion cost from the ITEMSTORE ONLY — a tile expansion never draws
-	// from 선창 cargo (unlike facility/buy). Some rows may be free (ItemNo == 0 or
-	// ItemAmount == 0) — then there is no consume and the item diff stays empty. Single-
-	// item cost path mirrors crew/hire (GetStackable + CountByNo + ConsumeStackItemToDiff
-	// + ValidateOptionalDiff), which is the buy.go witem/ValidateOptionalDiff idiom
-	// specialized to one item (no FoldMaterialNeeds/cargo-fallback multi-material fold).
+	// Consume the expansion cost from the ITEMSTORE ONLY — the cost is 골드 (Money), which
+	// is never in 선창 cargo, so this is a currency spend, NOT a Goods cargo-fallback consume.
+	// Some rows may be free (ItemNo == 0 or ItemAmount == 0) — then there is no consume and
+	// the item diff stays empty. SpendCurrency is Money-guarded (it panics on a Goods itemNo),
+	// so the "warehouse-only, never 선창" property is enforced structurally, not by convention.
 	itemDiff := genv.NewItemDiff()
 	if !row.ItemNo.IsInvalid() && row.ItemAmount > 0 {
-		stack := witem.GetStackable(s.Store().Inven, row.ItemNo)
-		if stack == nil || witem.CountByNo(s.Store().Inven, row.ItemNo) < int(row.ItemAmount) {
-			rtutil.JsonSerr(c, serr.CodeInsufficientItem)
-			return
-		}
-		witem.ConsumeStackItemToDiff(stack, int(row.ItemAmount), itemDiff)
+		witem.SpendCurrency(s.Store().Inven, row.ItemNo, int(row.ItemAmount), itemDiff)
 		// ValidateOptionalDiff runs the storage gate + insufficiency path; a true shortfall
-		// is rejected with CodeInsufficientItem inside JsonSerrFull.
+		// (incl. no gold at all, marked InsufficientItems by SpendCurrency) is rejected with
+		// CodeInsufficientItem inside JsonSerrFull.
 		if err := witem.ValidateOptionalDiff(c, s, itemDiff); err != nil {
 			rtutil.JsonSerrFull(c, err)
 			return

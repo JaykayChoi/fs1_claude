@@ -90,7 +90,7 @@ namespace FS1.ViewModels.Port
         {
             get
             {
-                Fleet fleet = fleetStore.FirstFleet;
+                FS1.Network.Fleet fleet = fleetStore.FirstFleet;
                 if (fleet?.Cargos == null)
                 {
                     return 0;

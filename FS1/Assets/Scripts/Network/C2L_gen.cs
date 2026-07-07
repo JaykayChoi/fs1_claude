@@ -46,40 +46,41 @@ namespace FS1.Network.C2L
         FleetArrive = 25,
         FleetAssignCrew = 26,
         FleetBuildShip = 27,
-        FleetGetShip = 28,
-        FleetPath = 29,
-        FleetStatus = 30,
-        FleetTarget = 31,
-        ItemLoadCargo = 32,
-        ItemStatus = 33,
-        ItemUnloadAllCargo = 34,
-        ItemUnloadCargo = 35,
-        Logout = 36,
-        MailDelete = 37,
-        MailRead = 38,
-        MailReceive = 39,
-        MailReceiveAll = 40,
-        MailStatus = 41,
-        Ping = 42,
-        PortStatus = 43,
-        PrologueCompleted = 44,
-        RegisterChat = 45,
-        RegisterNickname = 46,
-        ServiceStatus = 47,
-        TownInvest = 48,
-        TrackMainQuestAccept = 49,
-        TrackMainQuestReward = 50,
-        TrackMainQuestComplete = 51,
-        TrackStatus = 52,
-        TradeBuy = 53,
-        TradePortStatus = 54,
-        TradeSell = 55,
-        Verify = 56,
+        FleetChangeFleet = 28,
+        FleetGetShip = 29,
+        FleetPath = 30,
+        FleetStatus = 31,
+        FleetTarget = 32,
+        ItemLoadCargo = 33,
+        ItemStatus = 34,
+        ItemUnloadAllCargo = 35,
+        ItemUnloadCargo = 36,
+        Logout = 37,
+        MailDelete = 38,
+        MailRead = 39,
+        MailReceive = 40,
+        MailReceiveAll = 41,
+        MailStatus = 42,
+        Ping = 43,
+        PortStatus = 44,
+        PrologueCompleted = 45,
+        RegisterChat = 46,
+        RegisterNickname = 47,
+        ServiceStatus = 48,
+        TownInvest = 49,
+        TrackMainQuestAccept = 50,
+        TrackMainQuestReward = 51,
+        TrackMainQuestComplete = 52,
+        TrackStatus = 53,
+        TradeBuy = 54,
+        TradePortStatus = 55,
+        TradeSell = 56,
+        Verify = 57,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 57;
+        public const int Max = 58;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -388,6 +389,19 @@ namespace FS1.Network.C2L
         public EC2lType PacketType()
         {
             return EC2lType.FleetBuildShip;
+        }
+    }
+
+    [Serializable]
+    public class FleetChangeFleet : IC2lPacket
+    {
+        public DefaultFleetNo FleetIdx { get; set; }
+        public int FleetFormationIdx { get; set; }
+        public ShipId ShipId { get; set; }
+        public List<CrewNo> CrewNos { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FleetChangeFleet;
         }
     }
 

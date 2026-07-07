@@ -4,7 +4,6 @@ package facility
 import (
 	"fs1/cms"
 	"fs1/common/timeop"
-	"fs1/common/zapper"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
@@ -152,14 +151,15 @@ func handleStatus(c *gin.Context) {
 // returns the LIVE stack amount MINUS what earlier (lower facility_id) facilities already consumed
 // this pass, so productionMaterialCount sees the net-available amount — facility B can only use the
 // material facility A left. Each settled facility's spends are folded into ONE pass-wide mergedDiff
-// via witem.ConsumeStackItemToDiff (which folds repeated same-itemNo calls into a single DecStack
-// validated against the live stack) and added to `consumed`, each exactly once. The live Inven is
+// via witem.ConsumeWithCargoFallbackBatch (which routes the itemstore part through the shared
+// DecStack primitive, folding repeated same-itemNo calls into a single DecStack validated against
+// the live stack) and added to `consumed`, each exactly once. The live Inven is
 // NEVER mutated here; the caller applies the merged diff once, post-commit. Do NOT pre-decrement the
 // stacks AND subtract `consumed` — that double-counts.
 //
 // ASSUMPTION (mirrors productionMaterialCount): a recipe never lists the same material item_no twice.
-// The index-by-index spends would over-count a duplicated material's affordability, but
-// ConsumeStackItemToDiff folds the consume by item_no and witem.ValidateDiff would then reject — so
+// The index-by-index spends would over-count a duplicated material's affordability, but the batch
+// door folds the itemstore consume by item_no and witem.ValidateDiff would then reject — so
 // the worst case is a legitimate settle rejected, never an over-spend. No current recipe duplicates a
 // material; the localbackend backend folds by distinct item_no (a documented, pre-existing divergence).
 // The cargo-fallback extension (선창): when the FirstFleet is docked at the homestead,
@@ -223,37 +223,17 @@ func settleAllFacilities(s *session.FSession, now int64,
 		}
 
 		// Fold this facility's spends into the ONE merged diff and the cumulative
-		// accumulators, splitting each spend itemstore-first then cargo. ownedByNo already
-		// guaranteed combined sufficiency (invAvail + cargoAvail >= amount), so the cargo
-		// part never exceeds the remaining cargo. The accumulators make the next (higher
-		// facility_id) facility see both reductions — preventing intra-batch double-spend.
+		// accumulators through the shared cargo-aware batch door: each spend is split
+		// itemstore-first then cargo, and the consumed/consumedCargo accumulators (passed by
+		// reference) make the next (higher facility_id) facility see both reductions —
+		// preventing intra-batch double-spend. ownedByNo already guaranteed combined
+		// sufficiency (invAvail + cargoAvail >= amount) for every spend, so the cargo part
+		// never exceeds the remaining cargo.
 		for _, spend := range res.Spends {
-			invAvail := liveInv(spend.ItemNo) - consumed[spend.ItemNo]
-			if invAvail < 0 {
-				invAvail = 0
-			}
-			invPart := min(spend.Amount, invAvail)
-			cargoPart := spend.Amount - invPart
-
-			if invPart > 0 {
-				witem.ConsumeStackItemToDiff(witem.GetStackable(inven, spend.ItemNo), int(invPart), mergedDiff)
-				consumed[spend.ItemNo] += invPart
-			}
-			if cargoPart > 0 {
-				var ch bool
-				newCargo, ch = genv.DecrementCargo(newCargo, spend.ItemNo, int64(cargoPart))
-				if ch {
-					cargoChanged = true
-					consumedCargo[spend.ItemNo] += cargoPart
-				} else {
-					// ownedByNo guaranteed invAvail + cargoAvail >= amount, so a no-op decrement
-					// means the affordability accounting and the live cargo diverged. Never
-					// advance consumedCargo off a decrement that did not land — later facilities
-					// in this pass would under-see the remaining cargo; log loudly instead.
-					zapper.Error("Facility settle cargo decrement no-op — accounting/cargo divergence",
-						"ItemNo", int(spend.ItemNo), "CargoPart", cargoPart)
-				}
-			}
+			var ch bool
+			newCargo, ch = witem.ConsumeWithCargoFallbackBatch(
+				inven, spend.ItemNo, spend.Amount, mergedDiff, newCargo, consumed, consumedCargo)
+			cargoChanged = cargoChanged || ch
 		}
 
 		settled = append(settled, wdb.FFacilitySettlementRow{

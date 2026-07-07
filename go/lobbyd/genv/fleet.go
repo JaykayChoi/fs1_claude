@@ -269,6 +269,13 @@ type FShipItem struct {
 	No       cms.FShipNo
 	FleetIdx int32
 
+	// FleetFormationIdx is the ship's slot position within its fleet. VALUE MEANING:
+	// 0 = dock (not in any fleet — dock ships keep 0); 1..10 = the fleet slot NUMBER,
+	// where the FRONT slot is 1 (NOT 0 — 0 is reserved for the dock). Front slots fill
+	// contiguously (only the lowest empty slot is composable). Persisted in
+	// ships.fleet_formation_idx; the fleet grid renders each ship into slot == FleetFormationIdx.
+	FleetFormationIdx int32
+
 	// AssignedCrewNos is the ship's ordered roster — DERIVED, memory-only,
 	// never persisted. Rebuilt from the crews map (crews whose AssignedId ==
 	// this ship's Id, sorted by ShipCabinIdx ASC; cabins are 1-based, so the

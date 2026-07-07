@@ -561,8 +561,9 @@ namespace FS1.Backend.Local
                 // Goods/regular DefaultItem rows and SKIPS facility/crew-type (those route through
                 // the shared pipeline below). Ships ride the fleet domain (fleetDb.SeedDefaultShips,
                 // not a standalone ship DB) and mirror lobbyd giveDefaultShips (DefaultShip CMS
-                // rows; runs after fleets like the server's giveDefaults order; NO crew assignment
-                // at seed — new saves start with zero assigned crews).
+                // rows; runs after fleets like the server's giveDefaults order). A DefaultShip's
+                // assigned_crew_no is placed on its ship by AssignDefaultShipCrews below — AFTER the
+                // crew-type item grants, since the localbackend seeds crews last.
                 itemDb.SeedDefaults(conn, userId, defaultItemRows);
                 facilityDb.SeedDefaults(conn, userId, defaultFacilityRows);
                 fleetDb.SeedDefaults(conn, userId, defaultFleetRows);
@@ -594,6 +595,12 @@ namespace FS1.Backend.Local
                 {
                     itemDb.GrantAttachments(conn, userId, facilityCrewGrants, cms, null);
                 }
+
+                // Now that the crews rows exist (crew-type default items granted above), place each
+                // DefaultShip's assigned_crew_no on its ship — the localbackend mirror of go
+                // giveDefaultShips' crew assignment. MUST run after the crew grants (localbackend seeds
+                // crews LAST, unlike go where crews seed before ships).
+                fleetDb.AssignDefaultShipCrews(conn, userId, defaultShipRows);
 
                 txResult = new NewSaveResult
                 {

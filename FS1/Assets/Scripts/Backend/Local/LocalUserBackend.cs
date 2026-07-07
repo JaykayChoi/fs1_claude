@@ -310,13 +310,14 @@ namespace FS1.Backend.Local
 
                 // After commit (main thread via the resumed SyncContext): mutate the Secure* count,
                 // spend the cost item in the shared model + build the negative-delta ItemDiff, refresh
-                // the write-driven .bak ONCE for the whole tx, then publish. ConsumeStackItemToDiff
-                // SpendStacks the single cost entry and returns the { Amount = -costAmount } Item.
+                // the write-driven .bak ONCE for the whole tx, then publish. The expand_tile cost is
+                // 골드 (Money — verified; TileExpansion.ItemNo is the gold currency), so it routes through
+                // the Money-guarded currency door SpendCurrency (a Goods cost would throw loudly rather
+                // than silently warehouse-only-consume it). Returns the { Amount = -costAmount } Item.
                 homesteadExpansionCount = (SecureInt)next;
 
                 List<Item> itemDiff = hasCost
-                    ? itemWorld.ConsumeStackItemToDiff(
-                        new Dictionary<int, long> { { costItemNo, costAmount } })
+                    ? itemWorld.SpendCurrency(costItemNo, costAmount)
                     : new List<Item>();
 
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);

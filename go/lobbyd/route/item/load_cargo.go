@@ -111,18 +111,17 @@ func handleLoadCargo(c *gin.Context) {
 		return
 	}
 
-	// Build the itemstore consume diff and validate it (defense-in-depth; the explicit
-	// check above gives the precise CodeInsufficientItem first).
+	// Fuse the warehouse→선창 move: MoveWarehouseToCargo debits the itemstore (into itemDiff)
+	// AND returns the post-load cargo off a COPY (destination slot AverageCost blended from
+	// the SOURCE stack's average_cost) in ONE op — the single fused door so no bare
+	// warehouse-only-Goods consume export survives. Validate the consume diff (defense-in-
+	// depth; the explicit sufficiency check above gives the precise CodeInsufficientItem first).
 	itemDiff := genv.NewItemDiff()
-	witem.ConsumeStackItemToDiff(stack, int(packet.Count), itemDiff)
+	newCargo := witem.MoveWarehouseToCargo(stack, int64(packet.Count), fleet.Cargo, itemDiff)
 	if err := witem.ValidateDiff(c, s, itemDiff); err != nil {
 		rtutil.JsonSerrFull(c, err)
 		return
 	}
-
-	// Build the post-load cargo off a COPY (no mutation until the tx commits). The
-	// destination slot's AverageCost is blended from the SOURCE stack's average_cost.
-	newCargo := genv.MergeCargo(fleet.Cargo, packet.ItemNo, int64(packet.Count), stack.AverageCost)
 
 	// Single transaction: itemstore consume + fleet cargo commit together (no trackDiff
 	// — cargo is not an inventory acquisition).

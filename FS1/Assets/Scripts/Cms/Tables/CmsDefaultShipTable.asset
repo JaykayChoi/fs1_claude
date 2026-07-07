@@ -16,3 +16,5 @@ MonoBehaviour:
   - No: 1
     ShipNo: 1
     FleetIdx: 1
+    FleetFormationIdx: 1
+    AssignedCrewNo: 1

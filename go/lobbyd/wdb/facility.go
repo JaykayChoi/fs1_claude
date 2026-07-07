@@ -181,7 +181,7 @@ func MoveFacility(userId cms.FUserId, facilityId cms.FFacilityId, posX, posY, di
 //
 // It MUST be appended in the canonical lock slot: AFTER the facilities write and
 // BEFORE main_quests (saveTrackDiffBatch) — order items(8) → facilities(11) →
-// fleets(14) → main_quests(15) (GO_RULE.md). The write is a single-row UPDATE of just
+// fleets(15) → main_quests(16) (GO_RULE.md). The write is a single-row UPDATE of just
 // the `cargo` JSON column keyed on (user_id, fleet_idx) — pos/target/move_start are
 // untouched (a consume does not move the fleet). newCargo is the fully-decremented
 // post-consume slice; an empty slice marshals to SQL NULL (cargo cleared), matching
@@ -216,7 +216,7 @@ func appendCargoUpdate(batch dbe.IBatch, userId cms.FUserId, fleetIdx cms.FDefau
 // trackDiff is the GetItem accumulation that rides this same transaction (nil-safe —
 // non-acquisition callers pass nil); saveTrackDiffBatch is appended LAST so the
 // main_quests write follows the domain writes, honouring the lock order
-// items(8) < facilities(11) < fleets(14) < main_quests(15).
+// items(8) < facilities(11) < fleets(15) < main_quests(16).
 //
 // fleetIdx/newCargo/cargoChanged carry the 선창 cargo-fallback tail: when the material
 // consume drew a shortfall from the FirstFleet's cargo, the fleets UPDATE rides this
@@ -225,7 +225,7 @@ func appendCargoUpdate(batch dbe.IBatch, userId cms.FUserId, fleetIdx cms.FDefau
 //
 // DB lock order: items+facilities+crews (via saveInventoryBatch) → fleets → main_quests.
 // saveInventoryBatch writes items(8) then facilities(11) then crews(12); the cargo
-// UPDATE touches fleets(14); saveTrackDiffBatch touches main_quests(15) — strictly
+// UPDATE touches fleets(15); saveTrackDiffBatch touches main_quests(16) — strictly
 // ascending, no opposite-order acquisition.
 func SaveFacilityBuy(userId cms.FUserId,
 	itemDiff *genv.FItemDiff, trackDiff *genv.FTrackDiff,

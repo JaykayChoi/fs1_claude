@@ -25,9 +25,9 @@ namespace FS1.Editor.Diagnostics
     //   1. CreateNewSaveAsync seeds ship rows from CMS DefaultShip (mirrors lobbyd
     //      giveDefaultShips), and the ships table exists after a new save.
     //   2. LocalFleetBackend.LoadAndPublishAsync publishes FleetStatus.Ships containing
-    //      one Ship entry per seeded ship row, each with an EMPTY AssignedCrewNos list
-    //      (new saves have no crews assigned yet — the default_ship.assigned_crew_nos
-    //      column was removed from the CMS schema, matching the go server).
+    //      one Ship entry per seeded ship row, each with the roster its DefaultShip row's
+    //      assigned_crew_no specifies (0 = crew-less; non-zero = that crew at cabin 1,
+    //      placed by AssignDefaultShipCrews — matching the go server's giveDefaultShips).
     //
     // The test steam id is distinct from every other runner (each maps to its own
     // LocalBackend_{id}.db file) to avoid cross-runner interference.
@@ -65,8 +65,8 @@ namespace FS1.Editor.Diagnostics
 
             await Run("Seed: CreateNew 가 CMS DefaultShip 행을 ships 테이블에 시드",
                 TestNewGameSeedsDefaultShips, v => passed += v, e => failed += e);
-            await Run("Load: LoadAndPublishAsync 가 FleetStatus.Ships 에 빈 roster ship 목록 발행",
-                TestLoadPublishesShipsWithEmptyRosters, v => passed += v, e => failed += e);
+            await Run("Load: LoadAndPublishAsync 가 FleetStatus.Ships 를 assigned_crew_no 대로 roster 발행",
+                TestLoadPublishesShipsWithRosters, v => passed += v, e => failed += e);
 
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -178,12 +178,12 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
-        // Test 2 — after CreateNew (which seeds ships from CMS), LoadAndPublishAsync
-        // publishes a FleetStatus whose Ships list contains one Ship per seeded ship
-        // row, each with an EMPTY AssignedCrewNos list (new saves have no crew
-        // assignments — the default_ship.assigned_crew_nos column was removed from the
-        // CMS schema). Verifies that ships ride the fleet status surface correctly.
-        private static async UniTask TestLoadPublishesShipsWithEmptyRosters()
+        // Test 2 — after CreateNew (which seeds ships from CMS + places each DefaultShip's
+        // assigned_crew_no), LoadAndPublishAsync publishes a FleetStatus whose Ships list
+        // contains one Ship per seeded ship row, each with the roster its DefaultShip row's
+        // assigned_crew_no specifies. Verifies that ships ride the fleet status surface
+        // correctly AND that the default crew placement is derived into the roster.
+        private static async UniTask TestLoadPublishesShipsWithRosters()
         {
             await LocalBackendTestSupport.CleanupTestDbFilesAsync(TestSteamId);
 
@@ -227,7 +227,7 @@ namespace FS1.Editor.Diagnostics
                     backend, new LocalFleetDatabase(backend), eventBus,
                     FleetTestTilemapSupport.AllOceanProvider(), new GameClock(),
                     fleetModel, new LocalTrackModel(), crewModel, crewDb, rebuilder, cms,
-                    new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalShipyardModel());
+                    new LocalFleetWorld(fleetModel, cms, rebuilder), new LocalShipyardModel(), new LocalItemModel());
                 await fleetBackend.LoadAndPublishAsync();
             }
             finally
@@ -250,24 +250,49 @@ namespace FS1.Editor.Diagnostics
                     $"want {cmsRows.Count} (one per CMS default ship)");
             }
 
-            // Each published ship must have an empty (not null) AssignedCrewNos list —
-            // new saves have no crew assignments (the server does not pre-assign crews
-            // at save creation, and the default_ship.assigned_crew_nos CMS column was
-            // removed to match that behaviour localbackend).
+            // Each published ship's derived roster must match its DefaultShip row's
+            // assigned_crew_no (0 = crew-less; non-zero = exactly that crew at cabin 1, placed by
+            // AssignDefaultShipCrews). The ship is keyed to its CMS row by
+            // (ship_no, fleet_idx, fleet_formation_idx) — mirrors go TestGiveDefaultShips.
             foreach (Ship ship in captured.Ships)
             {
                 if (ship.AssignedCrewNos == null)
                 {
                     throw new Exception(
                         $"Ship Id={(ulong)ship.Id} No={(int)ship.No}: " +
-                        "AssignedCrewNos is null (must be an empty list)");
+                        "AssignedCrewNos is null (must be a list)");
                 }
-                if (ship.AssignedCrewNos.Count != 0)
+                CmsDefaultShipRow d = null;
+                foreach (CmsDefaultShipRow r in cmsRows)
+                {
+                    if (r.ShipNo == (int)ship.No && r.FleetIdx == ship.FleetIdx &&
+                        r.FleetFormationIdx == ship.FleetFormationIdx)
+                    {
+                        d = r;
+                        break;
+                    }
+                }
+                if (d == null)
                 {
                     throw new Exception(
-                        $"Ship Id={(ulong)ship.Id} No={(int)ship.No}: " +
-                        $"AssignedCrewNos.Count={ship.AssignedCrewNos.Count}, " +
-                        "want 0 (no crew assigned at new-save time)");
+                        $"Ship No={(int)ship.No} fleet_idx={ship.FleetIdx} " +
+                        $"formation={ship.FleetFormationIdx} matches no DefaultShip row");
+                }
+                if (d.AssignedCrewNo == 0)
+                {
+                    if (ship.AssignedCrewNos.Count != 0)
+                    {
+                        throw new Exception(
+                            $"Ship No={(int)ship.No}: no assigned_crew_no but roster count=" +
+                            $"{ship.AssignedCrewNos.Count}");
+                    }
+                }
+                else if (ship.AssignedCrewNos.Count != 1 ||
+                    (int)ship.AssignedCrewNos[0] != d.AssignedCrewNo)
+                {
+                    throw new Exception(
+                        $"Ship No={(int)ship.No}: roster must be [{d.AssignedCrewNo}] " +
+                        $"(assigned_crew_no), got count={ship.AssignedCrewNos.Count}");
                 }
             }
         }

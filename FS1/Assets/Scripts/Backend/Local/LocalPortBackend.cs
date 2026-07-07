@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Backend;
+using FS1.Backend.Local.World;
 using FS1.Cms;
 using FS1.Network;
 using FS1.Network.Core;
@@ -45,7 +46,17 @@ namespace FS1.Backend.Local
         private readonly ICmsProvider cms;
         private readonly LocalPortModel model;
         private readonly LocalCrewModel crewModel;
+
+        // The SHARED Secure* items model — held ONLY for the freshness guard (LoadedForSaveId). The
+        // hire cost affordability check + the spend route through itemWorld (the single door), never a
+        // bare LocalItemModel HasStack/SpendStack (RunCargoFallbackGuardTests).
         private readonly LocalItemModel itemModel;
+
+        // The localbackend witem mirror — the hire cost (골드, a Money currency; Crew.csv HireItemNo is
+        // 0 or 골드) routes its affordability gate (CheckCost) + the post-commit spend
+        // (SpendCurrency — Money-guarded, so a future Goods-material hire cost would throw loudly rather
+        // than silently skip the cargo door) through it.
+        private readonly LocalItemWorld itemWorld;
 
         // GetItem 적립 진입점 (단일 LocalTrackBackend) — hire 의 backing crew-type ItemNo GetItem
         // 적립을 같은 hire tx 에 끼워 넣는다 (Facility buy / Mail receive 와 동일 패턴).
@@ -59,7 +70,7 @@ namespace FS1.Backend.Local
         public LocalPortBackend(
             LocalBackend backend, ILocalPortDatabase db, NetworkEventBus eventBus,
             ICmsProvider cms, LocalPortModel model, LocalCrewModel crewModel, LocalItemModel itemModel,
-            LocalTrackBackend trackBackend)
+            LocalItemWorld itemWorld, LocalTrackBackend trackBackend)
         {
             this.backend = backend;
             this.db = db;
@@ -68,6 +79,7 @@ namespace FS1.Backend.Local
             this.model = model;
             this.crewModel = crewModel;
             this.itemModel = itemModel;
+            this.itemWorld = itemWorld;
             this.trackBackend = trackBackend;
         }
 
@@ -301,11 +313,13 @@ namespace FS1.Backend.Local
                     return new NetworkResponse<CrewHire> { IsSuccess = true, Data = failHire };
                 }
 
-                // (5) Validate the hire cost against the Secure* item model (skip for a free crew).
+                // (5) Validate the hire cost against the Secure* item model via the world affordability
+                // read (CheckCost — no bare LocalItemModel probe, per RunCargoFallbackGuardTests). Skip
+                // for a free crew. The cost is 골드 (Money), spent post-commit via SpendCurrency.
                 int hireItemNo = crewRow.HireItemNo;
                 long hireAmount = crewRow.HireItemAmount;
                 bool hasCost = hireItemNo != 0 && hireAmount > 0;
-                if (hasCost && !itemModel.HasStack(hireItemNo, hireAmount))
+                if (hasCost && !itemWorld.CheckCost(hireItemNo, hireAmount))
                 {
                     return LocalReject.Create<CrewHire>(eventBus, EErrorCode.InsufficientItem, onError);
                 }
@@ -353,25 +367,14 @@ namespace FS1.Backend.Local
                     return LocalReject.Create<CrewHire>(eventBus, EErrorCode.CrewSaveFailed, onError);
                 }
 
-                // (7) After commit: deduct the cost from the items model (negative-delta for the
-                // ItemDiffEvent bridge), add the granted crew, reflect the now-durable inn flag, and
-                // build the post-hire inn for the response (the client overwrites its cache from it).
-                var itemDiff = new List<Item>(1);
-                if (hasCost)
-                {
-                    ItemModelEntry spent = itemModel.SpendStack(hireItemNo, hireAmount);
-                    if (spent != null)
-                    {
-                        itemDiff.Add(new Item
-                        {
-                            Id = (ItemId)(ulong)spent.Id,
-                            No = (ItemNo)spent.No,
-                            Amount = (I64Id)(-hireAmount),
-                            Lv = spent.Lv,
-                            Opt = spent.Opt,
-                        });
-                    }
-                }
+                // (7) After commit: deduct the cost from the items model via the Money-guarded currency
+                // door (SpendCurrency — the negative-delta Item list feeds the ItemDiffEvent bridge), add
+                // the granted crew, reflect the now-durable inn flag, and build the post-hire inn for the
+                // response (the client overwrites its cache from it). A free crew (hasCost false) yields
+                // an empty diff.
+                List<Item> itemDiff = hasCost
+                    ? itemWorld.SpendCurrency(hireItemNo, hireAmount)
+                    : new List<Item>();
 
                 CrewModelEntry granted = crewModel.AddGranted(crewNoValue);
 

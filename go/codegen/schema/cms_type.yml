@@ -86,6 +86,10 @@ default_ship:
       type: ref.id.ship
     - name: fleet_idx
       type: int32
+    - name: fleet_formation_idx
+      type: int32
+    - name: assigned_crew_no
+      type: ref.id.crew
 
 dialogue:
   export: all

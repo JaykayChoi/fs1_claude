@@ -570,8 +570,10 @@ namespace FS1.Backend.Local
                 // so a missing gold row would silently credit nothing while the cargo decrement still
                 // commits — a loss of the sale proceeds. Reject before the tx (mirror go). Unreachable
                 // in normal play (a seller always holds a gold stack), but go-faithful + closes the
-                // silent-loss footgun. HasStack(_, 0) is true iff a gold row exists (any amount >= 0).
-                if (!itemModel.HasStack(goldItemNo, 0))
+                // silent-loss footgun. HasCurrency(itemNo) is true iff a gold row exists (any amount
+                // >= 0) — the existence probe routed through the world so no backend touches
+                // LocalItemModel directly (RunCargoFallbackGuardTests).
+                if (!itemWorld.HasCurrency(goldItemNo))
                 {
                     return RejectSell(EErrorCode.InvalidState, onError);
                 }

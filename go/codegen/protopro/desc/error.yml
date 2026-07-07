@@ -204,3 +204,8 @@ errors:
     handle: toast
   - name: ship_still_building            # 건조 시간(ShipbuildingTimeSec)이 아직 안 지남
     handle: toast
+  # fleet/changeFleet: 함대에 남은 열린 슬롯이 없음(유저 레벨로 잠긴 슬롯). 유저가 대처 가능한
+  # 일상적 거절이므로 handle:toast — invalid_param(handle:close)로 앱을 종료시키면 안 됨. 클라이언트도
+  # 편성 전에 선제적으로 막지만, 조작된/레이스 요청이 서버에 도달해도 앱을 닫지 않도록 전용 코드를 둔다.
+  - name: fleet_slot_locked              # changeFleet: 대상 함대에 열린 빈 편성 슬롯이 없음
+    handle: toast

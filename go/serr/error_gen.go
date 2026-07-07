@@ -116,8 +116,9 @@ const (
 	CodeShipyardLevelTooLow        ECodeType = 81
 	CodeShipNotBuilding            ECodeType = 82
 	CodeShipStillBuilding          ECodeType = 83
+	CodeFleetSlotLocked            ECodeType = 84
 )
-const CodeMax ECodeType = 84
+const CodeMax ECodeType = 85
 
 var gStrsCode = [...]string{
 	"NoError",
@@ -204,6 +205,7 @@ var gStrsCode = [...]string{
 	"ShipyardLevelTooLow",
 	"ShipNotBuilding",
 	"ShipStillBuilding",
+	"FleetSlotLocked",
 }
 
 func (this ECodeType) String() string {
@@ -632,6 +634,11 @@ var gErrorList = []*FError{
 	},
 	{
 		CodeShipStillBuilding,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFleetSlotLocked,
 		HandleToast,
 		nil,
 	},
