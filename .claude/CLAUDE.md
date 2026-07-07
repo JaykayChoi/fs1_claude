@@ -85,9 +85,7 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 - **Keep bare `server` only for** the umbrella concept (a statement true of EITHER authority), or transport/shape-level uses where the go/local distinction is irrelevant (`server response`, `server-aligned time`, `server-state cache`, HTTP `server`). When unsure whether a `server` means the go server specifically, prefer `go server`.
 
 ### Git Rules
-- When the user says "깃에 올려줘" (push to git), **always commit AND push** (not just commit)
 - **Only commit/push when the user explicitly requests it.** Never auto-commit or push on your own initiative.
-- **Include the Claude session ID in every commit message footer**, on its own line: `Claude-Session: <session-id>`. The session ID is the value passed to `--resume` to continue this conversation. Get it from the **`$CLAUDE_CODE_SESSION_ID`** env var (NOT `$CLAUDE_SESSION_ID` — that name is unset). If it is ever empty, the id is the basename of this session's transcript file: `~/.claude/projects/<project-slug>/<id>.jsonl` (the most recently modified one).
 - **Submodule handling on push:**
   - **Commit hash change** (e.g. `-Subproject commit ffed303...` → `+Subproject commit b619e3e...`): **include in the commit**. This is an intentional submodule HEAD move that must be recorded.
   - **`-dirty` suffix only** (no hash change): **exclude from the commit**. This indicates uncommitted changes inside the submodule — those must be committed from within the submodule repo first, not captured as a dirty pointer.
