@@ -20,3 +20,6 @@
 - name: crew
   type: cms.crew_no
   file: const
+- name: mail
+  type: cms.mail_no
+  file: const

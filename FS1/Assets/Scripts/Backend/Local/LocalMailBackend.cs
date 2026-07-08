@@ -144,11 +144,15 @@ namespace FS1.Backend.Local
             //
             // Deliberately NOT taken under `mutationLock` (Decision 2): this reload — and
             // RefreshStatusAsync — is only ever invoked from single-threaded main-loop call sites
-            // (the login status sweep + the MailStore re-fetch after a mutation ACK), and UniTask
+            // (the login status sweep, the MailStore re-fetch after a mutation ACK, and the
+            // cross-domain delivery-mail republish after a committed tx that inserted a mail row —
+            // LocalCheatBackend cheat mail, LocalAuctionBackend buy/cancel), and UniTask
             // resumes continuations on the captured main-thread SyncContext, so a LoadFrom can never
             // actually overlap an in-flight mutation's post-commit model apply. `mutationLock` guards
             // the mutation paths against rapid double-action; the load/refresh has no concurrent
-            // writer to serialize against.
+            // writer to serialize against. The cross-domain callers may hold THEIR OWN domain
+            // mutationLock while awaiting this — safe for the same reason (this method takes no
+            // lock, so there is no lock-order edge).
             List<MailRow> rows = await db.GetActiveSaveMailRowsAsync();
             model.LoadFrom(rows, backend.ActiveSaveId.GetValueOrDefault());
 

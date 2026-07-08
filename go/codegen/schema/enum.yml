@@ -1,6 +1,14 @@
 # Enum definitions must be kept in strict alphabetical order by name.
 - name: account_type
   elems: [player, developer, gm]
+# 거래소(auction) 상품 대분류. item = 스택형(수량 거래), unique = 개별 인스턴스(Lv/Opt 보존, count 1 고정).
+# v1 등록 게이트(허용 itemtype 셋)는 goods 만 허용하지만 unique 처리 경로는 미리 구현되어 있다.
+- name: auction_category
+  elems: [item, unique]
+- name: auction_sort_policy
+  elems: [recent, price_low, price_high]
+- name: auction_state
+  elems: [listed, sold, done]
 - name: chat_category_type
   elems: [system, server, cluster, global, guild]
 - name: chat_event_type

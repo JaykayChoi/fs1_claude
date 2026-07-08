@@ -67,6 +67,174 @@ namespace FS1.Cms
     }
     
 
+    public enum EAuctionCategory : byte
+    {
+        Item = 0,
+        Unique = 1,
+        Max = 2
+    }
+
+    public static class EAuctionCategoryExtensions
+    {
+        private static readonly Dictionary<string, EAuctionCategory> nameToValue = new Dictionary<string, EAuctionCategory>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Item", EAuctionCategory.Item },
+            { "Unique", EAuctionCategory.Unique },
+        };
+        
+        private static readonly Dictionary<EAuctionCategory, string> valueToName = new Dictionary<EAuctionCategory, string>
+        {
+            { EAuctionCategory.Item, "Item" },
+            { EAuctionCategory.Unique, "Unique" },
+        };
+        
+        public const int Max = 2;
+        
+        public static bool IsValid(this EAuctionCategory value)
+        {
+            return value < EAuctionCategory.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EAuctionCategory value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EAuctionCategory value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EAuctionCategory Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum EAuctionSortPolicy : byte
+    {
+        Recent = 0,
+        PriceLow = 1,
+        PriceHigh = 2,
+        Max = 3
+    }
+
+    public static class EAuctionSortPolicyExtensions
+    {
+        private static readonly Dictionary<string, EAuctionSortPolicy> nameToValue = new Dictionary<string, EAuctionSortPolicy>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Recent", EAuctionSortPolicy.Recent },
+            { "PriceLow", EAuctionSortPolicy.PriceLow },
+            { "PriceHigh", EAuctionSortPolicy.PriceHigh },
+        };
+        
+        private static readonly Dictionary<EAuctionSortPolicy, string> valueToName = new Dictionary<EAuctionSortPolicy, string>
+        {
+            { EAuctionSortPolicy.Recent, "Recent" },
+            { EAuctionSortPolicy.PriceLow, "PriceLow" },
+            { EAuctionSortPolicy.PriceHigh, "PriceHigh" },
+        };
+        
+        public const int Max = 3;
+        
+        public static bool IsValid(this EAuctionSortPolicy value)
+        {
+            return value < EAuctionSortPolicy.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EAuctionSortPolicy value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EAuctionSortPolicy value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EAuctionSortPolicy Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum EAuctionState : byte
+    {
+        Listed = 0,
+        Sold = 1,
+        Done = 2,
+        Max = 3
+    }
+
+    public static class EAuctionStateExtensions
+    {
+        private static readonly Dictionary<string, EAuctionState> nameToValue = new Dictionary<string, EAuctionState>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Listed", EAuctionState.Listed },
+            { "Sold", EAuctionState.Sold },
+            { "Done", EAuctionState.Done },
+        };
+        
+        private static readonly Dictionary<EAuctionState, string> valueToName = new Dictionary<EAuctionState, string>
+        {
+            { EAuctionState.Listed, "Listed" },
+            { EAuctionState.Sold, "Sold" },
+            { EAuctionState.Done, "Done" },
+        };
+        
+        public const int Max = 3;
+        
+        public static bool IsValid(this EAuctionState value)
+        {
+            return value < EAuctionState.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EAuctionState value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EAuctionState value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EAuctionState Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
     public enum EChatCategoryType : byte
     {
         System = 0,

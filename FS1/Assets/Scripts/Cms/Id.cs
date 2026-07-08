@@ -610,4 +610,51 @@ namespace FS1.Cms
         }
     }
     
+
+    public struct AuctionProductId : IEquatable<AuctionProductId>
+    {
+        public ulong Value { get; }
+        
+        public AuctionProductId(ulong value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator ulong(AuctionProductId id) => id.Value;
+        public static implicit operator AuctionProductId(ulong value) => new AuctionProductId(value);
+
+        public static AuctionProductId Invalid => new AuctionProductId(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(AuctionProductId other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is AuctionProductId other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(AuctionProductId left, AuctionProductId right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(AuctionProductId left, AuctionProductId right)
+        {
+            return !left.Equals(right);
+        }
+    }
+    
 }

@@ -80,6 +80,29 @@ queue (`mailPendingPops`); the localbackend has no pending pipeline, so
 path as `cheat/mail`) and republishes MailStatus. Both sides exist — only the delivery/storage shape
 diverges. Marked `// SERVER-PARITY (INTENTIONAL DIVERGENCE)` at `LocalCheatBackend.cs`.
 
+### Auction (거래소) — intentional divergences
+
+The auction domain is mirrored (route/world twins with anchors), with four deliberate
+divergences, each marked `// SERVER-PARITY (INTENTIONAL DIVERGENCE)` at its code site:
+
+- **Self-purchase is ALLOWED on the localbackend** (the go server rejects
+  `CodeAuctionCannotBuyOwn`): single-player means every listing is the save user's own —
+  blocking self-purchase would make buy/receiveProceeds untestable. Site:
+  `LocalAuctionBackend.cs` header + `BuyAsync`.
+- **Browse query storage**: the go server browses via the Redis ZSET index
+  (`wauction/index.go`, `auction:*` keys, 5s rebuild throttle); the localbackend has no Redis —
+  the query runs directly on the SQLite `auctions` table with ORDER BY
+  (`LocalAuctionDatabase.QueryActiveAsync`). Only the ordering + activation/expiry semantics are
+  mirrored, not the storage. `index.go` has no localbackend twin file.
+- **Buy is board-gated on the localbackend**: the go buy reads the row boardlessly from MySQL;
+  the localbackend validates against the loaded Secure* board model (StatusAsync first), because
+  the in-memory model is the Layer-3 authority. Site: `LocalAuctionBackend.cs` header.
+- **Unique-attachment lv/opt at mail receive** (deferred gap, unreachable while the listable
+  gate is goods-only): the go server's `wmail.ResolveAttachment` reconstructs unique instances
+  from attachment lv/opt; the localbackend mail receive folds attachments into an amount
+  dictionary that cannot carry lv/opt. Recorded in `DEVELOPMENT_BACKLOG.md` (Auction follow-ups);
+  marker on `AttachmentJson` in `MailRowMapper.cs`.
+
 ### Trade 시세 (price) + tax storage — intentional divergence
 
 The trade 시세 (market price %) and the per-port 총독 trade tax (천분율 / permille) have **different

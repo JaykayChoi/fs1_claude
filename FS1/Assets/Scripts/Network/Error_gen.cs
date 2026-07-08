@@ -105,6 +105,19 @@ namespace FS1.Network.Errors
         ShipNotBuilding = 82,
         ShipStillBuilding = 83,
         FleetSlotLocked = 84,
+        AuctionNotFound = 85,
+        AuctionAlreadySold = 86,
+        AuctionNotExpired = 87,
+        AuctionCannotRegisterMore = 88,
+        AuctionNotBuyableYet = 89,
+        AuctionExpired = 90,
+        AuctionInventoryFull = 91,
+        AuctionNotRegisterablePrice = 92,
+        AuctionCannotUse = 93,
+        AuctionCannotBuyOwn = 94,
+        AuctionNotSold = 95,
+        AuctionLoadFailed = 96,
+        AuctionSaveFailed = 97,
     }
 
     [Serializable]
@@ -219,6 +232,19 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.ShipNotBuilding, CodeStr = "ShipNotBuilding", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.ShipStillBuilding, CodeStr = "ShipStillBuilding", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.FleetSlotLocked, CodeStr = "FleetSlotLocked", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.AuctionNotFound, CodeStr = "AuctionNotFound", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.AuctionAlreadySold, CodeStr = "AuctionAlreadySold", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.AuctionNotExpired, CodeStr = "AuctionNotExpired", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.AuctionCannotRegisterMore, CodeStr = "AuctionCannotRegisterMore", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.AuctionNotBuyableYet, CodeStr = "AuctionNotBuyableYet", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.AuctionExpired, CodeStr = "AuctionExpired", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.AuctionInventoryFull, CodeStr = "AuctionInventoryFull", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.AuctionNotRegisterablePrice, CodeStr = "AuctionNotRegisterablePrice", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.AuctionCannotUse, CodeStr = "AuctionCannotUse", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.AuctionCannotBuyOwn, CodeStr = "AuctionCannotBuyOwn", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.AuctionNotSold, CodeStr = "AuctionNotSold", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.AuctionLoadFailed, CodeStr = "AuctionLoadFailed", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.AuctionSaveFailed, CodeStr = "AuctionSaveFailed", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

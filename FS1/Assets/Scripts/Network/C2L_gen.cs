@@ -18,69 +18,76 @@ namespace FS1.Network.C2L
     }
     public enum EC2lType
     {
-        CheatDelUniqueItem = 0,
-        CheatFacilityProducingStart = 1,
-        CheatItem = 2,
-        CheatMail = 3,
-        CheatMainQuestGoTo = 4,
-        CheatNewUniqueItem = 5,
-        CheatSetBoolVar = 6,
-        CheatStorageLevel = 7,
-        CrewHire = 8,
-        CrewPortStatus = 9,
-        CrewStatus = 10,
-        DeleteAccount = 11,
-        DevLogin = 12,
-        ExpandTile = 13,
-        FacilityAddProducedCount = 14,
-        FacilityAssignCrew = 15,
-        FacilityBuy = 16,
-        FacilityChangeProduction = 17,
-        FacilityGetAllProducedItems = 18,
-        FacilityGetProducedItems = 19,
-        FacilityKeep = 20,
-        FacilityLevelUpStorage = 21,
-        FacilityMove = 22,
-        FacilityPlace = 23,
-        FacilityStatus = 24,
-        FleetArrive = 25,
-        FleetAssignCrew = 26,
-        FleetBuildShip = 27,
-        FleetChangeFleet = 28,
-        FleetGetShip = 29,
-        FleetPath = 30,
-        FleetStatus = 31,
-        FleetTarget = 32,
-        ItemLoadCargo = 33,
-        ItemStatus = 34,
-        ItemUnloadAllCargo = 35,
-        ItemUnloadCargo = 36,
-        Logout = 37,
-        MailDelete = 38,
-        MailRead = 39,
-        MailReceive = 40,
-        MailReceiveAll = 41,
-        MailStatus = 42,
-        Ping = 43,
-        PortStatus = 44,
-        PrologueCompleted = 45,
-        RegisterChat = 46,
-        RegisterNickname = 47,
-        ServiceStatus = 48,
-        TownInvest = 49,
-        TrackMainQuestAccept = 50,
-        TrackMainQuestReward = 51,
-        TrackMainQuestComplete = 52,
-        TrackStatus = 53,
-        TradeBuy = 54,
-        TradePortStatus = 55,
-        TradeSell = 56,
-        Verify = 57,
+        AuctionBuy = 0,
+        AuctionCancel = 1,
+        AuctionQueryProducts = 2,
+        AuctionReceiveProceeds = 3,
+        AuctionRegister = 4,
+        AuctionReregister = 5,
+        AuctionStatus = 6,
+        CheatDelUniqueItem = 7,
+        CheatFacilityProducingStart = 8,
+        CheatItem = 9,
+        CheatMail = 10,
+        CheatMainQuestGoTo = 11,
+        CheatNewUniqueItem = 12,
+        CheatSetBoolVar = 13,
+        CheatStorageLevel = 14,
+        CrewHire = 15,
+        CrewPortStatus = 16,
+        CrewStatus = 17,
+        DeleteAccount = 18,
+        DevLogin = 19,
+        ExpandTile = 20,
+        FacilityAddProducedCount = 21,
+        FacilityAssignCrew = 22,
+        FacilityBuy = 23,
+        FacilityChangeProduction = 24,
+        FacilityGetAllProducedItems = 25,
+        FacilityGetProducedItems = 26,
+        FacilityKeep = 27,
+        FacilityLevelUpStorage = 28,
+        FacilityMove = 29,
+        FacilityPlace = 30,
+        FacilityStatus = 31,
+        FleetArrive = 32,
+        FleetAssignCrew = 33,
+        FleetBuildShip = 34,
+        FleetChangeFleet = 35,
+        FleetGetShip = 36,
+        FleetPath = 37,
+        FleetStatus = 38,
+        FleetTarget = 39,
+        ItemLoadCargo = 40,
+        ItemStatus = 41,
+        ItemUnloadAllCargo = 42,
+        ItemUnloadCargo = 43,
+        Logout = 44,
+        MailDelete = 45,
+        MailRead = 46,
+        MailReceive = 47,
+        MailReceiveAll = 48,
+        MailStatus = 49,
+        Ping = 50,
+        PortStatus = 51,
+        PrologueCompleted = 52,
+        RegisterChat = 53,
+        RegisterNickname = 54,
+        ServiceStatus = 55,
+        TownInvest = 56,
+        TrackMainQuestAccept = 57,
+        TrackMainQuestReward = 58,
+        TrackMainQuestComplete = 59,
+        TrackStatus = 60,
+        TradeBuy = 61,
+        TradePortStatus = 62,
+        TradeSell = 63,
+        Verify = 64,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 58;
+        public const int Max = 65;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -91,6 +98,82 @@ namespace FS1.Network.C2L
     public interface IC2lPacket
     {
         EC2lType PacketType();
+    }
+
+    [Serializable]
+    public class AuctionBuy : IC2lPacket
+    {
+        public AuctionProductId Id { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.AuctionBuy;
+        }
+    }
+
+    [Serializable]
+    public class AuctionCancel : IC2lPacket
+    {
+        public AuctionProductId Id { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.AuctionCancel;
+        }
+    }
+
+    [Serializable]
+    public class AuctionQueryProducts : IC2lPacket
+    {
+        public EAuctionCategory Category { get; set; }
+        public EAuctionSortPolicy SortPolicy { get; set; }
+        public int Page { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.AuctionQueryProducts;
+        }
+    }
+
+    [Serializable]
+    public class AuctionReceiveProceeds : IC2lPacket
+    {
+        public List<AuctionProductId> Ids { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.AuctionReceiveProceeds;
+        }
+    }
+
+    [Serializable]
+    public class AuctionRegister : IC2lPacket
+    {
+        public EAuctionCategory ProductCategory { get; set; }
+        public ItemNo ProductNo { get; set; }
+        public ItemId ItemId { get; set; }
+        public I64Id Price { get; set; }
+        public int Count { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.AuctionRegister;
+        }
+    }
+
+    [Serializable]
+    public class AuctionReregister : IC2lPacket
+    {
+        public AuctionProductId Id { get; set; }
+        public I64Id Price { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.AuctionReregister;
+        }
+    }
+
+    [Serializable]
+    public class AuctionStatus : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.AuctionStatus;
+        }
     }
 
     [Serializable]

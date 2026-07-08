@@ -130,6 +130,10 @@ func deleteTestRows(ctx context.Context, db *sql.DB, accountIds, userIds []any) 
 		"DELETE FROM play_tracks WHERE user_id IN (%s)",
 		"DELETE FROM ports WHERE user_id IN (%s)",
 		"DELETE FROM crew_unhired_records WHERE user_id IN (%s)",
+		// auctions/auction_sales 는 global 테이블 (PK=id) — test user 가 판 매물은
+		// seller_user_id 로 걸린다. (test user 간 거래만 발생하므로 buyer 축 정리는 불필요.)
+		"DELETE FROM auctions WHERE seller_user_id IN (%s)",
+		"DELETE FROM auction_sales WHERE seller_user_id IN (%s)",
 	}
 
 	// 순서: user_id 의존 → account_id 의존 (FK chain).
@@ -225,7 +229,9 @@ func cleanupRedis() error {
 	// townExpDecayLastAdvanced (town domain). realmd:jobLease:* are the scheduler's per-fire
 	// double-run leases — TTL'd, but a lease left by a killed realmd (crash scenarios use
 	// KillNow) would make the next run's first fires skip for up to the TTL, so drain them too.
-	patterns := []string{"live:lobbyd:*", "live:pushd:*", "live:pushd-notify:*", "tradePricePercents:*", "tradePricePercentLastAdvanced", "tradeTaxPermille:*", "townCommerce:*", "tradeBought:*", "tradeEvents:*", "townInvestAccum:*", "townExpDecayLastAdvanced", "realmd:jobLease:*"}
+	// auction:* 은 거래소 browse index (auction:products:{id} hash + auction:scores:{serverId}:...
+	// zset, wauction/index.go) — TTL 없이 남으므로 함께 drain (MySQL rebuild 로 언제든 재구성됨).
+	patterns := []string{"live:lobbyd:*", "live:pushd:*", "live:pushd-notify:*", "tradePricePercents:*", "tradePricePercentLastAdvanced", "tradeTaxPermille:*", "townCommerce:*", "tradeBought:*", "tradeEvents:*", "townInvestAccum:*", "townExpDecayLastAdvanced", "realmd:jobLease:*", "auction:*"}
 	for _, pat := range patterns {
 		var cursor uint64
 		for {

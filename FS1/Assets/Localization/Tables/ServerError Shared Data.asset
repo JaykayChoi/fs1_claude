@@ -351,6 +351,58 @@ MonoBehaviour:
     m_Key: ShipStillBuilding
     m_Metadata:
       m_Items: []
+  - m_Id: 154465908092162053
+    m_Key: AuctionNotFound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162054
+    m_Key: AuctionAlreadySold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162055
+    m_Key: AuctionNotExpired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162056
+    m_Key: AuctionCannotRegisterMore
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162057
+    m_Key: AuctionNotBuyableYet
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162058
+    m_Key: AuctionExpired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162059
+    m_Key: AuctionInventoryFull
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162060
+    m_Key: AuctionNotRegisterablePrice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162061
+    m_Key: AuctionCannotUse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162062
+    m_Key: AuctionCannotBuyOwn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162063
+    m_Key: AuctionNotSold
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162064
+    m_Key: AuctionLoadFailed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 154465908092162065
+    m_Key: AuctionSaveFailed
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -34,6 +34,9 @@ namespace FS1.Views.Reward
             // mail_receive_all.go), so claiming a mail's reward opens the 보상 획득 popup.
             typeof(MailReceive),
             typeof(MailReceiveAll),
+            // auction/receiveProceeds: the ItemDiff is the settled sale proceeds (+gold, price
+            // minus commission) — a player-facing GRANT, the direct TradeSell analogue.
+            typeof(AuctionReceiveProceeds),
         };
 
         // Responses that carry an ItemDiff but deliberately do NOT open the reward popup.
@@ -63,6 +66,14 @@ namespace FS1.Views.Reward
             // is collected later via fleet/getShip (which carries no ItemDiff), so the buildShip
             // diff must NOT pop the reward popup.
             typeof(FleetBuildShip),
+            // auction/register + reregister: the ItemDiff is the listing COST (negative — the
+            // fee, plus the escrowed product on register). Nothing is acquired.
+            typeof(AuctionRegister),
+            typeof(AuctionReregister),
+            // auction/buy: the ItemDiff is the PRICE paid (negative gold). The purchased product
+            // arrives as a delivery mail, so the acquisition popup opens at MailReceive (already
+            // in ShowsRewardPopup) — the buy diff itself must NOT pop it.
+            typeof(AuctionBuy),
         };
     }
 }

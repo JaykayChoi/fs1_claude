@@ -21,69 +21,83 @@ type IPacket interface {
 type EC2lType int32
 
 const (
-	C2lCheatDelUniqueItem          EC2lType = 0
-	C2lCheatFacilityProducingStart EC2lType = 1
-	C2lCheatItem                   EC2lType = 2
-	C2lCheatMail                   EC2lType = 3
-	C2lCheatMainQuestGoTo          EC2lType = 4
-	C2lCheatNewUniqueItem          EC2lType = 5
-	C2lCheatSetBoolVar             EC2lType = 6
-	C2lCheatStorageLevel           EC2lType = 7
-	C2lCrewHire                    EC2lType = 8
-	C2lCrewPortStatus              EC2lType = 9
-	C2lCrewStatus                  EC2lType = 10
-	C2lDeleteAccount               EC2lType = 11
-	C2lDevLogin                    EC2lType = 12
-	C2lExpandTile                  EC2lType = 13
-	C2lFacilityAddProducedCount    EC2lType = 14
-	C2lFacilityAssignCrew          EC2lType = 15
-	C2lFacilityBuy                 EC2lType = 16
-	C2lFacilityChangeProduction    EC2lType = 17
-	C2lFacilityGetAllProducedItems EC2lType = 18
-	C2lFacilityGetProducedItems    EC2lType = 19
-	C2lFacilityKeep                EC2lType = 20
-	C2lFacilityLevelUpStorage      EC2lType = 21
-	C2lFacilityMove                EC2lType = 22
-	C2lFacilityPlace               EC2lType = 23
-	C2lFacilityStatus              EC2lType = 24
-	C2lFleetArrive                 EC2lType = 25
-	C2lFleetAssignCrew             EC2lType = 26
-	C2lFleetBuildShip              EC2lType = 27
-	C2lFleetChangeFleet            EC2lType = 28
-	C2lFleetGetShip                EC2lType = 29
-	C2lFleetPath                   EC2lType = 30
-	C2lFleetStatus                 EC2lType = 31
-	C2lFleetTarget                 EC2lType = 32
-	C2lItemLoadCargo               EC2lType = 33
-	C2lItemStatus                  EC2lType = 34
-	C2lItemUnloadAllCargo          EC2lType = 35
-	C2lItemUnloadCargo             EC2lType = 36
-	C2lLogout                      EC2lType = 37
-	C2lMailDelete                  EC2lType = 38
-	C2lMailRead                    EC2lType = 39
-	C2lMailReceive                 EC2lType = 40
-	C2lMailReceiveAll              EC2lType = 41
-	C2lMailStatus                  EC2lType = 42
-	C2lPing                        EC2lType = 43
-	C2lPortStatus                  EC2lType = 44
-	C2lPrologueCompleted           EC2lType = 45
-	C2lRegisterChat                EC2lType = 46
-	C2lRegisterNickname            EC2lType = 47
-	C2lServiceStatus               EC2lType = 48
-	C2lTownInvest                  EC2lType = 49
-	C2lTrackMainQuestAccept        EC2lType = 50
-	C2lTrackMainQuestReward        EC2lType = 51
-	C2lTrackMainQuestComplete      EC2lType = 52
-	C2lTrackStatus                 EC2lType = 53
-	C2lTradeBuy                    EC2lType = 54
-	C2lTradePortStatus             EC2lType = 55
-	C2lTradeSell                   EC2lType = 56
-	C2lVerify                      EC2lType = 57
+	C2lAuctionBuy                  EC2lType = 0
+	C2lAuctionCancel               EC2lType = 1
+	C2lAuctionQueryProducts        EC2lType = 2
+	C2lAuctionReceiveProceeds      EC2lType = 3
+	C2lAuctionRegister             EC2lType = 4
+	C2lAuctionReregister           EC2lType = 5
+	C2lAuctionStatus               EC2lType = 6
+	C2lCheatDelUniqueItem          EC2lType = 7
+	C2lCheatFacilityProducingStart EC2lType = 8
+	C2lCheatItem                   EC2lType = 9
+	C2lCheatMail                   EC2lType = 10
+	C2lCheatMainQuestGoTo          EC2lType = 11
+	C2lCheatNewUniqueItem          EC2lType = 12
+	C2lCheatSetBoolVar             EC2lType = 13
+	C2lCheatStorageLevel           EC2lType = 14
+	C2lCrewHire                    EC2lType = 15
+	C2lCrewPortStatus              EC2lType = 16
+	C2lCrewStatus                  EC2lType = 17
+	C2lDeleteAccount               EC2lType = 18
+	C2lDevLogin                    EC2lType = 19
+	C2lExpandTile                  EC2lType = 20
+	C2lFacilityAddProducedCount    EC2lType = 21
+	C2lFacilityAssignCrew          EC2lType = 22
+	C2lFacilityBuy                 EC2lType = 23
+	C2lFacilityChangeProduction    EC2lType = 24
+	C2lFacilityGetAllProducedItems EC2lType = 25
+	C2lFacilityGetProducedItems    EC2lType = 26
+	C2lFacilityKeep                EC2lType = 27
+	C2lFacilityLevelUpStorage      EC2lType = 28
+	C2lFacilityMove                EC2lType = 29
+	C2lFacilityPlace               EC2lType = 30
+	C2lFacilityStatus              EC2lType = 31
+	C2lFleetArrive                 EC2lType = 32
+	C2lFleetAssignCrew             EC2lType = 33
+	C2lFleetBuildShip              EC2lType = 34
+	C2lFleetChangeFleet            EC2lType = 35
+	C2lFleetGetShip                EC2lType = 36
+	C2lFleetPath                   EC2lType = 37
+	C2lFleetStatus                 EC2lType = 38
+	C2lFleetTarget                 EC2lType = 39
+	C2lItemLoadCargo               EC2lType = 40
+	C2lItemStatus                  EC2lType = 41
+	C2lItemUnloadAllCargo          EC2lType = 42
+	C2lItemUnloadCargo             EC2lType = 43
+	C2lLogout                      EC2lType = 44
+	C2lMailDelete                  EC2lType = 45
+	C2lMailRead                    EC2lType = 46
+	C2lMailReceive                 EC2lType = 47
+	C2lMailReceiveAll              EC2lType = 48
+	C2lMailStatus                  EC2lType = 49
+	C2lPing                        EC2lType = 50
+	C2lPortStatus                  EC2lType = 51
+	C2lPrologueCompleted           EC2lType = 52
+	C2lRegisterChat                EC2lType = 53
+	C2lRegisterNickname            EC2lType = 54
+	C2lServiceStatus               EC2lType = 55
+	C2lTownInvest                  EC2lType = 56
+	C2lTrackMainQuestAccept        EC2lType = 57
+	C2lTrackMainQuestReward        EC2lType = 58
+	C2lTrackMainQuestComplete      EC2lType = 59
+	C2lTrackStatus                 EC2lType = 60
+	C2lTradeBuy                    EC2lType = 61
+	C2lTradePortStatus             EC2lType = 62
+	C2lTradeSell                   EC2lType = 63
+	C2lVerify                      EC2lType = 64
 )
 
-const C2lMax EC2lType = 58
+const C2lMax EC2lType = 65
 
 var gC2lNames = [...]string{
+	"AuctionBuy",
+	"AuctionCancel",
+	"AuctionQueryProducts",
+	"AuctionReceiveProceeds",
+	"AuctionRegister",
+	"AuctionReregister",
+	"AuctionStatus",
 	"CheatDelUniqueItem",
 	"CheatFacilityProducingStart",
 	"CheatItem",
@@ -149,6 +163,68 @@ func (this EC2lType) String() string {
 		return gC2lNames[this]
 	}
 	return "EC2lType(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+type FAuctionBuy struct {
+	Id cms.FAuctionProductId
+}
+
+func (this *FAuctionBuy) PacketType() EC2lType {
+	return C2lAuctionBuy
+}
+
+type FAuctionCancel struct {
+	Id cms.FAuctionProductId
+}
+
+func (this *FAuctionCancel) PacketType() EC2lType {
+	return C2lAuctionCancel
+}
+
+type FAuctionQueryProducts struct {
+	Category   cms.EAuctionCategory
+	SortPolicy cms.EAuctionSortPolicy
+	Page       int32
+}
+
+func (this *FAuctionQueryProducts) PacketType() EC2lType {
+	return C2lAuctionQueryProducts
+}
+
+type FAuctionReceiveProceeds struct {
+	Ids []cms.FAuctionProductId
+}
+
+func (this *FAuctionReceiveProceeds) PacketType() EC2lType {
+	return C2lAuctionReceiveProceeds
+}
+
+type FAuctionRegister struct {
+	ProductCategory cms.EAuctionCategory
+	ProductNo       cms.FItemNo
+	ItemId          cms.FItemId
+	Price           cms.FI64Id
+	Count           int32
+}
+
+func (this *FAuctionRegister) PacketType() EC2lType {
+	return C2lAuctionRegister
+}
+
+type FAuctionReregister struct {
+	Id    cms.FAuctionProductId
+	Price cms.FI64Id
+}
+
+func (this *FAuctionReregister) PacketType() EC2lType {
+	return C2lAuctionReregister
+}
+
+type FAuctionStatus struct {
+}
+
+func (this *FAuctionStatus) PacketType() EC2lType {
+	return C2lAuctionStatus
 }
 
 type FCheatDelUniqueItem struct {

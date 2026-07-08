@@ -564,6 +564,25 @@ namespace FS1.Backend.Local
             });
         }
 
+        // Conn-TAKING unique-instance DELETE for a CALLER-owned transaction — the auction
+        // register's unique-escrow leg (the DB→DB edge, like LocalFleetDatabase.InsertShipForBuild):
+        // the items row leaves the warehouse atomically with the auctions INSERT. Throws when the
+        // row is absent (the backend pre-validated existence against the items model, so a miss is
+        // a caller-contract violation and must roll the whole tx back rather than half-commit a
+        // listing whose escrow was never taken). Static: the items SQL stays in this class, the
+        // caller needs no instance plumbing inside its tx lambda.
+        public static void DeleteUniqueForEscrow(SQLiteConnection conn, long userId, long itemId)
+        {
+            int affected = conn.Execute(
+                "DELETE FROM items WHERE user_id = ? AND item_id = ?",
+                userId, itemId);
+            if (affected != 1)
+            {
+                throw new System.InvalidOperationException(
+                    $"auction escrow delete matched {affected} rows for item_id {itemId}");
+            }
+        }
+
         // Seeds the New-Game starter inventory into the items table inside the CALLER's
         // RunInTransactionAsync lambda (LocalSaveDatabase's New-Game composite), so it uses
         // only synchronous conn.* calls and never opens its own tx — the whole starter state

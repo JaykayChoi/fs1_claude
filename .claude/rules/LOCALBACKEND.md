@@ -76,8 +76,9 @@ touching one; the mechanics live there, not here**:
 | Cargo (선창) | `ICargoBackend` | fleet cargo load/unload/unloadAll; mutation-ONLY (no model, no loader) — shares `LocalItemModel` + `LocalFleetModel`; the cargo rides Fleet's `FleetStatus` | header on `LocalCargoBackend.cs` |
 | User | `IUserBackend` | nickname register (plain `users.character_name`, no model) + homestead `expand_tile` (cheat-relevant `Secure*` count, lazy-seeded); NOT a status loader | header on `LocalUserBackend.cs` |
 | Shipyard (조선소) | `IShipyardBackend` + `ILocalStatusLoader` | fleet `buildShip` / `getShip`; ONE shared `LocalShipyardModel` (`Secure*` Level/Exp/BuildingShipNo/BuildingStartUnixSec); build materials deducted on the shared `LocalItemModel`, the built ship minted into the shared `LocalFleetModel`. Loader (Order 3) PUBLISHES NOTHING — shipyard rides `FleetStatus.Shipyard`, published by `LocalFleetBackend` (the sole publisher). | header on `LocalShipyardBackend.cs` |
+| Auction (거래소) | `IAuctionBackend` | fixed-price player marketplace, mutation-only (NOT a status loader — the board lazy-loads via `StatusAsync`, the go `auction/status` mirror; seller mutations gate on that load); item delivery is MAIL-BORNE (buy/cancel INSERT a delivery mail in the auction tx, then re-run the mail loader); own quad (`LocalAuctionModel`/`Database`/`World`) + fee/price spends on the shared `LocalItemModel`; SELF-PURCHASE ALLOWED (sanctioned divergence) | header on `LocalAuctionBackend.cs` |
 
-**Full triad vs Local-only** (derive from `Backend/`, pointer-style): Auth / Cargo / Cheat /
+**Full triad vs Local-only** (derive from `Backend/`, pointer-style): Auction / Auth / Cargo / Cheat /
 Facility / Fleet / Mail / Port / Prologue / Shipyard / Track / Trade / Town / User are **full triads**
 (`IXxxBackend` + `Backend/Remote/RemoteXxxBackend` + `Backend/Local/LocalXxxBackend`). Shipyard, like
 Facility / Fleet / Mail / Port, is BOTH an `ILocalStatusLoader` and a mutation backend on one shared
@@ -107,9 +108,11 @@ into the relevant `LocalXBackend`) exists ONLY where the go server has a `world/
 method names map 1:1 to that go package. It holds the validate / value / diff / model-mutate /
 refresh logic over the shared `Secure*` models; the backend keeps the route surface
 (tx/lock/publish/freshness/`BackupVerifiedAsync`). The Worlds: **Item / Track / Mail** (heavy —
-go `witem`/`wtrack`/`wmail`) and **Facility / Fleet** (thin pass-through — go
+go `witem`/`wtrack`/`wmail`), **Facility / Fleet** (thin pass-through — go
 `wfacility`/`wfleet`; both delegate crew-derive to `LocalAssignmentRebuilder`, and
-`LocalFleetWorld` holds the homestead dock gate). Every other domain has NO world — go keeps
+`LocalFleetWorld` holds the homestead dock gate), and **Auction** (go `wauction` — economy math,
+the listable-itemtype gate, the unique-extra codec; the go package's Redis browse index has no
+twin, a sanctioned divergence). Every other domain has NO world — go keeps
 its logic in route/genv, so the localbackend does too (go-faithful, not "incomplete").
 
 **Crew assignment (cross-domain, no `ICrewBackend`)**: `crews.assigned_id` +
@@ -465,8 +468,8 @@ NUnit / Unity Test Framework), invoked via `unity-cli menu "FS1/Test/Run Xxx Tes
 `RunSaveMigrationTests`, `RunLocalSaveBackendTests`, `RunSaveEncryptionTests`,
 `RunLocalAuthBackendTests`, `RunLocalItemLoadTests` / `RunLocalCrewLoadTests` /
 `RunLocalFleetLoadTests` / `RunLocalMailLoadTests` / `RunLocalFacilityTests`
-(per-domain load + seed), `RunLocalStorageTests`, `RunBootDiSmoke`. Mirror these for
-new domains. unity-cli quirks → `UNITY_CLI.md`.
+(per-domain load + seed), `RunLocalStorageTests`, `RunLocalAuctionTests`, `RunBootDiSmoke`.
+Mirror these for new domains. unity-cli quirks → `UNITY_CLI.md`.
 
 **Shared async-pool drain (mandatory in runners).** `SQLiteAsyncConnection` uses one
 GLOBAL static connection pool; a bare `ResetPool()` or `File.Delete` mid-write is a

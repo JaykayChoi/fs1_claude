@@ -1,2 +1,4 @@
 ﻿OID,No,Title,Body,BodyFormatType,BodyFormatCmsTable,SenderName,SenderProfile,Attachment,RetensionSec
 1,1,테스트 메일 제목,테스트 메일 본문 {0},Cms,Port,GM,gm_icon,"[{""No"":""1"",""Amount"":""100000000""},{""No"":""2"",""Amount"":""10000""}]",604800
+2,2,거래소 구매,거래소 구매,None,,거래소,auction_icon,,31536000
+3,3,거래소 등록 취소,거래소 등록 취소,None,,거래소,auction_icon,,31536000

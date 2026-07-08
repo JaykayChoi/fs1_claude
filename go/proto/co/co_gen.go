@@ -24,6 +24,21 @@ type FAssumeGuildMasterMsg struct {
 	OldMasterName string
 }
 
+type FAuctionProduct struct {
+	Id                     cms.FAuctionProductId
+	State                  cms.EAuctionState
+	SellerUserId           cms.FUserId
+	BuyerUserId            cms.FUserId
+	ProductCategory        cms.EAuctionCategory
+	ProductNo              cms.FItemNo
+	Price                  cms.FI64Id
+	Count                  int32
+	Extra                  string
+	CreateTimeUnixSec      cms.FI64Id
+	ExpirationTimeUnixSec  cms.FI64Id
+	TransactionTimeUnixSec cms.FI64Id
+}
+
 type FChatChannel struct {
 	ChanId   cms.FChannelId
 	ChanName string
@@ -225,6 +240,8 @@ type FShipyard struct {
 type FStackDropItem struct {
 	No     cms.FItemNo
 	Amount cms.FI64Id
+	Lv     int32
+	Opt    string
 }
 
 type FSystemItemMsg struct {

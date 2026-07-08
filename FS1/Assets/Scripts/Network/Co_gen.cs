@@ -32,6 +32,23 @@ namespace FS1.Network
     }
 
     [Serializable]
+    public class AuctionProduct
+    {
+        public AuctionProductId Id { get; set; }
+        public EAuctionState State { get; set; }
+        public UserId SellerUserId { get; set; }
+        public UserId BuyerUserId { get; set; }
+        public EAuctionCategory ProductCategory { get; set; }
+        public ItemNo ProductNo { get; set; }
+        public I64Id Price { get; set; }
+        public int Count { get; set; }
+        public string Extra { get; set; }
+        public I64Id CreateTimeUnixSec { get; set; }
+        public I64Id ExpirationTimeUnixSec { get; set; }
+        public I64Id TransactionTimeUnixSec { get; set; }
+    }
+
+    [Serializable]
     public class ChatChannel
     {
         public ChannelId ChanId { get; set; }
@@ -292,6 +309,8 @@ namespace FS1.Network
     {
         public ItemNo No { get; set; }
         public I64Id Amount { get; set; }
+        public int Lv { get; set; }
+        public string Opt { get; set; }
     }
 
     [Serializable]

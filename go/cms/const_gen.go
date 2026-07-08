@@ -50,6 +50,16 @@ const (
 	InvestAccumStep                            int32 = 100000
 	InvestMinLimit                             int32 = 5000000
 	InvestMaxMultiple                          int32 = 20
+	AuctionListingFeePermil                    int32 = 50
+	AuctionSaleCommissionPermil                int32 = 150
+	AuctionListingDurationSec                  int32 = 172800
+	AuctionActivationCooltimeSecMin            int32 = 300
+	AuctionActivationCooltimeSecMax            int32 = 1200
+	AuctionMaxListingsPerUser                  int32 = 10
+	AuctionHistoryLimitDay                     int32 = 28
+	AuctionProductsPerPage                     int32 = 50
+	AuctionPriceMin                            int32 = 1
+	AuctionPriceMax                            int32 = 100000000
 )
 
 // Float32
@@ -91,4 +101,10 @@ const (
 // Crew
 const (
 	CrewNoTutorial FCrewNo = 31
+)
+
+// Mail
+const (
+	MailNoAuctionBuy    FMailNo = 2
+	MailNoAuctionCancel FMailNo = 3
 )

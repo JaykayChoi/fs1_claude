@@ -100,4 +100,7 @@ func removeTestAccount(accountId cms.FAccountId, userId cms.FUserId) {
 	wdb.GetDbe().Modify("DELETE FROM play_tracks WHERE user_id = ?", userId)
 	wdb.GetDbe().Modify("DELETE FROM ports WHERE user_id = ?", userId)
 	wdb.GetDbe().Modify("DELETE FROM crew_unhired_records WHERE user_id = ?", userId)
+	// auctions/auction_sales 는 global 테이블 (PK=id) — 이 test user 가 판 매물을 seller 축으로 정리.
+	wdb.GetDbe().Modify("DELETE FROM auctions WHERE seller_user_id = ?", userId)
+	wdb.GetDbe().Modify("DELETE FROM auction_sales WHERE seller_user_id = ?", userId)
 }

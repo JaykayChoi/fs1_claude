@@ -261,3 +261,37 @@ func SpendCurrency(inven *genv.FInven, itemNo cms.FItemNo, amount int, diff *gen
 
 	consumeStackItemToDiff(stack, amount, diff)
 }
+
+// ConsumeWarehouseFor debits `amount` units of a STACKABLE non-Money itemNo from the itemstore
+// (warehouse) ONLY — a named door that deliberately does NOT draw a shortfall from the
+// FirstFleet's 선창 (cargo). It exists for the auction escrow: a listing removes exactly what
+// the player sees in the warehouse, and registering a listing must never mutate fleet cargo as
+// a side effect (unlike a facility/build material consume, where the cargo fallback is the
+// intended door). A warehouse shortfall is marked InsufficientItems so the caller's
+// ValidateDiff rejects with CodeInsufficientItem.
+//
+// Guards (programmer errors, loud by design — the wrong door must never silently pass):
+//   - a Money itemNo panics — currency spends go through SpendCurrency;
+//   - a unique-type itemNo panics — unique instances go through ConsumeUniqueItemToDiff.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalItemWorld.cs#ConsumeWarehouseFor — change both sides
+func ConsumeWarehouseFor(inven *genv.FInven, itemNo cms.FItemNo, amount int, diff *genv.FItemDiff) {
+	row, ok := cms.Item[itemNo]
+	if !ok || row.ItemType == cms.ItemTypeMoney || cms.IsUniqueType(row.ItemType) {
+		panic(fmt.Sprintf("ConsumeWarehouseFor called with non-stack or Money itemNo %d (wrong door)", itemNo))
+	}
+
+	if amount <= 0 {
+		return
+	}
+
+	stack := GetStackable(inven, itemNo)
+	if stack == nil {
+		// Nothing of this itemNo in the warehouse — mark insufficiency so the caller's
+		// ValidateDiff rejects with CodeInsufficientItem (mirror of SpendCurrency's shape).
+		diff.InsufficientItems = container.AddUniqueToSlice(diff.InsufficientItems, itemNo)
+		return
+	}
+
+	consumeStackItemToDiff(stack, amount, diff)
+}

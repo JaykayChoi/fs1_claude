@@ -28,6 +28,7 @@ type FStore struct {
 	Track    *FTrack    // lazy-loaded by track.handleStatus; play track 은 FlushDirty 지연 저장
 	Port     *FPort     // loaded by port/status (all rows); inn snapshots refreshed by crew/port_status, consumed by crew/hire
 	Shipyard *FShipyard // lazy-loaded by fleet.handleStatus (rides the fleet-status surface); updated by fleet/buildShip + fleet/getShip
+	Auction  *FAuctionBoard // lazy-loaded by auction.handleStatus (my listings only — the global board lives in MySQL+Redis); updated by auction write APIs
 	// FS1: MateReg, Job, JobAwak, Summon, Shop, Dungeon, CheckIn, Adv 미구현
 }
 

@@ -285,3 +285,26 @@ func (this *FShipId) UnmarshalJSON(data []byte) error {
 	*this = FShipId(n)
 	return err
 }
+
+// auction_product
+type FAuctionProductId uint64
+
+const AuctionProductIdInvalid FAuctionProductId = 0
+
+func (this FAuctionProductId) String() string {
+	return fmt.Sprintf("%v", uint64(this))
+}
+
+func (this FAuctionProductId) IsInvalid() bool {
+	return this == AuctionProductIdInvalid
+}
+
+func (this FAuctionProductId) MarshalJSON() ([]byte, error) {
+	return uintMarshalJSON(uint64(this))
+}
+
+func (this *FAuctionProductId) UnmarshalJSON(data []byte) error {
+	n, err := uintUnmarshalJSON(data, 64)
+	*this = FAuctionProductId(n)
+	return err
+}

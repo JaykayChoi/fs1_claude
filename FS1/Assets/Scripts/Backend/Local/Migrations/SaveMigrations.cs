@@ -39,6 +39,7 @@ namespace FS1.Backend.Local
             new Migration_0014_Shipyards(),
             new Migration_0015_UsersLevel(),
             new Migration_0016_ShipFleetFormationIdx(),
+            new Migration_0017_Auctions(),
         };
 
         static SaveMigrations()

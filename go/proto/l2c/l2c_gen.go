@@ -21,69 +21,83 @@ type IPacket interface {
 type EL2cType int32
 
 const (
-	L2cCheatDelUniqueItem          EL2cType = 0
-	L2cCheatFacilityProducingStart EL2cType = 1
-	L2cCheatItem                   EL2cType = 2
-	L2cCheatMail                   EL2cType = 3
-	L2cCheatMainQuestGoTo          EL2cType = 4
-	L2cCheatNewUniqueItem          EL2cType = 5
-	L2cCheatSet                    EL2cType = 6
-	L2cCheatStorageLevel           EL2cType = 7
-	L2cCrewHire                    EL2cType = 8
-	L2cCrewPortStatus              EL2cType = 9
-	L2cCrewStatus                  EL2cType = 10
-	L2cDeleteAccount               EL2cType = 11
-	L2cExpandTile                  EL2cType = 12
-	L2cFacilityAddProducedCount    EL2cType = 13
-	L2cFacilityAssignCrew          EL2cType = 14
-	L2cFacilityBuy                 EL2cType = 15
-	L2cFacilityChangeProduction    EL2cType = 16
-	L2cFacilityGetAllProducedItems EL2cType = 17
-	L2cFacilityGetProducedItems    EL2cType = 18
-	L2cFacilityKeep                EL2cType = 19
-	L2cFacilityLevelUpStorage      EL2cType = 20
-	L2cFacilityMove                EL2cType = 21
-	L2cFacilityPlace               EL2cType = 22
-	L2cFacilityStatus              EL2cType = 23
-	L2cFleetArrive                 EL2cType = 24
-	L2cFleetAssignCrew             EL2cType = 25
-	L2cFleetBuildShip              EL2cType = 26
-	L2cFleetChangeFleet            EL2cType = 27
-	L2cFleetGetShip                EL2cType = 28
-	L2cFleetPath                   EL2cType = 29
-	L2cFleetStatus                 EL2cType = 30
-	L2cFleetTarget                 EL2cType = 31
-	L2cItemLoadCargo               EL2cType = 32
-	L2cItemStatus                  EL2cType = 33
-	L2cItemUnloadAllCargo          EL2cType = 34
-	L2cItemUnloadCargo             EL2cType = 35
-	L2cLogin                       EL2cType = 36
-	L2cLogout                      EL2cType = 37
-	L2cMailDelete                  EL2cType = 38
-	L2cMailRead                    EL2cType = 39
-	L2cMailReceive                 EL2cType = 40
-	L2cMailReceiveAll              EL2cType = 41
-	L2cMailStatus                  EL2cType = 42
-	L2cPong                        EL2cType = 43
-	L2cPortStatus                  EL2cType = 44
-	L2cPrologueCompleted           EL2cType = 45
-	L2cRegisterChat                EL2cType = 46
-	L2cRegisterNickname            EL2cType = 47
-	L2cServiceStatus               EL2cType = 48
-	L2cTownInvest                  EL2cType = 49
-	L2cTrackMainQuestAccept        EL2cType = 50
-	L2cTrackMainQuestReward        EL2cType = 51
-	L2cTrackMainQuestComplete      EL2cType = 52
-	L2cTrackStatus                 EL2cType = 53
-	L2cTradeBuy                    EL2cType = 54
-	L2cTradePortStatus             EL2cType = 55
-	L2cTradeSell                   EL2cType = 56
-	L2cVerify                      EL2cType = 57
+	L2cAuctionBuy                  EL2cType = 0
+	L2cAuctionCancel               EL2cType = 1
+	L2cAuctionQueryProducts        EL2cType = 2
+	L2cAuctionReceiveProceeds      EL2cType = 3
+	L2cAuctionRegister             EL2cType = 4
+	L2cAuctionReregister           EL2cType = 5
+	L2cAuctionStatus               EL2cType = 6
+	L2cCheatDelUniqueItem          EL2cType = 7
+	L2cCheatFacilityProducingStart EL2cType = 8
+	L2cCheatItem                   EL2cType = 9
+	L2cCheatMail                   EL2cType = 10
+	L2cCheatMainQuestGoTo          EL2cType = 11
+	L2cCheatNewUniqueItem          EL2cType = 12
+	L2cCheatSet                    EL2cType = 13
+	L2cCheatStorageLevel           EL2cType = 14
+	L2cCrewHire                    EL2cType = 15
+	L2cCrewPortStatus              EL2cType = 16
+	L2cCrewStatus                  EL2cType = 17
+	L2cDeleteAccount               EL2cType = 18
+	L2cExpandTile                  EL2cType = 19
+	L2cFacilityAddProducedCount    EL2cType = 20
+	L2cFacilityAssignCrew          EL2cType = 21
+	L2cFacilityBuy                 EL2cType = 22
+	L2cFacilityChangeProduction    EL2cType = 23
+	L2cFacilityGetAllProducedItems EL2cType = 24
+	L2cFacilityGetProducedItems    EL2cType = 25
+	L2cFacilityKeep                EL2cType = 26
+	L2cFacilityLevelUpStorage      EL2cType = 27
+	L2cFacilityMove                EL2cType = 28
+	L2cFacilityPlace               EL2cType = 29
+	L2cFacilityStatus              EL2cType = 30
+	L2cFleetArrive                 EL2cType = 31
+	L2cFleetAssignCrew             EL2cType = 32
+	L2cFleetBuildShip              EL2cType = 33
+	L2cFleetChangeFleet            EL2cType = 34
+	L2cFleetGetShip                EL2cType = 35
+	L2cFleetPath                   EL2cType = 36
+	L2cFleetStatus                 EL2cType = 37
+	L2cFleetTarget                 EL2cType = 38
+	L2cItemLoadCargo               EL2cType = 39
+	L2cItemStatus                  EL2cType = 40
+	L2cItemUnloadAllCargo          EL2cType = 41
+	L2cItemUnloadCargo             EL2cType = 42
+	L2cLogin                       EL2cType = 43
+	L2cLogout                      EL2cType = 44
+	L2cMailDelete                  EL2cType = 45
+	L2cMailRead                    EL2cType = 46
+	L2cMailReceive                 EL2cType = 47
+	L2cMailReceiveAll              EL2cType = 48
+	L2cMailStatus                  EL2cType = 49
+	L2cPong                        EL2cType = 50
+	L2cPortStatus                  EL2cType = 51
+	L2cPrologueCompleted           EL2cType = 52
+	L2cRegisterChat                EL2cType = 53
+	L2cRegisterNickname            EL2cType = 54
+	L2cServiceStatus               EL2cType = 55
+	L2cTownInvest                  EL2cType = 56
+	L2cTrackMainQuestAccept        EL2cType = 57
+	L2cTrackMainQuestReward        EL2cType = 58
+	L2cTrackMainQuestComplete      EL2cType = 59
+	L2cTrackStatus                 EL2cType = 60
+	L2cTradeBuy                    EL2cType = 61
+	L2cTradePortStatus             EL2cType = 62
+	L2cTradeSell                   EL2cType = 63
+	L2cVerify                      EL2cType = 64
 )
 
-const L2cMax EL2cType = 58
+const L2cMax EL2cType = 65
 
 var gL2cNames = [...]string{
+	"AuctionBuy",
+	"AuctionCancel",
+	"AuctionQueryProducts",
+	"AuctionReceiveProceeds",
+	"AuctionRegister",
+	"AuctionReregister",
+	"AuctionStatus",
 	"CheatDelUniqueItem",
 	"CheatFacilityProducingStart",
 	"CheatItem",
@@ -149,6 +163,70 @@ func (this EL2cType) String() string {
 		return gL2cNames[this]
 	}
 	return "EL2cType(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+type FAuctionBuy struct {
+	Product  co.FAuctionProduct
+	ItemDiff []co.FItem
+	Mail     co.FMail
+}
+
+func (this *FAuctionBuy) PacketType() EL2cType {
+	return L2cAuctionBuy
+}
+
+type FAuctionCancel struct {
+	Id   cms.FAuctionProductId
+	Mail co.FMail
+}
+
+func (this *FAuctionCancel) PacketType() EL2cType {
+	return L2cAuctionCancel
+}
+
+type FAuctionQueryProducts struct {
+	Products []co.FAuctionProduct
+	LastPage int32
+}
+
+func (this *FAuctionQueryProducts) PacketType() EL2cType {
+	return L2cAuctionQueryProducts
+}
+
+type FAuctionReceiveProceeds struct {
+	Ids       []cms.FAuctionProductId
+	ItemDiff  []co.FItem
+	TrackDiff co.FTrackDiff
+}
+
+func (this *FAuctionReceiveProceeds) PacketType() EL2cType {
+	return L2cAuctionReceiveProceeds
+}
+
+type FAuctionRegister struct {
+	Product  co.FAuctionProduct
+	ItemDiff []co.FItem
+}
+
+func (this *FAuctionRegister) PacketType() EL2cType {
+	return L2cAuctionRegister
+}
+
+type FAuctionReregister struct {
+	Product  co.FAuctionProduct
+	ItemDiff []co.FItem
+}
+
+func (this *FAuctionReregister) PacketType() EL2cType {
+	return L2cAuctionReregister
+}
+
+type FAuctionStatus struct {
+	Products []co.FAuctionProduct
+}
+
+func (this *FAuctionStatus) PacketType() EL2cType {
+	return L2cAuctionStatus
 }
 
 type FCheatDelUniqueItem struct {

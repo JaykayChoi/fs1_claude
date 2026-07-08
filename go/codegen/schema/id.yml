@@ -26,3 +26,5 @@
   type: uint64
 - name: ship
   type: uint64
+- name: auction_product
+  type: uint64

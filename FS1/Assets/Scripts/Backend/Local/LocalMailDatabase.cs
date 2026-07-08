@@ -332,6 +332,30 @@ namespace FS1.Backend.Local
             };
         }
 
+        // Conn-TAKING delivery-mail INSERT for a CALLER-owned transaction — the auction buy/cancel
+        // rail (the DB→DB edge, like LocalFleetDatabase.InsertShipForBuild): the delivery mail
+        // commits atomically with the auctions row move, mirroring the go SaveAuctionBuy/Cancel
+        // batches (mails ride the same tx; a lost guard rolls the mail back too). Title/body store
+        // NULL so the load falls back to the CMS template (the Mail.xlsx 거래소 rows); expiry comes
+        // from the CMS RetensionSec the caller already computed. Mints mail_id = MAX+1 (the
+        // localbackend minter convention) and returns it so the caller can build the Mail DTO.
+        // Static: the mails SQL stays in this class, no instance plumbing inside the tx lambda.
+        public static long InsertMailForDelivery(
+            SQLiteConnection conn, long userId, int cmsId, string attachmentJson,
+            long createdUnixSec, long expireUnixSec)
+        {
+            long mailId = conn.ExecuteScalar<long>(
+                "SELECT IFNULL(MAX(mail_id), 0) + 1 FROM mails WHERE user_id = ?", userId);
+            conn.Execute(
+                "INSERT INTO mails " +
+                "(user_id, mail_id, cms_id, state, created_unix_sec, read_unix_sec, expire_unix_sec, " +
+                "set_expiry_on_attachment, title, body, body_format_value, attachment) " +
+                "VALUES (?, ?, ?, ?, ?, 0, ?, 0, NULL, NULL, 0, ?)",
+                userId, mailId, cmsId, (int)EMailState.Unread, createdUnixSec, expireUnixSec,
+                attachmentJson);
+            return mailId;
+        }
+
         // Re-serializes a CMS mail attachment string into the canonical AttachmentJson array
         // the Mail load reads, or returns null when there is nothing to attach. The CMS string
         // carries quoted numbers ("No":"1"); round-tripping through AttachmentJson (int No,

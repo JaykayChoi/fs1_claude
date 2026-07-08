@@ -85,6 +85,18 @@ namespace FS1.Backend.Local
         public int No { get; set; }
 
         public long Amount { get; set; }
+
+        // Unique-item attachment support (first writer: the auction buy/cancel delivery mail —
+        // the escrowed instance rides the attachment as lv + raw opt JSON; the go twin is the
+        // co.stack_drop_item lv/opt fields). Stackable attachments leave both at their defaults
+        // (0 / null), so the JSON-at-rest stays byte-compatible with pre-existing rows.
+        // NOTE: the localbackend mail RECEIVE grant path currently folds attachments into a
+        // per-item_no amount dictionary, which cannot carry lv/opt — a unique attachment grants
+        // with the row's DEFAULT opt until that pipeline learns per-entry state (deferred with
+        // the goods-only listable gate; see LOCALBACKEND_NO_COUNTERPART.md).
+        public int Lv { get; set; }
+
+        public string Opt { get; set; }
     }
 
     // Converts a primitive MailRow into the in-memory authoritative model entry

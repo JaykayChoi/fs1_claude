@@ -41,6 +41,11 @@ namespace FS1.Backend.Blocking
         public const string FleetPath = "Fleet.Path";
         public const string FleetArrive = "Fleet.Arrive";
 
+        // Auction.Status / Auction.QueryProducts are user-gesture READS (marketplace open /
+        // page browse) — no double-submit harm, same rationale as Trade.GetPortStatus.
+        public const string AuctionStatus = "Auction.Status";
+        public const string AuctionQueryProducts = "Auction.QueryProducts";
+
         private static readonly HashSet<string> ExemptLabels = new()
         {
             TradeGetPortStatus,
@@ -49,6 +54,8 @@ namespace FS1.Backend.Blocking
             PortReqCrewPortStatus,
             FleetPath,
             FleetArrive,
+            AuctionStatus,
+            AuctionQueryProducts,
         };
 
         // True when the given route label must NOT raise the input block. The

@@ -23,6 +23,32 @@ protocols:
         type: cms.user_id
       - name: old_master_name
         type: string
+  - name: auction_product # 거래소 매물 스냅샷 (auctions row)
+    fields:
+      - name: id
+        type: cms.auction_product_id
+      - name: state
+        type: enum.auction_state
+      - name: seller_user_id
+        type: cms.user_id
+      - name: buyer_user_id # 0 = 아직 구매자 없음 (state=listed)
+        type: cms.user_id
+      - name: product_category
+        type: enum.auction_category
+      - name: product_no # cms item no (item/unique 모두 item 테이블 계열)
+        type: cms.item_no
+      - name: price # 매물 총액 (Gold). count 개 전체 가격이며 개당 가격이 아님
+        type: cms.i64_id
+      - name: count # 스택형 거래 수량. unique 는 항상 1
+        type: int32
+      - name: extra # unique 아이템 상태(Lv/Opt) JSON 직렬화. 스택형은 빈 문자열
+        type: string
+      - name: create_time_unix_sec # 활성화(노출/구매 가능) 시각 = 등록시각 + rand[AuctionActivationCooltimeSecMin,Max]
+        type: cms.i64_id
+      - name: expiration_time_unix_sec
+        type: cms.i64_id
+      - name: transaction_time_unix_sec # 판매 성사 시각 (state=sold 이후), 0 = 미판매
+        type: cms.i64_id
   - name: chat_channel
     fields:
       - name: chan_id
@@ -337,6 +363,12 @@ protocols:
         type: cms.item_no
       - name: amount
         type: cms.i64_id
+      # unique 아이템 첨부 지원 (거래소 buy/cancel 의 우편 배달이 첫 사용처): unique 타입 no 의
+      # 첨부는 amount 1 고정에 lv/opt 로 인스턴스 상태를 실어 나른다. 스택형 첨부는 lv 0 / opt "".
+      - name: lv
+        type: int32
+      - name: opt # unique 인스턴스 opt JSON (genv.FUniqueItem.Opt 원문)
+        type: string
   - name: system_item_msg
     fields:
       - name: user_name

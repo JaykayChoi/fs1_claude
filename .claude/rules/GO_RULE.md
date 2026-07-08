@@ -150,6 +150,8 @@ Current order:
 17. **play_tracks**
 18. **crew_unhired_records**
 19. **ports**
+20. **auctions**
+21. **auction_sales**
 
 `crew_unhired_records`(18) is DELETEd in the crew/hire transaction, which acquires
 `items(8) → crews(12) → main_quests(16) → crew_unhired_records(18)` — a valid ascending
@@ -171,6 +173,22 @@ before `fleets`(15), so a transaction that touches both (the facility-consume-fr
 acquires `items → facilities → fleets → main_quests`, and `SaveTradeBuy`'s `items → fleets →
 main_quests` (no facilities) is a valid subsequence of it — both agree, no opposite-order
 acquisition is possible.
+
+`auctions`(20) and `auction_sales`(21) are LAST by design: every auction transaction touches
+its value tables first and the auction rows last — register `vaults(7) → items(8) → auctions`,
+buy `vaults(7) → mails(9) → auctions DELETE(20) → auction_sales INSERT(21)` (item delivery is
+mail-borne: buy/cancel INSERT a delivery mail instead of granting items, so those two chains
+never touch items/main_quests — acquisition semantics run at mail receive), cancel `mails(9) →
+auctions DELETE`, receiveProceeds `vaults → main_quests(16) → auction_sales UPDATE(21)`,
+reregister `vaults → auctions UPDATE` — all ascending subsequences.
+The two tables are the uwo-style hot/cold split: `auctions` holds ACTIVE listings only (row
+existence == listed; bounded by users × max slots because buy MOVES the row), `auction_sales`
+is the cold sold→done archive. The buy concurrency guard is therefore the conditional
+`DELETE FROM auctions WHERE id=? AND bidder_user_id=0` (ModifySingle) — a lost race matches 0
+rows, fails the batch, and rolls the whole tx (including the archive INSERT) back. Do NOT
+"improve" this into a SELECT … FOR UPDATE on `auctions` at the START of the tx — locking
+auctions before vaults/items is a descending acquisition and can deadlock against every other
+auction tx.
 
 When adding a new table: add it to the order list in this file first, then write the transaction code.
 
@@ -405,6 +423,8 @@ One line per key family — see the symbol that builds each key for the exact fo
 - `tradeEvents:{serverId}:{portNo}` (`genv.tradeEventsKey`) — per-port active trade events, one field per goodsNo
 - `townInvestAccum:{serverId}:{userId}` (`genv.townInvestAccumKey`) — per-user investment accumulator, one field per portNo
 - `townExpDecayLastAdvanced` (`genv.townExpDecayLastAdvancedKey`) — realmd commerce-exp decay advance stamp, one field per serverId
+- `auction:products:{id}` (`wauction.productKey`) — one hash per active listing (the browse-index payload; soft cache, rebuildable from MySQL)
+- `auction:scores:{serverId}:{category}:recent` / `...:price` (`wauction.recentKey` / `wauction.priceKey`) — the browse-index ZSETs (member = listing id as a STRING — sqflake ids exceed Lua's 2^53 double range)
 - `live:lobbyd:*`, `live:pushd:*`, `live:pushd-notify:*` — node liveness registry
 
 The living inventory of every key family (used for integration-test cleanup) is the `patterns`

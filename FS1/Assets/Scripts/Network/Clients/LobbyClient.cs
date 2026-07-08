@@ -474,6 +474,94 @@ namespace FS1.Network.Clients
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.AuctionStatus>> ReqAuctionStatus(
+            Action<L2C.AuctionStatus> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.AuctionStatus;
+            return SendAsync<C2L.AuctionStatus, L2C.AuctionStatus>(
+                url, new C2L.AuctionStatus(),
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.AuctionRegister>> ReqAuctionRegister(
+            EAuctionCategory category, ItemNo productNo, ItemId itemId, long price, int count,
+            Action<L2C.AuctionRegister> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.AuctionRegister;
+            return SendAsync<C2L.AuctionRegister, L2C.AuctionRegister>(
+                url, new C2L.AuctionRegister
+                {
+                    ProductCategory = category,
+                    ProductNo = productNo,
+                    ItemId = itemId,
+                    Price = (I64Id)price,
+                    Count = count,
+                },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.AuctionQueryProducts>> ReqAuctionQueryProducts(
+            EAuctionCategory category, EAuctionSortPolicy sortPolicy, int page,
+            Action<L2C.AuctionQueryProducts> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.AuctionQueryProducts;
+            return SendAsync<C2L.AuctionQueryProducts, L2C.AuctionQueryProducts>(
+                url, new C2L.AuctionQueryProducts
+                {
+                    Category = category,
+                    SortPolicy = sortPolicy,
+                    Page = page,
+                },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.AuctionBuy>> ReqAuctionBuy(
+            AuctionProductId id,
+            Action<L2C.AuctionBuy> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.AuctionBuy;
+            return SendAsync<C2L.AuctionBuy, L2C.AuctionBuy>(
+                url, new C2L.AuctionBuy { Id = id },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.AuctionCancel>> ReqAuctionCancel(
+            AuctionProductId id,
+            Action<L2C.AuctionCancel> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.AuctionCancel;
+            return SendAsync<C2L.AuctionCancel, L2C.AuctionCancel>(
+                url, new C2L.AuctionCancel { Id = id },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.AuctionReceiveProceeds>> ReqAuctionReceiveProceeds(
+            List<AuctionProductId> ids,
+            Action<L2C.AuctionReceiveProceeds> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.AuctionReceiveProceeds;
+            return SendAsync<C2L.AuctionReceiveProceeds, L2C.AuctionReceiveProceeds>(
+                url, new C2L.AuctionReceiveProceeds { Ids = ids },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.AuctionReregister>> ReqAuctionReregister(
+            AuctionProductId id, long price,
+            Action<L2C.AuctionReregister> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.AuctionReregister;
+            return SendAsync<C2L.AuctionReregister, L2C.AuctionReregister>(
+                url, new C2L.AuctionReregister { Id = id, Price = (I64Id)price },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.CheatItem>> ReqCheatItem(
             ItemNo no, long amount, int lv = 0,
             Action<L2C.CheatItem> onSuccess = null,

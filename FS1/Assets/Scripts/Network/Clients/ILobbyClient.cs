@@ -269,6 +269,48 @@ namespace FS1.Network.Clients
             Action<L2C.FleetGetShip> onSuccess = null,
             Action<Proto> onError = null);
 
+        // auction/status — load MY marketplace board (LISTED/SOLD + recent DONE history).
+        UniTask<NetworkResponse<L2C.AuctionStatus>> ReqAuctionStatus(
+            Action<L2C.AuctionStatus> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // auction/register — list a product (stackable: productNo+count, itemId 0; unique:
+        // itemId, productNo 0, count 1). price = the listing TOTAL in Gold.
+        UniTask<NetworkResponse<L2C.AuctionRegister>> ReqAuctionRegister(
+            EAuctionCategory category, ItemNo productNo, ItemId itemId, long price, int count,
+            Action<L2C.AuctionRegister> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // auction/queryProducts — browse the board (category + sort policy + 1-based page).
+        UniTask<NetworkResponse<L2C.AuctionQueryProducts>> ReqAuctionQueryProducts(
+            EAuctionCategory category, EAuctionSortPolicy sortPolicy, int page,
+            Action<L2C.AuctionQueryProducts> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // auction/buy — pay the price in Gold; the product arrives as a delivery mail.
+        UniTask<NetworkResponse<L2C.AuctionBuy>> ReqAuctionBuy(
+            AuctionProductId id,
+            Action<L2C.AuctionBuy> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // auction/cancel — retrieve my LISTED listing; the escrow returns via mail.
+        UniTask<NetworkResponse<L2C.AuctionCancel>> ReqAuctionCancel(
+            AuctionProductId id,
+            Action<L2C.AuctionCancel> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // auction/receiveProceeds — settle my SOLD listings (Gold credit, SOLD→DONE).
+        UniTask<NetworkResponse<L2C.AuctionReceiveProceeds>> ReqAuctionReceiveProceeds(
+            List<AuctionProductId> ids,
+            Action<L2C.AuctionReceiveProceeds> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // auction/reregister — relist my EXPIRED listing with a new price (fee charged again).
+        UniTask<NetworkResponse<L2C.AuctionReregister>> ReqAuctionReregister(
+            AuctionProductId id, long price,
+            Action<L2C.AuctionReregister> onSuccess = null,
+            Action<Proto> onError = null);
+
         UniTask<NetworkResponse<L2C.CheatItem>> ReqCheatItem(
             ItemNo no, long amount, int lv = 0,
             Action<L2C.CheatItem> onSuccess = null,

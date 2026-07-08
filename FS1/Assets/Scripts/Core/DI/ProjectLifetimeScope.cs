@@ -1224,6 +1224,13 @@ namespace FS1.Core.DI
             // is registered ONCE in the IShipyardBackend triad below, NOT here.
             builder.Register<LocalShipyardModel>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalShipyardDatabase>(Lifetime.Singleton).As<ILocalShipyardDatabase>();
+            // Auction (거래소) infra — the board model (Secure*), the wauction world mirror, and
+            // the two-table DB layer. The LocalAuctionBackend itself (mutation-only authority; NOT
+            // a status loader — the board lazy-loads via StatusAsync, mirroring go auction/status)
+            // is registered ONCE in the IAuctionBackend triad below.
+            builder.Register<LocalAuctionModel>(Lifetime.Singleton).AsSelf();
+            builder.Register<FS1.Backend.Local.World.LocalAuctionWorld>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalAuctionDatabase>(Lifetime.Singleton).As<ILocalAuctionDatabase>();
             // Cargo move (item/loadCargo·unloadCargo·unloadAllCargo) owns its own composite
             // tx (itemstore stack +/- ABSOLUTE average_cost write + fleets.cargo UPDATE), so
             // it has a dedicated DB class registered here in the Local infra block (mirroring
@@ -1621,6 +1628,33 @@ namespace FS1.Core.DI
             builder.Register(r => new FS1.Backend.Blocking.InputBlockingShipyardBackend(
                     r.Resolve<RemoteShipyardBackend>(), r.Resolve<IServerRequestBlockService>()),
                 Lifetime.Singleton).As<IShipyardBackend>();
+#endif
+
+            // IAuctionBackend (auction/*) — build-gated triad like IShipyardBackend above, but
+            // mutation-only (NO ILocalStatusLoader: the board is NOT part of the login sweep —
+            // StatusAsync lazy-loads it on demand, the go auction/status mirror). Item delivery
+            // is mail-borne on both runtimes; the localbackend ALLOWS self-purchase (sanctioned
+            // divergence — see LocalAuctionBackend's header). Decorated by the global input
+            // blocker via a factory wrapping the inner concrete (.AsSelf) — the decorator is the
+            // public IAuctionBackend port (Status/QueryProducts are exempt reads).
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalAuctionBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingAuctionBackend(
+                    r.Resolve<LocalAuctionBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IAuctionBackend>();
+#elif FS1_INCLUDE_LOCALBACKEND
+            builder.Register<RemoteAuctionBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalAuctionBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<FS1.Backend.Dev.AuctionBackendResolverForDev>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingAuctionBackend(
+                    r.Resolve<FS1.Backend.Dev.AuctionBackendResolverForDev>(),
+                    r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IAuctionBackend>();
+#else
+            builder.Register<RemoteAuctionBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingAuctionBackend(
+                    r.Resolve<RemoteAuctionBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IAuctionBackend>();
 #endif
 
             // ITrackBackend — 메인 퀘스트 보상 포트 (Facility/Mail/Fleet 와 동일한

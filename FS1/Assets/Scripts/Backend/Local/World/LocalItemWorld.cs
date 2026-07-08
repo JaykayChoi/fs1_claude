@@ -200,6 +200,48 @@ namespace FS1.Backend.Local.World
             return row != null && row.ItemType == EItemType.Goods;
         }
 
+        // Validates a warehouse-ONLY stack consume (go witem.ConsumeWarehouseFor) — the auction
+        // escrow door: a listing removes exactly what the player sees in the warehouse and must
+        // NEVER draw a shortfall from fleet cargo as a side effect (unlike the build/facility
+        // material consume, where ConsumeWithCargoFallback is the intended door). Pre-tx
+        // validate-only: true when every (item_no -> amount) entry is held in the itemstore at
+        // its full amount; false on any shortfall (the backend rejects InsufficientItem). The
+        // in-tx deduct is itemDb.DeductStack per entry; the post-commit model apply + diff build
+        // is ConsumeStackItemToDiff — the standard three-phase spend envelope.
+        //
+        // Guards (programmer errors, loud by design — the wrong door must never silently pass,
+        // mirroring the go panic): a Money item_no throws (currency spends go through
+        // SpendCurrency) and a unique-type item_no throws (unique instances go through
+        // ConsumeUniqueItemToDiff).
+        // SERVER-PARITY: go/lobbyd/world/witem/cargo_fallback.go#ConsumeWarehouseFor — change both sides
+        public bool ConsumeWarehouseFor(IReadOnlyDictionary<int, long> needByNo)
+        {
+            if (needByNo == null || needByNo.Count == 0)
+            {
+                return true;
+            }
+
+            foreach (KeyValuePair<int, long> kv in needByNo)
+            {
+                CmsItemRow row = cms.GetItem(kv.Key);
+                if (row == null || row.ItemType == EItemType.Money ||
+                    ItemTypeEx.IsUniqueType(row.ItemType))
+                {
+                    throw new System.InvalidOperationException(
+                        $"ConsumeWarehouseFor called with non-stack or Money itemNo {kv.Key} (wrong door)");
+                }
+                if (kv.Value <= 0)
+                {
+                    continue;
+                }
+                if (!itemModel.HasStack(kv.Key, kv.Value))
+                {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         // Folds parallel (nos, amounts) into per-distinct-item_no totals, mirroring go
         // witem.FoldMaterialNeeds: a MISSING amount index defaults to 1; a PRESENT amount is taken
         // verbatim, and a present amount <= 0 is DROPPED (go folds it as 0, which the downstream

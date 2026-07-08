@@ -209,3 +209,32 @@ errors:
   # 편성 전에 선제적으로 막지만, 조작된/레이스 요청이 서버에 도달해도 앱을 닫지 않도록 전용 코드를 둔다.
   - name: fleet_slot_locked              # changeFleet: 대상 함대에 열린 빈 편성 슬롯이 없음
     handle: toast
+  # 거래소(auction) 거절 사유 — handle:toast (플레이어가 사유를 보고 계속 플레이).
+  # Gold/아이템 수량 부족은 insufficient_item 재사용 (witem ValidateDiff 경로), 저장고 용량 초과는
+  # storage_capacity_exceeded 재사용 — 전용 코드 불필요.
+  - name: auction_not_found              # 매물이 없음 (이미 회수/삭제됐거나 잘못된 id)
+    handle: toast
+  - name: auction_already_sold           # buy/cancel 경합: 이미 SOLD 로 전이된 매물
+    handle: toast
+  - name: auction_not_expired            # reregister 는 만료된 매물만 가능
+    handle: toast
+  - name: auction_cannot_register_more   # 동시 등록 상한(AuctionMaxListingsPerUser) 도달
+    handle: toast
+  - name: auction_not_buyable_yet        # 활성화 쿨타임(create_time) 전 — 아직 구매 불가
+    handle: toast
+  - name: auction_expired                # 만료된 매물은 구매 불가
+    handle: toast
+  - name: auction_inventory_full         # RESERVED (미사용): 아이템 전달이 우편 경유로 바뀌어 인벤 부족 거절 경로가 없음. positional 이라 삭제 불가 — 자리만 유지
+    handle: toast
+  - name: auction_not_registerable_price # AuctionPriceMin~AuctionPriceMax 를 벗어난 등록가
+    handle: toast
+  - name: auction_cannot_use             # 등록 불가 상품 — 허용 itemtype(goods) 이 아니거나 등록 자격 미달
+    handle: toast
+  - name: auction_cannot_buy_own         # go server: 자기 매물 구매 금지 (localbackend 는 테스트 위해 허용 — 의도적 분기)
+    handle: toast
+  - name: auction_not_sold               # receiveProceeds: SOLD 상태가 아닌 매물이 포함됨
+    handle: toast
+  - name: auction_load_failed            # auctions DB 읽기 실패 (transient)
+    handle: toast
+  - name: auction_save_failed            # auctions DB 쓰기 실패 (transient)
+    handle: toast

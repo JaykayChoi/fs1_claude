@@ -333,3 +333,58 @@ CREATE TABLE `shipyards` (
     PRIMARY KEY (`user_id`)
 );
 ```
+
+## auctions
+
+ACTIVE marketplace listings only (uwo-style hot/cold split: row existence == listed; a buy MOVES
+the row into `auction_sales` inside the buy tx, so this table is bounded by
+users × AuctionMaxListingsPerUser). `id` is sqflake-minted (globally unique, PK without user
+scope); `server_id` scopes the shared board per world; `bidder_user_id` is the reserved
+purchase-claim lock (0 = unclaimed — see the BINDING CONTRACT comment on
+`genv.FAuctionProduct.BidderUserId`); `create_dt` is the ACTIVATION (buyable-from) instant.
+
+```sql
+CREATE TABLE `auctions` (
+    `id` BIGINT NOT NULL,
+    `server_id` INT NOT NULL,
+    `seller_user_id` INT NOT NULL,
+    `bidder_user_id` INT NOT NULL DEFAULT 0,
+    `product_category` TINYINT NOT NULL DEFAULT 0,
+    `product_no` INT NOT NULL,
+    `price` BIGINT NOT NULL,
+    `count` INT NOT NULL DEFAULT 1,
+    `extra` JSON NULL DEFAULT NULL,
+    `create_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `expiration_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`id`),
+    INDEX `idx_auctions_seller_user_id` (`seller_user_id`),
+    INDEX `idx_auctions_server_id_expiration_dt` (`server_id`, `expiration_dt`)
+);
+```
+
+## auction_sales
+
+The sale archive (`state` 1=sold → 2=done after receiveProceeds), touched only by per-seller
+point lookups; the row keeps the `auctions` id it moved in with.
+
+```sql
+CREATE TABLE `auction_sales` (
+    `id` BIGINT NOT NULL,
+    `server_id` INT NOT NULL,
+    `seller_user_id` INT NOT NULL,
+    `buyer_user_id` INT NOT NULL,
+    `state` TINYINT NOT NULL DEFAULT 1,
+    `product_category` TINYINT NOT NULL DEFAULT 0,
+    `product_no` INT NOT NULL,
+    `price` BIGINT NOT NULL,
+    `count` INT NOT NULL DEFAULT 1,
+    `extra` JSON NULL DEFAULT NULL,
+    `create_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `expiration_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `transaction_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`id`),
+    INDEX `idx_auction_sales_seller_user_id_state` (`seller_user_id`, `state`)
+);
+```

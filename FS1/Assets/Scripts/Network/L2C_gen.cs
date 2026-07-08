@@ -18,69 +18,76 @@ namespace FS1.Network.L2C
     }
     public enum EL2cType
     {
-        CheatDelUniqueItem = 0,
-        CheatFacilityProducingStart = 1,
-        CheatItem = 2,
-        CheatMail = 3,
-        CheatMainQuestGoTo = 4,
-        CheatNewUniqueItem = 5,
-        CheatSet = 6,
-        CheatStorageLevel = 7,
-        CrewHire = 8,
-        CrewPortStatus = 9,
-        CrewStatus = 10,
-        DeleteAccount = 11,
-        ExpandTile = 12,
-        FacilityAddProducedCount = 13,
-        FacilityAssignCrew = 14,
-        FacilityBuy = 15,
-        FacilityChangeProduction = 16,
-        FacilityGetAllProducedItems = 17,
-        FacilityGetProducedItems = 18,
-        FacilityKeep = 19,
-        FacilityLevelUpStorage = 20,
-        FacilityMove = 21,
-        FacilityPlace = 22,
-        FacilityStatus = 23,
-        FleetArrive = 24,
-        FleetAssignCrew = 25,
-        FleetBuildShip = 26,
-        FleetChangeFleet = 27,
-        FleetGetShip = 28,
-        FleetPath = 29,
-        FleetStatus = 30,
-        FleetTarget = 31,
-        ItemLoadCargo = 32,
-        ItemStatus = 33,
-        ItemUnloadAllCargo = 34,
-        ItemUnloadCargo = 35,
-        Login = 36,
-        Logout = 37,
-        MailDelete = 38,
-        MailRead = 39,
-        MailReceive = 40,
-        MailReceiveAll = 41,
-        MailStatus = 42,
-        Pong = 43,
-        PortStatus = 44,
-        PrologueCompleted = 45,
-        RegisterChat = 46,
-        RegisterNickname = 47,
-        ServiceStatus = 48,
-        TownInvest = 49,
-        TrackMainQuestAccept = 50,
-        TrackMainQuestReward = 51,
-        TrackMainQuestComplete = 52,
-        TrackStatus = 53,
-        TradeBuy = 54,
-        TradePortStatus = 55,
-        TradeSell = 56,
-        Verify = 57,
+        AuctionBuy = 0,
+        AuctionCancel = 1,
+        AuctionQueryProducts = 2,
+        AuctionReceiveProceeds = 3,
+        AuctionRegister = 4,
+        AuctionReregister = 5,
+        AuctionStatus = 6,
+        CheatDelUniqueItem = 7,
+        CheatFacilityProducingStart = 8,
+        CheatItem = 9,
+        CheatMail = 10,
+        CheatMainQuestGoTo = 11,
+        CheatNewUniqueItem = 12,
+        CheatSet = 13,
+        CheatStorageLevel = 14,
+        CrewHire = 15,
+        CrewPortStatus = 16,
+        CrewStatus = 17,
+        DeleteAccount = 18,
+        ExpandTile = 19,
+        FacilityAddProducedCount = 20,
+        FacilityAssignCrew = 21,
+        FacilityBuy = 22,
+        FacilityChangeProduction = 23,
+        FacilityGetAllProducedItems = 24,
+        FacilityGetProducedItems = 25,
+        FacilityKeep = 26,
+        FacilityLevelUpStorage = 27,
+        FacilityMove = 28,
+        FacilityPlace = 29,
+        FacilityStatus = 30,
+        FleetArrive = 31,
+        FleetAssignCrew = 32,
+        FleetBuildShip = 33,
+        FleetChangeFleet = 34,
+        FleetGetShip = 35,
+        FleetPath = 36,
+        FleetStatus = 37,
+        FleetTarget = 38,
+        ItemLoadCargo = 39,
+        ItemStatus = 40,
+        ItemUnloadAllCargo = 41,
+        ItemUnloadCargo = 42,
+        Login = 43,
+        Logout = 44,
+        MailDelete = 45,
+        MailRead = 46,
+        MailReceive = 47,
+        MailReceiveAll = 48,
+        MailStatus = 49,
+        Pong = 50,
+        PortStatus = 51,
+        PrologueCompleted = 52,
+        RegisterChat = 53,
+        RegisterNickname = 54,
+        ServiceStatus = 55,
+        TownInvest = 56,
+        TrackMainQuestAccept = 57,
+        TrackMainQuestReward = 58,
+        TrackMainQuestComplete = 59,
+        TrackStatus = 60,
+        TradeBuy = 61,
+        TradePortStatus = 62,
+        TradeSell = 63,
+        Verify = 64,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 58;
+        public const int Max = 65;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -91,6 +98,84 @@ namespace FS1.Network.L2C
     public interface IL2cPacket
     {
         EL2cType PacketType();
+    }
+
+    [Serializable]
+    public class AuctionBuy : IL2cPacket
+    {
+        public AuctionProduct Product { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public Mail Mail { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.AuctionBuy;
+        }
+    }
+
+    [Serializable]
+    public class AuctionCancel : IL2cPacket
+    {
+        public AuctionProductId Id { get; set; }
+        public Mail Mail { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.AuctionCancel;
+        }
+    }
+
+    [Serializable]
+    public class AuctionQueryProducts : IL2cPacket
+    {
+        public List<AuctionProduct> Products { get; set; }
+        public int LastPage { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.AuctionQueryProducts;
+        }
+    }
+
+    [Serializable]
+    public class AuctionReceiveProceeds : IL2cPacket
+    {
+        public List<AuctionProductId> Ids { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public TrackDiff TrackDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.AuctionReceiveProceeds;
+        }
+    }
+
+    [Serializable]
+    public class AuctionRegister : IL2cPacket
+    {
+        public AuctionProduct Product { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.AuctionRegister;
+        }
+    }
+
+    [Serializable]
+    public class AuctionReregister : IL2cPacket
+    {
+        public AuctionProduct Product { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.AuctionReregister;
+        }
+    }
+
+    [Serializable]
+    public class AuctionStatus : IL2cPacket
+    {
+        public List<AuctionProduct> Products { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.AuctionStatus;
+        }
     }
 
     [Serializable]

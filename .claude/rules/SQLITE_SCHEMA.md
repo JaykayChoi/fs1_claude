@@ -155,7 +155,9 @@ CREATE INDEX idx_fleets_user_id ON fleets(user_id);
 
 ## mails
 
-`attachment` is a JSON TEXT array of item rewards (`[{No, Amount}, ...]`).
+`attachment` is a JSON TEXT array of item rewards (`[{No, Amount}, ...]`; a unique-item
+attachment additionally carries `Lv`/`Opt` — see the `AttachmentJson` POCO in
+`MailRowMapper.cs`).
 
 ```sql
 CREATE TABLE mails (
@@ -260,6 +262,63 @@ CREATE TABLE crew_unhired_records (
 );
 
 CREATE INDEX idx_crew_unhired_user_id ON crew_unhired_records(user_id);
+```
+
+## auctions
+
+ACTIVE auction (거래소) listings only — the localbackend twin of the go server's uwo-style
+hot/cold split (row existence == listed; a buy MOVES the row into `auction_sales` inside the buy
+tx). `id` is minted `MAX(id)+1` across BOTH auction tables (ids stay unique through the move).
+`server_id` / `seller_user_id` / `bidder_user_id` are inert schema-parity columns in
+single-player (one implicit world; every listing is the save user's own; no claim lock);
+`extra` is the unique-listing lv/opt JSON (NULL for stackable); `create_unix_sec` is the
+ACTIVATION (buyable-from) instant, not the insert time. See the header comment on
+`Migration_0017_Auctions.cs`.
+
+```sql
+CREATE TABLE auctions (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    id INTEGER NOT NULL,
+    server_id INTEGER NOT NULL DEFAULT 1,
+    seller_user_id INTEGER NOT NULL,
+    bidder_user_id INTEGER NOT NULL DEFAULT 0,
+    product_category INTEGER NOT NULL DEFAULT 0,
+    product_no INTEGER NOT NULL,
+    price INTEGER NOT NULL,
+    count INTEGER NOT NULL DEFAULT 1,
+    extra TEXT,
+    create_unix_sec INTEGER NOT NULL DEFAULT 0,
+    expiration_unix_sec INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, id)
+);
+
+CREATE INDEX idx_auctions_user_id ON auctions(user_id);
+```
+
+## auction_sales
+
+The auction sale archive (`state` 1=sold → 2=done after receiveProceeds).
+
+```sql
+CREATE TABLE auction_sales (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    id INTEGER NOT NULL,
+    server_id INTEGER NOT NULL DEFAULT 1,
+    seller_user_id INTEGER NOT NULL,
+    buyer_user_id INTEGER NOT NULL,
+    state INTEGER NOT NULL DEFAULT 1,
+    product_category INTEGER NOT NULL DEFAULT 0,
+    product_no INTEGER NOT NULL,
+    price INTEGER NOT NULL,
+    count INTEGER NOT NULL DEFAULT 1,
+    extra TEXT,
+    create_unix_sec INTEGER NOT NULL DEFAULT 0,
+    expiration_unix_sec INTEGER NOT NULL DEFAULT 0,
+    transaction_unix_sec INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, id)
+);
+
+CREATE INDEX idx_auction_sales_user_id ON auction_sales(user_id);
 ```
 
 ## redis

@@ -4,6 +4,7 @@ import (
 	"fs1/cms"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/wdb"
+	"fs1/lobbyd/world/wauction"
 	"fs1/lobbyd/world/wfacility"
 	"fs1/lobbyd/world/wfleet"
 	"fs1/lobbyd/world/witem"
@@ -26,6 +27,7 @@ func Init() error {
 	wfacility.Init()
 	wfleet.Init()
 	wmail.Init()
+	wauction.Init()
 
 	return nil
 }

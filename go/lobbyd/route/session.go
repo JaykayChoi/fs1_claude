@@ -11,6 +11,7 @@ import (
 
 	"fs1/cvar"
 	"fs1/lobbyd/gconf"
+	"fs1/lobbyd/route/auction"
 	"fs1/lobbyd/route/auth"
 	"fs1/lobbyd/route/cheat"
 	"fs1/lobbyd/route/crew"
@@ -53,6 +54,7 @@ func RouteSession(w *websvc.FWebSvc) {
 		track.Route(secure)
 		trade.Route(secure)
 		town.Route(secure)
+		auction.Route(secure)
 
 		if gconf.CheatEnabled {
 			cheat.Route(secure)

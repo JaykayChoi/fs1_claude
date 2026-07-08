@@ -177,6 +177,46 @@ namespace FS1.Cms
     {
         public const int Value = 20;
     }
+    public static class AuctionListingFeePermil
+    {
+        public const int Value = 50;
+    }
+    public static class AuctionSaleCommissionPermil
+    {
+        public const int Value = 150;
+    }
+    public static class AuctionListingDurationSec
+    {
+        public const int Value = 172800;
+    }
+    public static class AuctionActivationCooltimeSecMin
+    {
+        public const int Value = 300;
+    }
+    public static class AuctionActivationCooltimeSecMax
+    {
+        public const int Value = 1200;
+    }
+    public static class AuctionMaxListingsPerUser
+    {
+        public const int Value = 10;
+    }
+    public static class AuctionHistoryLimitDay
+    {
+        public const int Value = 28;
+    }
+    public static class AuctionProductsPerPage
+    {
+        public const int Value = 50;
+    }
+    public static class AuctionPriceMin
+    {
+        public const int Value = 1;
+    }
+    public static class AuctionPriceMax
+    {
+        public const int Value = 100000000;
+    }
     
     
     
@@ -262,6 +302,17 @@ namespace FS1.Cms
     public static class CrewNoTutorial
     {
         public static readonly CrewNo Value = new CrewNo(31);
+    }
+    
+    
+    
+    public static class MailNoAuctionBuy
+    {
+        public static readonly MailNo Value = new MailNo(2);
+    }
+    public static class MailNoAuctionCancel
+    {
+        public static readonly MailNo Value = new MailNo(3);
     }
     
 }

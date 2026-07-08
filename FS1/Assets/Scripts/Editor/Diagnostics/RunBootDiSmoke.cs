@@ -124,6 +124,14 @@ namespace FS1.Editor.Diagnostics
             RunResolve<ITrackBackend>(
                 "DI: ITrackBackend resolves (TrackBackendResolverForDev)",
                 container, ref passed, ref failed);
+            // IAuctionBackend triad (거래소) — mutation-only port (no ILocalStatusLoader), so
+            // this explicit resolve is its ONLY DI-wiring gate: the decorator factory and the
+            // LocalAuctionBackend ctor deps (auction quad + item/track/mail cross-domain
+            // concretes) resolve lazily and would otherwise fail only when the auction UI
+            // first calls the port.
+            RunResolve<IAuctionBackend>(
+                "DI: IAuctionBackend resolves (InputBlockingAuctionBackend decorator)",
+                container, ref passed, ref failed);
 
             // --- Assertion 1b: single LocalFacilityBackend instance (loader == mutation
             // authority). The Phase 3b registration registers ONE Lifetime.Singleton

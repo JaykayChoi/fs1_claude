@@ -65,6 +65,162 @@ func IsValidAccountType(val int32) bool {
 	return val >= int32(AccountTypePlayer) && val < int32(AccountTypeMax)
 }
 
+// EAuctionCategory is enumeration
+type EAuctionCategory uint8
+
+const (
+	AuctionCategoryItem   EAuctionCategory = 0
+	AuctionCategoryUnique EAuctionCategory = 1
+)
+const AuctionCategoryMax EAuctionCategory = 2
+
+var gAuctionCategoryValues = map[string]EAuctionCategory{
+	"Item":   AuctionCategoryItem,
+	"Unique": AuctionCategoryUnique,
+}
+
+var gAuctionCategoryNames = map[EAuctionCategory]string{
+	AuctionCategoryItem:   "Item",
+	AuctionCategoryUnique: "Unique",
+}
+
+func (this EAuctionCategory) String() string {
+	if s, ok := gAuctionCategoryNames[this]; ok {
+		return s
+	}
+	return "EAuctionCategory(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *EAuctionCategory) Set(name string) error {
+	if e, ok := gAuctionCategoryValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("EAuctionCategory: undefined enum name")
+}
+
+func (this EAuctionCategory) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *EAuctionCategory) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidAuctionCategory(val int32) bool {
+	return val >= int32(AuctionCategoryItem) && val < int32(AuctionCategoryMax)
+}
+
+// EAuctionSortPolicy is enumeration
+type EAuctionSortPolicy uint8
+
+const (
+	AuctionSortPolicyRecent    EAuctionSortPolicy = 0
+	AuctionSortPolicyPriceLow  EAuctionSortPolicy = 1
+	AuctionSortPolicyPriceHigh EAuctionSortPolicy = 2
+)
+const AuctionSortPolicyMax EAuctionSortPolicy = 3
+
+var gAuctionSortPolicyValues = map[string]EAuctionSortPolicy{
+	"Recent":    AuctionSortPolicyRecent,
+	"PriceLow":  AuctionSortPolicyPriceLow,
+	"PriceHigh": AuctionSortPolicyPriceHigh,
+}
+
+var gAuctionSortPolicyNames = map[EAuctionSortPolicy]string{
+	AuctionSortPolicyRecent:    "Recent",
+	AuctionSortPolicyPriceLow:  "PriceLow",
+	AuctionSortPolicyPriceHigh: "PriceHigh",
+}
+
+func (this EAuctionSortPolicy) String() string {
+	if s, ok := gAuctionSortPolicyNames[this]; ok {
+		return s
+	}
+	return "EAuctionSortPolicy(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *EAuctionSortPolicy) Set(name string) error {
+	if e, ok := gAuctionSortPolicyValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("EAuctionSortPolicy: undefined enum name")
+}
+
+func (this EAuctionSortPolicy) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *EAuctionSortPolicy) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidAuctionSortPolicy(val int32) bool {
+	return val >= int32(AuctionSortPolicyRecent) && val < int32(AuctionSortPolicyMax)
+}
+
+// EAuctionState is enumeration
+type EAuctionState uint8
+
+const (
+	AuctionStateListed EAuctionState = 0
+	AuctionStateSold   EAuctionState = 1
+	AuctionStateDone   EAuctionState = 2
+)
+const AuctionStateMax EAuctionState = 3
+
+var gAuctionStateValues = map[string]EAuctionState{
+	"Listed": AuctionStateListed,
+	"Sold":   AuctionStateSold,
+	"Done":   AuctionStateDone,
+}
+
+var gAuctionStateNames = map[EAuctionState]string{
+	AuctionStateListed: "Listed",
+	AuctionStateSold:   "Sold",
+	AuctionStateDone:   "Done",
+}
+
+func (this EAuctionState) String() string {
+	if s, ok := gAuctionStateNames[this]; ok {
+		return s
+	}
+	return "EAuctionState(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *EAuctionState) Set(name string) error {
+	if e, ok := gAuctionStateValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("EAuctionState: undefined enum name")
+}
+
+func (this EAuctionState) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *EAuctionState) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidAuctionState(val int32) bool {
+	return val >= int32(AuctionStateListed) && val < int32(AuctionStateMax)
+}
+
 // EChatCategoryType is enumeration
 type EChatCategoryType uint8
 

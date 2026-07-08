@@ -4,6 +4,52 @@ genTypeEnum: true
 includeFiles:
   - co
 protocols:
+  # 거래소 아이템 전달은 전부 우편 경유 — buy/cancel 은 아이템을 직접 지급하지 않고 첨부 우편을
+  # 생성한다. 획득 의미론(저장고 게이트 / GetItem 적립 / Part D)은 우편 수령(mail/receive) 경로가 담당.
+  - name: auction_buy
+    fields:
+      - name: product # 구매 성사된 매물 (state=sold, buyer_user_id/transaction_time 채워짐)
+        type: co.auction_product
+      - name: item_diff # 차감된 Gold(−) 델타만 (상품은 mail 로 배달)
+        type: array.co.item
+      - name: mail # 구매 상품이 첨부된 배달 우편 (MailNoAuctionBuy)
+        type: co.mail
+  - name: auction_cancel
+    fields:
+      - name: id # 회수(삭제)된 매물 id
+        type: cms.auction_product_id
+      - name: mail # 에스크로 반환 첨부 우편 (MailNoAuctionCancel)
+        type: co.mail
+  - name: auction_query_products
+    fields:
+      - name: products
+        type: array.co.auction_product
+      - name: last_page # 0 = 다음 페이지 존재 가능(꽉 찬 페이지). >0 = 마지막 페이지 번호
+        type: int32
+  - name: auction_receive_proceeds
+    fields:
+      - name: ids # DONE 처리된 매물 ids
+        type: array.cms.auction_product_id
+      - name: item_diff # 지급된 Gold(+) 델타 (price − 판매 커미션, 매물별 합산)
+        type: array.co.item
+      - name: track_diff # 변경분 있을 때만 채움 (GetItem 누적)
+        type: co.track_diff
+  - name: auction_register
+    fields:
+      - name: product # 등록된 매물 (state=listed)
+        type: co.auction_product
+      - name: item_diff # 에스크로 차감된 상품(−) + 등록비 Gold(−) 델타
+        type: array.co.item
+  - name: auction_reregister
+    fields:
+      - name: product # 갱신된 매물 (새 가격/활성화/만료 시각)
+        type: co.auction_product
+      - name: item_diff # 등록비 Gold(−) 델타
+        type: array.co.item
+  - name: auction_status
+    fields:
+      - name: products # 내 매물: LISTED/SOLD 전체 + AuctionHistoryLimitDay 내 DONE
+        type: array.co.auction_product
   - name: cheat_del_unique_item
     fields:
       - name: item_status

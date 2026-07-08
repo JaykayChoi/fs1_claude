@@ -12,6 +12,7 @@ import (
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/subsys/notifier"
 	"fs1/lobbyd/wdb"
+	"fs1/lobbyd/world/witem"
 	"fs1/proto/co"
 	"time"
 )
@@ -121,10 +122,34 @@ func ResolveAttachment(mail *genv.FMail) []*genv.FItem {
 		if row == nil {
 			continue
 		}
-		items = append(items, &genv.FItem{
+		item := &genv.FItem{
 			Row:    row,
 			Amount: int(src.Amount),
-		})
+			Lv:     int(src.Lv),
+		}
+		// Unique-type attachment (first user: the auction's buy/cancel mail delivery —
+		// the escrowed instance rides the attachment as lv + raw opt JSON): amount is
+		// always 1 and the opt string is decoded back into the instance state so the
+		// grant pipeline (IncItemGroupToDiff) reconstructs the exact item. An empty opt
+		// falls back to the row's default opt, mirroring cheat/newUniqueItem.
+		if cms.IsUniqueType(row.ItemType) {
+			item.Amount = 1
+			if src.Opt != "" {
+				optObj, err := witem.UnmarshalUniqueItemOpt(src.Opt, row)
+				if err != nil {
+					zapper.Warn("Mail attachment carries corrupt unique opt — entry skipped",
+						"MailId", mail.Id, "ItemNo", src.No, "Error", err)
+					continue
+				}
+				item.Opt = optObj
+			} else {
+				item.Opt = witem.TryNewSimpleUniqueItemOpt(row)
+				if item.Opt == nil {
+					continue
+				}
+			}
+		}
+		items = append(items, item)
 	}
 
 	mail.ConfAttachment = items
@@ -298,9 +323,9 @@ func ToProtoMail(mail *genv.FMail) co.FMail {
 		MailId:                mail.Id,
 		CmsId:                 mail.CmsId,
 		State:                 mail.State,
-		CreatedUnixSec:             createdUnixSec,
-		ReadUnixSec:                readUnixSec,
-		ExpireUnixSec:              expireUnixSec,
+		CreatedUnixSec:        createdUnixSec,
+		ReadUnixSec:           readUnixSec,
+		ExpireUnixSec:         expireUnixSec,
 		SetExpiryOnAttachment: mail.SetExpiryOnAttach,
 		Title:                 title,
 		Body:                  body,

@@ -122,6 +122,13 @@ namespace FS1.Network.Core
             public const string FleetChangeFleet = "/secure/fleet/changeFleet";
             public const string FleetBuildShip = "/secure/fleet/buildShip";
             public const string FleetGetShip = "/secure/fleet/getShip";
+            public const string AuctionStatus = "/secure/auction/status";
+            public const string AuctionRegister = "/secure/auction/register";
+            public const string AuctionQueryProducts = "/secure/auction/queryProducts";
+            public const string AuctionBuy = "/secure/auction/buy";
+            public const string AuctionCancel = "/secure/auction/cancel";
+            public const string AuctionReceiveProceeds = "/secure/auction/receiveProceeds";
+            public const string AuctionReregister = "/secure/auction/reregister";
 
             public const string CheatItem = "/secure/cheat/item";
             public const string CheatNewUniqueItem = "/secure/cheat/newUniqueItem";

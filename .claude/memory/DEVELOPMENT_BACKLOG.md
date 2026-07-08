@@ -6,67 +6,32 @@ that must be done before implementation can start. Entries are removed from this
 
 ---
 
-## Auction (player-to-player marketplace)
+## Auction follow-ups (backend complete on both authorities; UI + maintenance remain)
 
-Fixed-price player marketplace. "Auction" is the symbolic name only — there is no bidding. Ported
-from the UWO reference ("CashMarket") and adapted to lobbyd conventions.
+The auction (fixed-price player marketplace, 거래소) backend is implemented on the go server
+(`go/lobbyd/route/auction/` + `world/wauction/`) AND the localbackend
+(`FS1/Assets/Scripts/Backend/Local/LocalAuctionBackend.cs` quad). Remaining work:
 
-- **Status:** design complete, ready for implementation.
-- **Plan & spec:** `.omc/plans/auction-server-impl.md` — data model, value flow, Redis index,
-  proto/codegen, Go package layout, CMS schema & data spec, and implementation phases.
-- **Reference source:** `reference/old_uwo/server` (lobbyd `auction.ts` / packet handlers / txn / SP
-  / redis scripts).
-- **Scope (v1):** register / query / buy / cancel / receiveProceeds / reregister; stackable +
-  unique items; single in-game currency (Gold); Redis ZSET browse index; explicit-collect
-  settlement; online only (excluded from the Steam localbackend build).
-
-### Prerequisites before implementation
-
-**User — CMS data only, entered in Excel under `fs1_design_docs/excel/`:**
-
-1. **`AuctionItem.xlsx`** (new sheet) — one row per item that may be listed on the marketplace. A
-   row present = that item is auctionable.
-
-   | Column | Meaning |
-   |---|---|
-   | No | row id |
-   | ItemNo | cms item no |
-   | PriceMin | min listing price (`0` = no lower bound) |
-   | PriceMax | max listing price (`0` = no upper bound) |
-
-   Include the stackable items and the unique items chosen to be tradeable (e.g. maseki).
-
-2. **`Const.xlsx`** (add rows) — economy constants (recommended values; final values are the
-   designer's call):
-
-   | Name | Value | Meaning |
-   |---|---|---|
-   | AuctionListingFeePermil | 50 | listing fee = `price × permil / 1000` (5%); **set 0 → no listing fee** |
-   | AuctionSaleCommissionPermil | 150 | sale commission deducted from seller proceeds (15%) |
-   | AuctionListingDurationSec | 172800 | listing lifetime (48h) |
-   | AuctionActivationCooltimeSecMin | 300 | min activation delay before buyable/visible (5m) |
-   | AuctionActivationCooltimeSecMax | 1200 | max activation delay (20m) |
-   | AuctionMaxListingsPerUser | 10 | max concurrent active listings per user |
-   | AuctionHistoryLimitDay | 28 | sold/done history retention window |
-   | AuctionProductsPerPage | 50 | query page size |
-
-**Claude — no user action (done during implementation):**
-
-- **DB schema** — migration creating the `auctions` table (global shared, world DB). No user work
-  needed; included here for reference:
-
-  ```
-  auctions (
-    id PK (sqflake), seller_user_id, buyer_user_id, state,
-    product_category, product_no, price, count, extra JSON,
-    create_time_unix_sec, expiration_time_unix_sec, transaction_time_unix_sec
-  )
-  ```
-
-- **CMS schema** — add the `auction_item` table and the `auction_category` / `auction_sort_policy`
-  enums to the codegen descriptors, then run codegen (the user only fills the Excel data above).
-- **Proto / error / id** — `co` / `c2l` / `l2c` message pairs, auction error codes, and the
-  `auction_product` id, via descriptors + codegen.
+1. **Auction UI (client popup)** — the `IAuctionBackend` port is wired end-to-end but no popup
+   consumes it yet. Marketplace browse (category tabs, sort, paging), my-board management
+   (register / cancel / reregister / collect proceeds), and buy confirm. Item delivery arrives as
+   mail, so the buy flow only needs a "sent to your mailbox" acknowledgement.
+2. **Expired-listing sweep (server maintenance job)** — an expired LISTED row stays in `auctions`
+   (still occupying a seller slot) until the seller manually cancels/reregisters. A realmd
+   scheduled job should (a) return long-expired escrows to sellers via `mail_pendings` and DELETE
+   the rows, and (b) trim `auction_sales` DONE rows older than AuctionHistoryLimitDay. The
+   two-table hot/cold split already bounds `auctions` (buy MOVES the row), so this is hygiene,
+   not a growth fix.
+3. **Unique-attachment gaps to close BEFORE adding a unique itemtype to the listable gate**
+   (`ListableItemTypes`, both runtimes) — all unreachable behind the goods-only gate today:
+   - localbackend mail RECEIVE folds attachments into a per-item_no amount dictionary, which
+     cannot carry lv/opt — a unique auction delivery would grant with default opt. Marker:
+     `AttachmentJson` in `FS1/Assets/Scripts/Backend/Local/MailRowMapper.cs`.
+   - go `wmail.ResolveAttachment` (unique branch): an empty-opt unique attachment whose
+     `TryNewSimpleUniqueItemOpt` returns nil is SILENTLY SKIPPED — for a paid auction delivery
+     that is item loss. Must become a hard reject (fail the receive) instead of a drop before
+     any non-simple unique type is listable. (A real listing always serializes opt via
+     `wauction.MarshalExtra`, which is why this cannot fire today.)
 
 ---
 
