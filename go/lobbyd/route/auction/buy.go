@@ -131,6 +131,7 @@ func handleBuy(c *gin.Context) {
 	}
 	wmail.NotifyNewMail(s.UserId(), 1)
 	removeFromIndex(c, sold.Id, sold.ServerId, sold.ProductCategory)
+	recordSalePrice(c, &sold, now)
 
 	out := &l2c.FAuctionBuy{
 		Product:  wauction.ToProtoAuctionProduct(&sold),

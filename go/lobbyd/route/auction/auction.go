@@ -48,6 +48,7 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/auction/status", handleStatus)
 	secure.POST("/auction/register", handleRegister)
 	secure.POST("/auction/queryProducts", handleQueryProducts)
+	secure.POST("/auction/querySalePrices", handleQuerySalePrices)
 	secure.POST("/auction/buy", handleBuy)
 	secure.POST("/auction/cancel", handleCancel)
 	secure.POST("/auction/receiveProceeds", handleReceiveProceeds)
@@ -155,5 +156,14 @@ func removeFromIndex(c *gin.Context, id cms.FAuctionProductId, serverId cms.FSer
 func registerToIndex(c *gin.Context, p *genv.FAuctionProduct) {
 	if err := wauction.IndexRegister(c, p); err != nil {
 		zapper.Warn("Auction index register failed", "Id", p.Id, "Error", err)
+	}
+}
+
+// recordSalePrice folds a completed sale into the 시세 day bucket, best-effort AFTER the
+// MySQL commit (same posture as the index writes — a lost data point of display-only
+// stats, never a tx failure).
+func recordSalePrice(c *gin.Context, p *genv.FAuctionProduct, now time.Time) {
+	if err := wauction.RecordSalePrice(c, p, now); err != nil {
+		zapper.Warn("Auction sale price record failed", "Id", p.Id, "Error", err)
 	}
 }

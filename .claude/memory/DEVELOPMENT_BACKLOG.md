@@ -6,23 +6,32 @@ that must be done before implementation can start. Entries are removed from this
 
 ---
 
-## Auction follow-ups (backend complete on both authorities; UI + maintenance remain)
+## Auction follow-ups (backend + HUD UI complete on both authorities; maintenance remains)
 
 The auction (fixed-price player marketplace, 거래소) backend is implemented on the go server
 (`go/lobbyd/route/auction/` + `world/wauction/`) AND the localbackend
-(`FS1/Assets/Scripts/Backend/Local/LocalAuctionBackend.cs` quad). Remaining work:
+(`FS1/Assets/Scripts/Backend/Local/LocalAuctionBackend.cs` quad), and the 거래소 HUD UI
+(`AuctionHudView` focused overlay — plan `.omc/plans/auction-hud-ui.md`) consumes the port
+with server-filtered name search (`product_nos`), infinite scroll, 시세 (querySalePrices), and
+the seller-name denormalization. Remaining work:
 
-1. **Auction UI (client popup)** — the `IAuctionBackend` port is wired end-to-end but no popup
-   consumes it yet. Marketplace browse (category tabs, sort, paging), my-board management
-   (register / cancel / reregister / collect proceeds), and buy confirm. Item delivery arrives as
-   mail, so the buy flow only needs a "sent to your mailbox" acknowledgement.
-2. **Expired-listing sweep (server maintenance job)** — an expired LISTED row stays in `auctions`
+1. **CMS const migration (user batch-add)** — two TEMPORARY code consts must move to the CMS
+   Const table when the user next batch-edits `Const.xlsx`:
+   `AuctionSalePricesChartMaxDisplayDays = 28` (시세 window days — design-tunable; code sites:
+   `wauction/auction.go` + `LocalAuctionWorld.cs`, both marked TEMPORARY). Optionally also
+   `QueryProductNosMax = 256` (protocol bound — fine to keep as code; invariant-tested ≥ the
+   listable CMS row count by `TestAuctionQueryProductNosMaxInvariant`).
+2. **Deferred UI scope** — 선박/아이템 category tabs (goods-only today) and a 등록순/가격순
+   sort toggle (the server's `sortPolicy` recent|price_low|price_high is fully implemented and
+   tested; the UI fixes recent per the approved design).
+3. **Expired-listing sweep (server maintenance job)** — an expired LISTED row stays in `auctions`
    (still occupying a seller slot) until the seller manually cancels/reregisters. A realmd
    scheduled job should (a) return long-expired escrows to sellers via `mail_pendings` and DELETE
    the rows, and (b) trim `auction_sales` DONE rows older than AuctionHistoryLimitDay. The
    two-table hot/cold split already bounds `auctions` (buy MOVES the row), so this is hygiene,
-   not a growth fix.
-3. **Unique-attachment gaps to close BEFORE adding a unique itemtype to the listable gate**
+   not a growth fix. NOTE: 시세 reads the Redis `auction:salePrices:*` buckets, NOT the archive,
+   so the trim cannot corrupt 시세 (the plan's ADR records this dependency).
+4. **Unique-attachment gaps to close BEFORE adding a unique itemtype to the listable gate**
    (`ListableItemTypes`, both runtimes) — all unreachable behind the goods-only gate today:
    - localbackend mail RECEIVE folds attachments into a per-item_no amount dictionary, which
      cannot carry lv/opt — a unique auction delivery would grant with default opt. Marker:

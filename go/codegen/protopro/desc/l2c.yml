@@ -26,6 +26,18 @@ protocols:
         type: array.co.auction_product
       - name: last_page # 0 = 다음 페이지 존재 가능(꽉 찬 페이지). >0 = 마지막 페이지 번호
         type: int32
+  - name: auction_query_sale_prices # 체결가 통계 (개당가 기준). 이력 없으면 daily_avgs 빈 배열 + 나머지 0
+    fields:
+      - name: daily_avgs # 과거→오늘 순 일별 평균 체결가. 거래 없는 날은 전일 값 유지(선두 공백은 생략)
+        type: array.cms.i64_id
+      - name: min # 창 내 최저 체결가
+        type: cms.i64_id
+      - name: avg # 창 내 건수 가중 평균 (ceil)
+        type: cms.i64_id
+      - name: max # 창 내 최고 체결가
+        type: cms.i64_id
+      - name: count # 창 내 체결 건수
+        type: int32
   - name: auction_receive_proceeds
     fields:
       - name: ids # DONE 처리된 매물 ids

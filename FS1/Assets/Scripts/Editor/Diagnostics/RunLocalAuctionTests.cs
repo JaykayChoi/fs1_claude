@@ -91,6 +91,10 @@ namespace FS1.Editor.Diagnostics
                     TestUniqueRoundTrip, v => passed += v, e => failed += e);
                 await Run("(j) max listings cap: 상한 도달 시 등록 거절",
                     TestMaxListingsCap, v => passed += v, e => failed += e);
+                await Run("(k) query filter + seller_name: product_nos 필터 + 닉네임 비정규화",
+                    TestQueryFilterAndSellerName, v => passed += v, e => failed += e);
+                await Run("(l) salePrices: 무이력 zero + gap-fill + 구매 fold",
+                    TestSalePrices, v => passed += v, e => failed += e);
             }
             finally
             {
@@ -820,6 +824,177 @@ namespace FS1.Editor.Diagnostics
             {
                 throw new Exception("recent must order the newest activation first");
             }
+        }
+
+        // (k) The product_nos name-search filter + the register-time seller_name
+        // denormalization. Runs right after the cap fixture, so the board holds cap-many LISTED
+        // wood rows (all activation-0 → browse-visible).
+        private static async UniTask TestQueryFilterAndSellerName()
+        {
+            // Expected seller name = the save's character_name (the "Player" fallback mirrors
+            // the backend's register-time rule).
+            string wantName = await RawScalarString(
+                "SELECT character_name FROM users WHERE user_id = ?", userId);
+            if (string.IsNullOrEmpty(wantName))
+            {
+                wantName = "Player";
+            }
+
+            string colName = await RawScalarString(
+                "SELECT seller_name FROM auctions WHERE user_id = ? LIMIT 1", userId);
+            if (colName != wantName)
+            {
+                throw new Exception($"auctions.seller_name='{colName}', want '{wantName}'");
+            }
+
+            NetworkResponse<AuctionStatus> status = await auction.StatusAsync();
+            if (!status.IsSuccess)
+            {
+                throw new Exception("filter fixture status failed");
+            }
+            foreach (AuctionProduct p in status.Data.Products)
+            {
+                if (p.State == EAuctionState.Listed && p.SellerName != wantName)
+                {
+                    throw new Exception($"board row seller_name='{p.SellerName}', want '{wantName}'");
+                }
+            }
+
+            // Filter narrowing: [wood] keeps only wood rows (and finds the cap listings)…
+            NetworkResponse<AuctionQueryProducts> woodOnly = await auction.QueryProductsAsync(
+                EAuctionCategory.Item, EAuctionSortPolicy.Recent, 1,
+                new List<ItemNo> { (ItemNo)WoodGoodsItemNo });
+            if (!woodOnly.IsSuccess || woodOnly.Data.Products.Count == 0)
+            {
+                throw new Exception("wood filter must return the live wood listings");
+            }
+            foreach (AuctionProduct p in woodOnly.Data.Products)
+            {
+                if ((int)p.ProductNo != WoodGoodsItemNo)
+                {
+                    throw new Exception($"filter leak: product_no {(int)p.ProductNo}");
+                }
+                if (p.SellerName != wantName)
+                {
+                    throw new Exception($"browse row seller_name='{p.SellerName}', want '{wantName}'");
+                }
+            }
+
+            // …and a different-goods filter excludes every one of them.
+            int otherGoods = FindOtherGoodsNo();
+            NetworkResponse<AuctionQueryProducts> none = await auction.QueryProductsAsync(
+                EAuctionCategory.Item, EAuctionSortPolicy.Recent, 1,
+                new List<ItemNo> { (ItemNo)otherGoods });
+            if (!none.IsSuccess || none.Data.Products.Count != 0)
+            {
+                throw new Exception("other-goods filter must return no rows");
+            }
+
+            // An over-cap filter list is a crafted request → InvalidParam.
+            var big = new List<ItemNo>(LocalAuctionWorld.QueryProductNosMax + 1);
+            for (int i = 0; i <= LocalAuctionWorld.QueryProductNosMax; i++)
+            {
+                big.Add((ItemNo)WoodGoodsItemNo);
+            }
+            NetworkResponse<AuctionQueryProducts> over = await auction.QueryProductsAsync(
+                EAuctionCategory.Item, EAuctionSortPolicy.Recent, 1, big);
+            if (over.IsSuccess)
+            {
+                throw new Exception("over-cap product_nos must reject (InvalidParam)");
+            }
+        }
+
+        // (l) 시세 — the redis-table day buckets: a no-history product answers zeros; seeded
+        // past-day buckets gap-fill exactly like the go window (go TestAuctionSalePricesGapFill
+        // twin); a live buy folds today's bucket in the same tx.
+        private static async UniTask TestSalePrices()
+        {
+            var world = new LocalAuctionWorld();
+            int otherGoods = FindOtherGoodsNo();
+
+            NetworkResponse<AuctionQuerySalePrices> empty = await auction.QuerySalePricesAsync(
+                EAuctionCategory.Item, (ItemNo)otherGoods);
+            if (!empty.IsSuccess || empty.Data.Count != 0 || (long)empty.Data.Min != 0 ||
+                (long)empty.Data.Avg != 0 || (long)empty.Data.Max != 0 ||
+                empty.Data.DailyAvgs.Count != 0)
+            {
+                throw new Exception("no-history stats must be all zero");
+            }
+
+            // Seed synthetic past days straight into the redis table (the go-parity key/JSON
+            // shapes): unit 100 five days ago, unit 300 two days ago.
+            long today = world.SalePriceDayOf(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            await backend.Db.ExecuteAsync(
+                "INSERT OR REPLACE INTO redis (key, value) VALUES (?, ?)",
+                world.SalePriceKey(1, (int)EAuctionCategory.Item, otherGoods, today - 5),
+                "{\"count\":1,\"sum\":100,\"min\":100,\"max\":100}");
+            await backend.Db.ExecuteAsync(
+                "INSERT OR REPLACE INTO redis (key, value) VALUES (?, ?)",
+                world.SalePriceKey(1, (int)EAuctionCategory.Item, otherGoods, today - 2),
+                "{\"count\":1,\"sum\":300,\"min\":300,\"max\":300}");
+
+            NetworkResponse<AuctionQuerySalePrices> gap = await auction.QuerySalePricesAsync(
+                EAuctionCategory.Item, (ItemNo)otherGoods);
+            var want = new long[] { 100, 100, 100, 300, 300, 300 };
+            if (!gap.IsSuccess || gap.Data.DailyAvgs.Count != want.Length)
+            {
+                throw new Exception($"gap series length={gap.Data?.DailyAvgs?.Count}, want {want.Length}");
+            }
+            for (int i = 0; i < want.Length; i++)
+            {
+                if ((long)gap.Data.DailyAvgs[i] != want[i])
+                {
+                    throw new Exception($"gap series[{i}]={(long)gap.Data.DailyAvgs[i]}, want {want[i]}");
+                }
+            }
+            if (gap.Data.Count != 2 || (long)gap.Data.Min != 100 ||
+                (long)gap.Data.Avg != 200 || (long)gap.Data.Max != 300)
+            {
+                throw new Exception("gap window stats mismatch (want count 2 min 100 avg 200 max 300)");
+            }
+
+            // A live buy folds today's wood bucket inside the buy tx.
+            NetworkResponse<AuctionQueryProducts> browse = await auction.QueryProductsAsync(
+                EAuctionCategory.Item, EAuctionSortPolicy.Recent, 1,
+                new List<ItemNo> { (ItemNo)WoodGoodsItemNo });
+            if (!browse.IsSuccess || browse.Data.Products.Count == 0)
+            {
+                throw new Exception("fold fixture needs a live wood listing");
+            }
+            AuctionProduct target = browse.Data.Products[0];
+            long unit = world.SalePriceUnit((long)target.Price, target.Count);
+
+            NetworkResponse<AuctionQuerySalePrices> before = await auction.QuerySalePricesAsync(
+                EAuctionCategory.Item, (ItemNo)WoodGoodsItemNo);
+            NetworkResponse<AuctionBuy> buy = await auction.BuyAsync(target.Id);
+            if (!buy.IsSuccess)
+            {
+                throw new Exception("fold fixture self-buy failed");
+            }
+            NetworkResponse<AuctionQuerySalePrices> after = await auction.QuerySalePricesAsync(
+                EAuctionCategory.Item, (ItemNo)WoodGoodsItemNo);
+            if (after.Data.Count != before.Data.Count + 1)
+            {
+                throw new Exception($"fold count={after.Data.Count}, want {before.Data.Count + 1}");
+            }
+            if ((long)after.Data.Max < unit || ((long)after.Data.Min != 0 && (long)after.Data.Min > unit))
+            {
+                throw new Exception($"fold min/max must absorb unit {unit}");
+            }
+        }
+
+        // The second goods row (≠ wood) — the filter/시세 fixtures need a product that never
+        // has listings or sales in this suite.
+        private static int FindOtherGoodsNo()
+        {
+            foreach (CmsItemRow row in CmsManager.GetAllItemRows())
+            {
+                if (row.ItemType == EItemType.Goods && (int)row.No != WoodGoodsItemNo)
+                {
+                    return (int)row.No;
+                }
+            }
+            throw new Exception("CMS에 두 번째 goods row가 없어 필터/시세 픽스처 불가");
         }
 
         // =====================================================================

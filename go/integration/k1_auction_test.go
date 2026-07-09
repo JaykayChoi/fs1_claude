@@ -17,6 +17,7 @@ import (
 	"fs1/common/wredis"
 	"fs1/integration/harness"
 	"fs1/lobbyd/gconf"
+	"fs1/lobbyd/world/wauction"
 	"fs1/proto/co"
 	"fs1/proto/l2c"
 	"fs1/serr"
@@ -308,6 +309,65 @@ func TestK1_Auction_EndToEnd(t *testing.T) {
 	})
 
 	// ------------------------------------------------------------------
+	t.Run("filter + seller name: product_nos narrows the browse; rows carry the nickname", func(t *testing.T) {
+		// All three live listings are goodsNo: a goodsNo filter keeps them (rows homogeneous,
+		// seller_name present)…
+		buyer.ReqAuctionQueryProductsFiltered(
+			cms.AuctionCategoryItem, cms.AuctionSortPolicyRecent, 1, []cms.FItemNo{goodsNo})
+		if err := buyer.GetLastErr(); err != nil {
+			t.Fatalf("filtered query: %v", err)
+		}
+		mine := 0
+		for _, p := range buyer.LastL2cPacket().(*l2c.FAuctionQueryProducts).Products {
+			if p.ProductNo != goodsNo {
+				t.Fatalf("filter leak: product_no %v in a goodsNo-only query", p.ProductNo)
+			}
+			if p.Id == soldId || p.Id == cheapId || p.Id == dearId {
+				mine++
+				if p.SellerName == "" {
+					t.Fatalf("browse row %d missing seller_name", p.Id)
+				}
+			}
+		}
+		if mine != 3 {
+			t.Fatalf("goodsNo filter: want all 3 listings visible, got %d", mine)
+		}
+
+		// …and a filter for a DIFFERENT goods excludes every one of them.
+		var otherGoods cms.FItemNo
+		for _, row := range cms.ItemArr {
+			if row.ItemType == cms.ItemTypeGoods && row.No != goodsNo {
+				otherGoods = row.No
+				break
+			}
+		}
+		if otherGoods == 0 {
+			t.Skipf("CMS holds a single goods row — cannot exercise the exclusion filter")
+		}
+		buyer.ReqAuctionQueryProductsFiltered(
+			cms.AuctionCategoryItem, cms.AuctionSortPolicyRecent, 1, []cms.FItemNo{otherGoods})
+		if err := buyer.GetLastErr(); err != nil {
+			t.Fatalf("exclusion filtered query: %v", err)
+		}
+		for _, p := range buyer.LastL2cPacket().(*l2c.FAuctionQueryProducts).Products {
+			if p.Id == soldId || p.Id == cheapId || p.Id == dearId {
+				t.Fatalf("filter failed to exclude listing %d", p.Id)
+			}
+			if p.ProductNo != otherGoods {
+				t.Fatalf("filter leak: product_no %v in an otherGoods-only query", p.ProductNo)
+			}
+		}
+
+		// Over-cap filter list is a crafted packet → InvalidParam (close-handle, disposable).
+		k1ExpectCloseReject(t, lobbydURL, false, serr.CodeInvalidParam, "filter over-cap",
+			func(k *kaiju.FKaiju) {
+				k.ReqAuctionQueryProductsFiltered(cms.AuctionCategoryItem,
+					cms.AuctionSortPolicyRecent, 1,
+					make([]cms.FItemNo, wauction.QueryProductNosMax+1))
+			})
+	})
+
+	// ------------------------------------------------------------------
 	t.Run("buy rejections: bogus id, no gold, claim lock, foreign server", func(t *testing.T) {
 		buyer.ReqAuctionBuy(cms.FAuctionProductId(1))
 		if got := buyer.GetLastSerr(); got != serr.CodeAuctionNotFound {
@@ -411,6 +471,45 @@ func TestK1_Auction_EndToEnd(t *testing.T) {
 		}
 		if !soldSeen {
 			t.Fatalf("seller board lacks SOLD listing %d", soldId)
+		}
+	})
+
+	// ------------------------------------------------------------------
+	t.Run("querySalePrices: the buy recorded today's unit price", func(t *testing.T) {
+		// The harness wiped auction:* at start and soldId is the ONLY completed sale so far,
+		// so the stats are exactly one record at ceil(soldPrice/soldCount).
+		unit := (soldPrice + int64(soldCount) - 1) / int64(soldCount)
+		buyer.ReqAuctionQuerySalePrices(cms.AuctionCategoryItem, goodsNo)
+		if err := buyer.GetLastErr(); err != nil {
+			t.Fatalf("querySalePrices: %v", err)
+		}
+		stats := buyer.LastL2cPacket().(*l2c.FAuctionQuerySalePrices)
+		if stats.Count != 1 || int64(stats.Min) != unit ||
+			int64(stats.Avg) != unit || int64(stats.Max) != unit {
+			t.Fatalf("stats: want count 1 min/avg/max %d, got %+v", unit, stats)
+		}
+		if len(stats.DailyAvgs) != 1 || int64(stats.DailyAvgs[0]) != unit {
+			t.Fatalf("daily series: want [%d], got %v", unit, stats.DailyAvgs)
+		}
+
+		// A never-sold product answers all-zero.
+		var virginGoods cms.FItemNo
+		for _, row := range cms.ItemArr {
+			if row.ItemType == cms.ItemTypeGoods && row.No != goodsNo {
+				virginGoods = row.No
+				break
+			}
+		}
+		if virginGoods != 0 {
+			buyer.ReqAuctionQuerySalePrices(cms.AuctionCategoryItem, virginGoods)
+			if err := buyer.GetLastErr(); err != nil {
+				t.Fatalf("virgin querySalePrices: %v", err)
+			}
+			empty := buyer.LastL2cPacket().(*l2c.FAuctionQuerySalePrices)
+			if empty.Count != 0 || empty.Min != 0 || empty.Avg != 0 || empty.Max != 0 ||
+				len(empty.DailyAvgs) != 0 {
+				t.Fatalf("virgin stats not zero: %+v", empty)
+			}
 		}
 	})
 

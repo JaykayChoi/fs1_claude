@@ -43,6 +43,23 @@ var ListableItemTypes = map[cms.EItemType]bool{
 	cms.ItemTypeGoods: true,
 }
 
+// QueryProductNosMax caps the queryProducts product_nos name-search filter length.
+// INVARIANT: must stay >= the goods CMS row count — the client builds the filter by matching
+// the search text against every goods name, so a legitimate search can only stay under the
+// cap while this holds (TestAuctionQueryProductNosMaxInvariant enforces it); anything beyond
+// the cap is a crafted packet and rejects InvalidParam. Protocol bound, not design data —
+// deliberately NOT a CMS const.
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalAuctionWorld.cs#QueryProductNosMax — change both sides
+const QueryProductNosMax = 256
+
+// SalePricesChartMaxDisplayDays is the sale-price stats window in days (the uwo
+// cms.Define.AuctionSalePricesChartMaxDisplayDays). TEMPORARY code const: slated to move to
+// the CMS Const table as AuctionSalePricesChartMaxDisplayDays (the user batch-adds CMS
+// consts after this feature lands) — keep the value design-tunable in spirit, no logic may
+// assume 28.
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalAuctionWorld.cs#SalePricesChartMaxDisplayDays — change both sides
+const SalePricesChartMaxDisplayDays = 28
+
 // gAuctionIdGen mints globally-unique auction listing ids. The auctions table is GLOBAL
 // (PK = id, not (user_id, id)), so ids must be unique across every user and lobbyd node —
 // sqflake with the node id provides that, mirroring wfleet's ship_id generator.
@@ -153,6 +170,7 @@ func ToProtoAuctionProduct(p *genv.FAuctionProduct) co.FAuctionProduct {
 		Id:              p.Id,
 		State:           p.State,
 		SellerUserId:    p.SellerUserId,
+		SellerName:      p.SellerName,
 		BuyerUserId:     p.BuyerUserId,
 		ProductCategory: p.ProductCategory,
 		ProductNo:       p.ProductNo,

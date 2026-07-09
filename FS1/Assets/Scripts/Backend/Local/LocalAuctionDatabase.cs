@@ -42,12 +42,17 @@ namespace FS1.Backend.Local
 
         // Buy persist (go wdb.SaveAuctionBuy mirror): deduct the price gold → INSERT the
         // delivery mail (the mail rides the SAME tx — a failed guard rolls it back) → the
-        // conditional DELETE of the active row (the guard) → INSERT the archive sale row.
-        // Returns the minted mail_id.
+        // conditional DELETE of the active row (the guard) → INSERT the archive sale row →
+        // the 시세 day-bucket upsert + lazy prune (the go side records the bucket best-effort
+        // POST-commit into Redis; here the redis TABLE rides the same tx — strictly stronger,
+        // and the pre-folded JSON/stale keys are computed by the backend before the tx under
+        // the mutation lock). Returns the minted mail_id.
         UniTask<long> SaveBuyAsync(
             long userId, IReadOnlyDictionary<int, long> spends,
             int mailCmsId, string attachmentJson, long mailCreatedUnixSec, long mailExpireUnixSec,
-            long activeId, AuctionSaleRow sale);
+            long activeId, AuctionSaleRow sale,
+            string salePriceKey, string salePriceBucketJson,
+            IReadOnlyList<string> staleSalePriceKeys);
 
         // Cancel persist (go wdb.SaveAuctionCancel mirror): INSERT the escrow-return mail →
         // the conditional DELETE of the active row. No archive trace. Returns the minted mail_id.
@@ -68,6 +73,19 @@ namespace FS1.Backend.Local
         UniTask SaveReregisterAsync(
             long userId, IReadOnlyDictionary<int, long> spends,
             long id, long price, long createUnixSec, long expirationUnixSec);
+
+        // The seller display name source: users.character_name (the LocalAuthBackend nickname
+        // rule — null/empty falls back to "Player" at the caller). Read at register time only.
+        UniTask<string> GetCharacterNameAsync(long userId);
+
+        // One redis-table value by exact key (null when absent) — the 시세 bucket read the buy
+        // path folds before its tx. Direct redis-table SQL by design (no Secure* model — see the
+        // LocalAuctionWorld 시세 section).
+        UniTask<string> GetRedisValueAsync(string key);
+
+        // Every redis-table row under a key prefix — one product's 시세 bucket family for the
+        // querySalePrices aggregation and the lazy prune scan.
+        UniTask<List<AuctionRedisKv>> GetRedisRowsByPrefixAsync(string prefix);
     }
 
     public sealed class LocalAuctionDatabase : ILocalAuctionDatabase
@@ -95,8 +113,9 @@ namespace FS1.Backend.Local
             long userId = backend.ActiveSaveId.Value.Value;
 
             result.Active = await backend.Db.QueryAsync<AuctionRow>(
-                "SELECT user_id, id, server_id, seller_user_id, bidder_user_id, product_category, " +
-                "product_no, price, count, extra, create_unix_sec, expiration_unix_sec " +
+                "SELECT user_id, id, server_id, seller_user_id, seller_name, bidder_user_id, " +
+                "product_category, product_no, price, count, extra, create_unix_sec, " +
+                "expiration_unix_sec " +
                 "FROM auctions WHERE user_id = ?",
                 userId);
 
@@ -117,8 +136,9 @@ namespace FS1.Backend.Local
             // semantics: hidden before create_unix_sec, gone past expiration_unix_sec); the
             // ORDER BY clause is one of the fixed OrderByFor strings (never user input).
             return await backend.Db.QueryAsync<AuctionRow>(
-                "SELECT user_id, id, server_id, seller_user_id, bidder_user_id, product_category, " +
-                "product_no, price, count, extra, create_unix_sec, expiration_unix_sec " +
+                "SELECT user_id, id, server_id, seller_user_id, seller_name, bidder_user_id, " +
+                "product_category, product_no, price, count, extra, create_unix_sec, " +
+                "expiration_unix_sec " +
                 "FROM auctions WHERE user_id = ? AND product_category = ? " +
                 "AND create_unix_sec <= ? AND expiration_unix_sec >= ? " +
                 "ORDER BY " + orderBy,
@@ -156,11 +176,12 @@ namespace FS1.Backend.Local
 
                 conn.Execute(
                     "INSERT INTO auctions " +
-                    "(user_id, id, server_id, seller_user_id, bidder_user_id, product_category, " +
-                    "product_no, price, count, extra, create_unix_sec, expiration_unix_sec) " +
-                    "VALUES (?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?)",
-                    userId, mintedId, row.ServerId, row.SellerUserId, row.ProductCategory,
-                    row.ProductNo, row.Price, row.Count, row.Extra,
+                    "(user_id, id, server_id, seller_user_id, seller_name, bidder_user_id, " +
+                    "product_category, product_no, price, count, extra, create_unix_sec, " +
+                    "expiration_unix_sec) " +
+                    "VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?)",
+                    userId, mintedId, row.ServerId, row.SellerUserId, row.SellerName ?? string.Empty,
+                    row.ProductCategory, row.ProductNo, row.Price, row.Count, row.Extra,
                     row.CreateUnixSec, row.ExpirationUnixSec);
             });
             return mintedId;
@@ -169,7 +190,9 @@ namespace FS1.Backend.Local
         public async UniTask<long> SaveBuyAsync(
             long userId, IReadOnlyDictionary<int, long> spends,
             int mailCmsId, string attachmentJson, long mailCreatedUnixSec, long mailExpireUnixSec,
-            long activeId, AuctionSaleRow sale)
+            long activeId, AuctionSaleRow sale,
+            string salePriceKey, string salePriceBucketJson,
+            IReadOnlyList<string> staleSalePriceKeys)
         {
             long mailId = 0;
             await backend.Db.RunInTransactionAsync(conn =>
@@ -207,6 +230,21 @@ namespace FS1.Backend.Local
                     sale.State, sale.ProductCategory, sale.ProductNo, sale.Price, sale.Count,
                     sale.Extra, sale.CreateUnixSec, sale.ExpirationUnixSec,
                     sale.TransactionUnixSec);
+
+                // 시세 day-bucket upsert + lazy prune (buckets past the retention window).
+                if (!string.IsNullOrEmpty(salePriceKey))
+                {
+                    conn.Execute(
+                        "INSERT OR REPLACE INTO redis (key, value) VALUES (?, ?)",
+                        salePriceKey, salePriceBucketJson);
+                }
+                if (staleSalePriceKeys != null)
+                {
+                    foreach (string stale in staleSalePriceKeys)
+                    {
+                        conn.Execute("DELETE FROM redis WHERE key = ?", stale);
+                    }
+                }
             });
             return mailId;
         }
@@ -262,6 +300,27 @@ namespace FS1.Backend.Local
             return granted;
         }
 
+        public async UniTask<string> GetCharacterNameAsync(long userId)
+        {
+            return await backend.Db.ExecuteScalarAsync<string>(
+                "SELECT character_name FROM users WHERE user_id = ?", userId);
+        }
+
+        public async UniTask<string> GetRedisValueAsync(string key)
+        {
+            return await backend.Db.ExecuteScalarAsync<string>(
+                "SELECT value FROM redis WHERE key = ?", key);
+        }
+
+        public async UniTask<List<AuctionRedisKv>> GetRedisRowsByPrefixAsync(string prefix)
+        {
+            // ESCAPE guards '%'/'_' inside the prefix — key segments are numeric today, but the
+            // guard keeps a future segment from silently widening the match.
+            string escaped = prefix.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+            return await backend.Db.QueryAsync<AuctionRedisKv>(
+                "SELECT key, value FROM redis WHERE key LIKE ? ESCAPE '\\'", escaped + "%");
+        }
+
         public async UniTask SaveReregisterAsync(
             long userId, IReadOnlyDictionary<int, long> spends,
             long id, long price, long createUnixSec, long expirationUnixSec)
@@ -313,6 +372,10 @@ namespace FS1.Backend.Local
         [Column("seller_user_id")]
         public long SellerUserId { get; set; }
 
+        // Denormalized at register time (go auctions.seller_name parity) — display-only.
+        [Column("seller_name")]
+        public string SellerName { get; set; }
+
         [Column("bidder_user_id")]
         public long BidderUserId { get; set; }
 
@@ -338,6 +401,16 @@ namespace FS1.Backend.Local
 
         [Column("expiration_unix_sec")]
         public long ExpirationUnixSec { get; set; }
+    }
+
+    // One redis-table row (the 시세 bucket read shape).
+    public sealed class AuctionRedisKv
+    {
+        [Column("key")]
+        public string Key { get; set; }
+
+        [Column("value")]
+        public string Value { get; set; }
     }
 
     public sealed class AuctionSaleRow

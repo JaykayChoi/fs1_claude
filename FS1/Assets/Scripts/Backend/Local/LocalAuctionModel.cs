@@ -52,6 +52,7 @@ namespace FS1.Backend.Local
                         Id = row.Id,
                         ServerId = row.ServerId,
                         SellerUserId = row.SellerUserId,
+                        SellerName = row.SellerName,
                         BuyerUserId = 0,
                         BidderUserId = row.BidderUserId,
                         State = (SecureInt)(int)EAuctionState.Listed,
@@ -76,6 +77,9 @@ namespace FS1.Backend.Local
                         Id = row.Id,
                         ServerId = row.ServerId,
                         SellerUserId = row.SellerUserId,
+                        // Archive rows carry no seller_name column on either runtime (they are
+                        // always the viewer's own sales) — empty, never rendered.
+                        SellerName = string.Empty,
                         BuyerUserId = row.BuyerUserId,
                         BidderUserId = 0,
                         State = (SecureInt)row.State,
@@ -187,6 +191,7 @@ namespace FS1.Backend.Local
                 Id = (AuctionProductId)(ulong)entry.Id,
                 State = (EAuctionState)(int)entry.State,
                 SellerUserId = (UserId)(uint)entry.SellerUserId,
+                SellerName = entry.SellerName ?? string.Empty,
                 BuyerUserId = (UserId)(uint)entry.BuyerUserId,
                 ProductCategory = (EAuctionCategory)entry.ProductCategory,
                 ProductNo = (ItemNo)(int)entry.ProductNo,
@@ -230,6 +235,8 @@ namespace FS1.Backend.Local
         public long Id;
         public int ServerId;
         public long SellerUserId;
+        // Display-only (register-time denormalization) — plain by design, not cheat-relevant.
+        public string SellerName;
         public long BuyerUserId;
         public long BidderUserId;
         public SecureInt State;

@@ -19,6 +19,14 @@ namespace FS1.Backend
     // Part D) run at mail receive. receiveProceeds credits Gold directly (explicit-collect).
     public interface IAuctionBackend
     {
+        // Whether THIS authority permits buying one's own listing. The go server blocks it
+        // (AuctionCannotBuyOwn — no legitimate purpose with a single internal currency); the
+        // localbackend allows it (single-user build — blocking would make buy untestable and
+        // unplayable there). Exposing the policy as a port capability keeps the client guard
+        // mode-agnostic: the ViewModel blocks a self-buy only when !AllowsSelfBuy, and never
+        // consults BuildMode (STEAM_BUILD_MODE client mode-agnosticism).
+        bool AllowsSelfBuy { get; }
+
         // auction/status: load MY board — every LISTED (expired-uncollected included) and SOLD
         // listing, plus DONE history within AuctionHistoryLimitDay. Server-authoritative reload
         // on EVERY call (other users' buys flip my rows while I am online). Required before the
@@ -39,10 +47,25 @@ namespace FS1.Backend
 
         // auction/queryProducts: browse the server's marketplace board — category + sort policy +
         // 1-based page (AuctionProductsPerPage per page). last_page: 0 = full page (more may
-        // exist), >0 = the last page number.
+        // exist), >0 = the last page number. productNos is the name-search filter (null/empty =
+        // unfiltered): the caller resolves the search text against localized CMS item names into
+        // a product-no list; paging + last_page then describe the FILTERED set, so infinite
+        // scroll keeps working inside a search. List length is bounded by
+        // LocalAuctionWorld.QueryProductNosMax (invariant: > the listable CMS row count, so a
+        // legitimate search can never overflow).
         UniTask<NetworkResponse<AuctionQueryProducts>> QueryProductsAsync(
             EAuctionCategory category, EAuctionSortPolicy sortPolicy, int page,
+            IReadOnlyList<ItemNo> productNos = null,
             Action<AuctionQueryProducts> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // auction/querySalePrices: the trailing SalePricesChartMaxDisplayDays(+today) window of
+        // PER-UNIT transaction price stats for one product — the daily-average series plus
+        // overall min/avg/max (all zero / empty series when the product has no sale history).
+        // Feeds the buy popup and the sell panel's 시세 box.
+        UniTask<NetworkResponse<AuctionQuerySalePrices>> QuerySalePricesAsync(
+            EAuctionCategory category, ItemNo productNo,
+            Action<AuctionQuerySalePrices> onSuccess = null,
             Action<Proto> onError = null);
 
         // auction/buy: pay the listing price in Gold; the product arrives as a delivery mail.

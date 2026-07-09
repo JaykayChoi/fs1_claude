@@ -125,6 +125,7 @@ namespace FS1.Network.Core
             public const string AuctionStatus = "/secure/auction/status";
             public const string AuctionRegister = "/secure/auction/register";
             public const string AuctionQueryProducts = "/secure/auction/queryProducts";
+            public const string AuctionQuerySalePrices = "/secure/auction/querySalePrices";
             public const string AuctionBuy = "/secure/auction/buy";
             public const string AuctionCancel = "/secure/auction/cancel";
             public const string AuctionReceiveProceeds = "/secure/auction/receiveProceeds";

@@ -40,6 +40,10 @@ namespace FS1.Backend.Dev
         }
 
         /// <inheritdoc/>
+        public bool AllowsSelfBuy
+            => buildMode.Current == BuildMode.Steam ? local.AllowsSelfBuy : remote.AllowsSelfBuy;
+
+        /// <inheritdoc/>
         public UniTask<NetworkResponse<AuctionStatus>> StatusAsync(
             Action<AuctionStatus> onSuccess = null,
             Action<Proto> onError = null)
@@ -59,11 +63,21 @@ namespace FS1.Backend.Dev
         /// <inheritdoc/>
         public UniTask<NetworkResponse<AuctionQueryProducts>> QueryProductsAsync(
             EAuctionCategory category, EAuctionSortPolicy sortPolicy, int page,
+            IReadOnlyList<ItemNo> productNos = null,
             Action<AuctionQueryProducts> onSuccess = null,
             Action<Proto> onError = null)
             => buildMode.Current == BuildMode.Steam
-                ? local.QueryProductsAsync(category, sortPolicy, page, onSuccess, onError)
-                : remote.QueryProductsAsync(category, sortPolicy, page, onSuccess, onError);
+                ? local.QueryProductsAsync(category, sortPolicy, page, productNos, onSuccess, onError)
+                : remote.QueryProductsAsync(category, sortPolicy, page, productNos, onSuccess, onError);
+
+        /// <inheritdoc/>
+        public UniTask<NetworkResponse<AuctionQuerySalePrices>> QuerySalePricesAsync(
+            EAuctionCategory category, ItemNo productNo,
+            Action<AuctionQuerySalePrices> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.QuerySalePricesAsync(category, productNo, onSuccess, onError)
+                : remote.QuerySalePricesAsync(category, productNo, onSuccess, onError);
 
         /// <inheritdoc/>
         public UniTask<NetworkResponse<AuctionBuy>> BuyAsync(

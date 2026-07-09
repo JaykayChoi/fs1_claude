@@ -31,6 +31,8 @@ protocols:
         type: enum.auction_state
       - name: seller_user_id
         type: cms.user_id
+      - name: seller_name # 등록 시점 닉네임 비정규화 (이후 닉변은 기존 매물에 미반영). 아카이브(sold/done) 행은 빈 문자열
+        type: string
       - name: buyer_user_id # 0 = 아직 구매자 없음 (state=listed)
         type: cms.user_id
       - name: product_category

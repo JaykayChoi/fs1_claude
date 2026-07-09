@@ -15,6 +15,9 @@ namespace FS1.Backend.Remote
     {
         private readonly ILobbyClient lobby;
 
+        // The go server rejects self-purchase (AuctionCannotBuyOwn) — see IAuctionBackend.
+        public bool AllowsSelfBuy => false;
+
         public RemoteAuctionBackend(ILobbyClient lobby)
         {
             this.lobby = lobby;
@@ -33,9 +36,16 @@ namespace FS1.Backend.Remote
 
         public UniTask<NetworkResponse<AuctionQueryProducts>> QueryProductsAsync(
             EAuctionCategory category, EAuctionSortPolicy sortPolicy, int page,
+            IReadOnlyList<ItemNo> productNos = null,
             Action<AuctionQueryProducts> onSuccess = null,
             Action<Proto> onError = null)
-            => lobby.ReqAuctionQueryProducts(category, sortPolicy, page, onSuccess, onError);
+            => lobby.ReqAuctionQueryProducts(category, sortPolicy, page, productNos, onSuccess, onError);
+
+        public UniTask<NetworkResponse<AuctionQuerySalePrices>> QuerySalePricesAsync(
+            EAuctionCategory category, ItemNo productNo,
+            Action<AuctionQuerySalePrices> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqAuctionQuerySalePrices(category, productNo, onSuccess, onError);
 
         public UniTask<NetworkResponse<AuctionBuy>> BuyAsync(
             AuctionProductId id,

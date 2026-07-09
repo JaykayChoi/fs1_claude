@@ -28,6 +28,7 @@ type FAuctionProduct struct {
 	Id                     cms.FAuctionProductId
 	State                  cms.EAuctionState
 	SellerUserId           cms.FUserId
+	SellerName             string
 	BuyerUserId            cms.FUserId
 	ProductCategory        cms.EAuctionCategory
 	ProductNo              cms.FItemNo

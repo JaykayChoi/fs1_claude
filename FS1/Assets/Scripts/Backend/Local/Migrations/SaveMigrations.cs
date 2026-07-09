@@ -40,6 +40,7 @@ namespace FS1.Backend.Local
             new Migration_0015_UsersLevel(),
             new Migration_0016_ShipFleetFormationIdx(),
             new Migration_0017_Auctions(),
+            new Migration_0018_AuctionSellerName(),
         };
 
         static SaveMigrations()

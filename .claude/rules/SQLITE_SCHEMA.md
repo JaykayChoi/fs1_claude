@@ -275,12 +275,16 @@ single-player (one implicit world; every listing is the save user's own; no clai
 ACTIVATION (buyable-from) instant, not the insert time. See the header comment on
 `Migration_0017_Auctions.cs`.
 
+`seller_name` is the seller display name denormalized at register time (go parity; in
+single-player always the save's `users.character_name`, fallback "Player").
+
 ```sql
 CREATE TABLE auctions (
     user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
     id INTEGER NOT NULL,
     server_id INTEGER NOT NULL DEFAULT 1,
     seller_user_id INTEGER NOT NULL,
+    seller_name TEXT NOT NULL DEFAULT '',
     bidder_user_id INTEGER NOT NULL DEFAULT 0,
     product_category INTEGER NOT NULL DEFAULT 0,
     product_no INTEGER NOT NULL,
@@ -324,7 +328,10 @@ CREATE INDEX idx_auction_sales_user_id ON auction_sales(user_id);
 ## redis
 
 Generic key/value store — the localbackend mirror of the go server's persistent Redis (trade 시세 /
-총독 tax); the same Redis key strings, JSON values. NOT user-partitioned (each DB is one user). See
+총독 tax, plus the auction 시세 day buckets `auction:salePrices:{serverId}:{category}:{productNo}:{day}`
+= JSON `{count,sum,min,max}`, written in the buy tx and lazily pruned past the display window —
+see the LocalAuctionWorld 시세 section for why these buckets use direct SQL with no `Secure*`
+model); the same Redis key strings, JSON values. NOT user-partitioned (each DB is one user). See
 `STEAM_BUILD_MODE.md` § Trade 시세 and `LOCALBACKEND_NO_COUNTERPART.md`.
 
 ```sql

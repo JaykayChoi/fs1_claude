@@ -54,12 +54,14 @@ const gProductKeyPrefix = "auction:products:"
 // KEYS: [1]=product hash, [2]=recent zset, [3]=price zset.
 // ARGV: [1]=id, [2]=serverId, [3]=sellerUserId, [4]=productCategory, [5]=productNo,
 // [6]=price, [7]=count, [8]=extra, [9]=createTimeUnixSec, [10]=expirationTimeUnixSec,
-// [11]=recentScore, [12]=priceScore.
+// [11]=recentScore, [12]=priceScore, [13]=sellerName (appended last so the earlier ARGV
+// numbering stayed stable when the field was introduced).
 var registerScript = redis.NewScript(`
 redis.call('HSET', KEYS[1],
   'id', ARGV[1],
   'serverId', ARGV[2],
   'sellerUserId', ARGV[3],
+  'sellerName', ARGV[13],
   'productCategory', ARGV[4],
   'productNo', ARGV[5],
   'price', ARGV[6],
@@ -108,7 +110,8 @@ for i = 1, #ids do
       -- 'id' MUST stay a string: it is a sqflake value (~2^58) and Redis Lua 5.1 numbers
       -- are doubles (exact only to 2^53) — tonumber would silently round it and the
       -- client could never buy what it browsed. Every other numeric field is < 2^53.
-      if f == 'extra' or f == 'id' then
+      -- 'sellerName' (like 'extra') is TEXT — tonumber would nil it out.
+      if f == 'extra' or f == 'id' or f == 'sellerName' then
         p[f] = rows[j + 1]
       else
         p[f] = tonumber(rows[j + 1])
@@ -135,6 +138,7 @@ type fProductHash struct {
 	Id                    uint64 `json:"id,string"`
 	ServerId              uint32 `json:"serverId"`
 	SellerUserId          uint32 `json:"sellerUserId"`
+	SellerName            string `json:"sellerName"` // absent on pre-column hashes → ""
 	ProductCategory       uint8  `json:"productCategory"`
 	ProductNo             int32  `json:"productNo"`
 	Price                 int64  `json:"price"`
@@ -183,6 +187,7 @@ func IndexRegister(ctx context.Context, p *genv.FAuctionProduct) error {
 		p.ExpirationTime.Unix(),
 		float64(p.CreateTime.Unix()),
 		unitPriceScore(p),
+		p.SellerName,
 	).Err()
 }
 
@@ -254,6 +259,7 @@ func QueryProducts(ctx context.Context, serverId cms.FServerId, category cms.EAu
 			ServerId:        cms.FServerId(h.ServerId),
 			State:           cms.AuctionStateListed, // only LISTED rows are indexed
 			SellerUserId:    cms.FUserId(h.SellerUserId),
+			SellerName:      h.SellerName,
 			ProductCategory: cms.EAuctionCategory(h.ProductCategory),
 			ProductNo:       cms.FItemNo(h.ProductNo),
 			Price:           h.Price,

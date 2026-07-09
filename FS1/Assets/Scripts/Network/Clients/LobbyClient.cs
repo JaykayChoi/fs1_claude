@@ -504,16 +504,37 @@ namespace FS1.Network.Clients
 
         public UniTask<NetworkResponse<L2C.AuctionQueryProducts>> ReqAuctionQueryProducts(
             EAuctionCategory category, EAuctionSortPolicy sortPolicy, int page,
+            IReadOnlyList<ItemNo> productNos = null,
             Action<L2C.AuctionQueryProducts> onSuccess = null,
             Action<Proto> onError = null)
         {
             string url = config.ServerAddress + NetworkConfig.Routes.AuctionQueryProducts;
+            var packet = new C2L.AuctionQueryProducts
+            {
+                Category = category,
+                SortPolicy = sortPolicy,
+                Page = page,
+            };
+            if (productNos != null && productNos.Count > 0)
+            {
+                packet.ProductNos = new List<ItemNo>(productNos);
+            }
             return SendAsync<C2L.AuctionQueryProducts, L2C.AuctionQueryProducts>(
-                url, new C2L.AuctionQueryProducts
+                url, packet,
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.AuctionQuerySalePrices>> ReqAuctionQuerySalePrices(
+            EAuctionCategory category, ItemNo productNo,
+            Action<L2C.AuctionQuerySalePrices> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.AuctionQuerySalePrices;
+            return SendAsync<C2L.AuctionQuerySalePrices, L2C.AuctionQuerySalePrices>(
+                url, new C2L.AuctionQuerySalePrices
                 {
                     Category = category,
-                    SortPolicy = sortPolicy,
-                    Page = page,
+                    ProductNo = productNo,
                 },
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }

@@ -281,10 +281,18 @@ namespace FS1.Network.Clients
             Action<L2C.AuctionRegister> onSuccess = null,
             Action<Proto> onError = null);
 
-        // auction/queryProducts — browse the board (category + sort policy + 1-based page).
+        // auction/queryProducts — browse the board (category + sort policy + 1-based page +
+        // optional product_nos name-search filter; null/empty = unfiltered).
         UniTask<NetworkResponse<L2C.AuctionQueryProducts>> ReqAuctionQueryProducts(
             EAuctionCategory category, EAuctionSortPolicy sortPolicy, int page,
+            IReadOnlyList<ItemNo> productNos = null,
             Action<L2C.AuctionQueryProducts> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // auction/querySalePrices — per-unit transaction price stats window for one product.
+        UniTask<NetworkResponse<L2C.AuctionQuerySalePrices>> ReqAuctionQuerySalePrices(
+            EAuctionCategory category, ItemNo productNo,
+            Action<L2C.AuctionQuerySalePrices> onSuccess = null,
             Action<Proto> onError = null);
 
         // auction/buy — pay the price in Gold; the product arrives as a delivery mail.

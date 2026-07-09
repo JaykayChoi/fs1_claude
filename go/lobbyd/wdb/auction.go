@@ -33,7 +33,7 @@ import (
 	"time"
 )
 
-const gAuctionColumns = `id, server_id, seller_user_id, bidder_user_id,
+const gAuctionColumns = `id, server_id, seller_user_id, seller_name, bidder_user_id,
 	product_category, product_no, price, count, extra, create_dt, expiration_dt`
 
 const gAuctionSaleColumns = `id, server_id, seller_user_id, buyer_user_id, state,
@@ -283,12 +283,12 @@ func SaveAuctionReregister(userId cms.FUserId, itemDiff *genv.FItemDiff, p *genv
 // appendAuctionInsert adds the new ACTIVE-listing INSERT to an existing batch.
 func appendAuctionInsert(batch dbe.IBatch, p *genv.FAuctionProduct) {
 	builder := dbe.NewInsUpdBuilder("auctions", []string{
-		"id", "server_id", "seller_user_id", "bidder_user_id", "product_category",
+		"id", "server_id", "seller_user_id", "seller_name", "bidder_user_id", "product_category",
 		"product_no", "price", "count", "extra", "create_dt", "expiration_dt", "updated_dt",
 	})
 
 	builder.AddValues(
-		p.Id, p.ServerId, p.SellerUserId, p.BidderUserId, p.ProductCategory,
+		p.Id, p.ServerId, p.SellerUserId, p.SellerName, p.BidderUserId, p.ProductCategory,
 		p.ProductNo, p.Price, p.Count, nullableExtra(p.Extra), p.CreateTime, p.ExpirationTime,
 		timeop.UnixSecNow(),
 	)
@@ -333,7 +333,7 @@ func scanAuction(scanner interface{ Scan(dest ...any) error }) (*genv.FAuctionPr
 	var extra sql.NullString
 
 	if err := scanner.Scan(
-		&p.Id, &p.ServerId, &p.SellerUserId, &p.BidderUserId, &p.ProductCategory,
+		&p.Id, &p.ServerId, &p.SellerUserId, &p.SellerName, &p.BidderUserId, &p.ProductCategory,
 		&p.ProductNo, &p.Price, &p.Count, &extra, &p.CreateTime, &p.ExpirationTime,
 	); err != nil {
 		return nil, err

@@ -134,10 +134,14 @@ func handleRegister(c *gin.Context) {
 
 	now := nowFn()
 	product := &genv.FAuctionProduct{
-		Id:              wauction.GenId(),
-		ServerId:        s.ServerId(),
-		State:           cms.AuctionStateListed,
+		Id:       wauction.GenId(),
+		ServerId: s.ServerId(),
+		State:    cms.AuctionStateListed,
+		// The nickname is denormalized into the listing here (register is the only INSERT
+		// into `auctions`) — the Redis-served browse path has no nicknames join. The session
+		// store always carries the name (login loads it), so no DB lookup is needed.
 		SellerUserId:    s.UserId(),
+		SellerName:      s.Store().User.Name,
 		ProductCategory: packet.ProductCategory,
 		ProductNo:       row.No,
 		Price:           price,

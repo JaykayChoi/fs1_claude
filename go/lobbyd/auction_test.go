@@ -9,12 +9,14 @@ package main
 // 테스트는 auction.SetActivationDelayFn 시임으로 0 을 주입한다.
 
 import (
+	"context"
 	"testing"
 	"time"
 
 	"fs1/cms"
 	"fs1/common/color"
 	"fs1/common/timeop"
+	"fs1/common/wredis"
 	"fs1/lobbyd/genv"
 	"fs1/lobbyd/route/auction"
 	"fs1/lobbyd/wdb"
@@ -677,5 +679,291 @@ func TestAuctionUniqueItemRoundTrip(t *testing.T) {
 	}
 	if minted.Opt != "" && received.Opt == "" {
 		t.Fatalf(color.Red("unique Opt lost in escrow: want %q"), minted.Opt)
+	}
+}
+
+// ---------------------------------------------------------------------------
+// UI 확장분 테스트: queryProducts product_nos 필터 / querySalePrices 시세 /
+// seller_name 비정규화 (auction UI가 요구한 3개 서버 확장).
+// ---------------------------------------------------------------------------
+
+// delSalePriceKeys drains EVERY 시세 day bucket on the dev Redis. Dev Redis persists
+// between test runs (buckets carry a ~30-day TTL) and every dev bot shares one server, so
+// absolute 시세 assertions must wipe the whole family first (the integration harness wipes
+// the same `auction:*` prefix); also used as the deferred cleanup.
+func delSalePriceKeys(t *testing.T) {
+	t.Helper()
+	ctx := context.Background()
+	pattern := "auction:salePrices:*"
+	var cursor uint64
+	for {
+		keys, next, err := wredis.Client().Scan(ctx, cursor, pattern, 100).Result()
+		if err != nil {
+			t.Fatalf(color.Red("scan sale price keys failed: %v"), err)
+		}
+		if len(keys) > 0 {
+			if err := wredis.Client().Del(ctx, keys...).Err(); err != nil {
+				t.Fatalf(color.Red("del sale price keys failed: %v"), err)
+			}
+		}
+		cursor = next
+		if cursor == 0 {
+			return
+		}
+	}
+}
+
+// TestAuctionQueryProductsFilter: the product_nos name-search filter narrows the browse to
+// the requested set, pages within the FILTERED set, and rejects an over-cap filter list.
+// Assertions are membership/homogeneity-based — other suite tests may leave visible
+// listings of the same goods on the shared dev board.
+func TestAuctionQueryProductsFilter(t *testing.T) {
+	auction.SetActivationDelayFn(func() time.Duration { return 0 })
+	defer auction.RestoreActivationDelayFn()
+
+	k, _ := dockedBotWithStorage(t)
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+	nos := findGoodsItemNos(t, 2)
+	k.CheatItem(nos[0], 10)
+	k.CheatItem(nos[1], 10)
+	k.CheatItem(cms.ItemNoGold, 1_000_000)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("cheat failed: %v"), k.GetLastErr())
+	}
+	k.ReqAuctionStatus()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("status failed: %v"), k.GetLastErr())
+	}
+	listingA := registerListing(t, k, nos[0], 1000, 10)
+	listingB := registerListing(t, k, nos[1], 2000, 10)
+
+	contains := func(products []co.FAuctionProduct, id cms.FAuctionProductId) bool {
+		for _, p := range products {
+			if p.Id == id {
+				return true
+			}
+		}
+		return false
+	}
+
+	// Filter to nos[0]: homogeneous rows, listing A visible, listing B absent.
+	k.ReqAuctionQueryProductsFiltered(
+		cms.AuctionCategoryItem, cms.AuctionSortPolicyRecent, 1, []cms.FItemNo{nos[0]})
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("filtered query failed: %v"), k.GetLastErr())
+	}
+	resp := k.LastL2cPacket().(*l2c.FAuctionQueryProducts)
+	for _, p := range resp.Products {
+		if p.ProductNo != nos[0] {
+			t.Fatalf(color.Red("filter leak: product_no %v in a nos[0]-only query"), p.ProductNo)
+		}
+	}
+	if !contains(resp.Products, listingA.Id) {
+		t.Fatalf(color.Red("filtered query missing listing A %d"), listingA.Id)
+	}
+	if contains(resp.Products, listingB.Id) {
+		t.Fatalf(color.Red("filtered query leaked listing B %d"), listingB.Id)
+	}
+	// last_page describes the FILTERED set: a partial first page must close the paging.
+	if len(resp.Products) < int(cms.AuctionProductsPerPage) && resp.LastPage != 1 {
+		t.Fatalf(color.Red("filtered last_page: want 1 on a partial page, got %d"), resp.LastPage)
+	}
+
+	// A two-entry filter returns both listings.
+	k.ReqAuctionQueryProductsFiltered(
+		cms.AuctionCategoryItem, cms.AuctionSortPolicyRecent, 1, nos)
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("two-entry filtered query failed: %v"), k.GetLastErr())
+	}
+	resp = k.LastL2cPacket().(*l2c.FAuctionQueryProducts)
+	if !contains(resp.Products, listingA.Id) || !contains(resp.Products, listingB.Id) {
+		t.Fatalf(color.Red("%s"), "two-entry filter missing a listing")
+	}
+
+	// Over-cap filter list: only a crafted packet can produce it → InvalidParam
+	// (handle:close evicts the session, so fire it from a disposable bot).
+	auctionExpectCloseReject(t, false, serr.CodeInvalidParam, "filter over-cap",
+		func(k *kaiju.FKaiju) {
+			k.ReqAuctionQueryProductsFiltered(cms.AuctionCategoryItem,
+				cms.AuctionSortPolicyRecent, 1,
+				make([]cms.FItemNo, wauction.QueryProductNosMax+1))
+		})
+}
+
+// TestAuctionQueryProductNosMaxInvariant: the cap must exceed the LISTABLE item row count —
+// the client's name search resolves over listable (goods) rows, so while this holds a
+// legitimate search can never overflow the cap (complete-results guarantee).
+func TestAuctionQueryProductNosMaxInvariant(t *testing.T) {
+	listable := 0
+	for _, row := range cms.ItemArr {
+		if wauction.ListableItemTypes[row.ItemType] {
+			listable++
+		}
+	}
+	if listable == 0 {
+		t.Fatalf(color.Red("%s"), "no listable item rows — gate misconfigured?")
+	}
+	if wauction.QueryProductNosMax < listable {
+		t.Fatalf(color.Red("QueryProductNosMax %d < listable rows %d — raise the cap"),
+			wauction.QueryProductNosMax, listable)
+	}
+}
+
+// TestAuctionSalePrices: the HTTP 시세 round trip — two sales at different unit prices land
+// in today's bucket; querySalePrices aggregates them; a product with no history returns
+// zeros. The server's salePrices keys are wiped first (absolute assertions).
+func TestAuctionSalePrices(t *testing.T) {
+	auction.SetActivationDelayFn(func() time.Duration { return 0 })
+	defer auction.RestoreActivationDelayFn()
+
+	seller, goodsNo := auctionSeller(t)
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(seller)
+	}
+	nos := findGoodsItemNos(t, 2)
+
+	delSalePriceKeys(t)
+	defer delSalePriceKeys(t)
+
+	// No history yet → all-zero stats.
+	seller.ReqAuctionQuerySalePrices(cms.AuctionCategoryItem, nos[1])
+	if seller.GetLastErr() != nil {
+		t.Fatalf(color.Red("empty querySalePrices failed: %v"), seller.GetLastErr())
+	}
+	empty := seller.LastL2cPacket().(*l2c.FAuctionQuerySalePrices)
+	if empty.Count != 0 || empty.Min != 0 || empty.Avg != 0 || empty.Max != 0 ||
+		len(empty.DailyAvgs) != 0 {
+		t.Fatalf(color.Red("empty stats not zero: %+v"), empty)
+	}
+
+	// Two sales today: unit prices 100 (1000/10) and 300 (3000/10).
+	listing1 := registerListing(t, seller, goodsNo, 1000, 10)
+	listing2 := registerListing(t, seller, goodsNo, 3000, 10)
+
+	buyer, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("prepare buyer failed: %v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(buyer)
+	}
+	buyer.CheatItem(cms.ItemNoGold, 1_000_000)
+	buyer.ReqAuctionBuy(listing1.Id)
+	if buyer.GetLastErr() != nil {
+		t.Fatalf(color.Red("buy 1 failed: %v"), buyer.GetLastErr())
+	}
+	buyer.ReqAuctionBuy(listing2.Id)
+	if buyer.GetLastErr() != nil {
+		t.Fatalf(color.Red("buy 2 failed: %v"), buyer.GetLastErr())
+	}
+
+	seller.ReqAuctionQuerySalePrices(cms.AuctionCategoryItem, goodsNo)
+	if seller.GetLastErr() != nil {
+		t.Fatalf(color.Red("querySalePrices failed: %v"), seller.GetLastErr())
+	}
+	stats := seller.LastL2cPacket().(*l2c.FAuctionQuerySalePrices)
+	if stats.Count != 2 || stats.Min != 100 || stats.Max != 300 || stats.Avg != 200 {
+		t.Fatalf(color.Red("stats: want count 2 min 100 avg 200 max 300, got %+v"), stats)
+	}
+	// Both sales are in TODAY's bucket — a single series entry holding today's average.
+	if len(stats.DailyAvgs) != 1 || stats.DailyAvgs[0] != 200 {
+		t.Fatalf(color.Red("daily series: want [200], got %v"), stats.DailyAvgs)
+	}
+}
+
+// TestAuctionSalePricesGapFill: the wauction-level day-bucket window — sales seeded on
+// synthetic PAST days (the time parameter is the test seam) produce a gap-filled series
+// (a saleless day repeats the previous value; leading empty days are omitted).
+func TestAuctionSalePricesGapFill(t *testing.T) {
+	// A synthetic server id keeps this off every real bot's board.
+	const synthServer = cms.FServerId(940870)
+	goodsNo := findGoodsItemNos(t, 1)[0]
+	ctx := context.Background()
+
+	delSalePriceKeys(t)
+	defer delSalePriceKeys(t)
+
+	now := timeop.UnixSecNow()
+	sale := func(price int64, count int32, at time.Time) {
+		p := &genv.FAuctionProduct{
+			ServerId:        synthServer,
+			ProductCategory: cms.AuctionCategoryItem,
+			ProductNo:       goodsNo,
+			Price:           price,
+			Count:           count,
+		}
+		if err := wauction.RecordSalePrice(ctx, p, at); err != nil {
+			t.Fatalf(color.Red("record sale price failed: %v"), err)
+		}
+	}
+	sale(1000, 10, now.AddDate(0, 0, -5)) // unit 100 five days ago
+	sale(3000, 10, now.AddDate(0, 0, -2)) // unit 300 two days ago
+
+	stats, err := wauction.QuerySalePrices(ctx, synthServer, cms.AuctionCategoryItem, goodsNo, now)
+	if err != nil {
+		t.Fatalf(color.Red("query sale prices failed: %v"), err)
+	}
+	// Days -5..0: [100, 100(gap), 100(gap), 300, 300(gap), 300(gap)] — leading 23 empty
+	// days of the window are omitted.
+	want := []int64{100, 100, 100, 300, 300, 300}
+	if len(stats.DailyAvgs) != len(want) {
+		t.Fatalf(color.Red("series length: want %d, got %v"), len(want), stats.DailyAvgs)
+	}
+	for i := range want {
+		if stats.DailyAvgs[i] != want[i] {
+			t.Fatalf(color.Red("series[%d]: want %d, got %v"), i, want[i], stats.DailyAvgs)
+		}
+	}
+	if stats.Count != 2 || stats.Min != 100 || stats.Max != 300 || stats.Avg != 200 {
+		t.Fatalf(color.Red("window stats: want count 2 min 100 avg 200 max 300, got %+v"), stats)
+	}
+}
+
+// TestAuctionSellerName: the register-time nickname denormalization reaches every product
+// surface — the register response, the seller board, and the Redis-served browse row.
+func TestAuctionSellerName(t *testing.T) {
+	auction.SetActivationDelayFn(func() time.Duration { return 0 })
+	defer auction.RestoreActivationDelayFn()
+
+	k, goodsNo := auctionSeller(t)
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(k)
+	}
+	product := registerListing(t, k, goodsNo, 1000, 10)
+	if product.SellerName == "" {
+		t.Fatalf(color.Red("%s"), "register response missing seller_name")
+	}
+
+	k.ReqAuctionStatus()
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("status failed: %v"), k.GetLastErr())
+	}
+	status := k.LastL2cPacket().(*l2c.FAuctionStatus)
+	boardOk := false
+	for _, p := range status.Products {
+		if p.Id == product.Id && p.SellerName == product.SellerName {
+			boardOk = true
+		}
+	}
+	if !boardOk {
+		t.Fatalf(color.Red("board row missing seller_name %q"), product.SellerName)
+	}
+
+	k.ReqAuctionQueryProductsFiltered(
+		cms.AuctionCategoryItem, cms.AuctionSortPolicyRecent, 1, []cms.FItemNo{goodsNo})
+	if k.GetLastErr() != nil {
+		t.Fatalf(color.Red("browse failed: %v"), k.GetLastErr())
+	}
+	browse := k.LastL2cPacket().(*l2c.FAuctionQueryProducts)
+	browseOk := false
+	for _, p := range browse.Products {
+		if p.Id == product.Id && p.SellerName == product.SellerName {
+			browseOk = true
+		}
+	}
+	if !browseOk {
+		t.Fatalf(color.Red("browse row missing seller_name %q"), product.SellerName)
 	}
 }

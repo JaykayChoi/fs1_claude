@@ -24,6 +24,8 @@ namespace FS1.Backend.Blocking
         private readonly FS1.Backend.IAuctionBackend inner;
         private readonly IServerRequestBlockService blockService;
 
+        public bool AllowsSelfBuy => inner.AllowsSelfBuy;
+
         public InputBlockingAuctionBackend(
             FS1.Backend.IAuctionBackend inner,
             IServerRequestBlockService blockService)
@@ -52,12 +54,23 @@ namespace FS1.Backend.Blocking
 
         public UniTask<NetworkResponse<AuctionQueryProducts>> QueryProductsAsync(
             EAuctionCategory category, EAuctionSortPolicy sortPolicy, int page,
+            IReadOnlyList<ItemNo> productNos = null,
             Action<AuctionQueryProducts> onSuccess = null,
             Action<Proto> onError = null)
             // Exempt read — routed through Track like StatusAsync above.
             => blockService.Track(
-                inner.QueryProductsAsync(category, sortPolicy, page, onSuccess, onError),
+                inner.QueryProductsAsync(category, sortPolicy, page, productNos, onSuccess, onError),
                 ServerRequestExemptions.AuctionQueryProducts);
+
+        public UniTask<NetworkResponse<AuctionQuerySalePrices>> QuerySalePricesAsync(
+            EAuctionCategory category, ItemNo productNo,
+            Action<AuctionQuerySalePrices> onSuccess = null,
+            Action<Proto> onError = null)
+            // Exempt read — 시세 lookups fire on item-select / popup-open, never as a
+            // double-submit hazard.
+            => blockService.Track(
+                inner.QuerySalePricesAsync(category, productNo, onSuccess, onError),
+                ServerRequestExemptions.AuctionQuerySalePrices);
 
         public UniTask<NetworkResponse<AuctionBuy>> BuyAsync(
             AuctionProductId id,

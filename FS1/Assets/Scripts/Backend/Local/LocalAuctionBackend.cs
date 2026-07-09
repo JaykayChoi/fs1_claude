@@ -54,6 +54,11 @@ namespace FS1.Backend.Local
     // (the localbackend-only guards).
     public sealed class LocalAuctionBackend : IAuctionBackend
     {
+        // SERVER-PARITY (INTENTIONAL DIVERGENCE): true here, false on RemoteAuctionBackend —
+        // the class-header self-purchase divergence exposed as the port capability the client
+        // guard reads (IAuctionBackend.AllowsSelfBuy).
+        public bool AllowsSelfBuy => true;
+
         // Test seam (EditMode runner): overrides the random activation cooldown so a fresh
         // listing is immediately buyable — the localbackend mirror of the go
         // SetActivationDelayFn. null = the CMS-driven random delay.
@@ -251,11 +256,28 @@ namespace FS1.Backend.Local
                     spends[(int)productNo] = running + count;
                 }
 
+                // The seller display name, denormalized into the listing (the go register
+                // nicknames resolve; source = users.character_name, the LocalAuthBackend rule).
+                string sellerName;
+                try
+                {
+                    sellerName = await db.GetCharacterNameAsync(userId);
+                }
+                catch
+                {
+                    sellerName = null;
+                }
+                if (string.IsNullOrEmpty(sellerName))
+                {
+                    sellerName = "Player";
+                }
+
                 long now = clock.GetUnixSec();
                 var rowToInsert = new AuctionRow
                 {
                     ServerId = 1, // inert schema-parity column (single implicit world)
                     SellerUserId = userId,
+                    SellerName = sellerName,
                     ProductCategory = (int)category,
                     ProductNo = (int)productNo,
                     Price = price,
@@ -301,6 +323,7 @@ namespace FS1.Backend.Local
                     Id = mintedId,
                     ServerId = rowToInsert.ServerId,
                     SellerUserId = userId,
+                    SellerName = sellerName,
                     BuyerUserId = 0,
                     BidderUserId = 0,
                     State = (SecureInt)(int)EAuctionState.Listed,
@@ -337,6 +360,7 @@ namespace FS1.Backend.Local
         // semantics mirror the go handler.
         public async UniTask<NetworkResponse<AuctionQueryProducts>> QueryProductsAsync(
             EAuctionCategory category, EAuctionSortPolicy sortPolicy, int page,
+            IReadOnlyList<ItemNo> productNos = null,
             Action<AuctionQueryProducts> onSuccess = null,
             Action<Proto> onError = null)
         {
@@ -348,7 +372,11 @@ namespace FS1.Backend.Local
                 (sortPolicy != EAuctionSortPolicy.Recent &&
                  sortPolicy != EAuctionSortPolicy.PriceLow &&
                  sortPolicy != EAuctionSortPolicy.PriceHigh) ||
-                page < 1)
+                page < 1 ||
+                // Over-cap product_nos can only be a crafted request — the name search resolves
+                // over the listable CMS rows and the cap is invariant-tested above their count
+                // (the go handler's exact guard).
+                (productNos != null && productNos.Count > LocalAuctionWorld.QueryProductNosMax))
             {
                 return Reject<AuctionQueryProducts>(EErrorCode.InvalidParam, onError);
             }
@@ -364,6 +392,18 @@ namespace FS1.Backend.Local
             catch
             {
                 return Reject<AuctionQueryProducts>(EErrorCode.AuctionLoadFailed, onError);
+            }
+
+            // The name-search filter, applied BEFORE the page slice so paging + last_page
+            // describe the FILTERED set (the go handler's pre-slice filter).
+            if (productNos != null && productNos.Count > 0)
+            {
+                var wanted = new HashSet<int>();
+                foreach (ItemNo no in productNos)
+                {
+                    wanted.Add((int)no);
+                }
+                rows.RemoveAll(r => !wanted.Contains(r.ProductNo));
             }
 
             int perPage = AuctionProductsPerPage.Value;
@@ -396,6 +436,72 @@ namespace FS1.Backend.Local
             eventBus.Publish<AuctionQueryProducts>(result);
             onSuccess?.Invoke(result);
             return new NetworkResponse<AuctionQueryProducts> { IsSuccess = true, Data = result };
+        }
+
+        // SERVER-PARITY: go/lobbyd/route/auction/query_sale_prices.go#handleQuerySalePrices — change both sides
+        // The 시세 read — aggregates the redis-table day buckets (direct SQL, no Secure* model:
+        // display-only stats; see the LocalAuctionWorld 시세 section). Boardless like the go
+        // route: it feeds the buy popup + sell panel, both reachable without a seller board.
+        public async UniTask<NetworkResponse<AuctionQuerySalePrices>> QuerySalePricesAsync(
+            EAuctionCategory category, ItemNo productNo,
+            Action<AuctionQuerySalePrices> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            if (!backend.ActiveSaveId.HasValue)
+            {
+                return Reject<AuctionQuerySalePrices>(EErrorCode.InvalidState, onError);
+            }
+            if ((category != EAuctionCategory.Item && category != EAuctionCategory.Unique) ||
+                cms.GetItem((int)productNo) == null)
+            {
+                return Reject<AuctionQuerySalePrices>(EErrorCode.InvalidParam, onError);
+            }
+
+            long now = clock.GetUnixSec();
+            long today = world.SalePriceDayOf(now);
+            string prefix = world.SalePriceKeyPrefix(1, (int)category, (int)productNo);
+
+            List<AuctionRedisKv> rows;
+            try
+            {
+                rows = await db.GetRedisRowsByPrefixAsync(prefix);
+            }
+            catch
+            {
+                return Reject<AuctionQuerySalePrices>(EErrorCode.AuctionLoadFailed, onError);
+            }
+
+            var buckets = new Dictionary<long, SalePriceBucketJson>();
+            foreach (AuctionRedisKv kv in rows)
+            {
+                if (!long.TryParse(kv.Key.Substring(prefix.Length), out long day))
+                {
+                    continue;
+                }
+                SalePriceBucketJson bucket = world.ParseSalePriceBucket(kv.Value);
+                if (bucket != null)
+                {
+                    buckets[day] = bucket;
+                }
+            }
+
+            SalePriceStats stats = world.BuildSalePriceStats(buckets, today);
+            var dailyAvgs = new List<I64Id>(stats.DailyAvgs.Count);
+            foreach (long avg in stats.DailyAvgs)
+            {
+                dailyAvgs.Add((I64Id)avg);
+            }
+            var result = new AuctionQuerySalePrices
+            {
+                DailyAvgs = dailyAvgs,
+                Min = (I64Id)stats.Min,
+                Avg = (I64Id)stats.Avg,
+                Max = (I64Id)stats.Max,
+                Count = stats.Count,
+            };
+            eventBus.Publish<AuctionQuerySalePrices>(result);
+            onSuccess?.Invoke(result);
+            return new NetworkResponse<AuctionQuerySalePrices> { IsSuccess = true, Data = result };
         }
 
         // SERVER-PARITY: go/lobbyd/route/auction/buy.go#handleBuy — change both sides
@@ -471,13 +577,47 @@ namespace FS1.Backend.Local
                     TransactionUnixSec = now,
                 };
 
+                // 시세 day-bucket fold + lazy prune, computed pre-tx under the mutation lock
+                // (single-writer, so the read-fold-write cannot race). The upsert rides the buy
+                // tx (go records post-commit into Redis — the tx here is strictly stronger).
+                long today = world.SalePriceDayOf(now);
+                string bucketKey = world.SalePriceKey(
+                    sale.ServerId, sale.ProductCategory, sale.ProductNo, today);
+                string bucketJson;
+                var staleBucketKeys = new List<string>();
+                try
+                {
+                    string existing = await db.GetRedisValueAsync(bucketKey);
+                    bucketJson = world.FoldSalePriceBucketJson(
+                        existing, world.SalePriceUnit(price, (int)entry.Count));
+
+                    // Prune this product's buckets past the retention window (the go EXPIRE
+                    // (window+2)-days analog).
+                    string prefix = world.SalePriceKeyPrefix(
+                        sale.ServerId, sale.ProductCategory, sale.ProductNo);
+                    long cutoffDay = today - (LocalAuctionWorld.SalePricesChartMaxDisplayDays + 2);
+                    foreach (AuctionRedisKv kv in await db.GetRedisRowsByPrefixAsync(prefix))
+                    {
+                        if (long.TryParse(kv.Key.Substring(prefix.Length), out long day) &&
+                            day < cutoffDay)
+                        {
+                            staleBucketKeys.Add(kv.Key);
+                        }
+                    }
+                }
+                catch
+                {
+                    return Reject<AuctionBuy>(EErrorCode.InvalidState, onError);
+                }
+
                 long mailId;
                 try
                 {
                     mailId = await db.SaveBuyAsync(
                         userId, spends,
                         mailCms, JsonConvert.SerializeObject(attachment), now, mailExpire,
-                        entry.Id, sale);
+                        entry.Id, sale,
+                        bucketKey, bucketJson, staleBucketKeys);
                 }
                 catch
                 {
@@ -895,6 +1035,7 @@ namespace FS1.Backend.Local
                 Id = (AuctionProductId)(ulong)row.Id,
                 State = EAuctionState.Listed,
                 SellerUserId = (UserId)(uint)row.SellerUserId,
+                SellerName = row.SellerName ?? string.Empty,
                 BuyerUserId = (UserId)0u,
                 ProductCategory = (EAuctionCategory)row.ProductCategory,
                 ProductNo = (ItemNo)row.ProductNo,

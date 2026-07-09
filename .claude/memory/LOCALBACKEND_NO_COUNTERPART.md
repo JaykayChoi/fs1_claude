@@ -82,8 +82,14 @@ diverges. Marked `// SERVER-PARITY (INTENTIONAL DIVERGENCE)` at `LocalCheatBacke
 
 ### Auction (거래소) — intentional divergences
 
-The auction domain is mirrored (route/world twins with anchors), with four deliberate
-divergences, each marked `// SERVER-PARITY (INTENTIONAL DIVERGENCE)` at its code site:
+The auction domain is mirrored (route/world twins with anchors), with the deliberate
+divergences below, each marked `// SERVER-PARITY (INTENTIONAL DIVERGENCE)` at its code site.
+NOTE the 시세(sale-price) buckets are NOT a divergence: storage is PARITY via the localbackend
+`redis(key,value)` table (same `auction:salePrices:*` key strings + `{count,sum,min,max}` JSON
+fields as the go Redis hashes, written in the buy tx); the only auction-시세 note is SEMANTIC —
+the localbackend allows self-buy (first bullet), so its 시세 includes the player's own sales,
+inherent to single-player. Access is direct redis-table SQL with no `Secure*` model / loader
+(display-only stats — rationale in the LocalAuctionWorld 시세 section header).
 
 - **Self-purchase is ALLOWED on the localbackend** (the go server rejects
   `CodeAuctionCannotBuyOwn`): single-player means every listing is the save user's own —

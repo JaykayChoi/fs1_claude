@@ -21,6 +21,14 @@ protocols:
         type: enum.auction_sort_policy
       - name: page # 1-base
         type: int32
+      - name: product_nos # 이름 검색 필터 (빈 배열 = 전체). 클라가 검색어→CMS 이름 매칭으로 생성. 상한 wauction.AuctionQueryProductNosMax
+        type: array.cms.item_no
+  - name: auction_query_sale_prices # 최근 N일 체결가 통계 조회 (uwo AUCTION_QUERY_SALE_PRICES 포팅)
+    fields:
+      - name: category
+        type: enum.auction_category
+      - name: product_no
+        type: cms.item_no
   - name: auction_receive_proceeds # SOLD 매물 정산 수령 → DONE. 판매 커미션 차감된 Gold 지급
     fields:
       - name: ids

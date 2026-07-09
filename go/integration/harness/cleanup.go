@@ -231,6 +231,8 @@ func cleanupRedis() error {
 	// KillNow) would make the next run's first fires skip for up to the TTL, so drain them too.
 	// auction:* 은 거래소 browse index (auction:products:{id} hash + auction:scores:{serverId}:...
 	// zset, wauction/index.go) — TTL 없이 남으므로 함께 drain (MySQL rebuild 로 언제든 재구성됨).
+	// 같은 프리픽스가 시세 day 버킷(auction:salePrices:{serverId}:..., wauction/saleprice.go —
+	// TTL 있음)도 함께 drain 한다.
 	patterns := []string{"live:lobbyd:*", "live:pushd:*", "live:pushd-notify:*", "tradePricePercents:*", "tradePricePercentLastAdvanced", "tradeTaxPermille:*", "townCommerce:*", "tradeBought:*", "tradeEvents:*", "townInvestAccum:*", "townExpDecayLastAdvanced", "realmd:jobLease:*", "auction:*"}
 	for _, pat := range patterns {
 		var cursor uint64

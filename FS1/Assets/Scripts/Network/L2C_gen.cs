@@ -21,73 +21,74 @@ namespace FS1.Network.L2C
         AuctionBuy = 0,
         AuctionCancel = 1,
         AuctionQueryProducts = 2,
-        AuctionReceiveProceeds = 3,
-        AuctionRegister = 4,
-        AuctionReregister = 5,
-        AuctionStatus = 6,
-        CheatDelUniqueItem = 7,
-        CheatFacilityProducingStart = 8,
-        CheatItem = 9,
-        CheatMail = 10,
-        CheatMainQuestGoTo = 11,
-        CheatNewUniqueItem = 12,
-        CheatSet = 13,
-        CheatStorageLevel = 14,
-        CrewHire = 15,
-        CrewPortStatus = 16,
-        CrewStatus = 17,
-        DeleteAccount = 18,
-        ExpandTile = 19,
-        FacilityAddProducedCount = 20,
-        FacilityAssignCrew = 21,
-        FacilityBuy = 22,
-        FacilityChangeProduction = 23,
-        FacilityGetAllProducedItems = 24,
-        FacilityGetProducedItems = 25,
-        FacilityKeep = 26,
-        FacilityLevelUpStorage = 27,
-        FacilityMove = 28,
-        FacilityPlace = 29,
-        FacilityStatus = 30,
-        FleetArrive = 31,
-        FleetAssignCrew = 32,
-        FleetBuildShip = 33,
-        FleetChangeFleet = 34,
-        FleetGetShip = 35,
-        FleetPath = 36,
-        FleetStatus = 37,
-        FleetTarget = 38,
-        ItemLoadCargo = 39,
-        ItemStatus = 40,
-        ItemUnloadAllCargo = 41,
-        ItemUnloadCargo = 42,
-        Login = 43,
-        Logout = 44,
-        MailDelete = 45,
-        MailRead = 46,
-        MailReceive = 47,
-        MailReceiveAll = 48,
-        MailStatus = 49,
-        Pong = 50,
-        PortStatus = 51,
-        PrologueCompleted = 52,
-        RegisterChat = 53,
-        RegisterNickname = 54,
-        ServiceStatus = 55,
-        TownInvest = 56,
-        TrackMainQuestAccept = 57,
-        TrackMainQuestReward = 58,
-        TrackMainQuestComplete = 59,
-        TrackStatus = 60,
-        TradeBuy = 61,
-        TradePortStatus = 62,
-        TradeSell = 63,
-        Verify = 64,
+        AuctionQuerySalePrices = 3,
+        AuctionReceiveProceeds = 4,
+        AuctionRegister = 5,
+        AuctionReregister = 6,
+        AuctionStatus = 7,
+        CheatDelUniqueItem = 8,
+        CheatFacilityProducingStart = 9,
+        CheatItem = 10,
+        CheatMail = 11,
+        CheatMainQuestGoTo = 12,
+        CheatNewUniqueItem = 13,
+        CheatSet = 14,
+        CheatStorageLevel = 15,
+        CrewHire = 16,
+        CrewPortStatus = 17,
+        CrewStatus = 18,
+        DeleteAccount = 19,
+        ExpandTile = 20,
+        FacilityAddProducedCount = 21,
+        FacilityAssignCrew = 22,
+        FacilityBuy = 23,
+        FacilityChangeProduction = 24,
+        FacilityGetAllProducedItems = 25,
+        FacilityGetProducedItems = 26,
+        FacilityKeep = 27,
+        FacilityLevelUpStorage = 28,
+        FacilityMove = 29,
+        FacilityPlace = 30,
+        FacilityStatus = 31,
+        FleetArrive = 32,
+        FleetAssignCrew = 33,
+        FleetBuildShip = 34,
+        FleetChangeFleet = 35,
+        FleetGetShip = 36,
+        FleetPath = 37,
+        FleetStatus = 38,
+        FleetTarget = 39,
+        ItemLoadCargo = 40,
+        ItemStatus = 41,
+        ItemUnloadAllCargo = 42,
+        ItemUnloadCargo = 43,
+        Login = 44,
+        Logout = 45,
+        MailDelete = 46,
+        MailRead = 47,
+        MailReceive = 48,
+        MailReceiveAll = 49,
+        MailStatus = 50,
+        Pong = 51,
+        PortStatus = 52,
+        PrologueCompleted = 53,
+        RegisterChat = 54,
+        RegisterNickname = 55,
+        ServiceStatus = 56,
+        TownInvest = 57,
+        TrackMainQuestAccept = 58,
+        TrackMainQuestReward = 59,
+        TrackMainQuestComplete = 60,
+        TrackStatus = 61,
+        TradeBuy = 62,
+        TradePortStatus = 63,
+        TradeSell = 64,
+        Verify = 65,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 65;
+        public const int Max = 66;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -131,6 +132,20 @@ namespace FS1.Network.L2C
         public EL2cType PacketType()
         {
             return EL2cType.AuctionQueryProducts;
+        }
+    }
+
+    [Serializable]
+    public class AuctionQuerySalePrices : IL2cPacket
+    {
+        public List<I64Id> DailyAvgs { get; set; }
+        public I64Id Min { get; set; }
+        public I64Id Avg { get; set; }
+        public I64Id Max { get; set; }
+        public int Count { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.AuctionQuerySalePrices;
         }
     }
 

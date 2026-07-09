@@ -425,6 +425,7 @@ One line per key family — see the symbol that builds each key for the exact fo
 - `townExpDecayLastAdvanced` (`genv.townExpDecayLastAdvancedKey`) — realmd commerce-exp decay advance stamp, one field per serverId
 - `auction:products:{id}` (`wauction.productKey`) — one hash per active listing (the browse-index payload; soft cache, rebuildable from MySQL)
 - `auction:scores:{serverId}:{category}:recent` / `...:price` (`wauction.recentKey` / `wauction.priceKey`) — the browse-index ZSETs (member = listing id as a STRING — sqflake ids exceed Lua's 2^53 double range)
+- `auction:salePrices:{serverId}:{category}:{productNo}:{day}` (`wauction.salePriceKey`) — 시세 per-day sale-price bucket hash `{count,sum,min,max}`, written best-effort at buy, TTL (window+2) days (wauction/saleprice.go)
 - `live:lobbyd:*`, `live:pushd:*`, `live:pushd-notify:*` — node liveness registry
 
 The living inventory of every key family (used for integration-test cleanup) is the `patterns`

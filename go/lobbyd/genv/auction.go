@@ -30,7 +30,13 @@ type FAuctionProduct struct {
 	// sold/done = `auction_sales`. cancel deletes the active row (no archive trace).
 	State        cms.EAuctionState
 	SellerUserId cms.FUserId
-	BuyerUserId  cms.FUserId // 0 until sold
+	// SellerName is the seller's nickname DENORMALIZED at register time (the browse surface
+	// is Redis-served, so a query-time nicknames join is not available there). A later
+	// nickname change does NOT update existing listings — display-only staleness, accepted.
+	// Archive rows (`auction_sales` — always the viewer's OWN sales) have no column and
+	// carry "" here.
+	SellerName  string
+	BuyerUserId cms.FUserId // 0 until sold
 	// BidderUserId is a RESERVED purchase-claim lock (0 = unlocked). The current flow never
 	// SETS it — each operation is one MySQL tx and the conditional DELETE/UPDATE on the
 	// active row is the whole race guard — but a FUTURE flow that must span multiple

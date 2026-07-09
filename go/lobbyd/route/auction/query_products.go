@@ -41,7 +41,11 @@ func handleQueryProducts(c *gin.Context) {
 
 	if !cms.IsValidAuctionCategory(int32(packet.Category)) ||
 		!cms.IsValidAuctionSortPolicy(int32(packet.SortPolicy)) ||
-		packet.Page < 1 {
+		packet.Page < 1 ||
+		// Over-cap product_nos can only be a crafted packet: the client builds the filter
+		// from CMS goods-name matches and QueryProductNosMax is invariant-tested to exceed
+		// the goods row count (wauction.QueryProductNosMax).
+		len(packet.ProductNos) > wauction.QueryProductNosMax {
 		rtutil.JsonSerr(c, serr.CodeInvalidParam)
 		return
 	}
@@ -52,6 +56,23 @@ func handleQueryProducts(c *gin.Context) {
 	if err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeAuctionLoadFailed, err)
 		return
+	}
+
+	// Name-search filter (uwo queryProducts' shipCmsId param, generalized to a set): keep
+	// only the requested product_nos. Applied BEFORE the page slice so page numbers and
+	// last_page describe the FILTERED result set — the client pages within its search.
+	if len(packet.ProductNos) > 0 {
+		wanted := make(map[cms.FItemNo]bool, len(packet.ProductNos))
+		for _, no := range packet.ProductNos {
+			wanted[no] = true
+		}
+		filtered := make([]*genv.FAuctionProduct, 0, len(products))
+		for _, p := range products {
+			if wanted[p.ProductNo] {
+				filtered = append(filtered, p)
+			}
+		}
+		products = filtered
 	}
 
 	perPage := int(cms.AuctionProductsPerPage)

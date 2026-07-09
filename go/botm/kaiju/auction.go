@@ -49,16 +49,41 @@ func (this *FKaiju) onAuctionRegister() (l2c.IPacket, error) {
 
 func (this *FKaiju) ReqAuctionQueryProducts(category cms.EAuctionCategory,
 	policy cms.EAuctionSortPolicy, page int32) {
+	this.ReqAuctionQueryProductsFiltered(category, policy, page, nil)
+}
+
+// ReqAuctionQueryProductsFiltered browses with the product_nos name-search filter
+// (nil/empty = unfiltered — what ReqAuctionQueryProducts forwards).
+func (this *FKaiju) ReqAuctionQueryProductsFiltered(category cms.EAuctionCategory,
+	policy cms.EAuctionSortPolicy, page int32, productNos []cms.FItemNo) {
 	packet := &c2l.FAuctionQueryProducts{
 		Category:   category,
 		SortPolicy: policy,
 		Page:       page,
+		ProductNos: productNos,
 	}
 	this.request("/secure/auction/queryProducts", packet, this.onAuctionQueryProducts)
 }
 
 func (this *FKaiju) onAuctionQueryProducts() (l2c.IPacket, error) {
 	packet := &l2c.FAuctionQueryProducts{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+	return packet, nil
+}
+
+func (this *FKaiju) ReqAuctionQuerySalePrices(category cms.EAuctionCategory,
+	productNo cms.FItemNo) {
+	packet := &c2l.FAuctionQuerySalePrices{
+		Category:  category,
+		ProductNo: productNo,
+	}
+	this.request("/secure/auction/querySalePrices", packet, this.onAuctionQuerySalePrices)
+}
+
+func (this *FKaiju) onAuctionQuerySalePrices() (l2c.IPacket, error) {
+	packet := &l2c.FAuctionQuerySalePrices{}
 	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
 		return nil, err
 	}

@@ -343,11 +343,15 @@ scope); `server_id` scopes the shared board per world; `bidder_user_id` is the r
 purchase-claim lock (0 = unclaimed — see the BINDING CONTRACT comment on
 `genv.FAuctionProduct.BidderUserId`); `create_dt` is the ACTIVATION (buyable-from) instant.
 
+`seller_name` is the seller's nickname DENORMALIZED at register time (the Redis-served browse
+path has no `nicknames` join); a later nickname change does not update existing listings.
+
 ```sql
 CREATE TABLE `auctions` (
     `id` BIGINT NOT NULL,
     `server_id` INT NOT NULL,
     `seller_user_id` INT NOT NULL,
+    `seller_name` VARCHAR(24) NOT NULL DEFAULT '',
     `bidder_user_id` INT NOT NULL DEFAULT 0,
     `product_category` TINYINT NOT NULL DEFAULT 0,
     `product_no` INT NOT NULL,

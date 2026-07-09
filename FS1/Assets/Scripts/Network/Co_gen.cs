@@ -37,6 +37,7 @@ namespace FS1.Network
         public AuctionProductId Id { get; set; }
         public EAuctionState State { get; set; }
         public UserId SellerUserId { get; set; }
+        public string SellerName { get; set; }
         public UserId BuyerUserId { get; set; }
         public EAuctionCategory ProductCategory { get; set; }
         public ItemNo ProductNo { get; set; }
