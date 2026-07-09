@@ -679,6 +679,11 @@
     background-image: url("../../../Resources/Art/UI/Icons/icon-fleet.png");
 }
 
+/* 거래소 entry (expand-row) — balance-scale sticker glyph, same pipeline as crew/fleet. */
+#main-hud__auction-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-auction.png");
+}
+
 /* ── Bottom-right: medal navigation buttons ────────
  * Bare-glyph sticker buttons that switch the player between major sub-modes
  * (homestead build, ocean view, port list, …). This is the SINGLE row that owns

@@ -1,1 +1,1 @@
-[["unfold",0,0],["prologue-skip",256,0],["event",512,0],["mail",768,0],["inven",1024,0],["extra-menu",1280,0],["harvest-all",0,256],["construct",256,256],["ocean",512,256],["port-list",768,256],["homestead",1024,256],["cur-pos",1280,256],["crew",0,512],["fleet",256,512]]
+[["unfold",0,0],["prologue-skip",256,0],["event",512,0],["mail",768,0],["inven",1024,0],["extra-menu",1280,0],["harvest-all",0,256],["construct",256,256],["ocean",512,256],["port-list",768,256],["homestead",1024,256],["cur-pos",1280,256],["crew",0,512],["fleet",256,512],["auction",512,512]]

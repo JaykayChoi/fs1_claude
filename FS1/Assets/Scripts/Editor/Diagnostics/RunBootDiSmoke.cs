@@ -132,6 +132,11 @@ namespace FS1.Editor.Diagnostics
             RunResolve<IAuctionBackend>(
                 "DI: IAuctionBackend resolves (InputBlockingAuctionBackend decorator)",
                 container, ref passed, ref failed);
+            // The 거래소 HUD open/close service (the Mail twin) — HudChromeView injects it as a
+            // pass-through into HudHeaderSection, so a broken registration would otherwise
+            // surface only when the persistent HUD spawns on the first gameplay scene.
+            RunResolve<FS1.Models.Application.IAuctionHudService>(
+                "DI: IAuctionHudService resolves", container, ref passed, ref failed);
 
             // --- Assertion 1b: single LocalFacilityBackend instance (loader == mutation
             // authority). The Phase 3b registration registers ONE Lifetime.Singleton

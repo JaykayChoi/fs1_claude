@@ -314,6 +314,302 @@ MonoBehaviour:
     m_Localized: "Lv.{0} required"
     m_Metadata:
       m_Items: []
+  - m_Id: 1100000001
+    m_Localized: "Auction"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000002
+    m_Localized: "Auction House"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000003
+    m_Localized: "Trade Menu"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000004
+    m_Localized: "Buy"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000005
+    m_Localized: "Buy from the market"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000006
+    m_Localized: "List Item"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000007
+    m_Localized: "Sell your goods"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000008
+    m_Localized: "My Listings"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000009
+    m_Localized: "Listed items"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000010
+    m_Localized: "History"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000011
+    m_Localized: "Sales record"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000012
+    m_Localized: "Listing fee"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000013
+    m_Localized: "Sale commission"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000014
+    m_Localized: "Goods"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000015
+    m_Localized: "Search by item name…"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000016
+    m_Localized: "Item / Seller"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000017
+    m_Localized: "Qty"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000018
+    m_Localized: "Price (each)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000019
+    m_Localized: "My listing"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000020
+    m_Localized: "No results found."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000021
+    m_Localized: "My Inventory"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000022
+    m_Localized: "{0} kinds"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000023
+    m_Localized: "Select an item from your inventory to sell."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000024
+    m_Localized: "Owned: {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000025
+    m_Localized: "Recent prices"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000026
+    m_Localized: "Low"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000027
+    m_Localized: "Avg"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000028
+    m_Localized: "High"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000029
+    m_Localized: "No trade history"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000030
+    m_Localized: "Price per unit"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000031
+    m_Localized: "Quantity"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000032
+    m_Localized: "Total price"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000033
+    m_Localized: "Listing fee (paid now)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000034
+    m_Localized: "Commission (at settlement)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000035
+    m_Localized: "Expected payout"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000036
+    m_Localized: "List on the market"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000037
+    m_Localized: "Collect all"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000038
+    m_Localized: "Item"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000039
+    m_Localized: "Qty"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000040
+    m_Localized: "Listed price (each)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000041
+    m_Localized: "Time left"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000042
+    m_Localized: "You have no listings."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000043
+    m_Localized: "Expired"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000044
+    m_Localized: "Relist"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000045
+    m_Localized: "Cancel listing"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000046
+    m_Localized: "Sold"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000047
+    m_Localized: "Collect"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000048
+    m_Localized: "Item"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000049
+    m_Localized: "Qty"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000050
+    m_Localized: "Sale price"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000051
+    m_Localized: "Fee"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000052
+    m_Localized: "Payout"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000053
+    m_Localized: "Sold at"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000054
+    m_Localized: "No sales yet."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000055
+    m_Localized: "Buy Item"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000056
+    m_Localized: "Seller · {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000057
+    m_Localized: "Quantity"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000058
+    m_Localized: "Total cost"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000059
+    m_Localized: "Cancel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000060
+    m_Localized: "Buy"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000061
+    m_Localized: "Relist"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000062
+    m_Localized: "Current price (each)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000063
+    m_Localized: "New price per unit"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000064
+    m_Localized: "Listing fee"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000065
+    m_Localized: "Cancel"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000066
+    m_Localized: "Relist"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000067
+    m_Localized: "m"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000068
+    m_Localized: "h"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000069
+    m_Localized: "d"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000070
+    m_Localized: "Listed on the market"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000071
+    m_Localized: "Your purchase will arrive by mail"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000072
+    m_Localized: "Listing cancelled. The item returns by mail"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000073
+    m_Localized: "Expired listing relisted"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000074
+    m_Localized: "Proceeds collected"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

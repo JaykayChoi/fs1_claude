@@ -1,0 +1,1275 @@
+/* ============================================================================
+ * auction-hud-view.uss — 거래소 (auction) full-screen HUD.
+ * Reference: reference/claude_design/auction/Exchange.dc.html (goods only).
+ * Tokens come from common.uss (--panel-bg, --gold, --ink, --card-border, …).
+ * All sizes are authored at the 1920x1080 reference (PanelSettings height-match
+ * does the device scaling — UI_TOOLKIT.md §1). Visible borders are >= 2px and
+ * every section box is a fixed size so the layout never jumps (UI_RULE.md).
+ * ============================================================================ */
+
+/* Root: full-screen dark backdrop, vertical stack. padding-top clears the ~96px
+ * shared chrome bar (gold pill + centered title + close X) that renders on top. */
+.auction-hud {
+    flex-grow: 1;
+    width: 100%;
+    height: 100%;
+    padding: 96px 28px 28px 28px;
+    background-color: rgb(8, 11, 9);
+}
+
+/* Body: sidebar + main panel side by side, fills the remaining height. */
+.auction-hud__body {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+/* ═══════════════════ Sidebar ═══════════════════ */
+
+/* Fixed 300px nav rail — never grows with content. */
+.auction-hud__sidebar {
+    width: 300px;
+    flex-shrink: 0;
+    flex-direction: column;
+    margin-right: 16px;
+    padding: 16px 14px;
+    background-color: var(--panel-bg);
+    border-width: 2px;
+    border-color: var(--card-border);
+    border-radius: 12px;
+}
+
+/* Heading block above the nav entries. */
+.auction-hud__sidebar-head {
+    padding: 4px 8px 12px 8px;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--divider);
+    margin-bottom: 8px;
+}
+
+/* "거래 메뉴" — small gold uppercase label. */
+.auction-hud__sidebar-title {
+    font-size: 24px;
+    letter-spacing: 4px;
+    color: var(--gold);
+    -unity-font-style: bold;
+}
+
+/* Nav entries column — grows so the fee footer sits at the bottom. */
+.auction-hud__nav-list {
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+/* One nav button (구매 / 판매 등록 / 판매 물품 / 히스토리). Reset the Unity button
+ * chrome (no default texture) so the flat row look shows. */
+.auction-hud__nav {
+    flex-direction: row;
+    align-items: center;
+    height: 74px;
+    padding: 0 12px;
+    margin-bottom: 8px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 8px;
+}
+
+.auction-hud__nav:hover {
+    background-color: var(--hover-bg);
+}
+
+/* Active nav — raised surface + gold border. */
+.auction-hud__nav--active {
+    background-color: var(--card-bg-elevated);
+    border-color: var(--card-border-hi);
+}
+
+/* Label column inside a nav button (picking ignored so the button owns clicks). The nav
+ * row's fixed 74px height + align-items:center keep the single label vertically centered. */
+.auction-hud__nav-text {
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.auction-hud__nav-label {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: var(--ink);
+}
+
+/* Active nav label turns gold (mirrors the design's textColor swap). */
+.auction-hud__nav--active .auction-hud__nav-label {
+    color: var(--gold);
+}
+
+/* Listings count badge — gold pill pushed to the right edge of the nav row. */
+.auction-hud__nav-badge {
+    margin-left: auto;
+    min-width: 42px;
+    padding: 2px 10px;
+    font-size: 22px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--gold);
+    background-color: rgba(0, 0, 0, 0.35);
+    border-width: 2px;
+    border-color: var(--card-border);
+    border-radius: 14px;
+}
+
+/* Fee footer pinned to the bottom of the rail (real const percents). */
+.auction-hud__sidebar-foot {
+    flex-direction: column;
+    padding-top: 12px;
+    border-top-width: 2px;
+    border-top-color: var(--divider);
+}
+
+.auction-hud__fee-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 6px;
+}
+
+.auction-hud__fee-label {
+    font-size: 22px;
+    color: var(--ink-dim);
+}
+
+.auction-hud__fee-value {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--gold);
+}
+
+/* ═══════════════════ Main panel ═══════════════════ */
+
+.auction-hud__main {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    flex-direction: column;
+    background-color: var(--panel-bg);
+    border-width: 2px;
+    border-color: var(--card-border);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Header row: section title + 상품 tab + search box. Fixed height so it never
+ * jumps when the search box shows/hides between sections. */
+.auction-hud__main-head {
+    flex-direction: row;
+    align-items: center;
+    height: 84px;
+    flex-shrink: 0;
+    padding: 0 24px;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--divider);
+}
+
+.auction-hud__section-title {
+    font-size: 32px;
+    -unity-font-style: bold;
+    color: var(--ink);
+    margin-right: 16px;
+}
+
+/* Single 상품 tab pill (선박/아이템 deferred — only 상품 renders, always active). */
+.auction-hud__tab {
+    padding: 7px 22px;
+    font-size: 22px;
+    -unity-font-style: bold;
+    border-radius: 20px;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    color: var(--ink-dim);
+}
+
+.auction-hud__tab--active {
+    color: var(--gold);
+    background-color: var(--card-bg-elevated);
+    border-color: var(--card-border-hi);
+}
+
+/* Search box — pushed to the right edge; fixed 380px so it never resizes. */
+.auction-hud__search {
+    flex-direction: row;
+    align-items: center;
+    margin-left: auto;
+    width: 380px;
+    height: 56px;
+    padding: 0 6px;
+    background-color: var(--item-bg);
+    border-width: 2px;
+    border-color: var(--card-border);
+    border-radius: 8px;
+}
+
+/* The TextField fills the box; strip its default frame so the box border reads. */
+.auction-hud__search-input {
+    flex-grow: 1;
+    margin: 0;
+}
+
+.auction-hud__search-input .unity-base-text-field__input {
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    color: var(--ink);
+    font-size: 22px;
+    padding: 0 8px;
+}
+
+/* Placeholder overlay — dim, absolutely positioned over the input, hidden by C#
+ * once the field has text (UI Toolkit has no native placeholder). */
+.auction-hud__search-placeholder {
+    position: absolute;
+    left: 16px;
+    font-size: 22px;
+    color: var(--ink-soft);
+}
+
+/* ═══════════════════ Sections (shared) ═══════════════════ */
+
+/* A section fills the panel below the header. Fixed to flex-grow with min-height 0
+ * so the inner scroll areas get a bounded height. */
+.auction-hud__section {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    flex-direction: column;
+}
+
+/* Sell section overrides the column to a two-pane row (grid | config). */
+.auction-hud__sell-section {
+    flex-direction: row;
+}
+
+/* Centered dim empty-state text (검색 결과 없음 / 등록 물품 없음 / 판매 내역 없음). */
+.auction-hud__empty {
+    flex-grow: 1;
+    -unity-text-align: middle-center;
+    font-size: 24px;
+    color: var(--ink-soft);
+    padding-top: 60px;
+}
+
+/* Left spacer cell in every column header, aligning with the row's leading icon. */
+.auction-hud__col-spacer {
+    width: 80px;
+    flex-shrink: 0;
+}
+
+/* ═══════════════════ Buy section ═══════════════════ */
+
+/* 4-column header: [icon] 물품/판매자 | 수량 | 가격(개당). Widths match the row cells. */
+.auction-hud__buy-colhead {
+    flex-direction: row;
+    align-items: center;
+    height: 50px;
+    flex-shrink: 0;
+    padding: 0 26px;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--divider);
+}
+
+.auction-hud__buy-col-item {
+    flex-grow: 1;
+    font-size: 20px;
+    color: var(--ink-dim);
+}
+
+.auction-hud__buy-col-qty {
+    width: 170px;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--ink-dim);
+    -unity-text-align: middle-right;
+}
+
+.auction-hud__buy-col-price {
+    width: 230px;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--ink-dim);
+    -unity-text-align: middle-right;
+}
+
+/* Virtualized list fills the remaining height (min-height 0 lets it shrink). */
+.auction-hud__buy-list {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    padding: 0 18px;
+}
+
+/* One buy row (ListView makeItem root). Height is forced to fixedItemHeight by the
+ * ListView; this only lays out the cells + the bottom hairline. */
+.auction-hud__buy-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 0 8px;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--divider);
+}
+
+.auction-hud__buy-row:hover {
+    background-color: var(--hover-bg);
+}
+
+.auction-hud__buy-row-icon {
+    width: 76px;
+    height: 76px;
+    flex-shrink: 0;
+    margin-right: 4px;
+}
+
+/* Name + seller column takes the leftover width. */
+.auction-hud__buy-row-namecol {
+    flex-grow: 1;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.auction-hud__buy-row-nameline {
+    flex-direction: row;
+    align-items: center;
+}
+
+.auction-hud__buy-row-name {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* "내 매물" badge — DISPLAY-ONLY (never blocks buying). Gold-tinted mini pill. */
+.auction-hud__buy-row-mine {
+    margin-left: 9px;
+    padding: 1px 8px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: var(--gold);
+    background-color: rgba(0, 0, 0, 0.35);
+    border-width: 2px;
+    border-color: var(--card-border);
+    border-radius: 10px;
+}
+
+.auction-hud__buy-row-seller {
+    font-size: 20px;
+    color: var(--ink-dim);
+    margin-top: 3px;
+}
+
+.auction-hud__buy-row-qty {
+    width: 170px;
+    flex-shrink: 0;
+    font-size: 22px;
+    color: var(--ink);
+    -unity-text-align: middle-right;
+}
+
+.auction-hud__buy-row-price {
+    width: 230px;
+    flex-shrink: 0;
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-right;
+}
+
+/* ═══════════════════ Sell section ═══════════════════ */
+
+/* Left inventory pane grows; a 2px divider separates it from the config panel. */
+.auction-hud__sell-inv {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    flex-direction: column;
+    border-right-width: 2px;
+    border-right-color: var(--divider);
+}
+
+.auction-hud__sell-inv-head {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    height: 54px;
+    flex-shrink: 0;
+    padding: 0 24px;
+}
+
+.auction-hud__sell-inv-title {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--ink);
+}
+
+.auction-hud__sell-inv-count {
+    font-size: 22px;
+    color: var(--ink-dim);
+}
+
+.auction-hud__sell-inv-scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    padding: 6px 24px 22px 24px;
+}
+
+/* Wrapping grid of goods cells. */
+.auction-hud__sell-inv-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+/* One selectable inventory cell — fixed size so the grid never reflows by content. */
+.auction-hud__sell-cell {
+    width: 156px;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 6px;
+    margin: 0 14px 14px 0;
+    border-width: 2px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 8px;
+}
+
+.auction-hud__sell-cell:hover {
+    background-color: var(--hover-bg);
+}
+
+/* Selected cell — gold highlight. */
+.auction-hud__sell-cell--selected {
+    background-color: rgba(243, 196, 74, 0.10);
+    border-color: var(--card-border-hi);
+}
+
+.auction-hud__sell-cell-icon {
+    width: 112px;
+    height: 112px;
+    flex-shrink: 0;
+}
+
+.auction-hud__sell-cell-name {
+    margin-top: 8px;
+    max-width: 140px;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: var(--ink);
+    -unity-text-align: middle-center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Right config pane — fixed 400px so the register controls never resize. */
+.auction-hud__sell-config {
+    width: 460px;
+    flex-shrink: 0;
+    flex-direction: column;
+    background-color: rgba(6, 10, 8, 0.32);
+}
+
+/* Empty state (nothing selected) fills the config pane, centered. */
+.auction-hud__sell-empty {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+}
+
+.auction-hud__sell-empty-text {
+    font-size: 22px;
+    color: var(--ink-dim);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* Config panel (an item is selected) — scrolls if the summary overflows. */
+.auction-hud__sell-panel {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    padding: 22px;
+}
+
+.auction-hud__sell-summary {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.auction-hud__sell-sel-iconslot {
+    width: 92px;
+    height: 92px;
+    flex-shrink: 0;
+    margin-right: 14px;
+}
+
+.auction-hud__sell-sel-text {
+    flex-direction: column;
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.auction-hud__sell-sel-nameline {
+    flex-direction: row;
+    align-items: center;
+}
+
+.auction-hud__sell-sel-name {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: var(--ink);
+}
+
+.auction-hud__sell-sel-owned {
+    font-size: 20px;
+    color: var(--ink-dim);
+    margin-top: 6px;
+}
+
+/* Small rarity chip beside a name — color-only cue (no text) tinted by the item's
+ * grade via the shared item-icon--grade-* class the C# toggles (--grade-current). */
+.auction-hud__rarity-chip {
+    width: 20px;
+    height: 20px;
+    margin-left: 9px;
+    border-radius: 4px;
+    background-color: var(--grade-current, var(--grade-common));
+}
+
+/* 시세 box (최저/평균/최고). */
+.auction-hud__price-box {
+    flex-direction: column;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    background-color: rgba(0, 0, 0, 0.28);
+    border-width: 2px;
+    border-color: var(--divider);
+    border-radius: 8px;
+}
+
+.auction-hud__price-title {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: var(--gold);
+    margin-bottom: 10px;
+}
+
+.auction-hud__price-row {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.auction-hud__price-cell {
+    flex-direction: column;
+    align-items: center;
+}
+
+.auction-hud__price-cell-label {
+    font-size: 20px;
+    color: var(--ink-dim);
+    margin-bottom: 3px;
+}
+
+.auction-hud__price-cell-value {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--ink);
+}
+
+/* 최저 tinted uncommon-green, 최고 tinted warm-orange (design's low/high accents). */
+.auction-hud__price-low {
+    color: var(--grade-uncommon);
+}
+
+.auction-hud__price-high {
+    color: var(--orange);
+}
+
+/* Labeled field (price input / stepper). */
+.auction-hud__field {
+    flex-direction: column;
+    margin-bottom: 18px;
+}
+
+.auction-hud__field-label {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: var(--ink);
+    margin-bottom: 8px;
+}
+
+/* Numeric price TextField — gold-bordered, right-aligned number. */
+.auction-hud__price-input {
+    height: 58px;
+    margin: 0;
+}
+
+.auction-hud__price-input .unity-base-text-field__input {
+    background-color: var(--item-bg);
+    border-width: 2px;
+    border-color: var(--card-border-hi);
+    border-radius: 8px;
+    color: rgb(255, 255, 255);
+    font-size: 26px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-right;
+    padding: 0 14px;
+}
+
+/* Quantity stepper row. */
+.auction-hud__stepper {
+    flex-direction: row;
+    align-items: center;
+}
+
+/* Fixed 48px square − / + buttons. */
+.auction-hud__step-btn {
+    width: 56px;
+    height: 56px;
+    flex-shrink: 0;
+    background-color: var(--item-bg);
+    background-image: none;
+    border-width: 2px;
+    border-color: var(--card-border-hi);
+    border-radius: 8px;
+    color: var(--gold);
+    font-size: 32px;
+    -unity-font-style: bold;
+}
+
+.auction-hud__step-btn:hover {
+    background-color: var(--hover-bg);
+}
+
+/* Center value between the − / + buttons. */
+.auction-hud__step-value {
+    flex-grow: 1;
+    height: 56px;
+    margin: 0 12px;
+    background-color: var(--item-bg);
+    border-width: 2px;
+    border-color: var(--card-border);
+    border-radius: 8px;
+    color: rgb(255, 255, 255);
+    font-size: 26px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+/* Fee / settlement summary box. */
+.auction-hud__summary-box {
+    flex-direction: column;
+    padding: 16px;
+    margin-bottom: 18px;
+    background-color: rgba(0, 0, 0, 0.34);
+    border-width: 2px;
+    border-color: var(--divider);
+    border-radius: 8px;
+}
+
+.auction-hud__summary-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.auction-hud__summary-label {
+    font-size: 20px;
+    color: var(--ink-dim);
+}
+
+.auction-hud__summary-value {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: var(--ink);
+}
+
+/* Deducted amounts (수수료) render red with a leading minus set by C#. */
+.auction-hud__summary-minus {
+    color: var(--red);
+}
+
+/* 2px divider inside the summary box (never a 1px hairline). */
+.auction-hud__summary-divider {
+    height: 2px;
+    background-color: var(--divider);
+    margin: 4px 0 12px 0;
+}
+
+.auction-hud__summary-strong {
+    color: var(--gold);
+    -unity-font-style: bold;
+}
+
+.auction-hud__summary-payout {
+    font-size: 28px;
+    color: rgb(255, 255, 255);
+}
+
+/* Full-width gold register button. */
+.auction-hud__register-btn {
+    height: 68px;
+    background-color: var(--gold-dark);
+    background-image: none;
+    border-width: 2px;
+    border-color: var(--card-border-hi);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 26px;
+    -unity-font-style: bold;
+}
+
+.auction-hud__register-btn:hover {
+    background-color: var(--gold-deep);
+}
+
+/* ═══════════════════ Listings section ═══════════════════ */
+
+/* Fixed-height top strip holding the 모두 수령 button (right-aligned). */
+.auction-hud__listings-top {
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+    height: 64px;
+    flex-shrink: 0;
+    padding: 0 26px;
+}
+
+/* Gold "모두 수령" pill. */
+.auction-hud__receive-all-btn {
+    height: 48px;
+    padding: 0 18px;
+    background-color: var(--gold-dark);
+    background-image: none;
+    border-width: 2px;
+    border-color: var(--card-border-hi);
+    border-radius: 20px;
+    color: var(--ink);
+    font-size: 20px;
+    -unity-font-style: bold;
+}
+
+.auction-hud__receive-all-btn:hover {
+    background-color: var(--gold-deep);
+}
+
+/* Listings column header — widths mirror the row cells below. */
+.auction-hud__listings-colhead {
+    flex-direction: row;
+    align-items: center;
+    height: 48px;
+    flex-shrink: 0;
+    padding: 0 26px;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--divider);
+}
+
+.auction-hud__listings-col-item {
+    flex-grow: 1;
+    font-size: 20px;
+    color: var(--ink-dim);
+}
+
+.auction-hud__listings-col-qty {
+    width: 130px;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--ink-dim);
+    -unity-text-align: middle-right;
+}
+
+.auction-hud__listings-col-price {
+    width: 230px;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--ink-dim);
+    -unity-text-align: middle-right;
+}
+
+.auction-hud__listings-col-time {
+    width: 175px;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--ink-dim);
+    -unity-text-align: middle-center;
+}
+
+.auction-hud__listings-col-actions {
+    width: 280px;
+    flex-shrink: 0;
+}
+
+.auction-hud__listings-list {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    padding: 0 18px;
+}
+
+/* One listing / sold row. */
+.auction-hud__listings-row {
+    flex-direction: row;
+    align-items: center;
+    height: 94px;
+    padding: 0 8px;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--divider);
+}
+
+.auction-hud__listings-row-icon {
+    width: 72px;
+    height: 72px;
+    flex-shrink: 0;
+    margin-right: 6px;
+}
+
+.auction-hud__listings-row-namecol {
+    flex-grow: 1;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.auction-hud__listings-row-name {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.auction-hud__listings-row-qty {
+    width: 130px;
+    flex-shrink: 0;
+    font-size: 22px;
+    color: var(--ink);
+    -unity-text-align: middle-right;
+}
+
+.auction-hud__listings-row-price {
+    width: 230px;
+    flex-shrink: 0;
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-right;
+}
+
+.auction-hud__listings-row-time {
+    width: 175px;
+    flex-shrink: 0;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: var(--ink);
+    -unity-text-align: middle-center;
+}
+
+/* Under 1h remaining — red urgency. */
+.auction-hud__listings-row-time--urgent {
+    color: var(--red);
+}
+
+/* Expired listing marker (만료) — red. */
+.auction-hud__listings-row-time--expired {
+    color: var(--red);
+}
+
+/* Sold-awaiting-collect marker (판매됨) — green. */
+.auction-hud__listings-row-time--sold {
+    color: var(--green);
+}
+
+/* Right action cell holding cancel / reregister / receive buttons. */
+.auction-hud__listings-row-actions {
+    width: 280px;
+    flex-shrink: 0;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+/* Gold-outline "등록 취소". */
+.auction-hud__listings-cancel {
+    height: 46px;
+    padding: 0 16px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    border-width: 2px;
+    border-color: var(--card-border-hi);
+    border-radius: 8px;
+    color: var(--gold);
+    font-size: 20px;
+    -unity-font-style: bold;
+}
+
+.auction-hud__listings-cancel:hover {
+    background-color: var(--hover-bg);
+}
+
+/* Gold-fill "재등록" (shown on expired rows, left of cancel). */
+.auction-hud__listings-reregister {
+    height: 46px;
+    margin-right: 8px;
+    padding: 0 16px;
+    background-color: var(--gold-dark);
+    background-image: none;
+    border-width: 2px;
+    border-color: var(--card-border-hi);
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 20px;
+    -unity-font-style: bold;
+}
+
+.auction-hud__listings-reregister:hover {
+    background-color: var(--gold-deep);
+}
+
+/* Gold-fill "정산 수령" on sold rows. */
+.auction-hud__listings-receive {
+    height: 46px;
+    padding: 0 16px;
+    background-color: var(--gold-dark);
+    background-image: none;
+    border-width: 2px;
+    border-color: var(--card-border-hi);
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 20px;
+    -unity-font-style: bold;
+}
+
+.auction-hud__listings-receive:hover {
+    background-color: var(--gold-deep);
+}
+
+/* ═══════════════════ History section ═══════════════════ */
+
+.auction-hud__history-colhead {
+    flex-direction: row;
+    align-items: center;
+    height: 48px;
+    flex-shrink: 0;
+    padding: 0 26px;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--divider);
+}
+
+/* History header cells — widths mirror the row cells. */
+.auction-hud__history-col-item {
+    flex-grow: 1;
+    font-size: 20px;
+    color: var(--ink-dim);
+}
+
+.auction-hud__history-col-qty {
+    width: 105px;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--ink-dim);
+    -unity-text-align: middle-right;
+}
+
+.auction-hud__history-col-price {
+    width: 175px;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--ink-dim);
+    -unity-text-align: middle-right;
+}
+
+.auction-hud__history-col-fee {
+    width: 175px;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--ink-dim);
+    -unity-text-align: middle-right;
+}
+
+.auction-hud__history-col-payout {
+    width: 185px;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--ink-dim);
+    -unity-text-align: middle-right;
+}
+
+.auction-hud__history-col-date {
+    width: 200px;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--ink-dim);
+    -unity-text-align: middle-right;
+}
+
+.auction-hud__history-list {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    padding: 0 18px;
+}
+
+.auction-hud__history-row {
+    flex-direction: row;
+    align-items: center;
+    height: 78px;
+    padding: 0 8px;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--divider);
+}
+
+.auction-hud__history-row-icon {
+    width: 58px;
+    height: 58px;
+    flex-shrink: 0;
+    margin-right: 10px;
+}
+
+.auction-hud__history-row-name {
+    flex-grow: 1;
+    font-size: 22px;
+    color: var(--ink);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.auction-hud__history-row-qty {
+    width: 105px;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--ink);
+    -unity-text-align: middle-right;
+}
+
+.auction-hud__history-row-price {
+    width: 175px;
+    flex-shrink: 0;
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: var(--ink);
+    -unity-text-align: middle-right;
+}
+
+/* 수수료 deduction — red with a leading minus set by C#. */
+.auction-hud__history-row-fee {
+    width: 175px;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--red);
+    -unity-text-align: middle-right;
+}
+
+.auction-hud__history-row-payout {
+    width: 185px;
+    flex-shrink: 0;
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    -unity-text-align: middle-right;
+}
+
+.auction-hud__history-row-date {
+    width: 200px;
+    flex-shrink: 0;
+    font-size: 20px;
+    color: var(--ink-dim);
+    -unity-text-align: middle-right;
+}
+
+/* ═══════════════════ Inline modals (buy / reregister) ═══════════════════ */
+
+/* Full-stage dim backdrop centering its modal panel. Absolutely positioned so it
+ * covers the whole HUD; toggled via the shared .hidden class by C#. */
+.auction-hud__overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(4, 7, 6, 0.62);
+    align-items: center;
+    justify-content: center;
+}
+
+/* Buy modal — fixed 560px. 3px outline reads as one solid modal edge. */
+.auction-hud__modal {
+    width: 640px;
+    flex-direction: column;
+    background-color: var(--popup-panel-bg);
+    border-width: 3px;
+    border-color: var(--card-border-hi);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Reregister modal is narrower (less content). */
+.auction-hud__modal--narrow {
+    width: 520px;
+}
+
+.auction-hud__modal-head {
+    flex-direction: row;
+    align-items: center;
+    height: 76px;
+    flex-shrink: 0;
+    padding: 0 22px;
+    border-bottom-width: 2px;
+    border-bottom-color: var(--divider);
+}
+
+.auction-hud__modal-title {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: var(--ink);
+}
+
+/* Shared close icon pushed to the right of the modal header. */
+.auction-hud__modal-close {
+    margin-left: auto;
+}
+
+.auction-hud__modal-body {
+    flex-direction: column;
+    padding: 22px;
+}
+
+/* Buy popup item summary. */
+.auction-hud__bp-summary {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.auction-hud__bp-iconslot {
+    width: 104px;
+    height: 104px;
+    flex-shrink: 0;
+    margin-right: 16px;
+}
+
+.auction-hud__bp-summary-text {
+    flex-direction: column;
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.auction-hud__bp-nameline {
+    flex-direction: row;
+    align-items: center;
+}
+
+.auction-hud__bp-name {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: var(--ink);
+}
+
+.auction-hud__bp-seller {
+    font-size: 20px;
+    color: var(--ink-dim);
+    margin-top: 7px;
+}
+
+/* Fixed count row (no quantity stepper — buy is the whole listing). */
+.auction-hud__bp-countrow {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 18px;
+}
+
+.auction-hud__bp-count-label {
+    font-size: 20px;
+    -unity-font-style: bold;
+    color: var(--ink);
+}
+
+.auction-hud__bp-count {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+}
+
+/* Total payment row — gold label, large white amount, dark inset. */
+.auction-hud__bp-totalrow {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 18px;
+    padding: 14px 16px;
+    background-color: rgba(0, 0, 0, 0.34);
+    border-width: 2px;
+    border-color: var(--divider);
+    border-radius: 8px;
+}
+
+.auction-hud__bp-total-label {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: var(--gold);
+}
+
+.auction-hud__bp-total {
+    font-size: 32px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+}
+
+/* Modal button row (취소 / 구매하기 or 취소 / 재등록). */
+.auction-hud__modal-actions {
+    flex-direction: row;
+    margin-top: 22px;
+}
+
+/* Ghost (cancel) button — fixed 150px so it never grows with the label. */
+.auction-hud__btn-ghost {
+    width: 170px;
+    height: 66px;
+    margin-right: 12px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: none;
+    border-width: 2px;
+    border-color: var(--card-border);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 24px;
+    -unity-font-style: bold;
+}
+
+.auction-hud__btn-ghost:hover {
+    border-color: var(--card-border-hi);
+    background-color: var(--hover-bg);
+}
+
+/* Gold (confirm) button fills the rest of the action row. */
+.auction-hud__btn-gold {
+    flex-grow: 1;
+    height: 66px;
+    background-color: var(--gold-dark);
+    background-image: none;
+    border-width: 2px;
+    border-color: var(--card-border-hi);
+    border-radius: 10px;
+    color: var(--ink);
+    font-size: 24px;
+    -unity-font-style: bold;
+}
+
+.auction-hud__btn-gold:hover {
+    background-color: var(--gold-deep);
+}

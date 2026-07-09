@@ -343,6 +343,302 @@ MonoBehaviour:
     m_Key: Loc_Storage_RequiredLevel
     m_Metadata:
       m_Items: []
+  - m_Id: 1100000001
+    m_Key: Loc_Top_Auction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000002
+    m_Key: Loc_Auction_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000003
+    m_Key: Loc_Auction_SidebarMenu
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000004
+    m_Key: Loc_Auction_Nav_Buy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000005
+    m_Key: Loc_Auction_Nav_Buy_Sub
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000006
+    m_Key: Loc_Auction_Nav_Sell
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000007
+    m_Key: Loc_Auction_Nav_Sell_Sub
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000008
+    m_Key: Loc_Auction_Nav_Listings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000009
+    m_Key: Loc_Auction_Nav_Listings_Sub
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000010
+    m_Key: Loc_Auction_Nav_History
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000011
+    m_Key: Loc_Auction_Nav_History_Sub
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000012
+    m_Key: Loc_Auction_FeeListing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000013
+    m_Key: Loc_Auction_FeeCommission
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000014
+    m_Key: Loc_Auction_Tab_Goods
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000015
+    m_Key: Loc_Auction_Search_Placeholder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000016
+    m_Key: Loc_Auction_Col_ItemSeller
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000017
+    m_Key: Loc_Auction_Col_Qty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000018
+    m_Key: Loc_Auction_Col_UnitPrice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000019
+    m_Key: Loc_Auction_Badge_Mine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000020
+    m_Key: Loc_Auction_Buy_Empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000021
+    m_Key: Loc_Auction_Sell_InvTitle
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000022
+    m_Key: Loc_Auction_Sell_InvCount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000023
+    m_Key: Loc_Auction_Sell_Empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000024
+    m_Key: Loc_Auction_Sell_Owned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000025
+    m_Key: Loc_Auction_Price_Recent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000026
+    m_Key: Loc_Auction_Price_Low
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000027
+    m_Key: Loc_Auction_Price_Avg
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000028
+    m_Key: Loc_Auction_Price_High
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000029
+    m_Key: Loc_Auction_Price_NoHistory
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000030
+    m_Key: Loc_Auction_Sell_UnitPriceLabel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000031
+    m_Key: Loc_Auction_Sell_QtyLabel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000032
+    m_Key: Loc_Auction_Sell_Gross
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000033
+    m_Key: Loc_Auction_Sell_ListingFee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000034
+    m_Key: Loc_Auction_Sell_Commission
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000035
+    m_Key: Loc_Auction_Sell_Payout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000036
+    m_Key: Loc_Auction_Sell_Register
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000037
+    m_Key: Loc_Auction_Listings_ReceiveAll
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000038
+    m_Key: Loc_Auction_Listings_ColItem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000039
+    m_Key: Loc_Auction_Listings_ColQty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000040
+    m_Key: Loc_Auction_Listings_ColPrice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000041
+    m_Key: Loc_Auction_Listings_ColTime
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000042
+    m_Key: Loc_Auction_Listings_Empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000043
+    m_Key: Loc_Auction_Listings_Expired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000044
+    m_Key: Loc_Auction_Listings_Reregister
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000045
+    m_Key: Loc_Auction_Listings_Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000046
+    m_Key: Loc_Auction_Listings_SoldTag
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000047
+    m_Key: Loc_Auction_Listings_Receive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000048
+    m_Key: Loc_Auction_History_ColItem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000049
+    m_Key: Loc_Auction_History_ColQty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000050
+    m_Key: Loc_Auction_History_ColPrice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000051
+    m_Key: Loc_Auction_History_ColFee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000052
+    m_Key: Loc_Auction_History_ColPayout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000053
+    m_Key: Loc_Auction_History_ColDate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000054
+    m_Key: Loc_Auction_History_Empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000055
+    m_Key: Loc_Auction_BuyPopup_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000056
+    m_Key: Loc_Auction_BuyPopup_Seller
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000057
+    m_Key: Loc_Auction_BuyPopup_Count
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000058
+    m_Key: Loc_Auction_BuyPopup_Total
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000059
+    m_Key: Loc_Auction_BuyPopup_Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000060
+    m_Key: Loc_Auction_BuyPopup_Confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000061
+    m_Key: Loc_Auction_Reregister_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000062
+    m_Key: Loc_Auction_Reregister_CurrentPrice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000063
+    m_Key: Loc_Auction_Reregister_NewPrice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000064
+    m_Key: Loc_Auction_Reregister_Fee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000065
+    m_Key: Loc_Auction_Reregister_Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000066
+    m_Key: Loc_Auction_Reregister_Confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000067
+    m_Key: Loc_Auction_Unit_Min
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000068
+    m_Key: Loc_Auction_Unit_Hour
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000069
+    m_Key: Loc_Auction_Unit_Day
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000070
+    m_Key: Loc_Auction_Toast_Registered
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000071
+    m_Key: Loc_Auction_Toast_Bought
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000072
+    m_Key: Loc_Auction_Toast_Cancelled
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000073
+    m_Key: Loc_Auction_Toast_Reregistered
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000074
+    m_Key: Loc_Auction_Toast_ProceedsReceived
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

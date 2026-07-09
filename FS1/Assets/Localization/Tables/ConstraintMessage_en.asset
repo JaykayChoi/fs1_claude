@@ -74,6 +74,22 @@ MonoBehaviour:
     m_Localized: Only a fleet moored at the settlement can be reconfigured.
     m_Metadata:
       m_Items: []
+  - m_Id: 1100000001
+    m_Localized: "You cannot buy your own listing"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000002
+    m_Localized: "The price is out of the allowed range"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000003
+    m_Localized: "You cannot sell more than you own"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000004
+    m_Localized: "You have reached the listing limit"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

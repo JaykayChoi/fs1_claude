@@ -2,6 +2,7 @@ using System;
 using FS1.Core.Navigation;
 using FS1.Core.Popup;
 using FS1.Models.Application;
+using FS1.Views.Auction;
 using FS1.Views.Common;
 using FS1.Views.Homestead;
 using FS1.Views.Mail;
@@ -261,6 +262,9 @@ namespace FS1.Core.DI
             // by their factories on first open — so they are NOT eager-resolved here.
             resolver.Resolve<PortHudView>();
             resolver.Resolve<MailHudView>();
+            // Auction HUD — same rationale as Mail: AuctionHudService calls
+            // resolver.Resolve<AuctionHudView>() on Open(), so Awake/Start must already have run.
+            resolver.Resolve<AuctionHudView>();
 
             persistentHudCreated = true;
 

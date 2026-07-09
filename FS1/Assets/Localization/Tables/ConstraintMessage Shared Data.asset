@@ -71,6 +71,22 @@ MonoBehaviour:
     m_Key: Loc_FleetNotAtSettlement
     m_Metadata:
       m_Items: []
+  - m_Id: 1100000001
+    m_Key: Loc_Auction_CannotBuyOwn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000002
+    m_Key: Loc_Auction_PriceOutOfRange
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000003
+    m_Key: Loc_Auction_QtyExceedsOwned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000004
+    m_Key: Loc_Auction_MaxListings
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -80,6 +80,10 @@ namespace FS1.Views.Common
         // confirmPopupFactory for its hosted sections.
         private FleetPopupFactory fleetPopupFactory;
 
+        // The 거래소 HUD opener for the expand-row auction button — the same HudHeaderSection
+        // pass-through as fleetPopupFactory (designated infra service, CLIENT_RULE §10.2).
+        private IAuctionHudService auctionHudService;
+
         private VisualElement root;
         private VisualElement safeFrame;
 
@@ -134,7 +138,8 @@ namespace FS1.Views.Common
             TopBarViewModel topBarViewModel,
             IItemIconService iconService,
             IHudOverlayState overlay,
-            FleetPopupFactory fleetPopupFactory)
+            FleetPopupFactory fleetPopupFactory,
+            IAuctionHudService auctionHudService)
         {
             this.viewModel = viewModel;
             this.overlayState = overlayState;
@@ -150,6 +155,7 @@ namespace FS1.Views.Common
             this.iconService = iconService;
             this.overlay = overlay;
             this.fleetPopupFactory = fleetPopupFactory;
+            this.auctionHudService = auctionHudService;
         }
 
         private void Start()
@@ -205,7 +211,8 @@ namespace FS1.Views.Common
 
             // Host the existing chrome sections against THIS document's root. Their Q queries
             // resolve against the hud-chrome.uxml markup (same main-hud__* names).
-            hudHeader = new HudHeaderSection(root, viewModel, claimBurstIcons, fleetPopupFactory);
+            hudHeader = new HudHeaderSection(
+                root, viewModel, claimBurstIcons, fleetPopupFactory, auctionHudService);
             chat = new ChatSection(root, viewModel, chatPopupFactory, chatPopupViewModel, overlayState);
             settlement = new SettlementSection(root, viewModel, gameScene);
             // The per-scene medal groups, formerly hosted by the deleted HomesteadHud / OceanHud.

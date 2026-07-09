@@ -354,6 +354,302 @@ MonoBehaviour:
     m_Localized: "Lv.{0} 필요"
     m_Metadata:
       m_Items: []
+  - m_Id: 1100000001
+    m_Localized: "거래소"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000002
+    m_Localized: "거래소"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000003
+    m_Localized: "거래 메뉴"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000004
+    m_Localized: "구매"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000005
+    m_Localized: "거래소에서 구매"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000006
+    m_Localized: "판매 등록"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000007
+    m_Localized: "내 물품 판매"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000008
+    m_Localized: "판매 물품"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000009
+    m_Localized: "등록한 물품"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000010
+    m_Localized: "히스토리"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000011
+    m_Localized: "판매 내역"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000012
+    m_Localized: "등록 수수료"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000013
+    m_Localized: "판매 수수료"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000014
+    m_Localized: "상품"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000015
+    m_Localized: "물품 이름으로 검색…"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000016
+    m_Localized: "물품 / 판매자"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000017
+    m_Localized: "수량"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000018
+    m_Localized: "가격 (개당)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000019
+    m_Localized: "내 매물"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000020
+    m_Localized: "검색 결과가 없습니다."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000021
+    m_Localized: "내 인벤토리"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000022
+    m_Localized: "{0}종"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000023
+    m_Localized: "인벤토리에서 판매할 아이템을 선택하세요."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000024
+    m_Localized: "보유 수량 {0}개"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000025
+    m_Localized: "최근 시세"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000026
+    m_Localized: "최저"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000027
+    m_Localized: "평균"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000028
+    m_Localized: "최고"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000029
+    m_Localized: "거래 이력 없음"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000030
+    m_Localized: "개당 판매가"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000031
+    m_Localized: "판매 수량"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000032
+    m_Localized: "판매 총액"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000033
+    m_Localized: "등록 수수료 (즉시 차감)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000034
+    m_Localized: "판매 수수료 (정산 시)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000035
+    m_Localized: "정산 예정액"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000036
+    m_Localized: "거래소에 판매 등록"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000037
+    m_Localized: "모두 수령"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000038
+    m_Localized: "물품"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000039
+    m_Localized: "수량"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000040
+    m_Localized: "등록가 (개당)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000041
+    m_Localized: "남은 시간"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000042
+    m_Localized: "등록한 물품이 없습니다."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000043
+    m_Localized: "만료"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000044
+    m_Localized: "재등록"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000045
+    m_Localized: "등록 취소"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000046
+    m_Localized: "판매됨"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000047
+    m_Localized: "정산 수령"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000048
+    m_Localized: "물품"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000049
+    m_Localized: "수량"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000050
+    m_Localized: "판매가"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000051
+    m_Localized: "수수료"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000052
+    m_Localized: "정산액"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000053
+    m_Localized: "판매 일시"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000054
+    m_Localized: "판매 내역이 없습니다."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000055
+    m_Localized: "물품 구매"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000056
+    m_Localized: "판매자 · {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000057
+    m_Localized: "구매 수량"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000058
+    m_Localized: "총 결제액"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000059
+    m_Localized: "취소"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000060
+    m_Localized: "구매하기"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000061
+    m_Localized: "재등록"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000062
+    m_Localized: "현재 등록가 (개당)"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000063
+    m_Localized: "새 개당 판매가"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000064
+    m_Localized: "등록 수수료"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000065
+    m_Localized: "취소"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000066
+    m_Localized: "재등록"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000067
+    m_Localized: "분"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000068
+    m_Localized: "시간"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000069
+    m_Localized: "일"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000070
+    m_Localized: "거래소에 판매 등록했습니다"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000071
+    m_Localized: "구매한 물품은 우편으로 배달됩니다"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000072
+    m_Localized: "등록을 취소했습니다. 물품은 우편으로 반환됩니다"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000073
+    m_Localized: "만료된 물품을 다시 등록했습니다"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000074
+    m_Localized: "정산 대금을 수령했습니다"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

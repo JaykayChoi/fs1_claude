@@ -76,6 +76,22 @@ MonoBehaviour:
       \uD3B8\uC131\uC744 \uBCC0\uACBD\uD560 \uC218 \uC788\uC2B5\uB2C8\uB2E4."
     m_Metadata:
       m_Items: []
+  - m_Id: 1100000001
+    m_Localized: "자신의 매물은 구매할 수 없습니다"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000002
+    m_Localized: "판매가가 허용 범위를 벗어났습니다"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000003
+    m_Localized: "보유 수량보다 많이 판매할 수 없습니다"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 1100000004
+    m_Localized: "등록 가능한 매물 수를 초과했습니다"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

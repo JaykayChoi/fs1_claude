@@ -7,6 +7,7 @@ using FS1.Cms;
 using FS1.Core;
 using FS1.Core.UI;
 using FS1.Factories;
+using FS1.Models.Application;
 using FS1.ViewModels.Main;
 using FS1.Views.Common;
 
@@ -69,6 +70,11 @@ namespace FS1.Views.Main.Sections
         // Opens the 함대 편성(FleetPopup) when the top-right fleet button is tapped (and unlocked).
         private readonly FleetPopupFactory fleetPopupFactory;
 
+        // Opens the 거래소 HUD when the expand-row auction button is tapped. No CMS unlock row
+        // exists for the auction, so the button is direct-wired (the extra-menu pattern), not
+        // UnlockBinder-gated — add a binder if an unlock row is ever added.
+        private readonly IAuctionHudService auctionHudService;
+
         // Recurring glow-pulse handle for the completable marker; null when not pulsing.
         private IVisualElementScheduledItem glowSchedule;
         private bool glowPulseOn;
@@ -87,6 +93,7 @@ namespace FS1.Views.Main.Sections
         private Button extraMenuButton;
         private Button crewButton;
         private Button fleetButton;
+        private Button auctionButton;
 
         // Unlock binders for the top-right cluster. Each owns its button's click (routed through
         // the unlock toast gate) and is the single writer of the wrapping fbtn-col's hidden class
@@ -104,6 +111,7 @@ namespace FS1.Views.Main.Sections
         private StrokeFillLabel unfoldLabel;
         private StrokeFillLabel crewLabel;
         private StrokeFillLabel fleetLabel;
+        private StrokeFillLabel auctionLabel;
         private StrokeFillLabel eventLabel;
         private StrokeFillLabel mailLabel;
         private StrokeFillLabel storageLabel;
@@ -111,11 +119,12 @@ namespace FS1.Views.Main.Sections
 
         public HudHeaderSection(
             VisualElement root, MainViewModel viewModel, IReadOnlyList<VectorImage> burstIcons,
-            FleetPopupFactory fleetPopupFactory)
+            FleetPopupFactory fleetPopupFactory, IAuctionHudService auctionHudService)
             : base(root, viewModel)
         {
             this.burstIcons = burstIcons;
             this.fleetPopupFactory = fleetPopupFactory;
+            this.auctionHudService = auctionHudService;
         }
 
         public override void Setup()
@@ -175,11 +184,13 @@ namespace FS1.Views.Main.Sections
             extraMenuButton = root.Q<Button>("main-hud__extra-menu-button");
             crewButton = root.Q<Button>("main-hud__crew-button");
             fleetButton = root.Q<Button>("main-hud__fleet-button");
+            auctionButton = root.Q<Button>("main-hud__auction-button");
 
             expandRow = root.Q<VisualElement>("main-hud__expand-row");
             unfoldLabel = root.Q<StrokeFillLabel>("main-hud__unfold-label");
             crewLabel = root.Q<StrokeFillLabel>("main-hud__crew-label");
             fleetLabel = root.Q<StrokeFillLabel>("main-hud__fleet-label");
+            auctionLabel = root.Q<StrokeFillLabel>("main-hud__auction-label");
             eventLabel = root.Q<StrokeFillLabel>("main-hud__event-label");
             mailLabel = root.Q<StrokeFillLabel>("main-hud__mail-label");
             storageLabel = root.Q<StrokeFillLabel>("main-hud__storage-label");
@@ -212,6 +223,8 @@ namespace FS1.Views.Main.Sections
                 fleetButton, fleetButton?.parent, UnlockNoFleetButton.Value, viewModel,
                 OpenFleetPopup);
             if (extraMenuButton != null) extraMenuButton.clicked += viewModel.ToggleMenu;
+            // 거래소 — direct-wired (no CMS unlock row; see the auctionHudService field comment).
+            if (auctionButton != null) auctionButton.clicked += OpenAuctionHud;
 
             viewModel.PlayerName.ValueChanged += OnPlayerNameChanged;
             viewModel.XpProgress.ValueChanged += OnXpProgressChanged;
@@ -256,6 +269,7 @@ namespace FS1.Views.Main.Sections
             crewBinder = null;
             fleetBinder = null;
             if (extraMenuButton != null) extraMenuButton.clicked -= viewModel.ToggleMenu;
+            if (auctionButton != null) auctionButton.clicked -= OpenAuctionHud;
 
             viewModel.PlayerName.ValueChanged -= OnPlayerNameChanged;
             viewModel.XpProgress.ValueChanged -= OnXpProgressChanged;
@@ -301,6 +315,7 @@ namespace FS1.Views.Main.Sections
         {
             SetLabel(crewLabel, "Loc_Top_Crew");
             SetLabel(fleetLabel, "Loc_Top_Fleet");
+            SetLabel(auctionLabel, "Loc_Top_Auction");
             SetLabel(eventLabel, "Loc_Top_Event");
             SetLabel(mailLabel, "Loc_Top_Mail");
             SetLabel(storageLabel, "Loc_Top_Storage");
@@ -780,6 +795,12 @@ namespace FS1.Views.Main.Sections
         private void OpenFleetPopup()
         {
             fleetPopupFactory?.Open();
+        }
+
+        // Open the 거래소 HUD (a focused overlay like Mail) from the expand-row auction button.
+        private void OpenAuctionHud()
+        {
+            auctionHudService?.Open();
         }
     }
 }

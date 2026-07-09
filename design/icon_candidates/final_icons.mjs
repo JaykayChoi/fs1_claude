@@ -52,6 +52,9 @@ const FIT = {
   // Ship: width-and-height balanced; sails+hull silhouette reads big, so a
   // mid target keeps the halo off the button edge.
   'fleet': { s: 1.36, dx: 0, dy: 0.3 },
+  // Balance scale: wide glyph (pans span 18..78) — width-capped fill like
+  // mail/homestead; measured + refined from the rendered alpha bbox.
+  'auction': { s: 1.24, dx: 0, dy: 1.0 },
 };
 
 // Shape props: fillC (fill), strokeC (stroke color override), inner (detail
@@ -224,6 +227,21 @@ export const FINAL = {
     { t: 'path', a: { d: 'M48 31 L48 56 L35 56 C40 45 44 38 48 31 Z' }, fillC: '#f2e3bb' },
     { t: 'path', a: { d: 'M24 61 H72 L66 71 Q48 75 30 71 Z' }, fillC: '#c98f4e' },
     { t: 'path', a: { d: 'M48 23 L58 26.5 L48 30 Z' }, accent: true, fillC: '#b6452c' },
+  ],
+  // 거래소 (auction): a balance scale — post + beam + two hanging pans, the
+  // marketplace/trade motif. Wood post/base, steel beam, two-tone cream pans
+  // (front-left cream vs back-right darker, the crew two-tone rule), a gold
+  // coin resting on the left pan, and the one red pop as the top finial knob.
+  'auction': [
+    { t: 'path', a: { d: 'M38 70 H58 L54 63 H42 Z' }, fillC: '#c98f4e' },
+    { t: 'rect', a: { x: 45.5, y: 34, width: 5, height: 30, rx: 2 }, fillC: '#a9692f' },
+    { t: 'path', a: { d: 'M26 34 H70' }, sw: 5 },
+    { t: 'path', a: { d: 'M26 34 L20 48 M26 34 L32 48' }, sw: SW.thin },
+    { t: 'path', a: { d: 'M70 34 L64 48 M70 34 L76 48' }, sw: SW.thin },
+    { t: 'circle', a: { cx: 26, cy: 44.5, r: 3.5 }, fillC: '#e9c46a', sw: SW.thin },
+    { t: 'path', a: { d: 'M18 48 A8 8 0 0 0 34 48 Z' }, fillC: '#f6ecd2' },
+    { t: 'path', a: { d: 'M62 48 A8 8 0 0 0 78 48 Z' }, fillC: '#f2e3bb' },
+    { t: 'circle', a: { cx: 48, cy: 29, r: 4.5 }, accent: true, fillC: '#b6452c' },
   ],
 };
 

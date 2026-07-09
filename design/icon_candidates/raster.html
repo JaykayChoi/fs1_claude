@@ -291,4 +291,29 @@
     </g>
   </g>
 </svg></div>
+<div style="position:absolute;left:512px;top:512px;width:256px;height:256px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <filter id="halo-auction" x="-30%" y="-30%" width="160%" height="160%">
+      <feMorphology in="SourceAlpha" operator="dilate" radius="4.2" result="d"/>
+      <feGaussianBlur in="d" stdDeviation="0.7" result="db"/>
+      <feComponentTransfer in="db" result="dt"><feFuncA type="linear" slope="14" intercept="-6"/></feComponentTransfer>
+      <feFlood flood-color="#fff3da"/>
+      <feComposite in2="dt" operator="in" result="h"/>
+      <feMerge><feMergeNode in="h"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <g filter="url(#halo-auction)">
+    <g transform="translate(48 49) scale(1.24) translate(-48 -48)" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M38 70 H58 L54 63 H42 Z" fill="#c98f4e" stroke="#5b3a1e" stroke-width="5"/>
+    <rect x="45.5" y="34" width="5" height="30" rx="2" fill="#a9692f" stroke="#5b3a1e" stroke-width="5"/>
+    <path d="M26 34 H70" fill="none" stroke="#5b3a1e" stroke-width="5"/>
+    <path d="M26 34 L20 48 M26 34 L32 48" fill="none" stroke="#5b3a1e" stroke-width="3.5"/>
+    <path d="M70 34 L64 48 M70 34 L76 48" fill="none" stroke="#5b3a1e" stroke-width="3.5"/>
+    <circle cx="26" cy="44.5" r="3.5" fill="#e9c46a" stroke="#5b3a1e" stroke-width="3.5"/>
+    <path d="M18 48 A8 8 0 0 0 34 48 Z" fill="#f6ecd2" stroke="#5b3a1e" stroke-width="5"/>
+    <path d="M62 48 A8 8 0 0 0 78 48 Z" fill="#f2e3bb" stroke="#5b3a1e" stroke-width="5"/>
+    <circle cx="48" cy="29" r="4.5" fill="#b6452c" stroke="#b6452c" stroke-width="5"/>
+    </g>
+  </g>
+</svg></div>
 </body></html>

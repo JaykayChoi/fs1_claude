@@ -1,0 +1,290 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- common.uss first so var() tokens + shared classes (item-icon, hidden, close btn) resolve. -->
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="auction-hud-view.uss" />
+
+    <!-- Root. NO title / close markup: the shared chrome supplies the gold pill, centered
+         "거래소" title, and close X while this focused overlay is on top (Mail pattern).
+         The top ~96px is left clear for that chrome bar (padding-top in USS). -->
+    <ui:VisualElement name="auction-hud" class="auction-hud">
+
+        <ui:VisualElement class="auction-hud__body">
+
+            <!-- ═══════ Sidebar (272px) ═══════ -->
+            <ui:VisualElement class="auction-hud__sidebar">
+                <ui:VisualElement class="auction-hud__sidebar-head">
+                    <ui:Label name="auction-hud__sidebar-title" class="auction-hud__sidebar-title" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="auction-hud__nav-list">
+                    <ui:Button name="auction-hud__nav-buy" class="auction-hud__nav auction-hud__nav--active">
+                        <ui:VisualElement class="auction-hud__nav-text" picking-mode="Ignore">
+                            <ui:Label class="auction-hud__nav-label" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                    <ui:Button name="auction-hud__nav-sell" class="auction-hud__nav">
+                        <ui:VisualElement class="auction-hud__nav-text" picking-mode="Ignore">
+                            <ui:Label class="auction-hud__nav-label" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                    <ui:Button name="auction-hud__nav-listings" class="auction-hud__nav">
+                        <ui:VisualElement class="auction-hud__nav-text" picking-mode="Ignore">
+                            <ui:Label class="auction-hud__nav-label" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Label name="auction-hud__nav-listings-badge" class="auction-hud__nav-badge hidden" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="auction-hud__nav-history" class="auction-hud__nav">
+                        <ui:VisualElement class="auction-hud__nav-text" picking-mode="Ignore">
+                            <ui:Label class="auction-hud__nav-label" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:Button>
+                </ui:VisualElement>
+
+                <!-- Fee footer: the REAL const-derived percents (not the design's flat 15%). -->
+                <ui:VisualElement class="auction-hud__sidebar-foot">
+                    <ui:VisualElement class="auction-hud__fee-row">
+                        <ui:Label name="auction-hud__fee-listing-label" class="auction-hud__fee-label" />
+                        <ui:Label name="auction-hud__fee-listing-value" class="auction-hud__fee-value" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="auction-hud__fee-row">
+                        <ui:Label name="auction-hud__fee-commission-label" class="auction-hud__fee-label" />
+                        <ui:Label name="auction-hud__fee-commission-value" class="auction-hud__fee-value" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- ═══════ Main panel ═══════ -->
+            <ui:VisualElement class="auction-hud__main">
+
+                <!-- Header: section title + single 상품 tab pill + search box (구매 only). -->
+                <ui:VisualElement class="auction-hud__main-head">
+                    <ui:Label name="auction-hud__section-title" class="auction-hud__section-title" />
+                    <ui:Label name="auction-hud__tab-goods" class="auction-hud__tab auction-hud__tab--active" />
+                    <ui:VisualElement name="auction-hud__search" class="auction-hud__search">
+                        <ui:TextField name="auction-hud__search-input" class="auction-hud__search-input" />
+                        <ui:Label name="auction-hud__search-placeholder" class="auction-hud__search-placeholder" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- ═══ BUY section ═══ -->
+                <ui:VisualElement name="auction-hud__buy-section" class="auction-hud__section">
+                    <ui:VisualElement class="auction-hud__buy-colhead">
+                        <ui:Label class="auction-hud__col-spacer" />
+                        <ui:Label name="auction-hud__buy-col-item" class="auction-hud__buy-col-item" />
+                        <ui:Label name="auction-hud__buy-col-qty" class="auction-hud__buy-col-qty" />
+                        <ui:Label name="auction-hud__buy-col-price" class="auction-hud__buy-col-price" />
+                    </ui:VisualElement>
+                    <ui:ListView name="auction-hud__buy-list" class="auction-hud__buy-list" />
+                    <ui:Label name="auction-hud__buy-empty" class="auction-hud__empty hidden" />
+                </ui:VisualElement>
+
+                <!-- ═══ SELL section ═══ -->
+                <ui:VisualElement name="auction-hud__sell-section" class="auction-hud__section auction-hud__sell-section hidden">
+                    <!-- Left: storage-goods inventory grid -->
+                    <ui:VisualElement class="auction-hud__sell-inv">
+                        <ui:VisualElement class="auction-hud__sell-inv-head">
+                            <ui:Label name="auction-hud__sell-inv-title" class="auction-hud__sell-inv-title" />
+                            <ui:Label name="auction-hud__sell-inv-count" class="auction-hud__sell-inv-count" />
+                        </ui:VisualElement>
+                        <ui:ScrollView name="auction-hud__sell-inv-scroll" class="auction-hud__sell-inv-scroll" touch-scroll-type="Elastic">
+                            <ui:VisualElement name="auction-hud__sell-inv-grid" class="auction-hud__sell-inv-grid" />
+                        </ui:ScrollView>
+                    </ui:VisualElement>
+
+                    <!-- Right: sell config panel (or empty state) -->
+                    <ui:VisualElement class="auction-hud__sell-config">
+                        <ui:VisualElement name="auction-hud__sell-empty" class="auction-hud__sell-empty">
+                            <ui:Label name="auction-hud__sell-empty-text" class="auction-hud__sell-empty-text" />
+                        </ui:VisualElement>
+
+                        <ui:ScrollView name="auction-hud__sell-panel" class="auction-hud__sell-panel hidden" touch-scroll-type="Elastic">
+                            <!-- Selected item summary -->
+                            <ui:VisualElement class="auction-hud__sell-summary">
+                                <ui:VisualElement name="auction-hud__sell-sel-iconslot" class="auction-hud__sell-sel-iconslot" />
+                                <ui:VisualElement class="auction-hud__sell-sel-text">
+                                    <ui:VisualElement class="auction-hud__sell-sel-nameline">
+                                        <ui:Label name="auction-hud__sell-sel-name" class="auction-hud__sell-sel-name" />
+                                        <ui:VisualElement name="auction-hud__sell-sel-rarity" class="auction-hud__rarity-chip" />
+                                    </ui:VisualElement>
+                                    <ui:Label name="auction-hud__sell-sel-owned" class="auction-hud__sell-sel-owned" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+
+                            <!-- 시세 box -->
+                            <ui:VisualElement class="auction-hud__price-box">
+                                <ui:Label name="auction-hud__sell-price-title" class="auction-hud__price-title" />
+                                <ui:VisualElement class="auction-hud__price-row">
+                                    <ui:VisualElement class="auction-hud__price-cell">
+                                        <ui:Label name="auction-hud__sell-low-label" class="auction-hud__price-cell-label" />
+                                        <ui:Label name="auction-hud__sell-low" class="auction-hud__price-cell-value auction-hud__price-low" />
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="auction-hud__price-cell">
+                                        <ui:Label name="auction-hud__sell-avg-label" class="auction-hud__price-cell-label" />
+                                        <ui:Label name="auction-hud__sell-avg" class="auction-hud__price-cell-value" />
+                                    </ui:VisualElement>
+                                    <ui:VisualElement class="auction-hud__price-cell">
+                                        <ui:Label name="auction-hud__sell-high-label" class="auction-hud__price-cell-label" />
+                                        <ui:Label name="auction-hud__sell-high" class="auction-hud__price-cell-value auction-hud__price-high" />
+                                    </ui:VisualElement>
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+
+                            <!-- 개당 판매가 input -->
+                            <ui:VisualElement class="auction-hud__field">
+                                <ui:Label name="auction-hud__sell-price-input-label" class="auction-hud__field-label" />
+                                <ui:TextField name="auction-hud__sell-price-input" class="auction-hud__price-input" />
+                            </ui:VisualElement>
+
+                            <!-- 판매 수량 stepper -->
+                            <ui:VisualElement class="auction-hud__field">
+                                <ui:Label name="auction-hud__sell-qty-label" class="auction-hud__field-label" />
+                                <ui:VisualElement class="auction-hud__stepper">
+                                    <ui:Button name="auction-hud__sell-qty-minus" class="auction-hud__step-btn" text="−" />
+                                    <ui:Label name="auction-hud__sell-qty-value" class="auction-hud__step-value" />
+                                    <ui:Button name="auction-hud__sell-qty-plus" class="auction-hud__step-btn" text="+" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+
+                            <!-- Fee / settlement summary -->
+                            <ui:VisualElement class="auction-hud__summary-box">
+                                <ui:VisualElement class="auction-hud__summary-row">
+                                    <ui:Label name="auction-hud__sell-gross-label" class="auction-hud__summary-label" />
+                                    <ui:Label name="auction-hud__sell-gross" class="auction-hud__summary-value" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="auction-hud__summary-row">
+                                    <ui:Label name="auction-hud__sell-fee-label" class="auction-hud__summary-label" />
+                                    <ui:Label name="auction-hud__sell-fee" class="auction-hud__summary-value auction-hud__summary-minus" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="auction-hud__summary-row">
+                                    <ui:Label name="auction-hud__sell-commission-label" class="auction-hud__summary-label" />
+                                    <ui:Label name="auction-hud__sell-commission" class="auction-hud__summary-value auction-hud__summary-minus" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="auction-hud__summary-divider" />
+                                <ui:VisualElement class="auction-hud__summary-row">
+                                    <ui:Label name="auction-hud__sell-payout-label" class="auction-hud__summary-label auction-hud__summary-strong" />
+                                    <ui:Label name="auction-hud__sell-payout" class="auction-hud__summary-value auction-hud__summary-payout" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+
+                            <ui:Button name="auction-hud__sell-register" class="auction-hud__register-btn" />
+                        </ui:ScrollView>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- ═══ LISTINGS section ═══ -->
+                <ui:VisualElement name="auction-hud__listings-section" class="auction-hud__section hidden">
+                    <ui:VisualElement class="auction-hud__listings-top">
+                        <ui:Button name="auction-hud__listings-receive-all" class="auction-hud__receive-all-btn hidden" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="auction-hud__listings-colhead">
+                        <ui:Label class="auction-hud__col-spacer" />
+                        <ui:Label name="auction-hud__listings-col-item" class="auction-hud__listings-col-item" />
+                        <ui:Label name="auction-hud__listings-col-qty" class="auction-hud__listings-col-qty" />
+                        <ui:Label name="auction-hud__listings-col-price" class="auction-hud__listings-col-price" />
+                        <ui:Label name="auction-hud__listings-col-time" class="auction-hud__listings-col-time" />
+                        <ui:Label class="auction-hud__listings-col-actions" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="auction-hud__listings-list" class="auction-hud__listings-list" touch-scroll-type="Elastic" />
+                    <ui:Label name="auction-hud__listings-empty" class="auction-hud__empty hidden" />
+                </ui:VisualElement>
+
+                <!-- ═══ HISTORY section ═══ -->
+                <ui:VisualElement name="auction-hud__history-section" class="auction-hud__section hidden">
+                    <ui:VisualElement class="auction-hud__history-colhead">
+                        <ui:Label class="auction-hud__col-spacer" />
+                        <ui:Label name="auction-hud__history-col-item" class="auction-hud__history-col-item" />
+                        <ui:Label name="auction-hud__history-col-qty" class="auction-hud__history-col-qty" />
+                        <ui:Label name="auction-hud__history-col-price" class="auction-hud__history-col-price" />
+                        <ui:Label name="auction-hud__history-col-fee" class="auction-hud__history-col-fee" />
+                        <ui:Label name="auction-hud__history-col-payout" class="auction-hud__history-col-payout" />
+                        <ui:Label name="auction-hud__history-col-date" class="auction-hud__history-col-date" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="auction-hud__history-list" class="auction-hud__history-list" touch-scroll-type="Elastic" />
+                    <ui:Label name="auction-hud__history-empty" class="auction-hud__empty hidden" />
+                </ui:VisualElement>
+
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- ═══════ Inline buy popup (in-stage modal, not PopupViewBase) ═══════ -->
+        <ui:VisualElement name="auction-hud__buy-popup" class="auction-hud__overlay hidden">
+            <ui:VisualElement class="auction-hud__modal">
+                <ui:VisualElement class="auction-hud__modal-head">
+                    <ui:Label name="auction-hud__bp-title" class="auction-hud__modal-title" />
+                    <ui:Button name="auction-hud__bp-close" class="common__close-btn auction-hud__modal-close" />
+                </ui:VisualElement>
+                <ui:VisualElement class="auction-hud__modal-body">
+                    <ui:VisualElement class="auction-hud__bp-summary">
+                        <ui:VisualElement name="auction-hud__bp-iconslot" class="auction-hud__bp-iconslot" />
+                        <ui:VisualElement class="auction-hud__bp-summary-text">
+                            <ui:VisualElement class="auction-hud__bp-nameline">
+                                <ui:Label name="auction-hud__bp-name" class="auction-hud__bp-name" />
+                                <ui:VisualElement name="auction-hud__bp-rarity" class="auction-hud__rarity-chip" />
+                            </ui:VisualElement>
+                            <ui:Label name="auction-hud__bp-seller" class="auction-hud__bp-seller" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="auction-hud__price-row">
+                        <ui:VisualElement class="auction-hud__price-cell">
+                            <ui:Label name="auction-hud__bp-low-label" class="auction-hud__price-cell-label" />
+                            <ui:Label name="auction-hud__bp-low" class="auction-hud__price-cell-value auction-hud__price-low" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="auction-hud__price-cell">
+                            <ui:Label name="auction-hud__bp-avg-label" class="auction-hud__price-cell-label" />
+                            <ui:Label name="auction-hud__bp-avg" class="auction-hud__price-cell-value" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="auction-hud__price-cell">
+                            <ui:Label name="auction-hud__bp-high-label" class="auction-hud__price-cell-label" />
+                            <ui:Label name="auction-hud__bp-high" class="auction-hud__price-cell-value auction-hud__price-high" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="auction-hud__bp-countrow">
+                        <ui:Label name="auction-hud__bp-count-label" class="auction-hud__bp-count-label" />
+                        <ui:Label name="auction-hud__bp-count" class="auction-hud__bp-count" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="auction-hud__bp-totalrow">
+                        <ui:Label name="auction-hud__bp-total-label" class="auction-hud__bp-total-label" />
+                        <ui:Label name="auction-hud__bp-total" class="auction-hud__bp-total" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement class="auction-hud__modal-actions">
+                        <ui:Button name="auction-hud__bp-cancel" class="auction-hud__btn-ghost" />
+                        <ui:Button name="auction-hud__bp-confirm" class="auction-hud__btn-gold" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- ═══════ Inline reregister popup ═══════ -->
+        <ui:VisualElement name="auction-hud__rr-popup" class="auction-hud__overlay hidden">
+            <ui:VisualElement class="auction-hud__modal auction-hud__modal--narrow">
+                <ui:VisualElement class="auction-hud__modal-head">
+                    <ui:Label name="auction-hud__rr-title" class="auction-hud__modal-title" />
+                    <ui:Button name="auction-hud__rr-close" class="common__close-btn auction-hud__modal-close" />
+                </ui:VisualElement>
+                <ui:VisualElement class="auction-hud__modal-body">
+                    <ui:VisualElement class="auction-hud__summary-row">
+                        <ui:Label name="auction-hud__rr-current-label" class="auction-hud__summary-label" />
+                        <ui:Label name="auction-hud__rr-current" class="auction-hud__summary-value" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="auction-hud__field">
+                        <ui:Label name="auction-hud__rr-input-label" class="auction-hud__field-label" />
+                        <ui:TextField name="auction-hud__rr-input" class="auction-hud__price-input" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="auction-hud__summary-row">
+                        <ui:Label name="auction-hud__rr-fee-label" class="auction-hud__summary-label" />
+                        <ui:Label name="auction-hud__rr-fee" class="auction-hud__summary-value auction-hud__summary-minus" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="auction-hud__modal-actions">
+                        <ui:Button name="auction-hud__rr-cancel" class="auction-hud__btn-ghost" />
+                        <ui:Button name="auction-hud__rr-confirm" class="auction-hud__btn-gold" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+    </ui:VisualElement>
+</ui:UXML>
