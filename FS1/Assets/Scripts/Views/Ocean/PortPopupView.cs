@@ -18,13 +18,13 @@ namespace FS1.Views.Ocean
     public sealed class PortPopupView : PopupViewBase
     {
         // 퀘스트 추적용 식별자 — 이 팝업이 열리고 닫힐 때 PopupViewBase 가 PopupVisibilityState 에
-        // 기록한다(MQ3 가이드가 IsOpen(EUiView.PortPopup) 로 "항구 팝업 열림"을 판정). 어느 항구인지는
+        // 기록한다(MQ5 가이드가 IsOpen(EUiView.PortPopup) 로 "항구 팝업 열림"을 판정). 어느 항구인지는
         // portPopupState.PortNo 로 따로 본다(아래 SetOpenPort/Clear).
         protected override EUiView? ViewKey => EUiView.PortPopup;
 
         private PortPopupViewModelFactory vmFactory;
         private IItemIconService iconService;
-        // 열린 항구의 No 를 기록하는 App State (MQ3 가이드가 타깃 항구 일치 판정에 사용). 이 뷰가
+        // 열린 항구의 No 를 기록하는 App State (MQ5 가이드가 타깃 항구 일치 판정에 사용). 이 뷰가
         // 단일 writer — OpenPopup 에서 항구 No 세팅, OnPopupClosed 에서 0 으로 클리어.
         private IPortPopupState portPopupState;
         private PortPopupViewModel viewModel;
@@ -70,7 +70,7 @@ namespace FS1.Views.Ocean
 
             // Record the open port's No BEFORE base.OpenPopup so the open transition lands with a
             // consistent (open=true, portNo=N) state. base.OpenPopup → ReportVisibility(true) sets
-            // IsOpen(EUiView.PortPopup); this sets the matching identity the MQ3 guide reads.
+            // IsOpen(EUiView.PortPopup); this sets the matching identity the MQ5 guide reads.
             portPopupState?.SetOpenPort(port.No);
 
             base.OpenPopup();

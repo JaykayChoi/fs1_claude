@@ -9,19 +9,19 @@ using VContainer.Unity;
 
 namespace FS1.Game.Port
 {
-    // MQ3-final guided step — PORT HALF (CLIENT_RULE §13). Structural twin of the single-stage
-    // Mq3SailPresentationStep; copy that file's contract. This is the LAST leg of MQ3: after the
+    // MQ5-final guided step — PORT HALF (CLIENT_RULE §13). Structural twin of the single-stage
+    // Mq5SailPresentationStep; copy that file's contract. This is the LAST leg of MQ5: after the
     // fleet arrives at the foreign port (마데이라) the Ocean scene unloads → PortScene loads, and
-    // MQ3's ArrivePort condition is met (reward-claimable, still Rewarded=false, State InProgress).
+    // MQ5's ArrivePort condition is met (reward-claimable, still Rewarded=false, State InProgress).
     //
     // Single stage: PortClaimReward. The step highlights the HUD quest section (main-hud__quest) and
-    // blocks every other input so the player can only claim the MQ3 arrival reward there. It targets
+    // blocks every other input so the player can only claim the MQ5 arrival reward there. It targets
     // the SAME element as MQ1/MQ2's ClaimReward but is a DISTINCT stage value on purpose: the MQ1/MQ2
     // Homestead steps clear the stage on their Dispose-on-unload backstop when it equals one of THEIR
     // stages, and the Port claim is set WHILE Homestead is unloading on the Homestead→Port handoff —
     // so reusing ClaimReward would let that Dispose stomp this stage to None. See TutorialGuideStage.
     //
-    // TERMINAL: the loop exits on !IsQuestActive (MQ3 became Rewarded after the claim — the normal
+    // TERMINAL: the loop exits on !IsQuestActive (MQ5 became Rewarded after the claim — the normal
     // success path) OR ct (the Port scene unloads, OnSceneExited(Port) cancels the cts). The finally
     // releases the blocker key and clears the guide on EVERY path; Dispose repeats the same
     // idempotent cleanup as the scene-teardown backstop.
@@ -31,9 +31,9 @@ namespace FS1.Game.Port
     // (출항소→Ocean, 교역소, 총독부) fall outside the ClaimReward hole and are swallowed by the dim
     // strips, so the player cannot leave the port mid-claim.
     //
-    // Progress is quest state itself (MQ3 Ready/InProgress, not Rewarded) — no tutorial-seen flag,
+    // Progress is quest state itself (MQ5 Ready/InProgress, not Rewarded) — no tutorial-seen flag,
     // per §13. CMS-free in its loop (the target port is the Ocean half's concern, already arrived).
-    public sealed class Mq3PortClaimPresentationStep
+    public sealed class Mq5PortClaimPresentationStep
         : IQuestPresentationStep, IInitializable, IDisposable
     {
         // One key for all blocker types — multi-key pattern; coexists with the keys the underlying
@@ -49,7 +49,7 @@ namespace FS1.Game.Port
         // same scene-life; the second RunAsync no-ops while a loop is live.
         private bool isRunning;
 
-        public Mq3PortClaimPresentationStep(
+        public Mq5PortClaimPresentationStep(
             IQuestPresentationPipeline pipeline,
             ITutorialGuideState guideState,
             IGameplayInputBlockState input,
@@ -77,8 +77,8 @@ namespace FS1.Game.Port
             ReleaseGuide();
         }
 
-        // Quest-state-only gate (CMS-free): AfterStartDialogue, Port, MQ3, not already running, and
-        // MQ3 in its guidable (reward-claimable) window.
+        // Quest-state-only gate (CMS-free): AfterStartDialogue, Port, MQ5, not already running, and
+        // MQ5 in its guidable (reward-claimable) window.
         public bool CanRun(QuestPresentationRequest request)
         {
             return request.Trigger == QuestPresentationTrigger.AfterStartDialogue
@@ -107,7 +107,7 @@ namespace FS1.Game.Port
                 while (true)
                 {
                     ct.ThrowIfCancellationRequested();
-                    // End when MQ3 leaves the guidable window — the normal exit is the claim flipping
+                    // End when MQ5 leaves the guidable window — the normal exit is the claim flipping
                     // Rewarded=true (handled here), with the ct as the scene-unload backstop.
                     if (!IsQuestActive())
                     {
@@ -120,7 +120,7 @@ namespace FS1.Game.Port
                     ApplyBlockers();
                     guideState.SetStage(TutorialGuideStage.PortClaimReward);
 
-                    // Wait until MQ3 leaves its window (claim → Rewarded) OR the scene exits (ct).
+                    // Wait until MQ5 leaves its window (claim → Rewarded) OR the scene exits (ct).
                     await UniTask.WaitUntil(() => !IsQuestActive(), cancellationToken: ct);
                 }
             }
@@ -131,8 +131,8 @@ namespace FS1.Game.Port
             }
         }
 
-        // MQ3 in a guidable state: Ready (accept in flight) or InProgress, never Rewarded. After
-        // ArrivePort completes, MQ3 stays InProgress (the server never writes Complete for a tracked
+        // MQ5 in a guidable state: Ready (accept in flight) or InProgress, never Rewarded. After
+        // ArrivePort completes, MQ5 stays InProgress (the server never writes Complete for a tracked
         // quest) and reward-claimable until the claim flips Rewarded=true.
         private bool IsQuestActive()
         {
@@ -155,7 +155,7 @@ namespace FS1.Game.Port
 
         // Idempotent full release — called from the loop's finally and Dispose. Releases this step's
         // input blockers (per-key, always safe) and clears the SHARED guide stage ONLY while this
-        // step still owns it (ClaimReward) — so a scene-teardown Dispose never stomps the MQ4 inn
+        // step still owns it (ClaimReward) — so a scene-teardown Dispose never stomps the MQ6 inn
         // step's stage on the in-Port handoff.
         private void ReleaseGuide()
         {

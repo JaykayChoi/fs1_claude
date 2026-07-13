@@ -5,7 +5,7 @@ namespace FS1.Models.Application
 {
     // App State backing the non-blocking MainQuestGuide hint (the quest-tap contextual
     // highlight). Deliberately SEPARATE from TutorialGuideState (Option A of the consensus
-    // plan) so the tutorial's single-writer invariant — the MQ1/MQ8 OwnsCurrentStage
+    // plan) so the tutorial's single-writer invariant — the MQ1/MQ3 OwnsCurrentStage
     // arbitration every guided-build step relies on — gains no second writer. Written by
     // MainQuestGuideController (writable face, a later story), read by the shared overlay's
     // guide-mode branch (TutorialGuideOverlayView, read-only face). Singleton so both the

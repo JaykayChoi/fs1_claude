@@ -37,7 +37,7 @@ namespace FS1.Models.Application
         ProduceButton,
         CompanionAssign,
         ProductionPopupClose,
-        // MQ3 guided-sail stages (Mq3SailPresentationStep + Mq3PortSelectPresentationStep).
+        // MQ5 guided-sail stages (Mq5SailPresentationStep + Mq5PortSelectPresentationStep).
         // Semantic, like every stage above — the Stage → element-name mapping lives in the
         // overlay (TutorialGuideOverlayView.TargetNameFor), not here. All four are plain HUD/UI
         // element highlights (no world projection):
@@ -56,23 +56,23 @@ namespace FS1.Models.Application
         //                   NOT an element highlight — the overlay renders a full-screen dim/block
         //                   plus a StrokeFillLabel at ~2/3 panel height (TutorialGuideOverlayView).
         //                   The phase ends when the Ocean scene unloads on arrival (the step's ct
-        //                   cancels) or MQ3 leaves the guidable window.
+        //                   cancels) or MQ5 leaves the guidable window.
         SailButton,
         PortListButton,
         PortCard,
         MoveButton,
         FleetTraveling,
 
-        // MQ4 guided-enter-inn stage (Mq4EnterInnPresentationStep, Port). Plain HUD/UI element
+        // MQ6 guided-enter-inn stage (Mq6EnterInnPresentationStep, Port). Plain HUD/UI element
         // highlight like the others:
         //   InnButton: Port — the 여관(inn) building button (port-hud__building--inn) on the Port
         //              HUD. Clicking it opens the Inn view, satisfying the EnterInn tracking so
-        //              MQ4 auto-finishes. Single-stage = HOLE mode, so the sibling Port HUD buttons
+        //              MQ6 auto-finishes. Single-stage = HOLE mode, so the sibling Port HUD buttons
         //              (출항소→Ocean, 교역소, 총독부) fall outside the hole and are swallowed by the
         //              dim strips — the player cannot leak back to Ocean during the inn highlight.
         InnButton,
 
-        // MQ3-final PORT reward-claim stage (Mq3PortClaimPresentationStep). Highlights the SAME
+        // MQ5-final PORT reward-claim stage (Mq5PortClaimPresentationStep). Highlights the SAME
         // quest section element as ClaimReward (main-hud__quest), but is a DISTINCT stage value on
         // purpose: ClaimReward is owned by the MQ1/MQ2 Homestead steps, whose Dispose-on-scene-unload
         // backstop clears the stage when it equals one of THEIR stages. During the Homestead→Port
@@ -82,7 +82,7 @@ namespace FS1.Models.Application
         // boundary — the same reason SailButton (Homestead) and PortListButton (Ocean) are distinct.
         PortClaimReward,
 
-        // MQ5 (동료 고용하기) inn-hire stages (Mq5HireCrewPresentationStep, Port):
+        // MQ7 (동료 고용하기) inn-hire stages (Mq7HireCrewPresentationStep, Port):
         //   HireButton:    Port — the tutorial crew's 고용하기 button inside the inn popup. It has no
         //                  unique element name (class inn-popup__btn-hire per card), so the overlay
         //                  resolves the FIRST VISIBLE one via a special path (ResolveHireButtonLocalRect),
@@ -93,35 +93,35 @@ namespace FS1.Models.Application
         HireButton,
         InnPopupClose,
 
-        // MQ6 (목재 구매) 교역소 stages (Mq6BuyCargoPresentationStep, Port). Semantic, like every stage
+        // MQ8 (목재 구매) 교역소 stages (Mq8BuyCargoPresentationStep, Port). Semantic, like every stage
         // above — the Stage → element-name mapping lives in the overlay (TargetNameFor), not here:
         //   MarketButton:    Port — the 교역소(market) building button (port-hud__building--trade). Opens
         //                    the Market popup.
         //   MarketBuyItem:   the Market popup is open — highlight the TARGET item's 구매 button. It has no
         //                    static name (each row's button is built in code), so MarketPopupView names it
         //                    market-buy-btn-{itemNo}; the overlay maps this stage to that dynamic name via
-        //                    TargetItemNo (the step publishes TargetItemNo = MQ6 ConditionValue1 first).
+        //                    TargetItemNo (the step publishes TargetItemNo = MQ8 ConditionValue1 first).
         //   MarketQtyConfirm: the shared quantity popup is open — overlay-driven two-state (like
         //                    CompanionAssign): the ×10 preset chip until it is active (qty==10), then the
         //                    구매(confirm) button. Resolved by the overlay (ResolveMarketQtyConfirmLocalRect),
         //                    so TargetNameFor returns null.
         //   MarketPopupClose: the buy is done (cargo satisfied) but the Market popup is still open —
         //                    highlight its 닫기(✕) button (market-popup__close) before the claim.
-        // The claim itself reuses PortClaimReward (main-hud__quest) — MQ6 claims at the quest section in
-        // Port, the same disjoint-from-ClaimReward value MQ3-final uses.
+        // The claim itself reuses PortClaimReward (main-hud__quest) — MQ8 claims at the quest section in
+        // Port, the same disjoint-from-ClaimReward value MQ5-final uses.
         MarketButton,
         MarketBuyItem,
         MarketQtyConfirm,
         MarketPopupClose,
 
-        // MQ7 (정착지로 이동) 귀항 stages. Semantic; overlay maps the names:
+        // MQ9 (정착지로 이동) 귀항 stages. Semantic; overlay maps the names:
         //   HarborButton:     Port — the 출항소(harbor) button (port-hud__building--harbor). Clicking it
-        //                     sails the player to the Ocean scene (Mq7HarborPresentationStep, Port).
+        //                     sails the player to the Ocean scene (Mq9HarborPresentationStep, Port).
         //   ReturnHomeButton: Ocean — the 귀항(return-home) button (main-hud__return-home-button). Opens
-        //                     the return-home confirm popup (Mq7ReturnHomePresentationStep, Ocean).
+        //                     the return-home confirm popup (Mq9ReturnHomePresentationStep, Ocean).
         //   ReturnHomeConfirm: Ocean — the confirm popup's 확인 button (confirm-popup__confirm). On click
         //                     the fleet sails home at fast-travel speed; the guide then reuses
-        //                     FleetTraveling (the SAME block + Loc_TutorialFastTravel overlay as MQ3) until
+        //                     FleetTraveling (the SAME block + Loc_TutorialFastTravel overlay as MQ5) until
         //                     the fleet arrives at port 1 and the Ocean scene unloads → Homestead, where
         //                     the claim reuses ClaimReward (main-hud__quest). The Homestead recovery /
         //                     not-yet-arrived case reuses SailButton (the ocean button).
@@ -162,13 +162,13 @@ namespace FS1.Models.Application
         // 0 when idle / not in a guided-produce flow.
         IReadOnlyReactiveProperty<int> TargetProductionNo { get; }
 
-        // The CMS port No the PortCard stage highlights (MQ3's ConditionValue1 — the port the
+        // The CMS port No the PortCard stage highlights (MQ5's ConditionValue1 — the port the
         // player must sail to). A CMS No, NOT a UI element name: the overlay maps it to the
         // dynamic bottom-tray-port-card-{No} element name, keeping this App State UI-agnostic.
         // 0 when idle / not in a guided-sail flow.
         IReadOnlyReactiveProperty<int> TargetPortNo { get; }
 
-        // The CMS item No the MarketBuyItem stage highlights (MQ6's ConditionValue1 — the item the
+        // The CMS item No the MarketBuyItem stage highlights (MQ8's ConditionValue1 — the item the
         // player must buy into cargo). A CMS No, NOT a UI element name: the overlay maps it to the
         // dynamic market-buy-btn-{No} element name, keeping this App State UI-agnostic. 0 when idle /
         // not in a guided-buy flow.

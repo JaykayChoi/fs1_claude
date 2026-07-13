@@ -119,43 +119,41 @@ namespace FS1.Core.DI
             builder.RegisterEntryPoint<Mq1FleetArrivalPresentationStep>(Lifetime.Scoped);
 
             // Shared guided-build tutorial (AfterStartDialogue trigger + self-healing stage
-            // resolver), registered ONCE PER PlaceFacility quest. Each WithParameter produces an
-            // INDEPENDENT instance (separate isRunning, separate per-quest blockerKey built from
-            // the No, gating on its own quest No). The build-category tab is CMS-derived per
-            // target facility, so MQ1 (farm 101 → PrimarySite) stays byte-identical while MQ8
-            // (창고 30 → Infra) targets its own tab. Same self-register/unregister contract as the
-            // fleet-arrival step; each Dispose is the scene-unload blocker-release backstop.
-            // Future PlaceFacility tutorial = one more WithParameter line, no new class.
+            // resolver) for MQ1's farm build. A single INDEPENDENT instance (its own isRunning, its
+            // own per-quest blockerKey built from the No, gating on its quest No). The build-category
+            // tab is CMS-derived per target facility (MQ1 farm 101 → PrimarySite). Same
+            // self-register/unregister contract as the fleet-arrival step; Dispose is the scene-unload
+            // blocker-release backstop. Later PlaceFacility quests (창고 MQ3, 제분소 MQ4, …) are guided
+            // by the data-driven MainQuestGuide system via their CMS GuideType, not by an additional
+            // hardcoded step here.
             builder.RegisterEntryPoint<MqPlaceFacilityPresentationStep>(Lifetime.Scoped)
                 .WithParameter(new GuidedBuildQuest(MainQuestNos.FleetArrival));
-            builder.RegisterEntryPoint<MqPlaceFacilityPresentationStep>(Lifetime.Scoped)
-                .WithParameter(new GuidedBuildQuest(MainQuestNos.BuildStorage));
 
             // MQ2 guided-produce tutorial (same AfterStartDialogue trigger + self-healing
             // contract). CanRun gates on MainQuestNos.FirstProduction, so the pipeline
             // auto-selects it over the MQ1 step — no manual ordering needed.
             builder.RegisterEntryPoint<Mq2GuidedProducePresentationStep>(Lifetime.Scoped);
 
-            // MQ3 guided-sail tutorial — HOMESTEAD HALF (same AfterStartDialogue + self-healing
+            // MQ5 guided-sail tutorial — HOMESTEAD HALF (same AfterStartDialogue + self-healing
             // contract). CanRun gates on MainQuestNos.SailToPort + SceneKey.Homestead. Highlights
             // the sail/ocean button; ends when the player sails (scene exit cancels the cts). The
-            // Ocean half (Mq3PortSelectPresentationStep) is registered in OceanLifetimeScope.
-            builder.RegisterEntryPoint<Mq3SailPresentationStep>(Lifetime.Scoped);
+            // Ocean half (Mq5PortSelectPresentationStep) is registered in OceanLifetimeScope.
+            builder.RegisterEntryPoint<Mq5SailPresentationStep>(Lifetime.Scoped);
 
-            // Homestead login-recovery step for the FOREIGN-PORT quests (MQ4 여관 입장 + MQ5 동료 고용 +
-            // MQ6 목재 구매, same AfterStartDialogue + single-stage contract). CanRun gates on Homestead +
+            // Homestead login-recovery step for the FOREIGN-PORT quests (MQ6 여관 입장 + MQ7 동료 고용 +
+            // MQ8 목재 구매, same AfterStartDialogue + single-stage contract). CanRun gates on Homestead +
             // MainQuestNos.IsForeignPortQuest. If such a quest is active while in Homestead (relogin
             // lands here, or the player walked back), highlights the ocean button — which routes straight
             // to PortScene because the fleet is parked at the foreign port — and ends on scene exit. The
-            // Port halves (Mq4EnterInn / Mq5HireCrew / Mq6BuyCargo) are in PortLifetimeScope.
+            // Port halves (Mq6EnterInn / Mq7HireCrew / Mq8BuyCargo) are in PortLifetimeScope.
             builder.RegisterEntryPoint<ForeignPortReturnPresentationStep>(Lifetime.Scoped);
 
-            // MQ7 (정착지로 이동) Homestead step. CanRun gates on Homestead + MainQuestNos.FastTravelMq7.
+            // MQ9 (정착지로 이동) Homestead step. CanRun gates on Homestead + MainQuestNos.FastTravelMq9.
             // Two-state: if the fleet has arrived at port 1 (quest Completable) → highlight the quest
             // section to claim the reward; otherwise (relogin while not yet home) → highlight the ocean
-            // button to head back out and 귀항. The Ocean half (Mq7ReturnHomePresentationStep) is in
-            // OceanLifetimeScope, the Port half (Mq7HarborPresentationStep) in PortLifetimeScope.
-            builder.RegisterEntryPoint<FS1.Game.World.Homestead.Mq7HomeReturnPresentationStep>(Lifetime.Scoped);
+            // button to head back out and 귀항. The Ocean half (Mq9ReturnHomePresentationStep) is in
+            // OceanLifetimeScope, the Port half (Mq9HarborPresentationStep) in PortLifetimeScope.
+            builder.RegisterEntryPoint<FS1.Game.World.Homestead.Mq9HomeReturnPresentationStep>(Lifetime.Scoped);
 
             builder.Register<BuildPlacementState>(Lifetime.Scoped)
                 .As<IReadOnlyBuildPlacementState>()

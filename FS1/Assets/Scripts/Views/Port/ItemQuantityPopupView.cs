@@ -37,9 +37,9 @@ namespace FS1.Views.Port
         private const string LocTable = "CommonUI";
 
         // Quest-tracking visibility seam (CLIENT_RULE §13 / EUiView): publish this shared popup's
-        // open/close to PopupVisibilityState so the MQ6 guide can resolve its quantity-popup-open stage
-        // from App State. Shared with the storage load/unload flow, but the MQ6 step only reads this in
-        // its Port + MQ6-active context (storage is Homestead), so the shared key never collides there.
+        // open/close to PopupVisibilityState so the MQ8 guide can resolve its quantity-popup-open stage
+        // from App State. Shared with the storage load/unload flow, but the MQ8 step only reads this in
+        // its Port + MQ8-active context (storage is Homestead), so the shared key never collides there.
         protected override EUiView? ViewKey => EUiView.ItemQuantity;
 
         private IItemIconService iconService;
@@ -279,7 +279,7 @@ namespace FS1.Views.Port
                 bool isMax = baseQty < 0;
                 var chip = new Button();
                 chip.AddToClassList("item-quantity-popup__chip");
-                // Name each preset chip so the MQ6 guide overlay can resolve the ×10 chip panel-wide
+                // Name each preset chip so the MQ8 guide overlay can resolve the ×10 chip panel-wide
                 // (item-quantity-popup__chip-10; the 최대 sentinel becomes …-max). The overlay reads the
                 // chip's --on modifier to know when qty==10 and advance the highlight to 구매(confirm).
                 chip.name = "item-quantity-popup__chip-" + (isMax ? "max" : baseQty.ToString());

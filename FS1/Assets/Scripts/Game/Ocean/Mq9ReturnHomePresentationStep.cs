@@ -12,8 +12,8 @@ using VContainer.Unity;
 
 namespace FS1.Game.Ocean
 {
-    // MQ7 (정착지로 이동) guided step — OCEAN HALF (CLIENT_RULE §13). Structural twin of
-    // Mq3PortSelectPresentationStep (the multi-stage self-healing fast-travel reference); copy that
+    // MQ9 (정착지로 이동) guided step — OCEAN HALF (CLIENT_RULE §13). Structural twin of
+    // Mq5PortSelectPresentationStep (the multi-stage self-healing fast-travel reference); copy that
     // contract. Re-fires on Ocean entry (OceanQuestEntryPoint → MainQuestFlowService.OnOceanSceneReady
     // → AfterStartDialogue, SceneKey.Ocean) and funnels the 귀항(return-home) chain:
     //
@@ -23,28 +23,28 @@ namespace FS1.Game.Ocean
     //   ② ReturnHomeConfirm — the confirm popup is open (and the fleet has not departed) → highlight its
     //                         확인 button (confirm-popup__confirm). On click the fleet sets sail for home.
     //   ③ FleetTraveling    — the fleet is en route to / arrived at the HOME port's dock → the SAME
-    //                         block-all-input + Loc_TutorialFastTravel overlay MQ3 uses (reused, not
+    //                         block-all-input + Loc_TutorialFastTravel overlay MQ5 uses (reused, not
     //                         re-implemented). Held continuously until the Ocean scene unloads on arrival.
     //
-    // FAST TRAVEL is shared with MQ3, not duplicated: MainQuestNos.IsFastTravelQuest(7) is already true,
+    // FAST TRAVEL is shared with MQ5, not duplicated: MainQuestNos.IsFastTravelQuest(9) is already true,
     // so OceanSceneManager.ApplyFleetMovement sails the 귀항 leg at FastTravelFleetSpeed and the
     // arrive-too-early validation is skipped (go server + localbackend); and the FleetTraveling stage reuses the
-    // overlay's block + centered fast-travel message. This step only adds the MQ7-specific early stages.
+    // overlay's block + centered fast-travel message. This step only adds the MQ9-specific early stages.
     //
-    // TARGET PORT: targetPortNo = CMS GetMainQuest(FastTravelMq7).ConditionValue1 (= the homestead port
-    // No 1; never hardcoded). The dock-proximity math is the same as MQ3's.
+    // TARGET PORT: targetPortNo = CMS GetMainQuest(FastTravelMq9).ConditionValue1 (= the homestead port
+    // No 1; never hardcoded). The dock-proximity math is the same as MQ5's.
     //
     // SELF-HEALING: each loop iteration re-derives the stage from LIVE App State (ResolveStage) — never a
     // step counter — so closing the confirm popup, or a relogin landing mid-voyage, re-resolves to the
     // correct stage. All reads are App-State cache reads; NO View access (CLIENT_RULE §13).
     //
-    // TERMINAL: !IsQuestActive() (MQ7 left the guidable window) OR ct (the Ocean scene unloads when the
-    // fleet ARRIVES at port 1 → Homestead loads; the service cts cancels this step). The actual MQ7
-    // completion (ArrivePort) + the quest-section claim happen in Homestead (Mq7HomeReturnPresentationStep).
+    // TERMINAL: !IsQuestActive() (MQ9 left the guidable window) OR ct (the Ocean scene unloads when the
+    // fleet ARRIVES at port 1 → Homestead loads; the service cts cancels this step). The actual MQ9
+    // completion (ArrivePort) + the quest-section claim happen in Homestead (Mq9HomeReturnPresentationStep).
     //
     // BLOCKERS: all stages are HUD/UI; block all 6 input types under one key (the same all-6 profile
     // covers FleetTraveling — the player only watches).
-    public sealed class Mq7ReturnHomePresentationStep
+    public sealed class Mq9ReturnHomePresentationStep
         : IQuestPresentationStep, IInitializable, IDisposable
     {
         private const string BlockerKey = "MainQuest7ReturnHome";
@@ -65,7 +65,7 @@ namespace FS1.Game.Ocean
         private int targetPortX;
         private int targetPortY;
 
-        public Mq7ReturnHomePresentationStep(
+        public Mq9ReturnHomePresentationStep(
             IQuestPresentationPipeline pipeline,
             ITutorialGuideState guideState,
             IGameplayInputBlockState input,
@@ -97,24 +97,24 @@ namespace FS1.Game.Ocean
         }
 
         // Quest-state-only gate (CMS-free so an editor diagnostic can exercise the matrix without CMS):
-        // AfterStartDialogue, Ocean, MQ7, not running, MQ7 active.
+        // AfterStartDialogue, Ocean, MQ9, not running, MQ9 active.
         public bool CanRun(QuestPresentationRequest request)
         {
             return request.Trigger == QuestPresentationTrigger.AfterStartDialogue
                 && request.SceneKey == SceneKey.Ocean
-                && request.QuestNo.Value == MainQuestNos.FastTravelMq7
+                && request.QuestNo.Value == MainQuestNos.FastTravelMq9
                 && !isRunning
                 && IsQuestActive();
         }
 
         public async UniTask RunAsync(QuestPresentationRequest request, CancellationToken ct)
         {
-            // ConditionValue1 of MQ7 is the home port No (where the fleet must arrive).
+            // ConditionValue1 of MQ9 is the home port No (where the fleet must arrive).
             CmsMainQuestRow row = cms.GetMainQuest(request.QuestNo);
             if (row == null)
             {
                 Debug.LogError(
-                    $"[Mq7ReturnHomePresentationStep] CMS MainQuest row {request.QuestNo.Value} "
+                    $"[Mq9ReturnHomePresentationStep] CMS MainQuest row {request.QuestNo.Value} "
                     + "not found — guided return-home skipped.");
                 return;
             }
@@ -122,7 +122,7 @@ namespace FS1.Game.Ocean
             if (port == null)
             {
                 Debug.LogError(
-                    "[Mq7ReturnHomePresentationStep] CMS Port row "
+                    "[Mq9ReturnHomePresentationStep] CMS Port row "
                     + $"{row.ConditionValue1} (MQ7 ConditionValue1) not found — guide skipped.");
                 return;
             }
@@ -171,11 +171,11 @@ namespace FS1.Game.Ocean
             }
         }
 
-        // MQ7 in a guidable state: Ready or InProgress, never Rewarded.
+        // MQ9 in a guidable state: Ready or InProgress, never Rewarded.
         private bool IsQuestActive()
         {
             return trackStore.MainQuest is { Rewarded: false } q
-                && q.No.Value == MainQuestNos.FastTravelMq7
+                && q.No.Value == MainQuestNos.FastTravelMq9
                 && (q.State == EQuestState.Ready || q.State == EQuestState.InProgress);
         }
 
@@ -201,7 +201,7 @@ namespace FS1.Game.Ocean
 
         // FleetTraveling gate: the fleet is en route to OR arrived at the home port's dock. Holds the
         // traveling overlay continuously from departure through arrival until ct cancels on Ocean unload
-        // — the same dock-radius judgment Mq3PortSelectPresentationStep uses (covering the 1-2 frame
+        // — the same dock-radius judgment Mq5PortSelectPresentationStep uses (covering the 1-2 frame
         // arrival window where the fleet is stationary at the dock but the scene has not yet unloaded).
         private bool IsAtOrEnRouteToHomeDock()
         {

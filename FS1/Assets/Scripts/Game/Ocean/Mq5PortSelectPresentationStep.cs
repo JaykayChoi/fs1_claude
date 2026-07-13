@@ -12,9 +12,9 @@ using VContainer.Unity;
 
 namespace FS1.Game.Ocean
 {
-    // MQ3 guided-sail tutorial — OCEAN HALF (CLIENT_RULE §13). Structural twin of
+    // MQ5 guided-sail tutorial — OCEAN HALF (CLIENT_RULE §13). Structural twin of
     // Mq2GuidedProducePresentationStep (the multi-stage self-healing reference); copy that
-    // contract. This is the SECOND of MQ3's two scene-scoped steps — it re-fires on Ocean entry
+    // contract. This is the SECOND of MQ5's two scene-scoped steps — it re-fires on Ocean entry
     // (OceanQuestEntryPoint → MainQuestFlowService.OnOceanSceneReady → AfterStartDialogue,
     // SceneKey.Ocean) and funnels the player through the port-selection chain:
     //
@@ -51,10 +51,10 @@ namespace FS1.Game.Ocean
     // near the port, so FleetTargetUpdated lands a fleet whose TargetPos sits inside the port's dock
     // radius — HasDepartedToTarget() then drives FleetTraveling.
     //
-    // TERMINAL: the guide ends on the REAL terminal — !IsQuestActive() (MQ3 left the guidable
+    // TERMINAL: the guide ends on the REAL terminal — !IsQuestActive() (MQ5 left the guidable
     // window) OR ct (the Ocean scene unloads when the fleet ARRIVES → PortScene loads, the service
     // cts cancels this step; the arrive→PortScene transition is owned by a separate lane). The
-    // actual MQ3 arrival/completion (ArrivePort) is OUT OF SCOPE here; this step's job is just to
+    // actual MQ5 arrival/completion (ArrivePort) is OUT OF SCOPE here; this step's job is just to
     // block input + show the traveling message until the scene tears down.
     //
     // BLOCKERS: all stages are HUD/UI (port-list button, tray card, popup button). Block all 6
@@ -62,8 +62,8 @@ namespace FS1.Game.Ocean
     // player must follow the guided tray path and cannot open the popup by tapping a world
     // PortMarker.
     //
-    // Progress is quest state itself (MQ3 Ready/InProgress, not Rewarded) — no tutorial-seen flag.
-    public sealed class Mq3PortSelectPresentationStep
+    // Progress is quest state itself (MQ5 Ready/InProgress, not Rewarded) — no tutorial-seen flag.
+    public sealed class Mq5PortSelectPresentationStep
         : IQuestPresentationStep, IInitializable, IDisposable
     {
         // One key for all blocker types — multi-key pattern; coexists with the keys the
@@ -85,7 +85,7 @@ namespace FS1.Game.Ocean
         private bool isRunning;
 
         // CMS-resolved target, set per run (never hardcoded). The port the fleet must sail to —
-        // MQ3's ConditionValue1.
+        // MQ5's ConditionValue1.
         private int targetPortNo;
         // Cached target-port world tile coords (CMS), used by the fleet-departed terminal check.
         private int targetPortX;
@@ -98,7 +98,7 @@ namespace FS1.Game.Ocean
         public static int CompletedCount;
 #endif
 
-        public Mq3PortSelectPresentationStep(
+        public Mq5PortSelectPresentationStep(
             IQuestPresentationPipeline pipeline,
             ITutorialGuideState guideState,
             IGameplayInputBlockState input,
@@ -137,7 +137,7 @@ namespace FS1.Game.Ocean
         }
 
         // Quest-state-only gate (deliberately CMS-free so an editor diagnostic can exercise the
-        // matrix without CMS loaded): AfterStartDialogue, Ocean, MQ3, not running, MQ3 active.
+        // matrix without CMS loaded): AfterStartDialogue, Ocean, MQ5, not running, MQ5 active.
         public bool CanRun(QuestPresentationRequest request)
         {
             return request.Trigger == QuestPresentationTrigger.AfterStartDialogue
@@ -154,7 +154,7 @@ namespace FS1.Game.Ocean
             if (row == null)
             {
                 Debug.LogError(
-                    $"[Mq3PortSelectPresentationStep] CMS MainQuest row {request.QuestNo.Value} "
+                    $"[Mq5PortSelectPresentationStep] CMS MainQuest row {request.QuestNo.Value} "
                     + "not found — guided port-select skipped.");
                 return;
             }
@@ -162,7 +162,7 @@ namespace FS1.Game.Ocean
             if (port == null)
             {
                 Debug.LogError(
-                    "[Mq3PortSelectPresentationStep] CMS Port row "
+                    "[Mq5PortSelectPresentationStep] CMS Port row "
                     + $"{row.ConditionValue1} (MQ3 ConditionValue1) not found — guide skipped.");
                 return;
             }
@@ -195,7 +195,7 @@ namespace FS1.Game.Ocean
                     ct.ThrowIfCancellationRequested();
                     // Loop-entry guard — the ONE non-ct terminal:
                     //
-                    //   !IsQuestActive(): MQ3 left the guidable window (quest completed, rewarded,
+                    //   !IsQuestActive(): MQ5 left the guidable window (quest completed, rewarded,
                     //   or cancelled) — release and return.
                     //
                     // Departure is NO LONGER a terminal. Once HasDepartedToTarget() is true, the
@@ -249,7 +249,7 @@ namespace FS1.Game.Ocean
             }
         }
 
-        // MQ3 in a guidable state: Ready or InProgress, never Rewarded.
+        // MQ5 in a guidable state: Ready or InProgress, never Rewarded.
         private bool IsQuestActive()
         {
             return trackStore.MainQuest is { Rewarded: false } q
@@ -367,7 +367,7 @@ namespace FS1.Game.Ocean
             input.SetWorldInteractionBlocker(BlockerKey, true);
         }
 
-        // Idempotent full release — called from the loop's finally and Dispose. Clears the MQ3
+        // Idempotent full release — called from the loop's finally and Dispose. Clears the MQ5
         // TargetPortNo (Ocean-only state) back to 0.
         private void ReleaseGuide()
         {

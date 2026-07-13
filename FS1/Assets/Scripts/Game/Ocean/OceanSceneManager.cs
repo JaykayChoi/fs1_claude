@@ -58,7 +58,7 @@ namespace FS1.Game.Ocean
         private ICameraFollowService cameraFollowService;
         private IFleetStore fleetStore;
         private IFleetBackend fleetBackend;
-        // Read-only access to the active main quest, used to detect MQ3/7 fast-travel legs
+        // Read-only access to the active main quest, used to detect MQ5/9 fast-travel legs
         // in ApplyFleetMovement (the fleet then sails at MainQuestNos.FastTravelFleetSpeed).
         private ITrackStore trackStore;
         // Server-time-aligned clock; replaces direct DateTimeOffset.UtcNow
@@ -315,8 +315,8 @@ namespace FS1.Game.Ocean
             TryRestoreTutorialArrivalIntent();
         }
 
-        // Relogin-mid-voyage recovery for the fast-travel ArrivePort tutorials (MQ3 → 마데이라/Port,
-        // MQ7 → 정착지/Homestead). The on-arrival scene transition (Ocean → Port / Homestead) is
+        // Relogin-mid-voyage recovery for the fast-travel ArrivePort tutorials (MQ5 → 마데이라/Port,
+        // MQ9 → 정착지/Homestead). The on-arrival scene transition (Ocean → Port / Homestead) is
         // normally driven by `pendingPort`, which a 이동 / port-popup click sets. Across a relogin
         // that click never happened, so `pendingPort` is null and HandleShipArrived silently no-ops
         // on arrival — leaving the FleetTraveling guide (input fully blocked) stuck forever. (A LATER
@@ -379,9 +379,9 @@ namespace FS1.Game.Ocean
             HandleShipArrived();
         }
 
-        // The active main quest is a fast-travel ArrivePort tutorial (MQ3 SailToPort / MQ7
-        // FastTravelMq7) in its guidable window, and its CMS ConditionValue1 resolves to a port.
-        // IsFastTravelQuest is exactly {MQ3, MQ7}, both ArrivePort — a sufficient, CMS-light predicate.
+        // The active main quest is a fast-travel ArrivePort tutorial (MQ5 SailToPort / MQ9
+        // FastTravelMq9) in its guidable window, and its CMS ConditionValue1 resolves to a port.
+        // IsFastTravelQuest is exactly {MQ5, MQ9}, both ArrivePort — a sufficient, CMS-light predicate.
         private bool TryResolveActiveFastTravelArrivePort(out CmsPortRow port)
         {
             port = null;
@@ -462,7 +462,7 @@ namespace FS1.Game.Ocean
             // mid-voyage re-entry no longer rubber-band or double-count.
             float speed = (float)fleet.Speed;
 
-            // MQ3/7 fast-travel: while one of those tutorial quests is the active main
+            // MQ5/9 fast-travel: while one of those tutorial quests is the active main
             // quest, the fleet sails at MainQuestNos.FastTravelFleetSpeed (3) instead of the
             // server-asserted fleet.Speed (1). The override is applied HERE, at the consumer,
             // so FleetMovementCalculator stays pure (it takes speed as a parameter and is

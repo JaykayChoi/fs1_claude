@@ -10,13 +10,13 @@ using VContainer.Unity;
 
 namespace FS1.Game.World.Homestead
 {
-    // MQ3 guided-sail tutorial — HOMESTEAD HALF (CLIENT_RULE §13). Structural twin of
-    // MqPlaceFacilityPresentationStep; copy that file's contract. This is the FIRST of MQ3's two
+    // MQ5 guided-sail tutorial — HOMESTEAD HALF (CLIENT_RULE §13). Structural twin of
+    // MqPlaceFacilityPresentationStep; copy that file's contract. This is the FIRST of MQ5's two
     // scene-scoped steps:
-    //   • Homestead half (THIS step): after MQ3's start dialogue closes, highlight the sail/ocean
+    //   • Homestead half (THIS step): after MQ5's start dialogue closes, highlight the sail/ocean
     //     button. When the player clicks it they leave Homestead for Ocean — OnHomesteadSceneExited
     //     cancels the service cts, this loop's ct fires, and the guide ends here.
-    //   • Ocean half (Mq3PortSelectPresentationStep): re-fires on Ocean entry (OceanQuestEntryPoint
+    //   • Ocean half (Mq5PortSelectPresentationStep): re-fires on Ocean entry (OceanQuestEntryPoint
     //     → OnOceanSceneReady → AfterStartDialogue, SceneKey.Ocean) and funnels port-list → port
     //     card → 이동 button.
     //
@@ -26,7 +26,7 @@ namespace FS1.Game.World.Homestead
     // a re-resolve on any unexpected state still re-applies the SailButton stage rather than
     // desyncing.
     //
-    // TERMINAL: the loop exits on !IsQuestActive (MQ3 left its window — e.g. a state desync) OR ct
+    // TERMINAL: the loop exits on !IsQuestActive (MQ5 left its window — e.g. a state desync) OR ct
     // (the normal path: the player sailed, Homestead unloads, OnHomesteadSceneExited cancels cts).
     // The finally releases the blocker key and clears the guide on EVERY path; Dispose repeats the
     // same idempotent cleanup as the scene-teardown backstop.
@@ -35,11 +35,11 @@ namespace FS1.Game.World.Homestead
     // 6 input types under one key (like MQ1's ConstructButton stage) — worldInteraction included so
     // a world tap cannot distract from the single guided action.
     //
-    // Progress is quest state itself (MQ3 Ready/InProgress, not Rewarded) — no tutorial-seen flag,
+    // Progress is quest state itself (MQ5 Ready/InProgress, not Rewarded) — no tutorial-seen flag,
     // per §13. The CMS row lookup is deferred to RunAsync but this step does NOT actually need
     // ConditionValue1 (the target port) for the Homestead half — only the Ocean half does. So this
     // step is CMS-free in its loop, exactly like the MQ1 quest-state gate.
-    public sealed class Mq3SailPresentationStep
+    public sealed class Mq5SailPresentationStep
         : IQuestPresentationStep, IInitializable, IDisposable
     {
         // One key for all blocker types — multi-key pattern; coexists with the keys the
@@ -57,14 +57,14 @@ namespace FS1.Game.World.Homestead
 
 #if UNITY_EDITOR
         // Passive diagnostic seams (never alter behavior): StartedCount = a guide loop began;
-        // CompletedCount = it ended with MQ3 still active and a ct exit (the player sailed —
+        // CompletedCount = it ended with MQ5 still active and a ct exit (the player sailed —
         // the only real-success terminal for the Homestead half; a !IsQuestActive abort does not
         // increment). Mirrors the MQ1/MQ2 success-gated CompletedCount.
         public static int StartedCount;
         public static int CompletedCount;
 #endif
 
-        public Mq3SailPresentationStep(
+        public Mq5SailPresentationStep(
             IQuestPresentationPipeline pipeline,
             ITutorialGuideState guideState,
             IGameplayInputBlockState input,
@@ -92,8 +92,8 @@ namespace FS1.Game.World.Homestead
             ReleaseGuide();
         }
 
-        // Quest-state-only gate (CMS-free): AfterStartDialogue, Homestead, MQ3, not already running,
-        // and MQ3 in its guidable window. Ready is accepted because on the dialogue-close fire the
+        // Quest-state-only gate (CMS-free): AfterStartDialogue, Homestead, MQ5, not already running,
+        // and MQ5 in its guidable window. Ready is accepted because on the dialogue-close fire the
         // accept roundtrip is still in flight.
         public bool CanRun(QuestPresentationRequest request)
         {
@@ -127,7 +127,7 @@ namespace FS1.Game.World.Homestead
                 while (true)
                 {
                     ct.ThrowIfCancellationRequested();
-                    // End when MQ3 leaves the guidable window (a state desync — the normal exit is
+                    // End when MQ5 leaves the guidable window (a state desync — the normal exit is
                     // the ct below when the player sails and Homestead unloads).
                     if (!IsQuestActive())
                     {
@@ -141,7 +141,7 @@ namespace FS1.Game.World.Homestead
                     ApplyBlockers();
                     guideState.SetStage(TutorialGuideStage.SailButton);
 
-                    // Wait until MQ3 leaves its window (desync) OR the scene exits (ct). The sail
+                    // Wait until MQ5 leaves its window (desync) OR the scene exits (ct). The sail
                     // click is a scene transition, not a stage change, so the ct is the real exit.
                     await UniTask.WaitUntil(() => !IsQuestActive(), cancellationToken: ct);
                 }
@@ -168,7 +168,7 @@ namespace FS1.Game.World.Homestead
             }
         }
 
-        // MQ3 in a guidable state: Ready (accept in flight right after dialogue close) or
+        // MQ5 in a guidable state: Ready (accept in flight right after dialogue close) or
         // InProgress, never Rewarded.
         private bool IsQuestActive()
         {
@@ -202,7 +202,7 @@ namespace FS1.Game.World.Homestead
             input.SetCameraZoomBlocker(BlockerKey, false);
             input.SetCameraPanBlocker(BlockerKey, false);
             input.SetWorldInteractionBlocker(BlockerKey, false);
-            // Clear the SHARED guide state ONLY while we still own the displayed stage. On the MQ3
+            // Clear the SHARED guide state ONLY while we still own the displayed stage. On the MQ5
             // Homestead→Ocean handoff the Ocean port-select step publishes its own stage
             // (PortListButton) before this Homestead step disposes on scene unload; a blind
             // SetStage(None) here would stomp the Ocean guide (the no-highlight bug). Blockers above

@@ -5,7 +5,7 @@ namespace FS1.Models.Application
     // App State for the port-popup's OPEN PORT IDENTITY (CLIENT_RULE §13 layering). The
     // PortPopupView already reports its plain open/close through PopupViewBase.ViewKey →
     // PopupVisibilityState (read via UiViewVisibilityState.IsOpen(EUiView.PortPopup)), which is
-    // enough for "a port popup is open". But the MQ3 guided-sail tutorial needs to know WHICH
+    // enough for "a port popup is open". But the MQ5 guided-sail tutorial needs to know WHICH
     // port's popup is open so it highlights the 이동 button only when the open popup is the
     // TARGET port (a wrong-port popup must not mis-highlight). That extra fact — the port No —
     // lives here.

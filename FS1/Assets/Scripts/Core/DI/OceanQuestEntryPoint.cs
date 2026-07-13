@@ -14,8 +14,8 @@ namespace FS1.Core.DI
     // 토큰을 등록하고 Start 에서 MarkReady 하므로, 여기서 그 gate 가 완료되길 기다린다.
     //
     // OnSceneReady(Ocean)(미러 래퍼 OnOceanSceneReady) 는 일반화된 시작 대화 게이트(TryRunReadyGate)
-    // 도 돌린다 — 단, Ocean 에서 Ready 가 되는 메인 퀘스트가 없으므로(MQ3 는 Ocean 에서 InProgress)
-    // 게이트는 no-op 이고 실제로는 AfterStartDialogue 재개(MQ3 크로스-씬 가이드의 Ocean 절반)만
+    // 도 돌린다 — 단, Ocean 에서 Ready 가 되는 메인 퀘스트가 없으므로(MQ5 는 Ocean 에서 InProgress)
+    // 게이트는 no-op 이고 실제로는 AfterStartDialogue 재개(MQ5 크로스-씬 가이드의 Ocean 절반)만
     // 동작한다. activeSceneKey 가 Ocean 으로 세팅되며, 로그인 윈도(activeSceneKey == null)는 여전히
     // 대화 발화를 막는다.
     //

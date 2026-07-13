@@ -123,7 +123,7 @@ namespace FS1.Backend.Local
         private readonly LocalItemModel itemModel;
 
         // The SHARED in-memory track model (the LocalTrackBackend authority's model, a DI
-        // singleton). Read-only here: ArriveAsync reads MainQuestNo to detect an MQ3/7
+        // singleton). Read-only here: ArriveAsync reads MainQuestNo to detect an MQ5/9
         // fast-travel leg and skip the too-early gate, mirroring the go server's
         // route/fleet.handleArrive (which reads s.Store().Track.MainQuest.Row.No). This
         // backend never mutates the track model — only the LocalTrackBackend does.
@@ -583,7 +583,7 @@ namespace FS1.Backend.Local
                 long elapsedSec = Math.Max(0L, nowSec - moveStart);
                 float tol = Mathf.Max(2f, 0.5f * speed);
 
-                // MQ3/7 fast-travel: while one of those tutorial quests is the active main
+                // MQ5/9 fast-travel: while one of those tutorial quests is the active main
                 // quest, the client sails the fleet at MainQuestNos.FastTravelFleetSpeed (3)
                 // while this backend keeps the eta math at OceanFleetSpeed (1) — so the fleet
                 // arrives sooner than the too-early gate would allow. SKIP the gate for these

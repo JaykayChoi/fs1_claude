@@ -9,20 +9,20 @@ using VContainer.Unity;
 
 namespace FS1.Game.Port
 {
-    // MQ4 guided-enter-inn step (CLIENT_RULE §13). Structural twin of the single-stage
-    // Mq3SailPresentationStep; copy that file's contract. Fires in PortScene after MQ4's start
-    // dialogue (CMS PrevStartDialogueNo=400) closes: the generalized start-dialogue gate opens 400
-    // in PortScene when MQ4 turns Ready (after the MQ3 reward is claimed), and on close
+    // MQ6 guided-enter-inn step (CLIENT_RULE §13). Structural twin of the single-stage
+    // Mq5SailPresentationStep; copy that file's contract. Fires in PortScene after MQ6's start
+    // dialogue (CMS PrevStartDialogueNo=600) closes: the generalized start-dialogue gate opens 600
+    // in PortScene when MQ6 turns Ready (after the MQ5 reward is claimed), and on close
     // RunPostDialogueGuideAsync(SceneKey.Port) fires this step.
     //
     // Single stage: InnButton (port-hud__building--inn). The step highlights the 여관 building button
     // and blocks every other input so the player can only enter the inn. Opening the Inn view
-    // satisfies the EnterInn tracking → MainQuestAutoFinishService auto-completes MQ4 (no reward,
-    // IsAutoFinishOnComplete), advancing to the next quest. 여관 내부(동료 고용)는 별도 퀘스트(MQ5)라
+    // satisfies the EnterInn tracking → MainQuestAutoFinishService auto-completes MQ6 (no reward,
+    // IsAutoFinishOnComplete), advancing to the next quest. 여관 내부(동료 고용)는 별도 퀘스트(MQ7)라
     // 이 스텝의 범위 밖이다.
     //
-    // TERMINAL: !IsQuestActive — the moment MQ4 leaves its window (auto-finished on inn entry, so
-    // trackStore.MainQuest advances off MQ4) — OR ct (the Port scene unloads). The finally releases
+    // TERMINAL: !IsQuestActive — the moment MQ6 leaves its window (auto-finished on inn entry, so
+    // trackStore.MainQuest advances off MQ6) — OR ct (the Port scene unloads). The finally releases
     // the blocker key and clears the guide on EVERY path; Dispose repeats it as the teardown backstop.
     //
     // BLOCKER PROFILE: InnButton is a single-stage = HOLE-mode stage. The overlay draws dim strips
@@ -33,8 +33,8 @@ namespace FS1.Game.Port
     // PortHudView.OnBackRequested returns true AND this step sets SetShortcutBlocker. Block all 6
     // input types under one key (MQ1's ConstructButton profile).
     //
-    // Progress is quest state itself (MQ4 Ready/InProgress, not Rewarded) — no tutorial-seen flag.
-    public sealed class Mq4EnterInnPresentationStep
+    // Progress is quest state itself (MQ6 Ready/InProgress, not Rewarded) — no tutorial-seen flag.
+    public sealed class Mq6EnterInnPresentationStep
         : IQuestPresentationStep, IInitializable, IDisposable
     {
         private const string BlockerKey = "MainQuest4EnterInn";
@@ -48,7 +48,7 @@ namespace FS1.Game.Port
         // same scene-life; the second RunAsync no-ops while a loop is live.
         private bool isRunning;
 
-        public Mq4EnterInnPresentationStep(
+        public Mq6EnterInnPresentationStep(
             IQuestPresentationPipeline pipeline,
             ITutorialGuideState guideState,
             IGameplayInputBlockState input,
@@ -73,7 +73,7 @@ namespace FS1.Game.Port
             ReleaseGuide();
         }
 
-        // Quest-state-only gate (CMS-free): AfterStartDialogue, Port, MQ4, not already running, MQ4
+        // Quest-state-only gate (CMS-free): AfterStartDialogue, Port, MQ6, not already running, MQ6
         // active. Ready is accepted because on the dialogue-close fire the accept roundtrip is still
         // in flight.
         public bool CanRun(QuestPresentationRequest request)
@@ -103,8 +103,8 @@ namespace FS1.Game.Port
                 while (true)
                 {
                     ct.ThrowIfCancellationRequested();
-                    // End when MQ4 leaves the guidable window — the normal exit is the player
-                    // entering the inn (EnterInn → auto-finish advances off MQ4), with the ct as the
+                    // End when MQ6 leaves the guidable window — the normal exit is the player
+                    // entering the inn (EnterInn → auto-finish advances off MQ6), with the ct as the
                     // scene-unload backstop.
                     if (!IsQuestActive())
                     {
@@ -117,7 +117,7 @@ namespace FS1.Game.Port
                     ApplyBlockers();
                     guideState.SetStage(TutorialGuideStage.InnButton);
 
-                    // Wait until MQ4 leaves its window (inn entered → auto-finish) OR scene exit (ct).
+                    // Wait until MQ6 leaves its window (inn entered → auto-finish) OR scene exit (ct).
                     await UniTask.WaitUntil(() => !IsQuestActive(), cancellationToken: ct);
                 }
             }
@@ -128,7 +128,7 @@ namespace FS1.Game.Port
             }
         }
 
-        // MQ4 in a guidable state: Ready or InProgress, never Rewarded.
+        // MQ6 in a guidable state: Ready or InProgress, never Rewarded.
         private bool IsQuestActive()
         {
             return trackStore.MainQuest is { Rewarded: false } q

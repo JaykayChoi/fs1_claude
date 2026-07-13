@@ -17,8 +17,8 @@ namespace FS1.Core.DI
     // zero-pending 이라 WaitUntilReadyAsync 가 즉시 완료된다(SceneReadinessGate.cs). 이는 설계상
     // 올바르다 — 기다릴 비주얼 로드가 없으므로 진입 직후 바로 OnSceneReady(Port) 를 발화한다.
     //
-    // 이를 통해 일반화된 시작 대화 게이트(MQ4 의 PrevStartDialogue 400 은 PortScene 에서 Ready 가
-    // 된다)와 AfterStartDialogue 가이드 레인(MQ3 포트 보상수령 / MQ4 여관)이 PortScene 에서도 돈다.
+    // 이를 통해 일반화된 시작 대화 게이트(MQ6 의 PrevStartDialogue 600 은 PortScene 에서 Ready 가
+    // 된다)와 AfterStartDialogue 가이드 레인(MQ5 포트 보상수령 / MQ6 여관)이 PortScene 에서도 돈다.
     //
     // Dispose() 는 씬 언로드 시 호출되어 OnSceneExited(SceneKey.Port) 로 Port 전용 cts 를 재생성하고
     // activeSceneKey 를 (Port 일 때만) 리셋한다.

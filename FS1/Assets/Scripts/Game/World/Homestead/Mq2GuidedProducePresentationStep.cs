@@ -324,7 +324,7 @@ namespace FS1.Game.World.Homestead
             input.SetCameraPanBlocker(BlockerKey, false);
             input.SetWorldInteractionBlocker(BlockerKey, false);
             // Clear the SHARED guide state ONLY while we still own the displayed stage — a
-            // scene-teardown Dispose must never stomp another step's active guide (the MQ3
+            // scene-teardown Dispose must never stomp another step's active guide (the MQ5
             // cross-scene handoff). Blockers above are per-key and always safe to release.
             if (OwnsCurrentStage())
             {

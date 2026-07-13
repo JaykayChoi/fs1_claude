@@ -62,6 +62,9 @@ namespace FS1.Views.Main.Sections
         private readonly LocalizedString storageLabel;
         private readonly ICmsProvider cms;
         private readonly IPortNavigationService portNavigationService;
+        // Read-only tutorial guide state, watched only to pin the item scroll while a BLOCKING
+        // guided-build stage highlights a card that lives inside it (see scrollLocked).
+        private readonly IReadOnlyTutorialGuideState tutorialGuideState;
 
         private readonly Dictionary<string, Texture2D> facilityTextureCache =
             new Dictionary<string, Texture2D>();
@@ -88,9 +91,18 @@ namespace FS1.Views.Main.Sections
         private EditTraySnapshot editSnapshot;
         private bool hasEditSnapshot;
 
+        // True while a BLOCKING guided-build tutorial stage highlights a card inside the item
+        // ScrollView (FacilityCard = MQ1 밭 build, PortCard = MQ5 port select). The item scroll's
+        // drag-scroll (ScrollViewDragScroll) reads this via a predicate and freezes while set, so
+        // the player cannot drag the one highlighted card out of the overlay's mask hole and lose
+        // the only tappable target. Off for the non-blocking MainQuestGuide hint (that flow lets
+        // the player browse freely). Driven by OnTutorialStageChanged.
+        private bool scrollLocked;
+
         public BottomTraySection(VisualElement root, MainViewModel viewModel,
             IInteractionState interaction, IAssetLoader assetLoader, LocalizedString storageLabel,
-            ICmsProvider cmsProvider, IPortNavigationService portNavigationService)
+            ICmsProvider cmsProvider, IPortNavigationService portNavigationService,
+            IReadOnlyTutorialGuideState tutorialGuideState)
             : base(root, viewModel)
         {
             this.interaction = interaction;
@@ -98,6 +110,7 @@ namespace FS1.Views.Main.Sections
             this.storageLabel = storageLabel;
             this.cms = cmsProvider;
             this.portNavigationService = portNavigationService;
+            this.tutorialGuideState = tutorialGuideState;
         }
 
         public override void Setup()
@@ -121,9 +134,30 @@ namespace FS1.Views.Main.Sections
             {
                 // 두 축 모두 드래그 스크롤을 켠다: 1단은 가로, 2·3단은 세로로 모드가 바뀌고
                 // (ApplyExpandTier), 비활성 축은 MaxScroll=0 이라 그 축 드래그는 무효가 된다.
-                ScrollViewDragScroll.Enable(bottomTrayItemScroll, ScrollAxis.Horizontal);
-                ScrollViewDragScroll.Enable(bottomTrayItemScroll, ScrollAxis.Vertical);
+                // scrollLocked 프레디케이트로 두 축 모두 튜토리얼 중 스크롤을 고정한다.
+                ScrollViewDragScroll.Enable(
+                    bottomTrayItemScroll, ScrollAxis.Horizontal, () => scrollLocked);
+                ScrollViewDragScroll.Enable(
+                    bottomTrayItemScroll, ScrollAxis.Vertical, () => scrollLocked);
                 RegisterBottomTrayInteractionTracking(bottomTrayItemScroll);
+                // Wheel is NATIVE to ScrollView (the drag helper only owns the drag path), so lock
+                // it here too: a TrickleDown WheelEvent runs before ScrollView's own bubble-phase
+                // wheel handler, so StopPropagation while locked prevents the native scroll. Without
+                // this the highlighted tutorial card could still be wheeled out of the mask hole.
+                bottomTrayItemScroll.RegisterCallback<WheelEvent>(e =>
+                {
+                    if (scrollLocked)
+                    {
+                        e.StopPropagation();
+                    }
+                }, TrickleDown.TrickleDown);
+            }
+
+            // Pin the item scroll while a blocking guided-build stage highlights a card inside it.
+            if (tutorialGuideState != null)
+            {
+                tutorialGuideState.Stage.ValueChanged += OnTutorialStageChanged;
+                OnTutorialStageChanged(tutorialGuideState.Stage.Value);
             }
 
             OnBottomTrayOpenChanged(viewModel.IsBottomTrayOpen.Value);
@@ -132,6 +166,10 @@ namespace FS1.Views.Main.Sections
         public override void Teardown()
         {
             UnbindEvents();
+            if (tutorialGuideState != null)
+            {
+                tutorialGuideState.Stage.ValueChanged -= OnTutorialStageChanged;
+            }
             if (storageLabel != null)
             {
                 storageLabel.StringChanged -= OnStorageLabelChanged;
@@ -570,7 +608,7 @@ namespace FS1.Views.Main.Sections
 
             var card = new VisualElement();
             card.AddToClassList("bottom-tray-port-card");
-            // Stable per-port element name so the MQ3 guide overlay's panel-wide Q can target the
+            // Stable per-port element name so the MQ5 guide overlay's panel-wide Q can target the
             // target port's card (mirrors FacilityCardName for the build cards). The overlay maps
             // PortCard → "bottom-tray-port-card-" + TargetPortNo.
             card.name = PortCardName(port.No);
@@ -833,7 +871,7 @@ namespace FS1.Views.Main.Sections
         // cards (different tabs, same facility) always produce the identical lookup string.
         private static string FacilityCardName(object facilityNo) => "bottom-tray-card-" + facilityNo;
 
-        // PortList-mode analogue of FacilityCardName: the MQ3 guide overlay targets the target
+        // PortList-mode analogue of FacilityCardName: the MQ5 guide overlay targets the target
         // port's card by this name (overlay maps PortCard → "bottom-tray-port-card-" + TargetPortNo).
         private static string PortCardName(object portNo) => "bottom-tray-port-card-" + portNo;
 
@@ -910,6 +948,19 @@ namespace FS1.Views.Main.Sections
                 interaction?.SetPointerDownOnBottomTray(false));
             scrollView.RegisterCallback<PointerCancelEvent>(_ =>
                 interaction?.SetPointerDownOnBottomTray(false));
+        }
+
+        // Freeze the item scroll only for the two BLOCKING guided-build stages whose highlighted
+        // target is a card INSIDE this ScrollView — FacilityCard (MQ1 밭, Build mode) and PortCard
+        // (MQ5 port, PortList mode). Every other stage (and the non-blocking MainQuestGuide hint,
+        // which never writes this state) leaves scrolling free. The overlay's one-shot
+        // GuideOverlayRenderer.ScrollIntoView brings the card into view on stage entry; this lock
+        // then keeps it there so a stray drag inside the mask hole can't push the sole tappable
+        // target off-screen.
+        private void OnTutorialStageChanged(TutorialGuideStage stage)
+        {
+            scrollLocked = stage == TutorialGuideStage.FacilityCard
+                || stage == TutorialGuideStage.PortCard;
         }
 
         private void OnStorageVersionChanged(int _)

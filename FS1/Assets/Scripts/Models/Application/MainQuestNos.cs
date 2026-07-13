@@ -7,11 +7,11 @@ namespace FS1.Models.Application
     // "what is quest 1?" drift as more tutorials are added.
     public static class MainQuestNos
     {
-        // Fast-travel fleet speed (tiles/second) used while an MQ3/7 tutorial leg is the
+        // Fast-travel fleet speed (tiles/second) used while an MQ5/9 tutorial leg is the
         // active main quest. The normal ocean fleet speed is OceanConstants.OceanFleetSpeed
-        // (== 1). During the MQ3 (sail-to-port) and MQ7 tutorials the fleet sails at this
-        // higher speed so the player is not made to wait through a full-speed-1 voyage on a
-        // guided tutorial leg — the tutorial reads better when the ship reaches the target
+        // (== 1). During the MQ5 (sail-to-port) and MQ9 (return-home) tutorials the fleet sails
+        // at this higher speed so the player is not made to wait through a full-speed-1 voyage on
+        // a guided tutorial leg — the tutorial reads better when the ship reaches the target
         // quickly.
         //
         // This "3" is the SINGLE client-side home of the fast-travel speed. It is consumed
@@ -38,74 +38,68 @@ namespace FS1.Models.Application
         // ConditionValue1 (the facility the player just built).
         public const int FirstProduction = 2;
 
-        // The sail-to-port guided quest (MQ3). Its start dialogue closing fires a CROSS-SCENE
+        // The sail-to-port guided quest (MQ5). Its start dialogue closing fires a CROSS-SCENE
         // guided chain that spans Homestead→Ocean: highlight the sail/ocean button (Homestead),
         // then after the player sails — port-list button → target-port card → 이동 button (Ocean).
-        // See Mq3SailPresentationStep (Homestead half) + Mq3PortSelectPresentationStep (Ocean half).
+        // See Mq5SailPresentationStep (Homestead half) + Mq5PortSelectPresentationStep (Ocean half).
         // ConditionValue1 of this CMS row is the target port No (where the fleet must sail);
         // never hardcoded — both steps read it from CMS.
-        public const int SailToPort = 3;
+        public const int SailToPort = 5;
 
-        // The enter-inn guided quest (MQ4). After MQ3's arrival reward is claimed at the foreign
-        // port, MQ4 becomes Ready in PortScene; its start dialogue (CMS PrevStartDialogueNo=400)
+        // The enter-inn guided quest (MQ6). After MQ5's arrival reward is claimed at the foreign
+        // port, MQ6 becomes Ready in PortScene; its start dialogue (CMS PrevStartDialogueNo=600)
         // opens there, and on close the guide highlights the 여관(inn) button
-        // (port-hud__building--inn). MQ4 is IsAutoFinishOnComplete with no reward — opening the Inn
+        // (port-hud__building--inn). MQ6 is IsAutoFinishOnComplete with no reward — opening the Inn
         // view satisfies the EnterInn tracking, so MainQuestAutoFinishService completes it the moment
-        // the player enters the inn. See Mq4EnterInnPresentationStep (Port) +
-        // the shared ForeignPortReturnPresentationStep (Homestead login recovery, shared with MQ5/MQ6).
+        // the player enters the inn. See Mq6EnterInnPresentationStep (Port) +
+        // the shared ForeignPortReturnPresentationStep (Homestead login recovery, shared with MQ7/MQ8).
         // NOT a fast-travel quest, so it is intentionally absent from IsFastTravelQuest below.
-        public const int EnterInn = 4;
+        public const int EnterInn = 6;
 
-        // The hire-crew guided quest (MQ5). After MQ4 (여관 입장) auto-finishes, MQ5 becomes Ready in
-        // PortScene; its start dialogue (CMS PrevStartDialogueNo=500) opens over the inn popup, and on
+        // The hire-crew guided quest (MQ7). After MQ6 (여관 입장) auto-finishes, MQ7 becomes Ready in
+        // PortScene; its start dialogue (CMS PrevStartDialogueNo=700) opens over the inn popup, and on
         // close the guide funnels: 고용하기(hire) button → inn 닫기(close) button → quest section
-        // (claim the reward). MQ5 is NOT auto-finish and HAS a reward (HasItem ConditionValue1 = the
+        // (claim the reward). MQ7 is NOT auto-finish and HAS a reward (HasItem ConditionValue1 = the
         // tutorial crew item), so the player claims it at the quest section. See
-        // Mq5HireCrewPresentationStep (Port) + the shared ForeignPortReturnPresentationStep
-        // (Homestead login recovery, shared with MQ4/MQ6). NOT a fast-travel quest.
-        public const int HireCrew = 5;
+        // Mq7HireCrewPresentationStep (Port) + the shared ForeignPortReturnPresentationStep
+        // (Homestead login recovery, shared with MQ6/MQ8). NOT a fast-travel quest.
+        public const int HireCrew = 7;
 
-        // The buy-cargo guided quest (MQ6 목재 구매하기). After MQ5 (동료 고용) is rewarded, MQ6 becomes
-        // Ready in PortScene (CMS PrevStartDialogueNo=600 opens its start dialogue there). On close the
+        // The buy-cargo guided quest (MQ8 목재 구매하기). After MQ7 (동료 고용) is rewarded, MQ8 becomes
+        // Ready in PortScene (CMS PrevStartDialogueNo=800 opens its start dialogue there). On close the
         // guide funnels the 교역소(market) flow: 교역소 button → the ConditionValue1 item's 구매 button →
         // the quantity popup's ×10 chip → 구매(confirm) → market 닫기 → quest section (claim). TrackingType
         // is HasCargo (ConditionValue1 = the item to hold in cargo, ConditionValue2 = the fleet index,
         // QuestCount = the required amount), so buying enough of that item into the fleet's 선창 satisfies
-        // it; MQ6 is NOT auto-finish and HAS a reward, claimed at the quest section. See
-        // Mq6BuyCargoPresentationStep (Port) + the shared ForeignPortReturnPresentationStep (Homestead
+        // it; MQ8 is NOT auto-finish and HAS a reward, claimed at the quest section. See
+        // Mq8BuyCargoPresentationStep (Port) + the shared ForeignPortReturnPresentationStep (Homestead
         // login recovery — the 교역소 is at the foreign port, so the ocean button is the way back). NOT a
         // fast-travel quest.
-        public const int BuyCargo = 6;
+        public const int BuyCargo = 8;
 
-        // The second fast-travel tutorial quest (MQ7) — a future guided sail leg that also
-        // travels at FastTravelFleetSpeed. Named here so the client matches the go server's
-        // wtrack.MainQuestNoFastTravel7 instead of a bare literal that would silently miss a
-        // future MQ7 renumber.
-        public const int FastTravelMq7 = 7;
-
-        // The build-storage guided quest (MQ8 창고 건설하기). Its start dialogue closing fires the
-        // SAME guided-build chain as MQ1 (construct → category tab → facility card → 확인 → close
-        // tray → claim) via the shared GuidedBuildPresentationStep, parameterized for this quest.
-        // ConditionValue1 of this CMS row is the target FacilityNo (the 창고, facility 30); the
-        // build-category tab to highlight is derived from that facility's CMS ConstructCategory
-        // (Infra), not hardcoded. See HomesteadLifetimeScope (second WithParameter registration).
-        public const int BuildStorage = 8;
+        // The return-home fast-travel tutorial quest (MQ9 정착지로 이동) — the second guided sail leg,
+        // travelling at FastTravelFleetSpeed back to the homestead port. Named here so the client
+        // matches the go server's wtrack.MainQuestNoFastTravel9 instead of a bare literal that would
+        // silently miss a future renumber. Its guided chain spans Port→Ocean→Homestead: 출항소 →
+        // 귀항(return-home) → quest-section claim on arrival. See Mq9HarborPresentationStep (Port),
+        // Mq9ReturnHomePresentationStep (Ocean), Mq9HomeReturnPresentationStep (Homestead).
+        public const int FastTravelMq9 = 9;
 
         // True when questNo is a fast-travel tutorial quest — the fleet sails at
         // FastTravelFleetSpeed (instead of OceanConstants.OceanFleetSpeed) and the
-        // arrive-too-early validation is skipped for it (go server + localbackend). These are MQ3
-        // (SailToPort, the first guided sail) and MQ7 (a future tutorial that also fast-
-        // travels). The go server mirrors this set in wtrack.IsFastTravelQuest
+        // arrive-too-early validation is skipped for it (go server + localbackend). These are MQ5
+        // (SailToPort, the first guided sail) and MQ9 (return-home, the second guided sail). The
+        // go server mirrors this set in wtrack.IsFastTravelQuest
         // (go/lobbyd/world/wtrack/main_quest_nos.go); keep the two in sync.
         public static bool IsFastTravelQuest(int questNo)
         {
-            return questNo == SailToPort || questNo == FastTravelMq7;
+            return questNo == SailToPort || questNo == FastTravelMq9;
         }
 
         // True for the guided quests whose objective is at the FOREIGN port (Madeira) — the inn quests
-        // (MQ4 여관 입장, MQ5 동료 고용) and the market quest (MQ6 목재 구매). They all continue at the
+        // (MQ6 여관 입장, MQ7 동료 고용) and the market quest (MQ8 목재 구매). They all continue at the
         // foreign port, so the Homestead login-recovery step highlights the ocean button (which routes
-        // straight to PortScene because the fleet is parked there) to send the player back. MQ7
+        // straight to PortScene because the fleet is parked there) to send the player back. MQ9
         // (정착지로 이동) is deliberately ABSENT: its objective is to come HOME, so its Homestead behavior
         // is the quest-section claim (on arrival) / ocean button (relogin) handled by its own step, not
         // this "return to the foreign port" recovery. See ForeignPortReturnPresentationStep.

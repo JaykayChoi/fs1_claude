@@ -15,8 +15,9 @@ namespace FS1.Game.World.Homestead
 {
     // Per-quest parameter for the shared guided-build step (DI_GUIDE Rule 1: VContainer
     // cannot resolve a primitive int ctor arg, so the quest No is wrapped here and supplied
-    // per registration via WithParameter). One instance is registered per PlaceFacility
-    // tutorial quest (MQ1 farm, MQ8 storage), each producing an independent step instance.
+    // per registration via WithParameter). Currently only the MQ1 farm-build instance is
+    // registered; other PlaceFacility quests (e.g. storage) are guided by the data-driven
+    // MainQuestGuide system (CMS GuideType), not by a hardcoded instance here.
     public sealed class GuidedBuildQuest
     {
         public int QuestNo { get; }
@@ -29,8 +30,9 @@ namespace FS1.Game.World.Homestead
 
     // Shared guided-build tutorial step (CLIENT_RULE §13 — THE reference implementation for
     // guided click-chains; the PlaceFacility-tutorial shape). Parameterized per quest via the
-    // injected GuidedBuildQuest, it serves MQ1 (build farm, facility 101), MQ8 (build storage,
-    // facility 30), and any future PlaceFacility tutorial WITHOUT copying this file. Fired on
+    // injected GuidedBuildQuest, it currently serves the MQ1 farm build (facility 101); storage
+    // and other PlaceFacility quests are guided by the data-driven MainQuestGuide system
+    // (CMS GuideType), not this hardcoded step. Fired on
     // AfterStartDialogue — both when the quest's start dialogue closes AND on Homestead re-entry
     // while the quest is InProgress (the resume path) — and funnels the player through their
     // build and its reward:
@@ -49,23 +51,22 @@ namespace FS1.Game.World.Homestead
     //   • questNo (from GuidedBuildQuest) gates CanRun/IsQuestActive and builds blockerKey
     //     ("MainQuest{N}GuidedBuild"), so each instance owns an independent blocker key set.
     //   • The normal-buy build-category tab is CMS-derived per target facility
-    //     (cms.GetFacility(targetNo).ConstructCategory: farm 101 → PrimarySite, 창고 30 →
-    //     Infra), resolved in RunAsync and passed INTO the loop — never hardcoded.
+    //     (cms.GetFacility(targetNo).ConstructCategory: farm 101 → PrimarySite), resolved in
+    //     RunAsync and passed INTO the loop — never hardcoded.
     //
-    // Single-active-quest invariant (why two instances sharing one TutorialGuideState are
-    // safe): at most ONE MainQuest is active at a time (trackStore.MainQuest is a single
-    // current quest; IsQuestActive gates each instance on its own questNo). Both the MQ1 and
-    // MQ8 instances are registered and both self-register to the pipeline, but only the one
-    // whose questNo matches the active quest ever passes CanRun/IsQuestActive and runs a loop.
-    // The other instance's isRunning stays false and it never writes the shared
-    // TutorialGuideState. The OwnsCurrentStage() guard in ReleaseGuide further ensures an
-    // inactive instance's teardown never stomps the active stage. Two instances therefore
-    // cannot race on the shared guide state.
+    // Single-active-quest invariant (why sharing one TutorialGuideState across guide writers
+    // is safe): at most ONE MainQuest is active at a time (trackStore.MainQuest is a single
+    // current quest; IsQuestActive gates this instance on its own questNo). Only the MQ1 farm
+    // instance is registered here; storage and the other PlaceFacility quests run through the
+    // data-driven MainQuestGuide system. This instance passes CanRun/IsQuestActive and runs a
+    // loop only while MQ1 is the active quest; otherwise its isRunning stays false and it never
+    // writes the shared TutorialGuideState. The OwnsCurrentStage() guard in ReleaseGuide further
+    // ensures this instance's teardown never stomps a stage owned by another guide writer.
     //
-    // Adding the NEXT PlaceFacility tutorial: add ONE more
-    // WithParameter(new GuidedBuildQuest(MainQuestNos.<NewQuest>)) registration line in
-    // HomesteadLifetimeScope — do NOT copy this file. The class is the shared implementation;
-    // per-quest variance is the injected GuidedBuildQuest + the CMS-derived category only.
+    // Adding a NEW PlaceFacility tutorial: prefer the data-driven MainQuestGuide system (CMS
+    // GuideType=PlaceFacility), as storage does — do NOT copy this file. This hardcoded step
+    // remains only for the MQ1 farm build; its per-quest variance is the injected
+    // GuidedBuildQuest + the CMS-derived category only.
     //
     // Design: a SELF-HEALING stage-resolver loop. Each iteration re-derives the current
     // stage from live App State (ResolveStage), applies that stage's input-blocker profile,
@@ -105,7 +106,8 @@ namespace FS1.Game.World.Homestead
         private readonly IOwnedAreaService ownedArea;
         private readonly IGridCoordinateService grid;
 
-        // The quest this instance guides (MQ1 FleetArrival farm-build, MQ8 BuildStorage, …).
+        // The quest this instance guides (currently only MQ1 FleetArrival farm-build; later
+        // PlaceFacility quests are guided by the data-driven MainQuestGuide system via CMS GuideType).
         // Injected per registration; the gate (CanRun / IsQuestActive) compares against it.
         private readonly int questNo;
 
@@ -293,8 +295,12 @@ namespace FS1.Game.World.Homestead
                     // await of the run — the caller fires this in the dialogue-close
                     // callstack, so there is no input-leak frame between the "Dialogue"
                     // blocker release and the guide blockers engaging.
-                    ApplyBlockers(stage);
+                    ApplyBlockers();
                     guideState.SetStage(stage);
+                    Debug.Log($"[MQ1DBG] step resolved stage={stage} "
+                        + $"worldBlocked={input.IsWorldInteractionBlocked.Value} "
+                        + $"shortcutBlocked={input.IsShortcutBlocked.Value} "
+                        + $"editing={editState.IsEditing.Value} placed={IsTargetPlaced()}");
 
                     TutorialGuideStage current = stage;
                     await UniTask.WaitUntil(
@@ -434,22 +440,24 @@ namespace FS1.Game.World.Homestead
             }
         }
 
-        // Stage blocker profile. Stages ①–③: full lock — UI clicks are blocked by the
-        // overlay mask (gameplay blockers cannot gate UI Toolkit), and worldInteraction
-        // additionally kills facility taps/long-presses. Stage ④ RELEASES worldInteraction
-        // only: facility dragging flows through FacilityClickHandler.Update, which
-        // early-returns while that blocker is set — and dragging is required because the 밭
-        // spawns at the camera-center cell, which may overlap blocked footprint cells
-        // (확인 pre-checks passability and toasts).
-        private void ApplyBlockers(TutorialGuideStage stage)
+        // Stage blocker profile — ALL SIX blockers are held for EVERY guided stage (including
+        // stage ④), so nothing in the world or on the HUD is interactive. UI clicks are gated by
+        // the overlay mask (gameplay blockers cannot reach UI Toolkit): stages ①–③ punch ONE hole
+        // (BlockingHole); stage ④ (EditConfirm) dims each chrome region and punches holes for ONLY
+        // the 회전 + 확인(OK) buttons (BlockingChrome). worldInteraction stays blocked in stage ④
+        // too — facility taps/drags flow through FacilityClickHandler.Update, which early-returns
+        // while that blocker is set — so the placed facility CANNOT be dragged and only 회전/확인
+        // respond. (The build facility spawns at the settlement-centre cell the camera is snapped
+        // to — open ground in the guided flow — so repositioning is not needed; 확인 still
+        // pre-checks passability and toasts as a backstop.)
+        private void ApplyBlockers()
         {
             input.SetMovementBlocker(blockerKey, true);
             input.SetCameraDragForce(blockerKey, true);
             input.SetShortcutBlocker(blockerKey, true);
             input.SetCameraZoomBlocker(blockerKey, true);
             input.SetCameraPanBlocker(blockerKey, true);
-            input.SetWorldInteractionBlocker(
-                blockerKey, stage != TutorialGuideStage.EditConfirm);
+            input.SetWorldInteractionBlocker(blockerKey, true);
         }
 
         // Idempotent full release — called from the loop's finally and Dispose.
@@ -462,7 +470,7 @@ namespace FS1.Game.World.Homestead
             input.SetCameraPanBlocker(blockerKey, false);
             input.SetWorldInteractionBlocker(blockerKey, false);
             // Clear the SHARED guide state ONLY while we still own the displayed stage — a
-            // scene-teardown Dispose must never stomp another step's active guide (the MQ3
+            // scene-teardown Dispose must never stomp another step's active guide (the MQ5
             // Homestead→Ocean handoff: the Ocean step may already own its stage when this Homestead
             // step disposes). Blockers above are per-key and always safe to release.
             if (OwnsCurrentStage())

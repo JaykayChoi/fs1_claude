@@ -23,34 +23,34 @@ namespace FS1.Core.DI
             // 없어 zero-pending → 즉시 완료) 후 호출. IDisposable: 씬 언로드 시 OnSceneExited(Port).
             builder.RegisterEntryPoint<PortQuestEntryPoint>(Lifetime.Scoped);
 
-            // MQ3-final guided step — PORT HALF (reward claim). CanRun gates on MainQuestNos.SailToPort
+            // MQ5-final guided step — PORT HALF (reward claim). CanRun gates on MainQuestNos.SailToPort
             // + SceneKey.Port. Highlights the quest section to claim the arrival reward; ends when the
             // claim flips Rewarded (or the scene exits). Its Dispose is the scene-unload blocker-release
             // backstop.
-            builder.RegisterEntryPoint<Mq3PortClaimPresentationStep>(Lifetime.Scoped);
+            builder.RegisterEntryPoint<Mq5PortClaimPresentationStep>(Lifetime.Scoped);
 
-            // MQ4 guided-enter-inn step. CanRun gates on MainQuestNos.EnterInn + SceneKey.Port. Fires
-            // after MQ4's start dialogue closes in Port; highlights the 여관 button until the player
+            // MQ6 guided-enter-inn step. CanRun gates on MainQuestNos.EnterInn + SceneKey.Port. Fires
+            // after MQ6's start dialogue closes in Port; highlights the 여관 button until the player
             // enters the inn (EnterInn → auto-finish). Its Dispose is the blocker-release backstop.
-            builder.RegisterEntryPoint<Mq4EnterInnPresentationStep>(Lifetime.Scoped);
+            builder.RegisterEntryPoint<Mq6EnterInnPresentationStep>(Lifetime.Scoped);
 
-            // MQ5 guided-hire-crew step (multi-stage, self-healing). CanRun gates on
-            // MainQuestNos.HireCrew + SceneKey.Port. Fires after MQ5's start dialogue closes over the
+            // MQ7 guided-hire-crew step (multi-stage, self-healing). CanRun gates on
+            // MainQuestNos.HireCrew + SceneKey.Port. Fires after MQ7's start dialogue closes over the
             // inn popup; funnels 고용하기 → inn 닫기 → quest section (claim) by live (hired, innOpen)
             // state. Its Dispose is the blocker-release backstop.
-            builder.RegisterEntryPoint<Mq5HireCrewPresentationStep>(Lifetime.Scoped);
+            builder.RegisterEntryPoint<Mq7HireCrewPresentationStep>(Lifetime.Scoped);
 
-            // MQ6 guided-buy-cargo step (multi-stage, self-healing). CanRun gates on
-            // MainQuestNos.BuyCargo + SceneKey.Port. Fires after MQ6's start dialogue closes; funnels
+            // MQ8 guided-buy-cargo step (multi-stage, self-healing). CanRun gates on
+            // MainQuestNos.BuyCargo + SceneKey.Port. Fires after MQ8's start dialogue closes; funnels
             // 교역소 → 아이템 구매 → ×10/구매(확정) → 교역소 닫기 → quest section (claim) by live
             // (bought, marketOpen, qtyOpen) state. Its Dispose is the blocker-release backstop.
-            builder.RegisterEntryPoint<Mq6BuyCargoPresentationStep>(Lifetime.Scoped);
+            builder.RegisterEntryPoint<Mq8BuyCargoPresentationStep>(Lifetime.Scoped);
 
-            // MQ7 guided-harbor step (출항소 → Ocean). CanRun gates on MainQuestNos.FastTravelMq7 +
+            // MQ9 guided-harbor step (출항소 → Ocean). CanRun gates on MainQuestNos.FastTravelMq9 +
             // SceneKey.Port. Single-stage: highlights the 출항소 button so the player sails to Ocean,
-            // where the 귀항 chain (Mq7ReturnHomePresentationStep) continues. Its Dispose is the
+            // where the 귀항 chain (Mq9ReturnHomePresentationStep) continues. Its Dispose is the
             // blocker-release backstop.
-            builder.RegisterEntryPoint<Mq7HarborPresentationStep>(Lifetime.Scoped);
+            builder.RegisterEntryPoint<Mq9HarborPresentationStep>(Lifetime.Scoped);
         }
     }
 }

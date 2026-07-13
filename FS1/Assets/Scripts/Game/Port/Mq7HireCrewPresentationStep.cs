@@ -10,10 +10,10 @@ using VContainer.Unity;
 
 namespace FS1.Game.Port
 {
-    // MQ5 (동료 고용하기) guided step — PORT, multi-stage self-healing (CLIENT_RULE §13). Structural
-    // twin of the multi-stage Mq3PortSelectPresentationStep; copy that contract. Fires after MQ5's
-    // start dialogue (CMS PrevStartDialogueNo=500) closes in PortScene — the generalized start-dialogue
-    // gate opens 500 over the inn popup when MQ5 turns Ready (right after MQ4 auto-finishes on inn
+    // MQ7 (동료 고용하기) guided step — PORT, multi-stage self-healing (CLIENT_RULE §13). Structural
+    // twin of the multi-stage Mq5PortSelectPresentationStep; copy that contract. Fires after MQ7's
+    // start dialogue (CMS PrevStartDialogueNo=700) closes in PortScene — the generalized start-dialogue
+    // gate opens 700 over the inn popup when MQ7 turns Ready (right after MQ6 auto-finishes on inn
     // entry). Funnels the player through hire → close → claim:
     //
     //   not hired + inn open   → HireButton     (highlight the tutorial crew's 고용하기 button)
@@ -21,20 +21,20 @@ namespace FS1.Game.Port
     //   hired     + inn open   → InnPopupClose  (highlight the inn 닫기 button)
     //   hired     + inn closed → PortClaimReward (highlight the quest section to claim the reward)
     //
-    // "hired" = MQ5's HasItem condition met: trackStore.ActiveQuestProgress >= CMS QuestCount (the
+    // "hired" = MQ7's HasItem condition met: trackStore.ActiveQuestProgress >= CMS QuestCount (the
     // tutorial crew item was obtained — TrackStore recomputes ActiveQuestProgress on ItemsChanged).
     // "inn open" = IReadOnlyUiViewState.IsOpen(EUiView.Inn). Both are App-State cache reads — NO View
     // access (CLIENT_RULE §13). The self-healing loop re-derives the stage from live state on every
     // change, so closing/reopening the inn, or a relogin landing mid-quest, resolves to the right stage
     // (incl. the "relogin + already hired → straight to the quest-section claim, NOT the inn" case).
     //
-    // TERMINAL: !IsQuestActive() (MQ5 became Rewarded after the claim) OR ct (Port scene unload — the
+    // TERMINAL: !IsQuestActive() (MQ7 became Rewarded after the claim) OR ct (Port scene unload — the
     // service cts cancels this step; finally releases the guide on every path; Dispose repeats it).
     //
     // BLOCKERS: all stages are HUD/popup UI; block all 6 input types under one key. The overlay mask
     // (hole) gates which button is clickable, so the sibling inn cards and Port HUD buttons are
     // swallowed by the dim strips.
-    public sealed class Mq5HireCrewPresentationStep
+    public sealed class Mq7HireCrewPresentationStep
         : IQuestPresentationStep, IInitializable, IDisposable
     {
         private const string BlockerKey = "MainQuest5HireCrew";
@@ -50,10 +50,10 @@ namespace FS1.Game.Port
         // same scene-life; the second RunAsync no-ops while a loop is live.
         private bool isRunning;
 
-        // CMS QuestCount for MQ5 (the HasItem target count), cached per run — the "hired" threshold.
+        // CMS QuestCount for MQ7 (the HasItem target count), cached per run — the "hired" threshold.
         private int questCount;
 
-        public Mq5HireCrewPresentationStep(
+        public Mq7HireCrewPresentationStep(
             IQuestPresentationPipeline pipeline,
             ITutorialGuideState guideState,
             IGameplayInputBlockState input,
@@ -83,7 +83,7 @@ namespace FS1.Game.Port
         }
 
         // Quest-state-only gate (the single CMS touch is QuestCount in RunAsync): AfterStartDialogue,
-        // Port, MQ5, not running, MQ5 active.
+        // Port, MQ7, not running, MQ7 active.
         public bool CanRun(QuestPresentationRequest request)
         {
             return request.Trigger == QuestPresentationTrigger.AfterStartDialogue
@@ -99,7 +99,7 @@ namespace FS1.Game.Port
             if (row == null)
             {
                 Debug.LogError(
-                    $"[Mq5HireCrewPresentationStep] CMS MainQuest row {request.QuestNo.Value} "
+                    $"[Mq7HireCrewPresentationStep] CMS MainQuest row {request.QuestNo.Value} "
                     + "not found — guided hire skipped.");
                 return;
             }
@@ -145,7 +145,7 @@ namespace FS1.Game.Port
             }
         }
 
-        // MQ5 in a guidable state: Ready or InProgress, never Rewarded.
+        // MQ7 in a guidable state: Ready or InProgress, never Rewarded.
         private bool IsQuestActive()
         {
             return trackStore.MainQuest is { Rewarded: false } q
@@ -180,8 +180,8 @@ namespace FS1.Game.Port
         // Idempotent full release — called from the loop's finally and Dispose. Clears the SHARED
         // guide stage ONLY while it currently displays one of THIS step's stages, so a teardown Dispose
         // never stomps another step's active stage. (InnButton / PortClaimReward are also owned by the
-        // MQ4 / MQ3-final steps, but those run for different quests that are already done by the time
-        // MQ5 runs, so there is no concurrent owner.)
+        // MQ6 / MQ5-final steps, but those run for different quests that are already done by the time
+        // MQ7 runs, so there is no concurrent owner.)
         private void ReleaseGuide()
         {
             input.SetMovementBlocker(BlockerKey, false);

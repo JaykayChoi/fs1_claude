@@ -375,7 +375,7 @@ func handleArrive(c *gin.Context) {
 	speed := item.Speed()
 	tol := math.Max(2.0, 0.5*speed)
 
-	// MQ3/7 fast-travel: those tutorial legs sail at the client's faster
+	// MQ5/9 fast-travel: those tutorial legs sail at the client's faster
 	// MainQuestNos.FastTravelFleetSpeed (3) while the server keeps Speed at the normal
 	// OceanFleetSpeed (1) for eta purposes. The fleet therefore arrives sooner than
 	// `elapsed*speed >= pathLen - tol` would allow, so the too-early gate must be SKIPPED for

@@ -7,10 +7,12 @@
       below the dialogue overlay (170) so a re-opened quest dialogue stays operable, and
       below ToastMsg (200) so the placement-fail toast shows over the mask.
 
-      The ROOT ignores picking: in stage 4 (edit confirm) the world must receive facility
-      drag input, and FacilityClickHandler treats ANY pickable element under the pointer as
-      "over UI". Only the dim blocker strips/patches (created here and pooled in C#) pick.
-      The ring and finger are pure decoration and never pick.
+      The ROOT ignores picking so the highlight HOLES (the gaps left between the blocker
+      strips/patches) let clicks reach the real button beneath. Only the dim blocker
+      strips/patches (created here and pooled in C#) pick — they swallow every click they
+      cover. The ring and finger are pure decoration and never pick. (Stage 4 / edit-confirm
+      no longer leaves the world interactive: it is fully blocked except the OK + rotation
+      button holes.)
 
       Geometry (strip rects, hole position, ring/finger placement) is fully driven by
       TutorialGuideOverlayView's 50 ms poll from the live target element bounds, so this
@@ -24,7 +26,7 @@
         <ui:VisualElement name="tutorial-guide__ring" class="tutorial-guide__ring" picking-mode="Ignore" />
         <ui:VisualElement name="tutorial-guide__finger" class="tutorial-guide__finger" picking-mode="Ignore" />
         <!--
-          MQ3 FleetTraveling phase: a FULL-SCREEN pickable dim that blocks ALL input (no
+          MQ5 FleetTraveling phase: a FULL-SCREEN pickable dim that blocks ALL input (no
           highlight hole — the player just watches the guided fast travel) plus a centered
           message. Both are display:none by default (the .hidden modifier) and shown ONLY in
           the FleetTraveling stage by TutorialGuideOverlayView. The block sits BELOW the label

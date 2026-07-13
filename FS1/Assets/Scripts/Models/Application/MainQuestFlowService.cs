@@ -24,7 +24,7 @@ namespace FS1.Models.Application
     //   상태"에서만 돈다 — activeSceneKey == null 가드가 로그인 화면 위 대화를 막는다(과거
     //   homesteadReady 가드와 동일한 의도, Homestead 전용 → 전역으로 일반화). DialogueOverlayView 는
     //   부트 시 eager-resolve 되어 Open() 이 실제로 표시되므로 이 가드는 방어용이 아니라 필수다.
-    //   시작 대화가 어느 씬에서 열리든(MQ1/2/3=Homestead, MQ4=Port) 그 씬 키를 캡처해
+    //   시작 대화가 어느 씬에서 열리든(MQ1/2/5=Homestead, MQ6=Port) 그 씬 키를 캡처해
     //   AfterStartDialogue 연출에 넘긴다. 정확히 하나의 씬만 대화/가이드를 디스패치하므로 set 이 아닌
     //   단일 필드가 맞고, additive 오버랩(Home→Ocean→Port)에서의 정합성은 GameSceneService 가 reveal
     //   언로드 전에 readiness 를 await 하므로 OnSceneReady(incoming) 가 OnSceneExited(outgoing) 보다
@@ -41,7 +41,7 @@ namespace FS1.Models.Application
     //
     // ── 씬별 AfterStartDialogue 재개 + 씬별 cts ──
     // 시작 대화 닫힘(onClosed) 뿐 아니라 InProgress 퀘스트로 씬에 재진입할 때도 AfterStartDialogue
-    // 연출을 재개해야 한다(예: MQ3 의 Ocean 절반, MQ4 의 Port 여관 가이드). OnSceneReady(key) 가
+    // 연출을 재개해야 한다(예: MQ5 의 Ocean 절반, MQ6 의 Port 여관 가이드). OnSceneReady(key) 가
     // InProgress 메인 퀘스트에 대해 RunPostDialogueGuideAsync(q.No, key) 를 발화하고, 각 스텝의
     // CanRun 이 request.SceneKey 로 게이팅하므로 자기 씬일 때만 동작한다.
     // cts 는 씬 키별로 분리한다(sceneCts 맵). Home→Ocean→Port 전환이 ADDITIVE+async 라 incoming 씬이
@@ -169,7 +169,7 @@ namespace FS1.Models.Application
             // original homesteadReady latch existed only to keep the dialogue from opening over
             // LoginScene before a gameplay scene was ready; activeSceneKey == null (the login window)
             // preserves that exact guard. Ocean now ALSO runs TryRunReadyGate — it previously skipped
-            // it — which is correct: no quest becomes Ready in Ocean today (MQ3 is InProgress there,
+            // it — which is correct: no quest becomes Ready in Ocean today (MQ5 is InProgress there,
             // so the gate's State != Ready check no-ops), and if a future CMS edit ever made one Ready
             // in Ocean/Port its start dialogue SHOULD open in that scene. (This is the one
             // unenforced-CMS-invariant residue of the generalization, called out so a future reader
@@ -186,9 +186,9 @@ namespace FS1.Models.Application
         // 중복 발화는 스텝의 isRunning/CanRun 래치가 흡수한다.
         //
         // 두 곳에서 호출된다:
-        //   1. OnSceneReady — 씬 재진입 시 InProgress 퀘스트의 가이드 재개(예: MQ3 Ocean 절반).
+        //   1. OnSceneReady — 씬 재진입 시 InProgress 퀘스트의 가이드 재개(예: MQ5 Ocean 절반).
         //   2. HandleMainQuestChanged — 퀘스트가 같은 씬 안에서 Ready→InProgress 로 전이할 때. 시작
-        //      대화가 없는(PrevStartDialogueNo==0) 퀘스트(MQ7)는 accept 직후 씬 전환/대화 닫힘 없이
+        //      대화가 없는(PrevStartDialogueNo==0) 퀘스트(예: MQ3 창고 건설)는 accept 직후 씬 전환/대화 닫힘 없이
         //      InProgress 가 되는데, ready 게이트가 still-Ready 시점에 발화한 가이드는 누락될 수 있다
         //      (accept 라운드트립이 비동기라 가이드 발화 시점에 퀘스트가 아직 Ready). InProgress 로
         //      안착한 직후 다시 발화하면 — 씬 재진입이 그렇게 하듯 — 안정적으로 가이드가 뜬다. 이미
@@ -268,9 +268,10 @@ namespace FS1.Models.Application
                 return;
             }
             TryRunReadyGate();
-            // Same-scene InProgress resume: a no-dialogue quest (MQ7) flips Ready→InProgress on accept
-            // without a scene re-entry or dialogue close, so re-fire its guide here. The isRunning
-            // latch absorbs the redundant fire when the ready gate's immediate fire already took.
+            // Same-scene InProgress resume: a no-dialogue quest (PrevStartDialogueNo==0, e.g. MQ3
+            // 창고 건설) flips Ready→InProgress on accept without a scene re-entry or dialogue close,
+            // so re-fire its guide here. The isRunning latch absorbs the redundant fire when the
+            // ready gate's immediate fire already took.
             TryResumeInProgressGuide();
         }
 
@@ -323,19 +324,18 @@ namespace FS1.Models.Application
 
             if (row.PrevStartDialogueNo == 0)
             {
-                // 시작 대화가 없는 퀘스트(예: MQ7 정착지로 이동, MQ9 100레벨 달성). 닫힘으로 가이드를
-                // 게이팅할 대화가 없으므로, 즉시 accept 하고 현재 씬에서 AfterStartDialogue 가이드를
-                // 바로 발화한다(MQ7 = 출항소 하이라이트). isDialoguePending 은 accept 라운드트립 동안
-                // 재진입을 막고 AcceptWithPendingGuardAsync 의 finally 에서 해제된다. 매칭 스텝이 없는
-                // 퀘스트(MQ9)는 스텝 0개로 즉시 반환 → 무해한 no-op.
+                // 시작 대화가 없는 퀘스트(예: MQ3 창고 건설(데이터 기반 PlaceFacility 가이드), MQ15
+                // 100레벨 달성). 닫힘으로 가이드를 게이팅할 대화가 없으므로, 즉시 accept 하고 현재
+                // 씬에서 AfterStartDialogue 가이드를 바로 발화한다. isDialoguePending 은 accept
+                // 라운드트립 동안 재진입을 막고 AcceptWithPendingGuardAsync 의 finally 에서 해제된다.
+                // 매칭 스텝이 없는 퀘스트(MQ15)는 스텝 0개로 즉시 반환 → 무해한 no-op.
                 //
                 // 불변식: PrevStartDialogueNo==0 인 퀘스트는 (a) 매칭 스텝이 없거나 (b) 스텝의 CanRun 이
                 // EQuestState.Ready 를 허용해야 한다 — 이 즉시 발화는 accept 라운드트립(비동기) 완료 전,
-                // 즉 퀘스트가 아직 Ready 인 시점에 돈다. 단, 이 still-Ready 발화는 누락될 수 있어
-                // (관측: MQ7 최초 Port 진입 시 출항소 하이라이트 미표시) 신뢰의 주체가 아니다 — 안착한
-                // InProgress 에서 HandleMainQuestChanged → TryResumeInProgressGuide 가 동일 씬에서 다시
-                // 발화하는 것이 신뢰 경로다(씬 재진입의 InProgress 재개와 같은 메커니즘). 두 발화는 스텝의
-                // isRunning/CanRun 래치로 디듀프된다.
+                // 즉 퀘스트가 아직 Ready 인 시점에 돈다. 단, 이 still-Ready 발화는 누락될 수 있어 신뢰의
+                // 주체가 아니다 — 안착한 InProgress 에서 HandleMainQuestChanged →
+                // TryResumeInProgressGuide 가 동일 씬에서 다시 발화하는 것이 신뢰 경로다(씬 재진입의
+                // InProgress 재개와 같은 메커니즘). 두 발화는 스텝의 isRunning/CanRun 래치로 디듀프된다.
                 isDialoguePending = true;
                 AcceptWithPendingGuardAsync(mainQuest.No).Forget();
                 RunPostDialogueGuideAsync(mainQuest.No, activeSceneKey).Forget();
@@ -356,7 +356,7 @@ namespace FS1.Models.Application
             }
 
             // Capture the active scene so the gate's pipeline token + the post-dialogue guide fire
-            // for the scene the dialogue opens in (Homestead for MQ1/2/3, Port for MQ4).
+            // for the scene the dialogue opens in (Homestead for MQ1/2/5, Port for MQ6).
             RunReadyGateAsync(mainQuest.No, row, activeSceneKey).Forget();
         }
 
@@ -410,7 +410,7 @@ namespace FS1.Models.Application
                     // 입력이 새는 프레임이 없다. accept 라운드트립과는 의도적으로 병행: 스텝 CanRun 이
                     // Ready(수락 진행 중)와 InProgress 둘 다 허용한다. sceneKey 는 Open 시점에 캡처한
                     // 값이라(나중에 다시 읽지 않음) 늦은 씬 전환이 이 클로저와 경쟁할 수 없다 —
-                    // MQ1/2/3 은 Homestead, MQ4 는 Port 에서 열린다.
+                    // MQ1/2/5 은 Homestead, MQ6 는 Port 에서 열린다.
                     RunPostDialogueGuideAsync(no, sceneKey).Forget();
                 });
         }

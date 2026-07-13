@@ -9,24 +9,25 @@ using VContainer.Unity;
 
 namespace FS1.Game.Port
 {
-    // MQ7 (정착지로 이동) guided step — PORT HALF (CLIENT_RULE §13). Structural twin of the single-stage
-    // Mq4EnterInnPresentationStep; copy that contract. MQ7 has NO start dialogue (CMS
-    // PrevStartDialogueNo=0), so MainQuestFlowService accepts it immediately on Ready and fires the
-    // AfterStartDialogue guide right away (plus on each scene re-entry via OnSceneReady's InProgress
-    // resume). When that fires in PortScene this step highlights the 출항소(harbor) button so the player
-    // sails to the Ocean scene, where the 귀항 chain (Mq7ReturnHomePresentationStep) continues.
+    // MQ9 (정착지로 이동) guided step — PORT HALF (CLIENT_RULE §13). Structural twin of the single-stage
+    // Mq6EnterInnPresentationStep; copy that contract. MQ9 has a start dialogue (CMS
+    // PrevStartDialogueNo=900), so MainQuestFlowService opens it on Ready like any other guided quest
+    // and fires the AfterStartDialogue guide once it closes (plus on each scene re-entry via
+    // OnSceneReady's InProgress resume). When that fires in PortScene this step highlights the
+    // 출항소(harbor) button so the player sails to the Ocean scene, where the 귀항 chain
+    // (Mq9ReturnHomePresentationStep) continues.
     //
     // Single stage: HarborButton (port-hud__building--harbor). The only forward transition is leaving
     // the scene (the 출항소 click loads Ocean → Port unloads), which the ct (scene-exit cancel) handles.
-    // MQ7 can never be Completable in Port — arriving at port 1 loads Homestead, never Port — so a
+    // MQ9 can never be Completable in Port — arriving at port 1 loads Homestead, never Port — so a
     // single stage is correct here.
     //
-    // TERMINAL: !IsQuestActive (MQ7 left its window — a desync) OR ct (the normal path: 출항소 click →
+    // TERMINAL: !IsQuestActive (MQ9 left its window — a desync) OR ct (the normal path: 출항소 click →
     // Ocean loads → OnSceneExited(Port) cancels the cts).
     //
     // BLOCKER PROFILE: the 출항소 button is a HUD button gated by the overlay mask; block all 6 input
     // types under one key so the sibling Port HUD buttons can't leak the player elsewhere.
-    public sealed class Mq7HarborPresentationStep
+    public sealed class Mq9HarborPresentationStep
         : IQuestPresentationStep, IInitializable, IDisposable
     {
         private const string BlockerKey = "MainQuest7Harbor";
@@ -40,7 +41,7 @@ namespace FS1.Game.Port
         // same scene-life; the second RunAsync no-ops while a loop is live.
         private bool isRunning;
 
-        public Mq7HarborPresentationStep(
+        public Mq9HarborPresentationStep(
             IQuestPresentationPipeline pipeline,
             ITutorialGuideState guideState,
             IGameplayInputBlockState input,
@@ -65,12 +66,12 @@ namespace FS1.Game.Port
             ReleaseGuide();
         }
 
-        // Quest-state-only gate (CMS-free): AfterStartDialogue, Port, MQ7, not running, MQ7 active.
+        // Quest-state-only gate (CMS-free): AfterStartDialogue, Port, MQ9, not running, MQ9 active.
         public bool CanRun(QuestPresentationRequest request)
         {
             return request.Trigger == QuestPresentationTrigger.AfterStartDialogue
                 && request.SceneKey == SceneKey.Port
-                && request.QuestNo.Value == MainQuestNos.FastTravelMq7
+                && request.QuestNo.Value == MainQuestNos.FastTravelMq9
                 && !isRunning
                 && IsQuestActive();
         }
@@ -115,11 +116,11 @@ namespace FS1.Game.Port
             }
         }
 
-        // MQ7 in a guidable state: Ready or InProgress, never Rewarded.
+        // MQ9 in a guidable state: Ready or InProgress, never Rewarded.
         private bool IsQuestActive()
         {
             return trackStore.MainQuest is { Rewarded: false } q
-                && q.No.Value == MainQuestNos.FastTravelMq7
+                && q.No.Value == MainQuestNos.FastTravelMq9
                 && (q.State == EQuestState.Ready || q.State == EQuestState.InProgress);
         }
 

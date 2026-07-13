@@ -4,7 +4,7 @@ namespace FS1.Models.Application
 {
     // Shared, pure, enum-agnostic derivation of the PlaceFacility guide's three catalog stages
     // (construct button → category tab → facility card) from live BottomTray state. Extracted so
-    // the MQ1/MQ8 guided-build tutorial (MqPlaceFacilityPresentationStep) and the non-blocking
+    // the MQ1/MQ3 guided-build tutorial (MqPlaceFacilityPresentationStep) and the non-blocking
     // MainQuestGuideController drive the SAME logic and cannot drift — a divergence between them
     // would let the two flows highlight different steps for identical tray state.
     //

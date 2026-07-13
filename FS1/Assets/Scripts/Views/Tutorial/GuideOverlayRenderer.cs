@@ -33,9 +33,13 @@ namespace FS1.Views.Tutorial
     //     swallow everything else AND make FacilityClickHandler's IsPointerOverUIToolkit treat the
     //     dimmed area as UI (kills world taps). An unresolved target fails CLOSED (full-screen dim,
     //     no highlight) so a missing element can never leave input unblocked.
-    //   - BlockingChrome (ApplyChrome): pickable patches over each HUD chrome region + the edit
-    //     action bar's back/keep/sell buttons ONLY — the world stays un-covered and the root
-    //     ignores picking, so facility dragging keeps flowing.
+    //   - BlockingChrome (ApplyChrome): a FULL-SCREEN pickable block (same coverage as
+    //     BlockingHole) minus the live-button holes for ONLY the edit action bar's 확인(OK) +
+    //     회전(rotation) buttons — every other element (HUD chrome, the rest of the action bar,
+    //     the world) is covered and unclickable. The patches are transparent (--clear) so the
+    //     scene still reads through, but nothing except those two buttons can be pressed. (This
+    //     replaces the former per-region enumeration, which leaked any chrome element it did not
+    //     list; a full-screen seed can't miss one.)
     //   - Traveling (ApplyTravel): a full-screen pickable dim that blocks ALL input + the centered
     //     fast-travel message; no highlight hole.
     //   - DismissableHint (ApplyHole with this mode): SAME strip geometry as BlockingHole, but a
@@ -71,7 +75,7 @@ namespace FS1.Views.Tutorial
         // resting just inside the target rather than dead-centre on the edge.
         private const float FingerTipNudgeY = 40f;
 
-        // MQ3/MQ7 FleetTraveling message: vertical anchor as a fraction of the ACTUAL panel height
+        // MQ5/MQ9 FleetTraveling message: vertical anchor as a fraction of the ACTUAL panel height
         // (3/4 down — sits in the lower quarter, well clear of the HUD chrome). Fraction
         // not absolute px so it tracks any aspect ratio (UI_TOOLKIT.md: anchor to the real panel,
         // never absolute 1080 coords). Horizontal anchor is the panel's mid-width (centered).
@@ -82,32 +86,10 @@ namespace FS1.Views.Tutorial
         private const string TravelMessageTable = "CommonUI";
         private const string TravelMessageKey = "Loc_TutorialFastTravel";
 
-        // BlockingChrome regions to block (verified against hud-chrome.uxml / bottom-tray.uxml /
-        // facility-edit-actionbar). The patches are INVISIBLE (see the --clear USS class):
-        // they only swallow clicks, no grey boxes over each region. Every target resolves by name
-        // panel-wide (first match). main-hud__nav-btns is now the SINGLE consolidated medal row, so
-        // the former three-identically-named-rows ambiguity is gone. top-bar__res-row is the
-        // currency-pill strip folded into the chrome document (TopBarView removed) — it is the
-        // visible currency region during the Homestead build tutorial.
-        private static readonly string[] ChromePatchTargets =
-        {
-            "top-bar__res-row",
-            "main-hud__profile",
-            "main-hud__quest",
-            "main-hud__chat-bar",
-            "main-hud__top-right",
-            "main-hud__nav-btns",
-            "main-hud__bottom-tray",
-            "facility-edit-actionbar__back",
-            "facility-edit-actionbar__keep",
-            "facility-edit-actionbar__sell",
-        };
-
-        // Buttons that stay LIVE in BlockingChrome. The edit action bar floats OVER the bottom
-        // tray, so the tray patch would otherwise cover (and swallow clicks on) these — their
-        // rects are punched OUT of every overlapping patch. Each hole equals the button's
-        // rect exactly: inside it the topmost-drawn button wins the pick, so no tray sliver
-        // under a hole ever becomes clickable.
+        // Buttons that stay LIVE in BlockingChrome (stage ④). The full-screen block covers
+        // everything else; these two rects are punched OUT of it so ONLY 확인(OK) + 회전(rotation)
+        // are clickable. Each hole equals the button's rect exactly, resolved by name panel-wide
+        // (first match) and re-resolved per tick (the action bar can appear a frame late).
         private static readonly string[] ChromeAllowedTargets =
         {
             "facility-edit-actionbar__ok",
@@ -125,7 +107,7 @@ namespace FS1.Views.Tutorial
         private readonly VisualElement stripRight;
         private readonly VisualElement ring;
         private readonly VisualElement finger;
-        // MQ3 FleetTraveling phase: a full-screen pickable dim (blocks ALL input) + the centered
+        // MQ5 FleetTraveling phase: a full-screen pickable dim (blocks ALL input) + the centered
         // fast-travel StrokeFillLabel. Both hidden except in the Traveling mode.
         private readonly VisualElement travelBlock;
         private readonly StrokeFillLabel travelLabel;
@@ -142,6 +124,8 @@ namespace FS1.Views.Tutorial
         // True only while the most recent ApplyHole selected DismissableHint — gates the strip
         // pointer-down dismiss so blocking modes never dismiss.
         private bool dismissActive;
+        // [MQ1DBG] Change-detection for the chrome-coverage log (avoids 50 ms poll spam).
+        private string lastChromeDbgSig;
 
         public GuideOverlayRenderer(
             VisualElement root,
@@ -212,17 +196,18 @@ namespace FS1.Views.Tutorial
             PlaceOrHideHighlight(holeLocal, pad);
         }
 
-        // BlockingChrome paint: world stays open; dim each chrome region individually while the
-        // highlight (ring/finger) points at the one live target (the edit-confirm OK button). The
-        // strips are collapsed to zero — this mode does NOT punch a strip hole.
-        public void ApplyChrome(Rect? holeLocal, float pad)
+        // BlockingChrome paint: a full-screen block minus the OK + rotation holes, with the
+        // highlight (ring/finger) on the OK button (holeLocal). The strips are collapsed to zero —
+        // the full-screen coverage is done by the pooled patches (LayoutChromePatches), which also
+        // punch out the two live-button holes so those stay clickable.
+        public void ApplyChrome(Rect? holeLocal, Rect rootBound, float pad)
         {
             dismissActive = false;
             SetStrip(stripTop, 0, 0, 0, 0);
             SetStrip(stripBottom, 0, 0, 0, 0);
             SetStrip(stripLeft, 0, 0, 0, 0);
             SetStrip(stripRight, 0, 0, 0, 0);
-            LayoutChromePatches();
+            LayoutChromePatches(rootBound);
             PlaceOrHideHighlight(holeLocal, pad);
         }
 
@@ -396,7 +381,7 @@ namespace FS1.Views.Tutorial
             SetStrip(stripRight, hole.xMax, hole.yMin, Mathf.Max(0, w - hole.xMax), hole.height);
         }
 
-        private void LayoutChromePatches()
+        private void LayoutChromePatches(Rect rootBound)
         {
             // Live-button holes, re-resolved per tick (the action bar can appear a frame late).
             allowedRectBuffer.Clear();
@@ -409,34 +394,44 @@ namespace FS1.Views.Tutorial
                 }
             }
 
-            int used = 0;
-            foreach (string name in ChromePatchTargets)
+            // Seed the block from the WHOLE screen (root-local: origin 0,0, size = root's
+            // worldBound — the root is a full-screen absolute element, so LayoutHoleStrips treats
+            // it the same way), then subtract the OK + rotation holes. Everything else — all HUD
+            // chrome, the rest of the action bar, the world — is covered, so it can't leak. Each
+            // hole subtraction splits an overlapping rect into up to 4 disjoint parts.
+            patchRectBuffer.Clear();
+            patchRectBuffer.Add(new Rect(0f, 0f, rootBound.width, rootBound.height));
+            foreach (Rect hole in allowedRectBuffer)
             {
-                VisualElement el = ResolveVisible(name);
-                if (el == null)
-                {
-                    continue;
-                }
-                patchRectBuffer.Clear();
-                patchRectBuffer.Add(ToLocal(el.worldBound));
-                foreach (Rect hole in allowedRectBuffer)
-                {
-                    SubtractRectInPlace(patchRectBuffer, hole);
-                }
-                foreach (Rect r in patchRectBuffer)
-                {
-                    VisualElement patch = GetOrCreatePatch(used);
-                    used++;
-                    patch.style.display = DisplayStyle.Flex;
-                    patch.style.left = r.xMin;
-                    patch.style.top = r.yMin;
-                    patch.style.width = r.width;
-                    patch.style.height = r.height;
-                }
+                SubtractRectInPlace(patchRectBuffer, hole);
+            }
+
+            int used = 0;
+            foreach (Rect r in patchRectBuffer)
+            {
+                VisualElement patch = GetOrCreatePatch(used);
+                used++;
+                patch.style.display = DisplayStyle.Flex;
+                patch.style.left = r.xMin;
+                patch.style.top = r.yMin;
+                patch.style.width = r.width;
+                patch.style.height = r.height;
             }
             for (int i = used; i < chromePatches.Count; i++)
             {
                 chromePatches[i].style.display = DisplayStyle.None;
+            }
+
+            // [MQ1DBG] Coverage summary (change-detected so the 50 ms poll doesn't spam): the seed
+            // size, how many allowed holes (OK/rotation) resolved, and how many patches now cover
+            // the screen. holes=0 → full-screen single patch (everything blocked, incl. OK);
+            // patches=0 → NOTHING covered (leak). allowed rects show where the holes are.
+            string dbg = $"seed={rootBound.width}x{rootBound.height} holes={allowedRectBuffer.Count} "
+                + $"patches={used} allowed=[{string.Join("; ", allowedRectBuffer)}]";
+            if (dbg != lastChromeDbgSig)
+            {
+                lastChromeDbgSig = dbg;
+                Debug.Log("[MQ1DBG] LayoutChromePatches " + dbg);
             }
         }
 
@@ -507,7 +502,7 @@ namespace FS1.Views.Tutorial
             HideRingAndFinger();
         }
 
-        // Toggles the MQ3 FleetTraveling block + message. The block is pickable (swallows all
+        // Toggles the MQ5 FleetTraveling block + message. The block is pickable (swallows all
         // clicks/taps beneath); the label only displays. Visibility is the shared .hidden class
         // (display:none) so it costs nothing while idle. On show, the label is re-centered by its
         // GeometryChangedEvent (CenterTravelLabel) once it lays out at the new visibility.

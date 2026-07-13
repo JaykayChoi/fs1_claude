@@ -838,8 +838,8 @@ namespace FS1.Core.DI
 
             // 항구 팝업의 열린-항구 식별자 (PortPopupView 가 단일 writer). PopupVisibilityState 의
             // EUiView.PortPopup 가 "팝업 열림"만 알려주는 반면, 이건 어느 항구인지(No)를 보유한다 —
-            // MQ3 가이드가 타깃 항구 일치 판정에 사용. Singleton 이라 영속 PortPopupView(캐시) 와
-            // 씬-스코프 MQ3 Ocean 스텝이 같은 인스턴스를 공유한다.
+            // MQ5 가이드가 타깃 항구 일치 판정에 사용. Singleton 이라 영속 PortPopupView(캐시) 와
+            // 씬-스코프 MQ5 Ocean 스텝이 같은 인스턴스를 공유한다.
             builder.Register<PortPopupState>(Lifetime.Singleton)
                 .As<IReadOnlyPortPopupState>()
                 .As<IPortPopupState>()
@@ -915,6 +915,19 @@ namespace FS1.Core.DI
             // at boot for scene-away cancel (DI_GUIDE Rule 4); IDisposable unsubscribes.
             builder.RegisterEntryPoint<MainQuestGuideController>(Lifetime.Singleton)
                 .As<IMainQuestGuideService>()
+                .AsSelf();
+
+            // Idle input-activity tracker — the single per-frame reader of "seconds since last
+            // deliberate input" (bare mouse-move excluded), consumed by the idle guide driver.
+            // ITickable entry point (SafeAreaDriver / HudInputDriver precedent).
+            builder.RegisterEntryPoint<InputActivityService>(Lifetime.Singleton)
+                .As<IInputActivityService>()
+                .AsSelf();
+            // MainQuest guide idle auto-trigger — raises IQuestIdleTriggerNotifier.Triggered after
+            // GuideTriggerIdleSec of inactivity so HudHeaderSection runs the quest-section tap;
+            // x2 backoff per user dismiss. ITickable + IInitializable (subscribes GuideDismissed).
+            builder.RegisterEntryPoint<MainQuestIdleGuideDriver>(Lifetime.Singleton)
+                .As<IQuestIdleTriggerNotifier>()
                 .AsSelf();
 
             // Build mode — plain (non-reactive) Application State holding the
@@ -1010,8 +1023,14 @@ namespace FS1.Core.DI
             }
             if (popupManagerPrefab != null)
             {
+                // .AsSelf() is mandatory: chaining .As<IReadOnlyPopupPresence>() alone would drop
+                // the concrete self-registration that PopupViewBase / PersistentHudCoordinator /
+                // HudInputDriver resolve. The idle guide driver reads the interface (all-popup
+                // "any open?" signal, incl. Fleet/reward which carry no ViewKey).
                 builder.RegisterComponentInNewPrefab(popupManagerPrefab, Lifetime.Scoped)
-                    .DontDestroyOnLoad();
+                    .DontDestroyOnLoad()
+                    .As<IReadOnlyPopupPresence>()
+                    .AsSelf();
             }
             if (hudManagerPrefab != null)
             {
@@ -1195,6 +1214,13 @@ namespace FS1.Core.DI
             // loader filled, never a second copy. It has no dependencies (a plain Secure*
             // model), so AsSelf with no interface is sufficient.
             builder.Register<LocalItemModel>(Lifetime.Singleton).AsSelf();
+            // LocalUserModel is a SHARED singleton (like LocalItemModel): the go s.Store().User
+            // mirror holding the Secure* homestead_expansion_count. LocalAuthBackend seeds it at
+            // login, LocalUserBackend write-through-advances it on expand, and LocalTrackWorld READS
+            // it for the ExpandTile quest completion value — all the SAME instance (the cheat-defense
+            // invariant: the completion check reads the very count the expand advanced). Plain
+            // Secure* model, no dependencies — AsSelf only.
+            builder.Register<LocalUserModel>(Lifetime.Singleton).AsSelf();
             // LocalItemWorld is the localbackend witem mirror — the shared item-economy math/model-op
             // layer the mutation backends (Mail, etc.) call for validation (ValidateOptionalDiff),
             // grant-apply (ApplyGrantedRows) and grant-diff (BuildGrantedItemDiff). It wraps the

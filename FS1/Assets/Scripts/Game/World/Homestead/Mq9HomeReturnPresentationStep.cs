@@ -10,14 +10,14 @@ using VContainer.Unity;
 
 namespace FS1.Game.World.Homestead
 {
-    // MQ7 (정착지로 이동) guided step — HOMESTEAD HALF (CLIENT_RULE §13). Structural twin of the
-    // multi-stage Mq5HireCrewPresentationStep; copy that contract. Two roles, by live state:
+    // MQ9 (정착지로 이동) guided step — HOMESTEAD HALF (CLIENT_RULE §13). Structural twin of the
+    // multi-stage Mq7HireCrewPresentationStep; copy that contract. Two roles, by live state:
     //
     //   arrived (Completable) → ClaimReward — the fleet has reached port 1 (ArrivePort satisfied), so
     //                           the 귀항 voyage ended by loading Homestead (OceanSceneManager arrival →
     //                           LoadHomesteadFromGameAsync). Highlight the quest section to claim the
-    //                           MQ7 reward. This is the NORMAL forward end of the MQ7 chain.
-    //   not arrived           → SailButton — relogin recovery: the player relogged while MQ7 was still
+    //                           MQ9 reward. This is the NORMAL forward end of the MQ9 chain.
+    //   not arrived           → SailButton — relogin recovery: the player relogged while MQ9 was still
     //                           InProgress and the fleet was NOT yet home, so they land in Homestead with
     //                           the fleet parked at the foreign port. Highlight the ocean button — which
     //                           routes to PortScene (fleet parked there) → 출항소 → Ocean → 귀항 — to send
@@ -28,15 +28,15 @@ namespace FS1.Game.World.Homestead
     // App-State cache reads — NO View access (CLIENT_RULE §13). The self-healing loop re-derives the
     // stage on every change.
     //
-    // ClaimReward / SailButton are SHARED stage values (MQ1/MQ2 own ClaimReward; Mq3Sail /
-    // ForeignPortReturn own SailButton), but those quests are long done by the time MQ7 runs, so there
-    // is no concurrent owner — only this step manipulates the stage while MQ7 is active.
+    // ClaimReward / SailButton are SHARED stage values (MQ1/MQ2 own ClaimReward; Mq5Sail /
+    // ForeignPortReturn own SailButton), but those quests are long done by the time MQ9 runs, so there
+    // is no concurrent owner — only this step manipulates the stage while MQ9 is active.
     //
-    // TERMINAL: !IsQuestActive() (MQ7 became Rewarded after the claim) OR ct (Homestead unload — the
+    // TERMINAL: !IsQuestActive() (MQ9 became Rewarded after the claim) OR ct (Homestead unload — the
     // SailButton recovery path: the player pressed the ocean button and Homestead unloads).
     //
     // BLOCKERS: both stages are HUD buttons gated by the overlay mask; block all 6 input types.
-    public sealed class Mq7HomeReturnPresentationStep
+    public sealed class Mq9HomeReturnPresentationStep
         : IQuestPresentationStep, IInitializable, IDisposable
     {
         private const string BlockerKey = "MainQuest7HomeReturn";
@@ -51,10 +51,10 @@ namespace FS1.Game.World.Homestead
         // same scene-life; the second RunAsync no-ops while a loop is live.
         private bool isRunning;
 
-        // CMS QuestCount for MQ7 (ArrivePort target = 1), cached per run — the "arrived" threshold.
+        // CMS QuestCount for MQ9 (ArrivePort target = 1), cached per run — the "arrived" threshold.
         private int questCount;
 
-        public Mq7HomeReturnPresentationStep(
+        public Mq9HomeReturnPresentationStep(
             IQuestPresentationPipeline pipeline,
             ITutorialGuideState guideState,
             IGameplayInputBlockState input,
@@ -82,12 +82,12 @@ namespace FS1.Game.World.Homestead
         }
 
         // Quest-state-only gate (the single CMS touch is QuestCount in RunAsync): AfterStartDialogue,
-        // Homestead, MQ7, not running, MQ7 active.
+        // Homestead, MQ9, not running, MQ9 active.
         public bool CanRun(QuestPresentationRequest request)
         {
             return request.Trigger == QuestPresentationTrigger.AfterStartDialogue
                 && request.SceneKey == SceneKey.Homestead
-                && request.QuestNo.Value == MainQuestNos.FastTravelMq7
+                && request.QuestNo.Value == MainQuestNos.FastTravelMq9
                 && !isRunning
                 && IsQuestActive();
         }
@@ -98,7 +98,7 @@ namespace FS1.Game.World.Homestead
             if (row == null)
             {
                 Debug.LogError(
-                    $"[Mq7HomeReturnPresentationStep] CMS MainQuest row {request.QuestNo.Value} "
+                    $"[Mq9HomeReturnPresentationStep] CMS MainQuest row {request.QuestNo.Value} "
                     + "not found — guided home-return skipped.");
                 return;
             }
@@ -144,11 +144,11 @@ namespace FS1.Game.World.Homestead
             }
         }
 
-        // MQ7 in a guidable state: Ready or InProgress, never Rewarded.
+        // MQ9 in a guidable state: Ready or InProgress, never Rewarded.
         private bool IsQuestActive()
         {
             return trackStore.MainQuest is { Rewarded: false } q
-                && q.No.Value == MainQuestNos.FastTravelMq7
+                && q.No.Value == MainQuestNos.FastTravelMq9
                 && (q.State == EQuestState.Ready || q.State == EQuestState.InProgress);
         }
 

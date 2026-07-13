@@ -70,7 +70,7 @@
     translate: 0 -12px;
 }
 
-/* ── MQ3 FleetTraveling phase ──────────────────────────────────────────────────────────
+/* ── MQ5 FleetTraveling phase ──────────────────────────────────────────────────────────
    Full-screen dim that BLOCKS ALL input during the guided fast-travel (no highlight hole —
    the player only watches the fleet sail). PICKABLE (default picking-mode in UXML) so it
    swallows every click/tap on the HUD and world beneath, exactly like the hole strips do,

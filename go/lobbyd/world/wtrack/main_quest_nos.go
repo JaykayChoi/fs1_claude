@@ -14,21 +14,21 @@ const (
 	// The first-production guided quest (MQ2).
 	MainQuestNoFirstProduction cms.FMainQuestNo = 2
 
-	// The sail-to-port guided quest (MQ3) — the first guided ocean voyage. Fast-travels.
-	MainQuestNoSailToPort cms.FMainQuestNo = 3
+	// The sail-to-port guided quest (MQ5) — the first guided ocean voyage. Fast-travels.
+	MainQuestNoSailToPort cms.FMainQuestNo = 5
 
-	// A future tutorial quest (MQ7) that also fast-travels. Defined here only so the
-	// fast-travel set reads by name; it has no other server logic yet.
-	MainQuestNoFastTravel7 cms.FMainQuestNo = 7
+	// The return-home tutorial quest (MQ9, 정착지로 이동) — the second guided sail leg back to
+	// the homestead port. Also fast-travels. Defined here so the fast-travel set reads by name.
+	MainQuestNoFastTravel9 cms.FMainQuestNo = 9
 )
 
 // IsFastTravelQuest reports whether the active main quest is one of the fast-travel tutorial
-// legs (MQ3/MQ7). During such a leg the fleet sails at the client's faster
+// legs (MQ5/MQ9). During such a leg the fleet sails at the client's faster
 // MainQuestNos.FastTravelFleetSpeed (the server keeps fleet Speed at the normal
 // genv.OceanFleetSpeed for eta purposes), so the arrive-too-early validation in
 // route/fleet.handleArrive is SKIPPED for these quests — otherwise the legitimately faster
 // arrival would be rejected as CodeArriveTooEarly. The localbackend LocalFleetBackend mirrors this
 // skip via the client-side MainQuestNos.IsFastTravelQuest; keep all three in sync.
 func IsFastTravelQuest(mainQuestNo cms.FMainQuestNo) bool {
-	return mainQuestNo == MainQuestNoSailToPort || mainQuestNo == MainQuestNoFastTravel7
+	return mainQuestNo == MainQuestNoSailToPort || mainQuestNo == MainQuestNoFastTravel9
 }

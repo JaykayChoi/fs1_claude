@@ -28,7 +28,7 @@ namespace FS1.Core.DI
             // Awake/Build/[Inject] Construct → gate would still be null in Awake →
             // RegisterPending no-ops → the empty gate completes immediately → silent
             // pop-in on EVERY Ocean entry. The build-callback site avoids that.
-            // Ocean readiness gate 완료 후 MQ3 가이드의 Ocean 절반을 재개하는 진입점
+            // Ocean readiness gate 완료 후 MQ5 가이드의 Ocean 절반을 재개하는 진입점
             // (HomesteadQuestEntryPoint 의 미러). IAsyncStartable: gate 완료 후
             // MainQuestFlowService.OnOceanSceneReady() 호출 → AfterStartDialogue(SceneKey.Ocean)
             // 재발화. IDisposable: 씬 언로드 시 OnOceanSceneExited() 로 in-flight Ocean 가이드 취소 +
@@ -36,19 +36,19 @@ namespace FS1.Core.DI
             // 등록하므로, 이 진입점의 gate await 는 토큰이 존재한 뒤 시작된다.
             builder.RegisterEntryPoint<OceanQuestEntryPoint>(Lifetime.Scoped);
 
-            // MQ3 guided-sail tutorial — OCEAN HALF. Same AfterStartDialogue + self-healing
+            // MQ5 guided-sail tutorial — OCEAN HALF. Same AfterStartDialogue + self-healing
             // contract as the homestead steps; CanRun gates on MainQuestNos.SailToPort +
-            // SceneKey.Ocean, so the pipeline only runs it on Ocean for MQ3. Funnels port-list
+            // SceneKey.Ocean, so the pipeline only runs it on Ocean for MQ5. Funnels port-list
             // button → target-port card → 이동 button; terminal = fleet departed toward the target.
             // Its Dispose is the scene-unload blocker-release backstop.
-            builder.RegisterEntryPoint<FS1.Game.Ocean.Mq3PortSelectPresentationStep>(Lifetime.Scoped);
+            builder.RegisterEntryPoint<FS1.Game.Ocean.Mq5PortSelectPresentationStep>(Lifetime.Scoped);
 
-            // MQ7 guided-return-home tutorial — OCEAN HALF. CanRun gates on MainQuestNos.FastTravelMq7 +
+            // MQ9 guided-return-home tutorial — OCEAN HALF. CanRun gates on MainQuestNos.FastTravelMq9 +
             // SceneKey.Ocean. Funnels 귀항 button → confirm 확인 → FleetTraveling (the SAME fast-travel
-            // speed + block + Loc_TutorialFastTravel overlay MQ3 reuses); terminal = Ocean unload on
-            // arrival at port 1 (→ Homestead, where Mq7HomeReturnPresentationStep claims). Its Dispose
+            // speed + block + Loc_TutorialFastTravel overlay MQ5 reuses); terminal = Ocean unload on
+            // arrival at port 1 (→ Homestead, where Mq9HomeReturnPresentationStep claims). Its Dispose
             // is the scene-unload blocker-release backstop.
-            builder.RegisterEntryPoint<FS1.Game.Ocean.Mq7ReturnHomePresentationStep>(Lifetime.Scoped);
+            builder.RegisterEntryPoint<FS1.Game.Ocean.Mq9ReturnHomePresentationStep>(Lifetime.Scoped);
 
             builder.RegisterBuildCallback(resolver =>
             {
