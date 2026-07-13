@@ -372,6 +372,9 @@ func TestGetNonAccumulatingValueDefensiveEmpty(t *testing.T) {
 	if v := GetNonAccumulatingValue(s, cms.TrackingTypeEnterInn, 0, 0); v != 1 {
 		t.Errorf("GetNonAccumulatingValue(EnterInn) = %d, want 1 (입장=완료)", v)
 	}
+	if v := GetNonAccumulatingValue(s, cms.TrackingTypeEnterAuction, 0, 0); v != 1 {
+		t.Errorf("GetNonAccumulatingValue(EnterAuction) = %d, want 1 (입장=완료)", v)
+	}
 	emptyZero := []cms.ETrackingType{
 		cms.TrackingTypeProduction,
 		cms.TrackingTypeArrivePort,
@@ -402,6 +405,27 @@ func TestAutoFinishEnterInnCompletes(t *testing.T) {
 		}
 		if err := IsMainQuestCompleted(s); err != nil {
 			t.Fatalf("EnterInn auto-finish quest must be complete (value 1 >= QuestCount 1), got %v", err)
+		}
+	})
+}
+
+// TestAutoFinishEnterAuctionCompletes — auto-finish EnterAuction 퀘스트(QuestCount=1)는 서버에서
+// 즉시 완료된다(value 1 >= 1). EnterInn 과 동형(입장=완료 이벤트성, 비적립형) — 거래소 HUD 를
+// 연 클라가 complete 요청을 보내면 서버는 항상 1 로 완료 처리한다.
+func TestAutoFinishEnterAuctionCompletes(t *testing.T) {
+	rows := []*cms.FMainQuestRow{
+		{No: 1, TrackingType: cms.TrackingTypeEnterAuction, QuestCount: 1, IsAutoFinishOnComplete: true},
+	}
+	withFakeMainQuestRows(t, rows, func() {
+		s := newFakeSession()
+		s.Store().Track.MainQuest.Row = rows[0]
+		s.Store().Track.MainQuest.State = cms.QuestStateInProgress
+
+		if cms.IsAccumulatingTrackingType(cms.TrackingTypeEnterAuction) {
+			t.Fatal("EnterAuction must be non-accumulating")
+		}
+		if err := IsMainQuestCompleted(s); err != nil {
+			t.Fatalf("EnterAuction auto-finish quest must be complete (value 1 >= QuestCount 1), got %v", err)
 		}
 	})
 }

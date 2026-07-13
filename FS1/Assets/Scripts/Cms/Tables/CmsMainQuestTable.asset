@@ -20,6 +20,7 @@ MonoBehaviour:
     ConditionValue2: 0
     QuestCount: 1
     GuideType: 0
+    GuideTriggerIdleSec: 0
     PrevStartDialogueNo: 100
     PrevEndDialogueNo: 117
     IsAutoFinishOnComplete: 0
@@ -33,6 +34,7 @@ MonoBehaviour:
     ConditionValue2: 0
     QuestCount: 1
     GuideType: 0
+    GuideTriggerIdleSec: 0
     PrevStartDialogueNo: 200
     PrevEndDialogueNo: 200
     IsAutoFinishOnComplete: 0
@@ -46,12 +48,13 @@ MonoBehaviour:
     ConditionValue2: 0
     QuestCount: 1
     GuideType: 1
+    GuideTriggerIdleSec: 3
     PrevStartDialogueNo: 0
     PrevEndDialogueNo: 0
     IsAutoFinishOnComplete: 0
     RewardItemNos: 0300000001000000
     RewardItemAmounts: 64000000e8030000
-    UsePlayTrack: 1
+    UsePlayTrack: 0
   - No: 4
     DescSource: "\uC81C\uBD84\uC18C \uAC74\uC124\uD558\uAE30"
     TrackingType: 3
@@ -59,12 +62,13 @@ MonoBehaviour:
     ConditionValue2: 0
     QuestCount: 1
     GuideType: 1
+    GuideTriggerIdleSec: 3
     PrevStartDialogueNo: 0
     PrevEndDialogueNo: 0
     IsAutoFinishOnComplete: 0
     RewardItemNos: 0300000001000000
     RewardItemAmounts: 64000000e8030000
-    UsePlayTrack: 1
+    UsePlayTrack: 0
   - No: 5
     DescSource: "\uB9C8\uB370\uC774\uB77C\uB85C \uC774\uB3D9"
     TrackingType: 4
@@ -72,6 +76,7 @@ MonoBehaviour:
     ConditionValue2: 0
     QuestCount: 1
     GuideType: 0
+    GuideTriggerIdleSec: 0
     PrevStartDialogueNo: 500
     PrevEndDialogueNo: 501
     IsAutoFinishOnComplete: 0
@@ -80,11 +85,12 @@ MonoBehaviour:
     UsePlayTrack: 0
   - No: 6
     DescSource: "\uC5EC\uAD00 \uC785\uC7A5"
-    TrackingType: 6
+    TrackingType: 7
     ConditionValue1: 0
     ConditionValue2: 0
     QuestCount: 1
     GuideType: 0
+    GuideTriggerIdleSec: 0
     PrevStartDialogueNo: 600
     PrevEndDialogueNo: 600
     IsAutoFinishOnComplete: 1
@@ -98,6 +104,7 @@ MonoBehaviour:
     ConditionValue2: 0
     QuestCount: 1
     GuideType: 0
+    GuideTriggerIdleSec: 0
     PrevStartDialogueNo: 700
     PrevEndDialogueNo: 711
     IsAutoFinishOnComplete: 0
@@ -111,6 +118,7 @@ MonoBehaviour:
     ConditionValue2: 1
     QuestCount: 10
     GuideType: 0
+    GuideTriggerIdleSec: 0
     PrevStartDialogueNo: 800
     PrevEndDialogueNo: 800
     IsAutoFinishOnComplete: 0
@@ -124,32 +132,35 @@ MonoBehaviour:
     ConditionValue2: 0
     QuestCount: 1
     GuideType: 0
+    GuideTriggerIdleSec: 0
     PrevStartDialogueNo: 900
-    PrevEndDialogueNo: 914
+    PrevEndDialogueNo: 900
     IsAutoFinishOnComplete: 0
     RewardItemNos: 0300000001000000
     RewardItemAmounts: 64000000e8030000
     UsePlayTrack: 0
   - No: 10
-    DescSource: "\uBC00\uAC00\uB8E8 \uC218\uD655\uD558\uAE30"
-    TrackingType: 2
-    ConditionValue1: 3000
-    ConditionValue2: 1
-    QuestCount: 1
-    GuideType: 2
-    PrevStartDialogueNo: 0
-    PrevEndDialogueNo: 0
-    IsAutoFinishOnComplete: 0
-    RewardItemNos: 0300000001000000
-    RewardItemAmounts: 64000000e8030000
-    UsePlayTrack: 1
-  - No: 11
     DescSource: "\uBAA9\uC7AC \uD558\uC5ED\uD558\uAE30"
     TrackingType: 2
     ConditionValue1: 3122
     ConditionValue2: 1
     QuestCount: 1
     GuideType: 3
+    GuideTriggerIdleSec: 3
+    PrevStartDialogueNo: 1000
+    PrevEndDialogueNo: 1014
+    IsAutoFinishOnComplete: 0
+    RewardItemNos: 0300000001000000
+    RewardItemAmounts: 64000000e8030000
+    UsePlayTrack: 1
+  - No: 11
+    DescSource: "\uBC00 \uC218\uD655\uD558\uAE30"
+    TrackingType: 2
+    ConditionValue1: 3000
+    ConditionValue2: 1
+    QuestCount: 1
+    GuideType: 2
+    GuideTriggerIdleSec: 3
     PrevStartDialogueNo: 0
     PrevEndDialogueNo: 0
     IsAutoFinishOnComplete: 0
@@ -163,12 +174,13 @@ MonoBehaviour:
     ConditionValue2: 0
     QuestCount: 1
     GuideType: 4
+    GuideTriggerIdleSec: 3
     PrevStartDialogueNo: 0
     PrevEndDialogueNo: 0
     IsAutoFinishOnComplete: 0
     RewardItemNos: 0300000001000000
     RewardItemAmounts: 64000000e8030000
-    UsePlayTrack: 1
+    UsePlayTrack: 0
   - No: 13
     DescSource: "\uC870\uC120\uC18C \uAC74\uC124\uD558\uAE30"
     TrackingType: 3
@@ -176,6 +188,7 @@ MonoBehaviour:
     ConditionValue2: 0
     QuestCount: 1
     GuideType: 1
+    GuideTriggerIdleSec: 3
     PrevStartDialogueNo: 0
     PrevEndDialogueNo: 0
     IsAutoFinishOnComplete: 0
@@ -184,11 +197,12 @@ MonoBehaviour:
     UsePlayTrack: 0
   - No: 14
     DescSource: "\uAC70\uB798\uC18C \uBC29\uBB38\uD558\uAE30"
-    TrackingType: 7
+    TrackingType: 8
     ConditionValue1: 0
     ConditionValue2: 0
     QuestCount: 1
-    GuideType: 5
+    GuideType: 6
+    GuideTriggerIdleSec: 3
     PrevStartDialogueNo: 0
     PrevEndDialogueNo: 0
     IsAutoFinishOnComplete: 0
@@ -196,12 +210,41 @@ MonoBehaviour:
     RewardItemAmounts: 64000000e8030000
     UsePlayTrack: 0
   - No: 15
+    DescSource: "\uACF5\uAD00 \uAC74\uC124\uD558\uAE30"
+    TrackingType: 3
+    ConditionValue1: 31
+    ConditionValue2: 0
+    QuestCount: 1
+    GuideType: 1
+    GuideTriggerIdleSec: 3
+    PrevStartDialogueNo: 0
+    PrevEndDialogueNo: 0
+    IsAutoFinishOnComplete: 0
+    RewardItemNos: 0300000001000000
+    RewardItemAmounts: 64000000e8030000
+    UsePlayTrack: 0
+  - No: 16
+    DescSource: "\uC601\uD1A0 \uD655\uC7A5\uD558\uAE30"
+    TrackingType: 6
+    ConditionValue1: 0
+    ConditionValue2: 0
+    QuestCount: 1
+    GuideType: 5
+    GuideTriggerIdleSec: 3
+    PrevStartDialogueNo: 0
+    PrevEndDialogueNo: 0
+    IsAutoFinishOnComplete: 0
+    RewardItemNos: 0300000001000000
+    RewardItemAmounts: 64000000e8030000
+    UsePlayTrack: 0
+  - No: 17
     DescSource: "100\uB808\uBCA8 \uB2EC\uC131"
-    TrackingType: 8
+    TrackingType: 9
     ConditionValue1: 0
     ConditionValue2: 0
     QuestCount: 100
     GuideType: 0
+    GuideTriggerIdleSec: 0
     PrevStartDialogueNo: 0
     PrevEndDialogueNo: 0
     IsAutoFinishOnComplete: 0

@@ -68,12 +68,13 @@ func testMainQuest(t *testing.T) {
 		// GetNonAccumulatingValue 가 0 // TODO 인) Production/ArrivePort/HasCargo/HireCrew 를
 		// auto-finish 로 표시하면 값 0 < QuestCount 라 영구 미완료(stuck)가 되어 플레이어가 막힌다.
 		// 완료 가능 집합: GetItem(적립 카운트), HasItem/PlaceFacility(현재상태 구현),
-		// EnterInn(입장=완료, 서버 값 1). IMPORTANT: GetNonAccumulatingValue/적립 경로에 완료 값을
-		// 구현해 새 타입을 auto-finish 가능하게 만들면 이 집합도 함께 갱신할 것.
+		// EnterInn/EnterAuction(입장=완료, 서버 값 1). IMPORTANT: GetNonAccumulatingValue/적립 경로에
+		// 완료 값을 구현해 새 타입을 auto-finish 가능하게 만들면 이 집합도 함께 갱신할 것.
 		if row.IsAutoFinishOnComplete {
 			switch row.TrackingType {
 			case cms.TrackingTypeGetItem, cms.TrackingTypeHasItem,
-				cms.TrackingTypePlaceFacility, cms.TrackingTypeEnterInn:
+				cms.TrackingTypePlaceFacility, cms.TrackingTypeEnterInn,
+				cms.TrackingTypeEnterAuction:
 				// ok — 완료 값이 구현된 타입
 			default:
 				t.Fatalf("MainQuest %d: IsAutoFinishOnComplete=true on tracking type %v has no implemented completion value (would be permanently stuck)",

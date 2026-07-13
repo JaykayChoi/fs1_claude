@@ -40,27 +40,27 @@ MonoBehaviour:
     IsVisibleWhenLocked: 0
   - No: 6
     UnlockType: 0
-    ConditionValue1: 15
+    ConditionValue1: 17
     ConditionValue2: 1
     IsVisibleWhenLocked: 0
   - No: 7
     UnlockType: 0
-    ConditionValue1: 15
+    ConditionValue1: 17
     ConditionValue2: 1
     IsVisibleWhenLocked: 0
   - No: 8
     UnlockType: 0
-    ConditionValue1: 15
+    ConditionValue1: 17
     ConditionValue2: 1
     IsVisibleWhenLocked: 0
   - No: 9
     UnlockType: 0
-    ConditionValue1: 15
-    ConditionValue2: 1
+    ConditionValue1: 13
+    ConditionValue2: 2
     IsVisibleWhenLocked: 0
   - No: 10
     UnlockType: 0
-    ConditionValue1: 15
+    ConditionValue1: 11
     ConditionValue2: 1
     IsVisibleWhenLocked: 0
   - No: 11

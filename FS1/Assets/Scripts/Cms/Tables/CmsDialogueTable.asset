@@ -460,18 +460,25 @@ MonoBehaviour:
     Shake: 0
   - No: 900
     LeftCrewNo: 1
+    RightCrewNo: 0
+    IsSpeakerLeft: 1
+    ContentSource: "\uC774\uC81C \uB3CC\uC544\uAC00\uC790. \uC774\uC0AC\uBCA8\uB77C\uAC00
+      \uAE30\uB2E4\uB9AC\uACE0 \uC788\uACA0\uC5B4."
+    Shake: 0
+  - No: 1000
+    LeftCrewNo: 1
     RightCrewNo: 2
     IsSpeakerLeft: 1
     ContentSource: "\uC774\uC0AC\uBCA8\uB77C~ \uB098 \uB3CC\uC544\uC654\uC5B4!"
     Shake: 0
-  - No: 901
+  - No: 1001
     LeftCrewNo: 1
     RightCrewNo: 2
     IsSpeakerLeft: 0
     ContentSource: "\uC5B4\uC11C\uC640. \uC751? \uC606\uC5D0 \uC5EC\uC790\uB294 \uB204\uAD6C\uC57C?
       \uB108 \uC124\uB9C8...."
     Shake: 0
-  - No: 902
+  - No: 1002
     LeftCrewNo: 1
     RightCrewNo: 2
     IsSpeakerLeft: 1
@@ -479,14 +486,14 @@ MonoBehaviour:
       \uD55C\uB098 \uC6B8\uB9AC\uB77C\uB294 \uBD84\uC774\uC57C! \uB18D\uC0AC\uC640
       \uAE38\uC308\uC5D0 \uACBD\uD5D8\uC774 \uB9CE\uC73C\uC2E0 \uBD84\uC774\uC57C!"
     Shake: 0
-  - No: 903
+  - No: 1003
     LeftCrewNo: 1
     RightCrewNo: 2
     IsSpeakerLeft: 0
     ContentSource: "\uADF8\uB7F0\uB370 \uC65C \uC5EC\uC790\uC57C? \uAC8C\uB2E4\uAC00
       \uC800\uB7F0 \uBBF8\uC778\uC774\uB77C\uB2C8..."
     Shake: 0
-  - No: 904
+  - No: 1004
     LeftCrewNo: 1
     RightCrewNo: 2
     IsSpeakerLeft: 1
@@ -495,7 +502,7 @@ MonoBehaviour:
       \uC880 \uADF8\uB807\uC796\uC544? \uADF8\uB798\uC11C \uCCAB \uACE0\uC6A9\uC740
       \uC5EC\uC790\uBD84\uC73C\uB85C \uCC3E\uC558\uC9C0."
     Shake: 0
-  - No: 905
+  - No: 1005
     LeftCrewNo: 1
     RightCrewNo: 2
     IsSpeakerLeft: 0
@@ -503,7 +510,7 @@ MonoBehaviour:
       \uC131\uBCC4\uC740 \uC2E0\uACBD\uC4F0\uC9C0 \uB9D0\uACE0 \uC2E4\uB825\uC788\uACE0
       \uBBFF\uC744\uB9CC\uD55C \uBD84\uC73C\uB85C \uBAA8\uC154\uC640."
     Shake: 0
-  - No: 906
+  - No: 1006
     LeftCrewNo: 1
     RightCrewNo: 2
     IsSpeakerLeft: 1
@@ -511,26 +518,26 @@ MonoBehaviour:
       \uC544\uB984\uB2E4\uC6B4 \uC678\uBAA8 \uB9CC\uD07C\uC774\uB098 \uB113\uC740
       \uB9C8\uC74C\uC744 \uAC00\uC9C0\uC2E0...."
     Shake: 0
-  - No: 907
+  - No: 1007
     LeftCrewNo: 1
     RightCrewNo: 2
     IsSpeakerLeft: 0
     ContentSource: .....
     Shake: 0
-  - No: 908
+  - No: 1008
     LeftCrewNo: 1
     RightCrewNo: 2
     IsSpeakerLeft: 1
     ContentSource: "\uD760\uD760 \uC774\uC81C \uBB50\uD560\uAE4C? \uBAA9\uC7AC\uB97C
       \uC870\uAE08 \uC0AC\uC654\uB294\uB370 \uCC3D\uACE0\uB85C \uC62E\uAE38\uAE4C?"
     Shake: 0
-  - No: 909
+  - No: 1009
     LeftCrewNo: 1
     RightCrewNo: 2
     IsSpeakerLeft: 0
     ContentSource: "\uADF8\uB798 \uC800\uB9AC \uAEBC\uC838."
     Shake: 0
-  - No: 910
+  - No: 1010
     LeftCrewNo: 2
     RightCrewNo: 31
     IsSpeakerLeft: 1
@@ -539,27 +546,27 @@ MonoBehaviour:
       \uC774 \uAC1C\uCC99\uC9C0\uB97C \uAD00\uB9AC\uD558\uB294 \uC601\uC8FC \uB300\uB9AC\uC608\uC694.
       \uC544\uAE4C\uB294 \uC870\uAE08 \uC2E4\uB840\uD588\uC5B4\uC694."
     Shake: 0
-  - No: 911
+  - No: 1011
     LeftCrewNo: 2
     RightCrewNo: 31
     IsSpeakerLeft: 0
     ContentSource: "\uAD1C\uCC2E\uC544\uC694. \uB77C\uD30C\uC5D8 \uC120\uC7A5\uB2D8\uC774
       \uC6CC\uB099 \uC694\uB780\uD558\uAC8C \uC18C\uAC1C\uD558\uC154\uC11C\uC694."
     Shake: 0
-  - No: 912
+  - No: 1012
     LeftCrewNo: 2
     RightCrewNo: 31
     IsSpeakerLeft: 1
     ContentSource: "\uADF8 \uC778\uAC04\uC740 \uC870\uC6A9\uD788 \uBB58 \uD558\uB294
       \uBC95\uC774 \uC5C6\uC8E0."
     Shake: 0
-  - No: 913
+  - No: 1013
     LeftCrewNo: 2
     RightCrewNo: 31
     IsSpeakerLeft: 0
     ContentSource: "\uB300\uCDA9 \uC54C \uAC83 \uAC19\uC544\uC694."
     Shake: 0
-  - No: 914
+  - No: 1014
     LeftCrewNo: 2
     RightCrewNo: 31
     IsSpeakerLeft: 1

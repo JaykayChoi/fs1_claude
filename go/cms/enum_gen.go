@@ -1239,9 +1239,10 @@ const (
 	MainQuestGuideTypeHarvestAllButton EMainQuestGuideType = 2
 	MainQuestGuideTypeUnloadAllButton  EMainQuestGuideType = 3
 	MainQuestGuideTypeProduction       EMainQuestGuideType = 4
-	MainQuestGuideTypeEnterAuction     EMainQuestGuideType = 5
+	MainQuestGuideTypeExpandTile       EMainQuestGuideType = 5
+	MainQuestGuideTypeEnterAuction     EMainQuestGuideType = 6
 )
-const MainQuestGuideTypeMax EMainQuestGuideType = 6
+const MainQuestGuideTypeMax EMainQuestGuideType = 7
 
 var gMainQuestGuideTypeValues = map[string]EMainQuestGuideType{
 	"None":             MainQuestGuideTypeNone,
@@ -1249,6 +1250,7 @@ var gMainQuestGuideTypeValues = map[string]EMainQuestGuideType{
 	"HarvestAllButton": MainQuestGuideTypeHarvestAllButton,
 	"UnloadAllButton":  MainQuestGuideTypeUnloadAllButton,
 	"Production":       MainQuestGuideTypeProduction,
+	"ExpandTile":       MainQuestGuideTypeExpandTile,
 	"EnterAuction":     MainQuestGuideTypeEnterAuction,
 }
 
@@ -1258,6 +1260,7 @@ var gMainQuestGuideTypeNames = map[EMainQuestGuideType]string{
 	MainQuestGuideTypeHarvestAllButton: "HarvestAllButton",
 	MainQuestGuideTypeUnloadAllButton:  "UnloadAllButton",
 	MainQuestGuideTypeProduction:       "Production",
+	MainQuestGuideTypeExpandTile:       "ExpandTile",
 	MainQuestGuideTypeEnterAuction:     "EnterAuction",
 }
 
@@ -1467,11 +1470,12 @@ const (
 	TrackingTypePlaceFacility ETrackingType = 3
 	TrackingTypeArrivePort    ETrackingType = 4
 	TrackingTypeHasCargo      ETrackingType = 5
-	TrackingTypeEnterInn      ETrackingType = 6
-	TrackingTypeEnterAuction  ETrackingType = 7
-	TrackingTypeUserLevel     ETrackingType = 8
+	TrackingTypeExpandTile    ETrackingType = 6
+	TrackingTypeEnterInn      ETrackingType = 7
+	TrackingTypeEnterAuction  ETrackingType = 8
+	TrackingTypeUserLevel     ETrackingType = 9
 )
-const TrackingTypeMax ETrackingType = 9
+const TrackingTypeMax ETrackingType = 10
 
 var gTrackingTypeValues = map[string]ETrackingType{
 	"Production":    TrackingTypeProduction,
@@ -1480,6 +1484,7 @@ var gTrackingTypeValues = map[string]ETrackingType{
 	"PlaceFacility": TrackingTypePlaceFacility,
 	"ArrivePort":    TrackingTypeArrivePort,
 	"HasCargo":      TrackingTypeHasCargo,
+	"ExpandTile":    TrackingTypeExpandTile,
 	"EnterInn":      TrackingTypeEnterInn,
 	"EnterAuction":  TrackingTypeEnterAuction,
 	"UserLevel":     TrackingTypeUserLevel,
@@ -1492,6 +1497,7 @@ var gTrackingTypeNames = map[ETrackingType]string{
 	TrackingTypePlaceFacility: "PlaceFacility",
 	TrackingTypeArrivePort:    "ArrivePort",
 	TrackingTypeHasCargo:      "HasCargo",
+	TrackingTypeExpandTile:    "ExpandTile",
 	TrackingTypeEnterInn:      "EnterInn",
 	TrackingTypeEnterAuction:  "EnterAuction",
 	TrackingTypeUserLevel:     "UserLevel",

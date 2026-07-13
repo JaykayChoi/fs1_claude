@@ -246,6 +246,8 @@ main_quest:
       type: int32
     - name: guide_type
       type: ref.enum.main_quest_guide_type
+    - name: guide_trigger_idle_sec
+      type: int32
     - name: prev_start_dialogue_no
       type: ref.id.dialogue
       nullable: true

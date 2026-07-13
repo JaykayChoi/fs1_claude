@@ -1,16 +1,18 @@
-﻿OID,No,Desc,TrackingType,ConditionValue1,ConditionValue2,QuestCount,GuideType,PrevStartDialogueNo,PrevEndDialogueNo,IsAutoFinishOnComplete,RewardItemNos,RewardItemAmounts,UsePlayTrack
-1,1,밭 만들기,PlaceFacility,101,0,1,None,100,117,0,"(3,1)","(100,1000)",0
-2,2,밀 재배하기,Production,1,0,1,None,200,200,0,"(3,1)","(100,1000)",0
-3,3,창고 건설하기,PlaceFacility,30,0,1,PlaceFacility,0,0,0,"(3,1)","(100,1000)",TRUE
-4,4,제분소 건설하기,PlaceFacility,123,0,1,PlaceFacility,0,0,0,"(3,1)","(100,1000)",TRUE
-5,5,마데이라로 이동,ArrivePort,2,0,1,None,500,501,0,"(3,1)","(100,1000)",0
-6,6,여관 입장,EnterInn,0,0,1,None,600,600,TRUE,"","",0
-7,7,동료 고용하기,HasItem,5030,0,1,None,700,711,0,"(3,1)","(100,1000)",0
-8,8,목재 구매하기,HasCargo,3122,1,10,None,800,800,0,"(3,1)","(100,1000)",0
-9,9,정착지로 이동,ArrivePort,1,0,1,None,900,914,0,"(3,1)","(100,1000)",0
-10,10,밀가루 수확하기,GetItem,3000,1,1,HarvestAllButton,0,0,0,"(3,1)","(100,1000)",TRUE
-11,11,목재 하역하기,GetItem,3122,1,1,UnloadAllButton,0,0,0,"(3,1)","(100,1000)",TRUE
-12,12,밀가루 생산하기,Production,30,0,1,Production,0,0,0,"(3,1)","(100,1000)",TRUE
-13,13,조선소 건설하기,PlaceFacility,32,0,1,PlaceFacility,0,0,0,"(3,1)","(100,1000)",0
-14,14,거래소 방문하기,EnterAuction,0,0,1,EnterAuction,0,0,0,"(3,1)","(100,1000)",0
-15,15,100레벨 달성,UserLevel,0,0,100,None,0,0,0,"(3,1)","(100,1000)",0
+﻿OID,No,Desc,TrackingType,ConditionValue1,ConditionValue2,QuestCount,GuideType,GuideTriggerIdleSec,PrevStartDialogueNo,PrevEndDialogueNo,IsAutoFinishOnComplete,RewardItemNos,RewardItemAmounts,UsePlayTrack
+1,1,밭 만들기,PlaceFacility,101,0,1,None,0,100,117,0,"(3,1)","(100,1000)",0
+2,2,밀 재배하기,Production,1,0,1,None,0,200,200,0,"(3,1)","(100,1000)",0
+3,3,창고 건설하기,PlaceFacility,30,0,1,PlaceFacility,3,0,0,0,"(3,1)","(100,1000)",0
+4,4,제분소 건설하기,PlaceFacility,123,0,1,PlaceFacility,3,0,0,0,"(3,1)","(100,1000)",0
+5,5,마데이라로 이동,ArrivePort,2,0,1,None,0,500,501,0,"(3,1)","(100,1000)",0
+6,6,여관 입장,EnterInn,0,0,1,None,0,600,600,TRUE,"","",0
+7,7,동료 고용하기,HasItem,5030,0,1,None,0,700,711,0,"(3,1)","(100,1000)",0
+8,8,목재 구매하기,HasCargo,3122,1,10,None,0,800,800,0,"(3,1)","(100,1000)",0
+9,9,정착지로 이동,ArrivePort,1,0,1,None,0,900,900,0,"(3,1)","(100,1000)",0
+10,10,목재 하역하기,GetItem,3122,1,1,UnloadAllButton,3,1000,1014,0,"(3,1)","(100,1000)",TRUE
+11,11,밀 수확하기,GetItem,3000,1,1,HarvestAllButton,3,0,0,0,"(3,1)","(100,1000)",TRUE
+12,12,밀가루 생산하기,Production,30,0,1,Production,3,0,0,0,"(3,1)","(100,1000)",0
+13,13,조선소 건설하기,PlaceFacility,32,0,1,PlaceFacility,3,0,0,0,"(3,1)","(100,1000)",0
+14,14,거래소 방문하기,EnterAuction,0,0,1,EnterAuction,3,0,0,0,"(3,1)","(100,1000)",0
+15,15,공관 건설하기,PlaceFacility,31,0,1,PlaceFacility,3,0,0,0,"(3,1)","(100,1000)",0
+16,16,영토 확장하기,ExpandTile,0,0,1,ExpandTile,3,0,0,0,"(3,1)","(100,1000)",0
+17,17,100레벨 달성,UserLevel,0,0,100,None,0,0,0,0,"(3,1)","(100,1000)",0

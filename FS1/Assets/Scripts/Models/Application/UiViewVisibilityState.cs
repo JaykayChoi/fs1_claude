@@ -27,6 +27,7 @@ namespace FS1.Models.Application
     public sealed class UiViewVisibilityState : IReadOnlyUiViewState, IInitializable, IDisposable
     {
         private readonly IReadOnlyPortHudState portHud;
+        private readonly IReadOnlyAuctionHudState auctionHud;
         private readonly IReadOnlyPopupVisibilityState popup;
 
         // HUD 백엔드 키 → 해당 *HudState.IsActive. 여기 없는 키는 IsOpen 에서 팝업 소스로 떨어진다.
@@ -36,26 +37,31 @@ namespace FS1.Models.Application
 
         public UiViewVisibilityState(
             IReadOnlyPortHudState portHud,
+            IReadOnlyAuctionHudState auctionHud,
             IReadOnlyPopupVisibilityState popup)
         {
             this.portHud = portHud;
+            this.auctionHud = auctionHud;
             this.popup = popup;
 
             hudSources = new Dictionary<EUiView, IReadOnlyReactiveProperty<bool>>
             {
                 { EUiView.PortHud, portHud.IsActive },
+                { EUiView.Auction, auctionHud.IsActive },
             };
         }
 
         public void Initialize()
         {
             portHud.IsActive.ValueChanged += OnHudChanged;
+            auctionHud.IsActive.ValueChanged += OnHudChanged;
             popup.Changed += OnPopupChanged;
         }
 
         public void Dispose()
         {
             portHud.IsActive.ValueChanged -= OnHudChanged;
+            auctionHud.IsActive.ValueChanged -= OnHudChanged;
             popup.Changed -= OnPopupChanged;
         }
 

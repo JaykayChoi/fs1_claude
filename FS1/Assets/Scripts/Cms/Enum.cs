@@ -1319,8 +1319,9 @@ namespace FS1.Cms
         HarvestAllButton = 2,
         UnloadAllButton = 3,
         Production = 4,
-        EnterAuction = 5,
-        Max = 6
+        ExpandTile = 5,
+        EnterAuction = 6,
+        Max = 7
     }
 
     public static class EMainQuestGuideTypeExtensions
@@ -1332,6 +1333,7 @@ namespace FS1.Cms
             { "HarvestAllButton", EMainQuestGuideType.HarvestAllButton },
             { "UnloadAllButton", EMainQuestGuideType.UnloadAllButton },
             { "Production", EMainQuestGuideType.Production },
+            { "ExpandTile", EMainQuestGuideType.ExpandTile },
             { "EnterAuction", EMainQuestGuideType.EnterAuction },
         };
         
@@ -1342,10 +1344,11 @@ namespace FS1.Cms
             { EMainQuestGuideType.HarvestAllButton, "HarvestAllButton" },
             { EMainQuestGuideType.UnloadAllButton, "UnloadAllButton" },
             { EMainQuestGuideType.Production, "Production" },
+            { EMainQuestGuideType.ExpandTile, "ExpandTile" },
             { EMainQuestGuideType.EnterAuction, "EnterAuction" },
         };
         
-        public const int Max = 6;
+        public const int Max = 7;
         
         public static bool IsValid(this EMainQuestGuideType value)
         {
@@ -1563,10 +1566,11 @@ namespace FS1.Cms
         PlaceFacility = 3,
         ArrivePort = 4,
         HasCargo = 5,
-        EnterInn = 6,
-        EnterAuction = 7,
-        UserLevel = 8,
-        Max = 9
+        ExpandTile = 6,
+        EnterInn = 7,
+        EnterAuction = 8,
+        UserLevel = 9,
+        Max = 10
     }
 
     public static class ETrackingTypeExtensions
@@ -1579,6 +1583,7 @@ namespace FS1.Cms
             { "PlaceFacility", ETrackingType.PlaceFacility },
             { "ArrivePort", ETrackingType.ArrivePort },
             { "HasCargo", ETrackingType.HasCargo },
+            { "ExpandTile", ETrackingType.ExpandTile },
             { "EnterInn", ETrackingType.EnterInn },
             { "EnterAuction", ETrackingType.EnterAuction },
             { "UserLevel", ETrackingType.UserLevel },
@@ -1592,12 +1597,13 @@ namespace FS1.Cms
             { ETrackingType.PlaceFacility, "PlaceFacility" },
             { ETrackingType.ArrivePort, "ArrivePort" },
             { ETrackingType.HasCargo, "HasCargo" },
+            { ETrackingType.ExpandTile, "ExpandTile" },
             { ETrackingType.EnterInn, "EnterInn" },
             { ETrackingType.EnterAuction, "EnterAuction" },
             { ETrackingType.UserLevel, "UserLevel" },
         };
         
-        public const int Max = 9;
+        public const int Max = 10;
         
         public static bool IsValid(this ETrackingType value)
         {

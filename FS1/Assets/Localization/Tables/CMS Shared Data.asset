@@ -13187,6 +13187,74 @@ MonoBehaviour:
     m_Key: main_quest_15_desc
     m_Metadata:
       m_Items: []
+  - m_Id: 28318407929483264
+    m_Key: dialogue_1000_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408067895296
+    m_Key: dialogue_1001_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408067895297
+    m_Key: dialogue_1002_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408067895298
+    m_Key: dialogue_1003_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408067895299
+    m_Key: dialogue_1004_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408067895300
+    m_Key: dialogue_1005_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408067895301
+    m_Key: dialogue_1006_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408067895302
+    m_Key: dialogue_1007_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408067895303
+    m_Key: dialogue_1008_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408067895304
+    m_Key: dialogue_1009_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408067895305
+    m_Key: dialogue_1010_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408067895306
+    m_Key: dialogue_1011_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408067895307
+    m_Key: dialogue_1012_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408067895308
+    m_Key: dialogue_1013_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408067895309
+    m_Key: dialogue_1014_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408076283904
+    m_Key: main_quest_16_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28318408076283905
+    m_Key: main_quest_17_desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

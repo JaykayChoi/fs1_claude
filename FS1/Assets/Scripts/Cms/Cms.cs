@@ -408,6 +408,7 @@ namespace FS1.Cms
         public int ConditionValue2;
         public int QuestCount;
         public EMainQuestGuideType GuideType;
+        public int GuideTriggerIdleSec;
         public int PrevStartDialogueNo;
         public int PrevEndDialogueNo;
         public bool IsAutoFinishOnComplete;
