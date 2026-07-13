@@ -158,8 +158,26 @@ namespace FS1.Editor.Build
             string[] extraDefines = development ? null : new[] { "FS1_STEAM_RELEASE" };
 
             string outputDir = GetOutputDir(development ? "windows-dev" : "windows");
+            string playerDir = Path.Combine(outputDir, ProductName);
+
+            // Unity's StandaloneWindows post-processor refuses to build into a player folder
+            // a previous build populated with a DIFFERENT scripting backend (Mono2x vs IL2CPP),
+            // hard-failing with "Build path contains a project previously built with the …
+            // scripting backend" unless the folder is cleaned. PlayerBuilder never persists a
+            // backend change, but flipping Standalone Mono2x→IL2CPP in ProjectSettings leaves
+            // the stale folder stamped with the old backend, so the next release build dies on
+            // it. Delete the player folder up front so every Windows build starts clean and is
+            // backend-agnostic. Safe: the build regenerates the whole folder, and steam_appid.txt
+            // is re-copied afterward by PackWindowsArtifacts. (Android emits a single .apk with
+            // no such folder, so this conflict can't arise there — which is why an Android build
+            // of the same commit succeeds while Windows fails.)
+            if (Directory.Exists(playerDir))
+            {
+                Directory.Delete(playerDir, true);
+            }
+
             if (!Run(BuildTarget.StandaloneWindows64,
-                Path.Combine(outputDir, ProductName, ProductName + ".exe"),
+                Path.Combine(playerDir, ProductName + ".exe"),
                 development ? BuildOptions.Development : BuildOptions.None,
                 extraDefines))
             {
