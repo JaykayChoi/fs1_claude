@@ -660,6 +660,8 @@
     background-image: url("../../../Resources/Art/UI/Icons/icon-mail.png");
 }
 
+/* Event entry — lives inside main-hud__expand-row, revealed by the unfold toggle
+   alongside crew/fleet. */
 #main-hud__event-button {
     background-image: url("../../../Resources/Art/UI/Icons/icon-event.png");
 }
@@ -668,7 +670,7 @@
     background-image: url("../../../Resources/Art/UI/Icons/icon-unfold.png");
 }
 
-/* Crew (동료) + Fleet (함대) — the two buttons revealed by the unfold toggle.
+/* Crew (동료) + Fleet (함대) — revealed by the unfold toggle inside main-hud__expand-row.
    Sticker glyphs authored in design/icon_candidates/final_icons.mjs (crew = two
    companion figures, fleet = sailing ship). */
 #main-hud__crew-button {
@@ -679,7 +681,8 @@
     background-image: url("../../../Resources/Art/UI/Icons/icon-fleet.png");
 }
 
-/* 거래소 entry (expand-row) — balance-scale sticker glyph, same pipeline as crew/fleet. */
+/* 거래소 (auction) entry — balance-scale sticker glyph, same pipeline as crew/fleet.
+   Always-visible direct child of main-hud__top-right, not gated by the unfold toggle. */
 #main-hud__auction-button {
     background-image: url("../../../Resources/Art/UI/Icons/icon-auction.png");
 }

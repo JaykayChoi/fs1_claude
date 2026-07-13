@@ -38,5 +38,10 @@ namespace FS1.Models.Application
         // 귀항 버튼 → 확인 버튼 단계를 전이한다. Ocean + MQ7 활성 컨텍스트에서 열리는 확인 팝업은
         // 귀항 확인뿐이라 공유 키여도 충돌하지 않는다.
         ConfirmPopup,
+
+        // 창고 팝업 (StoragePopupView) — 팝업 백엔드. MainQuestGuide 의 UnloadAllButton 가이드가
+        // IsOpen(EUiView.Storage) 로 "창고가 열렸나"를 판정해 창고 버튼 → 모두 하역 버튼 단계를
+        // 전이한다.
+        Storage,
     }
 }

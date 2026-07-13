@@ -902,6 +902,21 @@ namespace FS1.Core.DI
                 .As<ITutorialGuideState>()
                 .AsSelf();
 
+            // MainQuestGuide highlight state (CLIENT_RULE §13) — the non-blocking
+            // quest-tap hint, kept as its own Singleton (not folded into
+            // TutorialGuideState) so the tutorial's single-writer invariant gains no
+            // second writer.
+            builder.Register<MainQuestGuideState>(Lifetime.Singleton)
+                .As<IReadOnlyMainQuestGuideState>()
+                .As<IMainQuestGuideState>()
+                .AsSelf();
+            // MainQuestGuideController — the guide's workflow + IMainQuestGuideService impl.
+            // Entry point (IInitializable) so it subscribes to SceneManager.activeSceneChanged
+            // at boot for scene-away cancel (DI_GUIDE Rule 4); IDisposable unsubscribes.
+            builder.RegisterEntryPoint<MainQuestGuideController>(Lifetime.Singleton)
+                .As<IMainQuestGuideService>()
+                .AsSelf();
+
             // Build mode — plain (non-reactive) Application State holding the
             // active distribution variant (Dev / Mobile / Steam), mutated via
             // BuildModeService. The Login screen's build switcher applies it.

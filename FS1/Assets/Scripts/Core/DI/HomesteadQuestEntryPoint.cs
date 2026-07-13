@@ -23,13 +23,16 @@ namespace FS1.Core.DI
     {
         private readonly IReadOnlySceneReadinessGate gate;
         private readonly MainQuestFlowService mainQuestFlowService;
+        private readonly IMainQuestGuideService mainQuestGuideService;
 
         public HomesteadQuestEntryPoint(
             IReadOnlySceneReadinessGate gate,
-            MainQuestFlowService mainQuestFlowService)
+            MainQuestFlowService mainQuestFlowService,
+            IMainQuestGuideService mainQuestGuideService)
         {
             this.gate = gate;
             this.mainQuestFlowService = mainQuestFlowService;
+            this.mainQuestGuideService = mainQuestGuideService;
         }
 
         public async UniTask StartAsync(CancellationToken ct)
@@ -52,6 +55,12 @@ namespace FS1.Core.DI
                 return;
             }
             mainQuestFlowService.OnHomesteadSceneReady();
+            // Consume any armed MainQuestGuide cross-scene resume on Homestead READY via this
+            // seam — NOT raw activeSceneChanged, which fires PRE-readiness (half-built HUD →
+            // fail-closed dim). This runs as the gate continuation, BEFORE GameSceneService's
+            // SetActiveScene, so a scene re-read inside the consume would race; the seam
+            // invocation itself IS the "Homestead ready" fact (see NotifyHomesteadReady).
+            mainQuestGuideService.NotifyHomesteadReady();
         }
 
         public void Dispose()

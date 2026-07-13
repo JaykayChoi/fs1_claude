@@ -48,6 +48,11 @@ namespace FS1.Views.Storage
     [RequireComponent(typeof(UIDocument))]
     public sealed class StoragePopupView : PopupViewBase
     {
+        // 퀘스트 추적용 식별자 — 이 팝업이 열리고 닫힐 때 PopupViewBase 가 PopupVisibilityState 에
+        // 기록한다. MainQuestGuide 의 UnloadAllButton 가이드가 IsOpen(EUiView.Storage) 로
+        // 창고 버튼 → 모두 하역 버튼 단계를 전이한다.
+        protected override EUiView? ViewKey => EUiView.Storage;
+
         private const string LocTable = "CommonUI";
         private const string LocStorageTitle = "Loc_Top_Storage";
         private const string LocShipHoldTitle = "Loc_Storage_ShipHold";

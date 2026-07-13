@@ -70,10 +70,13 @@ namespace FS1.Views.Main.Sections
         // Opens the 함대 편성(FleetPopup) when the top-right fleet button is tapped (and unlocked).
         private readonly FleetPopupFactory fleetPopupFactory;
 
-        // Opens the 거래소 HUD when the expand-row auction button is tapped. No CMS unlock row
-        // exists for the auction, so the button is direct-wired (the extra-menu pattern), not
-        // UnlockBinder-gated — add a binder if an unlock row is ever added.
+        // Opens the 거래소 HUD when the auction button is tapped. Unlock-gated by UnlockNoAuction
+        // through auctionBinder (BindEvents), like the other top-right buttons.
         private readonly IAuctionHudService auctionHudService;
+
+        // Opens the MainQuestGuide highlight when the quest section is tapped and no reward is
+        // claimable.
+        private readonly IMainQuestGuideService mainQuestGuideService;
 
         // Recurring glow-pulse handle for the completable marker; null when not pulsing.
         private IVisualElementScheduledItem glowSchedule;
@@ -106,6 +109,7 @@ namespace FS1.Views.Main.Sections
         private UnlockBinder storageBinder;
         private UnlockBinder crewBinder;
         private UnlockBinder fleetBinder;
+        private UnlockBinder auctionBinder;
 
         private VisualElement expandRow;
         private StrokeFillLabel unfoldLabel;
@@ -119,12 +123,14 @@ namespace FS1.Views.Main.Sections
 
         public HudHeaderSection(
             VisualElement root, MainViewModel viewModel, IReadOnlyList<VectorImage> burstIcons,
-            FleetPopupFactory fleetPopupFactory, IAuctionHudService auctionHudService)
+            FleetPopupFactory fleetPopupFactory, IAuctionHudService auctionHudService,
+            IMainQuestGuideService mainQuestGuideService)
             : base(root, viewModel)
         {
             this.burstIcons = burstIcons;
             this.fleetPopupFactory = fleetPopupFactory;
             this.auctionHudService = auctionHudService;
+            this.mainQuestGuideService = mainQuestGuideService;
         }
 
         public override void Setup()
@@ -223,8 +229,11 @@ namespace FS1.Views.Main.Sections
                 fleetButton, fleetButton?.parent, UnlockNoFleetButton.Value, viewModel,
                 OpenFleetPopup);
             if (extraMenuButton != null) extraMenuButton.clicked += viewModel.ToggleMenu;
-            // 거래소 — direct-wired (no CMS unlock row; see the auctionHudService field comment).
-            if (auctionButton != null) auctionButton.clicked += OpenAuctionHud;
+            // 거래소 — unlock-gated by UnlockNoAuction (the binder owns the click + the wrapping
+            // fbtn-col's hidden class); a locked-but-visible tap toasts instead of opening.
+            auctionBinder = UnlockBinder.Bind(
+                auctionButton, auctionButton?.parent, UnlockNoAuction.Value, viewModel,
+                OpenAuctionHud);
 
             viewModel.PlayerName.ValueChanged += OnPlayerNameChanged;
             viewModel.XpProgress.ValueChanged += OnXpProgressChanged;
@@ -262,14 +271,15 @@ namespace FS1.Views.Main.Sections
             storageBinder?.Dispose();
             crewBinder?.Dispose();
             fleetBinder?.Dispose();
+            auctionBinder?.Dispose();
             unfoldBinder = null;
             eventBinder = null;
             mailBinder = null;
             storageBinder = null;
             crewBinder = null;
             fleetBinder = null;
+            auctionBinder = null;
             if (extraMenuButton != null) extraMenuButton.clicked -= viewModel.ToggleMenu;
-            if (auctionButton != null) auctionButton.clicked -= OpenAuctionHud;
 
             viewModel.PlayerName.ValueChanged -= OnPlayerNameChanged;
             viewModel.XpProgress.ValueChanged -= OnXpProgressChanged;
@@ -537,15 +547,24 @@ namespace FS1.Views.Main.Sections
             }
         }
 
-        // Claim on click — only when completable (AC6: in-progress / claiming / terminal
-        // clicks are no-ops, so no reward request fires).
+        // Claim on click when completable (AC-2); otherwise open the MainQuestGuide highlight
+        // (AC-3) from a settled InProgress quest only.
         private void OnQuestClicked()
         {
-            if (viewModel.QuestPhase.Value != EQuestPhase.Completable)
+            if (viewModel.QuestPhase.Value == EQuestPhase.Completable)
+            {
+                ClaimAndAnimateAsync().Forget();
+                return;
+            }
+            // Guide only from a settled InProgress quest: during the ~1s claim swap (Claiming
+            // phase) trackStore.MainQuest has already advanced, so a re-tap would open the NEXT
+            // quest's guide over the swap animation. Terminal is covered by RequestGuide's own
+            // null/rewarded no-op.
+            if (viewModel.QuestPhase.Value != EQuestPhase.InProgress)
             {
                 return;
             }
-            ClaimAndAnimateAsync().Forget();
+            mainQuestGuideService.RequestGuide();
         }
 
         private async UniTaskVoid ClaimAndAnimateAsync()
@@ -797,7 +816,7 @@ namespace FS1.Views.Main.Sections
             fleetPopupFactory?.Open();
         }
 
-        // Open the 거래소 HUD (a focused overlay like Mail) from the expand-row auction button.
+        // Open the 거래소 HUD (a focused overlay like Mail) from the top-right auction button.
         private void OpenAuctionHud()
         {
             auctionHudService?.Open();

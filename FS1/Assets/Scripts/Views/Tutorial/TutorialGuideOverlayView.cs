@@ -1,10 +1,7 @@
-using System.Collections.Generic;
 using FS1.Cms;
-using FS1.Core.UI;
 using FS1.Game.World.Homestead;
 using FS1.Models.Application;
 using UnityEngine;
-using UnityEngine.Localization.Settings;
 using UnityEngine.UIElements;
 using VContainer;
 
@@ -12,64 +9,41 @@ namespace FS1.Views.Tutorial
 {
     // Render-only overlay for the MQ1 guided-build tutorial (CLIENT_RULE §13). Subscribes
     // binder-style to IReadOnlyTutorialGuideState (the MainView/IInteractionState precedent —
-    // no ViewModel: there is zero presentation logic beyond Stage → geometry) and draws:
-    //   - hole mode (stages ①②③⑤⑥): 4 pickable dim strips around the target's worldBound —
-    //     the hole lets clicks reach the target in the LOWER documents (one shared panel),
-    //     while the strips swallow everything else AND make FacilityClickHandler's
-    //     IsPointerOverUIToolkit treat the dimmed area as UI (kills world taps).
-    //   - chrome mode (stage ④ only): pickable patches over each HUD chrome region + the
-    //     edit action bar's back/keep/sell buttons ONLY — the world stays un-covered and the
-    //     root ignores picking, so facility dragging keeps flowing.
-    //   - the highlight (pulse ring VectorImage + finger pointer texture) over the target.
+    // no ViewModel: there is zero presentation logic beyond Stage → geometry). This view owns the
+    // Stage → target ELEMENT NAME mapping and the per-stage target resolution (named element,
+    // world-facility projection, companion/hire/qty two-state sequencing), then funnels a resolved
+    // root-local Rect? + a BLOCKING GuideOverlayMode into the shared GuideOverlayRenderer, which
+    // does all the painting (strips/hole/chrome/ring/finger/travel). The tutorial always requests a
+    // blocking mode.
     //
-    // The Stage → target ELEMENT NAME mapping lives here, not in the App State, so the
-    // state stays UI-agnostic. Targets are resolved panel-wide (root.panel.visualTree.Q)
-    // every poll tick (50 ms): tray-open animation, late-created elements and resolution
-    // changes all self-heal; an unresolved target in hole mode fails CLOSED (full-screen
-    // dim, no highlight) so a missing element can never leave input unblocked.
+    // This same overlay ALSO drives the non-blocking MainQuestGuide hint (the quest-tap contextual
+    // highlight): a dedicated OnGuideStageChanged handler + its OWN guide poll, each gated by a hard
+    // tutorial-precedence guard whose first line short-circuits while ANY TutorialGuideStage is live
+    // (AC-12) — so the tutorial path renders byte-identically and never crosses the guide. The guide
+    // requests GuideOverlayMode.DismissableHint (same hole geometry, but off-target strip taps
+    // dismiss via IMainQuestGuideService.Dismiss), engages NO IGameplayInputBlockState, and — being
+    // all UI Toolkit — must NEVER read Mouse.current / Pointer.current (CLIENT_RULE §10.13; there is
+    // no world-tap path in this feature). Root visibility is a SINGLE folded writer shared by both
+    // flows (ApplyRootVisibility: hidden ⟺ both idle); the poll drivers are per-flow so neither
+    // teardown stomps the other.
+    //
+    // Targets are resolved panel-wide (root.panel.visualTree.Q) every poll tick (50 ms): tray-open
+    // animation, late-created elements and resolution changes all self-heal; an unresolved target in
+    // hole mode fails CLOSED (full-screen dim, no highlight, in the renderer) so a missing element
+    // can never leave input unblocked. The Stage → name mapping lives here, not in the App State,
+    // so the state stays UI-agnostic.
     [RequireComponent(typeof(UIDocument))]
     public sealed class TutorialGuideOverlayView : MonoBehaviour
     {
         // 50 ms: fast enough that mask geometry visually tracks the tray slide-in, slow
         // enough to be free (a handful of Q calls + rect math).
         private const long PollIntervalMs = 50;
-        // Pulse/bob half-periods — must equal the USS transition durations so each class
-        // toggle glides exactly one half-cycle (USS has no looping keyframes).
-        private const long PulseIntervalMs = 450;
-        private const long BobIntervalMs = 525;
         // Breathing room between the target's bound and the dim edge, so the highlight
         // never visually clips the button it is presenting.
         private const float HolePaddingPx = 6f;
         // BuildCategoryTab points at the narrow 보관 tab; 6 px bleeds into the adjacent
         // Infra tab making it accidentally clickable — use a tighter value.
         private const float CategoryTabHolePaddingPx = 2f;
-        // Ring element side = max(hole side) × this, centered — the SVG ring sits well
-        // inside its viewBox, so the visual circle hugs the hole.
-        private const float RingScale = 1.35f;
-        // Fingertip position inside TutorialFingerPointer.png as a fraction of the element box.
-        // The hand points straight UP, so the tip sits on the TOP edge (Y≈0) ~40% across from
-        // the left — measured from the tightly-cropped art (144×192). The View anchors the
-        // element so this point kisses the hole; re-measure if the art is re-cropped.
-        private const float FingerTipFractionX = 0.3993f;
-        private const float FingerTipFractionY = 0f;
-        // Element box, authored at the 1920 reference (USS .tutorial-guide__finger). Kept here
-        // too so the anchor math (PlaceHighlight) needs no resolvedStyle read — must match USS.
-        private const float FingerWidthPx = 66f;
-        private const float FingerHeightPx = 88f;
-        // Small downward nudge of the fingertip from the hole centre, so the tip reads as
-        // resting just inside the target rather than dead-centre on the edge.
-        private const float FingerTipNudgeY = 40f;
-
-        // MQ3/MQ7 FleetTraveling message: vertical anchor as a fraction of the ACTUAL panel height
-        // (3/4 down — sits in the lower quarter, well clear of the HUD chrome). Fraction
-        // not absolute px so it tracks any aspect ratio (UI_TOOLKIT.md: anchor to the real panel,
-        // never absolute 1080 coords). Horizontal anchor is the panel's mid-width (centered).
-        private const float TravelLabelHeightFraction = 3f / 4f;
-        // CommonUI string-table key for the fast-travel message (LOCALIZATION.md §B). The entry
-        // (KO/EN) is added to the CommonUI table; this one-shot lookup resolves it on show. Locale
-        // cannot change during the brief guided fast-travel, so a one-shot read is sufficient.
-        private const string TravelMessageTable = "CommonUI";
-        private const string TravelMessageKey = "Loc_TutorialFastTravel";
 
         // Grace before the ProduceButton→world-facility fallback (UpdateLayout) is allowed to fire.
         // ResolveStage flips to ProduceButton the instant the production popup is detected open, but
@@ -80,69 +54,29 @@ namespace FS1.Views.Tutorial
         // highlight. Slightly longer than the popup open animation (UI_RULE: 0.2–0.3s).
         private const float ProduceButtonFacilityFallbackGraceSeconds = 0.35f;
 
-        // Stage-④ chrome regions to block (verified against hud-chrome.uxml / bottom-tray.uxml /
-        // facility-edit-actionbar). The patches are INVISIBLE (see the --clear USS class):
-        // they only swallow clicks, no grey boxes over each region. Every target resolves by name
-        // panel-wide (first match). main-hud__nav-btns is now the SINGLE consolidated medal row, so
-        // the former three-identically-named-rows ambiguity is gone. top-bar__res-row is the
-        // currency-pill strip folded into the chrome document (TopBarView removed) — it is the
-        // visible currency region during the Homestead build tutorial.
-        private static readonly string[] ChromePatchTargets =
-        {
-            "top-bar__res-row",
-            "main-hud__profile",
-            "main-hud__quest",
-            "main-hud__chat-bar",
-            "main-hud__top-right",
-            "main-hud__nav-btns",
-            "main-hud__bottom-tray",
-            "facility-edit-actionbar__back",
-            "facility-edit-actionbar__keep",
-            "facility-edit-actionbar__sell",
-        };
-
-        // Buttons that stay LIVE in stage ④. The edit action bar floats OVER the bottom
-        // tray, so the tray patch would otherwise cover (and swallow clicks on) these — their
-        // rects are punched OUT of every overlapping patch. Each hole equals the button's
-        // rect exactly: inside it the topmost-drawn button wins the pick, so no tray sliver
-        // under a hole ever becomes clickable.
-        private static readonly string[] ChromeAllowedTargets =
-        {
-            "facility-edit-actionbar__ok",
-            "facility-edit-actionbar__rotation",
-        };
-
         [SerializeField] private VectorImage pulseRingImage;
         [SerializeField] private Texture2D fingerPointerImage;
 
-        private IReadOnlyTutorialGuideState guideState;
+        private IReadOnlyTutorialGuideState tutorialGuideState;
+        // The non-blocking MainQuestGuide hint state (read-only) + its service. The service is
+        // OUTGOING-only: the overlay calls Dismiss(); nothing calls INTO the overlay. Both are
+        // strictly subordinate to the tutorial — every guide-side entry short-circuits while any
+        // tutorial stage is live.
+        private IReadOnlyMainQuestGuideState mainQuestGuideState;
+        private IMainQuestGuideService mainQuestGuideService;
         // Project-scoped bridge to the scene-scoped FacilitySpawner (replaces FacilitySpawner.Current);
         // fails closed (false) between scenes when no spawner is registered.
         private IReadOnlyHomesteadFacilityLocator facilityLocator;
 
         private VisualElement root;
-        private VisualElement stripTop;
-        private VisualElement stripBottom;
-        private VisualElement stripLeft;
-        private VisualElement stripRight;
-        private VisualElement ring;
-        private VisualElement finger;
-        // MQ3 FleetTraveling phase: a full-screen pickable dim (blocks ALL input) + the centered
-        // fast-travel StrokeFillLabel. Both hidden except in the FleetTraveling stage.
-        private VisualElement travelBlock;
-        private StrokeFillLabel travelLabel;
-        // Pooled stage-④ patches (created lazily, reused, display-toggled).
-        private readonly List<VisualElement> chromePatches = new List<VisualElement>();
-        // Per-tick rect scratch buffers (no per-frame allocation in the 50 ms poll).
-        private readonly List<Rect> patchRectBuffer = new List<Rect>();
-        private readonly List<Rect> allowedRectBuffer = new List<Rect>();
-
+        private GuideOverlayRenderer overlayRenderer;
+        // The TUTORIAL's poll DRIVER (this view owns it); the renderer owns the pulse/bob animation
+        // schedules.
         private IVisualElementScheduledItem pollSchedule;
-        private IVisualElementScheduledItem pulseSchedule;
-        private IVisualElementScheduledItem bobSchedule;
-        private bool pulseOn;
-        private bool bobOn;
-        private bool elementsCached;
+        // The GUIDE flow's OWN poll driver — separate from pollSchedule so a tutorial teardown never
+        // pauses a live guide's poll and vice-versa (per-flow schedule ownership). Started/paused by
+        // guide stage alone.
+        private IVisualElementScheduledItem guidePollSchedule;
         private string currentTargetName;
         // One ScrollTo per FacilityCard entry — keeps the 밭 card inside the tray's
         // horizontal ScrollView viewport without fighting the user every poll tick.
@@ -154,39 +88,51 @@ namespace FS1.Views.Tutorial
 
         [Inject]
         public void Construct(
-            IReadOnlyTutorialGuideState guideState,
-            IReadOnlyHomesteadFacilityLocator facilityLocator)
+            IReadOnlyTutorialGuideState tutorialGuideState,
+            IReadOnlyHomesteadFacilityLocator facilityLocator,
+            IReadOnlyMainQuestGuideState mainQuestGuideState,
+            IMainQuestGuideService mainQuestGuideService)
         {
-            this.guideState = guideState;
+            this.tutorialGuideState = tutorialGuideState;
             this.facilityLocator = facilityLocator;
+            this.mainQuestGuideState = mainQuestGuideState;
+            this.mainQuestGuideService = mainQuestGuideService;
         }
 
         private void Start()
         {
-            if (guideState == null)
+            if (tutorialGuideState == null)
             {
                 Debug.LogError("[TutorialGuideOverlayView] Not VContainer-injected.");
                 enabled = false;
                 return;
             }
             CacheElements();
-            guideState.Stage.ValueChanged += OnStageChanged;
-            OnStageChanged(guideState.Stage.Value);
+            tutorialGuideState.Stage.ValueChanged += OnStageChanged;
+            mainQuestGuideState.Stage.ValueChanged += OnGuideStageChanged;
+            // Prime both flows from their current stage. Tutorial first so the folded root writer
+            // sees the tutorial's base state; the guide handler's precedence guard defers to it.
+            OnStageChanged(tutorialGuideState.Stage.Value);
+            OnGuideStageChanged(mainQuestGuideState.Stage.Value);
         }
 
         private void OnDestroy()
         {
-            if (guideState != null)
+            if (tutorialGuideState != null)
             {
-                guideState.Stage.ValueChanged -= OnStageChanged;
+                tutorialGuideState.Stage.ValueChanged -= OnStageChanged;
+            }
+            if (mainQuestGuideState != null)
+            {
+                mainQuestGuideState.Stage.ValueChanged -= OnGuideStageChanged;
             }
         }
 
-        // Idempotent element cache (DialogueOverlayView pattern — UIDocument roots can be
-        // rebuilt, so re-resolve lazily rather than assuming Awake-time validity).
+        // Resolve the overlay root and build the shared renderer once (DialogueOverlayView pattern —
+        // UIDocument roots can be rebuilt, so resolve lazily rather than assuming Awake-time validity).
         private void CacheElements()
         {
-            if (elementsCached)
+            if (overlayRenderer != null)
             {
                 return;
             }
@@ -197,33 +143,11 @@ namespace FS1.Views.Tutorial
             {
                 return;
             }
-            stripTop = root.Q<VisualElement>("tutorial-guide__strip-top");
-            stripBottom = root.Q<VisualElement>("tutorial-guide__strip-bottom");
-            stripLeft = root.Q<VisualElement>("tutorial-guide__strip-left");
-            stripRight = root.Q<VisualElement>("tutorial-guide__strip-right");
-            ring = root.Q<VisualElement>("tutorial-guide__ring");
-            finger = root.Q<VisualElement>("tutorial-guide__finger");
-            travelBlock = root.Q<VisualElement>("tutorial-guide__travel-block");
-            travelLabel = root.Q<StrokeFillLabel>("tutorial-guide__travel-label");
-            if (ring != null && pulseRingImage != null)
-            {
-                ring.style.backgroundImage = new StyleBackground(pulseRingImage);
-            }
-            if (finger != null && fingerPointerImage != null)
-            {
-                finger.style.backgroundImage = new StyleBackground(fingerPointerImage);
-            }
-            if (travelLabel != null)
-            {
-                // Re-center on its panel-relative anchor after every layout (the text box size is
-                // known only post-layout). Pixel-translate centering, mirroring PrologueOverlay —
-                // percentage translate resolves against a stale box, so center explicitly here. The
-                // message TEXT is set on show (SetTravelOverlayVisible), not here: at Start()/boot
-                // the locale DB may not be initialized, and looking it up on show also picks up the
-                // player's current locale.
-                travelLabel.RegisterCallback<GeometryChangedEvent>(CenterTravelLabel);
-            }
-            elementsCached = true;
+            // DismissRequested → IMainQuestGuideService.Dismiss(): a DismissableHint off-target
+            // strip tap ends the guide. Inert in every blocking mode (the renderer arms it only
+            // while DismissableHint is the active mode), so the tutorial's masks never dismiss.
+            overlayRenderer = new GuideOverlayRenderer(
+                root, pulseRingImage, fingerPointerImage, () => mainQuestGuideService.Dismiss());
         }
 
         private void OnStageChanged(TutorialGuideStage stage)
@@ -236,13 +160,18 @@ namespace FS1.Views.Tutorial
 
             if (stage == TutorialGuideStage.None)
             {
-                root.AddToClassList("hidden");
+                // Folded writer, not a direct root-hide: a tutorial teardown must never stomp a
+                // live guide's root (it stays shown while the guide is non-None).
+                ApplyRootVisibility();
                 pollSchedule?.Pause();
-                pulseSchedule?.Pause();
-                bobSchedule?.Pause();
-                HideChromePatches();
-                SetTravelOverlayVisible(false);
+                overlayRenderer.Hide();
                 scrolledToCard = false;
+                // Tutorial → guide handoff: if a guide stage went live WHILE a tutorial was
+                // masking (its handler short-circuited on the precedence guard), nothing else
+                // re-enters the guide path — the Hide() above would leave a live guide with a
+                // shown root but no paint, no dismiss surface, and no poll. Re-kick it now that
+                // the guard passes; a None guide stage makes this a no-op.
+                OnGuideStageChanged(mainQuestGuideState.Stage.Value);
                 return;
             }
 
@@ -253,22 +182,18 @@ namespace FS1.Views.Tutorial
             // FleetTraveling is the "block everything + message" state — it has no highlight target,
             // so it does NOT go through the strip/ring/finger highlight path. Show the full-screen
             // travel block + centered message instead, hide the highlight machinery, and skip the
-            // poll/pulse/bob schedules (nothing to track). UpdateLayout also early-returns for this
-            // stage, so a still-running poll from a prior stage is inert.
+            // pulse/bob schedules (nothing to track). The poll keeps running but UpdateLayout
+            // early-returns for this stage, so it is inert.
             if (stage == TutorialGuideStage.FleetTraveling)
             {
                 currentTargetName = null;
-                root.RemoveFromClassList("hidden");
-                HideHighlightElements();
-                HideChromePatches();
-                pulseSchedule?.Pause();
-                bobSchedule?.Pause();
-                SetTravelOverlayVisible(true);
+                ApplyRootVisibility();
+                overlayRenderer.ApplyTravel(true);
                 return;
             }
 
             // Leaving FleetTraveling for a highlight stage: hide the travel overlay first.
-            SetTravelOverlayVisible(false);
+            overlayRenderer.ApplyTravel(false);
             currentTargetName = TargetNameFor(stage);
             if (stage == TutorialGuideStage.ProduceButton)
             {
@@ -282,15 +207,8 @@ namespace FS1.Views.Tutorial
             // the ring/finger would flash at their default (top-left, 0,0) position until the 50 ms
             // poll repositions them. PlaceHighlight re-shows them (display:Flex) once a target rect
             // resolves, so they only ever appear correctly placed.
-            if (ring != null)
-            {
-                ring.style.display = DisplayStyle.None;
-            }
-            if (finger != null)
-            {
-                finger.style.display = DisplayStyle.None;
-            }
-            root.RemoveFromClassList("hidden");
+            overlayRenderer.HideRingAndFinger();
+            ApplyRootVisibility();
             // Immediate layout — no blind 50 ms window between stage publish and first poll.
             UpdateLayout();
             EnsureSchedules();
@@ -307,13 +225,13 @@ namespace FS1.Views.Tutorial
                     // TargetBuildCategory is set before the stage is published.
                     // None = Storage sentinel (보관, reconnect path) → dedicated element name.
                     // Any other category (e.g. PrimarySite=2, normal buy) → numeric suffix.
-                    EConstructCategory buildCat = guideState.TargetBuildCategory.Value;
+                    EConstructCategory buildCat = tutorialGuideState.TargetBuildCategory.Value;
                     return buildCat == EConstructCategory.None
                         ? "bottom-tray-tab-storage"
                         : "bottom-tray-tab-" + (int)buildCat;
                 case TutorialGuideStage.FacilityCard:
                     // The step publishes TargetFacilityNo BEFORE the stage, so this is set.
-                    return "bottom-tray-card-" + guideState.TargetFacilityNo.Value;
+                    return "bottom-tray-card-" + tutorialGuideState.TargetFacilityNo.Value;
                 case TutorialGuideStage.EditConfirm:
                     return "facility-edit-actionbar__ok";
                 case TutorialGuideStage.CloseTray:
@@ -330,7 +248,7 @@ namespace FS1.Views.Tutorial
                     // The target recipe's 생산 button, named produce-btn-{ProductionNo} in
                     // ProductionPopupView.CreateRecipeRow. The step publishes TargetProductionNo
                     // before this stage, so the value is set when this resolves.
-                    return "produce-btn-" + guideState.TargetProductionNo.Value;
+                    return "produce-btn-" + tutorialGuideState.TargetProductionNo.Value;
                 case TutorialGuideStage.ProduceFacility:
                     // The placed facility lives in the WORLD, not the UXML tree — there is no
                     // element name to Q. UpdateLayout handles this stage via the world→panel
@@ -368,7 +286,7 @@ namespace FS1.Views.Tutorial
                     // The bottom-tray PortList card for the target port. The step publishes
                     // TargetPortNo before this stage, so the value is set when this resolves.
                     // Matches BottomTraySection.PortCardName(port.No).
-                    return "bottom-tray-port-card-" + guideState.TargetPortNo.Value;
+                    return "bottom-tray-port-card-" + tutorialGuideState.TargetPortNo.Value;
                 case TutorialGuideStage.MoveButton:
                     // The open port popup's 이동 button (PortPopupView.actionButton, Move mode).
                     // The step only enters this stage when the TARGET port's popup is open, so a
@@ -391,7 +309,7 @@ namespace FS1.Views.Tutorial
                     // The TARGET item's 구매 button, named market-buy-btn-{itemNo} in
                     // MarketPopupView.CreateBuyItemRow. The step publishes TargetItemNo (MQ6
                     // ConditionValue1) before this stage, so the value is set when this resolves.
-                    return "market-buy-btn-" + guideState.TargetItemNo.Value;
+                    return "market-buy-btn-" + tutorialGuideState.TargetItemNo.Value;
                 case TutorialGuideStage.MarketPopupClose:
                     // The Market popup's 닫기(✕) button — highlighted after the cargo target is met so
                     // the player closes 교역소 before claiming the MQ6 reward at the quest section.
@@ -441,35 +359,12 @@ namespace FS1.Views.Tutorial
             {
                 pollSchedule.Resume();
             }
-            if (pulseSchedule == null)
-            {
-                pulseSchedule = root.schedule.Execute(() =>
-                {
-                    pulseOn = !pulseOn;
-                    ring?.EnableInClassList("tutorial-guide__ring--pulse", pulseOn);
-                }).Every(PulseIntervalMs);
-            }
-            else
-            {
-                pulseSchedule.Resume();
-            }
-            if (bobSchedule == null)
-            {
-                bobSchedule = root.schedule.Execute(() =>
-                {
-                    bobOn = !bobOn;
-                    finger?.EnableInClassList("tutorial-guide__finger--bob", bobOn);
-                }).Every(BobIntervalMs);
-            }
-            else
-            {
-                bobSchedule.Resume();
-            }
+            overlayRenderer.EnsureAnimation();
         }
 
         private void UpdateLayout()
         {
-            TutorialGuideStage stage = guideState.Stage.Value;
+            TutorialGuideStage stage = tutorialGuideState.Stage.Value;
             if (stage == TutorialGuideStage.None || root == null)
             {
                 return;
@@ -495,19 +390,20 @@ namespace FS1.Views.Tutorial
                 ? CategoryTabHolePaddingPx
                 : HolePaddingPx;
 
-            // Resolve the target's hole rect in root-local space. Three sources, ONE downstream
-            // path (hole strips + highlight) so all MQ2 stages reuse the exact MQ1 visuals —
+            // Resolve the target's hole rect in root-local space. Four sources, ONE downstream
+            // path (the renderer's hole/highlight) so all MQ2 stages reuse the exact MQ1 visuals —
             // only where the rect comes from differs:
             //   • ProduceFacility: world sprite bounds → screen → panel projection.
             //   • CompanionAssign: overlay-driven two-state sequencing — first visible crew
             //     배치 button, or the 동료 배치 tab when the companions panel is not yet open.
+            //   • HireButton / MarketQtyConfirm: first-visible / two-state popup sequencing.
             //   • every other stage: panel-wide Q(name) element bound → ToLocal(worldBound).
             // null → fail closed (full-screen dim, no highlight) on every path.
             VisualElement target = null;
             Rect? holeLocal = null;
             if (stage == TutorialGuideStage.ProduceFacility)
             {
-                holeLocal = ResolveWorldFacilityLocalRect();
+                holeLocal = ResolveWorldFacilityLocalRect(tutorialGuideState.TargetFacilityNo.Value);
             }
             else if (stage == TutorialGuideStage.CompanionAssign)
             {
@@ -523,15 +419,15 @@ namespace FS1.Views.Tutorial
             }
             else
             {
-                target = ResolveVisible(currentTargetName);
+                target = overlayRenderer.ResolveVisible(currentTargetName);
                 if (target != null)
                 {
                     if (stage == TutorialGuideStage.FacilityCard && !scrolledToCard)
                     {
-                        ScrollIntoView(target);
+                        GuideOverlayRenderer.ScrollIntoView(target);
                         scrolledToCard = true;
                     }
-                    holeLocal = ToLocal(target.worldBound);
+                    holeLocal = overlayRenderer.ToLocal(target.worldBound);
                 }
                 else if (stage == TutorialGuideStage.ProduceButton)
                 {
@@ -548,54 +444,21 @@ namespace FS1.Views.Tutorial
                     if (Time.unscaledTime - produceButtonEnteredTime
                         >= ProduceButtonFacilityFallbackGraceSeconds)
                     {
-                        holeLocal = ResolveWorldFacilityLocalRect();
+                        holeLocal = ResolveWorldFacilityLocalRect(tutorialGuideState.TargetFacilityNo.Value);
                     }
                 }
             }
 
             if (stage == TutorialGuideStage.EditConfirm)
             {
-                // Chrome mode: world stays open; dim each chrome region individually.
-                SetStrip(stripTop, 0, 0, 0, 0);
-                SetStrip(stripBottom, 0, 0, 0, 0);
-                SetStrip(stripLeft, 0, 0, 0, 0);
-                SetStrip(stripRight, 0, 0, 0, 0);
-                LayoutChromePatches();
+                // Chrome mode: world stays open; dim each chrome region individually while the
+                // ring/finger highlight the live OK button (holeLocal above).
+                overlayRenderer.ApplyChrome(holeLocal, pad);
             }
             else
             {
-                HideChromePatches();
-                if (holeLocal == null)
-                {
-                    // Fail closed: an unresolved target must never leave input open.
-                    SetStrip(stripTop, 0, 0, rootBound.width, rootBound.height);
-                    SetStrip(stripBottom, 0, 0, 0, 0);
-                    SetStrip(stripLeft, 0, 0, 0, 0);
-                    SetStrip(stripRight, 0, 0, 0, 0);
-                }
-                else
-                {
-                    Rect hole = Pad(holeLocal.Value, pad);
-                    LayoutHoleStrips(hole, rootBound);
-                }
-            }
-
-            if (holeLocal != null)
-            {
-                PlaceHighlight(Pad(holeLocal.Value, pad));
-            }
-            else
-            {
-                // ring/finger resolve independently of root in CacheElements, so they can be
-                // null while root is fine (UXML drift) — fail soft, this runs in the 50 ms poll.
-                if (ring != null)
-                {
-                    ring.style.display = DisplayStyle.None;
-                }
-                if (finger != null)
-                {
-                    finger.style.display = DisplayStyle.None;
-                }
+                // Tutorial always requests a BLOCKING hole mode.
+                overlayRenderer.ApplyHole(holeLocal, rootBound, pad, GuideOverlayMode.BlockingHole);
             }
         }
 
@@ -605,9 +468,8 @@ namespace FS1.Views.Tutorial
         // closed) when the scene spawner is gone (between scenes), no placed facility of the
         // target No is resolvable, or no world camera exists. Re-run every 50 ms poll tick, so
         // the rect tracks the facility as the camera moves (AC4).
-        private Rect? ResolveWorldFacilityLocalRect()
+        private Rect? ResolveWorldFacilityLocalRect(int facilityNo)
         {
-            int facilityNo = guideState.TargetFacilityNo.Value;
             if (facilityNo == 0
                 || !facilityLocator.TryGetFacilityWorldBounds(new FacilityNo(facilityNo), out Bounds b))
             {
@@ -651,7 +513,7 @@ namespace FS1.Views.Tutorial
             {
                 return null;
             }
-            return ToLocal(Rect.MinMaxRect(xMin, yMin, xMax, yMax));
+            return overlayRenderer.ToLocal(Rect.MinMaxRect(xMin, yMin, xMax, yMax));
         }
 
         // CompanionAssign two-state resolution (called every 50 ms poll from UpdateLayout).
@@ -705,11 +567,11 @@ namespace FS1.Views.Tutorial
                 });
             if (firstVisible != null)
             {
-                return ToLocal(firstVisible.worldBound);
+                return overlayRenderer.ToLocal(firstVisible.worldBound);
             }
             // Companions panel not yet open — highlight the tab so the player opens it.
-            VisualElement tab = ResolveVisible("production-popup__tab-companions");
-            return tab != null ? ToLocal(tab.worldBound) : (Rect?)null;
+            VisualElement tab = overlayRenderer.ResolveVisible("production-popup__tab-companions");
+            return tab != null ? overlayRenderer.ToLocal(tab.worldBound) : (Rect?)null;
         }
 
         // MQ5 HireButton resolution (called every 50 ms poll from UpdateLayout). The inn popup's
@@ -741,7 +603,7 @@ namespace FS1.Views.Tutorial
                         firstVisible = el;
                     }
                 });
-            return firstVisible != null ? ToLocal(firstVisible.worldBound) : (Rect?)null;
+            return firstVisible != null ? overlayRenderer.ToLocal(firstVisible.worldBound) : (Rect?)null;
         }
 
         // MQ6 MarketQtyConfirm two-state resolution (called every 50 ms poll from UpdateLayout). The
@@ -755,7 +617,7 @@ namespace FS1.Views.Tutorial
         // null (→ fail closed) when neither resolves (popup not built yet / chip missing).
         private Rect? ResolveMarketQtyConfirmLocalRect()
         {
-            VisualElement chip = ResolveVisible("item-quantity-popup__chip-10");
+            VisualElement chip = overlayRenderer.ResolveVisible("item-quantity-popup__chip-10");
             if (chip == null)
             {
                 return null;
@@ -764,301 +626,172 @@ namespace FS1.Views.Tutorial
             // then keep pointing at the chip; after, point at 구매(confirm).
             if (chip.ClassListContains("item-quantity-popup__chip--on"))
             {
-                VisualElement confirm = ResolveVisible("item-quantity-popup__buy");
+                VisualElement confirm = overlayRenderer.ResolveVisible("item-quantity-popup__buy");
                 if (confirm != null)
                 {
-                    return ToLocal(confirm.worldBound);
+                    return overlayRenderer.ToLocal(confirm.worldBound);
                 }
             }
-            return ToLocal(chip.worldBound);
+            return overlayRenderer.ToLocal(chip.worldBound);
         }
 
-        // Panel-wide lookup (works across ALL UIDocuments sharing DefaultPanelSettings),
-        // treating zero-size or display:none targets as unresolved.
-        private VisualElement ResolveVisible(string elementName)
+        // Single folded writer of the overlay root's `hidden` class (HUD_COMPOSITION
+        // single-writer rule). Both flows share this one root; either being live must keep it
+        // shown, so a tutorial teardown (Stage → None) can never stomp a live guide and
+        // vice-versa. hidden ⟺ BOTH flows idle. This is the ONLY place the tutorial path reads
+        // guide state — the rest of the tutorial path is byte-identical to a guide-free build.
+        private void ApplyRootVisibility()
         {
-            if (string.IsNullOrEmpty(elementName) || root.panel == null)
-            {
-                return null;
-            }
-            VisualElement el = root.panel.visualTree.Q<VisualElement>(elementName);
-            if (el == null
-                || el.resolvedStyle.display == DisplayStyle.None
-                || el.worldBound.width < 0.5f
-                || float.IsNaN(el.worldBound.width))
-            {
-                return null;
-            }
-            return el;
-        }
-
-        // 4 strips covering everything OUTSIDE the hole. Negative spans clamp to zero
-        // (hole partially off-screen during the tray slide-in).
-        private void LayoutHoleStrips(Rect hole, Rect rootBound)
-        {
-            float w = rootBound.width;
-            float h = rootBound.height;
-            SetStrip(stripTop, 0, 0, w, Mathf.Max(0, hole.yMin));
-            SetStrip(stripBottom, 0, hole.yMax, w, Mathf.Max(0, h - hole.yMax));
-            SetStrip(stripLeft, 0, hole.yMin, Mathf.Max(0, hole.xMin), hole.height);
-            SetStrip(stripRight, hole.xMax, hole.yMin, Mathf.Max(0, w - hole.xMax), hole.height);
-        }
-
-        private void LayoutChromePatches()
-        {
-            // Live-button holes, re-resolved per tick (the action bar can appear a frame late).
-            allowedRectBuffer.Clear();
-            foreach (string name in ChromeAllowedTargets)
-            {
-                VisualElement allowed = ResolveVisible(name);
-                if (allowed != null)
-                {
-                    allowedRectBuffer.Add(ToLocal(allowed.worldBound));
-                }
-            }
-
-            int used = 0;
-            foreach (string name in ChromePatchTargets)
-            {
-                VisualElement el = ResolveVisible(name);
-                if (el == null)
-                {
-                    continue;
-                }
-                patchRectBuffer.Clear();
-                patchRectBuffer.Add(ToLocal(el.worldBound));
-                foreach (Rect hole in allowedRectBuffer)
-                {
-                    SubtractRectInPlace(patchRectBuffer, hole);
-                }
-                foreach (Rect r in patchRectBuffer)
-                {
-                    VisualElement patch = GetOrCreatePatch(used);
-                    used++;
-                    patch.style.display = DisplayStyle.Flex;
-                    patch.style.left = r.xMin;
-                    patch.style.top = r.yMin;
-                    patch.style.width = r.width;
-                    patch.style.height = r.height;
-                }
-            }
-            for (int i = used; i < chromePatches.Count; i++)
-            {
-                chromePatches[i].style.display = DisplayStyle.None;
-            }
-        }
-
-        // Replaces every rect in the list that overlaps `hole` with its parts OUTSIDE the
-        // hole (top/bottom full-width bands + left/right middle bands — at most 4). Newly
-        // split parts are appended past the backward iterator, which is safe: they are
-        // disjoint from THIS hole by construction, and the next hole gets a fresh full pass.
-        private static void SubtractRectInPlace(List<Rect> rects, Rect hole)
-        {
-            for (int i = rects.Count - 1; i >= 0; i--)
-            {
-                Rect src = rects[i];
-                if (!src.Overlaps(hole))
-                {
-                    continue;
-                }
-                rects.RemoveAt(i);
-                Rect inter = Rect.MinMaxRect(
-                    Mathf.Max(src.xMin, hole.xMin), Mathf.Max(src.yMin, hole.yMin),
-                    Mathf.Min(src.xMax, hole.xMax), Mathf.Min(src.yMax, hole.yMax));
-                AddIfReal(rects, Rect.MinMaxRect(src.xMin, src.yMin, src.xMax, inter.yMin));
-                AddIfReal(rects, Rect.MinMaxRect(src.xMin, inter.yMax, src.xMax, src.yMax));
-                AddIfReal(rects, Rect.MinMaxRect(src.xMin, inter.yMin, inter.xMin, inter.yMax));
-                AddIfReal(rects, Rect.MinMaxRect(inter.xMax, inter.yMin, src.xMax, inter.yMax));
-            }
-        }
-
-        private static void AddIfReal(List<Rect> rects, Rect r)
-        {
-            if (r.width > 0.5f && r.height > 0.5f)
-            {
-                rects.Add(r);
-            }
-        }
-
-        private VisualElement GetOrCreatePatch(int index)
-        {
-            while (chromePatches.Count <= index)
-            {
-                var patch = new VisualElement();
-                // Pickable on purpose — same blocking semantics as the strips — but painted
-                // fully transparent (--clear): picking is independent of paint, and visible
-                // grey boxes over each HUD region read as a glitch (user feedback).
-                patch.AddToClassList("tutorial-guide__blocker");
-                patch.AddToClassList("tutorial-guide__blocker--clear");
-                root.Add(patch);
-                chromePatches.Add(patch);
-            }
-            return chromePatches[index];
-        }
-
-        private void HideChromePatches()
-        {
-            foreach (VisualElement patch in chromePatches)
-            {
-                patch.style.display = DisplayStyle.None;
-            }
-        }
-
-        // Hides every highlight-path element (the 4 hole strips + ring + finger). Used when
-        // entering FleetTraveling, which renders a full-screen block + message instead of a hole.
-        private void HideHighlightElements()
-        {
-            SetStrip(stripTop, 0, 0, 0, 0);
-            SetStrip(stripBottom, 0, 0, 0, 0);
-            SetStrip(stripLeft, 0, 0, 0, 0);
-            SetStrip(stripRight, 0, 0, 0, 0);
-            if (ring != null)
-            {
-                ring.style.display = DisplayStyle.None;
-            }
-            if (finger != null)
-            {
-                finger.style.display = DisplayStyle.None;
-            }
-        }
-
-        // Toggles the MQ3 FleetTraveling block + message. The block is pickable (swallows all
-        // clicks/taps beneath); the label only displays. Visibility is the shared .hidden class
-        // (display:none) so it costs nothing while idle. On show, the label is re-centered by its
-        // GeometryChangedEvent (CenterTravelLabel) once it lays out at the new visibility.
-        private void SetTravelOverlayVisible(bool visible)
-        {
-            if (travelBlock != null)
-            {
-                travelBlock.EnableInClassList("hidden", !visible);
-            }
-            if (travelLabel != null)
-            {
-                travelLabel.EnableInClassList("hidden", !visible);
-                if (visible)
-                {
-                    // Resolve the message on show (LOCALIZATION.md §B one-shot): the locale DB is
-                    // guaranteed initialized by gameplay time, and this picks up the current locale.
-                    travelLabel.text = LocalizationSettings.StringDatabase.GetLocalizedString(
-                        TravelMessageTable, TravelMessageKey);
-                    // Position now too (not only on the next GeometryChanged) so the first frame is
-                    // already anchored; CenterTravelLabel finishes the horizontal/vertical centering
-                    // once the text box size resolves.
-                    PositionTravelLabel();
-                }
-            }
-        }
-
-        // Anchors the fast-travel label's reference point at panel-mid-width, 2/3 panel-height —
-        // relative to the ACTUAL panel (not absolute 1080 coords) so it tracks any aspect ratio
-        // (UI_TOOLKIT.md). The final -50%,-50% centering on the box is applied as a pixel translate
-        // in CenterTravelLabel once the text box size is known.
-        private void PositionTravelLabel()
-        {
-            if (travelLabel == null || root?.panel == null)
+            if (root == null)
             {
                 return;
             }
-            VisualElement visualTree = root.panel.visualTree;
-            float panelW = visualTree.layout.width;
-            float panelH = visualTree.layout.height;
-            if (float.IsNaN(panelW) || float.IsNaN(panelH) || panelW <= 0f || panelH <= 0f)
-            {
-                // Panel not laid out yet — the label's GeometryChangedEvent re-runs centering, and
-                // the next poll/show re-anchors once layout is valid.
-                return;
-            }
-            // The anchor is expressed in panel space; the label lives under the overlay root, which
-            // is a full-screen absolute element (root-local == panel space, identity offset), so
-            // assigning left/top in panel coords positions it correctly.
-            travelLabel.style.left = panelW * 0.5f;
-            travelLabel.style.top = panelH * TravelLabelHeightFraction;
+            bool hidden = tutorialGuideState.Stage.Value == TutorialGuideStage.None
+                && mainQuestGuideState.Stage.Value == MainQuestGuideStage.None;
+            root.EnableInClassList("hidden", hidden);
         }
 
-        // Centers the label box ON its left/top reference point after each layout (pixel translate
-        // from the resolved size — same idiom as PrologueOverlay.CenterOnReferencePoint). Runs on
-        // the label's GeometryChangedEvent, which fires when it becomes visible and on resize.
-        private void CenterTravelLabel(GeometryChangedEvent e)
+        // Dedicated guide-flow stage handler (STRUCTURAL tutorial-precedence guard). Subscribed
+        // to MainQuestGuideState.Stage. First line: while any tutorial stage is live NO guide
+        // code runs (AC-12), so the tutorial's OnStageChanged/UpdateLayout path renders
+        // byte-identically and the two flows never cross. Past the guard it mirrors the tutorial's
+        // stage entry: place the hole IMMEDIATELY on stage publish (not only on the next 50 ms
+        // guide-poll tick) so the moved-target window never grows, then let the guide poll track.
+        private void OnGuideStageChanged(MainQuestGuideStage stage)
         {
-            var element = (VisualElement)e.target;
-            element.style.translate = new Translate(
-                -e.newRect.width / 2f, -e.newRect.height / 2f);
-        }
-
-        // Ring centered on the hole; the upright finger's TIP touches the hole's center (the
-        // target's centre), pointing straight up, with the hand hanging down from there. Each
-        // element is null-guarded independently (they resolve separately in CacheElements; this
-        // runs inside the 50 ms poll, so an NRE here would spam).
-        private void PlaceHighlight(Rect hole)
-        {
-            float ringSide = Mathf.Max(hole.width, hole.height) * RingScale;
-            Vector2 center = hole.center;
-
-            if (ring != null)
-            {
-                ring.style.display = DisplayStyle.Flex;
-                ring.style.left = center.x - ringSide * 0.5f;
-                ring.style.top = center.y - ringSide * 0.5f;
-                ring.style.width = ringSide;
-                ring.style.height = ringSide;
-            }
-
-            if (finger != null)
-            {
-                // Tip kisses the hole centre, nudged down a touch so it sits just inside it.
-                // tipFractionY≈0 (tip on the element's top edge) so the hand hangs straight down
-                // from there; tipFractionX recenters the hand horizontally so the index finger —
-                // not the wrist — lines up on the centre.
-                finger.style.display = DisplayStyle.Flex;
-                finger.style.left = center.x - FingerWidthPx * FingerTipFractionX;
-                finger.style.top = center.y - FingerHeightPx * FingerTipFractionY + FingerTipNudgeY;
-            }
-        }
-
-        private void SetStrip(VisualElement strip, float x, float y, float w, float h)
-        {
-            if (strip == null)
+            if (tutorialGuideState.Stage.Value != TutorialGuideStage.None)
             {
                 return;
             }
-            bool visible = w > 0.5f && h > 0.5f;
-            strip.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
-            if (!visible)
+            CacheElements();
+            if (root == null)
             {
                 return;
             }
-            strip.style.left = x;
-            strip.style.top = y;
-            strip.style.width = w;
-            strip.style.height = h;
-        }
-
-        // worldBound (panel space) → overlay-root local space. The root is a full-screen
-        // absolute element, so this is normally an identity/offset transform — but going
-        // through WorldToLocal keeps it correct under any panel scaling.
-        private Rect ToLocal(Rect world)
-        {
-            Vector2 min = root.WorldToLocal(new Vector2(world.xMin, world.yMin));
-            Vector2 max = root.WorldToLocal(new Vector2(world.xMax, world.yMax));
-            return Rect.MinMaxRect(min.x, min.y, max.x, max.y);
-        }
-
-        private static Rect Pad(Rect r, float pad)
-        {
-            return Rect.MinMaxRect(r.xMin - pad, r.yMin - pad, r.xMax + pad, r.yMax + pad);
-        }
-
-        // The 밭 card lives inside the tray's horizontal ScrollView — bring it into the
-        // viewport once per stage entry so the highlight is never pointing at a clipped cell.
-        private static void ScrollIntoView(VisualElement target)
-        {
-            for (VisualElement p = target.parent; p != null; p = p.parent)
+            if (stage == MainQuestGuideStage.None)
             {
-                if (p is ScrollView scrollView)
-                {
-                    scrollView.ScrollTo(target);
-                    return;
-                }
+                // Guide idle: stop the guide's OWN poll + hide the renderer; the folded writer
+                // hides the root only if the tutorial is idle too.
+                guidePollSchedule?.Pause();
+                overlayRenderer.Hide();
+                ApplyRootVisibility();
+                return;
+            }
+            // Suppress the ring/finger until the immediate layout places them (mirrors the
+            // tutorial stage entry) so they never flash at their default (top-left) position.
+            overlayRenderer.HideRingAndFinger();
+            ApplyRootVisibility();
+            UpdateGuideLayout();
+            EnsureGuideSchedules();
+        }
+
+        // The guide's polled layout pass — driven by guidePollSchedule (its OWN 50 ms driver,
+        // never the tutorial's pollSchedule). First line is the precedence guard again (AC-12):
+        // while any tutorial stage is live the guide paints nothing. Resolves the current guide
+        // stage's target element panel-wide and paints a DismissableHint hole: the hole is
+        // uncovered so the on-target tap passes THROUGH to the real button below, while an
+        // off-target strip pick dismisses (renderer's dismissRequested → Dismiss). Unresolved /
+        // zero-size fails CLOSED to a full-screen dim (same as the tutorial) but STILL in
+        // DismissableHint mode, so a strip tap still dismisses. No IGameplayInputBlockState and no
+        // Mouse.current / Pointer.current read anywhere on this path — it is all UI Toolkit
+        // (CLIENT_RULE §10.13; there is no world-tap in this feature).
+        private void UpdateGuideLayout()
+        {
+            if (tutorialGuideState.Stage.Value != TutorialGuideStage.None)
+            {
+                return;
+            }
+            MainQuestGuideStage stage = mainQuestGuideState.Stage.Value;
+            if (stage == MainQuestGuideStage.None || root == null)
+            {
+                return;
+            }
+            Rect rootBound = root.worldBound;
+            if (float.IsNaN(rootBound.width) || rootBound.width < 1f)
+            {
+                // Layout not ready this tick — keep previous geometry (next tick heals).
+                return;
+            }
+            // CategoryTab points at the narrow 보관/category tab; the wider pad bleeds into the
+            // adjacent tab, so use the tighter value there (mirrors the tutorial).
+            float pad = stage == MainQuestGuideStage.CategoryTab
+                ? CategoryTabHolePaddingPx
+                : HolePaddingPx;
+            Rect? holeLocal;
+            if (stage == MainQuestGuideStage.ProductionFacility)
+            {
+                // A placed world facility is not a UXML element — project its world sprite bounds
+                // to panel space (keyed by the guide's TargetFacilityNo), same path the tutorial's
+                // ProduceFacility uses. Null → fail closed (full-screen dim).
+                holeLocal = ResolveWorldFacilityLocalRect(mainQuestGuideState.TargetFacilityNo.Value);
+            }
+            else
+            {
+                VisualElement target = overlayRenderer.ResolveVisible(GuideTargetNameFor(stage));
+                holeLocal = target != null
+                    ? overlayRenderer.ToLocal(target.worldBound)
+                    : (Rect?)null;
+            }
+            overlayRenderer.ApplyHole(holeLocal, rootBound, pad, GuideOverlayMode.DismissableHint);
+        }
+
+        // Create (once) or resume the guide's OWN poll driver, then ensure the shared pulse/bob
+        // animation. Kept separate from the tutorial's EnsureSchedules so the two poll drivers are
+        // never entangled (per-flow schedule ownership).
+        private void EnsureGuideSchedules()
+        {
+            if (guidePollSchedule == null)
+            {
+                guidePollSchedule = root.schedule.Execute(UpdateGuideLayout).Every(PollIntervalMs);
+            }
+            else
+            {
+                guidePollSchedule.Resume();
+            }
+            overlayRenderer.EnsureAnimation();
+        }
+
+        // Guide Stage → UXML element-name map (Step h), reusing the SAME element-name strings as
+        // the tutorial's TargetNameFor so both flows resolve the identical HUD elements panel-wide
+        // via ResolveVisible.
+        private string GuideTargetNameFor(MainQuestGuideStage stage)
+        {
+            switch (stage)
+            {
+                case MainQuestGuideStage.ConstructButton:
+                    return "main-hud__construct-button";
+                case MainQuestGuideStage.CategoryTab:
+                    // None = Storage/보관 sentinel (reconnect path) → dedicated element name; any
+                    // other category → numeric suffix (mirrors the tutorial CategoryTab map).
+                    EConstructCategory buildCat = mainQuestGuideState.TargetBuildCategory.Value;
+                    return buildCat == EConstructCategory.None
+                        ? "bottom-tray-tab-storage"
+                        : "bottom-tray-tab-" + (int)buildCat;
+                case MainQuestGuideStage.FacilityCard:
+                    return "bottom-tray-card-" + mainQuestGuideState.TargetFacilityNo.Value;
+                case MainQuestGuideStage.HomesteadButton:
+                    return "main-hud__homestead-button";
+                case MainQuestGuideStage.AuctionButton:
+                    return "main-hud__auction-button";
+                case MainQuestGuideStage.HarvestAllButton:
+                    return "main-hud__harvest-all-button";
+                case MainQuestGuideStage.StorageButton:
+                    return "main-hud__storage-button";
+                case MainQuestGuideStage.UnloadAllButton:
+                    return "storage-popup__sh-moveall";
+                case MainQuestGuideStage.ProduceButton:
+                    // The target recipe's 생산 button, named produce-btn-{ProductionNo} in
+                    // ProductionPopupView (mirrors the tutorial's ProduceButton map).
+                    return "produce-btn-" + mainQuestGuideState.TargetProductionNo.Value;
+                case MainQuestGuideStage.CrewCategory:
+                    return "production-popup__tab-companions";
+                case MainQuestGuideStage.ProductionFacility:
+                    // A placed world facility is not a UXML element — resolved by the world→panel
+                    // projection path in UpdateGuideLayout, so return null here (like the tutorial's
+                    // ProduceFacility).
+                    return null;
+                default:
+                    return null;
             }
         }
     }

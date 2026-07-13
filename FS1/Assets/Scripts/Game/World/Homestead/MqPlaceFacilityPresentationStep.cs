@@ -410,28 +410,28 @@ namespace FS1.Game.World.Homestead
             {
                 return TutorialGuideStage.EditConfirm;
             }
+            // The three catalog stages are derived by the SHARED resolver so this tutorial and
+            // the non-blocking MainQuestGuideController cannot drift. The buildTrayOpen /
+            // reconnect / Storage-auto-select semantics (BottomTraySection.ApplyDefaultSelection
+            // auto-picks 보관 when an Inventory facility exists, so the category step is already
+            // satisfied and the guide fails closed rather than mis-highlighting if it stops) are
+            // documented on PlaceFacilityGuideStageResolver. The Step → TutorialGuideStage mapping
+            // is THIS step's own (its middle stage is BuildCategoryTab, the guide's is
+            // CategoryTab) — observable behavior is byte-identical to the former inline branches.
             bool buildTrayOpen = tray.IsOpen.Value && tray.Mode.Value == BottomTrayMode.Build;
-            // Reconnect path: BottomTraySection.ApplyDefaultSelection auto-picks the 보관
-            // (Storage) tab whenever an Inventory facility exists, so the category step is
-            // already satisfied — skip BuildCategoryTab and highlight the farm card directly.
-            // (Invariant owned by ApplyDefaultSelection; if it stops auto-selecting Storage
-            // the overlay fails closed rather than mis-highlighting — safe failure mode.)
-            if (isReconnectPath)
+            switch (PlaceFacilityGuideStageResolver.Resolve(
+                buildTrayOpen,
+                tray.SelectedBuildCategory.Value,
+                targetBuildCategory,
+                isReconnectPath))
             {
-                return buildTrayOpen
-                    ? TutorialGuideStage.FacilityCard
-                    : TutorialGuideStage.ConstructButton;
+                case PlaceFacilityGuideStageResolver.Step.FacilityCard:
+                    return TutorialGuideStage.FacilityCard;
+                case PlaceFacilityGuideStageResolver.Step.CategoryTab:
+                    return TutorialGuideStage.BuildCategoryTab;
+                default:
+                    return TutorialGuideStage.ConstructButton;
             }
-            // Normal buy path: guide through the CMS-derived category tab for this facility.
-            if (buildTrayOpen && tray.SelectedBuildCategory.Value == targetBuildCategory)
-            {
-                return TutorialGuideStage.FacilityCard;
-            }
-            if (buildTrayOpen)
-            {
-                return TutorialGuideStage.BuildCategoryTab;
-            }
-            return TutorialGuideStage.ConstructButton;
         }
 
         // Stage blocker profile. Stages ①–③: full lock — UI clicks are blocked by the
