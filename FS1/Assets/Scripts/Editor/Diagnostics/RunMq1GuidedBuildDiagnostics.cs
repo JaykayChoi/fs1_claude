@@ -202,13 +202,12 @@ namespace FS1.Editor.Diagnostics
                     + $"pan={Input.IsCameraPanBlocked.Value}";
             }
 
-            public bool AllBlockersAre(bool expected, bool? worldOverride = null)
+            public bool AllBlockersAre(bool expected)
             {
-                bool world = worldOverride ?? expected;
                 return Input.IsMovementBlocked.Value == expected
                     && Input.IsCameraDragForced.Value == expected
                     && Input.IsShortcutBlocked.Value == expected
-                    && Input.IsWorldInteractionBlocked.Value == world
+                    && Input.IsWorldInteractionBlocked.Value == expected
                     && Input.IsCameraZoomBlocked.Value == expected
                     && Input.IsCameraPanBlocked.Value == expected;
             }
@@ -347,8 +346,9 @@ namespace FS1.Editor.Diagnostics
                     {
                         throw new Exception("card-click did not advance to EditConfirm.");
                     }
-                    // Stage ④ profile: 5 held, worldInteraction RELEASED for facility dragging.
-                    if (!await WaitForAsync(() => h.AllBlockersAre(true, worldOverride: false)))
+                    // Stage ④ profile: ALL SIX held (worldInteraction blocked too, so the placed
+                    // facility cannot be dragged — only the overlay's 회전/확인 chrome holes respond).
+                    if (!await WaitForAsync(() => h.AllBlockersAre(true)))
                     {
                         throw new Exception("stage④ blocker profile wrong: " + h.BlockerSignature());
                     }

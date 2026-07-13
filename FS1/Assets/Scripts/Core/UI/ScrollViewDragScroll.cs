@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -39,6 +40,14 @@ namespace FS1.Core.UI
     ///   the dead-input bug this contract now prevents.)
     /// - All gesture state is per-pointer (activePointerId), so a second pointer
     ///   cannot drive or reset the in-flight gesture.
+    /// - An optional `isLocked` predicate lets a consumer temporarily SUSPEND drag
+    ///   scrolling without tearing down the helper: while it returns true, PointerMove
+    ///   does nothing (no threshold cross, no pointer capture, no offset write, no
+    ///   StopPropagation), so a plain tap still passes straight through to the child
+    ///   element under the pointer. This is a GENERIC capability (the helper never
+    ///   knows WHY it is locked) — the guided-build tutorial uses it to keep the
+    ///   highlighted facility/port card from being scrolled out of its mask hole, but
+    ///   any consumer that must pin the offset for a moment can pass the predicate.
     ///
     /// Do NOT modify or fork this helper for view-specific side effects (e.g.
     /// blocking gameplay shortcuts while the ScrollView is interacted with) —
@@ -51,7 +60,8 @@ namespace FS1.Core.UI
     {
         private const float DragThreshold = 8f;
 
-        public static void Enable(ScrollView scrollView, ScrollAxis axis)
+        public static void Enable(
+            ScrollView scrollView, ScrollAxis axis, Func<bool> isLocked = null)
         {
             Vector2 pointerStart = Vector2.zero;
             float scrollStart = 0f;
@@ -131,6 +141,13 @@ namespace FS1.Core.UI
 
             scrollView.RegisterCallback<PointerMoveEvent>(e =>
             {
+                // Locked: suspend all drag work this move. Bail BEFORE the threshold cross
+                // so no capture is taken and no offset is written — the offset is pinned and
+                // a stationary tap still reaches the child (we never StopPropagation here).
+                if (isLocked != null && isLocked())
+                {
+                    return;
+                }
                 if (!tracking || e.pointerId != activePointerId)
                 {
                     return;

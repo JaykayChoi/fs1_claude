@@ -200,6 +200,19 @@ namespace FS1.Views.World
                     // Press is on the edit bar itself (one of its buttons) — not a dismiss.
                     return;
                 }
+                // A press on the guided-tutorial mask must NOT dismiss edit. The mask is a
+                // BLOCKING overlay (its strips/patches swallow input), not a real button — but
+                // they carry a game class ("tutorial-guide…") and would otherwise be read as an
+                // "outside press", exiting edit on every masked tap. During the guided EditConfirm
+                // stage the mask covers the whole screen except the OK + rotation holes, so treating
+                // it as a dismiss made edit oscillate and let the mask act as the 닫기 button. The
+                // real OK/rotation buttons sit in the mask holes and are handled by the `cursor ==
+                // root` branch above, so they still work; everything else is intentionally inert.
+                if (cursor.name == "tutorial-guide"
+                    || cursor.GetClasses().Any(c => c.StartsWith("tutorial-guide")))
+                {
+                    return;
+                }
                 if (!overGameUi && cursor.GetClasses().Any(c => !c.StartsWith("unity-")))
                 {
                     overGameUi = true;

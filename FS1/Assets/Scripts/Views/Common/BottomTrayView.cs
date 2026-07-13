@@ -33,6 +33,7 @@ namespace FS1.Views.Common
         private ICmsProvider cmsProvider;
         private IPortNavigationService portNavigationService;
         private IReadOnlySafeAreaState safeAreaState;
+        private IReadOnlyTutorialGuideState tutorialGuideState;
 
         private VisualElement root;
         private VisualElement slab;
@@ -45,7 +46,8 @@ namespace FS1.Views.Common
             IAssetLoader assetLoader,
             ICmsProvider cmsProvider,
             IPortNavigationService portNavigationService,
-            IReadOnlySafeAreaState safeAreaState)
+            IReadOnlySafeAreaState safeAreaState,
+            IReadOnlyTutorialGuideState tutorialGuideState)
         {
             this.viewModel = viewModel;
             this.interaction = interaction;
@@ -53,6 +55,7 @@ namespace FS1.Views.Common
             this.cmsProvider = cmsProvider;
             this.portNavigationService = portNavigationService;
             this.safeAreaState = safeAreaState;
+            this.tutorialGuideState = tutorialGuideState;
         }
 
         private void Start()
@@ -69,7 +72,7 @@ namespace FS1.Views.Common
 
             bottomTray = new BottomTraySection(
                 root, viewModel, interaction, assetLoader, storageLabel, cmsProvider,
-                portNavigationService);
+                portNavigationService, tutorialGuideState);
             bottomTray.Setup();
 
             // Safe-area: pad the tray slab's CONTENT by the insets while the slab itself stays
