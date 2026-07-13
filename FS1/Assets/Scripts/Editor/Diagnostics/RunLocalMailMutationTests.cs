@@ -340,7 +340,7 @@ namespace FS1.Editor.Diagnostics
                 trackModel, itemModel, facilityModel,
                 new LocalItemWorld(itemModel, new CmsProvider()),
                 new LocalTrackWorld(backend, trackDb, trackCms, trackModel, itemModel, facilityModel,
-                    trackFleetModel, trackCrewModel));
+                    trackFleetModel, trackCrewModel, new LocalUserModel()));
             trackBackend.QuestRowsOverride = new List<CmsMainQuestRow>
             {
                 new CmsMainQuestRow
@@ -912,7 +912,7 @@ namespace FS1.Editor.Diagnostics
                 trackFacilityModel,
                 new LocalItemWorld(itemModel, new CmsProvider()),
                 new LocalTrackWorld(backend, trackDb, trackCms, trackModel, itemModel,
-                    trackFacilityModel, trackFleetModel, trackCrewModel));
+                    trackFacilityModel, trackFleetModel, trackCrewModel, new LocalUserModel()));
             var mailModel = new LocalMailModel();
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb),
@@ -964,7 +964,7 @@ namespace FS1.Editor.Diagnostics
                 trackFacilityModel,
                 new LocalItemWorld(itemModel, new CmsProvider()),
                 new LocalTrackWorld(backend, trackDb, trackCms, trackModel, itemModel,
-                    trackFacilityModel, trackFleetModel, trackCrewModel));
+                    trackFacilityModel, trackFleetModel, trackCrewModel, new LocalUserModel()));
             var mailModel = new LocalMailModel();
             var mail = new LocalMailBackend(
                 backend, bus, new LocalMailDatabase(backend, itemDb),

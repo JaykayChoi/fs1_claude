@@ -1957,7 +1957,7 @@ namespace FS1.Editor.Diagnostics
                 trackDb, cms,
                 trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
                 new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel,
-                    trackFleetModel, trackCrewModel));
+                    trackFleetModel, trackCrewModel, new LocalUserModel()));
             trackBackend.QuestRowsOverride = new List<CmsMainQuestRow>
             {
                 new CmsMainQuestRow
@@ -2117,7 +2117,7 @@ namespace FS1.Editor.Diagnostics
                     sharedCms, sharedTrackModel, sharedItemModel,
                     sharedFacilityModel, new LocalItemWorld(sharedItemModel, sharedCms),
                     new LocalTrackWorld(backend, sharedTrackDb, sharedCms, sharedTrackModel, sharedItemModel,
-                        sharedFacilityModel, sharedFleetModel, sharedCrewModel)),
+                        sharedFacilityModel, sharedFleetModel, sharedCrewModel, new LocalUserModel())),
                 sharedCrewModel, sharedCrewDb, sharedRebuilder,
                 sharedFleetModel, sharedFleetDb,
                 new LocalItemWorld(sharedItemModel, sharedCms),
@@ -5402,7 +5402,7 @@ namespace FS1.Editor.Diagnostics
             var trackBackend = new LocalTrackBackend(
                 backend, eventBus, trackDb, cms,
                 trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
-                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel));
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel, new LocalUserModel()));
             var fleetDb = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
@@ -5442,7 +5442,7 @@ namespace FS1.Editor.Diagnostics
             var trackBackend = new LocalTrackBackend(
                 backend, eventBus, trackDb, cms,
                 trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
-                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel));
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel, new LocalUserModel()));
             var fleetDb = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
@@ -5506,7 +5506,7 @@ namespace FS1.Editor.Diagnostics
             var trackBackend = new LocalTrackBackend(
                 backend, eventBus, trackDb, cms,
                 trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
-                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel));
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel, new LocalUserModel()));
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
                 eventBus, cms, itemModel, facilityModel, trackBackend,
@@ -5893,7 +5893,7 @@ namespace FS1.Editor.Diagnostics
             var trackBackend = new LocalTrackBackend(
                 backend, eventBus, trackDb, cms,
                 trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
-                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel));
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel, new LocalUserModel()));
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, fleetDb),
                 eventBus, cms, itemModel, facilityModel, trackBackend,

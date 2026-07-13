@@ -57,13 +57,20 @@ namespace FS1.Backend.Local
         // localbackend mirror of the server recording a login on the users row).
         private readonly ILocalSaveDatabase saveDb;
 
+        // The SHARED in-memory Secure* user-state model (DI singleton) — seeded here at login from
+        // users.homestead_expansion_count, the localbackend mirror of go loading s.Store().User at
+        // session bootstrap. Seeding at login (not lazily) guarantees the Track world can read the
+        // ExpandTile completion count before any reward/complete runs (LocalUserModel header).
+        private readonly LocalUserModel userModel;
+
         public LocalAuthBackend(
             LocalBackend backend,
             ISteamIdProvider steamProvider,
             GameClock clock,
             NetworkEventBus eventBus,
             LocalSaveBackend saveBackend,
-            ILocalSaveDatabase saveDb)
+            ILocalSaveDatabase saveDb,
+            LocalUserModel userModel)
         {
             this.backend = backend;
             this.steamProvider = steamProvider;
@@ -71,6 +78,7 @@ namespace FS1.Backend.Local
             this.eventBus = eventBus;
             this.saveBackend = saveBackend;
             this.saveDb = saveDb;
+            this.userModel = userModel;
         }
 
         /// <inheritdoc/>
@@ -139,6 +147,13 @@ namespace FS1.Backend.Local
             // SERVER-PARITY: go/lobbyd/route/auth/auth.go#newLoginPacket — change both sides.
             int homesteadExpansionCount =
                 await saveDb.GetHomesteadExpansionCountAsync(backend.ActiveSaveId.Value);
+
+            // Seed the SHARED user model with the login count (the go s.Store().User load mirror), so
+            // the Track world's ExpandTile completion check reads the right count from the same
+            // instance LocalUserBackend advances — even for a quest whose target is already met at
+            // login (no expand this session). LocalUserBackend's lazy-seed then finds it fresh and
+            // reuses it. LoadedForSaveId stamps the active save, so a save switch re-seeds.
+            userModel.Seed(homesteadExpansionCount, backend.ActiveSaveId.Value);
 
             // AccountId and UserId now derive from TWO DISTINCT values (server parity):
             // AccountId from users.account_id (the locally-minted random id, ActiveOwnerId)

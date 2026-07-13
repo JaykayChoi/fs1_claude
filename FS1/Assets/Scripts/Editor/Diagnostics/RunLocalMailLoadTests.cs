@@ -247,7 +247,8 @@ namespace FS1.Editor.Diagnostics
                         new LocalTrackWorld(backend,
                             new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
                             new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
-                            new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel())),
+                            new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel(),
+                            new LocalUserModel())),
                     new LocalItemWorld(new LocalItemModel(), new CmsProvider()),
                     new LocalMailWorld(mailModel, new CmsProvider()));
                 await mailBackend.LoadAndPublishAsync();
@@ -450,7 +451,8 @@ namespace FS1.Editor.Diagnostics
                         new LocalTrackWorld(backend,
                             new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
                             new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
-                            new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel())),
+                            new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel(),
+                            new LocalUserModel())),
                     new LocalItemWorld(new LocalItemModel(), new CmsProvider()),
                     new LocalMailWorld(mailModel, new CmsProvider()));
                 await mailBackend.LoadAndPublishAsync();
@@ -585,7 +587,8 @@ namespace FS1.Editor.Diagnostics
                         new LocalTrackWorld(backend,
                             new LocalTrackDatabase(backend, new LocalItemDatabase(backend)),
                             new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
-                            new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel())),
+                            new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel(),
+                            new LocalUserModel())),
                     new LocalItemWorld(new LocalItemModel(), new CmsProvider()),
                     new LocalMailWorld(mailModel, new CmsProvider()));
                 await mailBackend.LoadAndPublishAsync();

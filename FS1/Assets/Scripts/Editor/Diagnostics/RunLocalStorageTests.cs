@@ -1535,7 +1535,7 @@ namespace FS1.Editor.Diagnostics
             var track = new LocalTrackBackend(backend, bus,
                 trackDb, cms,
                 trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
-                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel));
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel, new LocalUserModel()));
             var facFleetDb = new LocalFleetDatabase(backend);
             var fac = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, facFleetDb), bus, cms,
@@ -1569,7 +1569,7 @@ namespace FS1.Editor.Diagnostics
             var track = new LocalTrackBackend(backend, bus,
                 trackDb, cms,
                 trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
-                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel2, crewModel2));
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel2, crewModel2, new LocalUserModel()));
             var mailDb = new LocalMailDatabase(backend, itemDb);
             var mailModel = new LocalMailModel();
             var mail = new LocalMailBackend(
@@ -1617,7 +1617,7 @@ namespace FS1.Editor.Diagnostics
             var track = new LocalTrackBackend(backend, bus,
                 trackDb, cms,
                 trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
-                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel3, crewModel3));
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel3, crewModel3, new LocalUserModel()));
             // Load the facility model so the placed storage's capacity is live for the gate.
             var facilityFleetDb3 = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(

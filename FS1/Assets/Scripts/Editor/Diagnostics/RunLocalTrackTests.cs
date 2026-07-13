@@ -1332,7 +1332,7 @@ namespace FS1.Editor.Diagnostics
             // cheat-defense invariant) so completion/refresh read the very state seeded here.
             var trackWorld = new LocalTrackWorld(
                 backend, trackDb, trackCms, resolvedTrackModel, resolvedItemModel,
-                resolvedFacilityModel, resolvedFleetModel, resolvedCrewModel);
+                resolvedFacilityModel, resolvedFleetModel, resolvedCrewModel, new LocalUserModel());
             var track = new LocalTrackBackend(
                 backend, bus,
                 trackDb,

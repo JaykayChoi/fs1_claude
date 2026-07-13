@@ -31,9 +31,10 @@ namespace FS1.Backend.Local.World
     //
     // A DI singleton over the SHARED Secure* models (the same instances the loaders fill and
     // every accumulation/reward path validates against — LocalTrackModel / LocalItemModel /
-    // LocalFacilityModel / LocalFleetModel / LocalCrewModel). It reads/mutates the track model
-    // (the runtime authority) and READS the other domain models for current-state completion
-    // values (HasItem/PlaceFacility/Production/ArrivePort/HasCargo). RefreshMainQuest's R10
+    // LocalFacilityModel / LocalFleetModel / LocalCrewModel / LocalUserModel). It reads/mutates the
+    // track model (the runtime authority) and READS the other domain models for current-state
+    // completion values (HasItem/PlaceFacility/Production/ArrivePort/HasCargo/ExpandTile —
+    // ExpandTile = 공관 확장 횟수 from the shared LocalUserModel). RefreshMainQuest's R10
     // next-quest advance is the one path that PERSISTS (a DB upsert) — go's wtrack.RefreshMainQuest
     // writes the DB too, so it is go-faithful for this world to own the upsert via the injected
     // ILocalTrackDatabase + the active-save id (LocalBackend.ActiveSaveId).
@@ -57,10 +58,14 @@ namespace FS1.Backend.Local.World
         private readonly LocalFleetModel fleetModel;
         private readonly LocalCrewModel crewModel;
 
+        // 공유 user 모델 (go s.Store().User 미러) — ExpandTile 완료 값(공관 확장 횟수)을 READ 한다.
+        // LocalAuthBackend 가 로그인 시 seed, LocalUserBackend 가 expand 시 write-through 하는 그 인스턴스.
+        private readonly LocalUserModel userModel;
+
         public LocalTrackWorld(
             LocalBackend backend, ILocalTrackDatabase db, ICmsProvider cms,
             LocalTrackModel model, LocalItemModel itemModel, LocalFacilityModel facilityModel,
-            LocalFleetModel fleetModel, LocalCrewModel crewModel)
+            LocalFleetModel fleetModel, LocalCrewModel crewModel, LocalUserModel userModel)
         {
             this.backend = backend;
             this.db = db;
@@ -70,6 +75,7 @@ namespace FS1.Backend.Local.World
             this.facilityModel = facilityModel;
             this.fleetModel = fleetModel;
             this.crewModel = crewModel;
+            this.userModel = userModel;
         }
 
         // 퀘스트 부여 시점의 state 규칙 (서버 genv.DeriveMainQuestState 미러):
@@ -158,12 +164,16 @@ namespace FS1.Backend.Local.World
             return EErrorCode.QuestIncomplete;
         }
 
-        // SERVER-PARITY: go/lobbyd/world/wtrack/main_quest.go#GetNonAccumulatingValue — change both sides
+        // SERVER-PARITY: go/lobbyd/world/wtrack/track.go#GetNonAccumulatingValue — change both sides
         // 비적립형 트래킹 타입의 현재 완료 값 (서버 wtrack.GetNonAccumulatingValue 미러 — 서버(Go)와
         // 클라(C# TrackStore.GetNonAccumulatingValue)가 같은 이름·switch 형태를 의도적으로 공유한다;
         // MAINQUEST_TRACKING.md: 한 타입의 값을 바꾸면 둘 다 바꿀 것). 적립형이 저장된 count 를 쓰는
         // 것과 달리 완료 시점의 실 상태(인벤/시설/선단)에서 값을 직접 읽는다 — 공유 모델만 READ
         // (절대 Store 불가). cond2 는 타입별 보조 파라미터 (HasCargo=fleet_idx; 그 외 미사용).
+        //
+        // 위치 divergence(의도적·임시): go 는 이 함수를 공유 프리미티브로 보고 track.go(패키지 최상위)
+        // 로 분리했다. localbackend/온라인 미러는 아직 메인퀘 완료판정 옆에 둔다 — 이 트리에 2번째
+        // 호출자(업적 등)가 생길 때 중립 위치로 함께 옮긴다 (go track.go 헤더 참조).
         public int GetNonAccumulatingValue(ETrackingType trackingType, int cond1, int cond2)
         {
             switch (trackingType)
@@ -229,8 +239,17 @@ namespace FS1.Backend.Local.World
                     return amount > int.MaxValue ? int.MaxValue : (int)amount;
                 }
 
+                case ETrackingType.ExpandTile:
+                    // current-state: 공관 소유지 확장 횟수 (users.homestead_expansion_count). 서버
+                    // wtrack.GetNonAccumulatingValue 가 s.Store().User.HomesteadExpansionCount 를 읽는
+                    // 것의 미러 — 공유 LocalUserModel(로그인 seed / expand write-through) 을 READ 한다.
+                    // cond1/cond2 미사용; 목표치는 QuestCount. 미seed(0)면 미완료로 처리(방어적 default).
+                    return userModel.HomesteadExpansionCount;
+
                 case ETrackingType.EnterInn:
-                    // 여관 입장은 입장 자체가 완료 조건인 이벤트성 — 서버는 항상 1 로 본다.
+                case ETrackingType.EnterAuction:
+                    // 여관/거래소 입장은 입장(뷰 오픈) 자체가 완료 조건인 이벤트성 — 서버(go +
+                    // localbackend)는 클라가 보낸 complete 요청을 항상 1 로 완료 처리한다.
                     return 1;
 
                 default:

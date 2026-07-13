@@ -321,7 +321,7 @@ namespace FS1.Editor.Diagnostics
                 trackModel, itemModel, trackFacilityModel,
                 new LocalItemWorld(itemModel, cms),
                 new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, trackFacilityModel,
-                    trackFleetModel, crewModel));
+                    trackFleetModel, crewModel, new LocalUserModel()));
             if (questOverride != null)
             {
                 trackBackend.QuestRowsOverride = questOverride;

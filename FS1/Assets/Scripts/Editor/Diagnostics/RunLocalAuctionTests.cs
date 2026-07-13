@@ -1036,7 +1036,7 @@ namespace FS1.Editor.Diagnostics
             var track = new LocalTrackBackend(backend, bus, trackDb, cms,
                 trackModel, itemModel, facilityModel, itemWorld,
                 new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel,
-                    fleetModel, crewModel));
+                    fleetModel, crewModel, new LocalUserModel()));
             // Load the track model so the receiveProceeds GetItem accumulation is live (an
             // unloaded track model would skip-with-warning).
             await track.LoadAndPublishAsync();

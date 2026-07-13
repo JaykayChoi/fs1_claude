@@ -33,9 +33,10 @@ namespace FS1.Editor.Diagnostics
     //
     // The backend is built directly (not via VContainer) like the other Local* runners: NewSaveAsync
     // creates a fresh save (which opens + keys the DB, sets ActiveSaveId + OpenedSteamId — the guards
-    // both ops require), then NewUserBackendAsync wires the 6 real ctor deps (backend, saveDb, the
+    // both ops require), then NewUserBackendAsync wires the 7 real ctor deps (backend, saveDb, the
     // shared LocalItemModel loaded + stamped for the active save, a real LocalItemWorld, CmsProvider,
-    // and the bus). Seed/inspect the users + items rows through the raw connection (OpenRaw), and
+    // the bus, and a fresh LocalUserModel the backend lazy-seeds on first expand). Seed/inspect the
+    // users + items rows through the raw connection (OpenRaw), and
     // capture the published L2C events on the bus.
     //
     // go parity (route/user/nickname.go), mirrored vs intentionally skipped:
@@ -612,8 +613,12 @@ namespace FS1.Editor.Diagnostics
             var itemModel = new LocalItemModel();
             List<ItemRow> rows = await itemDb.GetActiveSaveItemRowsAsync();
             itemModel.LoadFrom(rows, backend.ActiveSaveId.GetValueOrDefault());
+            // Fresh LocalUserModel (unseeded): with no login run here, LocalUserBackend lazy-seeds it
+            // from users.homestead_expansion_count on the first ExpandTile — the standalone-path
+            // fallback the model header describes.
             var user = new LocalUserBackend(
-                backend, NewSaveDb(backend), itemModel, new LocalItemWorld(itemModel, cms), cms, bus);
+                backend, NewSaveDb(backend), itemModel, new LocalItemWorld(itemModel, cms), cms, bus,
+                new LocalUserModel());
             return (user, itemModel);
         }
 

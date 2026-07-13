@@ -823,7 +823,7 @@ namespace FS1.Editor.Diagnostics
             var track = new LocalTrackBackend(backend, bus,
                 trackDb, cms,
                 trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
-                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel));
+                new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel, fleetModel, crewModel, new LocalUserModel()));
             var facilityFleetDb = new LocalFleetDatabase(backend);
             var facilityBackend = new LocalFacilityBackend(
                 backend, new LocalFacilityDatabase(backend, itemDb, crewDb, facilityFleetDb), bus, cms,

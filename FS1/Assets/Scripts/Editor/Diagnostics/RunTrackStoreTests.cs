@@ -89,6 +89,8 @@ namespace FS1.Editor.Diagnostics
                 TestHasItemFacilityTypeCurrentState, ref passed, ref failed);
             Run("Aggregator: HasItem(crew-type) current-state → 크루 보유 시 1, 미보유 시 0",
                 TestHasItemCrewTypeCurrentState, ref passed, ref failed);
+            Run("Aggregator: EnterAuction → 거래소 HUD 오픈 시 count 1 래치, 닫아도 유지(0 미하락)",
+                TestEnterAuctionLatchOnOpen, ref passed, ref failed);
 
             Debug.Log($"=== TrackStore 테스트 완료: {passed} passed, {failed} failed ===");
         }
@@ -125,8 +127,8 @@ namespace FS1.Editor.Diagnostics
             var fleets = new FakeFleetStore();
             var crews = new FakeCrewStore();
             var cms = new FakeCmsProvider();
-            var store = new TrackStore(bus, lobby, items, facilities, fleets, crews, cms,
-                new FakeUiViewState());
+            var store = new TrackStore(bus, lobby, items, facilities, fleets, crews,
+                new FakeAccountStore(), cms, new FakeUiViewState());
             return (bus, store, lobby, items, facilities, cms, fleets, crews);
         }
 
@@ -595,6 +597,68 @@ namespace FS1.Editor.Diagnostics
         }
 
         // --- aggregator helpers ---
+
+        // Aggregator bundle exposing the FakeUiViewState so the EnterAuction latch test can
+        // open/close the 거래소 HUD (NewAggregatorFull discards it).
+        private static (NetworkEventBus bus, TrackStore store, FakeCmsProvider cms, FakeUiViewState ui)
+            NewAggregatorWithUi()
+        {
+            var bus = new NetworkEventBus();
+            var lobby = new StubLobbyClient();
+            var items = new FakeItemStore();
+            var facilities = new FakeFacilityStore();
+            var fleets = new FakeFleetStore();
+            var crews = new FakeCrewStore();
+            var cms = new FakeCmsProvider();
+            var ui = new FakeUiViewState();
+            var store = new TrackStore(bus, lobby, items, facilities, fleets, crews,
+                new FakeAccountStore(), cms, ui);
+            return (bus, store, cms, ui);
+        }
+
+        // EnterAuction (거래소 방문, No.14): opening the auction HUD latches the active quest's count
+        // to QuestCount (a CLIENT memory write), and CLOSING the HUD must NOT drop it back — unlike a
+        // current-state value. This is what keeps the reward quest Completable for a manual claim
+        // after the full-screen overlay closes (the "progress goes up then down" bug otherwise).
+        private static void TestEnterAuctionLatchOnOpen()
+        {
+            (NetworkEventBus bus, TrackStore store, FakeCmsProvider cms, FakeUiViewState ui)
+                = NewAggregatorWithUi();
+
+            cms.SetMainQuest(MkRow(14, ETrackingType.EnterAuction, 0, 0, 1, false));
+            bus.Publish(MkStatus(14, 0, false, 0));
+
+            // Before opening: latched count is 0 → not completable.
+            if (store.ActiveQuestProgress != 0)
+            {
+                throw new Exception(
+                    $"EnterAuction: pre-open progress should be 0, got {store.ActiveQuestProgress}");
+            }
+
+            // Open the 거래소 HUD → latch MainQuest.Count to QuestCount (1).
+            ui.Open.Add(EUiView.Auction);
+            ui.Raise();
+            if (store.ActiveQuestProgress != 1)
+            {
+                throw new Exception(
+                    $"EnterAuction: opening 거래소 HUD should latch progress to 1, got {store.ActiveQuestProgress}");
+            }
+            if (store.MainQuest.Count != 1)
+            {
+                throw new Exception(
+                    $"EnterAuction: latch must write MainQuest.Count=1, got {store.MainQuest.Count}");
+            }
+
+            // Close the 거래소 HUD → progress must STAY 1 (latched), never drop to 0.
+            ui.Open.Remove(EUiView.Auction);
+            ui.Raise();
+            if (store.ActiveQuestProgress != 1)
+            {
+                throw new Exception(
+                    "EnterAuction: closing 거래소 HUD must NOT drop the latched progress, got "
+                    + store.ActiveQuestProgress);
+            }
+        }
 
         private static CmsMainQuestRow MkRow(
             int no, ETrackingType type, int cond1, int cond2, int questCount, bool usePlayTrack)

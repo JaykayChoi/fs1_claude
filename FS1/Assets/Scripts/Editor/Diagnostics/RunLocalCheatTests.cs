@@ -1227,7 +1227,7 @@ namespace FS1.Editor.Diagnostics
                 backend, bus, trackDb, cms,
                 trackModel, itemModel, facilityModel, new LocalItemWorld(itemModel, cms),
                 new LocalTrackWorld(backend, trackDb, cms, trackModel, itemModel, facilityModel,
-                    trackFleetModel, trackCrewModel));
+                    trackFleetModel, trackCrewModel, new LocalUserModel()));
             var mailModel = new LocalMailModel();
             var mail = new LocalMailBackend(
                 backend, bus, mailDb, cms, mailModel, facilityModel, new LocalCrewModel(),
@@ -1286,7 +1286,8 @@ namespace FS1.Editor.Diagnostics
                     new LocalItemWorld(new LocalItemModel(), new CmsProvider()),
                     new LocalTrackWorld(backend, new LocalTrackDatabase(backend, itemDb),
                         new CmsProvider(), new LocalTrackModel(), new LocalItemModel(),
-                        new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel())),
+                        new LocalFacilityModel(), new LocalFleetModel(), new LocalCrewModel(),
+                        new LocalUserModel())),
                     new LocalItemWorld(new LocalItemModel(), new CmsProvider()),
                     new LocalMailWorld(mailModel, new CmsProvider()));
 

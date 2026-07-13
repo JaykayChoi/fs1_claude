@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using FS1.Cms;
 using FS1.Models;
 using FS1.Network;
+using FS1.Network.L2C;
 
 namespace FS1.Editor.Diagnostics
 {
@@ -152,6 +153,39 @@ namespace FS1.Editor.Diagnostics
         }
 
         public void Clear() => crews.Clear();
+    }
+
+    // Settable homestead expansion count. RaiseHomesteadExpansionCountChanged simulates the
+    // IAccountStore.HomesteadExpansionCountChanged tick the real AccountStore fires when the
+    // L2C.ExpandTile response advances the count, which TrackStore listens to for ExpandTile
+    // current-state recompute. Only the count + its event matter to TrackStore; the other
+    // IAccountStore members are unused here and return defaults.
+    internal sealed class FakeAccountStore : IAccountStore
+    {
+        public Login LoginData => null;
+        public bool IsLoggedIn => false;
+        public AccountId AccountId => default;
+        public UserId UserId => default;
+        public string Nickname => "";
+        public int HomesteadExpansionCount { get; private set; }
+        public bool IsPrologueSeen => false;
+
+        public event Action HomesteadExpansionCountChanged;
+
+        public void SetHomesteadExpansionCount(int count)
+        {
+            HomesteadExpansionCount = count;
+        }
+
+        public void RaiseHomesteadExpansionCountChanged()
+        {
+            HomesteadExpansionCountChanged?.Invoke();
+        }
+
+        public void ClearLoginData()
+        {
+            HomesteadExpansionCount = 0;
+        }
     }
 
     // Minimal ICmsProvider that only serves MainQuest rows the test registers. It subclasses the

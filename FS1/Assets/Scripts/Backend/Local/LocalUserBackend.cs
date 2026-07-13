@@ -6,7 +6,6 @@ using Cysharp.Threading.Tasks;
 using FS1.Backend.Dto;
 using FS1.Backend.Local.World;
 using FS1.Cms;
-using FS1.Core.Base;
 using FS1.Network;
 using FS1.Network.Core;
 using FS1.Network.Errors;
@@ -38,9 +37,11 @@ namespace FS1.Backend.Local
     //     in-memory model — the DB row is the single source and the validation reads it directly.
     //   - expandTile: the homestead-expansion COUNT gates a paid, area-growing economic action, so
     //     it IS cheat-relevant. Per STEAM_BUILD_MODE.md § Cheat-Defense Layer 2, it validates/mutates
-    //     against an in-memory Secure* count (never the display-cache Store, never a fresh mid-session
-    //     DB read), lazy-seeded from users.homestead_expansion_count on first use (see the field +
-    //     ExpandTileAsync comments). No LocalUserWorld: the go server keeps expandTile's logic in
+    //     against the SHARED in-memory Secure* LocalUserModel (never the display-cache Store, never a
+    //     fresh mid-session DB read) — the go s.Store().User mirror, shared so the Track world reads
+    //     the same count for ExpandTile quest completion. It is login-seeded (LocalAuthBackend) or
+    //     lazy-seeded here on first use (see the userModel field + ExpandTileAsync comments). No
+    //     LocalUserWorld: the go server keeps expandTile's logic in
     //     route/user (no world/wX), so the localbackend keeps it on this backend too (LOCALBACKEND.md
     //     §2 world-tier — go-faithful, not "incomplete").
     //
@@ -88,19 +89,23 @@ namespace FS1.Backend.Local
         // shared item model can never be observed mid-mutation by a concurrent call.
         private readonly SemaphoreSlim mutationLock = new SemaphoreSlim(1, 1);
 
-        // The in-memory Secure* homestead-expansion COUNT — the Layer-2 cheat-defense authority for
-        // expandTile (a RAM scanner cannot find a plaintext count; STEAM_BUILD_MODE.md § Layer 2).
-        // LAZY-SEEDED from users.homestead_expansion_count on the FIRST ExpandTile of a save and
-        // thereafter the SOLE runtime source (never a fresh mid-session DB read — that would defeat
-        // the Layer-2 defense). This backend is the ONLY writer of the column, so seeding once per
-        // save has zero drift risk. `countLoadedForSaveId` is the freshness stamp: null = never
-        // seeded, a mismatch against backend.ActiveSaveId = a save switch (re-seed for the new save).
-        private SecureInt homesteadExpansionCount;
-        private SaveId? countLoadedForSaveId;
+        // The SHARED in-memory Secure* user-state model (a DI singleton, NOT new'd here) — the
+        // Layer-2 cheat-defense authority for the homestead-expansion COUNT (a RAM scanner cannot
+        // find a plaintext count; STEAM_BUILD_MODE.md § Layer 2). It is the localbackend mirror of
+        // go's s.Store().User, shared so the Track world reads the SAME count this backend advances
+        // (the ExpandTile quest completion value). LAZY-SEEDED from users.homestead_expansion_count
+        // on the FIRST ExpandTile of a save that was not already login-seeded (LocalAuthBackend seeds
+        // it at login in the normal flow), and thereafter the SOLE runtime source (never a fresh
+        // mid-session DB read — that would defeat the Layer-2 defense). This backend is the ONLY
+        // writer of the column, so seeding once per save has zero drift risk; the model's
+        // LoadedForSaveId is the freshness stamp (a mismatch against backend.ActiveSaveId = a save
+        // switch → re-seed for the new save).
+        private readonly LocalUserModel userModel;
 
         public LocalUserBackend(
             LocalBackend backend, ILocalSaveDatabase saveDb, LocalItemModel itemModel,
-            LocalItemWorld itemWorld, ICmsProvider cms, NetworkEventBus eventBus)
+            LocalItemWorld itemWorld, ICmsProvider cms, NetworkEventBus eventBus,
+            LocalUserModel userModel)
         {
             this.backend = backend;
             this.saveDb = saveDb;
@@ -108,6 +113,7 @@ namespace FS1.Backend.Local
             this.itemWorld = itemWorld;
             this.cms = cms;
             this.eventBus = eventBus;
+            this.userModel = userModel;
         }
 
         // SERVER-PARITY: go/lobbyd/route/user/nickname.go#handleRegisterNickname — change both sides
@@ -232,12 +238,15 @@ namespace FS1.Backend.Local
 
                 SaveId activeSave = backend.ActiveSaveId.Value;
 
-                // Lazy-seed the Secure* count on first use (or after a save switch). This backend is
-                // the SOLE writer of homestead_expansion_count, so a single seed-at-first-use is
-                // drift-free; thereafter we validate/mutate against the Secure* field ONLY (never a
-                // fresh DB read — that would defeat the Layer-2 cheat defense). A DB read failure
-                // maps to InvalidState (the localbackend seed/tx-throw class, no go analogue).
-                if (countLoadedForSaveId == null || countLoadedForSaveId != activeSave)
+                // Lazy-seed the shared Secure* model on first use (or after a save switch) — the
+                // fallback for the standalone / test path that never ran a full login (LocalAuthBackend
+                // seeds it at login in the normal flow, so this usually finds it already fresh and
+                // skips). This backend is the SOLE writer of homestead_expansion_count, so a single
+                // seed-at-first-use is drift-free; thereafter we validate/mutate against the Secure*
+                // model ONLY (never a fresh DB read — that would defeat the Layer-2 cheat defense). A
+                // DB read failure maps to InvalidState (the localbackend seed/tx-throw class, no go
+                // analogue).
+                if (!userModel.IsLoadedFor(activeSave))
                 {
                     int seed;
                     try
@@ -248,13 +257,12 @@ namespace FS1.Backend.Local
                     {
                         return RejectExpand(EErrorCode.InvalidState, onError);
                     }
-                    homesteadExpansionCount = (SecureInt)seed;
-                    countLoadedForSaveId = activeSave;
+                    userModel.Seed(seed, activeSave);
                 }
 
                 // The next expansion step = current count + 1. TileExpansion rows are 1-indexed by
                 // step number (No == step), so step N's row describes the Nth expansion's cost/gate.
-                int curr = homesteadExpansionCount;
+                int curr = userModel.HomesteadExpansionCount;
                 int next = curr + 1;
 
                 // Missing next-step row = already at the maximum expansion (the last TileExpansion
@@ -314,7 +322,9 @@ namespace FS1.Backend.Local
                 // 골드 (Money — verified; TileExpansion.ItemNo is the gold currency), so it routes through
                 // the Money-guarded currency door SpendCurrency (a Goods cost would throw loudly rather
                 // than silently warehouse-only-consume it). Returns the { Amount = -costAmount } Item.
-                homesteadExpansionCount = (SecureInt)next;
+                // Write-through the shared model so a subsequent expand re-derives the next step from
+                // fresh state AND the Track world reads the advanced count for ExpandTile completion.
+                userModel.SetHomesteadExpansionCount(next);
 
                 List<Item> itemDiff = hasCost
                     ? itemWorld.SpendCurrency(costItemNo, costAmount)

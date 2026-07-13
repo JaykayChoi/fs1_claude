@@ -21,6 +21,9 @@ func TestIsAccumulatingTrackingType(t *testing.T) {
 		{"ArrivePort", TrackingTypeArrivePort, false},
 		{"HasCargo", TrackingTypeHasCargo, false},
 		{"EnterInn", TrackingTypeEnterInn, false},
+		{"EnterAuction", TrackingTypeEnterAuction, false},
+		// ExpandTile = 공관 확장 횟수(users.homestead_expansion_count)를 완료 값으로 읽는 상태형.
+		{"ExpandTile", TrackingTypeExpandTile, false},
 		// 적립형은 GetItem 하나. unknown/future 는 기본 적립형(true) 유지.
 		{"GetItem", TrackingTypeGetItem, true},
 		{"unknown/future default", ETrackingType(255), true},

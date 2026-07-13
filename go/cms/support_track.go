@@ -12,12 +12,15 @@ package cms
 func IsAccumulatingTrackingType(trackingType ETrackingType) bool {
 	switch trackingType {
 	// 비적립형(non-accumulating): 완료 시점에 GetNonAccumulatingValue 가 현재 값을 계산.
-	// Production/HasItem/PlaceFacility 는 구현됨, EnterInn/ArrivePort/HasCargo/HireCrew 는
-	// GetNonAccumulatingValue 에서 아직 0(// TODO) — 분류는 비적립형으로 고정한다.
+	// Production/HasItem/PlaceFacility/ExpandTile 은 상태형 구현, EnterInn/EnterAuction 은
+	// 입장=완료 이벤트성이라 서버 값 항상 1, ArrivePort/HasCargo 는 상태형 구현 —
+	// 모두 분류는 비적립형으로 고정한다.
+	// (ExpandTile = 공관 확장 횟수 users.homestead_expansion_count 를 완료 값으로 읽는 상태형.)
 	// IMPORTANT: 비적립형 타입이 추가될 때 반드시 여기에 등록해야 한다.
 	// 누락 시 잘못된 적립형 경로(Count 판정 → 영원히 미완료)로 흘러도 컴파일 오류가 없다.
 	case TrackingTypeProduction, TrackingTypeHasItem, TrackingTypePlaceFacility,
-		TrackingTypeEnterInn, TrackingTypeArrivePort, TrackingTypeHasCargo:
+		TrackingTypeEnterInn, TrackingTypeEnterAuction, TrackingTypeArrivePort,
+		TrackingTypeHasCargo, TrackingTypeExpandTile:
 		return false
 	}
 	return true

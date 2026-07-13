@@ -126,7 +126,7 @@ namespace FS1.Editor.Diagnostics
             var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), saveDb);
             var eventBus = new NetworkEventBus();
             var steamProvider = new FakeSteamIdProvider(TestSteamId);
-            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb, new LocalUserModel());
 
             // A save must exist so an active context (+ account id) is set before auth.
             clock.UpdateFromServerSec(1_700_000_000L);
@@ -213,7 +213,7 @@ namespace FS1.Editor.Diagnostics
             var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), saveDb);
             var eventBus = new NetworkEventBus();
             var steamProvider = new FakeSteamIdProvider(TestSteamId);
-            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb, new LocalUserModel());
 
             clock.UpdateFromServerSec(1_700_000_000L);
             await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
@@ -265,7 +265,7 @@ namespace FS1.Editor.Diagnostics
             var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), saveDb);
             var eventBus = new NetworkEventBus();
             var steamProvider = new FakeSteamIdProvider(TestSteamId);
-            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb, new LocalUserModel());
 
             bool threw = false;
             try
@@ -294,7 +294,7 @@ namespace FS1.Editor.Diagnostics
             var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), saveDb);
             var eventBus = new NetworkEventBus();
             var steamProvider = new FakeSteamIdProvider(TestSteamId);
-            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb, new LocalUserModel());
 
             // Create a save (sets context), then clear it so auth sees no context.
             clock.UpdateFromServerSec(1_700_000_000L);
@@ -330,7 +330,7 @@ namespace FS1.Editor.Diagnostics
             var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), saveDb);
             var eventBus = new NetworkEventBus();
             var steamProvider = new FakeSteamIdProvider(TestSteamId);
-            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb, new LocalUserModel());
 
             clock.UpdateFromServerSec(1_700_000_000L);
             NewSaveResult created = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
@@ -447,7 +447,7 @@ namespace FS1.Editor.Diagnostics
             var saveBackend = new LocalSaveBackend(backend, clock, new FS1.Cms.CmsProvider(), saveDb);
             var eventBus = new NetworkEventBus();
             var steamProvider = new FakeSteamIdProvider(TestSteamId);
-            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb);
+            var authBackend = new LocalAuthBackend(backend, steamProvider, clock, eventBus, saveBackend, saveDb, new LocalUserModel());
 
             clock.UpdateFromServerSec(1_700_000_000L);
             NewSaveResult created = await saveBackend.CreateNewSaveAsync(TestSteamId, CancellationToken.None);
