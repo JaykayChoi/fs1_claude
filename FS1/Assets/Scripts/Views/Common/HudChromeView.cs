@@ -88,6 +88,10 @@ namespace FS1.Views.Common
         // claimable — the same HudHeaderSection pass-through as auctionHudService.
         private IMainQuestGuideService mainQuestGuideService;
 
+        // Idle auto-trigger notifier — a pass-through into HudHeaderSection, which subscribes so an
+        // idle-driven synthetic quest-section tap runs OnQuestClicked (CLIENT_RULE §10.2 infra).
+        private IQuestIdleTriggerNotifier questIdleTrigger;
+
         private VisualElement root;
         private VisualElement safeFrame;
 
@@ -144,7 +148,8 @@ namespace FS1.Views.Common
             IHudOverlayState overlay,
             FleetPopupFactory fleetPopupFactory,
             IAuctionHudService auctionHudService,
-            IMainQuestGuideService mainQuestGuideService)
+            IMainQuestGuideService mainQuestGuideService,
+            IQuestIdleTriggerNotifier questIdleTrigger)
         {
             this.viewModel = viewModel;
             this.overlayState = overlayState;
@@ -162,6 +167,7 @@ namespace FS1.Views.Common
             this.fleetPopupFactory = fleetPopupFactory;
             this.auctionHudService = auctionHudService;
             this.mainQuestGuideService = mainQuestGuideService;
+            this.questIdleTrigger = questIdleTrigger;
         }
 
         private void Start()
@@ -185,6 +191,22 @@ namespace FS1.Views.Common
             settlementCol = root.Q<VisualElement>("main-hud__homestead-col");
             homesteadBottomGroup = root.Q<VisualElement>("main-hud__homestead-bottom-group");
             oceanBottomGroup = root.Q<VisualElement>("main-hud__ocean-bottom-group");
+
+            // Tap-anywhere-on-chrome dismisses an open bottom tray. A capture-phase (TrickleDown)
+            // PointerDown on the profile / quest / top-right roots closes the tray BEFORE the tap's
+            // own action runs on PointerUp — so tapping any of these persistent regions (a button OR
+            // its dead-space, unlocked OR locked-and-toasting) first closes the tray, then performs
+            // its thing. No StopPropagation, so the tapped button's own click and the quest Clickable
+            // still fire; the tray (order-0 UIDocument) and this chrome (order-1) are separate
+            // documents, so closing the tray never disturbs the pressed element's PointerUp. World
+            // facility taps go through FacilityClickHandler (Pointer.current) and never reach here, so
+            // they keep behaving exactly as before. The medals / settlement / chat roots are
+            // intentionally NOT registered — they already hide while the tray is open. The top-right
+            // root is picking-Ignore, but an Ignore ancestor still sits on a pickable child's
+            // propagation path, so this one handler covers all its buttons (incl. the expand-row).
+            profileRoot?.RegisterCallback<PointerDownEvent>(OnChromePointerDown, TrickleDown.TrickleDown);
+            questRoot?.RegisterCallback<PointerDownEvent>(OnChromePointerDown, TrickleDown.TrickleDown);
+            topRightRoot?.RegisterCallback<PointerDownEvent>(OnChromePointerDown, TrickleDown.TrickleDown);
 
             // Region registry — flag → region root. Order does not affect rendering; it only
             // affects iteration order in OnChromeChanged. Chat is intentionally absent: the
@@ -219,7 +241,7 @@ namespace FS1.Views.Common
             // resolve against the hud-chrome.uxml markup (same main-hud__* names).
             hudHeader = new HudHeaderSection(
                 root, viewModel, claimBurstIcons, fleetPopupFactory, auctionHudService,
-                mainQuestGuideService);
+                mainQuestGuideService, questIdleTrigger);
             chat = new ChatSection(root, viewModel, chatPopupFactory, chatPopupViewModel, overlayState);
             settlement = new SettlementSection(root, viewModel, gameScene);
             // The per-scene medal groups, formerly hosted by the deleted HomesteadHud / OceanHud.
@@ -320,6 +342,10 @@ namespace FS1.Views.Common
         private void OnDestroy()
         {
             UIToolkitHitTest.UnregisterUIDocument(GetComponent<UIDocument>());
+
+            profileRoot?.UnregisterCallback<PointerDownEvent>(OnChromePointerDown, TrickleDown.TrickleDown);
+            questRoot?.UnregisterCallback<PointerDownEvent>(OnChromePointerDown, TrickleDown.TrickleDown);
+            topRightRoot?.UnregisterCallback<PointerDownEvent>(OnChromePointerDown, TrickleDown.TrickleDown);
 
             if (safeAreaState != null)
             {
@@ -461,6 +487,15 @@ namespace FS1.Views.Common
         private void OnCloseClicked()
         {
             overlay.RequestCloseTop();
+        }
+
+        // Capture-phase PointerDown on the profile / quest / top-right roots: close an open bottom
+        // tray before the tapped element's own handler runs on PointerUp. Delegates to the VM's
+        // single CloseBottomTrayIfOpen() so the "chrome tap dismisses the tray" concept has one
+        // named home; a no-op when the tray is already closed.
+        private void OnChromePointerDown(PointerDownEvent evt)
+        {
+            viewModel.CloseBottomTrayIfOpen();
         }
 
         // Fire-and-forget pill icon load via IItemIconService (Addressables Texture2D cache),

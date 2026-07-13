@@ -7,7 +7,7 @@ using VContainer;
 
 namespace FS1.Core.Popup
 {
-    public sealed class PopupManager : MonoBehaviour
+    public sealed class PopupManager : MonoBehaviour, IReadOnlyPopupPresence
     {
         private const int BaseZOrder = 100;
 
