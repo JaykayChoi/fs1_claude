@@ -770,6 +770,21 @@ namespace FS1.ViewModels.Main
 
         public void OpenBottomTrayForPortList() => bottomTrayService.OpenPortList();
 
+        // The single encoding of "a persistent-chrome tap dismisses the bottom tray." Called from
+        // HudChromeView's PointerDown interceptor on the profile / quest / top-right roots, so any
+        // tap on those chrome regions (button OR dead-space, unlocked OR locked-and-toasting) closes
+        // an open tray FIRST, then the tap's own action (quest claim/guide, mail/storage/auction/…)
+        // runs on PointerUp. World/facility taps go through FacilityClickHandler and never reach here,
+        // so they are unaffected. Close() (not HidePreservingState) — the closed tray's defined state
+        // clears SelectedBuildCategory; a stale category behind a gone tray would be the inconsistency.
+        public void CloseBottomTrayIfOpen()
+        {
+            if (IsBottomTrayOpen.Value)
+            {
+                bottomTrayService.Close();
+            }
+        }
+
         public void OnChatSendClicked()
         {
         }
