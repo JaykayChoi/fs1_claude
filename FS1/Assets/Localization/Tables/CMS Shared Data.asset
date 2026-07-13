@@ -13031,6 +13031,162 @@ MonoBehaviour:
     m_Key: dialogue_117_content
     m_Metadata:
       m_Items: []
+  - m_Id: 27463004857421824
+    m_Key: mail_2_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27463004941307904
+    m_Key: mail_3_title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27463004941307905
+    m_Key: mail_2_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27463004941307906
+    m_Key: mail_3_body
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27463004941307907
+    m_Key: mail_2_sender_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27463004941307908
+    m_Key: mail_3_sender_name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27463004941307909
+    m_Key: main_quest_10_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27463004941307910
+    m_Key: main_quest_11_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 27463004941307911
+    m_Key: main_quest_12_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147059085312
+    m_Key: dialogue_700_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971392
+    m_Key: dialogue_701_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971393
+    m_Key: dialogue_702_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971394
+    m_Key: dialogue_703_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971395
+    m_Key: dialogue_704_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971396
+    m_Key: dialogue_705_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971397
+    m_Key: dialogue_706_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971398
+    m_Key: dialogue_707_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971399
+    m_Key: dialogue_708_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971400
+    m_Key: dialogue_709_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971401
+    m_Key: dialogue_710_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971402
+    m_Key: dialogue_711_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971403
+    m_Key: dialogue_900_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971404
+    m_Key: dialogue_901_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971405
+    m_Key: dialogue_902_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971406
+    m_Key: dialogue_903_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971407
+    m_Key: dialogue_904_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971408
+    m_Key: dialogue_905_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971409
+    m_Key: dialogue_906_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971410
+    m_Key: dialogue_907_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971411
+    m_Key: dialogue_908_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971412
+    m_Key: dialogue_909_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971413
+    m_Key: dialogue_910_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971414
+    m_Key: dialogue_911_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971415
+    m_Key: dialogue_912_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971416
+    m_Key: dialogue_913_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147142971417
+    m_Key: dialogue_914_content
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147151360000
+    m_Key: main_quest_13_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147151360001
+    m_Key: main_quest_14_desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 28196147151360002
+    m_Key: main_quest_15_desc
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -1230,6 +1230,68 @@ func IsValidMailState(val int32) bool {
 	return val >= int32(MailStateUnread) && val < int32(MailStateMax)
 }
 
+// EMainQuestGuideType is enumeration
+type EMainQuestGuideType uint8
+
+const (
+	MainQuestGuideTypeNone             EMainQuestGuideType = 0
+	MainQuestGuideTypePlaceFacility    EMainQuestGuideType = 1
+	MainQuestGuideTypeHarvestAllButton EMainQuestGuideType = 2
+	MainQuestGuideTypeUnloadAllButton  EMainQuestGuideType = 3
+	MainQuestGuideTypeProduction       EMainQuestGuideType = 4
+	MainQuestGuideTypeEnterAuction     EMainQuestGuideType = 5
+)
+const MainQuestGuideTypeMax EMainQuestGuideType = 6
+
+var gMainQuestGuideTypeValues = map[string]EMainQuestGuideType{
+	"None":             MainQuestGuideTypeNone,
+	"PlaceFacility":    MainQuestGuideTypePlaceFacility,
+	"HarvestAllButton": MainQuestGuideTypeHarvestAllButton,
+	"UnloadAllButton":  MainQuestGuideTypeUnloadAllButton,
+	"Production":       MainQuestGuideTypeProduction,
+	"EnterAuction":     MainQuestGuideTypeEnterAuction,
+}
+
+var gMainQuestGuideTypeNames = map[EMainQuestGuideType]string{
+	MainQuestGuideTypeNone:             "None",
+	MainQuestGuideTypePlaceFacility:    "PlaceFacility",
+	MainQuestGuideTypeHarvestAllButton: "HarvestAllButton",
+	MainQuestGuideTypeUnloadAllButton:  "UnloadAllButton",
+	MainQuestGuideTypeProduction:       "Production",
+	MainQuestGuideTypeEnterAuction:     "EnterAuction",
+}
+
+func (this EMainQuestGuideType) String() string {
+	if s, ok := gMainQuestGuideTypeNames[this]; ok {
+		return s
+	}
+	return "EMainQuestGuideType(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *EMainQuestGuideType) Set(name string) error {
+	if e, ok := gMainQuestGuideTypeValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("EMainQuestGuideType: undefined enum name")
+}
+
+func (this EMainQuestGuideType) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *EMainQuestGuideType) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidMainQuestGuideType(val int32) bool {
+	return val >= int32(MainQuestGuideTypeNone) && val < int32(MainQuestGuideTypeMax)
+}
+
 // EPushdCategory is enumeration
 type EPushdCategory uint8
 
@@ -1406,9 +1468,10 @@ const (
 	TrackingTypeArrivePort    ETrackingType = 4
 	TrackingTypeHasCargo      ETrackingType = 5
 	TrackingTypeEnterInn      ETrackingType = 6
-	TrackingTypeUserLevel     ETrackingType = 7
+	TrackingTypeEnterAuction  ETrackingType = 7
+	TrackingTypeUserLevel     ETrackingType = 8
 )
-const TrackingTypeMax ETrackingType = 8
+const TrackingTypeMax ETrackingType = 9
 
 var gTrackingTypeValues = map[string]ETrackingType{
 	"Production":    TrackingTypeProduction,
@@ -1418,6 +1481,7 @@ var gTrackingTypeValues = map[string]ETrackingType{
 	"ArrivePort":    TrackingTypeArrivePort,
 	"HasCargo":      TrackingTypeHasCargo,
 	"EnterInn":      TrackingTypeEnterInn,
+	"EnterAuction":  TrackingTypeEnterAuction,
 	"UserLevel":     TrackingTypeUserLevel,
 }
 
@@ -1429,6 +1493,7 @@ var gTrackingTypeNames = map[ETrackingType]string{
 	TrackingTypeArrivePort:    "ArrivePort",
 	TrackingTypeHasCargo:      "HasCargo",
 	TrackingTypeEnterInn:      "EnterInn",
+	TrackingTypeEnterAuction:  "EnterAuction",
 	TrackingTypeUserLevel:     "UserLevel",
 }
 

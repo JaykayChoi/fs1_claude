@@ -46,6 +46,8 @@
   elems: [none, num, cms, string]
 - name: mail_state
   elems: [unread, read, reward_received, deleted]
+- name: main_quest_guide_type
+  elems: [none, place_facility, harvest_all_button, unload_all_button, production, enter_auction]
 - name: pushd_category
   elems: [chat, game, control]
 - name: quest_state
@@ -53,7 +55,8 @@
 - name: system_msg_type
   elems: [gm, item, lostBattleField, assume_guild_master]
 - name: tracking_type
-  elems: [production, has_item, get_item, place_facility, arrive_port, has_cargo, enter_inn,
+  elems: [production, has_item, get_item, place_facility, arrive_port, has_cargo, 
+    enter_inn, enter_auction,
     user_level]
 # 교역 시세 이벤트(phase 5). none=0(이벤트 없음), 폭등/폭락/품귀/과잉 = 1..4.
 - name: trade_event_type

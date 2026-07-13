@@ -1312,6 +1312,72 @@ namespace FS1.Cms
     }
     
 
+    public enum EMainQuestGuideType : byte
+    {
+        None = 0,
+        PlaceFacility = 1,
+        HarvestAllButton = 2,
+        UnloadAllButton = 3,
+        Production = 4,
+        EnterAuction = 5,
+        Max = 6
+    }
+
+    public static class EMainQuestGuideTypeExtensions
+    {
+        private static readonly Dictionary<string, EMainQuestGuideType> nameToValue = new Dictionary<string, EMainQuestGuideType>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "None", EMainQuestGuideType.None },
+            { "PlaceFacility", EMainQuestGuideType.PlaceFacility },
+            { "HarvestAllButton", EMainQuestGuideType.HarvestAllButton },
+            { "UnloadAllButton", EMainQuestGuideType.UnloadAllButton },
+            { "Production", EMainQuestGuideType.Production },
+            { "EnterAuction", EMainQuestGuideType.EnterAuction },
+        };
+        
+        private static readonly Dictionary<EMainQuestGuideType, string> valueToName = new Dictionary<EMainQuestGuideType, string>
+        {
+            { EMainQuestGuideType.None, "None" },
+            { EMainQuestGuideType.PlaceFacility, "PlaceFacility" },
+            { EMainQuestGuideType.HarvestAllButton, "HarvestAllButton" },
+            { EMainQuestGuideType.UnloadAllButton, "UnloadAllButton" },
+            { EMainQuestGuideType.Production, "Production" },
+            { EMainQuestGuideType.EnterAuction, "EnterAuction" },
+        };
+        
+        public const int Max = 6;
+        
+        public static bool IsValid(this EMainQuestGuideType value)
+        {
+            return value < EMainQuestGuideType.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EMainQuestGuideType value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EMainQuestGuideType value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EMainQuestGuideType Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
     public enum EPushdCategory : byte
     {
         Chat = 0,
@@ -1498,8 +1564,9 @@ namespace FS1.Cms
         ArrivePort = 4,
         HasCargo = 5,
         EnterInn = 6,
-        UserLevel = 7,
-        Max = 8
+        EnterAuction = 7,
+        UserLevel = 8,
+        Max = 9
     }
 
     public static class ETrackingTypeExtensions
@@ -1513,6 +1580,7 @@ namespace FS1.Cms
             { "ArrivePort", ETrackingType.ArrivePort },
             { "HasCargo", ETrackingType.HasCargo },
             { "EnterInn", ETrackingType.EnterInn },
+            { "EnterAuction", ETrackingType.EnterAuction },
             { "UserLevel", ETrackingType.UserLevel },
         };
         
@@ -1525,10 +1593,11 @@ namespace FS1.Cms
             { ETrackingType.ArrivePort, "ArrivePort" },
             { ETrackingType.HasCargo, "HasCargo" },
             { ETrackingType.EnterInn, "EnterInn" },
+            { ETrackingType.EnterAuction, "EnterAuction" },
             { ETrackingType.UserLevel, "UserLevel" },
         };
         
-        public const int Max = 8;
+        public const int Max = 9;
         
         public static bool IsValid(this ETrackingType value)
         {

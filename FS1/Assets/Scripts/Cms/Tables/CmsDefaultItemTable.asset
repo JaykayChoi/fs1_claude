@@ -15,7 +15,7 @@ MonoBehaviour:
   rows:
   - No: 1
     ItemNo: 1
-    Amount: 1000
+    Amount: 3000
   - No: 2
     ItemNo: 5000
     Amount: 1

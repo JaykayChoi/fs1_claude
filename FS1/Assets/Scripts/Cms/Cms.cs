@@ -407,6 +407,7 @@ namespace FS1.Cms
         public int ConditionValue1;
         public int ConditionValue2;
         public int QuestCount;
+        public EMainQuestGuideType GuideType;
         public int PrevStartDialogueNo;
         public int PrevEndDialogueNo;
         public bool IsAutoFinishOnComplete;

@@ -244,6 +244,8 @@ main_quest:
       type: int32
     - name: quest_count
       type: int32
+    - name: guide_type
+      type: ref.enum.main_quest_guide_type
     - name: prev_start_dialogue_no
       type: ref.id.dialogue
       nullable: true

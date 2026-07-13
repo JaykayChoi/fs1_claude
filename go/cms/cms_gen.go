@@ -341,6 +341,7 @@ type FMainQuestRow struct {
 	ConditionValue1        int32
 	ConditionValue2        int32
 	QuestCount             int32
+	GuideType              EMainQuestGuideType
 	PrevStartDialogueNo    FDialogueNo
 	PrevEndDialogueNo      FDialogueNo
 	IsAutoFinishOnComplete bool

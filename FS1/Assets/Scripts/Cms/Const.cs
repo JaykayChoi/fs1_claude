@@ -224,6 +224,10 @@ namespace FS1.Cms
     {
         public const float Value = 0.1f;
     }
+    public static class FleetSpeedPerKnot
+    {
+        public const float Value = 0.01875f;
+    }
     
     
     
@@ -288,6 +292,10 @@ namespace FS1.Cms
     public static class UnlockNoChat
     {
         public static readonly UnlockNo Value = new UnlockNo(10);
+    }
+    public static class UnlockNoAuction
+    {
+        public static readonly UnlockNo Value = new UnlockNo(11);
     }
     
     

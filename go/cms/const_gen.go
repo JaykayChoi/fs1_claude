@@ -65,6 +65,7 @@ const (
 // Float32
 const (
 	UserExpPerProductionSec float32 = 0.1
+	FleetSpeedPerKnot       float32 = 0.01875
 )
 
 // Int64
@@ -91,6 +92,7 @@ const (
 	UnlockNoCrewButton           FUnlockNo = 8
 	UnlockNoFleetButton          FUnlockNo = 9
 	UnlockNoChat                 FUnlockNo = 10
+	UnlockNoAuction              FUnlockNo = 11
 )
 
 // Port
