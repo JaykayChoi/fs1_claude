@@ -77,6 +77,11 @@ namespace FS1.Views.Tutorial
         // pauses a live guide's poll and vice-versa (per-flow schedule ownership). Started/paused by
         // guide stage alone.
         private IVisualElementScheduledItem guidePollSchedule;
+        // The element the terminal-tap PointerUp is currently registered on (a highlighted TERMINAL
+        // guide button: 모두 획득 / 전량 하역 / 동료 배치 탭 / 영토 확장). null when the current guide
+        // stage is not a tap-to-end terminal. Tracked so the handler moves/clears cleanly as the
+        // resolved target or stage changes.
+        private VisualElement terminalTapTarget;
         private string currentTargetName;
         // One ScrollTo per FacilityCard entry — keeps the 밭 card inside the tray's
         // horizontal ScrollView viewport without fighting the user every poll tick.
@@ -85,6 +90,8 @@ namespace FS1.Views.Tutorial
         // UpdateLayout is suppressed until ProduceButtonFacilityFallbackGraceSeconds elapses, so the
         // correct facility's popup-open transient never flashes the highlight onto the world facility.
         private float produceButtonEnteredTime;
+        // [MQ1DBG] Change-detection for the EditConfirm coverage log (avoids 50 ms poll spam).
+        private string lastEditConfirmDbgSig;
 
         [Inject]
         public void Construct(
@@ -126,6 +133,8 @@ namespace FS1.Views.Tutorial
             {
                 mainQuestGuideState.Stage.ValueChanged -= OnGuideStageChanged;
             }
+            // Release any terminal-tap handler still bound to a resolved target.
+            UpdateTerminalTapHandler(MainQuestGuideStage.None, null);
         }
 
         // Resolve the overlay root and build the shared renderer once (DialogueOverlayView pattern —
@@ -153,6 +162,7 @@ namespace FS1.Views.Tutorial
         private void OnStageChanged(TutorialGuideStage stage)
         {
             CacheElements();
+            Debug.Log($"[MQ1DBG] overlay OnStageChanged -> {stage} (root={(root == null ? "null" : "ok")})");
             if (root == null)
             {
                 return;
@@ -240,7 +250,7 @@ namespace FS1.Views.Tutorial
                 case TutorialGuideStage.ClaimReward:
                 case TutorialGuideStage.PortClaimReward:
                     // The whole quest section — clicking it claims when Completable. PortClaimReward
-                    // is a distinct stage value (MQ3-final, in PortScene) that targets the SAME
+                    // is a distinct stage value (MQ5-final, in PortScene) that targets the SAME
                     // element; it exists only so the MQ1/MQ2 Homestead Dispose backstop cannot stomp
                     // the Port claim stage on the Homestead→Port handoff (see TutorialGuideStage).
                     return "main-hud__quest";
@@ -276,7 +286,7 @@ namespace FS1.Views.Tutorial
                     return "production-popup__close-button";
                 case TutorialGuideStage.SailButton:
                     // Homestead sail/ocean button (HomesteadBottomButtonsSection). Clicking it leaves
-                    // Homestead for Ocean, ending the MQ3 Homestead half.
+                    // Homestead for Ocean, ending the MQ5 Homestead half.
                     return "main-hud__ocean-button";
                 case TutorialGuideStage.PortListButton:
                     // Ocean port-list button (OceanBottomButtonsSection) — opens the bottom tray in
@@ -294,25 +304,25 @@ namespace FS1.Views.Tutorial
                     return "port-popup__action-button";
                 case TutorialGuideStage.InnButton:
                     // Port 여관 building button (PortHudView). Clicking it opens the Inn view, which
-                    // satisfies the EnterInn tracking and auto-finishes MQ4. Lives on PortHudView's
+                    // satisfies the EnterInn tracking and auto-finishes MQ6. Lives on PortHudView's
                     // UIDocument (sortingOrder -1) but resolves panel-wide like every other target;
                     // the hole lets the click reach that lower document.
                     return "port-hud__building--inn";
                 case TutorialGuideStage.InnPopupClose:
                     // The inn popup's 닫기 button — highlighted after the crew is hired so the player
-                    // closes the popup before claiming the MQ5 reward at the quest section.
+                    // closes the popup before claiming the MQ7 reward at the quest section.
                     return "inn-popup__close";
                 case TutorialGuideStage.MarketButton:
                     // Port 교역소(market) building button (PortHudView). Clicking it opens the Market popup.
                     return "port-hud__building--trade";
                 case TutorialGuideStage.MarketBuyItem:
                     // The TARGET item's 구매 button, named market-buy-btn-{itemNo} in
-                    // MarketPopupView.CreateBuyItemRow. The step publishes TargetItemNo (MQ6
+                    // MarketPopupView.CreateBuyItemRow. The step publishes TargetItemNo (MQ8
                     // ConditionValue1) before this stage, so the value is set when this resolves.
                     return "market-buy-btn-" + tutorialGuideState.TargetItemNo.Value;
                 case TutorialGuideStage.MarketPopupClose:
                     // The Market popup's 닫기(✕) button — highlighted after the cargo target is met so
-                    // the player closes 교역소 before claiming the MQ6 reward at the quest section.
+                    // the player closes 교역소 before claiming the MQ8 reward at the quest section.
                     return "market-popup__close";
                 case TutorialGuideStage.MarketQtyConfirm:
                     // Two-state overlay sequencing inside the quantity popup (one semantic stage, two
@@ -322,14 +332,14 @@ namespace FS1.Views.Tutorial
                     return null;
                 case TutorialGuideStage.HarborButton:
                     // Port 출항소(harbor) button (PortHudView). Clicking it sails to the Ocean scene,
-                    // starting the MQ7 귀항 chain.
+                    // starting the MQ9 귀항 chain.
                     return "port-hud__building--harbor";
                 case TutorialGuideStage.ReturnHomeButton:
                     // Ocean 귀항(return-home) button (OceanBottomButtonsSection). Clicking it opens the return-home
                     // confirm popup.
                     return "main-hud__return-home-button";
                 case TutorialGuideStage.ReturnHomeConfirm:
-                    // The return-home confirm popup's 확인 button (ConfirmPopupView). The MQ7 Ocean step
+                    // The return-home confirm popup's 확인 button (ConfirmPopupView). The MQ9 Ocean step
                     // only enters this stage while that confirm popup is open, so a plain Q(name) is
                     // correct (the shared confirm popup has one 확인 button).
                     return "confirm-popup__confirm";
@@ -451,9 +461,23 @@ namespace FS1.Views.Tutorial
 
             if (stage == TutorialGuideStage.EditConfirm)
             {
-                // Chrome mode: world stays open; dim each chrome region individually while the
-                // ring/finger highlight the live OK button (holeLocal above).
-                overlayRenderer.ApplyChrome(holeLocal, pad);
+                // [MQ1DBG] Coverage snapshot on EditConfirm (change-detected so the 50 ms poll
+                // doesn't spam). Shows the full-screen seed, whether OK/rotation resolved, root
+                // visibility, and root worldBound — enough to see if the chrome block is real.
+                bool rootHidden = root.ClassListContains("hidden");
+                DisplayStyle rootDisp = root.resolvedStyle.display;
+                bool okVis = overlayRenderer.ResolveVisible("facility-edit-actionbar__ok") != null;
+                bool rotVis = overlayRenderer.ResolveVisible("facility-edit-actionbar__rotation") != null;
+                string sig = $"EditConfirm root={rootBound} hidden={rootHidden} disp={rootDisp} "
+                    + $"ok={okVis} rot={rotVis} hole={holeLocal}";
+                if (sig != lastEditConfirmDbgSig)
+                {
+                    lastEditConfirmDbgSig = sig;
+                    Debug.Log("[MQ1DBG] overlay UpdateLayout " + sig);
+                }
+                // Chrome mode: full-screen block minus the OK + rotation holes, ring/finger on the
+                // live OK button (holeLocal above). rootBound seeds the full-screen coverage.
+                overlayRenderer.ApplyChrome(holeLocal, rootBound, pad);
             }
             else
             {
@@ -574,7 +598,7 @@ namespace FS1.Views.Tutorial
             return tab != null ? overlayRenderer.ToLocal(tab.worldBound) : (Rect?)null;
         }
 
-        // MQ5 HireButton resolution (called every 50 ms poll from UpdateLayout). The inn popup's
+        // MQ7 HireButton resolution (called every 50 ms poll from UpdateLayout). The inn popup's
         // 고용하기 buttons share the class inn-popup__btn-hire (one per card) with no unique name, so
         // resolve the FIRST genuinely-visible one — mirroring ResolveCompanionAssignLocalRect. Empty
         // card slots stay display:flex but visibility:Hidden (real worldBound), so the size check
@@ -606,11 +630,11 @@ namespace FS1.Views.Tutorial
             return firstVisible != null ? overlayRenderer.ToLocal(firstVisible.worldBound) : (Rect?)null;
         }
 
-        // MQ6 MarketQtyConfirm two-state resolution (called every 50 ms poll from UpdateLayout). The
+        // MQ8 MarketQtyConfirm two-state resolution (called every 50 ms poll from UpdateLayout). The
         // quantity popup's qty value is View-internal state the step cannot read (CLIENT_RULE §13), so
         // the overlay self-sequences from element state, mirroring ResolveCompanionAssignLocalRect:
         //   ×10 chip NOT active (qty != 10) → highlight the ×10 chip (item-quantity-popup__chip-10) so
-        //                                     the player taps it to set qty = 10 (= MQ6 QuestCount).
+        //                                     the player taps it to set qty = 10 (= MQ8 QuestCount).
         //   ×10 chip active (--on, qty == 10) → highlight the 구매(confirm) button
         //                                     (item-quantity-popup__buy) so the player buys 10.
         // The 50 ms poll auto-advances: tap ×10 → chip gains --on → next tick switches to 구매. Returns
@@ -671,9 +695,12 @@ namespace FS1.Views.Tutorial
             if (stage == MainQuestGuideStage.None)
             {
                 // Guide idle: stop the guide's OWN poll + hide the renderer; the folded writer
-                // hides the root only if the tutorial is idle too.
+                // hides the root only if the tutorial is idle too. Also release any terminal-tap
+                // handler (the guide ended — via a terminal tap, an off-target dismiss, or quest
+                // completion).
                 guidePollSchedule?.Pause();
                 overlayRenderer.Hide();
+                UpdateTerminalTapHandler(MainQuestGuideStage.None, null);
                 ApplyRootVisibility();
                 return;
             }
@@ -718,12 +745,15 @@ namespace FS1.Views.Tutorial
                 ? CategoryTabHolePaddingPx
                 : HolePaddingPx;
             Rect? holeLocal;
-            if (stage == MainQuestGuideStage.ProductionFacility)
+            if (stage == MainQuestGuideStage.ProductionFacility
+                || stage == MainQuestGuideStage.GoverFacility)
             {
                 // A placed world facility is not a UXML element — project its world sprite bounds
                 // to panel space (keyed by the guide's TargetFacilityNo), same path the tutorial's
-                // ProduceFacility uses. Null → fail closed (full-screen dim).
+                // ProduceFacility uses. Null → fail closed (full-screen dim). World-facility stages
+                // are never tap-to-end terminals (they advance when the popup opens).
                 holeLocal = ResolveWorldFacilityLocalRect(mainQuestGuideState.TargetFacilityNo.Value);
+                UpdateTerminalTapHandler(stage, null);
             }
             else
             {
@@ -731,6 +761,9 @@ namespace FS1.Views.Tutorial
                 holeLocal = target != null
                     ? overlayRenderer.ToLocal(target.worldBound)
                     : (Rect?)null;
+                // For a TERMINAL button stage, bind a PointerUp on the resolved target so tapping it
+                // (through the hole) ends the guide; a no-op for advancing stages.
+                UpdateTerminalTapHandler(stage, target);
             }
             overlayRenderer.ApplyHole(holeLocal, rootBound, pad, GuideOverlayMode.DismissableHint);
         }
@@ -751,6 +784,51 @@ namespace FS1.Views.Tutorial
             overlayRenderer.EnsureAnimation();
         }
 
+        // Guide stages whose highlighted target is a TERMINAL button: tapping it (through the hole)
+        // means the guided action was taken, so the guide must END on that tap rather than persist
+        // until the quest/state settles (harvest/unload keep the quest active for a server
+        // roundtrip; the 동료 배치 tab and 영토 확장 button leave no App-State signal at all, so the
+        // resolver would otherwise keep re-highlighting). Advancing stages (construct → category,
+        // 창고 button → 모두 하역, facility → 생산, etc.) are NOT here — their tap changes App State and
+        // the controller's resolver advances naturally.
+        private static bool IsTerminalTapStage(MainQuestGuideStage stage)
+        {
+            return stage == MainQuestGuideStage.HarvestAllButton
+                || stage == MainQuestGuideStage.UnloadAllButton
+                || stage == MainQuestGuideStage.CrewCategory
+                || stage == MainQuestGuideStage.ExpandTileButton;
+        }
+
+        // (Re)bind the terminal-tap PointerUp to the resolved target for terminal stages; unbind
+        // otherwise. Tracks the element it registered on so a target change / stage change / guide
+        // end cleanly moves or removes the handler (idempotent when the desired target is unchanged).
+        private void UpdateTerminalTapHandler(MainQuestGuideStage stage, VisualElement target)
+        {
+            VisualElement desired = IsTerminalTapStage(stage) ? target : null;
+            if (ReferenceEquals(desired, terminalTapTarget))
+            {
+                return;
+            }
+            if (terminalTapTarget != null)
+            {
+                terminalTapTarget.UnregisterCallback<PointerUpEvent>(OnTerminalTargetTapped);
+            }
+            terminalTapTarget = desired;
+            if (terminalTapTarget != null)
+            {
+                terminalTapTarget.RegisterCallback<PointerUpEvent>(OnTerminalTargetTapped);
+            }
+        }
+
+        // The highlighted terminal button was tapped (through the hole) — the guided action was
+        // taken, so end the guide. The button's own click still fires (harvest / unload / open the
+        // 동료 배치 panel / expand); this only ends the hint, and is a COMPLETION not a user dismiss
+        // (NotifyStepButtonTapped does not raise GuideDismissed).
+        private void OnTerminalTargetTapped(PointerUpEvent evt)
+        {
+            mainQuestGuideService.NotifyStepButtonTapped();
+        }
+
         // Guide Stage → UXML element-name map (Step h), reusing the SAME element-name strings as
         // the tutorial's TargetNameFor so both flows resolve the identical HUD elements panel-wide
         // via ResolveVisible.
@@ -758,6 +836,10 @@ namespace FS1.Views.Tutorial
         {
             switch (stage)
             {
+                case MainQuestGuideStage.QuestSection:
+                    // The idle auto-trigger's first highlight: the quest section itself. Tapping it
+                    // (through the overlay hole) runs the quest section's own OnQuestClicked.
+                    return "main-hud__quest";
                 case MainQuestGuideStage.ConstructButton:
                     return "main-hud__construct-button";
                 case MainQuestGuideStage.CategoryTab:
@@ -785,7 +867,10 @@ namespace FS1.Views.Tutorial
                     return "produce-btn-" + mainQuestGuideState.TargetProductionNo.Value;
                 case MainQuestGuideStage.CrewCategory:
                     return "production-popup__tab-companions";
+                case MainQuestGuideStage.ExpandTileButton:
+                    return "gover-popup__expand-button";
                 case MainQuestGuideStage.ProductionFacility:
+                case MainQuestGuideStage.GoverFacility:
                     // A placed world facility is not a UXML element — resolved by the world→panel
                     // projection path in UpdateGuideLayout, so return null here (like the tutorial's
                     // ProduceFacility).

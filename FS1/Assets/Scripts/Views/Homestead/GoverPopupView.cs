@@ -8,6 +8,7 @@ using FS1.Core.Assets;
 using FS1.Core.Popup;
 using FS1.Core.Toast;
 using FS1.Core.UI;
+using FS1.Models.Application;
 using FS1.ViewModels.Homestead;
 using VContainer;
 
@@ -29,6 +30,11 @@ namespace FS1.Views.Homestead
     /// </summary>
     public sealed class GoverPopupView : PopupViewBase
     {
+        // 퀘스트 추적용 식별자 — 이 팝업이 열리고 닫힐 때 PopupViewBase 가 PopupVisibilityState 에
+        // 기록한다. MainQuestGuide 의 ExpandTile 가이드가 IsOpen(EUiView.Gover) 로
+        // 총독부 시설물 → 영토 확장 버튼 단계를 전이한다.
+        protected override EUiView? ViewKey => EUiView.Gover;
+
         private GoverPopupViewModelFactory vmFactory;
         private IItemIconService iconService;
 

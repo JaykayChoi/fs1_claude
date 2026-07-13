@@ -8,6 +8,13 @@ namespace FS1.Models.Application
     {
         None = 0,
 
+        // Any scene — the quest section itself (main-hud__quest). The FIRST highlight of the idle
+        // auto-trigger: instead of jumping straight into a guide, the idle timer highlights the
+        // quest section, and tapping it runs the normal quest-tap (OnQuestClicked → RequestGuide /
+        // reward claim), which supersedes this stage with the real guide. Never produced by the
+        // manual tap path — only by MainQuestGuideController.RequestQuestSectionHint.
+        QuestSection,
+
         // Homestead — the construct button (main-hud__construct-button) that opens the
         // build tray. First stage of the PlaceFacility chain when already in Homestead.
         ConstructButton,
@@ -62,5 +69,15 @@ namespace FS1.Models.Application
         // (production-popup__tab-companions). Terminal stage of the Production chain: the guide
         // stops at the category and does NOT point at a specific crew (per the guide spec).
         CrewCategory,
+
+        // Homestead — the placed 총독부(Gover-type) facility IN THE WORLD (no UXML element — the
+        // overlay projects its world sprite bounds to panel space via the facility locator, keyed
+        // by TargetFacilityNo). First stage of the ExpandTile chain: the player taps the facility
+        // to open the 총독부 popup. Only runs when a Gover facility is placed.
+        GoverFacility,
+
+        // Homestead — the 총독부 popup's 영토 확장(expand-tile) button (gover-popup__expand-button).
+        // Terminal stage of the ExpandTile chain, shown while the 총독부 popup is open.
+        ExpandTileButton,
     }
 }

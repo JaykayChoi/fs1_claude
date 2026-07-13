@@ -78,6 +78,11 @@ namespace FS1.Views.Main.Sections
         // claimable.
         private readonly IMainQuestGuideService mainQuestGuideService;
 
+        // Idle auto-trigger: raises Triggered after GuideTriggerIdleSec of inactivity so the quest
+        // section behaves as if tapped. Subscribed in BindEvents to the SAME OnQuestClicked the
+        // real tap uses, reusing the claim/guide branch + the View-only claim animation.
+        private readonly IQuestIdleTriggerNotifier questIdleTrigger;
+
         // Recurring glow-pulse handle for the completable marker; null when not pulsing.
         private IVisualElementScheduledItem glowSchedule;
         private bool glowPulseOn;
@@ -124,13 +129,15 @@ namespace FS1.Views.Main.Sections
         public HudHeaderSection(
             VisualElement root, MainViewModel viewModel, IReadOnlyList<VectorImage> burstIcons,
             FleetPopupFactory fleetPopupFactory, IAuctionHudService auctionHudService,
-            IMainQuestGuideService mainQuestGuideService)
+            IMainQuestGuideService mainQuestGuideService,
+            IQuestIdleTriggerNotifier questIdleTrigger)
             : base(root, viewModel)
         {
             this.burstIcons = burstIcons;
             this.fleetPopupFactory = fleetPopupFactory;
             this.auctionHudService = auctionHudService;
             this.mainQuestGuideService = mainQuestGuideService;
+            this.questIdleTrigger = questIdleTrigger;
         }
 
         public override void Setup()
@@ -261,6 +268,14 @@ namespace FS1.Views.Main.Sections
                 questClickable = new Clickable(OnQuestClicked);
                 questRoot.AddManipulator(questClickable);
             }
+
+            // Idle auto-trigger: the first highlight is ALWAYS the quest section itself (not a
+            // guide target). Tapping the highlighted quest section then runs OnQuestClicked, which
+            // proceeds into the real guide / reward claim.
+            if (questIdleTrigger != null)
+            {
+                questIdleTrigger.Triggered += OnIdleTriggered;
+            }
         }
 
         private void UnbindEvents()
@@ -299,6 +314,11 @@ namespace FS1.Views.Main.Sections
             {
                 questRoot.RemoveManipulator(questClickable);
                 questClickable = null;
+            }
+
+            if (questIdleTrigger != null)
+            {
+                questIdleTrigger.Triggered -= OnIdleTriggered;
             }
         }
 
@@ -545,6 +565,14 @@ namespace FS1.Views.Main.Sections
             {
                 questTapHint.EnableInClassList("main-hud__quest-tap-hint--dim", false);
             }
+        }
+
+        // Idle auto-trigger handler: highlight the quest section itself (never claim/guide directly)
+        // — the player taps the highlighted section to proceed, which routes back through
+        // OnQuestClicked below.
+        private void OnIdleTriggered()
+        {
+            mainQuestGuideService.RequestQuestSectionHint();
         }
 
         // Claim on click when completable (AC-2); otherwise open the MainQuestGuide highlight

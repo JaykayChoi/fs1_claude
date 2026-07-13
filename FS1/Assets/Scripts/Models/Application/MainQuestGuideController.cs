@@ -53,6 +53,10 @@ namespace FS1.Models.Application
         // MAINQUEST_TRACKING). Drives the UnloadAllButton (창고 popup open?) and Production
         // (생산 popup open?) chain transitions.
         private readonly IReadOnlyUiViewState uiViews;
+        // "모두 획득 누르면 실제로 뭔가 수확되는지" — the same derived signal the harvest-all RedDot
+        // uses (placed + accrued output + fits storage headroom). Drives the HarvestAll idle-hint
+        // suppression (nothing to harvest → don't nudge).
+        private readonly IHarvestAllRedDotChecker harvestAllRedDot;
 
         // Per-RequestGuide cancellation. Non-null while a guide loop is live; the loops capture
         // their own source and compare ReferenceEquals against this field to know whether they
@@ -86,6 +90,11 @@ namespace FS1.Models.Application
         // construct → card directly via the Storage/보관 sentinel.
         private bool isReconnectPath;
 
+        // Raised by Dismiss() (user off-target tap). The idle auto-trigger subscribes to advance
+        // its backoff; see IMainQuestGuideService.GuideDismissed. Not raised on completion or a
+        // scene-away teardown — those clear Stage/targets without a user dismiss.
+        public event Action GuideDismissed;
+
         public MainQuestGuideController(
             IMainQuestGuideState guideState,
             ITrackStore trackStore,
@@ -94,7 +103,8 @@ namespace FS1.Models.Application
             IReadOnlyFacilityEditState editState,
             IFacilityStore facilityStore,
             IReadOnlyAuctionHudState auctionHud,
-            IReadOnlyUiViewState uiViews)
+            IReadOnlyUiViewState uiViews,
+            IHarvestAllRedDotChecker harvestAllRedDot)
         {
             this.guideState = guideState;
             this.trackStore = trackStore;
@@ -104,6 +114,7 @@ namespace FS1.Models.Application
             this.facilityStore = facilityStore;
             this.auctionHud = auctionHud;
             this.uiViews = uiViews;
+            this.harvestAllRedDot = harvestAllRedDot;
         }
 
         public void Initialize()
@@ -175,6 +186,13 @@ namespace FS1.Models.Application
                     }
                     RequestProductionGuide(row);
                     break;
+                case EMainQuestGuideType.ExpandTile:
+                    if (!EnsureHomestead())
+                    {
+                        break;
+                    }
+                    RequestExpandTileGuide();
+                    break;
                 default:
                     // EMainQuestGuideType.None (AC-1) or any future/unknown value → no guide.
                     // Reset any stale Stage/targets a just-cancelled prior run left behind —
@@ -182,6 +200,80 @@ namespace FS1.Models.Application
                     ClearStageAndTargets();
                     break;
             }
+        }
+
+        // Idle auto-trigger entry (IMainQuestGuideService.RequestQuestSectionHint): the first
+        // highlight is ALWAYS the quest section itself, not a guide target. Sets the QuestSection
+        // stage synchronously (so the driver sees a live highlight the same frame) and holds it via
+        // a single-step wait. The player tapping the highlighted quest section runs OnQuestClicked
+        // → RequestGuide (InProgress) or reward claim (Completable); RequestGuide's CancelRun ends
+        // this run and starts the real guide, so this wait never detects the tap itself. Same
+        // no-op gates as RequestGuide (no active quest / rewarded / missing row / GuideType None).
+        public void RequestQuestSectionHint()
+        {
+            CancelRun();
+
+            MainQuest mq = trackStore.MainQuest;
+            if (mq == null || mq.Rewarded)
+            {
+                return;
+            }
+            CmsMainQuestRow row = cms.GetMainQuest(mq.No);
+            if (row == null || row.GuideType == EMainQuestGuideType.None)
+            {
+                // Ineligible → reset any stale Stage/targets a just-cancelled prior run left behind.
+                ClearStageAndTargets();
+                return;
+            }
+            guideQuestNo = mq.No.Value;
+            runSceneName = SceneManager.GetActiveScene().name;
+            guideState.SetStage(MainQuestGuideStage.QuestSection);
+            cts = new CancellationTokenSource();
+            RunQuestSectionWaitAsync(cts).Forget();
+        }
+
+        // Idle hint suppression (IMainQuestGuideService): true when the idle auto-trigger must not
+        // nudge for the current live state even though the quest is otherwise eligible. Two cases,
+        // both evaluated live so the hint resumes when the condition clears:
+        //   • Production — the target recipe is ALREADY running on its facility (player is already
+        //     producing the item).
+        //   • HarvestAllButton — there is NOTHING to harvest (pressing 모두 획득 would collect
+        //     nothing), reusing the harvest-all RedDot's "would this collect anything?" signal.
+        public bool IsIdleHintSuppressed()
+        {
+            MainQuest mq = trackStore.MainQuest;
+            if (mq == null)
+            {
+                return false;
+            }
+            CmsMainQuestRow row = cms.GetMainQuest(mq.No);
+            if (row == null)
+            {
+                return false;
+            }
+            switch (row.GuideType)
+            {
+                case EMainQuestGuideType.Production:
+                    return IsProductionAlreadyRunning(row);
+                case EMainQuestGuideType.HarvestAllButton:
+                    return !harvestAllRedDot.IsRedDotVisible.Value;
+                default:
+                    return false;
+            }
+        }
+
+        // Production idle-hint suppression: the quest's target recipe (ConditionValue1) is already
+        // running on its facility. Evaluated live against FacilityStore.
+        private bool IsProductionAlreadyRunning(CmsMainQuestRow row)
+        {
+            int productionNo = row.ConditionValue1;
+            CmsProductionRow production = cms.GetProduction(productionNo);
+            if (production == null)
+            {
+                return false;
+            }
+            Facility f = FindPlacedFacility(production.FacilityNo);
+            return f != null && f.ProductionNo.Value == productionNo;
         }
 
         // User-facing off-target dismiss (a pointer-down outside the highlighted target, wired
@@ -195,6 +287,24 @@ namespace FS1.Models.Application
             CancelRun();
             ClearStageAndTargets();
             guideState.SetResumePending(false);
+            // Notify the idle auto-trigger AFTER state is cleared, so its backoff advances only on
+            // a genuine user dismiss (Stage is already None here).
+            GuideDismissed?.Invoke();
+        }
+
+        // The player tapped the highlighted TERMINAL button (모두 획득 / 전량 하역 / 동료 배치 탭 /
+        // 영토 확장), reported by the overlay. The guided action was taken → end the run now. Unlike
+        // Dismiss this is a COMPLETION, not a give-up: it does NOT raise GuideDismissed (the idle
+        // backoff must not treat engagement as a dismiss) and does NOT touch IsResumePending (no
+        // terminal-tap stage arms a resume). No-op when no run is live.
+        public void NotifyStepButtonTapped()
+        {
+            if (cts == null)
+            {
+                return;
+            }
+            CancelRun();
+            ClearStageAndTargets();
         }
 
         // Cross-scene resume consume seam (Step f), called by HomesteadQuestEntryPoint right after
@@ -361,6 +471,59 @@ namespace FS1.Models.Application
             return f.AssignedCrewNo.Value == 0
                 ? MainQuestGuideStage.CrewCategory
                 : MainQuestGuideStage.None;
+        }
+
+        // ExpandTile guide: only runs when a 총독부(Gover-type) facility is placed. Publishes its
+        // No as the world-highlight target and starts the resolver loop. No CMS ConditionValue1 is
+        // used — the 총독부 is identified by facility TYPE (EFacilityType.Gover), the same self-gate
+        // GoverPopupFactory uses.
+        private void RequestExpandTileGuide()
+        {
+            Facility gover = FindGoverFacility();
+            if (gover == null)
+            {
+                // Spec: only operate when a Gover facility is placed. None placed → clear any stale
+                // stage a just-cancelled prior run left behind and no-op.
+                ClearStageAndTargets();
+                return;
+            }
+            targetFacilityNo = gover.No.Value;
+            guideState.SetTargetFacilityNo(targetFacilityNo);
+            StartResolverLoop(ResolveExpandTileStage);
+        }
+
+        // Live-state → ExpandTile guide stage. 총독부 popup closed → highlight the 총독부 facility
+        // (world) so the player opens it; open → highlight the 영토 확장 button. Returns None (→ the
+        // loop ends) if the Gover facility is gone.
+        private MainQuestGuideStage ResolveExpandTileStage()
+        {
+            if (FindGoverFacility() == null)
+            {
+                return MainQuestGuideStage.None;
+            }
+            return uiViews.IsOpen(EUiView.Gover)
+                ? MainQuestGuideStage.ExpandTileButton
+                : MainQuestGuideStage.GoverFacility;
+        }
+
+        // The first placed 총독부 facility (CMS FacilityType == Gover). Mirrors
+        // GoverPopupFactory.IsGoverFacility — the popup opens only for this type. Null when none
+        // placed.
+        private Facility FindGoverFacility()
+        {
+            foreach (Facility f in facilityStore.Facilities)
+            {
+                if (f.State < EFacilityState.Placed)
+                {
+                    continue;
+                }
+                CmsFacilityRow row = cms.GetFacility(f.No);
+                if (row != null && row.FacilityType == EFacilityType.Gover)
+                {
+                    return f;
+                }
+            }
+            return null;
         }
 
         // The first placed facility whose CMS No == the target (mirror
@@ -536,6 +699,27 @@ namespace FS1.Models.Application
                 await UniTask.WaitUntil(
                     () => auctionHud.IsActive.Value || !IsQuestActive(),
                     cancellationToken: token);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            finally
+            {
+                CompleteRun(ownCts, clearResumePending: false);
+            }
+        }
+
+        // Quest-section hint single-step (the idle auto-trigger's first stage). Holds the highlight
+        // on the quest section until the quest leaves the guidable window or the run is cancelled.
+        // A user tap on the highlight enters RequestGuide/claim via OnQuestClicked; RequestGuide's
+        // CancelRun supersedes this run, so there is no tap terminal to detect here. clearResumePending
+        // is false — this hint never arms a cross-scene resume (only the HomesteadButton stage does).
+        private async UniTaskVoid RunQuestSectionWaitAsync(CancellationTokenSource ownCts)
+        {
+            CancellationToken token = ownCts.Token;
+            try
+            {
+                await UniTask.WaitUntil(() => !IsQuestActive(), cancellationToken: token);
             }
             catch (OperationCanceledException)
             {
