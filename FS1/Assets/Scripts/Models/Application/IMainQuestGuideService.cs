@@ -31,6 +31,16 @@ namespace FS1.Models.Application
         // would be noise. Re-evaluated live, so the hint resumes if production later stops.
         bool IsIdleHintSuppressed();
 
+        // True when the ACTIVE quest is an ExpandTile GuideType whose NEXT expansion step the
+        // player cannot currently afford (held cost item < the step's ItemAmount). Returns false
+        // for any other GuideType, when already at max expansion (no next step), or when the step
+        // is free. Used by the idle auto-trigger to make the ExpandTile idle hint a ONE-SHOT while
+        // the player is short on the expansion currency: nudging an idle player toward an action
+        // they can't perform is pointless, so it fires once then stops re-highlighting until the
+        // shortfall clears (or a program restart). The affordability read mirrors
+        // GoverPopupViewModel's CurrencyShort — the 영토 확장 popup's display-side twin.
+        bool IsExpandTileCurrencyShort();
+
         // User-facing off-target dismiss: a pointer-down outside the highlighted target
         // ends the guide with no other side effect. This is the ONLY caller allowed to
         // clear IsResumePending — a scene-away teardown must keep it so the Ocean/Port→

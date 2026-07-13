@@ -148,6 +148,39 @@ namespace FS1.Editor.Diagnostics
                 Check("quest change resets threshold to base", noEarly && h.FireCount == before + 1);
             }
 
+            // M: ExpandTile idle hint is a ONE-SHOT while the next expansion is unaffordable —
+            // fires once, then stays quiet while short; resumes normal backoff once affordable.
+            {
+                var h = new Harness(idleSec: 3, guideType: EMainQuestGuideType.ExpandTile);
+                h.AutoOpenOnFire = true;
+                h.GuideService.ExpandTileCurrencyShort = true;
+                h.SetClock(0f); h.Tick();                 // reset, threshold 3, window 0
+                h.SetClock(3f); h.Tick();                 // idle 3 -> fire #1 (short -> latch)
+                bool fired1 = h.FireCount == 1;
+                h.Dismiss();                              // auto dismiss doubles to 6
+                h.Stage.Value = MainQuestGuideStage.None; // user's dismiss cleared the highlight
+                h.SetClock(100000f); h.Tick();            // huge idle, but latched+short -> no fire
+                bool suppressed = h.FireCount == 1;
+                h.GuideService.ExpandTileCurrencyShort = false; // player earned the cost item
+                h.SetClock(100006f); h.Tick();            // idle 6 >= 6 -> normal backoff resumes
+                Check("expandtile short hint one-shot, resumes when affordable",
+                    fired1 && suppressed && h.FireCount == 2);
+            }
+
+            // N: ExpandTile with an AFFORDABLE next expansion is not a one-shot — it re-fires on
+            // the normal x2 backoff exactly like the other guide types.
+            {
+                var h = new Harness(idleSec: 3, guideType: EMainQuestGuideType.ExpandTile);
+                h.AutoOpenOnFire = true;
+                h.GuideService.ExpandTileCurrencyShort = false;
+                h.SetClock(0f); h.Tick();
+                h.SetClock(3f); h.Tick();                 // fire #1 (affordable -> no latch)
+                h.Dismiss();                              // doubles to 6
+                h.Stage.Value = MainQuestGuideStage.None;
+                h.SetClock(9f); h.Tick();                 // idle 6 >= 6 -> fire #2
+                Check("expandtile affordable -> normal backoff (no one-shot)", h.FireCount == 2);
+            }
+
             Debug.Log($"=== MainQuestIdleTrigger 테스트 완료: {passed} passed, {failed} failed ===");
         }
 
@@ -242,6 +275,7 @@ namespace FS1.Editor.Diagnostics
         private sealed class FakeGuideService : IMainQuestGuideService
         {
             public bool IdleHintSuppressed;
+            public bool ExpandTileCurrencyShort;
 
             public event Action GuideDismissed;
 
@@ -252,6 +286,8 @@ namespace FS1.Editor.Diagnostics
             public void RequestQuestSectionHint() { }
 
             public bool IsIdleHintSuppressed() => IdleHintSuppressed;
+
+            public bool IsExpandTileCurrencyShort() => ExpandTileCurrencyShort;
 
             public void Dismiss() { }
 

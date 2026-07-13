@@ -57,6 +57,12 @@ namespace FS1.Models.Application
         // uses (placed + accrued output + fits storage headroom). Drives the HarvestAll idle-hint
         // suppression (nothing to harvest → don't nudge).
         private readonly IHarvestAllRedDotChecker harvestAllRedDot;
+        // Read-only inputs for the ExpandTile affordability check (IsExpandTileCurrencyShort):
+        // accountStore's live expansion count picks the next TileExpansion step, itemStore holds
+        // the cost item. Display caches only — the go server/localbackend stays authoritative on
+        // the actual spend; this read just decides whether the idle nudge is worth showing.
+        private readonly IItemStore itemStore;
+        private readonly IAccountStore accountStore;
 
         // Per-RequestGuide cancellation. Non-null while a guide loop is live; the loops capture
         // their own source and compare ReferenceEquals against this field to know whether they
@@ -104,7 +110,9 @@ namespace FS1.Models.Application
             IFacilityStore facilityStore,
             IReadOnlyAuctionHudState auctionHud,
             IReadOnlyUiViewState uiViews,
-            IHarvestAllRedDotChecker harvestAllRedDot)
+            IHarvestAllRedDotChecker harvestAllRedDot,
+            IItemStore itemStore,
+            IAccountStore accountStore)
         {
             this.guideState = guideState;
             this.trackStore = trackStore;
@@ -115,6 +123,8 @@ namespace FS1.Models.Application
             this.auctionHud = auctionHud;
             this.uiViews = uiViews;
             this.harvestAllRedDot = harvestAllRedDot;
+            this.itemStore = itemStore;
+            this.accountStore = accountStore;
         }
 
         public void Initialize()
@@ -274,6 +284,40 @@ namespace FS1.Models.Application
             }
             Facility f = FindPlacedFacility(production.FacilityNo);
             return f != null && f.ProductionNo.Value == productionNo;
+        }
+
+        // ExpandTile affordability (IMainQuestGuideService): true only when the active quest is an
+        // ExpandTile guide AND the player cannot cover the NEXT expansion step's cost item. Mirrors
+        // GoverPopupViewModel.Recompute's CurrencyShort (the 영토 확장 popup's display twin): the
+        // next step is HomesteadExpansionCount + 1, and a step with no next row (max reached) or a
+        // free step (ItemNo/ItemAmount unset — the go server's row.ItemNo.IsInvalid() || ItemAmount
+        // == 0 "no consume" case) is never "short". Evaluated live so the shortfall clears the
+        // instant the player earns the cost item.
+        public bool IsExpandTileCurrencyShort()
+        {
+            MainQuest mq = trackStore.MainQuest;
+            if (mq == null)
+            {
+                return false;
+            }
+            CmsMainQuestRow row = cms.GetMainQuest(mq.No);
+            if (row == null || row.GuideType != EMainQuestGuideType.ExpandTile)
+            {
+                return false;
+            }
+            int next = accountStore.HomesteadExpansionCount + 1;
+            if (!cms.ContainsTileExpansion(next))
+            {
+                // No next step — already fully expanded, so there is nothing to nudge toward.
+                return false;
+            }
+            CmsTileExpansionRow step = cms.GetTileExpansion(next);
+            if (step.ItemNo == 0 || step.ItemAmount <= 0)
+            {
+                // Free step — the go server/localbackend skips the consume, so it is never short.
+                return false;
+            }
+            return itemStore.GetItemAmount(new ItemNo(step.ItemNo)) < step.ItemAmount;
         }
 
         // User-facing off-target dismiss (a pointer-down outside the highlighted target, wired

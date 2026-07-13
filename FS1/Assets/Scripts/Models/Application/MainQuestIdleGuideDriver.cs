@@ -36,6 +36,13 @@ namespace FS1.Models.Application
     // simply clears Stage and the driver re-shows after the current threshold when the player is
     // idle again — it can never permanently disarm the quest. This ITickable is the sole per-frame
     // reader of the idle clock, keeping MainQuestGuideController input-free.
+    //
+    // ExpandTile one-shot exception: when the active quest is an ExpandTile guide whose next
+    // expansion the player cannot afford (guideService.IsExpandTileCurrencyShort), the hint fires
+    // ONCE then goes quiet while the shortfall persists — nudging an idle player toward an
+    // unaffordable action is noise. The latch (expandTileShortHintShown) is per-quest / in-memory,
+    // so a program restart shows it once again, and it releases automatically if the player earns
+    // the cost item (the affordable case falls back to normal backoff).
     public sealed class MainQuestIdleGuideDriver
         : IQuestIdleTriggerNotifier, ITickable, IInitializable, IDisposable
     {
@@ -60,6 +67,14 @@ namespace FS1.Models.Application
         // True only while the CURRENTLY-shown highlight was opened by THIS driver's own fire. Gates
         // the backoff so a manually-opened-then-dismissed highlight does not double the wait.
         private bool currentShowWasAuto;
+        // ExpandTile one-shot: set the first time an auto-fire happens while the active ExpandTile
+        // guide's next-step currency is insufficient. While set (and still short) the driver stops
+        // re-firing — an idle player can't act on an unaffordable expansion, so we nudge once then
+        // go quiet. Per-quest / in-memory, so it resets on quest change and program restart (the
+        // restart-shows-once-again requirement), and it does NOT gate the affordable case: if the
+        // player later earns the cost item, IsExpandTileCurrencyShort() goes false and normal
+        // backoff nudging resumes.
+        private bool expandTileShortHintShown;
 
         public event Action Triggered;
 
@@ -140,6 +155,7 @@ namespace FS1.Models.Application
                 exhausted = false;
                 windowStartTime = t;
                 currentShowWasAuto = false;
+                expandTileShortHintShown = false;
             }
 
             if (row.GuideTriggerIdleSec < 1 || row.GuideType == EMainQuestGuideType.None)
@@ -177,6 +193,16 @@ namespace FS1.Models.Application
                 return;
             }
 
+            // ExpandTile one-shot gate: after we have auto-fired once while the next expansion is
+            // unaffordable, stay quiet WHILE it remains unaffordable (nudging toward an action the
+            // idle player can't take is noise). Keep the window fresh — like the suppression gates
+            // above — so a full threshold must re-elapse if the shortfall later clears.
+            if (expandTileShortHintShown && guideService.IsExpandTileCurrencyShort())
+            {
+                windowStartTime = t;
+                return;
+            }
+
             float idle = t - Mathf.Max(inputActivity.LastActivityTime, windowStartTime);
             if (idle >= currentThreshold)
             {
@@ -186,6 +212,12 @@ namespace FS1.Models.Application
                 // guide highlight (InProgress) vs claimed / no-op'd (Stage stays None).
                 windowStartTime = t;
                 currentShowWasAuto = guideState.Stage.Value != MainQuestGuideStage.None;
+                // Latch the ExpandTile one-shot: if THIS fire happened while the expansion currency
+                // is short, the gate above suppresses further hints until the shortfall clears.
+                if (guideService.IsExpandTileCurrencyShort())
+                {
+                    expandTileShortHintShown = true;
+                }
             }
         }
 
