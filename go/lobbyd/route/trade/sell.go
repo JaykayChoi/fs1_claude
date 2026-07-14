@@ -210,7 +210,7 @@ func handleSell(c *gin.Context) {
 	now := nowFn()
 	out := &l2c.FTradeSell{
 		PortNo:      packet.PortNo,
-		Fleet:       wfleet.ToProtoFleet(fleet, now),
+		Fleet:       wfleet.ToProtoFleet(fleet, s.Store().Fleet.Ships, now),
 		ItemDiff:    witem.ItemDiffToProtoItems(s, itemDiff),
 		Goods:       computePortGoods(c, s.ServerId(), s.UserId(), port.No, fleet.Cargo, now.Unix()),
 		TaxPermille: genv.TradeWorldStore.GetTaxPermille(c, s.ServerId(), port.No),

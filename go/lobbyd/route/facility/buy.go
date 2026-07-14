@@ -169,7 +169,7 @@ func handleBuy(c *gin.Context) {
 	}
 	// Updated Fleet is included ONLY when cargo changed — populated below once the
 	// l2c.FFacilityBuy.Fleet proto field exists (A7 codegen).
-	setFacilityRespFleet(&out.Fleet, fleet, cargoChanged)
+	setFacilityRespFleet(&out.Fleet, fleet, firstFleetShips(s.Store()), cargoChanged)
 
 	c.JSON(http.StatusOK, out)
 }

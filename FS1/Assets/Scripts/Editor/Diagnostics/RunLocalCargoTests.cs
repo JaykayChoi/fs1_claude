@@ -65,8 +65,11 @@ namespace FS1.Editor.Diagnostics
         private const ulong TestSteamId = 8642097531086420UL;
         private const string ResultKey = "FS1.Test.RunLocalCargoTests.Result";
 
-        // The hard-coded localbackend FleetCargoMax (LocalCargoBackend.FleetCargoMax = genv.FleetCargoMax
-        // = 100). Kept in lockstep so the over-capacity reject test fills to the documented bound.
+        // The default-seeded FirstFleet's computed cargo capacity. LocalCargoBackend now derives
+        // capacity per-fleet from CMS = Σ member-ship CargoCapacity (no hardcoded 100). The New-Game
+        // seed puts exactly ONE ship (ship_no 1, CmsShipRow.CargoCapacity = 100) in the FirstFleet,
+        // so its capacity is 100 — the bound this over-capacity reject test fills to. Update this
+        // mirror if the CMS ship data (default ship's CargoCapacity) changes.
         private const long FleetCargoMax = 100;
 
         // Resolved at runtime in RunAllTestsAsync.

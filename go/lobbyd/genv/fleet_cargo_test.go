@@ -25,7 +25,7 @@ func TestCargoTotal(t *testing.T) {
 		{"one slot", []FFleetCargo{{ItemNo: tCargoNoA, Amount: 30}}, 30},
 		{"two slots sum", []FFleetCargo{
 			{ItemNo: tCargoNoA, Amount: 30}, {ItemNo: tCargoNoB, Amount: 12}}, 42},
-		{"at cap", []FFleetCargo{{ItemNo: tCargoNoA, Amount: FleetCargoMax}}, FleetCargoMax},
+		{"large amount", []FFleetCargo{{ItemNo: tCargoNoA, Amount: 100}}, 100},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

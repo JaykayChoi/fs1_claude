@@ -49,10 +49,14 @@ func TestFleetArrive(t *testing.T) {
 		t.Fatalf(color.Red("fleet/target setup failed: %v"), k.GetLastErr())
 	}
 
-	// Advance the server clock by 1 hour so the anti-hack elapsed check passes
-	// (elapsed >> path_length / speed). The server reads nowFn; mutating
+	// Advance the server clock far enough that the anti-hack elapsed check passes
+	// (elapsed >> path_length / speed). Fleet speed is now per-fleet (avg member
+	// Knot × FleetSpeedPerKnot ≈ 0.1875 tiles/sec for the default single-ship
+	// fleet), so a ~800-tile path needs ~4300s — a 1-hour advance no longer clears
+	// it. 24h dominates any path on this map at that speed; arriving "late" is fine
+	// (there is no upper bound on elapsed). The server reads nowFn; mutating
 	// kaiju's client-side mirror has no effect on the server session.
-	t1 := time.Now().Add(time.Hour)
+	t1 := time.Now().Add(24 * time.Hour)
 	fleet.SetNowFn(func() time.Time { return t1 })
 	defer fleet.RestoreNowFn()
 

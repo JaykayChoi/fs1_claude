@@ -991,16 +991,25 @@ namespace FS1.Game.World.Homestead
             {
                 return;
             }
+            // Speed is the fleet's OWN per-fleet speed (avg member Knot × FleetSpeedPerKnot),
+            // carried on the wire DTO by the authority (go server / localbackend). Using the DTO
+            // Speed — not a flat constant — keeps this local fallback's arrival on the SAME speed
+            // the authority's EtaArrivalUnixSec was computed from, so the two agree. A 0-speed
+            // (shipless) fleet cannot sail and reports no local arrival; the authority drives it.
+            float speed = (float)fleet.Speed;
+            if (speed <= 0f)
+            {
+                return;
+            }
             FleetMovementResult result = FleetMovementCalculator.Calculate(
-                fleet, OceanConstants.OceanFleetSpeed, tilemap, clock.GetUnixSec());
+                fleet, speed, tilemap, clock.GetUnixSec());
             if (result.PathLength <= 0f)
             {
                 return;
             }
             // T = leg start + ceil(fullPathLength / speed) — matches the EtaArrivalUnixSec math the
             // authority uses, so the client-computed fallback agrees with an authority-reported eta.
-            arrivalUnixSec = moveStartSec
-                + Math.Ceiling(result.PathLength / OceanConstants.OceanFleetSpeed);
+            arrivalUnixSec = moveStartSec + Math.Ceiling(result.PathLength / speed);
             hasArrival = true;
         }
     }

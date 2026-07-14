@@ -24,8 +24,8 @@ const (
 
 // IsFastTravelQuest reports whether the active main quest is one of the fast-travel tutorial
 // legs (MQ5/MQ9). During such a leg the fleet sails at the client's faster
-// MainQuestNos.FastTravelFleetSpeed (the server keeps fleet Speed at the normal
-// genv.OceanFleetSpeed for eta purposes), so the arrive-too-early validation in
+// MainQuestNos.FastTravelFleetSpeed (the server keeps fleet Speed at the fleet's own
+// per-fleet speed — avg member Knot × FleetSpeedPerKnot — for eta purposes), so the arrive-too-early validation in
 // route/fleet.handleArrive is SKIPPED for these quests — otherwise the legitimately faster
 // arrival would be rejected as CodeArriveTooEarly. The localbackend LocalFleetBackend mirrors this
 // skip via the client-side MainQuestNos.IsFastTravelQuest; keep all three in sync.

@@ -49,7 +49,12 @@ namespace FS1.Editor.Diagnostics
         private static int defaultFleetPosX;
         private static int defaultFleetPosY;
 
-        private const float Speed = OceanConstants.OceanFleetSpeed;
+        // The default fleet's DERIVED per-fleet speed = avg(member-ship Knot) × FleetSpeedPerKnot.
+        // The New-Game seed puts one ship (ship_no 1, CmsShipRow.Knot = 10) in the default fleet, so
+        // its speed = 10 × FleetSpeedPerKnot (0.01875) = 0.1875 tiles/sec — the SAME value the
+        // backend's ToWireDto/eta math derives, so the independent eta recompute below matches.
+        // Update this mirror if the CMS ship data (default ship's Knot) changes.
+        private const float Speed = 10f * FleetSpeedPerKnot.Value;
 
         [MenuItem("FS1/Test/Run LocalFleetMutation Tests")]
         public static void RunAllTests()
@@ -279,7 +284,7 @@ namespace FS1.Editor.Diagnostics
             const long now = 1000L;
             var (backend, clock) = await FreshLoadedBackendAsync(now);
 
-            // A ~25-tile leg at OceanConstants.OceanFleetSpeed takes ~25/Speed seconds;
+            // A ~25-tile leg at the derived per-fleet speed takes ~25/Speed seconds;
             // arriving at the same instant (elapsed 0) is always too early.
             int goalX = defaultFleetPosX + 25;
             int goalY = defaultFleetPosY;
@@ -309,8 +314,9 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"setup Target rejected: {tr.ErrorData?.Info?.Code}");
             }
 
-            // Advance well past the leg duration (~25 tiles / 5 = ~5s; jump 100s).
-            clock.NowSec = now + 100;
+            // Advance well past the leg duration. At the derived speed (0.1875 tiles/sec) a ~25-tile
+            // leg takes ~133s, so jump 2000s to clear the too-early gate with a comfortable margin.
+            clock.NowSec = now + 2000;
             NetworkResponse<FleetArrive> resp = await backend.Fleet.ArriveAsync();
             if (!resp.IsSuccess)
             {

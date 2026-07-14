@@ -122,6 +122,6 @@ func handleLevelUpStorage(c *gin.Context) {
 		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
 		Facility: wfacility.ToProtoFacility(f),
 	}
-	setFacilityRespFleet(&out.Fleet, fleet, cargoChanged)
+	setFacilityRespFleet(&out.Fleet, fleet, firstFleetShips(s.Store()), cargoChanged)
 	c.JSON(http.StatusOK, out)
 }

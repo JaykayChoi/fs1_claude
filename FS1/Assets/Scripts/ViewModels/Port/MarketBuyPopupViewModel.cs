@@ -27,11 +27,12 @@ namespace FS1.ViewModels.Port
     // parity, and may be pruned in a later cleanup).
     public sealed class MarketBuyPopupViewModel
     {
-        // Cargo total capacity is hardcoded on the client this pass; the server uses a
-        // FLEET_CARGO_MAX placeholder of the same value (user-approved). When real fleet
-        // capacity lands, derive this from the fleet's ship cargo stats instead.
-        // TODO trade: 함대 적재량 구현
-        public const int CargoCap = 100;
+        // The primary fleet's total cargo (선창) capacity = Σ member ships' CargoCapacity, computed
+        // live from the fleet roster + CMS (FleetCargoCapacity.FirstFleetCapacity). Mirrors the
+        // authoritative go server / localbackend load/buy capacity gate (same Σ), so the popup can
+        // clamp the buy quantity to the remaining room (CapLeft) and never send an over-capacity
+        // request. 0 for an empty fleet; the backend stays the authority and re-validates.
+        public int CargoCap => (int)FleetCargoCapacity.FirstFleetCapacity(fleetStore, cms);
 
         private readonly ITradeBackend tradeBackend;
         private readonly IItemStore itemStore;

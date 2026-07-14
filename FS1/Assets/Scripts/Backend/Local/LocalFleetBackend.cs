@@ -264,7 +264,7 @@ namespace FS1.Backend.Local
             // BuildingShipNo == 0 (F4). Same cross-domain read as LocalCrewModel for rosters.
             var status = new FleetStatus
             {
-                Fleets = model.ToWireStatusDtos(tilemap),
+                Fleets = model.ToWireStatusDtos(tilemap, cms),
                 Ships = model.ToShipStatusDtos(),
                 Shipyard = shipyardModel.ToWireDto(),
             };
@@ -347,7 +347,7 @@ namespace FS1.Backend.Local
                 // component with Mathf.RoundToInt — bare truncation accumulates ~0.5
                 // tile/retarget inward drift (go fleet.go:213).
                 long nowSec = clock.GetUnixSec();
-                Vector2 currentPos = model.CurrentInterpolatedPos(entry, tilemap, nowSec);
+                Vector2 currentPos = model.CurrentInterpolatedPos(entry, tilemap, nowSec, cms);
                 int startX = Mathf.RoundToInt(currentPos.x);
                 int startY = Mathf.RoundToInt(currentPos.y);
 
@@ -375,7 +375,7 @@ namespace FS1.Backend.Local
                 model.ApplyTarget(entry, startX, startY, targetPosX, targetPosY, nowSec);
                 await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
 
-                Fleet dto = model.ToWireDto(entry, tilemap);
+                Fleet dto = model.ToWireDto(entry, tilemap, cms);
                 var target = new FleetTarget { Fleet = dto };
                 eventBus.Publish<FleetTarget>(target);
                 onSuccess?.Invoke(target);
@@ -535,7 +535,11 @@ namespace FS1.Backend.Local
                 int posY = (int)entry.PosY;
                 int targetX = (int)entry.TargetPosX;
                 int targetY = (int)entry.TargetPosY;
-                float speed = OceanConstants.OceanFleetSpeed;
+                // Per-fleet speed (avg member-ship Knot × FleetSpeedPerKnot) — the SAME value the
+                // wire DTO carries, so the too-early gate below bounds arrival against the exact
+                // speed the client sailed at. An empty fleet's 0 speed makes pathLen/tol degenerate,
+                // but a shipless fleet never sails, so it never reaches this gate in practice.
+                float speed = model.FleetSpeed(entry.FleetIdx, cms);
 
                 // (3) Self-repair branch (go handleArrive's `path == nil`): if the client A*
                 // cannot route from pos to target, snap the fleet's CURRENT position to the
@@ -575,7 +579,7 @@ namespace FS1.Backend.Local
                 // over the SAME leg). A stationary fleet (no move_start / pos==target) yields
                 // pathLength 0, so the gate passes trivially (an already-arrived fleet may
                 // ACK arrival). elapsed is clamped to >= 0.
-                Fleet dto = model.ToDto(entry);
+                Fleet dto = model.ToDto(entry, cms);
                 FleetMovementResult result = FleetMovementCalculator.Calculate(
                     dto, speed, tilemap, nowSec);
                 float pathLen = result.PathLength;
@@ -584,8 +588,8 @@ namespace FS1.Backend.Local
                 float tol = Mathf.Max(2f, 0.5f * speed);
 
                 // MQ5/9 fast-travel: while one of those tutorial quests is the active main
-                // quest, the client sails the fleet at MainQuestNos.FastTravelFleetSpeed (3)
-                // while this backend keeps the eta math at OceanFleetSpeed (1) — so the fleet
+                // quest, the client sails the fleet at MainQuestNos.FastTravelFleetSpeed while this
+                // backend keeps the eta math at the fleet's normal per-fleet speed — so the fleet
                 // arrives sooner than the too-early gate would allow. SKIP the gate for these
                 // quests, EXACTLY mirroring the go server's route/fleet.handleArrive (which
                 // reads s.Store().Track.MainQuest.Row.No and skips on wtrack.IsFastTravelQuest).
@@ -641,7 +645,7 @@ namespace FS1.Backend.Local
             // all-zero short-circuit — including MoveStartUnixSec=0, exactly like go's arrive
             // reply (toProtoFleet on a just-arrived item). The tilemap is threaded only
             // for shape-consistency; the stationary branch never touches it.
-            Fleet dto = model.ToWireDto(entry, tilemap);
+            Fleet dto = model.ToWireDto(entry, tilemap, cms);
             var arrive = new FleetArrive { Fleet = dto };
             eventBus.Publish<FleetArrive>(arrive);
             onSuccess?.Invoke(arrive);

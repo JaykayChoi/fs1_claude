@@ -4,15 +4,13 @@ using UnityEngine;
 
 namespace FS1.Editor.Diagnostics
 {
-    // Permanent contract guard for FleetStore constants. The Ocean
-    // server-authority pipeline pins client + go server fleet speed to the
-    // same value. FleetStore.OceanFleetSpeedDefault is the corresponding
-    // client-side initial value passed to ShipController.Init before the
-    // first server FleetStatus arrives; a drift between client default and
-    // go server const would make the first frame of motion visibly mismatch
-    // the go server's eta math. The value is mirrored in three places (client
-    // const, go/lobbyd/genv/fleet.go, this test) — change all three at once
-    // with tools/set_ocean_fleet_speed.py <value>.
+    // Permanent contract guard for FleetStore constants.
+    // FleetStore.OceanFleetSpeedDefault is a COSMETIC SEED — the speed passed to
+    // ShipController.Init before the first FleetStatus arrives, then overridden by the
+    // authority's real per-fleet speed on the first ApplyFleetMovement. There is no
+    // server-side speed constant to match (the go server / localbackend compute speed
+    // per fleet and carry it on the wire DTO); this guard only pins the seed's expected
+    // literal so an accidental edit is caught.
     //
     // 실행: 유니티 메뉴 "FS1/Test/Run FleetStore Tests" 또는
     //   unity-cli exec "FS1.Editor.Diagnostics.RunFleetStoreTests.RunAllTests();"
@@ -25,8 +23,8 @@ namespace FS1.Editor.Diagnostics
             int passed = 0;
             int failed = 0;
 
-            Run("OceanFleetSpeedDefault matches server OceanFleetSpeed",
-                TestOceanFleetSpeedDefaultMatchesServer, ref passed, ref failed);
+            Run("OceanFleetSpeedDefault seed is the expected 1f",
+                TestOceanFleetSpeedDefaultSeedIsExpected, ref passed, ref failed);
             Run("FirstFleetIdx contract (= 1)",
                 TestFirstFleetIdxIsOne, ref passed, ref failed);
 
@@ -48,15 +46,16 @@ namespace FS1.Editor.Diagnostics
             }
         }
 
-        private static void TestOceanFleetSpeedDefaultMatchesServer()
+        private static void TestOceanFleetSpeedDefaultSeedIsExpected()
         {
-            // The expected literal below is kept in sync with the client/go server
-            // const by tools/set_ocean_fleet_speed.py — do not hand-edit it alone.
+            // Pins the cosmetic pre-first-response seed. This is NOT a server mirror — real
+            // fleet speed is per-fleet on the wire DTO; the guard only catches an accidental
+            // edit of the seed literal.
             if (!Mathf.Approximately(FleetStore.OceanFleetSpeedDefault, 1f))
             {
                 throw new System.InvalidOperationException(
-                    $"OceanFleetSpeedDefault={FleetStore.OceanFleetSpeedDefault} does not match " +
-                    "the pinned go server speed; update all three via tools/set_ocean_fleet_speed.py");
+                    $"OceanFleetSpeedDefault={FleetStore.OceanFleetSpeedDefault} is not the " +
+                    "expected 1f seed");
             }
         }
 

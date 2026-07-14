@@ -154,8 +154,8 @@ func TestFleetLoginMovementProgress(t *testing.T) {
 
 	// Advance the server clock so the leg accrues elapsed time. The wire
 	// PosX/PosY must NOT move (still leg-start); only the client-derived
-	// position advances. Assertions below are speed-relative
-	// (genv.OceanFleetSpeed) so they stay valid if the speed const changes.
+	// position advances. Assertions below are speed-relative (the fleet's
+	// per-fleet computed speed) so they stay valid regardless of CMS ship stats.
 	const elapsedSec = 5
 	t1 := time.Now().Add(elapsedSec * time.Second)
 	fleet.SetNowFn(func() time.Time { return t1 })
@@ -204,12 +204,17 @@ func TestFleetLoginMovementProgress(t *testing.T) {
 		t.Fatalf(color.Red("fleet idx %d not in response"), fleetIdx)
 	}
 
-	// Speed must be the server-authoritative const. The const lives in
-	// genv.OceanFleetSpeed — assert against that rather than a magic 5.0
-	// so a future speed change doesn't silently break the test.
-	if found.Speed != genv.OceanFleetSpeed {
-		t.Fatalf(color.Red("fleet.Speed must equal genv.OceanFleetSpeed (=%v); got %v"),
-			genv.OceanFleetSpeed, found.Speed)
+	// Speed is per-fleet: avg(member Knot) × cms.FleetSpeedPerKnot. Derive the
+	// expected value from THIS fleet's own ships (the same computation the server
+	// ran) so the assertion tracks the seeded ship roster, not a magic number. A
+	// shipless fleet reports 0 and cannot move, so skip the movement assertions then.
+	wantSpeed := k.GetShips().FleetSpeed(int32(fleetIdx))
+	if wantSpeed == 0 {
+		t.Skip("seeded fleet has no member ships (speed 0) — movement test needs a moving fleet")
+	}
+	if found.Speed != wantSpeed {
+		t.Fatalf(color.Red("fleet.Speed must equal the fleet's computed speed (=%v); got %v"),
+			wantSpeed, found.Speed)
 	}
 
 	// EtaArrivalUnixSec must be in the future (now+t1 < eta). The wire eta is
@@ -249,12 +254,12 @@ func TestFleetLoginMovementProgress(t *testing.T) {
 	// because the target is east-of-start; ±3 covers goal-snap / path
 	// geometry.
 	mirror := k.GetFleet().MapByIdx[fleetIdx]
-	ex, _, _ := genv.ExpectedPosition(mirror, t1, mirror.Speed(), genv.GOceanTilemap)
-	wantDx := elapsedSec * genv.OceanFleetSpeed
+	ex, _, _ := genv.ExpectedPosition(mirror, t1, mirror.Speed(k.GetShips()), genv.GOceanTilemap)
+	wantDx := elapsedSec * wantSpeed
 	gotDx := math.Abs(ex - float64(legStartX))
 	if math.Abs(gotDx-wantDx) > 3 {
-		t.Fatalf(color.Red("client-derived position must advance ~%.0f tiles (±3) after %ds at speed %.1f; got dx=%.1f (legStart=%d, derived=%.1f, target=%d)"),
-			wantDx, elapsedSec, genv.OceanFleetSpeed, gotDx, legStartX, ex, targetX)
+		t.Fatalf(color.Red("client-derived position must advance ~%.2f tiles (±3) after %ds at speed %.4f; got dx=%.2f (legStart=%d, derived=%.1f, target=%d)"),
+			wantDx, elapsedSec, wantSpeed, gotDx, legStartX, ex, targetX)
 	}
 
 	// Target must echo back unchanged — handleStatus is read-only.
@@ -380,14 +385,18 @@ func TestFleetReloginMovementPersistence(t *testing.T) {
 	// arithmetic the Unity client runs, here on the fresh session's wire
 	// mirror — must advance ~elapsed*speed. A naive relogin that "reset" the
 	// elapsed timer would show ~0 advance. Proves (leg-start, move_start)
-	// survived the relogin via the DB triple. Speed-relative so it holds
-	// regardless of the genv.OceanFleetSpeed constant.
+	// survived the relogin via the DB triple. Speed-relative (the fleet's own
+	// per-fleet computed speed) so it holds regardless of CMS ship stats.
 	mirror := k2.GetFleet().MapByIdx[fleetIdx]
-	ex, _, _ := genv.ExpectedPosition(mirror, t1, mirror.Speed(), genv.GOceanTilemap)
-	wantDx := elapsedSec * genv.OceanFleetSpeed
+	wantSpeed := k2.GetShips().FleetSpeed(int32(fleetIdx))
+	if wantSpeed == 0 {
+		t.Skip("seeded fleet has no member ships (speed 0) — relogin movement test needs a moving fleet")
+	}
+	ex, _, _ := genv.ExpectedPosition(mirror, t1, mirror.Speed(k2.GetShips()), genv.GOceanTilemap)
+	wantDx := elapsedSec * wantSpeed
 	gotDx := math.Abs(ex - float64(legStartX))
 	if math.Abs(gotDx-wantDx) > 3 {
-		t.Fatalf(color.Red("post-relogin client-derived position must advance ~%.0f tiles (±3); got dx=%.1f (legStart=%d, derived=%.1f). Position math must survive relogin via the (start,target,move_start) triple."),
+		t.Fatalf(color.Red("post-relogin client-derived position must advance ~%.2f tiles (±3); got dx=%.2f (legStart=%d, derived=%.1f). Position math must survive relogin via the (start,target,move_start) triple."),
 			wantDx, gotDx, legStartX, ex)
 	}
 

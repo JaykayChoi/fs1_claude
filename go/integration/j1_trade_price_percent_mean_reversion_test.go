@@ -116,7 +116,7 @@ func TestJ1_TradePricePercentMeanReversion_RealmdToBuySell(t *testing.T) {
 			// re-login, so /fleet/status loads the seeded docked fleet from DB. A supported env
 			// override (not a production-code change); the DB-seed dock is the only practical way to
 			// place a fleet at a far port for a SUBPROCESS lobbyd (fleet.SetNowFn is in-process only,
-			// and at OceanFleetSpeed 1 tile/s sailing there via the real fleet API takes minutes).
+			// and at the fleet's per-fleet sea speed sailing there via the real fleet API takes minutes).
 			"LD_USER_CACHE_ENABLED=false",
 		},
 		fmt.Sprintf("http://127.0.0.1:%d/health", lobbydPort),

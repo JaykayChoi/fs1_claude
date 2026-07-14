@@ -132,7 +132,7 @@ func handleBuildShip(c *gin.Context) {
 	// fleet_idx==0 (zero value) is the client's "no fleet update" sentinel (DefaultFleet No
 	// is 1, never 0). Uses the build's `now` for the fleet's position/eta derivation.
 	if cargoChanged && fleet != nil {
-		out.Fleet = wfleet.ToProtoFleet(fleet, now)
+		out.Fleet = wfleet.ToProtoFleet(fleet, s.Store().Fleet.Ships, now)
 	}
 	c.JSON(http.StatusOK, out)
 }

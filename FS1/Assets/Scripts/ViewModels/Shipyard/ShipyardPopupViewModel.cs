@@ -20,9 +20,9 @@ namespace FS1.ViewModels.Shipyard
     /// shipyard level + exp (fleet store), and material affordability judged against the SAME
     /// combined pool the go server / LocalShipyardBackend actually consumes buildShip from:
     /// warehouse stock PLUS, when the FirstFleet is docked at the homestead port, that fleet's
-    /// 선창 cargo (via <see cref="HomesteadCargoAvailability.CombinedOwned"/>). FAKE placeholders
-    /// (clearly marked, pending future CMS columns): the 4 detail stats (속도/선창/내구/화포), the
-    /// flavor paragraph, and the art slot.
+    /// 선창 cargo (via <see cref="HomesteadCargoAvailability.CombinedOwned"/>). The 3 detail stats
+    /// (속도=Knot / 선창=CargoCapacity / 전투력=CombatPower) are real CMS data. FAKE placeholders
+    /// (clearly marked, pending future CMS columns): the flavor paragraph and the art slot.
     ///
     /// Display-only: it never mutates a store. The two mutations go through the InputBlocking-
     /// decorated <see cref="IShipyardBackend"/> port; their responses refresh
@@ -233,31 +233,35 @@ namespace FS1.ViewModels.Shipyard
         /// <summary>Selected ship's localized name (empty when nothing valid is selected).</summary>
         public string SelectedName => SelectedRow?.Name ?? string.Empty;
 
+        // Display-only bar ceilings — CmsShipRow has no per-stat max, only a sane upper bound so the
+        // mini-bar fill reads reasonably; a value at/over the ceiling clamps to a full bar. Kept
+        // equal to FleetPopupViewModel's ceilings so the same ship reads identically in both popups.
+        private const int SpeedBarMax = 30;         // Knot ceiling
+        private const int CargoBarMax = 100;        // CargoCapacity ceiling
+        private const int CombatPowerBarMax = 1000; // CombatPower ceiling
+
         /// <summary>
-        /// FAKE placeholder stats (속도/선창/내구/화포) for the selected ship — deterministic per
-        /// ship No, clearly marked pending future CMS stat columns (CmsShipRow carries no stats).
-        /// Each stat's percent is value/max so the mini-bars render plausibly.
+        /// The 3 CMS detail stats (속도=Knot / 선창=CargoCapacity / 전투력=CombatPower) for the
+        /// selected ship. 내구/화포 are dropped — CmsShipRow carries no durability/cannon field. The
+        /// numeric label is the real CMS value; each percent is value / a display-only bar ceiling
+        /// (NOT a CMS cap) for the mini-bar fill. Empty when nothing valid is selected. Matches
+        /// FleetPopupViewModel's per-ship stat set + ceilings.
         /// </summary>
         public List<StatVm> SelectedStats
         {
             get
             {
-                var list = new List<StatVm>(4);
+                var list = new List<StatVm>(3);
                 CmsShipRow row = SelectedRow;
                 if (row == null)
                 {
                     return list;
                 }
-                // FAKE deterministic ranges — a stable hash per (No, salt) mapped into plausible
-                // gameplay ranges. NOT real balance data.
-                int speed = 8 + StableHash(row.No, 11) % 13;     // 8..20 kn
-                int hold = 4 + StableHash(row.No, 23) % 67;      // 4..70 칸
-                int dur = 40 + StableHash(row.No, 37) % 611;     // 40..650
-                int cannon = StableHash(row.No, 53) % 37;        // 0..36 문
-                list.Add(new StatVm("속도", $"{speed} kn", Percent(speed, 20)));
-                list.Add(new StatVm("선창", $"{hold} 칸", Percent(hold, 70)));
-                list.Add(new StatVm("내구", dur.ToString(), Percent(dur, 650)));
-                list.Add(new StatVm("화포", $"{cannon} 문", Percent(cannon, 36)));
+                list.Add(new StatVm("속도", $"{row.Knot} kn", Percent(row.Knot, SpeedBarMax)));
+                list.Add(new StatVm(
+                    "선창", $"{row.CargoCapacity} 칸", Percent(row.CargoCapacity, CargoBarMax)));
+                list.Add(new StatVm(
+                    "전투력", row.CombatPower.ToString(), Percent(row.CombatPower, CombatPowerBarMax)));
                 return list;
             }
         }
@@ -565,20 +569,6 @@ namespace FS1.ViewModels.Shipyard
             return pct > 100 ? 100 : pct;
         }
 
-        // Deterministic non-negative hash of (no, salt) for the FAKE per-ship stats/flavor. A stable
-        // integer mix so a given ship always renders the same placeholder values across sessions.
-        private static int StableHash(int no, int salt)
-        {
-            unchecked
-            {
-                int h = (no * 73856093) ^ (salt * 19349663);
-                h ^= h >> 13;
-                h *= unchecked((int)0x5bd1e995);
-                h ^= h >> 15;
-                return h & 0x7fffffff;
-            }
-        }
-
         /// <summary>One ship in the build catalog (real data).</summary>
         public sealed class ShipListEntryVm
         {
@@ -599,7 +589,7 @@ namespace FS1.ViewModels.Shipyard
             }
         }
 
-        /// <summary>One FAKE detail stat (label + display value + bar percent). Pending CMS columns.</summary>
+        /// <summary>One detail stat (label + display value + bar percent).</summary>
         public readonly struct StatVm
         {
             public string Label { get; }

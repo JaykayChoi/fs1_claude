@@ -248,7 +248,7 @@ func handleTarget(c *gin.Context) {
 	// position at `now` (or the existing PosXY if stationary). The
 	// math.Round is required by AC #5.5 — bare truncate would accumulate
 	// ~0.5 tile/retarget of inward drift.
-	expectedX, expectedY, _ := genv.ExpectedPosition(item, now, item.Speed(), tilemap)
+	expectedX, expectedY, _ := genv.ExpectedPosition(item, now, item.Speed(fleet.Ships), tilemap)
 	startX := int32(math.Round(expectedX))
 	startY := int32(math.Round(expectedY))
 
@@ -275,7 +275,7 @@ func handleTarget(c *gin.Context) {
 		zapper.Int("StartX", int(startX)), zapper.Int("StartY", int(startY)),
 		zapper.Int("TargetPosX", int(packet.TargetPosX)), zapper.Int("TargetPosY", int(packet.TargetPosY)))
 
-	c.JSON(http.StatusOK, &l2c.FFleetTarget{Fleet: wfleet.ToProtoFleet(item, nowFn())})
+	c.JSON(http.StatusOK, &l2c.FFleetTarget{Fleet: wfleet.ToProtoFleet(item, fleet.Ships, nowFn())})
 }
 
 // handleArrive validates that the client really has had enough time to
@@ -349,7 +349,7 @@ func handleArrive(c *gin.Context) {
 				"OrigPosX", int(origPosX), "OrigPosY", int(origPosY),
 				"RepairedPosX", int(snappedX), "RepairedPosY", int(snappedY))
 
-			c.JSON(http.StatusOK, &l2c.FFleetArrive{Fleet: wfleet.ToProtoFleet(item, nowFn())})
+			c.JSON(http.StatusOK, &l2c.FFleetArrive{Fleet: wfleet.ToProtoFleet(item, fleet.Ships, nowFn())})
 			return
 		}
 
@@ -372,13 +372,14 @@ func handleArrive(c *gin.Context) {
 	if elapsedSec < 0 {
 		elapsedSec = 0
 	}
-	speed := item.Speed()
+	speed := item.Speed(fleet.Ships)
 	tol := math.Max(2.0, 0.5*speed)
 
 	// MQ5/9 fast-travel: those tutorial legs sail at the client's faster
-	// MainQuestNos.FastTravelFleetSpeed (3) while the server keeps Speed at the normal
-	// OceanFleetSpeed (1) for eta purposes. The fleet therefore arrives sooner than
-	// `elapsed*speed >= pathLen - tol` would allow, so the too-early gate must be SKIPPED for
+	// MainQuestNos.FastTravelFleetSpeed (3) while the server keeps Speed at the fleet's
+	// own per-fleet speed (avg member Knot × FleetSpeedPerKnot) for eta purposes. The
+	// fleet therefore arrives sooner than `elapsed*speed >= pathLen - tol` would allow,
+	// so the too-early gate must be SKIPPED for
 	// these quests — otherwise the legitimate faster arrival is rejected as CodeArriveTooEarly.
 	// Only THIS time check is skipped: the position/distance + path-resolution + self-repair
 	// checks above (the actual anti-teleport guards) still apply, so a fast-travel arrival is
@@ -426,7 +427,7 @@ func handleArrive(c *gin.Context) {
 		zapper.Int("FleetIdx", int(packet.FleetIdx)),
 		zapper.Int("ArrivedX", int(arrivedX)), zapper.Int("ArrivedY", int(arrivedY)))
 
-	c.JSON(http.StatusOK, &l2c.FFleetArrive{Fleet: wfleet.ToProtoFleet(item, nowFn())})
+	c.JSON(http.StatusOK, &l2c.FFleetArrive{Fleet: wfleet.ToProtoFleet(item, fleet.Ships, nowFn())})
 }
 
 // handleFleetPath returns the server-authoritative waypoint list for a

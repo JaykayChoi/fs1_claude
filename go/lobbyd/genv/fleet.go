@@ -57,13 +57,6 @@ func MarshalCargo(cargo []FFleetCargo) (any, error) {
 	return string(b), nil
 }
 
-// FleetCargoMax is the hard-coded total cargo capacity (sum of all cargo slot
-// amounts) of a fleet for this pass. It lives in genv (L1) so both route/trade
-// (trade/buy) and route/item (load/unloadCargo) import it downward without an
-// L6↔L6 cross-import. Once a real per-fleet capacity model (ship hold sizes etc.)
-// lands this becomes a fleet-derived value.
-const FleetCargoMax int64 = 100 // TODO: 함대 적재량 정식 산정 (CMS/장비 기반)
-
 // CargoTotal sums the amounts across all cargo slots (int64, matching the column).
 func CargoTotal(cargo []FFleetCargo) int64 {
 	var total int64
@@ -220,12 +213,17 @@ func (this *FFleetItem) GetOrComputePath(tilemap *FOceanTilemap) (snappedStartX,
 	return snappedStartX, snappedStartY, path
 }
 
-// OceanFleetSpeed is the authoritative movement speed for all fleets, in tiles/second.
-// TODO: replace with per-fleet derivation from ship spec + wind/current bytemap
-const OceanFleetSpeed float64 = 1.0
-
-// Speed returns the fleet's movement speed in tiles/second.
-func (this *FFleetItem) Speed() float64 { return OceanFleetSpeed }
+// Speed returns the fleet's movement speed in tiles/second, derived from the
+// ships that COMPOSE this fleet (see FShip.FleetSpeed). It takes the ship
+// collection because speed is a pure function of the fleet's ship roster, and
+// the FFleetItem row itself carries no ship data — ships are owned by
+// FFleet.Ships and bound to this fleet by FShipItem.FleetIdx == this.Idx. An
+// empty fleet (no member ships) returns 0.0: a shipless fleet cannot move (it
+// is NOT a fallback to any nominal speed). Callers thread the store's
+// FFleet.Ships, which is loaded before any speed read (fleet/status populates
+// it, and mutation handlers are gated by ValidateStoreComplete); the method is
+// nil-safe regardless.
+func (this *FFleetItem) Speed(ships *FShip) float64 { return ships.FleetSpeed(int32(this.Idx)) }
 
 // FFleetIdxMap indexes fleet items by their fleet_idx (== CMS DefaultFleet no).
 type FFleetIdxMap map[cms.FDefaultFleetNo]*FFleetItem
@@ -308,4 +306,76 @@ func (this *FShip) Add(item *FShipItem) {
 // Count returns the number of ship items in the collection.
 func (this *FShip) Count() int {
 	return len(this.MapById)
+}
+
+// The per-fleet CMS-derived aggregates below (cargo capacity Σ, speed avg×factor)
+// are the LOCKED formula shared with the localbackend twin LocalFleetModel.cs
+// (FleetSpeed / FleetCargoCapacity); both sides must move together (empty-fleet=0
+// invariant, div-by-zero guard, missing-CMS-row=0 fail-safe). This is the genv↔Model
+// tier, INTENTIONALLY un-anchored by the SERVER-PARITY contract (LOCALBACKEND.md) — the
+// paired change rides the already-anchored route/world twins (LocalCargoBackend↔load_cargo,
+// LocalTradeBackend↔buy, LocalFleetBackend↔route/fleet).
+//
+// FleetCargoCapacity returns the total cargo capacity of the fleet identified by
+// fleetIdx: the sum of the CMS CargoCapacity of every member ship (a ship whose
+// FleetIdx == fleetIdx). Dock ships (FleetIdx 0) are excluded — only ships
+// actually composing the sailing fleet carry its goods. The unit matches
+// FFleetCargo.Amount / CargoTotal, so the trade/buy and item/load capacity gates
+// compare the running cargo total against this on the same scale.
+//
+// An empty fleet (no member ships) sums to 0 — a shipless fleet can hold nothing.
+// nil-safe: FFleet.Ships is lazy (nil == "ships not loaded this session"), which
+// also yields 0; gate sites hold a loaded Ships (status sweep ran) so 0 there
+// means a genuinely shipless fleet, not an unloaded store.
+func (this *FShip) FleetCargoCapacity(fleetIdx int32) int64 {
+	if this == nil {
+		return 0
+	}
+	var total int64
+	for _, item := range this.MapById {
+		if item.FleetIdx != fleetIdx {
+			continue
+		}
+		// A member ship whose ship_no is absent from CMS contributes 0 capacity
+		// (defensive against stale/rogue rows); a well-formed roster never hits this.
+		if row := cms.Ship[item.No]; row != nil {
+			total += int64(row.CargoCapacity)
+		}
+	}
+	return total
+}
+
+// FleetSpeed returns the movement speed, in TILES PER SECOND, of the fleet
+// identified by fleetIdx: the AVERAGE Knot of its member ships (FleetIdx ==
+// fleetIdx) multiplied by the CMS FleetSpeedPerKnot factor (0.01875 tiles/sec
+// per knot). Dock ships (FleetIdx 0) are excluded.
+//
+// Empty fleet (no member ships) → 0.0: a shipless fleet cannot move. This is an
+// invariant, NOT a fallback — there is deliberately no nominal default speed.
+// The count==0 early return also guards the average's division by zero. An
+// all-Knot-0 roster likewise yields 0.0 (avg 0 × factor).
+//
+// nil-safe for the same lazy-Ships reason as FleetCargoCapacity.
+func (this *FShip) FleetSpeed(fleetIdx int32) float64 {
+	if this == nil {
+		return 0
+	}
+	var sumKnot int64
+	var count int64
+	for _, item := range this.MapById {
+		if item.FleetIdx != fleetIdx {
+			continue
+		}
+		// Every member counts toward the average; a ship with a missing CMS row
+		// contributes Knot 0 (see FleetCargoCapacity's same guard).
+		if row := cms.Ship[item.No]; row != nil {
+			sumKnot += int64(row.Knot)
+		}
+		count++
+	}
+	if count == 0 {
+		return 0
+	}
+	avgKnot := float64(sumKnot) / float64(count)
+	return avgKnot * float64(cms.FleetSpeedPerKnot)
 }

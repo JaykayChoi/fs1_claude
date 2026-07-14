@@ -38,7 +38,7 @@ namespace FS1.Backend.Local
     //
     // Reject codes mirror the go handlers, SPECIFIC reason per gate (handle:toast — the player
     // is told why, the game never closes): count <= 0 / non-goods item → InvalidParam; moving
-    // (not docked) fleet → PortTooFar; cargoTotal + count > FleetCargoMax → FleetCargoFull;
+    // (not docked) fleet → PortTooFar; cargoTotal + count > fleet cargo capacity → FleetCargoFull;
     // itemstore short / cargo slot missing-or-short → InsufficientItem; storage-capacity
     // overflow on the unload grant → StorageCapacityExceeded. InvalidState is reserved for the
     // localbackend-only guards with no go analogue — the freshness guard (stale/never-loaded model;
@@ -114,11 +114,6 @@ namespace FS1.Backend.Local
         private readonly System.Threading.SemaphoreSlim mutationLock =
             new System.Threading.SemaphoreSlim(1, 1);
 
-        // The hard-coded total cargo capacity (sum of all slot amounts) — the localbackend mirror of
-        // genv.FleetCargoMax (100). Kept in lockstep with the go server constant (a real per-fleet
-        // capacity model would replace both together).
-        private const long FleetCargoMax = 100;
-
         public LocalCargoBackend(
             LocalBackend backend, ILocalCargoDatabase db, NetworkEventBus eventBus,
             ICmsProvider cms, LocalItemModel itemModel, LocalFleetModel fleetModel,
@@ -139,7 +134,7 @@ namespace FS1.Backend.Local
         // item/loadCargo — move `count` of goods `itemNo` from the itemstore into the FirstFleet's
         // cargo. Faithful mirror of go handleLoadCargo. Gates IN ORDER (each its own reject code,
         // no state mutated until all pass): count <= 0 → InvalidParam; item not goods →
-        // InvalidParam; fleet moving → PortTooFar; cargoTotal + count > FleetCargoMax →
+        // InvalidParam; fleet moving → PortTooFar; cargoTotal + count > fleet cargo capacity →
         // FleetCargoFull; itemstore stack < count → InsufficientItem. The destination cargo slot's
         // AverageCost is blended (CargoCostBlend) from the existing slot + the SOURCE stack's
         // average_cost (count units at unitPrice = the source stack's average_cost); the source
@@ -190,15 +185,18 @@ namespace FS1.Backend.Local
                     return RejectLoad(EErrorCode.PortTooFar, onError);
                 }
 
-                // (6) capacity — total cargo (sum of slot amounts) must not exceed FleetCargoMax
-                // after the load → FleetCargoFull (go gate 6).
+                // (6) capacity — total cargo (sum of slot amounts) must not exceed the fleet's
+                // computed cargo capacity = Σ member-ship CargoCapacity (0 for an empty fleet) after
+                // the load → FleetCargoFull (go gate 6). Derived per-fleet from CMS, mirroring the go
+                // server's Σ CargoCapacity (no hardcoded 100).
                 List<CargoSlot> slots = fleetModel.ParseCargoSlots(fleet);
                 long cargoTotal = 0;
                 foreach (CargoSlot s in slots)
                 {
                     cargoTotal += s.Amount;
                 }
-                if (cargoTotal + count > FleetCargoMax)
+                long fleetCargoMax = fleetModel.FleetCargoCapacity(fleet.FleetIdx, cms);
+                if (cargoTotal + count > fleetCargoMax)
                 {
                     return RejectLoad(EErrorCode.FleetCargoFull, onError);
                 }
@@ -252,7 +250,7 @@ namespace FS1.Backend.Local
                 // Wire-shape Fleet DTO (go ToProtoFleet parity), NOT the internal calculator-feed
                 // ToDto. A cargo move only ever runs on a DOCKED (stationary) fleet, so ToWireDto
                 // takes the stationary short-circuit and never touches the tilemap — null is safe.
-                Fleet fleetDto = fleetModel.ToWireDto(fleet, null);
+                Fleet fleetDto = fleetModel.ToWireDto(fleet, null, cms);
                 var result = new ItemLoadCargo { Fleet = fleetDto, ItemDiff = itemDiff };
                 eventBus.Publish<ItemLoadCargo>(result);
                 if (itemDiff.Count > 0)
@@ -394,7 +392,7 @@ namespace FS1.Backend.Local
                 // Wire-shape Fleet DTO (go ToProtoFleet parity), NOT the internal calculator-feed
                 // ToDto. A cargo move only ever runs on a DOCKED (stationary) fleet, so ToWireDto
                 // takes the stationary short-circuit and never touches the tilemap — null is safe.
-                Fleet fleetDto = fleetModel.ToWireDto(fleet, null);
+                Fleet fleetDto = fleetModel.ToWireDto(fleet, null, cms);
                 var result = new ItemUnloadCargo { Fleet = fleetDto, ItemDiff = itemDiff };
                 eventBus.Publish<ItemUnloadCargo>(result);
                 if (itemDiff.Count > 0)
@@ -462,7 +460,7 @@ namespace FS1.Backend.Local
                 // The empty ItemDiff matches the go server's empty-diff reply (go gate: len==0).
                 if (slots.Count == 0)
                 {
-                    Fleet emptyDto = fleetModel.ToWireDto(fleet, null);
+                    Fleet emptyDto = fleetModel.ToWireDto(fleet, null, cms);
                     var noop = new ItemUnloadAllCargo
                     {
                         Fleet = emptyDto,
@@ -601,7 +599,7 @@ namespace FS1.Backend.Local
                 // Wire-shape Fleet DTO (go ToProtoFleet parity), NOT the internal calculator-feed
                 // ToDto. A cargo move only ever runs on a DOCKED (stationary) fleet, so ToWireDto
                 // takes the stationary short-circuit and never touches the tilemap — null is safe.
-                Fleet fleetDto = fleetModel.ToWireDto(fleet, null);
+                Fleet fleetDto = fleetModel.ToWireDto(fleet, null, cms);
                 var result = new ItemUnloadAllCargo { Fleet = fleetDto, ItemDiff = itemDiff };
                 eventBus.Publish<ItemUnloadAllCargo>(result);
                 if (itemDiff.Count > 0)

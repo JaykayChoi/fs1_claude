@@ -2938,7 +2938,7 @@ namespace FS1.Backend.Local
         // LocalCargoBackend precedent).
         private void PublishCargoChangedFleet(FleetModelEntry fleet)
         {
-            Fleet fleetDto = fleetModel.ToWireDto(fleet, null);
+            Fleet fleetDto = fleetModel.ToWireDto(fleet, null, cms);
             eventBus.Publish<ItemUnloadAllCargo>(
                 new ItemUnloadAllCargo { Fleet = fleetDto, ItemDiff = null });
         }

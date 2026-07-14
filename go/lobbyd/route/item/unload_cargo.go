@@ -135,7 +135,7 @@ func handleUnloadCargo(c *gin.Context) {
 	wtrack.ApplyTrackDiff(s, trackDiff)
 
 	out := &l2c.FItemUnloadCargo{
-		Fleet:    wfleet.ToProtoFleet(fleet, nowFn()),
+		Fleet:    wfleet.ToProtoFleet(fleet, s.Store().Fleet.Ships, nowFn()),
 		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
 	}
 	if trackDiff.HasChange() {
@@ -187,7 +187,7 @@ func handleUnloadAllCargo(c *gin.Context) {
 	// Already empty → idempotent no-op success (no tx, current fleet snapshot).
 	if len(fleet.Cargo) == 0 {
 		c.JSON(http.StatusOK, &l2c.FItemUnloadAllCargo{
-			Fleet:    wfleet.ToProtoFleet(fleet, nowFn()),
+			Fleet:    wfleet.ToProtoFleet(fleet, s.Store().Fleet.Ships, nowFn()),
 			ItemDiff: witem.ItemDiffToProtoItems(s, genv.NewItemDiff()),
 		})
 		return
@@ -270,7 +270,7 @@ func handleUnloadAllCargo(c *gin.Context) {
 	wtrack.ApplyTrackDiff(s, trackDiff)
 
 	out := &l2c.FItemUnloadAllCargo{
-		Fleet:    wfleet.ToProtoFleet(fleet, nowFn()),
+		Fleet:    wfleet.ToProtoFleet(fleet, s.Store().Fleet.Ships, nowFn()),
 		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
 	}
 	if trackDiff.HasChange() {

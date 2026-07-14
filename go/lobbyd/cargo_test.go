@@ -298,10 +298,11 @@ func TestCargoLoadInsufficient(t *testing.T) {
 	}
 }
 
-// TestCargoLoadCargoFull: filling cargo to exactly FleetCargoMax (100) succeeds and
-// one more unit overflows → CodeFleetCargoFull (toast), cargo unchanged. Capacity-100
-// storage holds at most 100 goods at once, so the cap is reached in two cheat+load
-// steps (100 then 1 more after the first load empties the itemstore).
+// TestCargoLoadCargoFull: filling cargo to exactly the fleet's cargo capacity (100 —
+// the default fleet's single ship_no 1 has CargoCapacity 100) succeeds and one more
+// unit overflows → CodeFleetCargoFull (toast), cargo unchanged. Capacity-100 storage
+// holds at most 100 goods at once, so the cap is reached in two cheat+load steps
+// (100 then 1 more after the first load empties the itemstore).
 func TestCargoLoadCargoFull(t *testing.T) {
 	k, idx := dockedBotWithStorage(t)
 	if !gKeepTestDb {

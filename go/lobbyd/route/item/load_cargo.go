@@ -56,7 +56,7 @@ func isGoodsItem(row *cms.FItemRow) bool {
 //  3. goods        — unknown item / non-goods → CodeInvalidParam
 //  4. fleet        — FirstFleet nil → CodeInvalidState
 //  5. docked       — moving fleet → CodePortTooFar
-//  6. capacity     — cargo would overflow FleetCargoMax → CodeFleetCargoFull
+//  6. capacity     — cargo would overflow the fleet's cargo capacity → CodeFleetCargoFull
 //  7. sufficiency  — itemstore stack missing / too small → CodeInsufficientItem
 //
 // load credits fleet.Cargo (a JSON column), NOT the itemstore, so — like trade/buy —
@@ -98,8 +98,11 @@ func handleLoadCargo(c *gin.Context) {
 		return
 	}
 
-	// capacity — total cargo (sum of amounts) must not exceed FleetCargoMax after load.
-	if genv.CargoTotal(fleet.Cargo)+int64(packet.Count) > genv.FleetCargoMax {
+	// capacity — total cargo (sum of amounts) must not exceed the fleet's
+	// per-fleet cargo capacity (Σ CargoCapacity of its member ships) after load.
+	// A shipless fleet has capacity 0, so any load is rejected. Ships is loaded
+	// here (ValidateStoreComplete gate above ran after the fleet/status sweep).
+	if genv.CargoTotal(fleet.Cargo)+int64(packet.Count) > s.Store().Fleet.Ships.FleetCargoCapacity(int32(fleet.Idx)) {
 		rtutil.JsonSerr(c, serr.CodeFleetCargoFull)
 		return
 	}
@@ -135,7 +138,7 @@ func handleLoadCargo(c *gin.Context) {
 	fleet.Cargo = newCargo
 
 	c.JSON(http.StatusOK, &l2c.FItemLoadCargo{
-		Fleet:    wfleet.ToProtoFleet(fleet, nowFn()),
+		Fleet:    wfleet.ToProtoFleet(fleet, s.Store().Fleet.Ships, nowFn()),
 		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
 	})
 }

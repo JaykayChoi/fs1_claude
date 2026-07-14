@@ -147,11 +147,6 @@ namespace FS1.Backend.Local
         private readonly System.Threading.SemaphoreSlim mutationLock =
             new System.Threading.SemaphoreSlim(1, 1);
 
-        // The hard-coded total cargo capacity (sum of all slot amounts) — the localbackend mirror of
-        // genv.FleetCargoMax (100). Kept in lockstep with the server constant (and with
-        // LocalCargoBackend.FleetCargoMax).
-        private const long FleetCargoMax = 100;
-
         public LocalTradeBackend(
             LocalBackend backend, ILocalTradeDatabase db, NetworkEventBus eventBus,
             ICmsProvider cms, LocalItemModel itemModel, LocalFleetModel fleetModel,
@@ -352,15 +347,18 @@ namespace FS1.Backend.Local
                     return RejectBuy(EErrorCode.TradePriceChanged, onError);
                 }
 
-                // (9) capacity — total cargo (sum of amounts) must not exceed FleetCargoMax after
-                // this buy → FleetCargoFull (go buy gate 9).
+                // (9) capacity — total cargo (sum of amounts) must not exceed the fleet's computed
+                // cargo capacity = Σ member-ship CargoCapacity (0 for an empty fleet) after this buy
+                // → FleetCargoFull (go buy gate 9). Derived per-fleet from CMS, mirroring the go
+                // server's Σ CargoCapacity (no hardcoded 100).
                 List<CargoSlot> slots = fleetModel.ParseCargoSlots(fleet);
                 long cargoTotal = 0;
                 foreach (CargoSlot s in slots)
                 {
                     cargoTotal += s.Amount;
                 }
-                if (cargoTotal + count > FleetCargoMax)
+                long fleetCargoMax = fleetModel.FleetCargoCapacity(fleet.FleetIdx, cms);
+                if (cargoTotal + count > fleetCargoMax)
                 {
                     return RejectBuy(EErrorCode.FleetCargoFull, onError);
                 }
@@ -441,7 +439,7 @@ namespace FS1.Backend.Local
                 // Wire-shape Fleet DTO (go ToProtoFleet parity), NOT the internal calculator-feed
                 // ToDto. A trade only ever runs on a DOCKED (stationary) fleet, so ToWireDto takes
                 // the stationary short-circuit and never touches the tilemap — null is safe.
-                Fleet fleetDto = fleetModel.ToWireDto(fleet, null);
+                Fleet fleetDto = fleetModel.ToWireDto(fleet, null, cms);
                 var result = new TradeBuy
                 {
                     PortNo = portNo,
@@ -617,7 +615,7 @@ namespace FS1.Backend.Local
                 await ApplyImpactAndPersistAsync(portNo, goodsNo, count, -1, sellPercent);
 
                 // Wire-shape Fleet DTO (stationary short-circuit — see BuyAsync).
-                Fleet fleetDto = fleetModel.ToWireDto(fleet, null);
+                Fleet fleetDto = fleetModel.ToWireDto(fleet, null, cms);
                 // Sell does NOT gate on stock, but the response's port_goods still carries each goods'
                 // BuyableCount (remaining at THIS port), so sample the window clock once for it.
                 long nowSec = LocalTradeBoughtModel.NowSec();

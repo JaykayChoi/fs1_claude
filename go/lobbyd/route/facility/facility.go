@@ -133,7 +133,7 @@ func handleStatus(c *gin.Context) {
 		Facilities: wfacility.ToProtoFacilities(facility),
 		ItemDiff:   witem.ItemDiffToProtoItems(s, mergedDiff),
 	}
-	setFacilityRespFleet(&out.Fleet, fleet, cargoChanged)
+	setFacilityRespFleet(&out.Fleet, fleet, firstFleetShips(s.Store()), cargoChanged)
 
 	c.JSON(http.StatusOK, out)
 }

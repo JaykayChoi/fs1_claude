@@ -705,11 +705,14 @@ func TestTradeBuyStockGate(t *testing.T) {
 	k.CheatItem(cms.ItemNoGold, 100000000)
 
 	// The port's fresh (nothing bought) per-window stock for this goods, read from the
-	// authoritative port_status response. Must be in [1, FleetCargoMax] so the whole stock
+	// authoritative port_status response. Must be in [1, fleetCapacity] so the whole stock
 	// fits one cargo-bounded buy that isolates the stock gate from the capacity gate.
+	// fleetCapacity is the fleet's Σ member-ship CargoCapacity (the same value the buy
+	// handler's capacity gate uses); the bot's ships were loaded by prepareDevToPlay's status sweep.
+	fleetCapacity := k.GetFleet().Ships.FleetCargoCapacity(int32(idx))
 	stock := buyableCountInPortStatus(t, k, port.No, goods.No)
-	if stock < 1 || int64(stock) > genv.FleetCargoMax {
-		t.Skipf("goods stock %d not in [1, %d]; cannot isolate the stock gate", stock, genv.FleetCargoMax)
+	if stock < 1 || int64(stock) > fleetCapacity {
+		t.Skipf("goods stock %d not in [1, %d]; cannot isolate the stock gate", stock, fleetCapacity)
 	}
 
 	// Buy the WHOLE window stock — allowed (remaining == stock).

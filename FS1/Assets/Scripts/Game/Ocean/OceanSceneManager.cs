@@ -224,9 +224,9 @@ namespace FS1.Game.Ocean
                 // a no-op (Update guards on `collision == null`) until
                 // SeedFleet runs, so an arbitrary zero start is harmless —
                 // the visible ship position arrives via SeedFleet → SetPosition.
-                // Initial speed is the client-side default that matches the
-                // go server's genv.OceanFleetSpeed const; ApplyFleetMovement
-                // overrides it with `(float)fleet.Speed` on the first reply.
+                // Initial speed is a cosmetic seed (no server counterpart — the authority
+                // computes speed per-fleet and carries it on the wire DTO); ApplyFleetMovement
+                // overrides it with the real `(float)fleet.Speed` on the first reply.
                 shipController.Init(Vector2.zero, collision, FleetStore.OceanFleetSpeedDefault);
                 oceanCamera.Init(shipController, config.MinZoom, config.MaxZoom);
                 oceanCamera.OnWorldTileClicked += HandleWorldClick;
@@ -464,7 +464,7 @@ namespace FS1.Game.Ocean
 
             // MQ5/9 fast-travel: while one of those tutorial quests is the active main
             // quest, the fleet sails at MainQuestNos.FastTravelFleetSpeed (3) instead of the
-            // server-asserted fleet.Speed (1). The override is applied HERE, at the consumer,
+            // authority-asserted per-fleet fleet.Speed. The override is applied HERE, at the consumer,
             // so FleetMovementCalculator stays pure (it takes speed as a parameter and is
             // shared verbatim with the localbackend LocalFleetBackend). The same overridden speed
             // drives both the visible ShipController and the position/path math below, so the

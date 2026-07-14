@@ -65,8 +65,11 @@ namespace FS1.Editor.Diagnostics
         private const ulong TestSteamId = 7531086420975310UL;
         private const string ResultKey = "FS1.Test.RunLocalTradeTests.Result";
 
-        // The hard-coded localbackend FleetCargoMax (LocalTradeBackend.FleetCargoMax = 100). Kept in
-        // lockstep so the cargo-overflow reject test fills to the documented bound.
+        // The default-seeded FirstFleet's computed cargo capacity. LocalTradeBackend's buy gate now
+        // derives capacity per-fleet from CMS = Σ member-ship CargoCapacity (no hardcoded 100). The
+        // New-Game seed puts exactly ONE ship (ship_no 1, CmsShipRow.CargoCapacity = 100) in the
+        // FirstFleet, so its capacity is 100 — the bound this cargo-overflow reject test fills to.
+        // Update this mirror if the CMS ship data (default ship's CargoCapacity) changes.
         private const long FleetCargoMax = 100;
 
         // The gold currency item_no (ItemNoGold.Value == 1) — the buy debit / sell credit stack.

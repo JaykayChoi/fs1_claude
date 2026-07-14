@@ -159,10 +159,13 @@ func handleBuy(c *gin.Context) {
 		return
 	}
 
-	// 3.5 capacity — total cargo (sum of amounts) must not exceed FLEET_CARGO_MAX
-	// after this buy. Computed from in-memory fleet.Cargo, which is mirrored after
-	// each commit, so back-to-back buys in one session see the running total.
-	if genv.CargoTotal(fleet.Cargo)+int64(packet.Count) > genv.FleetCargoMax {
+	// 3.5 capacity — total cargo (sum of amounts) must not exceed the fleet's
+	// per-fleet cargo capacity (Σ CargoCapacity of its member ships) after this
+	// buy. Computed from in-memory fleet.Cargo, which is mirrored after each
+	// commit, so back-to-back buys in one session see the running total. A
+	// shipless fleet has capacity 0 → any buy is rejected. Ships is loaded here
+	// (ValidateStoreComplete ran above, after the fleet/status sweep).
+	if genv.CargoTotal(fleet.Cargo)+int64(packet.Count) > s.Store().Fleet.Ships.FleetCargoCapacity(int32(fleet.Idx)) {
 		rtutil.JsonSerr(c, serr.CodeFleetCargoFull)
 		return
 	}
@@ -244,7 +247,7 @@ func handleBuy(c *gin.Context) {
 	// 시세 list off this buy response too (computePortGoods is the shared walk).
 	out := &l2c.FTradeBuy{
 		PortNo:      packet.PortNo,
-		Fleet:       wfleet.ToProtoFleet(fleet, nowFn()),
+		Fleet:       wfleet.ToProtoFleet(fleet, s.Store().Fleet.Ships, nowFn()),
 		ItemDiff:    witem.ItemDiffToProtoItems(s, itemDiff),
 		Goods:       computePortGoods(c, s.ServerId(), s.UserId(), port.No, fleet.Cargo, buyableNow),
 		TaxPermille: genv.TradeWorldStore.GetTaxPermille(c, s.ServerId(), port.No),

@@ -17,9 +17,12 @@ namespace FS1.ViewModels.Fleet
     ///
     /// Real data: the user's ships (id / ship_no / fleet_idx / assigned crew roster — FleetStore),
     /// the crew roster + per-crew ship assignment (CrewStore), the crew display name/icon and ship
-    /// navigator capacity (CMS), and the user's captain level (Exp item amount → CmsEx). FAKE
-    /// placeholders — clearly marked, mirroring ShipyardPopupViewModel — are the 4 detail stats
-    /// (속도/선창/내구/화포) and the header 전투력 number (CmsShipRow carries no combat stats).
+    /// navigator capacity (CMS), and the user's captain level (Exp item amount → CmsEx). The per-ship
+    /// stats (속도=Knot / 선창=CargoCapacity / 전투력=CombatPower) and the header 전투력 total are
+    /// CMS-driven (CmsShipRow.Knot / CargoCapacity / CombatPower) — this is the CLIENT DISPLAY path
+    /// only. Combat power is NOT serialized in any fleet DTO: the go server and localbackend each
+    /// compute it on demand when needed (a future port-entry condition), so the client sums it here
+    /// independently from fleetStore.Ships + CMS, mode-agnostically.
     ///
     /// Display-only: it never mutates a store. The ONE mutation is <see cref="IFleetBackend.ChangeFleetAsync"/>
     /// (compose a ship into fleet 1 with its selected crew, or remove it back to the dock); the
@@ -210,12 +213,14 @@ namespace FS1.ViewModels.Fleet
             return null;
         }
 
-        // ── Header (FAKE fleet power) ────────────────────────────────────────────────────
+        // ── Header (fleet combat power) ──────────────────────────────────────────────────
 
         /// <summary>
-        /// FAKE current-fleet 전투력 for the header — deterministic per fleet composition (a stable
-        /// per-ship hash + a flat per-crew bonus), clearly a placeholder pending real CMS combat
-        /// stats. Sums the ships in fleet <see cref="ComposeFleetIdx"/>.
+        /// Current-fleet 전투력 for the header = Σ member ships' CMS CombatPower over fleet
+        /// <see cref="ComposeFleetIdx"/> (no crew term — the requirement defines fleet power as the
+        /// ship-CombatPower sum only). A ship whose CMS row is missing contributes 0 (skipped).
+        /// Client-display only: nothing on the wire carries combat power (see the class doc), so this
+        /// reads fleetStore.Ships + CMS directly.
         /// </summary>
         public int CurrentFleetPower
         {
@@ -228,8 +233,11 @@ namespace FS1.ViewModels.Fleet
                     {
                         continue;
                     }
-                    power += FakeShipPower(ship.No.Value);
-                    power += (ship.AssignedCrewNos?.Count ?? 0) * 60;
+                    CmsShipRow row = cms.GetShip(ship.No);
+                    if (row != null)
+                    {
+                        power += row.CombatPower;
+                    }
                 }
                 return power;
             }
@@ -239,7 +247,7 @@ namespace FS1.ViewModels.Fleet
 
         /// <summary>
         /// The dock ships (fleet_idx == 0), in store order. Each carries its id, display name
-        /// (placeholder ship-no name), a FAKE one-line stat summary, and whether it currently has any
+        /// (placeholder ship-no name), a CMS one-line stat summary, and whether it currently has any
         /// assigned crew.
         /// </summary>
         public List<ShipCardVm> BuildDockShips()
@@ -255,7 +263,7 @@ namespace FS1.ViewModels.Fleet
                 list.Add(new ShipCardVm(
                     id: ship.Id,
                     name: ShipName(ship),
-                    statLine: FakeStatLine(ship.No.Value),
+                    statLine: StatLine(ship.No.Value),
                     hasCrew: crewCount > 0,
                     crewCount: crewCount));
             }
@@ -423,7 +431,7 @@ namespace FS1.ViewModels.Fleet
         // ── Right pane — selected ship detail ────────────────────────────────────────────
 
         /// <summary>
-        /// The detail-pane view-model for the current selection: FAKE stats + the ship's navigator
+        /// The detail-pane view-model for the current selection: CMS stats + the ship's navigator
         /// roster (assigned crew, from the ship's AssignedCrewNos) + capacity. Null when nothing valid
         /// is selected (the View then shows the empty hint).
         /// </summary>
@@ -455,7 +463,7 @@ namespace FS1.ViewModels.Fleet
                 shipId: ship.Id,
                 name: ShipName(ship),
                 inDock: inDock,
-                stats: BuildFakeStats(ship.No.Value),
+                stats: BuildStats(ship.No.Value),
                 navRoster: navRoster,
                 navCapacity: capacity,
                 canAddNav: navRoster.Count < capacity);
@@ -723,39 +731,42 @@ namespace FS1.ViewModels.Fleet
             return -1;
         }
 
-        // A FAKE one-line stat summary for a dock ship card (deterministic per ship_no). NOT real data.
-        private static string FakeStatLine(int shipNo)
+        // Display-only reference ceilings for the stat mini-bars (StatVm.Percent). These are NOT
+        // CMS-authoritative caps — CmsShipRow has no per-stat max — only a sane upper bound so the
+        // bar fill reads reasonably for the current ship data; a value at/over the ceiling clamps to
+        // a full bar. Kept next to the sole StatLine/BuildStats users, not promoted to CMS.
+        private const int SpeedBarMax = 30;         // Knot ceiling
+        private const int CargoBarMax = 100;        // CargoCapacity ceiling
+        private const int CombatPowerBarMax = 1000; // CombatPower ceiling
+
+        // A one-line CMS stat summary for a dock ship card: 속도=Knot / 선창=CargoCapacity /
+        // 전투력=CombatPower. Empty values (missing CMS row) read as 0.
+        private string StatLine(int shipNo)
         {
-            int speed = 8 + StableHash(shipNo, 11) % 13;
-            int hold = 4 + StableHash(shipNo, 23) % 67;
-            int cannon = StableHash(shipNo, 53) % 37;
-            return $"속도 {speed} · 선창 {hold} · 화포 {cannon}";
+            CmsShipRow row = cms.GetShip(new ShipNo(shipNo));
+            int speed = row?.Knot ?? 0;
+            int cargo = row?.CargoCapacity ?? 0;
+            int power = row?.CombatPower ?? 0;
+            return $"속도 {speed} · 선창 {cargo} · 전투력 {power}";
         }
 
-        // The 4 FAKE detail stats (속도/선창/내구/화포), deterministic per ship_no — the FleetPopup twin
-        // of ShipyardPopupViewModel.SelectedStats. NOT real balance data (CmsShipRow has no stats).
-        private static List<StatVm> BuildFakeStats(int shipNo)
+        // The 3 CMS detail stats (속도=Knot / 선창=CargoCapacity / 전투력=CombatPower). 내구/화포 are
+        // dropped — CmsShipRow carries no durability/cannon field. A missing CMS row reads all-zero.
+        private List<StatVm> BuildStats(int shipNo)
         {
-            int speed = 8 + StableHash(shipNo, 11) % 13;    // 8..20 kn
-            int hold = 4 + StableHash(shipNo, 23) % 67;     // 4..70 칸
-            int dur = 40 + StableHash(shipNo, 37) % 611;    // 40..650
-            int cannon = StableHash(shipNo, 53) % 37;       // 0..36 문
-            return new List<StatVm>(4)
+            CmsShipRow row = cms.GetShip(new ShipNo(shipNo));
+            int speed = row?.Knot ?? 0;
+            int cargo = row?.CargoCapacity ?? 0;
+            int power = row?.CombatPower ?? 0;
+            return new List<StatVm>(3)
             {
-                new StatVm("속도", $"{speed} kn", Percent(speed, 20)),
-                new StatVm("선창", $"{hold} 칸", Percent(hold, 70)),
-                new StatVm("내구", dur.ToString(), Percent(dur, 650)),
-                new StatVm("화포", $"{cannon} 문", Percent(cannon, 36)),
+                new StatVm("속도", $"{speed} kn", Percent(speed, SpeedBarMax)),
+                new StatVm("선창", $"{cargo} 칸", Percent(cargo, CargoBarMax)),
+                new StatVm("전투력", power.ToString(), Percent(power, CombatPowerBarMax)),
             };
         }
 
-        // FAKE per-ship base power for the header 전투력 placeholder (deterministic per ship_no).
-        private static int FakeShipPower(int shipNo)
-        {
-            return 60 + StableHash(shipNo, 71) % 941;       // 60..1000
-        }
-
-        // Map a value into an integer percent [0,100] of max (for the FAKE stat mini-bars).
+        // Map a value into an integer percent [0,100] of max (for the stat mini-bars).
         private static int Percent(int value, int max)
         {
             if (max <= 0)
@@ -770,20 +781,6 @@ namespace FS1.ViewModels.Fleet
             return pct > 100 ? 100 : pct;
         }
 
-        // Deterministic non-negative hash of (no, salt) for the FAKE per-ship stats — a stable mix so
-        // a given ship always renders the same placeholder values across sessions (Shipyard twin).
-        private static int StableHash(int no, int salt)
-        {
-            unchecked
-            {
-                int h = (no * 73856093) ^ (salt * 19349663);
-                h ^= h >> 13;
-                h *= unchecked((int)0x5bd1e995);
-                h ^= h >> 15;
-                return h & 0x7fffffff;
-            }
-        }
-
         /// <summary>The three fleet tabs. Fleet2 is a not-yet-available guard (toasts, never current).</summary>
         public enum FleetTab
         {
@@ -792,7 +789,7 @@ namespace FS1.ViewModels.Fleet
             Fleet2,
         }
 
-        /// <summary>One dock ship card (real ship data + FAKE stat line).</summary>
+        /// <summary>One dock ship card (real ship data + CMS stat line).</summary>
         public readonly struct ShipCardVm
         {
             public ShipId Id { get; }
@@ -855,7 +852,7 @@ namespace FS1.ViewModels.Fleet
                 new SlotVm(slotNo, SlotState.Filled, shipId, name, crewCount, null);
         }
 
-        /// <summary>One FAKE detail stat (label + display value + bar percent). Pending CMS columns.</summary>
+        /// <summary>One CMS detail stat (label + display value + bar percent).</summary>
         public readonly struct StatVm
         {
             public string Label { get; }
@@ -870,7 +867,7 @@ namespace FS1.ViewModels.Fleet
             }
         }
 
-        /// <summary>The selected ship's detail (FAKE stats + real navigator roster + capacity).</summary>
+        /// <summary>The selected ship's detail (CMS stats + real navigator roster + capacity).</summary>
         public sealed class ShipDetailVm
         {
             public ShipId ShipId { get; }

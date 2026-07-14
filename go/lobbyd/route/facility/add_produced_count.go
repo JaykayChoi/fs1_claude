@@ -182,6 +182,6 @@ func handleAddProducedCount(c *gin.Context) {
 		Facility: wfacility.ToProtoFacility(f),
 		ItemDiff: witem.ItemDiffToProtoItems(s, itemDiff),
 	}
-	setFacilityRespFleet(&out.Fleet, fleet, cargoChanged)
+	setFacilityRespFleet(&out.Fleet, fleet, firstFleetShips(s.Store()), cargoChanged)
 	c.JSON(http.StatusOK, out)
 }

@@ -26,11 +26,12 @@ namespace FS1.ViewModels.Storage
     /// </summary>
     public sealed class StoragePopupViewModel
     {
-        // Shared cargo cap. The server's FLEET_CARGO_MAX placeholder is 100; the load/unload
-        // capacity math below clamps against it so the client never sends a request the
-        // server would reject for overflow. Mirrors MarketBuyPopupViewModel.CargoCap (kept
-        // equal until real per-ship cargo stats land).
-        private const int FleetCargoMax = 100;
+        // The primary fleet's total cargo (선창) capacity = Σ member ships' CargoCapacity, computed
+        // live from the fleet roster + CMS (FleetCargoCapacity.FirstFleetCapacity). Mirrors the
+        // authoritative go server / localbackend capacity gate (same Σ), so the load/unload math
+        // below clamps against the real per-fleet cap and never sends an over-capacity request. 0
+        // for an empty fleet; the backend stays the authority and re-validates.
+        private long ShipHoldCapacityMax => FleetCargoCapacity.FirstFleetCapacity(fleetStore, cms);
 
         // ConstraintMessage key toasted by the 창고 레벨업 client guard when the user level gate blocks
         // the upgrade (LOCALIZATION §B2). The material-short case reuses CommonUI's shared "재료 부족"
@@ -184,7 +185,7 @@ namespace FS1.ViewModels.Storage
 
         // Total goods currently carried in the first fleet's hold (sum of cargo amounts).
         // Shared by ShipHoldCapacityText (display) and MaxLoad (the load clamp against the
-        // FLEET_CARGO_MAX cap). A missing fleet / empty cargo reads as 0.
+        // per-fleet cargo capacity). A missing fleet / empty cargo reads as 0.
         private long CargoUsed()
         {
             long used = 0;
@@ -201,26 +202,25 @@ namespace FS1.ViewModels.Storage
 
         /// <summary>
         /// Ship hold (선창) capacity as "used / max": used = the sum of the first fleet's
-        /// cargo amounts (<see cref="FleetCargo.Amount"/>), max = the shared cargo cap
-        /// (the local <c>FleetCargoMax</c> mirror of the go server FLEET_CARGO_MAX placeholder,
-        /// until real per-ship capacity lands). No fleet / empty cargo reads as "0 / max".
+        /// cargo amounts (<see cref="FleetCargo.Amount"/>), max = the per-fleet capacity
+        /// (<see cref="ShipHoldCapacityMax"/> = Σ member ships' CargoCapacity). No fleet / empty
+        /// cargo reads as "0 / max"; an empty fleet reads "0 / 0".
         /// </summary>
         public string ShipHoldCapacityText()
         {
-            return $"{CargoUsed()} / {FleetCargoMax}";
+            return $"{CargoUsed()} / {ShipHoldCapacityMax}";
         }
 
         /// <summary>
         /// Ship hold (선창) capacity as numeric (used, max): used = the sum of the first fleet's
-        /// cargo amounts, max = the shared <c>FleetCargoMax</c> cap. The numeric twin of
-        /// <see cref="ShipHoldCapacityText"/> — reuses the same <see cref="CargoUsed"/> + cap so
-        /// the load-target capacity snapshot for <c>ItemQuantityPopupParams</c> never re-derives
-        /// the cap from a literal (it is the single source of the 100). <c>used</c> is bounded by
-        /// the cap (≤ 100), so the cast to int is safe.
+        /// cargo amounts, max = the per-fleet <see cref="ShipHoldCapacityMax"/> cap. The numeric
+        /// twin of <see cref="ShipHoldCapacityText"/> — reuses the same <see cref="CargoUsed"/> +
+        /// cap so the load-target capacity snapshot for <c>ItemQuantityPopupParams</c> derives the
+        /// cap one way. <c>used</c> is bounded by the cap, so the casts to int are safe.
         /// </summary>
         public (int used, int max) ShipHoldCapacity()
         {
-            return ((int)CargoUsed(), FleetCargoMax);
+            return ((int)CargoUsed(), (int)ShipHoldCapacityMax);
         }
 
         /// <summary>
@@ -472,15 +472,15 @@ namespace FS1.ViewModels.Storage
         /// <summary>
         /// Largest count of <paramref name="itemNo"/> that can be LOADED (창고 → 선창) right
         /// now: limited by how much of that goods the warehouse holds AND the remaining hold
-        /// room before the FLEET_CARGO_MAX cap. Clamped at 0 so a full hold / empty stock
+        /// room before the per-fleet cargo capacity. Clamped at 0 so a full hold / empty stock
         /// reads as "nothing to move". The server re-validates, so this is only a UX clamp
         /// (it keeps the quantity prompt's range valid and avoids a doomed request).
         /// </summary>
         public int MaxLoad(ItemNo itemNo)
         {
             long inStore = itemStore.GetItemAmount(itemNo);
-            long roomLeft = FleetCargoMax - CargoUsed();
-            // Both operands are bounded (roomLeft <= FleetCargoMax = 100; inStore is a stack
+            long roomLeft = ShipHoldCapacityMax - CargoUsed();
+            // Both operands are bounded (roomLeft <= the fleet's capacity; inStore is a stack
             // amount), so the min fits an int — clamp only the negative (full-hold) case to 0.
             long max = Math.Min(inStore, roomLeft);
             return max < 0 ? 0 : (int)max;
@@ -507,7 +507,7 @@ namespace FS1.ViewModels.Storage
                 long clamped = Math.Min(inCargo, roomLeft);
                 return clamped < 0 ? 0 : (int)clamped;
             }
-            // inCargo is bounded by FleetCargoMax (the hold can hold at most 100), fits an int.
+            // inCargo is bounded by the fleet's cargo capacity (the hold can hold at most that), fits an int.
             return inCargo < 0 ? 0 : (int)inCargo;
         }
 

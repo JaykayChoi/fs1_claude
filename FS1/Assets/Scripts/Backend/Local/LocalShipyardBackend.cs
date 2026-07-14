@@ -255,7 +255,7 @@ namespace FS1.Backend.Local
                 // cargo changed (regression-safe: an itemstore-only build carries no Fleet, mirror of buy.go).
                 if (split.CargoChanged && fleet != null)
                 {
-                    result.Fleet = fleetModel.ToWireDto(fleet, null);
+                    result.Fleet = fleetModel.ToWireDto(fleet, null, cms);
                 }
                 if (itemDiff.Count > 0)
                 {

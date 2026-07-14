@@ -15,13 +15,12 @@ namespace FS1.Models
         // Multi-fleet support is out of scope; expand here when introduced.
         public const int FirstFleetIdx = 1;
 
-        // Initial speed assigned to the client's local ShipController before
-        // the first server FleetStatus arrives. Matches the server's
-        // genv.OceanFleetSpeed (the two constants are kept equal — see
-        // OceanConstants for the mirroring rule) so the first frame of movement
-        // uses the same speed the server will assert in its response. Once a real fleet
-        // row populates the cache, ApplyFleetMovement reads (float)fleet.Speed
-        // and overrides this default via ShipController.SetSpeed.
+        // Cosmetic seed speed for the client's local ShipController before the first
+        // FleetStatus arrives. There is NO single server-side speed constant to match —
+        // the authority computes speed per fleet (avg member Knot × FleetSpeedPerKnot) and
+        // carries it on the wire Fleet DTO; once a real fleet row populates the cache,
+        // ApplyFleetMovement reads (float)fleet.Speed and overrides this seed via
+        // ShipController.SetSpeed.
         //
         // The canonical value lives in FS1.Core.Ocean.OceanConstants so the
         // Core/Backend layers can reach it without depending on FS1.Models.

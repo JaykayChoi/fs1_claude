@@ -82,7 +82,9 @@ func ToProtoShip(s *genv.FShipItem) co.FShip {
 func ToProtoFleets(fleet *genv.FFleet, now time.Time) []co.FFleet {
 	result := make([]co.FFleet, 0, fleet.Count())
 	for _, item := range fleet.MapByIdx {
-		result = append(result, ToProtoFleet(item, now))
+		// fleet.Ships is the shared ship collection; each ToProtoFleet derives
+		// the fleet's Speed from the ships whose FleetIdx == item.Idx.
+		result = append(result, ToProtoFleet(item, fleet.Ships, now))
 	}
 	return result
 }
@@ -132,7 +134,12 @@ func ToProtoFleets(fleet *genv.FFleet, now time.Time) []co.FFleet {
 // differs (e.g., 100 cardinal steps vs 71 diagonal steps both produce
 // ≈100 tiles of distance). Any mismatch triggers a client-side
 // /fleet/path fetch for an authoritative override.
-func ToProtoFleet(f *genv.FFleetItem, now time.Time) co.FFleet {
+//
+// `ships` is the user's whole ship collection (FFleet.Ships); the fleet's Speed
+// is derived from the members whose FleetIdx == f.Idx (f.Speed needs the roster
+// because the FFleetItem row carries no ship data). A stationary fleet still
+// reports its Speed so the client can show it and pre-seed the next leg's ETA.
+func ToProtoFleet(f *genv.FFleetItem, ships *genv.FShip, now time.Time) co.FFleet {
 	// Stationary short-circuit per AC #17. WaypointCount=0 because the
 	// path is empty for a stationary fleet.
 	if (f.PosX == f.TargetPosX && f.PosY == f.TargetPosY) || f.MoveStartTime.IsZero() {
@@ -144,14 +151,14 @@ func ToProtoFleet(f *genv.FFleetItem, now time.Time) co.FFleet {
 			TargetPosY:        f.TargetPosY,
 			MoveStartUnixSec:  cms.FI64Id(0),
 			EtaArrivalUnixSec: cms.FI64Id(0),
-			Speed:             f.Speed(),
+			Speed:             f.Speed(ships),
 			WaypointCount:     0,
 			Cargos:            toProtoFleetCargos(f.Cargo),
 		}
 	}
 
 	tilemap := genv.GOceanTilemap
-	speed := f.Speed()
+	speed := f.Speed(ships)
 
 	etaUnixSec := genv.EtaArrivalUnix(f, now, speed, tilemap)
 

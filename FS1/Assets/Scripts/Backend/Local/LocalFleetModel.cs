@@ -254,6 +254,68 @@ namespace FS1.Backend.Local
             return false;
         }
 
+        // ── Fleet-derived stats (speed / cargo capacity) — CMS-driven, computed on demand ──
+        //
+        // Both are PURE functions of the fleet's MEMBER ships (the ShipEntries whose FleetIdx ==
+        // the fleet's idx; dock ships at idx 0 are NOT counted) + CMS, with NO new DB column and NO
+        // persistence — cargo/speed are DERIVED (LOCALBACKEND.md §3, cargo/speed derived). An EMPTY
+        // fleet (no member ships) yields 0 for BOTH: a fleet with no ships cannot move and holds
+        // nothing. The 0 is also the div-by-zero guard on the speed average. A ship whose CMS row is
+        // missing contributes 0 (fail-safe — never throws). These are the AUTHORITATIVE values the
+        // wire Fleet DTO carries (Speed) and the load/buy cargo gates enforce, so the client and
+        // this backend never diverge. LOCKED formula shared with the go twin
+        // genv/fleet.go (FShip.FleetSpeed / FleetCargoCapacity) — the genv↔Model tier is
+        // INTENTIONALLY un-anchored by the SERVER-PARITY contract (LOCALBACKEND.md); the paired
+        // change rides the already-anchored route twins (LocalCargoBackend↔load_cargo,
+        // LocalTradeBackend↔buy, LocalFleetBackend↔route/fleet).
+
+        // Per-fleet speed in tiles/sec = avg(member ships' CMS Knot) × FleetSpeedPerKnot
+        // (0.01875). 0 when the fleet has no member ships (guards the div-by-zero on the average).
+        public float FleetSpeed(int fleetIdx, ICmsProvider cms)
+        {
+            long knotSum = 0;
+            int shipCount = 0;
+            foreach (ShipModelEntry entry in shipEntries)
+            {
+                if (entry.FleetIdx != fleetIdx)
+                {
+                    continue;
+                }
+                shipCount++;
+                CmsShipRow row = cms.GetShip((ShipNo)entry.ShipNo);
+                if (row != null)
+                {
+                    knotSum += row.Knot;
+                }
+            }
+            if (shipCount == 0)
+            {
+                return 0f;
+            }
+            return (knotSum / (float)shipCount) * FleetSpeedPerKnot.Value;
+        }
+
+        // Per-fleet cargo capacity = Σ member ships' CMS CargoCapacity. 0 for an empty fleet. The
+        // authoritative cargo cap the load (LocalCargoBackend) and buy (LocalTradeBackend) gates
+        // enforce, mirroring the go server's Σ CargoCapacity.
+        public long FleetCargoCapacity(int fleetIdx, ICmsProvider cms)
+        {
+            long capacity = 0;
+            foreach (ShipModelEntry entry in shipEntries)
+            {
+                if (entry.FleetIdx != fleetIdx)
+                {
+                    continue;
+                }
+                CmsShipRow row = cms.GetShip((ShipNo)entry.ShipNo);
+                if (row != null)
+                {
+                    capacity += row.CargoCapacity;
+                }
+            }
+            return capacity;
+        }
+
         // Builds the PLAIN Fleet DTO for ONE entry for INTERNAL calculator feeding only —
         // the mutation backends hand FleetMovementCalculator the fleet's current model
         // state (pos/target/move_start) and reuse the exact client motion math. ETA and
@@ -261,8 +323,9 @@ namespace FS1.Backend.Local
         // must NEVER go on the wire — wire emission goes through ToWireDto, which mirrors
         // go toProtoFleet (fleet.go:496) so online and localbackend snapshots are identical.
         // MoveStartUnixSec null coalesces to 0 (an at-rest fleet) — the calculator's stationary
-        // fallback already guards moveStart <= 0.
-        internal Fleet ToDto(FleetModelEntry entry)
+        // fallback already guards moveStart <= 0. Speed is the per-fleet FleetSpeed (avg Knot ×
+        // FleetSpeedPerKnot; 0 for an empty fleet), needing `cms` for the member-ship Knot lookup.
+        internal Fleet ToDto(FleetModelEntry entry, ICmsProvider cms)
         {
             return new Fleet
             {
@@ -273,7 +336,7 @@ namespace FS1.Backend.Local
                 TargetPosY = (int)entry.TargetPosY,
                 MoveStartUnixSec = (I64Id)(entry.MoveStartUnixSec.HasValue ? (long)entry.MoveStartUnixSec.Value : 0L),
                 EtaArrivalUnixSec = (I64Id)0L,
-                Speed = OceanConstants.OceanFleetSpeed,
+                Speed = FleetSpeed(entry.FleetIdx, cms),
                 WaypointCount = 0,
                 Cargos = ParseCargos(entry.Cargo),
             };
@@ -334,13 +397,15 @@ namespace FS1.Backend.Local
         // uses this to root a new leg's start at where the fleet actually IS right now (the
         // localbackend analogue of go handleTarget's `ExpectedPosition(item, now, ...)`), so a
         // mid-flight retarget does not teleport the leg origin back to the prior leg's start.
-        // `nowSec` is server-aligned Unix seconds; `tilemap` is the cleaned ocean tilemap.
+        // `nowSec` is server-aligned Unix seconds; `tilemap` is the cleaned ocean tilemap. `cms`
+        // supplies the per-fleet FleetSpeed (member-ship avg Knot × FleetSpeedPerKnot) the motion
+        // math interpolates with — an empty fleet's 0 speed leaves the fleet pinned in place.
         internal Vector2 CurrentInterpolatedPos(
-            FleetModelEntry entry, WorldTilemapData tilemap, long nowSec)
+            FleetModelEntry entry, WorldTilemapData tilemap, long nowSec, ICmsProvider cms)
         {
-            Fleet dto = ToDto(entry);
+            Fleet dto = ToDto(entry, cms);
             FleetMovementResult result = FleetMovementCalculator.Calculate(
-                dto, OceanConstants.OceanFleetSpeed, tilemap, nowSec);
+                dto, FleetSpeed(entry.FleetIdx, cms), tilemap, nowSec);
             return result.CurrentPos;
         }
 
@@ -395,7 +460,7 @@ namespace FS1.Backend.Local
         // the full length prepends the snapped start before measuring (ocean_movement.go:130-136)
         // — identical to FleetMovementCalculator's PathLength quantity, so client-side
         // eta-diff checks see 0 divergence in localbackend.
-        internal long EtaArrivalUnix(FleetModelEntry entry, WorldTilemapData tilemap)
+        internal long EtaArrivalUnix(FleetModelEntry entry, WorldTilemapData tilemap, ICmsProvider cms)
         {
             if ((int)entry.PosX == (int)entry.TargetPosX
                 && (int)entry.PosY == (int)entry.TargetPosY)
@@ -407,7 +472,9 @@ namespace FS1.Backend.Local
             {
                 return 0;
             }
-            float speed = OceanConstants.OceanFleetSpeed;
+            // Per-fleet speed (avg member Knot × FleetSpeedPerKnot). An empty fleet's 0 speed means
+            // "no eta to report" — the same 0 the stationary/unreachable branches emit.
+            float speed = FleetSpeed(entry.FleetIdx, cms);
             if (speed <= 0f)
             {
                 return 0;
@@ -447,13 +514,14 @@ namespace FS1.Backend.Local
         //     elapsed), EtaArrivalUnixSec = EtaArrivalUnix (0 when unreachable), and
         //     WaypointCount = len(path) from the SAME cached A* result (a nil path emits
         //     0, which the client treats as "no count to compare against").
-        //   - Speed = OceanConstants.OceanFleetSpeed == genv.OceanFleetSpeed (asserted
-        //     equal by the go server integration test; tools/set_ocean_fleet_speed.py
-        //     changes the mirrored constants together).
+        //   - Speed = the per-fleet FleetSpeed (avg member-ship Knot × FleetSpeedPerKnot;
+        //     0 for an empty fleet) — the same value the go server's FFleetItem.Speed()
+        //     derives from the fleet's member ships, so online and localbackend snapshots match.
+        //     `cms` supplies the member-ship Knot lookup.
         // `tilemap` may be null ONLY when the entry is stationary (the short-circuit never
         // touches it); a moving fleet with a null tilemap degrades to the unreachable
         // shape (eta=0, wc=0) with a warning rather than throwing.
-        internal Fleet ToWireDto(FleetModelEntry entry, WorldTilemapData tilemap)
+        internal Fleet ToWireDto(FleetModelEntry entry, WorldTilemapData tilemap, ICmsProvider cms)
         {
             int posX = (int)entry.PosX;
             int posY = (int)entry.PosY;
@@ -473,7 +541,7 @@ namespace FS1.Backend.Local
                     TargetPosY = targetY,
                     MoveStartUnixSec = (I64Id)0L,
                     EtaArrivalUnixSec = (I64Id)0L,
-                    Speed = OceanConstants.OceanFleetSpeed,
+                    Speed = FleetSpeed(entry.FleetIdx, cms),
                     WaypointCount = 0,
                     Cargos = ParseCargos(entry.Cargo),
                 };
@@ -483,7 +551,7 @@ namespace FS1.Backend.Local
             int waypointCount = 0;
             if (tilemap != null)
             {
-                etaUnixSec = EtaArrivalUnix(entry, tilemap);
+                etaUnixSec = EtaArrivalUnix(entry, tilemap, cms);
                 // Same cached A* result EtaArrivalUnix just consumed — no extra A* on this
                 // read path (go fleet.go:519-526). A nil path (unreachable) yields 0.
                 List<Vector2> path = GetOrComputePath(entry, tilemap, out _);
@@ -504,7 +572,7 @@ namespace FS1.Backend.Local
                 TargetPosY = targetY,
                 MoveStartUnixSec = (I64Id)moveStart,
                 EtaArrivalUnixSec = (I64Id)etaUnixSec,
-                Speed = OceanConstants.OceanFleetSpeed,
+                Speed = FleetSpeed(entry.FleetIdx, cms),
                 WaypointCount = waypointCount,
                 Cargos = ParseCargos(entry.Cargo),
             };
@@ -557,12 +625,12 @@ namespace FS1.Backend.Local
         // Builds the WIRE L2C FleetStatus fleet list — one ToWireDto per entry (the
         // toProtoFleets mirror, fleet.go:445). `tilemap` may be null when no entry is
         // moving (see ToWireDto).
-        public List<Fleet> ToWireStatusDtos(WorldTilemapData tilemap)
+        public List<Fleet> ToWireStatusDtos(WorldTilemapData tilemap, ICmsProvider cms)
         {
             var fleets = new List<Fleet>(entries.Count);
             foreach (FleetModelEntry entry in entries)
             {
-                fleets.Add(ToWireDto(entry, tilemap));
+                fleets.Add(ToWireDto(entry, tilemap, cms));
             }
             return fleets;
         }

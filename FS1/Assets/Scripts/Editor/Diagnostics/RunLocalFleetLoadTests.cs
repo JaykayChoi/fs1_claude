@@ -285,12 +285,14 @@ namespace FS1.Editor.Diagnostics
                 throw new Exception($"Fleet.WaypointCount={f.WaypointCount}, want 0");
             }
 
-            // Speed: the client fleet-speed constant. 5f -> 5.0 is exact, so == is safe.
-            if (f.Speed != FleetStore.OceanFleetSpeedDefault)
+            // Speed: this EXTRA fleet (fleet_idx 99) carries NO member ships, and the derived
+            // per-fleet speed is avg(member-ship Knot) × FleetSpeedPerKnot, which is 0 for an empty
+            // fleet (the div-by-zero guard / "an empty fleet cannot move" invariant). 0f is exact,
+            // so == is safe.
+            if (f.Speed != 0f)
             {
                 throw new Exception(
-                    $"Fleet.Speed={f.Speed}, want {FleetStore.OceanFleetSpeedDefault} " +
-                    "(FleetStore.OceanFleetSpeedDefault)");
+                    $"Fleet.Speed={f.Speed}, want 0 (empty fleet — no member ships)");
             }
         }
 
