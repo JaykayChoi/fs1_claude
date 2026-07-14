@@ -1349,6 +1349,12 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
+                
+                
+                
+                
                 var sampleShipyardLevel = shipyardLevelTable.GetRow(1); // Using ID 1 as sample
                 if (sampleShipyardLevel == null)
                 {

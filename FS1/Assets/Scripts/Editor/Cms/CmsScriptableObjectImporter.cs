@@ -2302,7 +2302,7 @@ namespace FS1.Editor.Cms
         
         private static CmsShipRow ParseShipRow(string[] values)
         {
-            // ship.csv format: no,name,max_assignable_crew,shipyard_level_limit,shipyard_exp,shipbuilding_time_sec,material_item_nos,material_item_amounts
+            // ship.csv format: no,name,max_assignable_crew,shipyard_level_limit,shipyard_exp,shipbuilding_time_sec,cargo_capacity,knot,combat_power,material_item_nos,material_item_amounts
             var row = new CmsShipRow
             {
                 
@@ -2325,10 +2325,19 @@ namespace FS1.Editor.Cms
                 ShipbuildingTimeSec = ParseInt(values[6]),
                 
                 
-                MaterialItemNos = ParseIntList(values[7]),
+                CargoCapacity = ParseInt(values[7]),
                 
                 
-                MaterialItemAmounts = ParseIntList(values[8]),
+                Knot = ParseInt(values[8]),
+                
+                
+                CombatPower = ParseInt(values[9]),
+                
+                
+                MaterialItemNos = ParseIntList(values[10]),
+                
+                
+                MaterialItemAmounts = ParseIntList(values[11]),
                 
                 
             };

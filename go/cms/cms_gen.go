@@ -483,6 +483,9 @@ type FShipRow struct {
 	ShipyardLevelLimit  int32
 	ShipyardExp         int32
 	ShipbuildingTimeSec int32
+	CargoCapacity       int32
+	Knot                int32
+	CombatPower         int32
 	MaterialItemNos     []FItemNo
 	MaterialItemAmounts []int32
 	MaterialItemNosRows []*FItemRow

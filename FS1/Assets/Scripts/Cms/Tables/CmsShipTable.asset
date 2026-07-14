@@ -19,6 +19,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 1
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 2
@@ -27,6 +30,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 2
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 3
@@ -35,6 +41,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 3
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 4
@@ -43,6 +52,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 4
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 5
@@ -51,6 +63,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 5
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 6
@@ -59,6 +74,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 6
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 7
@@ -67,6 +85,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 7
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 8
@@ -75,6 +96,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 8
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 9
@@ -83,6 +107,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 9
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 10
@@ -91,6 +118,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 10
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 11
@@ -99,6 +129,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 11
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 12
@@ -107,6 +140,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 12
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 13
@@ -115,6 +151,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 13
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 14
@@ -123,6 +162,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 14
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 15
@@ -131,6 +173,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 15
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 16
@@ -139,6 +184,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 16
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 17
@@ -147,6 +195,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 17
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 18
@@ -155,6 +206,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 18
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 19
@@ -163,6 +217,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 19
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 20
@@ -171,6 +228,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 20
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 21
@@ -179,6 +239,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 21
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 22
@@ -187,6 +250,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 22
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 23
@@ -195,6 +261,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 23
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 24
@@ -203,6 +272,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 24
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 25
@@ -211,6 +283,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 25
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 26
@@ -219,6 +294,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 26
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 27
@@ -227,6 +305,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 27
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 28
@@ -235,6 +316,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 28
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 29
@@ -243,6 +327,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 29
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 30
@@ -251,6 +338,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 30
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 31
@@ -259,6 +349,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 31
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 32
@@ -267,6 +360,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 32
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 33
@@ -275,6 +371,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 33
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 34
@@ -283,6 +382,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 34
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 35
@@ -291,6 +393,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 35
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 36
@@ -299,6 +404,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 36
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 37
@@ -307,6 +415,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 37
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 38
@@ -315,6 +426,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 38
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 39
@@ -323,6 +437,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 39
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 40
@@ -331,6 +448,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 40
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 41
@@ -339,6 +459,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 41
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 42
@@ -347,6 +470,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 42
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 43
@@ -355,6 +481,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 43
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 44
@@ -363,6 +492,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 44
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 45
@@ -371,6 +503,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 45
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 46
@@ -379,6 +514,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 46
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 47
@@ -387,6 +525,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 47
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 48
@@ -395,6 +536,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 48
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 49
@@ -403,6 +547,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 49
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 50
@@ -411,6 +558,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 50
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 51
@@ -419,6 +569,9 @@ MonoBehaviour:
     ShipyardLevelLimit: 51
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000
   - No: 52
@@ -427,5 +580,8 @@ MonoBehaviour:
     ShipyardLevelLimit: 52
     ShipyardExp: 100
     ShipbuildingTimeSec: 600
+    CargoCapacity: 100
+    Knot: 10
+    CombatPower: 1000
     MaterialItemNos: 320c000001000000
     MaterialItemAmounts: 0a000000e8030000

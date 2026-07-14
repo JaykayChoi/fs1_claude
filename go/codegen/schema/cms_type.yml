@@ -349,6 +349,12 @@ ship:
       type: int32
     - name: shipbuilding_time_sec
       type: int32
+    - name: cargo_capacity
+      type: int32
+    - name: knot
+      type: int32
+    - name: combat_power
+      type: int32
     - name: material_item_nos
       type: ref.id.item.array
     - name: material_item_amounts

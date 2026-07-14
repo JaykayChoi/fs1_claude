@@ -1175,6 +1175,12 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
+                
+                
+                
+                
                 var shipyardLevel1 = CmsManager.GetShipyardLevel(1); // Using ID 1 as sample
                 if (shipyardLevel1 == null)
                 {

@@ -574,6 +574,9 @@ namespace FS1.Cms
         public int ShipyardLevelLimit;
         public int ShipyardExp;
         public int ShipbuildingTimeSec;
+        public int CargoCapacity;
+        public int Knot;
+        public int CombatPower;
         public List<int> MaterialItemNos;
         public List<int> MaterialItemAmounts;
         
