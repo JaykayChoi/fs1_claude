@@ -1,6 +1,6 @@
 # UWO GoverInvest (공관 투자) — Full Reference Map
 
-Reference for porting UWO's town-investment / governor / nation-occupancy system into FS1.
+Reference for porting UWO's town-investment / mayor / nation-occupancy system into FS1.
 Everything below is reverse-engineered from `reference/old_uwo` (Node.js/TypeScript server +
 Lua Redis scripts + CMS json). Use it when building the **nation-occupancy** side later; the
 per-user-score side (axis A) is the part FS1 is porting first.
@@ -34,7 +34,7 @@ developments, mayors and taxes are **Redis-only**.
 
 One invest call (`goverInvest.lua`) updates all three:
 
-- **(A) Per-user weekly SCORE** → elects the town **mayor (governor / 총독)**, a person.
+- **(A) Per-user weekly SCORE** → elects the town **mayor (총독)**, a person.
 - **(B) Per-NATION SHARE POINT (점유율)** → which **nation owns** the town; native NPC nation auto-defends.
 - **(C) DEVELOPMENT** (industry/commerce/armory exp+level) → the trade economy (prices/production).
 
@@ -226,7 +226,7 @@ of a townManager cache), and drops the development-level broadcast. See
 ## 11. TOWN_OWN_TYPE (`cms/ex.ts:309`)
 `FREE_TOWN=0` (foreign-investable; the nation tug-of-war runs here), `CAPITAL_TOWN=1`,
 `NATIONAL_TOWN=2` (both `IsUnInvestableTownByForeigner==true` → no foreign nation flip),
-`UNOCCUPIABLE=3` (excluded from the invest/governor set entirely; only carries scores forward).
+`UNOCCUPIABLE=3` (excluded from the invest/mayor set entirely; only carries scores forward).
 
 ## 12. CMS constants (real UWO values)
 
