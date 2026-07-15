@@ -411,3 +411,79 @@ func SendNewMailNotification(userId cms.FUserId, mailCount int32) error {
 	payload := getGameEventPayload(cms.GameEventTypeNewMail, string(jsonData))
 	return sendToUserPushd(userId, "/gameEvent", payload)
 }
+
+// SendGuildApplicationNotification — N1. guild_join(승인제) 신청 시 대상 길드의
+// 모든 매니저(마스터+부마스터)에게 발송. 매니저 목록은 caller(guild_join 핸들러)가
+// 이미 로드한 guild_members 에서 넘겨준다 — 여기서는 다시 조회하지 않는다.
+// 매니저 중 오프라인인 사람은 sendToUserPushd 의 best-effort drop 으로 조용히
+// 스킵된다 (전체 실패 처리하지 않음).
+func SendGuildApplicationNotification(managerIds []cms.FUserId, guildId cms.FGuildId, applicantId cms.FUserId) error {
+	msg := co.FGuildApplicationMsg{GuildId: guildId, ApplicantId: applicantId}
+	jsonData, err := json.Marshal(msg)
+	if err != nil {
+		return err
+	}
+	payload := getGameEventPayload(cms.GameEventTypeGuildApplication, string(jsonData))
+	for _, managerId := range managerIds {
+		// best-effort per recipient: 한 매니저 발송 실패가 나머지 매니저 발송을 막지 않는다.
+		_ = sendToUserPushd(managerId, "/gameEvent", payload)
+	}
+	return nil
+}
+
+// SendGuildApprovedNotification — N2. guild_approve 로 승인된 신청자 본인에게 발송.
+func SendGuildApprovedNotification(userId cms.FUserId, guildId cms.FGuildId) error {
+	msg := co.FGuildApprovedMsg{GuildId: guildId}
+	jsonData, err := json.Marshal(msg)
+	if err != nil {
+		return err
+	}
+	payload := getGameEventPayload(cms.GameEventTypeGuildApproved, string(jsonData))
+	return sendToUserPushd(userId, "/gameEvent", payload)
+}
+
+// SendGuildRejectedNotification — N3. guild_reject 로 거절된 신청자 본인에게 발송.
+func SendGuildRejectedNotification(userId cms.FUserId, guildId cms.FGuildId) error {
+	msg := co.FGuildRejectedMsg{GuildId: guildId}
+	jsonData, err := json.Marshal(msg)
+	if err != nil {
+		return err
+	}
+	payload := getGameEventPayload(cms.GameEventTypeGuildRejected, string(jsonData))
+	return sendToUserPushd(userId, "/gameEvent", payload)
+}
+
+// SendGuildKickedNotification — N4. guild_kick 으로 추방된 대상 본인에게 발송.
+func SendGuildKickedNotification(userId cms.FUserId, guildId cms.FGuildId) error {
+	msg := co.FGuildKickedMsg{GuildId: guildId}
+	jsonData, err := json.Marshal(msg)
+	if err != nil {
+		return err
+	}
+	payload := getGameEventPayload(cms.GameEventTypeGuildKicked, string(jsonData))
+	return sendToUserPushd(userId, "/gameEvent", payload)
+}
+
+// SendGuildMasterChangedNotification — N5. guild_transfer_master 로 위임된 신규
+// 마스터 본인에게만 발송 (D-3 / §9.7: 구 마스터에게는 미발송, recipient = new master only).
+func SendGuildMasterChangedNotification(newMasterId cms.FUserId, guildId cms.FGuildId, oldMasterId cms.FUserId) error {
+	msg := co.FGuildMasterChangedMsg{GuildId: guildId, OldMasterId: oldMasterId}
+	jsonData, err := json.Marshal(msg)
+	if err != nil {
+		return err
+	}
+	payload := getGameEventPayload(cms.GameEventTypeGuildMasterChanged, string(jsonData))
+	return sendToUserPushd(newMasterId, "/gameEvent", payload)
+}
+
+// SendGuildRoleChangedNotification — N6. guild_appoint_vice / guild_remove_vice 모두
+// 이 함수를 재사용 — role 변경 대상 본인에게 발송 (부마스터 임명과 해임 둘 다 N6).
+func SendGuildRoleChangedNotification(userId cms.FUserId, guildId cms.FGuildId, newRole cms.EGuildRole) error {
+	msg := co.FGuildRoleChangedMsg{GuildId: guildId, NewRole: newRole}
+	jsonData, err := json.Marshal(msg)
+	if err != nil {
+		return err
+	}
+	payload := getGameEventPayload(cms.GameEventTypeGuildRoleChanged, string(jsonData))
+	return sendToUserPushd(userId, "/gameEvent", payload)
+}

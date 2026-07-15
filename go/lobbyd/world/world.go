@@ -7,6 +7,7 @@ import (
 	"fs1/lobbyd/world/wauction"
 	"fs1/lobbyd/world/wfacility"
 	"fs1/lobbyd/world/wfleet"
+	"fs1/lobbyd/world/wguild"
 	"fs1/lobbyd/world/witem"
 	"fs1/lobbyd/world/wmail"
 )
@@ -28,6 +29,7 @@ func Init() error {
 	wfleet.Init()
 	wmail.Init()
 	wauction.Init()
+	wguild.Init()
 
 	return nil
 }

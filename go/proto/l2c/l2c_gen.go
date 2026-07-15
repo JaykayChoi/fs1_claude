@@ -61,35 +61,52 @@ const (
 	L2cFleetPath                   EL2cType = 37
 	L2cFleetStatus                 EL2cType = 38
 	L2cFleetTarget                 EL2cType = 39
-	L2cItemLoadCargo               EL2cType = 40
-	L2cItemStatus                  EL2cType = 41
-	L2cItemUnloadAllCargo          EL2cType = 42
-	L2cItemUnloadCargo             EL2cType = 43
-	L2cLogin                       EL2cType = 44
-	L2cLogout                      EL2cType = 45
-	L2cMailDelete                  EL2cType = 46
-	L2cMailRead                    EL2cType = 47
-	L2cMailReceive                 EL2cType = 48
-	L2cMailReceiveAll              EL2cType = 49
-	L2cMailStatus                  EL2cType = 50
-	L2cPong                        EL2cType = 51
-	L2cPortStatus                  EL2cType = 52
-	L2cPrologueCompleted           EL2cType = 53
-	L2cRegisterChat                EL2cType = 54
-	L2cRegisterNickname            EL2cType = 55
-	L2cServiceStatus               EL2cType = 56
-	L2cTownInvest                  EL2cType = 57
-	L2cTrackMainQuestAccept        EL2cType = 58
-	L2cTrackMainQuestReward        EL2cType = 59
-	L2cTrackMainQuestComplete      EL2cType = 60
-	L2cTrackStatus                 EL2cType = 61
-	L2cTradeBuy                    EL2cType = 62
-	L2cTradePortStatus             EL2cType = 63
-	L2cTradeSell                   EL2cType = 64
-	L2cVerify                      EL2cType = 65
+	L2cGuildAppointVice            EL2cType = 40
+	L2cGuildApprove                EL2cType = 41
+	L2cGuildCreate                 EL2cType = 42
+	L2cGuildDisband                EL2cType = 43
+	L2cGuildJoin                   EL2cType = 44
+	L2cGuildKick                   EL2cType = 45
+	L2cGuildLeave                  EL2cType = 46
+	L2cGuildMembers                EL2cType = 47
+	L2cGuildReject                 EL2cType = 48
+	L2cGuildRemoveVice             EL2cType = 49
+	L2cGuildSearch                 EL2cType = 50
+	L2cGuildSetEmblem              EL2cType = 51
+	L2cGuildStatus                 EL2cType = 52
+	L2cGuildStorageDeposit         EL2cType = 53
+	L2cGuildStorageGet             EL2cType = 54
+	L2cGuildStorageWithdraw        EL2cType = 55
+	L2cGuildTransferMaster         EL2cType = 56
+	L2cItemLoadCargo               EL2cType = 57
+	L2cItemStatus                  EL2cType = 58
+	L2cItemUnloadAllCargo          EL2cType = 59
+	L2cItemUnloadCargo             EL2cType = 60
+	L2cLogin                       EL2cType = 61
+	L2cLogout                      EL2cType = 62
+	L2cMailDelete                  EL2cType = 63
+	L2cMailRead                    EL2cType = 64
+	L2cMailReceive                 EL2cType = 65
+	L2cMailReceiveAll              EL2cType = 66
+	L2cMailStatus                  EL2cType = 67
+	L2cPong                        EL2cType = 68
+	L2cPortStatus                  EL2cType = 69
+	L2cPrologueCompleted           EL2cType = 70
+	L2cRegisterChat                EL2cType = 71
+	L2cRegisterNickname            EL2cType = 72
+	L2cServiceStatus               EL2cType = 73
+	L2cTownInvest                  EL2cType = 74
+	L2cTrackMainQuestAccept        EL2cType = 75
+	L2cTrackMainQuestReward        EL2cType = 76
+	L2cTrackMainQuestComplete      EL2cType = 77
+	L2cTrackStatus                 EL2cType = 78
+	L2cTradeBuy                    EL2cType = 79
+	L2cTradePortStatus             EL2cType = 80
+	L2cTradeSell                   EL2cType = 81
+	L2cVerify                      EL2cType = 82
 )
 
-const L2cMax EL2cType = 66
+const L2cMax EL2cType = 83
 
 var gL2cNames = [...]string{
 	"AuctionBuy",
@@ -132,6 +149,23 @@ var gL2cNames = [...]string{
 	"FleetPath",
 	"FleetStatus",
 	"FleetTarget",
+	"GuildAppointVice",
+	"GuildApprove",
+	"GuildCreate",
+	"GuildDisband",
+	"GuildJoin",
+	"GuildKick",
+	"GuildLeave",
+	"GuildMembers",
+	"GuildReject",
+	"GuildRemoveVice",
+	"GuildSearch",
+	"GuildSetEmblem",
+	"GuildStatus",
+	"GuildStorageDeposit",
+	"GuildStorageGet",
+	"GuildStorageWithdraw",
+	"GuildTransferMaster",
 	"ItemLoadCargo",
 	"ItemStatus",
 	"ItemUnloadAllCargo",
@@ -528,6 +562,152 @@ type FFleetTarget struct {
 
 func (this *FFleetTarget) PacketType() EL2cType {
 	return L2cFleetTarget
+}
+
+type FGuildAppointVice struct {
+	Guild   co.FGuild
+	Members []co.FGuildMember
+}
+
+func (this *FGuildAppointVice) PacketType() EL2cType {
+	return L2cGuildAppointVice
+}
+
+type FGuildApprove struct {
+	Guild   co.FGuild
+	Members []co.FGuildMember
+}
+
+func (this *FGuildApprove) PacketType() EL2cType {
+	return L2cGuildApprove
+}
+
+type FGuildCreate struct {
+	Guild    co.FGuild
+	Members  []co.FGuildMember
+	ItemDiff []co.FItem
+}
+
+func (this *FGuildCreate) PacketType() EL2cType {
+	return L2cGuildCreate
+}
+
+type FGuildDisband struct {
+}
+
+func (this *FGuildDisband) PacketType() EL2cType {
+	return L2cGuildDisband
+}
+
+type FGuildJoin struct {
+	Guild   co.FGuild
+	Members []co.FGuildMember
+}
+
+func (this *FGuildJoin) PacketType() EL2cType {
+	return L2cGuildJoin
+}
+
+type FGuildKick struct {
+	Guild   co.FGuild
+	Members []co.FGuildMember
+}
+
+func (this *FGuildKick) PacketType() EL2cType {
+	return L2cGuildKick
+}
+
+type FGuildLeave struct {
+}
+
+func (this *FGuildLeave) PacketType() EL2cType {
+	return L2cGuildLeave
+}
+
+type FGuildMembers struct {
+	Members []co.FGuildMember
+}
+
+func (this *FGuildMembers) PacketType() EL2cType {
+	return L2cGuildMembers
+}
+
+type FGuildReject struct {
+	Guild   co.FGuild
+	Members []co.FGuildMember
+}
+
+func (this *FGuildReject) PacketType() EL2cType {
+	return L2cGuildReject
+}
+
+type FGuildRemoveVice struct {
+	Guild   co.FGuild
+	Members []co.FGuildMember
+}
+
+func (this *FGuildRemoveVice) PacketType() EL2cType {
+	return L2cGuildRemoveVice
+}
+
+type FGuildSearch struct {
+	Guilds []co.FGuild
+}
+
+func (this *FGuildSearch) PacketType() EL2cType {
+	return L2cGuildSearch
+}
+
+type FGuildSetEmblem struct {
+	Guild co.FGuild
+}
+
+func (this *FGuildSetEmblem) PacketType() EL2cType {
+	return L2cGuildSetEmblem
+}
+
+type FGuildStatus struct {
+	Guild   co.FGuild
+	Members []co.FGuildMember
+}
+
+func (this *FGuildStatus) PacketType() EL2cType {
+	return L2cGuildStatus
+}
+
+type FGuildStorageDeposit struct {
+	Items    []co.FGuildItem
+	ItemDiff []co.FItem
+}
+
+func (this *FGuildStorageDeposit) PacketType() EL2cType {
+	return L2cGuildStorageDeposit
+}
+
+type FGuildStorageGet struct {
+	Items []co.FGuildItem
+}
+
+func (this *FGuildStorageGet) PacketType() EL2cType {
+	return L2cGuildStorageGet
+}
+
+type FGuildStorageWithdraw struct {
+	Items    []co.FGuildItem
+	ItemDiff []co.FItem
+}
+
+func (this *FGuildStorageWithdraw) PacketType() EL2cType {
+	return L2cGuildStorageWithdraw
+}
+
+type FGuildTransferMaster struct {
+	Guild   co.FGuild
+	Members []co.FGuildMember
+}
+
+func (this *FGuildTransferMaster) PacketType() EL2cType {
+	return L2cGuildTransferMaster
 }
 
 type FItemLoadCargo struct {

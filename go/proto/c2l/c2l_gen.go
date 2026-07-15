@@ -62,34 +62,51 @@ const (
 	C2lFleetPath                   EC2lType = 38
 	C2lFleetStatus                 EC2lType = 39
 	C2lFleetTarget                 EC2lType = 40
-	C2lItemLoadCargo               EC2lType = 41
-	C2lItemStatus                  EC2lType = 42
-	C2lItemUnloadAllCargo          EC2lType = 43
-	C2lItemUnloadCargo             EC2lType = 44
-	C2lLogout                      EC2lType = 45
-	C2lMailDelete                  EC2lType = 46
-	C2lMailRead                    EC2lType = 47
-	C2lMailReceive                 EC2lType = 48
-	C2lMailReceiveAll              EC2lType = 49
-	C2lMailStatus                  EC2lType = 50
-	C2lPing                        EC2lType = 51
-	C2lPortStatus                  EC2lType = 52
-	C2lPrologueCompleted           EC2lType = 53
-	C2lRegisterChat                EC2lType = 54
-	C2lRegisterNickname            EC2lType = 55
-	C2lServiceStatus               EC2lType = 56
-	C2lTownInvest                  EC2lType = 57
-	C2lTrackMainQuestAccept        EC2lType = 58
-	C2lTrackMainQuestReward        EC2lType = 59
-	C2lTrackMainQuestComplete      EC2lType = 60
-	C2lTrackStatus                 EC2lType = 61
-	C2lTradeBuy                    EC2lType = 62
-	C2lTradePortStatus             EC2lType = 63
-	C2lTradeSell                   EC2lType = 64
-	C2lVerify                      EC2lType = 65
+	C2lGuildAppointVice            EC2lType = 41
+	C2lGuildApprove                EC2lType = 42
+	C2lGuildCreate                 EC2lType = 43
+	C2lGuildDisband                EC2lType = 44
+	C2lGuildJoin                   EC2lType = 45
+	C2lGuildKick                   EC2lType = 46
+	C2lGuildLeave                  EC2lType = 47
+	C2lGuildMembers                EC2lType = 48
+	C2lGuildReject                 EC2lType = 49
+	C2lGuildRemoveVice             EC2lType = 50
+	C2lGuildSearch                 EC2lType = 51
+	C2lGuildSetEmblem              EC2lType = 52
+	C2lGuildStatus                 EC2lType = 53
+	C2lGuildStorageDeposit         EC2lType = 54
+	C2lGuildStorageGet             EC2lType = 55
+	C2lGuildStorageWithdraw        EC2lType = 56
+	C2lGuildTransferMaster         EC2lType = 57
+	C2lItemLoadCargo               EC2lType = 58
+	C2lItemStatus                  EC2lType = 59
+	C2lItemUnloadAllCargo          EC2lType = 60
+	C2lItemUnloadCargo             EC2lType = 61
+	C2lLogout                      EC2lType = 62
+	C2lMailDelete                  EC2lType = 63
+	C2lMailRead                    EC2lType = 64
+	C2lMailReceive                 EC2lType = 65
+	C2lMailReceiveAll              EC2lType = 66
+	C2lMailStatus                  EC2lType = 67
+	C2lPing                        EC2lType = 68
+	C2lPortStatus                  EC2lType = 69
+	C2lPrologueCompleted           EC2lType = 70
+	C2lRegisterChat                EC2lType = 71
+	C2lRegisterNickname            EC2lType = 72
+	C2lServiceStatus               EC2lType = 73
+	C2lTownInvest                  EC2lType = 74
+	C2lTrackMainQuestAccept        EC2lType = 75
+	C2lTrackMainQuestReward        EC2lType = 76
+	C2lTrackMainQuestComplete      EC2lType = 77
+	C2lTrackStatus                 EC2lType = 78
+	C2lTradeBuy                    EC2lType = 79
+	C2lTradePortStatus             EC2lType = 80
+	C2lTradeSell                   EC2lType = 81
+	C2lVerify                      EC2lType = 82
 )
 
-const C2lMax EC2lType = 66
+const C2lMax EC2lType = 83
 
 var gC2lNames = [...]string{
 	"AuctionBuy",
@@ -133,6 +150,23 @@ var gC2lNames = [...]string{
 	"FleetPath",
 	"FleetStatus",
 	"FleetTarget",
+	"GuildAppointVice",
+	"GuildApprove",
+	"GuildCreate",
+	"GuildDisband",
+	"GuildJoin",
+	"GuildKick",
+	"GuildLeave",
+	"GuildMembers",
+	"GuildReject",
+	"GuildRemoveVice",
+	"GuildSearch",
+	"GuildSetEmblem",
+	"GuildStatus",
+	"GuildStorageDeposit",
+	"GuildStorageGet",
+	"GuildStorageWithdraw",
+	"GuildTransferMaster",
 	"ItemLoadCargo",
 	"ItemStatus",
 	"ItemUnloadAllCargo",
@@ -523,6 +557,143 @@ type FFleetTarget struct {
 
 func (this *FFleetTarget) PacketType() EC2lType {
 	return C2lFleetTarget
+}
+
+type FGuildAppointVice struct {
+	UserId cms.FUserId
+}
+
+func (this *FGuildAppointVice) PacketType() EC2lType {
+	return C2lGuildAppointVice
+}
+
+type FGuildApprove struct {
+	GuildId cms.FGuildId
+	UserId  cms.FUserId
+}
+
+func (this *FGuildApprove) PacketType() EC2lType {
+	return C2lGuildApprove
+}
+
+type FGuildCreate struct {
+	Name       string
+	JoinPolicy cms.EGuildJoinPolicy
+}
+
+func (this *FGuildCreate) PacketType() EC2lType {
+	return C2lGuildCreate
+}
+
+type FGuildDisband struct {
+}
+
+func (this *FGuildDisband) PacketType() EC2lType {
+	return C2lGuildDisband
+}
+
+type FGuildJoin struct {
+	GuildId cms.FGuildId
+}
+
+func (this *FGuildJoin) PacketType() EC2lType {
+	return C2lGuildJoin
+}
+
+type FGuildKick struct {
+	UserId cms.FUserId
+}
+
+func (this *FGuildKick) PacketType() EC2lType {
+	return C2lGuildKick
+}
+
+type FGuildLeave struct {
+}
+
+func (this *FGuildLeave) PacketType() EC2lType {
+	return C2lGuildLeave
+}
+
+type FGuildMembers struct {
+	GuildId cms.FGuildId
+}
+
+func (this *FGuildMembers) PacketType() EC2lType {
+	return C2lGuildMembers
+}
+
+type FGuildReject struct {
+	GuildId cms.FGuildId
+	UserId  cms.FUserId
+}
+
+func (this *FGuildReject) PacketType() EC2lType {
+	return C2lGuildReject
+}
+
+type FGuildRemoveVice struct {
+	UserId cms.FUserId
+}
+
+func (this *FGuildRemoveVice) PacketType() EC2lType {
+	return C2lGuildRemoveVice
+}
+
+type FGuildSearch struct {
+	Text string
+}
+
+func (this *FGuildSearch) PacketType() EC2lType {
+	return C2lGuildSearch
+}
+
+type FGuildSetEmblem struct {
+	EmblemNo int32
+}
+
+func (this *FGuildSetEmblem) PacketType() EC2lType {
+	return C2lGuildSetEmblem
+}
+
+type FGuildStatus struct {
+}
+
+func (this *FGuildStatus) PacketType() EC2lType {
+	return C2lGuildStatus
+}
+
+type FGuildStorageDeposit struct {
+	ItemNo cms.FItemNo
+	Amount int64
+}
+
+func (this *FGuildStorageDeposit) PacketType() EC2lType {
+	return C2lGuildStorageDeposit
+}
+
+type FGuildStorageGet struct {
+}
+
+func (this *FGuildStorageGet) PacketType() EC2lType {
+	return C2lGuildStorageGet
+}
+
+type FGuildStorageWithdraw struct {
+	ItemNo cms.FItemNo
+	Amount int64
+}
+
+func (this *FGuildStorageWithdraw) PacketType() EC2lType {
+	return C2lGuildStorageWithdraw
+}
+
+type FGuildTransferMaster struct {
+	UserId cms.FUserId
+}
+
+func (this *FGuildTransferMaster) PacketType() EC2lType {
+	return C2lGuildTransferMaster
 }
 
 type FItemLoadCargo struct {

@@ -134,6 +134,16 @@ func deleteTestRows(ctx context.Context, db *sql.DB, accountIds, userIds []any) 
 		// seller_user_id 로 걸린다. (test user 간 거래만 발생하므로 buyer 축 정리는 불필요.)
 		"DELETE FROM auctions WHERE seller_user_id IN (%s)",
 		"DELETE FROM auction_sales WHERE seller_user_id IN (%s)",
+		// guild tables (FS1-CLEANUP): guild_members/guild_applicants key on user_id, guilds on
+		// master_user_id (a userId), and guild_items on guild_id (NOT user_id). guild_items is
+		// therefore cleaned through the test user's membership — DELETE by the guild_id the user
+		// belongs to (mirrors auctions cleaning by seller_user_id). guild_items MUST run FIRST,
+		// while its subquery can still read guild_members; guilds LAST so a disband/leave/transfer
+		// on any test master is caught. Each stmt takes the SAME userIds placeholder set.
+		"DELETE FROM guild_items WHERE guild_id IN (SELECT guild_id FROM guild_members WHERE user_id IN (%s))",
+		"DELETE FROM guild_applicants WHERE user_id IN (%s)",
+		"DELETE FROM guild_members WHERE user_id IN (%s)",
+		"DELETE FROM guilds WHERE master_user_id IN (%s)",
 	}
 
 	// 순서: user_id 의존 → account_id 의존 (FK chain).

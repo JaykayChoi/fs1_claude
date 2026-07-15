@@ -472,15 +472,15 @@ namespace FS1.Cms
 
     public struct GuildId : IEquatable<GuildId>
     {
-        public uint Value { get; }
+        public ulong Value { get; }
         
-        public GuildId(uint value)
+        public GuildId(ulong value)
         {
             Value = value;
         }
         
-        public static implicit operator uint(GuildId id) => id.Value;
-        public static implicit operator GuildId(uint value) => new GuildId(value);
+        public static implicit operator ulong(GuildId id) => id.Value;
+        public static implicit operator GuildId(ulong value) => new GuildId(value);
 
         public static GuildId Invalid => new GuildId(0);
         public bool IsValid => Value != 0;

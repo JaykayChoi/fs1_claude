@@ -1482,6 +1482,18 @@ namespace FS1.Core.DI
             // latch state, no interface → AsSelf (like the World classes). See LocalStoreCompletion.
             builder.Register<LocalStoreCompletion>(Lifetime.Singleton).AsSelf();
 
+            // Guild (길드) domain data layer. LocalGuildModel is a SHARED Secure* singleton loaded
+            // LAZILY on the first guild call (the auction-board pattern — guild is NOT part of the
+            // login sweep, so it is NOT an ILocalStatusLoader). LocalGuildWorld is the wguild mirror
+            // (CalcLevel + caps + name/role/permission). LocalGuildDatabase owns the guild SQL and
+            // injects ILocalItemDatabase for the create gold spend + storage deposit/withdraw item
+            // moves. The single LocalGuildBackend (loader-less mutation + read authority) is
+            // registered ONCE in the IGuildBackend triad below (.AsSelf()), NOT here — it validates
+            // against THIS same LocalGuildModel instance the reads populate.
+            builder.Register<LocalGuildModel>(Lifetime.Singleton).AsSelf();
+            builder.Register<FS1.Backend.Local.World.LocalGuildWorld>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalGuildDatabase>(Lifetime.Singleton).As<ILocalGuildDatabase>();
+
             // LocalSaveDatabase: the Save domain's DB half — owns all save SQL + the New-Game
             // seed COMPOSITE transaction. It injects the 5 domain DBs above so its composite can
             // run each one's conn-taking SeedDefaults primitive on a single shared tx conn
@@ -1874,6 +1886,37 @@ namespace FS1.Core.DI
             builder.Register(r => new FS1.Backend.Blocking.InputBlockingTradeBackend(
                     r.Resolve<RemoteTradeBackend>(), r.Resolve<IServerRequestBlockService>()),
                 Lifetime.Singleton).As<ITradeBackend>();
+#endif
+
+            // IGuildBackend (길드) — build-gated triad like Trade: LocalGuildBackend is the
+            // localbackend authority (validates against the shared Secure* LocalGuildModel + item
+            // model, persists, publishes). It is a PURE mutation+read backend, NOT a status loader
+            // (guild loads lazily on first call — the auction-board pattern), so it is .AsSelf() only.
+            // The client never branches on Steam-vs-server — only the binding here varies. Chat + push
+            // are NOT part of this port (STEAM_BUILD_MODE excluded — no LocalGuildChatBackend).
+            //   - Steam release  : fixed to LocalGuildBackend.
+            //   - Dev build      : Remote + Local both compiled; GuildBackendResolverForDev dispatches
+            //                       by BuildMode at call time.
+            //   - Network/mobile : LocalBackend excluded; fixed to RemoteGuildBackend.
+            // Decorated by the global input blocker via a factory wrapping the inner concrete (.AsSelf)
+            // — the inner is no longer bound As<IGuildBackend>; the decorator is the port.
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalGuildBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingGuildBackend(
+                    r.Resolve<LocalGuildBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IGuildBackend>();
+#elif FS1_INCLUDE_LOCALBACKEND
+            builder.Register<RemoteGuildBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalGuildBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<GuildBackendResolverForDev>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingGuildBackend(
+                    r.Resolve<GuildBackendResolverForDev>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IGuildBackend>();
+#else
+            builder.Register<RemoteGuildBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingGuildBackend(
+                    r.Resolve<RemoteGuildBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IGuildBackend>();
 #endif
 
             // ITownBackend (상업 발전/투자) — build-gated triad like Trade: LocalTownBackend is a PURE

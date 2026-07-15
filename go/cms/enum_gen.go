@@ -815,16 +815,34 @@ func IsValidFacilityType(val int32) bool {
 type EGameEventType uint8
 
 const (
-	GameEventTypeNewMail EGameEventType = 0
+	GameEventTypeNewMail            EGameEventType = 0
+	GameEventTypeGuildApplication   EGameEventType = 1
+	GameEventTypeGuildApproved      EGameEventType = 2
+	GameEventTypeGuildRejected      EGameEventType = 3
+	GameEventTypeGuildKicked        EGameEventType = 4
+	GameEventTypeGuildMasterChanged EGameEventType = 5
+	GameEventTypeGuildRoleChanged   EGameEventType = 6
 )
-const GameEventTypeMax EGameEventType = 1
+const GameEventTypeMax EGameEventType = 7
 
 var gGameEventTypeValues = map[string]EGameEventType{
-	"NewMail": GameEventTypeNewMail,
+	"NewMail":            GameEventTypeNewMail,
+	"GuildApplication":   GameEventTypeGuildApplication,
+	"GuildApproved":      GameEventTypeGuildApproved,
+	"GuildRejected":      GameEventTypeGuildRejected,
+	"GuildKicked":        GameEventTypeGuildKicked,
+	"GuildMasterChanged": GameEventTypeGuildMasterChanged,
+	"GuildRoleChanged":   GameEventTypeGuildRoleChanged,
 }
 
 var gGameEventTypeNames = map[EGameEventType]string{
-	GameEventTypeNewMail: "NewMail",
+	GameEventTypeNewMail:            "NewMail",
+	GameEventTypeGuildApplication:   "GuildApplication",
+	GameEventTypeGuildApproved:      "GuildApproved",
+	GameEventTypeGuildRejected:      "GuildRejected",
+	GameEventTypeGuildKicked:        "GuildKicked",
+	GameEventTypeGuildMasterChanged: "GuildMasterChanged",
+	GameEventTypeGuildRoleChanged:   "GuildRoleChanged",
 }
 
 func (this EGameEventType) String() string {
@@ -909,6 +927,109 @@ func (this *EGmBanStatus) UnmarshalJSON(data []byte) error {
 
 func IsValidGmBanStatus(val int32) bool {
 	return val >= int32(GmBanStatusNone) && val < int32(GmBanStatusMax)
+}
+
+// EGuildJoinPolicy is enumeration
+type EGuildJoinPolicy uint8
+
+const (
+	GuildJoinPolicyAuto     EGuildJoinPolicy = 0
+	GuildJoinPolicyApproval EGuildJoinPolicy = 1
+)
+const GuildJoinPolicyMax EGuildJoinPolicy = 2
+
+var gGuildJoinPolicyValues = map[string]EGuildJoinPolicy{
+	"Auto":     GuildJoinPolicyAuto,
+	"Approval": GuildJoinPolicyApproval,
+}
+
+var gGuildJoinPolicyNames = map[EGuildJoinPolicy]string{
+	GuildJoinPolicyAuto:     "Auto",
+	GuildJoinPolicyApproval: "Approval",
+}
+
+func (this EGuildJoinPolicy) String() string {
+	if s, ok := gGuildJoinPolicyNames[this]; ok {
+		return s
+	}
+	return "EGuildJoinPolicy(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *EGuildJoinPolicy) Set(name string) error {
+	if e, ok := gGuildJoinPolicyValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("EGuildJoinPolicy: undefined enum name")
+}
+
+func (this EGuildJoinPolicy) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *EGuildJoinPolicy) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidGuildJoinPolicy(val int32) bool {
+	return val >= int32(GuildJoinPolicyAuto) && val < int32(GuildJoinPolicyMax)
+}
+
+// EGuildRole is enumeration
+type EGuildRole uint8
+
+const (
+	GuildRoleMaster EGuildRole = 0
+	GuildRoleVice   EGuildRole = 1
+	GuildRoleMember EGuildRole = 2
+)
+const GuildRoleMax EGuildRole = 3
+
+var gGuildRoleValues = map[string]EGuildRole{
+	"Master": GuildRoleMaster,
+	"Vice":   GuildRoleVice,
+	"Member": GuildRoleMember,
+}
+
+var gGuildRoleNames = map[EGuildRole]string{
+	GuildRoleMaster: "Master",
+	GuildRoleVice:   "Vice",
+	GuildRoleMember: "Member",
+}
+
+func (this EGuildRole) String() string {
+	if s, ok := gGuildRoleNames[this]; ok {
+		return s
+	}
+	return "EGuildRole(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *EGuildRole) Set(name string) error {
+	if e, ok := gGuildRoleValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("EGuildRole: undefined enum name")
+}
+
+func (this EGuildRole) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *EGuildRole) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidGuildRole(val int32) bool {
+	return val >= int32(GuildRoleMaster) && val < int32(GuildRoleMax)
 }
 
 // EInventoryCategory is enumeration

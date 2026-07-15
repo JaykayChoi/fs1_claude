@@ -229,6 +229,77 @@ protocols:
         type: int32
       - name: target_pos_y
         type: int32
+  # 길드(guild) — CRUD + 레벨(inert) + 엠블럼 + 창고. 채팅은 pushd 전용(chat:guild) 이라 여기 없음.
+  - name: guild_appoint_vice # 마스터가 길드원을 부마스터로 임명
+    fields:
+      - name: user_id
+        type: cms.user_id
+  - name: guild_approve # 마스터/부마스터가 가입 신청 승인
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: user_id
+        type: cms.user_id
+  - name: guild_create # 길드 생성 — 이름 검증 + 생성비 차감, 생성자가 마스터
+    fields:
+      - name: name
+        type: string
+      - name: join_policy
+        type: enum.guild_join_policy
+  - name: guild_disband # 마스터가 길드 해산 (혼자일 때만)
+    fields:
+  - name: guild_join # 길드 가입 요청 — auto 정책은 즉시 가입, approval 정책은 신청
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+  - name: guild_kick # 마스터/부마스터가 길드원 추방
+    fields:
+      - name: user_id
+        type: cms.user_id
+  - name: guild_leave # 길드 탈퇴 (마스터는 불가)
+    fields:
+  - name: guild_members # 길드원 목록 조회
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+  - name: guild_reject # 마스터/부마스터가 가입 신청 거절
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: user_id
+        type: cms.user_id
+  - name: guild_remove_vice # 마스터가 부마스터 해임
+    fields:
+      - name: user_id
+        type: cms.user_id
+  - name: guild_search # 서버 내 길드 이름 부분 검색
+    fields:
+      - name: text
+        type: string
+  - name: guild_set_emblem # 마스터/부마스터가 엠블럼 변경 (레벨 게이트 없음)
+    fields:
+      - name: emblem_no
+        type: int32
+  - name: guild_status # 내 길드 + 길드원 조회
+    fields:
+  - name: guild_storage_deposit # 길드 창고 입고 (스택형 전용)
+    fields:
+      - name: item_no
+        type: cms.item_no
+      - name: amount
+        type: int64
+  - name: guild_storage_get # 길드 창고 목록 조회
+    fields:
+  - name: guild_storage_withdraw # 길드 창고 출고
+    fields:
+      - name: item_no
+        type: cms.item_no
+      - name: amount
+        type: int64
+  - name: guild_transfer_master # 마스터가 다른 길드원에게 마스터 위임
+    fields:
+      - name: user_id
+        type: cms.user_id
   - name: item_load_cargo # itemstore(창고) goods → 함대 cargo(선창) 적재
     fields:
       - name: fleet_idx

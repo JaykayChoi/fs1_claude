@@ -112,6 +112,57 @@ type FFleetWaypoints struct {
 	PathY []int32
 }
 
+type FGuild struct {
+	GuildId        cms.FGuildId
+	ServerId       cms.FServerId
+	Name           string
+	MasterUserId   cms.FUserId
+	JoinPolicy     cms.EGuildJoinPolicy
+	MemberCount    int32
+	Exp            int64
+	EmblemNo       int32
+	CreatedUnixSec int64
+}
+
+type FGuildItem struct {
+	ItemNo cms.FItemNo
+	Amount int64
+}
+
+type FGuildMember struct {
+	UserId        cms.FUserId
+	Name          string
+	Role          cms.EGuildRole
+	JoinedUnixSec int64
+}
+
+type FGuildApplicationMsg struct {
+	GuildId     cms.FGuildId
+	ApplicantId cms.FUserId
+}
+
+type FGuildApprovedMsg struct {
+	GuildId cms.FGuildId
+}
+
+type FGuildKickedMsg struct {
+	GuildId cms.FGuildId
+}
+
+type FGuildMasterChangedMsg struct {
+	GuildId     cms.FGuildId
+	OldMasterId cms.FUserId
+}
+
+type FGuildRejectedMsg struct {
+	GuildId cms.FGuildId
+}
+
+type FGuildRoleChangedMsg struct {
+	GuildId cms.FGuildId
+	NewRole cms.EGuildRole
+}
+
 type FHeroStat struct {
 	StatVal float64
 }

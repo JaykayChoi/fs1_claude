@@ -218,12 +218,12 @@ func (this *FMailId) UnmarshalJSON(data []byte) error {
 }
 
 // guild
-type FGuildId uint32
+type FGuildId uint64
 
 const GuildIdInvalid FGuildId = 0
 
 func (this FGuildId) String() string {
-	return fmt.Sprintf("%v", uint32(this))
+	return fmt.Sprintf("%v", uint64(this))
 }
 
 func (this FGuildId) IsInvalid() bool {
@@ -235,7 +235,7 @@ func (this FGuildId) MarshalJSON() ([]byte, error) {
 }
 
 func (this *FGuildId) UnmarshalJSON(data []byte) error {
-	n, err := uintUnmarshalJSON(data, 32)
+	n, err := uintUnmarshalJSON(data, 64)
 	*this = FGuildId(n)
 	return err
 }

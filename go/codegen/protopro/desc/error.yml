@@ -238,3 +238,39 @@ errors:
     handle: toast
   - name: auction_save_failed            # auctions DB 쓰기 실패 (transient)
     handle: toast
+  # 길드(guild) 거절 사유 — 모두 handle:toast (플레이어가 사유를 보고 계속 플레이).
+  # append-only 유지 (positional integer 값) — 절대 재정렬 금지.
+  - name: guild_name_already_exists          # 이미 존재하는 길드 이름 (전역 UNIQUE 위반)
+    handle: toast
+  - name: guild_not_found                    # 길드 없음 (다른 서버 길드 포함 — 존재 노출 안 함)
+    handle: toast
+  - name: guild_not_master                   # 마스터 전용 작업인데 호출자가 마스터가 아님
+    handle: toast
+  - name: guild_not_manager                  # 마스터/부마스터 전용 작업인데 호출자가 매니저가 아님
+    handle: toast
+  - name: guild_not_member                   # 대상/호출자가 길드원이 아님
+    handle: toast
+  - name: guild_not_applicant                # 대상이 가입 신청자가 아님 (승인/거절 대상 아님)
+    handle: toast
+  - name: guild_already_joined_another_guild # 이미 다른 길드에 가입되어 있음
+    handle: toast
+  - name: guild_member_limit_exceeded        # 길드원 정원(현재 레벨 MaxMembers) 초과
+    handle: toast
+  - name: guild_applicant_limit_exceeded     # 가입 신청자 상한(GuildMaxApplicants) 초과
+    handle: toast
+  - name: guild_master_cannot_leave          # 마스터는 탈퇴 불가 (위임 또는 해산 필요)
+    handle: toast
+  - name: guild_has_members                  # 길드원이 남아 있어 해산 불가 (혼자일 때만 해산)
+    handle: toast
+  - name: guild_vice_user_limit_exceeded     # 부마스터 정원(현재 레벨 MaxVices) 초과
+    handle: toast
+  - name: guild_cannot_target_master         # 마스터를 대상으로 지정 불가 (추방 등)
+    handle: toast
+  - name: guild_emblem_not_found             # 존재하지 않는 엠블럼 번호
+    handle: toast
+  - name: guild_storage_item_not_stackable   # 창고 입고 대상이 스택형이 아님 (unique/instanced 거부)
+    handle: toast
+  - name: guild_storage_full                 # 창고 슬롯 상한(현재 레벨 MaxStorageSlots) 초과
+    handle: toast
+  - name: guild_storage_insufficient         # 보유 수량보다 많이 출고 시도
+    handle: toast

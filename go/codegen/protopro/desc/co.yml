@@ -170,6 +170,81 @@ protocols:
         type: array.int32
       - name: path_y
         type: array.int32
+  # 길드 스냅샷 (guilds row). level 은 exp 에서 파생되므로(wguild.CalcLevel) 별도 필드 없이 exp 만 실어 보낸다.
+  - name: guild
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: server_id
+        type: cms.server_id
+      - name: name
+        type: string
+      - name: master_user_id
+        type: cms.user_id
+      - name: join_policy
+        type: enum.guild_join_policy
+      - name: member_count # 현재 길드원 수 (파생 집계값)
+        type: int32
+      - name: exp # 길드 경험치. 레벨은 이 값으로 파생 (이번 빌드는 exp 소스 없음 → 항상 0 = 레벨 1)
+        type: int64
+      - name: emblem_no # 선택된 엠블럼 번호 (cms guild_emblem no; 기본 1)
+        type: int32
+      - name: created_unix_sec
+        type: int64
+  # 길드 창고 슬롯 (guild_items row). 스택형 전용이라 item_no + amount 만 — item_id/lv/opt 없음.
+  - name: guild_item
+    fields:
+      - name: item_no
+        type: cms.item_no
+      - name: amount
+        type: int64
+  # 길드원 (guild_members row). name 은 조회 시점 닉네임.
+  - name: guild_member
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: name
+        type: string
+      - name: role
+        type: enum.guild_role
+      - name: joined_unix_sec
+        type: int64
+  # N1 (guild_join 승인제 신청) — 신청 대상 길드의 모든 매니저(마스터+부마스터)에게 발송.
+  - name: guild_application_msg
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: applicant_id
+        type: cms.user_id
+  # N2 (guild_approve) — 승인된 신청자 본인에게 발송.
+  - name: guild_approved_msg
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+  # N4 (guild_kick) — 추방된 대상 본인에게 발송.
+  - name: guild_kicked_msg
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+  # N5 (guild_transfer_master) — 신규 마스터 본인에게만 발송 (구 마스터에게는 미발송).
+  - name: guild_master_changed_msg
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: old_master_id
+        type: cms.user_id
+  # N3 (guild_reject) — 거절된 신청자 본인에게 발송.
+  - name: guild_rejected_msg
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+  # N6 (guild_appoint_vice / guild_remove_vice) — role 변경 대상 본인에게 발송. 두 API 모두 이 메시지를 재사용.
+  - name: guild_role_changed_msg
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+      - name: new_role
+        type: enum.guild_role
   - name: hero_stat
     fields:
       - name: stat_val

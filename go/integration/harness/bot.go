@@ -70,6 +70,40 @@ func PrepareDevToPlay(baseURL string) (*kaiju.FKaiju, error) {
 	return k, nil
 }
 
+// PrepareDevCloneToPlay — 같은 dev 계정으로 **재로그인**해 새 kaiju 봇(새 세션)을
+// 만든다. in-process `lobbyd_test.prepareDevCloneToPlay` 의 통합 환경 대응.
+//
+// 용도: 길드처럼 로그인 스윕(ReqStatus)에 실리지 않는 온디맨드 도메인의 "재로그인
+// 후에도 멤버십/역할이 DB 에서 다시 로드되어 유지되나" 를 서버 재접속 관점에서
+// 검증할 때. 재로그인은 원본 세션을 dup-login kick 하므로, 호출 후에는 반환된
+// clone 봇만 사용한다(원본으로 추가 API 호출 금지). 계정이 동일하므로 cleanup 은
+// 원본 한 쪽만 `RemoveKaijuFromDb` 하면 충분(같은 account/user 를 idempotent 하게 정리).
+func PrepareDevCloneToPlay(baseURL string, exist *kaiju.FKaiju) (*kaiju.FKaiju, error) {
+	zapper.InitForTest()
+	kaiju.Init("X-Secret-Session")
+	k := kaiju.New(&kaiju.FConfig{
+		BaseUrl:    baseURL,
+		HttpClient: &http.Client{Timeout: 8 * time.Second},
+	})
+
+	account := exist.DevAccount()
+	k.DevLogin(account, exist.DevPassword())
+	if err := k.GetLastErr(); err != nil {
+		return nil, fmt.Errorf("DevLogin clone(%s): %w", account, err)
+	}
+	if len(k.Nickname()) == 0 {
+		k.RegisterNickname(random.Alphabet(int(cms.NicknameMaxLength)))
+		if err := k.GetLastErr(); err != nil {
+			return nil, fmt.Errorf("RegisterNickname clone(%s): %w", account, err)
+		}
+	}
+	k.ReqStatus()
+	if err := k.GetLastErr(); err != nil {
+		return nil, fmt.Errorf("ReqStatus clone(%s): %w", account, err)
+	}
+	return k, nil
+}
+
 // PrepareDevToPlayWithChat — `PrepareDevToPlay` + `ReqRegisterChat` 까지. 봇이
 // pushd 와 sticky register 까지 마쳐 봇별 pushd URL (`k.PushdUrl()`) 이 채워짐.
 // load test 의 multi-pushd 분산 검증에 사용.

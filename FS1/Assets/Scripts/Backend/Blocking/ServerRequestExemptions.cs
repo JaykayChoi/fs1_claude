@@ -48,6 +48,14 @@ namespace FS1.Backend.Blocking
         public const string AuctionQueryProducts = "Auction.QueryProducts";
         public const string AuctionQuerySalePrices = "Auction.QuerySalePrices";
 
+        // Guild.Status / Guild.Members / Guild.Search / Guild.StorageGet are user-gesture READS
+        // (guild panel open / member list / directory search / vault open) — no double-submit
+        // harm, same rationale as Trade.GetPortStatus. Every mutating guild op blocks.
+        public const string GuildStatus = "Guild.Status";
+        public const string GuildMembers = "Guild.Members";
+        public const string GuildSearch = "Guild.Search";
+        public const string GuildStorageGet = "Guild.StorageGet";
+
         private static readonly HashSet<string> ExemptLabels = new()
         {
             TradeGetPortStatus,
@@ -59,6 +67,10 @@ namespace FS1.Backend.Blocking
             AuctionStatus,
             AuctionQueryProducts,
             AuctionQuerySalePrices,
+            GuildStatus,
+            GuildMembers,
+            GuildSearch,
+            GuildStorageGet,
         };
 
         // True when the given route label must NOT raise the input block. The

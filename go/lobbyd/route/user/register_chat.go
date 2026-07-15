@@ -25,7 +25,8 @@ import (
 //
 // Phase G2 의 흐름 (compensation rollback 포함):
 //  1. 닉네임 미설정이면 거절 (pushd 사용자 표시명이 nickname이라 필수).
-//  2. 길드 ID는 본 이터레이션 범위에서 cms.GuildIdInvalid 고정.
+//  2. 길드 ID는 wdb.LoadGuildByUser 로 호출자의 현재 길드를 조회해 넘긴다 — pushd handleRegister 가
+//     GuildId != GuildIdInvalid 일 때 세션을 chat:guild:{gid} 에 구독시킨다 (로그인 시 자동 구독).
 //  3. existing last_pushd_id 가 fresh live 면 재사용, 아니면 P2C pick (walking-
 //     skeleton: 첫 live entry). 0/dead 노드는 새로 선택.
 //  4. notifier.RegisterUser(... pushdNodeId) 호출 — pushd 에 세션 생성.
@@ -38,7 +39,6 @@ import (
 // CAS 가 자기 자신 nodeId 를 재claim 하므로 idempotent.
 //
 // FS1: 레거시 6번째 인자(ChatProfileImageNo) 는 cms.FChatProfileImageNo 미생성이라 제거.
-// FS1: UserGuild.GuildId 캐시 미구현 (guild 미복원).
 func handleRegisterChat(c *gin.Context) {
 	packet := &c2l.FRegisterChat{}
 	if err := c.ShouldBindJSON(packet); err != nil {
@@ -58,8 +58,16 @@ func handleRegisterChat(c *gin.Context) {
 		return
 	}
 
-	// FS1: guild 미복원 — globalChannel only 범위라 GuildIdInvalid 고정.
+	// 호출자의 현재 길드를 조회해 pushd 가 로그인 시 chat:guild:{gid} 를 구독하도록 실제 id 를 넘긴다.
+	// transient DB 에러로 로그인(=chat 등록) 자체를 실패시키지 않는다 — Warn 후 Invalid 로 진행
+	// (길드 채널 미구독). guild 미가입이면 (nil) 그대로 Invalid.
 	guildId := cms.GuildIdInvalid
+	if g, err := wdb.LoadGuildByUser(s.UserId()); err != nil {
+		zapper.Warn("handleRegisterChat: LoadGuildByUser failed — registering without guild channel",
+			"UserId", int(s.UserId()), "Error", err)
+	} else if g != nil {
+		guildId = g.GuildId
+	}
 
 	if !gconf.IsPushdEnabled {
 		// pushd 비활성화 — 빈 PushdUrl. 클라가 chat 기능 disabled 인지 알 수 있음.

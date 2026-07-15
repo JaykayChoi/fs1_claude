@@ -325,6 +325,88 @@ CREATE TABLE auction_sales (
 CREATE INDEX idx_auction_sales_user_id ON auction_sales(user_id);
 ```
 
+## guilds
+
+The save's own guild (길드) — the localbackend mirror of the go `guilds` table. The go table is
+GLOBAL (PK = guild_id, server_id-scoped); the localbackend adds the `user_id` partition key (FK →
+users CASCADE, the per-save invariant) and single-player holds 0..1 rows (the save's own guild).
+`guild_id` is INTEGER (SQLite 64-bit) to match the go BIGINT/uint64; minted per-save as
+`MAX(guild_id)+1` (runtime-specific, NOT parity-mirrored — go mints a sqflake). `exp` drives the
+DERIVED level (never stored); it stays 0 this build (no exp source → every guild is level 1).
+`server_id` is inert (always 1 in single-player, auction parity). `created_unix_sec` is unix SECONDS.
+
+```sql
+CREATE TABLE guilds (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    guild_id INTEGER NOT NULL,
+    server_id INTEGER NOT NULL DEFAULT 1,
+    master_user_id INTEGER NOT NULL,
+    name TEXT NOT NULL,
+    join_policy INTEGER NOT NULL DEFAULT 0,
+    exp INTEGER NOT NULL DEFAULT 0,
+    emblem_no INTEGER NOT NULL DEFAULT 1,
+    created_unix_sec INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, guild_id)
+);
+
+CREATE INDEX idx_guilds_user_id ON guilds(user_id);
+```
+
+## guild_members
+
+The membership source of truth (guild_members mirror). Single-player holds exactly ONE row per
+guild — the save user as Master (the social ops that would add foreign members are no-op, SF-3).
+`role` is the EGuildRole enum (0=Master, 1=Vice, 2=Member). `joined_unix_sec` is unix SECONDS.
+
+```sql
+CREATE TABLE guild_members (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    guild_id INTEGER NOT NULL,
+    member_user_id INTEGER NOT NULL,
+    role INTEGER NOT NULL,
+    joined_unix_sec INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, member_user_id)
+);
+
+CREATE INDEX idx_guild_members_user_id ON guild_members(user_id);
+```
+
+## guild_applicants
+
+Pending join applications (guild_applicants mirror). INERT in single-player — join/approve/reject
+are no-op (SF-3), so this table stays EMPTY. Created for go schema-parity + forward-consistency.
+
+```sql
+CREATE TABLE guild_applicants (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    guild_id INTEGER NOT NULL,
+    applicant_user_id INTEGER NOT NULL,
+    applied_unix_sec INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, applicant_user_id)
+);
+
+CREATE INDEX idx_guild_applicants_user_id ON guild_applicants(user_id);
+```
+
+## guild_items
+
+The shared per-guild vault (guild_items mirror) — STACKABLE-ONLY by design: `item_no`+`amount`
+only, no `item_id`/`lv`/`opt`, so the deposit path rejects any unique/instanced/Money item
+(`GuildStorageItemNotStackable`) rather than flatten it. Distinct-slot count ≤ the current level's
+`MaxStorageSlots`. Deposit/withdraw are gated on the first fleet being docked at the homestead.
+
+```sql
+CREATE TABLE guild_items (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    guild_id INTEGER NOT NULL,
+    item_no INTEGER NOT NULL,
+    amount INTEGER NOT NULL,
+    PRIMARY KEY (user_id, guild_id, item_no)
+);
+
+CREATE INDEX idx_guild_items_user_id ON guild_items(user_id);
+```
+
 ## redis
 
 Generic key/value store — the localbackend mirror of the go server's persistent Redis (trade 시세 /

@@ -113,6 +113,89 @@ namespace FS1.Network.Clients
             Action<L2C.TownInvest> onSuccess = null,
             Action<Proto> onError = null);
 
+        // Guild (길드) requests — the CRUD lifecycle + emblem + shared storage vault. Surfaced to
+        // gameplay only through IGuildBackend (ports-always); RemoteGuildBackend wraps these 1:1.
+        UniTask<NetworkResponse<L2C.GuildCreate>> ReqGuildCreate(
+            string name, EGuildJoinPolicy joinPolicy,
+            Action<L2C.GuildCreate> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildJoin>> ReqGuildJoin(
+            GuildId guildId,
+            Action<L2C.GuildJoin> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildApprove>> ReqGuildApprove(
+            GuildId guildId, UserId userId,
+            Action<L2C.GuildApprove> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildReject>> ReqGuildReject(
+            GuildId guildId, UserId userId,
+            Action<L2C.GuildReject> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildLeave>> ReqGuildLeave(
+            Action<L2C.GuildLeave> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildKick>> ReqGuildKick(
+            UserId userId,
+            Action<L2C.GuildKick> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildTransferMaster>> ReqGuildTransferMaster(
+            UserId userId,
+            Action<L2C.GuildTransferMaster> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildAppointVice>> ReqGuildAppointVice(
+            UserId userId,
+            Action<L2C.GuildAppointVice> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildRemoveVice>> ReqGuildRemoveVice(
+            UserId userId,
+            Action<L2C.GuildRemoveVice> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildDisband>> ReqGuildDisband(
+            Action<L2C.GuildDisband> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildStatus>> ReqGuildStatus(
+            Action<L2C.GuildStatus> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildMembers>> ReqGuildMembers(
+            GuildId guildId,
+            Action<L2C.GuildMembers> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildSearch>> ReqGuildSearch(
+            string text,
+            Action<L2C.GuildSearch> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildSetEmblem>> ReqGuildSetEmblem(
+            int emblemNo,
+            Action<L2C.GuildSetEmblem> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildStorageGet>> ReqGuildStorageGet(
+            Action<L2C.GuildStorageGet> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildStorageDeposit>> ReqGuildStorageDeposit(
+            ItemNo itemNo, long amount,
+            Action<L2C.GuildStorageDeposit> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildStorageWithdraw>> ReqGuildStorageWithdraw(
+            ItemNo itemNo, long amount,
+            Action<L2C.GuildStorageWithdraw> onSuccess = null,
+            Action<Proto> onError = null);
+
         // item/loadCargo — move `count` of `itemNo` (goods only) from the itemstore into
         // the fleet's cargo hold. Response carries the updated Fleet + a consume ItemDiff.
         // State-mutating (cargo grows, itemstore shrinks) — NOT eligible for SendWithRetry.

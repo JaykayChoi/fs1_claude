@@ -58,37 +58,54 @@ namespace FS1.Network.L2C
         FleetPath = 37,
         FleetStatus = 38,
         FleetTarget = 39,
-        ItemLoadCargo = 40,
-        ItemStatus = 41,
-        ItemUnloadAllCargo = 42,
-        ItemUnloadCargo = 43,
-        Login = 44,
-        Logout = 45,
-        MailDelete = 46,
-        MailRead = 47,
-        MailReceive = 48,
-        MailReceiveAll = 49,
-        MailStatus = 50,
-        Pong = 51,
-        PortStatus = 52,
-        PrologueCompleted = 53,
-        RegisterChat = 54,
-        RegisterNickname = 55,
-        ServiceStatus = 56,
-        TownInvest = 57,
-        TrackMainQuestAccept = 58,
-        TrackMainQuestReward = 59,
-        TrackMainQuestComplete = 60,
-        TrackStatus = 61,
-        TradeBuy = 62,
-        TradePortStatus = 63,
-        TradeSell = 64,
-        Verify = 65,
+        GuildAppointVice = 40,
+        GuildApprove = 41,
+        GuildCreate = 42,
+        GuildDisband = 43,
+        GuildJoin = 44,
+        GuildKick = 45,
+        GuildLeave = 46,
+        GuildMembers = 47,
+        GuildReject = 48,
+        GuildRemoveVice = 49,
+        GuildSearch = 50,
+        GuildSetEmblem = 51,
+        GuildStatus = 52,
+        GuildStorageDeposit = 53,
+        GuildStorageGet = 54,
+        GuildStorageWithdraw = 55,
+        GuildTransferMaster = 56,
+        ItemLoadCargo = 57,
+        ItemStatus = 58,
+        ItemUnloadAllCargo = 59,
+        ItemUnloadCargo = 60,
+        Login = 61,
+        Logout = 62,
+        MailDelete = 63,
+        MailRead = 64,
+        MailReceive = 65,
+        MailReceiveAll = 66,
+        MailStatus = 67,
+        Pong = 68,
+        PortStatus = 69,
+        PrologueCompleted = 70,
+        RegisterChat = 71,
+        RegisterNickname = 72,
+        ServiceStatus = 73,
+        TownInvest = 74,
+        TrackMainQuestAccept = 75,
+        TrackMainQuestReward = 76,
+        TrackMainQuestComplete = 77,
+        TrackStatus = 78,
+        TradeBuy = 79,
+        TradePortStatus = 80,
+        TradeSell = 81,
+        Verify = 82,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 66;
+        public const int Max = 83;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -541,6 +558,186 @@ namespace FS1.Network.L2C
         public EL2cType PacketType()
         {
             return EL2cType.FleetTarget;
+        }
+    }
+
+    [Serializable]
+    public class GuildAppointVice : IL2cPacket
+    {
+        public Guild Guild { get; set; }
+        public List<GuildMember> Members { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildAppointVice;
+        }
+    }
+
+    [Serializable]
+    public class GuildApprove : IL2cPacket
+    {
+        public Guild Guild { get; set; }
+        public List<GuildMember> Members { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildApprove;
+        }
+    }
+
+    [Serializable]
+    public class GuildCreate : IL2cPacket
+    {
+        public Guild Guild { get; set; }
+        public List<GuildMember> Members { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildCreate;
+        }
+    }
+
+    [Serializable]
+    public class GuildDisband : IL2cPacket
+    {
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildDisband;
+        }
+    }
+
+    [Serializable]
+    public class GuildJoin : IL2cPacket
+    {
+        public Guild Guild { get; set; }
+        public List<GuildMember> Members { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildJoin;
+        }
+    }
+
+    [Serializable]
+    public class GuildKick : IL2cPacket
+    {
+        public Guild Guild { get; set; }
+        public List<GuildMember> Members { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildKick;
+        }
+    }
+
+    [Serializable]
+    public class GuildLeave : IL2cPacket
+    {
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildLeave;
+        }
+    }
+
+    [Serializable]
+    public class GuildMembers : IL2cPacket
+    {
+        public List<GuildMember> Members { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildMembers;
+        }
+    }
+
+    [Serializable]
+    public class GuildReject : IL2cPacket
+    {
+        public Guild Guild { get; set; }
+        public List<GuildMember> Members { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildReject;
+        }
+    }
+
+    [Serializable]
+    public class GuildRemoveVice : IL2cPacket
+    {
+        public Guild Guild { get; set; }
+        public List<GuildMember> Members { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildRemoveVice;
+        }
+    }
+
+    [Serializable]
+    public class GuildSearch : IL2cPacket
+    {
+        public List<Guild> Guilds { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildSearch;
+        }
+    }
+
+    [Serializable]
+    public class GuildSetEmblem : IL2cPacket
+    {
+        public Guild Guild { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildSetEmblem;
+        }
+    }
+
+    [Serializable]
+    public class GuildStatus : IL2cPacket
+    {
+        public Guild Guild { get; set; }
+        public List<GuildMember> Members { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildStatus;
+        }
+    }
+
+    [Serializable]
+    public class GuildStorageDeposit : IL2cPacket
+    {
+        public List<GuildItem> Items { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildStorageDeposit;
+        }
+    }
+
+    [Serializable]
+    public class GuildStorageGet : IL2cPacket
+    {
+        public List<GuildItem> Items { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildStorageGet;
+        }
+    }
+
+    [Serializable]
+    public class GuildStorageWithdraw : IL2cPacket
+    {
+        public List<GuildItem> Items { get; set; }
+        public List<Item> ItemDiff { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildStorageWithdraw;
+        }
+    }
+
+    [Serializable]
+    public class GuildTransferMaster : IL2cPacket
+    {
+        public Guild Guild { get; set; }
+        public List<GuildMember> Members { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildTransferMaster;
         }
     }
 

@@ -17,6 +17,7 @@ import (
 	"fs1/lobbyd/route/crew"
 	"fs1/lobbyd/route/facility"
 	"fs1/lobbyd/route/fleet"
+	"fs1/lobbyd/route/guild"
 	"fs1/lobbyd/route/item"
 	"fs1/lobbyd/route/mail"
 	"fs1/lobbyd/route/port"
@@ -49,6 +50,7 @@ func RouteSession(w *websvc.FWebSvc) {
 		crew.Route(secure)
 		fleet.Route(secure)
 		mail.Route(secure)
+		guild.Route(secure)
 		// FS1: social/shop/checkin 미구현
 		port.Route(secure) // MUST be immediately before track.Route — port/status loads before track/status in the sweep
 		track.Route(secure)

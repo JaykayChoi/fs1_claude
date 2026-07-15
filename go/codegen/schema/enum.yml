@@ -30,9 +30,16 @@
 - name: facility_type
   elems: [production, decoration, house, dock, ship, marketplace, storage, gover, shipyard]
 - name: game_event_type
-  elems: [new_mail]
+  elems: [new_mail, guild_application, guild_approved, guild_rejected, guild_kicked,
+    guild_master_changed, guild_role_changed]
 - name: gm_ban_status
   elems: [none, suspended, banned]
+# 길드 가입 정책. auto=즉시 가입, approval=마스터/부마스터 승인 필요.
+- name: guild_join_policy
+  elems: [auto, approval]
+# 길드 내 역할. master=길드장(1인), vice=부길드장, member=일반 길드원.
+- name: guild_role
+  elems: [master, vice, member]
 - name: inventory_category
   elems: [none, goods, facility, item]
 - name: item_grade

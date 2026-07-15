@@ -207,6 +207,189 @@ namespace FS1.Network.Clients
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.GuildCreate>> ReqGuildCreate(
+            string name, EGuildJoinPolicy joinPolicy,
+            Action<L2C.GuildCreate> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildCreate;
+            return SendAsync<C2L.GuildCreate, L2C.GuildCreate>(
+                url, new C2L.GuildCreate { Name = name, JoinPolicy = joinPolicy },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildJoin>> ReqGuildJoin(
+            GuildId guildId,
+            Action<L2C.GuildJoin> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildJoin;
+            return SendAsync<C2L.GuildJoin, L2C.GuildJoin>(
+                url, new C2L.GuildJoin { GuildId = guildId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildApprove>> ReqGuildApprove(
+            GuildId guildId, UserId userId,
+            Action<L2C.GuildApprove> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildApprove;
+            return SendAsync<C2L.GuildApprove, L2C.GuildApprove>(
+                url, new C2L.GuildApprove { GuildId = guildId, UserId = userId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildReject>> ReqGuildReject(
+            GuildId guildId, UserId userId,
+            Action<L2C.GuildReject> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildReject;
+            return SendAsync<C2L.GuildReject, L2C.GuildReject>(
+                url, new C2L.GuildReject { GuildId = guildId, UserId = userId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildLeave>> ReqGuildLeave(
+            Action<L2C.GuildLeave> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildLeave;
+            return SendAsync<C2L.GuildLeave, L2C.GuildLeave>(
+                url, new C2L.GuildLeave(),
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildKick>> ReqGuildKick(
+            UserId userId,
+            Action<L2C.GuildKick> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildKick;
+            return SendAsync<C2L.GuildKick, L2C.GuildKick>(
+                url, new C2L.GuildKick { UserId = userId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildTransferMaster>> ReqGuildTransferMaster(
+            UserId userId,
+            Action<L2C.GuildTransferMaster> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildTransferMaster;
+            return SendAsync<C2L.GuildTransferMaster, L2C.GuildTransferMaster>(
+                url, new C2L.GuildTransferMaster { UserId = userId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildAppointVice>> ReqGuildAppointVice(
+            UserId userId,
+            Action<L2C.GuildAppointVice> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildAppointVice;
+            return SendAsync<C2L.GuildAppointVice, L2C.GuildAppointVice>(
+                url, new C2L.GuildAppointVice { UserId = userId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildRemoveVice>> ReqGuildRemoveVice(
+            UserId userId,
+            Action<L2C.GuildRemoveVice> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildRemoveVice;
+            return SendAsync<C2L.GuildRemoveVice, L2C.GuildRemoveVice>(
+                url, new C2L.GuildRemoveVice { UserId = userId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildDisband>> ReqGuildDisband(
+            Action<L2C.GuildDisband> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildDisband;
+            return SendAsync<C2L.GuildDisband, L2C.GuildDisband>(
+                url, new C2L.GuildDisband(),
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildStatus>> ReqGuildStatus(
+            Action<L2C.GuildStatus> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildStatus;
+            return SendAsync<C2L.GuildStatus, L2C.GuildStatus>(
+                url, new C2L.GuildStatus(),
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildMembers>> ReqGuildMembers(
+            GuildId guildId,
+            Action<L2C.GuildMembers> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildMembers;
+            return SendAsync<C2L.GuildMembers, L2C.GuildMembers>(
+                url, new C2L.GuildMembers { GuildId = guildId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildSearch>> ReqGuildSearch(
+            string text,
+            Action<L2C.GuildSearch> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildSearch;
+            return SendAsync<C2L.GuildSearch, L2C.GuildSearch>(
+                url, new C2L.GuildSearch { Text = text },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildSetEmblem>> ReqGuildSetEmblem(
+            int emblemNo,
+            Action<L2C.GuildSetEmblem> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildSetEmblem;
+            return SendAsync<C2L.GuildSetEmblem, L2C.GuildSetEmblem>(
+                url, new C2L.GuildSetEmblem { EmblemNo = emblemNo },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildStorageGet>> ReqGuildStorageGet(
+            Action<L2C.GuildStorageGet> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildStorageGet;
+            return SendAsync<C2L.GuildStorageGet, L2C.GuildStorageGet>(
+                url, new C2L.GuildStorageGet(),
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildStorageDeposit>> ReqGuildStorageDeposit(
+            ItemNo itemNo, long amount,
+            Action<L2C.GuildStorageDeposit> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildStorageDeposit;
+            return SendAsync<C2L.GuildStorageDeposit, L2C.GuildStorageDeposit>(
+                url, new C2L.GuildStorageDeposit { ItemNo = itemNo, Amount = amount },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildStorageWithdraw>> ReqGuildStorageWithdraw(
+            ItemNo itemNo, long amount,
+            Action<L2C.GuildStorageWithdraw> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildStorageWithdraw;
+            return SendAsync<C2L.GuildStorageWithdraw, L2C.GuildStorageWithdraw>(
+                url, new C2L.GuildStorageWithdraw { ItemNo = itemNo, Amount = amount },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.ItemLoadCargo>> ReqItemLoadCargo(
             DefaultFleetNo fleetIdx, ItemNo itemNo, int count,
             Action<L2C.ItemLoadCargo> onSuccess = null,

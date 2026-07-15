@@ -868,7 +868,13 @@ namespace FS1.Cms
     public enum EGameEventType : byte
     {
         NewMail = 0,
-        Max = 1
+        GuildApplication = 1,
+        GuildApproved = 2,
+        GuildRejected = 3,
+        GuildKicked = 4,
+        GuildMasterChanged = 5,
+        GuildRoleChanged = 6,
+        Max = 7
     }
 
     public static class EGameEventTypeExtensions
@@ -876,14 +882,26 @@ namespace FS1.Cms
         private static readonly Dictionary<string, EGameEventType> nameToValue = new Dictionary<string, EGameEventType>(StringComparer.OrdinalIgnoreCase)
         {
             { "NewMail", EGameEventType.NewMail },
+            { "GuildApplication", EGameEventType.GuildApplication },
+            { "GuildApproved", EGameEventType.GuildApproved },
+            { "GuildRejected", EGameEventType.GuildRejected },
+            { "GuildKicked", EGameEventType.GuildKicked },
+            { "GuildMasterChanged", EGameEventType.GuildMasterChanged },
+            { "GuildRoleChanged", EGameEventType.GuildRoleChanged },
         };
         
         private static readonly Dictionary<EGameEventType, string> valueToName = new Dictionary<EGameEventType, string>
         {
             { EGameEventType.NewMail, "NewMail" },
+            { EGameEventType.GuildApplication, "GuildApplication" },
+            { EGameEventType.GuildApproved, "GuildApproved" },
+            { EGameEventType.GuildRejected, "GuildRejected" },
+            { EGameEventType.GuildKicked, "GuildKicked" },
+            { EGameEventType.GuildMasterChanged, "GuildMasterChanged" },
+            { EGameEventType.GuildRoleChanged, "GuildRoleChanged" },
         };
         
-        public const int Max = 1;
+        public const int Max = 7;
         
         public static bool IsValid(this EGameEventType value)
         {
@@ -963,6 +981,117 @@ namespace FS1.Cms
         }
         
         public static EGmBanStatus Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum EGuildJoinPolicy : byte
+    {
+        Auto = 0,
+        Approval = 1,
+        Max = 2
+    }
+
+    public static class EGuildJoinPolicyExtensions
+    {
+        private static readonly Dictionary<string, EGuildJoinPolicy> nameToValue = new Dictionary<string, EGuildJoinPolicy>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Auto", EGuildJoinPolicy.Auto },
+            { "Approval", EGuildJoinPolicy.Approval },
+        };
+        
+        private static readonly Dictionary<EGuildJoinPolicy, string> valueToName = new Dictionary<EGuildJoinPolicy, string>
+        {
+            { EGuildJoinPolicy.Auto, "Auto" },
+            { EGuildJoinPolicy.Approval, "Approval" },
+        };
+        
+        public const int Max = 2;
+        
+        public static bool IsValid(this EGuildJoinPolicy value)
+        {
+            return value < EGuildJoinPolicy.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EGuildJoinPolicy value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EGuildJoinPolicy value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EGuildJoinPolicy Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum EGuildRole : byte
+    {
+        Master = 0,
+        Vice = 1,
+        Member = 2,
+        Max = 3
+    }
+
+    public static class EGuildRoleExtensions
+    {
+        private static readonly Dictionary<string, EGuildRole> nameToValue = new Dictionary<string, EGuildRole>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Master", EGuildRole.Master },
+            { "Vice", EGuildRole.Vice },
+            { "Member", EGuildRole.Member },
+        };
+        
+        private static readonly Dictionary<EGuildRole, string> valueToName = new Dictionary<EGuildRole, string>
+        {
+            { EGuildRole.Master, "Master" },
+            { EGuildRole.Vice, "Vice" },
+            { EGuildRole.Member, "Member" },
+        };
+        
+        public const int Max = 3;
+        
+        public static bool IsValid(this EGuildRole value)
+        {
+            return value < EGuildRole.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EGuildRole value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EGuildRole value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EGuildRole Parse(string name)
         {
             if (nameToValue.TryGetValue(name, out var value))
             {

@@ -197,6 +197,28 @@ namespace FS1.Network.Core
             // the trade 시세 domain reads a port's commerce level from it cross-domain.
             public const string TownInvest = "/secure/town/invest";
 
+            // Guild routes (lobbyd /secure/guild/*). The full CRUD lifecycle + emblem + the shared
+            // storage vault. These are surfaced to gameplay only through IGuildBackend (ports-always);
+            // the RemoteGuildBackend adapter wraps the matching ReqGuild* on ILobbyClient. Chat + push
+            // are NOT here — they are pushd/chat, on the STEAM_BUILD_MODE excluded list (no localbackend twin).
+            public const string GuildCreate = "/secure/guild/create";
+            public const string GuildJoin = "/secure/guild/join";
+            public const string GuildApprove = "/secure/guild/approve";
+            public const string GuildReject = "/secure/guild/reject";
+            public const string GuildLeave = "/secure/guild/leave";
+            public const string GuildKick = "/secure/guild/kick";
+            public const string GuildTransferMaster = "/secure/guild/transferMaster";
+            public const string GuildAppointVice = "/secure/guild/appointVice";
+            public const string GuildRemoveVice = "/secure/guild/removeVice";
+            public const string GuildDisband = "/secure/guild/disband";
+            public const string GuildStatus = "/secure/guild/status";
+            public const string GuildMembers = "/secure/guild/members";
+            public const string GuildSearch = "/secure/guild/search";
+            public const string GuildSetEmblem = "/secure/guild/setEmblem";
+            public const string GuildStorageGet = "/secure/guild/storageGet";
+            public const string GuildStorageDeposit = "/secure/guild/storageDeposit";
+            public const string GuildStorageWithdraw = "/secure/guild/storageWithdraw";
+
             // gatewayd 직접 라우트 (NetworkConfig.GatewayAddress 와 조합).
             // /endpoint/status 가 multi-node 운영 시 클라에 동적 lobbyd / pushd URL 반환.
             public const string EndpointStatus = "/endpoint/status";

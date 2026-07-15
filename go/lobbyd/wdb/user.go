@@ -31,12 +31,41 @@ func appendUserLevelUpdate(batch dbe.IBatch, userId cms.FUserId, userLevel *int3
 	)
 }
 
+// appendUserGuildIdUpdate appends a GUARDED users.guild_id compare-and-set to a batch.
+// It is the users-first (rank 5) leg of every guild membership composite (wdb/guild.go),
+// so it MUST be appended BEFORE any guild table write, keeping the tx strictly ascending
+// (users(5) → guilds(20) → guild_members(21) → …).
+//
+//   - newGuildId  — the value to WRITE: a minted guild id when creating/joining/approving,
+//     0 when leaving/kicking/disbanding.
+//   - expectGuildId — the value guild_id MUST currently hold for the write to land: 0 for
+//     create/join/approve (the user must NOT already be in a guild) or the current guild id
+//     for leave/kick/disband (the user must currently belong to THAT guild).
+//
+// The `WHERE guild_id = expectGuildId` clause is the concurrency guard (FS1 batches cannot
+// take a SELECT … FOR UPDATE — see the header of wdb/guild.go): during a dup-login window
+// two live sessions could each try to write the pointer, but only the one whose precondition
+// still holds matches a row; the loser matches 0 rows, ModifySingle fails the batch, and the
+// WHOLE guild mutation rolls back. Mirrors SaveExpandTile's compare-and-set on
+// homestead_expansion_count.
+func appendUserGuildIdUpdate(batch dbe.IBatch, userId cms.FUserId, newGuildId, expectGuildId cms.FGuildId) {
+	batch.ModifySingle(
+		`UPDATE users SET guild_id = ?, updated_dt = CURRENT_TIMESTAMP()
+		 WHERE user_id = ? AND guild_id = ?`,
+		newGuildId, userId, expectGuildId,
+	)
+}
+
 // user table
 type FUser struct {
 	Id                      cms.FUserId
 	RegServer               co.FRegServer
 	LogoutTime              time.Time
 	HomesteadExpansionCount int
+	// Denormalized guild-membership pointer (users.guild_id, BIGINT; 0 == not in a guild).
+	// Rides the login users load so a member's guild id is available without a guild_members
+	// lookup. cms.FGuildId is a 64-bit sqflake id (id.yml guild: uint64), matching the BIGINT column.
+	GuildId cms.FGuildId
 	// True once the user has watched the prologue cutscene (users.is_prologue_seen,
 	// TINYINT 0/1). New rows rely on the column DEFAULT '0' (CreateUser does not name
 	// it), so a fresh user always sees the prologue.
@@ -44,9 +73,9 @@ type FUser struct {
 }
 
 func GetUser(accountId cms.FAccountId, serverId cms.FServerId) (*FUser, error) {
-	// FS1: DB에 없는 컬럼 제외 (guild_id, guild_donation_count, guild_donation_reset_counter, last_broadcast_mail_id)
+	// FS1: DB에 없는 컬럼 제외 (guild_donation_count, guild_donation_reset_counter, last_broadcast_mail_id)
 	const query string = `
-	SELECT user_id, server_flag, last_logout_dt, homestead_expansion_count, is_prologue_seen
+	SELECT user_id, server_flag, last_logout_dt, homestead_expansion_count, is_prologue_seen, guild_id
 	FROM users
 	WHERE account_id = ? AND server_id = ?
 	`
@@ -57,7 +86,7 @@ func GetUser(accountId cms.FAccountId, serverId cms.FServerId) (*FUser, error) {
 	var prologueSeenRaw int8
 
 	err := gDbe.QueryRow(query, accountId, serverId).Scan(&res.Id, &res.RegServer.ServerFlag,
-		&logoutTime, &res.HomesteadExpansionCount, &prologueSeenRaw,
+		&logoutTime, &res.HomesteadExpansionCount, &prologueSeenRaw, &res.GuildId,
 	)
 	if err != nil {
 		return nil, err

@@ -59,36 +59,53 @@ namespace FS1.Network.C2L
         FleetPath = 38,
         FleetStatus = 39,
         FleetTarget = 40,
-        ItemLoadCargo = 41,
-        ItemStatus = 42,
-        ItemUnloadAllCargo = 43,
-        ItemUnloadCargo = 44,
-        Logout = 45,
-        MailDelete = 46,
-        MailRead = 47,
-        MailReceive = 48,
-        MailReceiveAll = 49,
-        MailStatus = 50,
-        Ping = 51,
-        PortStatus = 52,
-        PrologueCompleted = 53,
-        RegisterChat = 54,
-        RegisterNickname = 55,
-        ServiceStatus = 56,
-        TownInvest = 57,
-        TrackMainQuestAccept = 58,
-        TrackMainQuestReward = 59,
-        TrackMainQuestComplete = 60,
-        TrackStatus = 61,
-        TradeBuy = 62,
-        TradePortStatus = 63,
-        TradeSell = 64,
-        Verify = 65,
+        GuildAppointVice = 41,
+        GuildApprove = 42,
+        GuildCreate = 43,
+        GuildDisband = 44,
+        GuildJoin = 45,
+        GuildKick = 46,
+        GuildLeave = 47,
+        GuildMembers = 48,
+        GuildReject = 49,
+        GuildRemoveVice = 50,
+        GuildSearch = 51,
+        GuildSetEmblem = 52,
+        GuildStatus = 53,
+        GuildStorageDeposit = 54,
+        GuildStorageGet = 55,
+        GuildStorageWithdraw = 56,
+        GuildTransferMaster = 57,
+        ItemLoadCargo = 58,
+        ItemStatus = 59,
+        ItemUnloadAllCargo = 60,
+        ItemUnloadCargo = 61,
+        Logout = 62,
+        MailDelete = 63,
+        MailRead = 64,
+        MailReceive = 65,
+        MailReceiveAll = 66,
+        MailStatus = 67,
+        Ping = 68,
+        PortStatus = 69,
+        PrologueCompleted = 70,
+        RegisterChat = 71,
+        RegisterNickname = 72,
+        ServiceStatus = 73,
+        TownInvest = 74,
+        TrackMainQuestAccept = 75,
+        TrackMainQuestReward = 76,
+        TrackMainQuestComplete = 77,
+        TrackStatus = 78,
+        TradeBuy = 79,
+        TradePortStatus = 80,
+        TradeSell = 81,
+        Verify = 82,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 66;
+        public const int Max = 83;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -538,6 +555,177 @@ namespace FS1.Network.C2L
         public EC2lType PacketType()
         {
             return EC2lType.FleetTarget;
+        }
+    }
+
+    [Serializable]
+    public class GuildAppointVice : IC2lPacket
+    {
+        public UserId UserId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildAppointVice;
+        }
+    }
+
+    [Serializable]
+    public class GuildApprove : IC2lPacket
+    {
+        public GuildId GuildId { get; set; }
+        public UserId UserId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildApprove;
+        }
+    }
+
+    [Serializable]
+    public class GuildCreate : IC2lPacket
+    {
+        public string Name { get; set; }
+        public EGuildJoinPolicy JoinPolicy { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildCreate;
+        }
+    }
+
+    [Serializable]
+    public class GuildDisband : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildDisband;
+        }
+    }
+
+    [Serializable]
+    public class GuildJoin : IC2lPacket
+    {
+        public GuildId GuildId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildJoin;
+        }
+    }
+
+    [Serializable]
+    public class GuildKick : IC2lPacket
+    {
+        public UserId UserId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildKick;
+        }
+    }
+
+    [Serializable]
+    public class GuildLeave : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildLeave;
+        }
+    }
+
+    [Serializable]
+    public class GuildMembers : IC2lPacket
+    {
+        public GuildId GuildId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildMembers;
+        }
+    }
+
+    [Serializable]
+    public class GuildReject : IC2lPacket
+    {
+        public GuildId GuildId { get; set; }
+        public UserId UserId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildReject;
+        }
+    }
+
+    [Serializable]
+    public class GuildRemoveVice : IC2lPacket
+    {
+        public UserId UserId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildRemoveVice;
+        }
+    }
+
+    [Serializable]
+    public class GuildSearch : IC2lPacket
+    {
+        public string Text { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildSearch;
+        }
+    }
+
+    [Serializable]
+    public class GuildSetEmblem : IC2lPacket
+    {
+        public int EmblemNo { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildSetEmblem;
+        }
+    }
+
+    [Serializable]
+    public class GuildStatus : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildStatus;
+        }
+    }
+
+    [Serializable]
+    public class GuildStorageDeposit : IC2lPacket
+    {
+        public ItemNo ItemNo { get; set; }
+        public long Amount { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildStorageDeposit;
+        }
+    }
+
+    [Serializable]
+    public class GuildStorageGet : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildStorageGet;
+        }
+    }
+
+    [Serializable]
+    public class GuildStorageWithdraw : IC2lPacket
+    {
+        public ItemNo ItemNo { get; set; }
+        public long Amount { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildStorageWithdraw;
+        }
+    }
+
+    [Serializable]
+    public class GuildTransferMaster : IC2lPacket
+    {
+        public UserId UserId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildTransferMaster;
         }
     }
 

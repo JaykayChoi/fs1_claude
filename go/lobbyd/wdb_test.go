@@ -103,4 +103,14 @@ func removeTestAccount(accountId cms.FAccountId, userId cms.FUserId) {
 	// auctions/auction_sales 는 global 테이블 (PK=id) — 이 test user 가 판 매물을 seller 축으로 정리.
 	wdb.GetDbe().Modify("DELETE FROM auctions WHERE seller_user_id = ?", userId)
 	wdb.GetDbe().Modify("DELETE FROM auction_sales WHERE seller_user_id = ?", userId)
+	// FS1-CLEANUP: guild 테이블 (US-010 in-process test cleanup). guilds/guild_items 는 guild_id/
+	// server_id 로 키잉되므로 이 test user 가 master 인 길드의 자식행(items/members/applicants)을
+	// 먼저 지운 뒤 guilds 를 지우고, 이 user 가 다른 길드에 남긴 membership/application 도 정리한다.
+	// (full FS1-CLEANUP double-registration in harness/cleanup.go 는 US-011.)
+	wdb.GetDbe().Modify("DELETE FROM guild_items WHERE guild_id IN (SELECT guild_id FROM guilds WHERE master_user_id = ?)", userId)
+	wdb.GetDbe().Modify("DELETE FROM guild_applicants WHERE guild_id IN (SELECT guild_id FROM guilds WHERE master_user_id = ?)", userId)
+	wdb.GetDbe().Modify("DELETE FROM guild_members WHERE guild_id IN (SELECT guild_id FROM guilds WHERE master_user_id = ?)", userId)
+	wdb.GetDbe().Modify("DELETE FROM guilds WHERE master_user_id = ?", userId)
+	wdb.GetDbe().Modify("DELETE FROM guild_members WHERE user_id = ?", userId)
+	wdb.GetDbe().Modify("DELETE FROM guild_applicants WHERE user_id = ?", userId)
 }

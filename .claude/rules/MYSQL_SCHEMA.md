@@ -47,6 +47,7 @@ CREATE TABLE `users` (
 	`user_id` INT NOT NULL AUTO_INCREMENT,
 	`account_id` INT NOT NULL,
 	`server_id` INT NOT NULL,
+	`guild_id` BIGINT NOT NULL DEFAULT '0',
 	`server_flag` TINYINT NOT NULL DEFAULT '0',
 	`level` INT NOT NULL DEFAULT '1',
 	`homestead_expansion_count` INT NOT NULL DEFAULT '0',
@@ -390,5 +391,65 @@ CREATE TABLE `auction_sales` (
     `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     PRIMARY KEY (`id`),
     INDEX `idx_auction_sales_seller_user_id_state` (`seller_user_id`, `state`)
+);
+```
+
+## guilds
+
+```sql
+CREATE TABLE `guilds` (
+    `guild_id` BIGINT NOT NULL,
+    `server_id` INT NOT NULL,
+    `master_user_id` INT NOT NULL,
+    `name` VARCHAR(24) NOT NULL,
+    `join_policy` TINYINT NOT NULL DEFAULT 0,
+    `exp` BIGINT NOT NULL DEFAULT 0,
+    `emblem_no` INT NOT NULL DEFAULT 1,
+    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`guild_id`),
+    UNIQUE KEY `uk_guilds_name` (`name`),
+    UNIQUE KEY `uk_guilds_master` (`master_user_id`),
+    INDEX `idx_guilds_server` (`server_id`, `name`)
+);
+```
+
+## guild_members
+
+```sql
+CREATE TABLE `guild_members` (
+    `guild_id` BIGINT NOT NULL,
+    `user_id` INT NOT NULL,
+    `server_id` INT NOT NULL,
+    `role` TINYINT NOT NULL,
+    `joined_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`),
+    INDEX `idx_guild_members_guild` (`guild_id`, `role`)
+);
+```
+
+## guild_applicants
+
+```sql
+CREATE TABLE `guild_applicants` (
+    `guild_id` BIGINT NOT NULL,
+    `user_id` INT NOT NULL,
+    `server_id` INT NOT NULL,
+    `applied_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`guild_id`, `user_id`),
+    INDEX `idx_guild_applicants_user` (`user_id`)
+);
+```
+
+## guild_items
+
+```sql
+CREATE TABLE `guild_items` (
+    `guild_id` BIGINT NOT NULL,
+    `item_no` INT NOT NULL,
+    `server_id` INT NOT NULL,
+    `amount` BIGINT NOT NULL,
+    PRIMARY KEY (`guild_id`, `item_no`),
+    INDEX `idx_guild_items_guild` (`guild_id`)
 );
 ```

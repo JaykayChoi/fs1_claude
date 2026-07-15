@@ -142,6 +142,75 @@ namespace FS1.Network
     }
 
     [Serializable]
+    public class Guild
+    {
+        public GuildId GuildId { get; set; }
+        public ServerId ServerId { get; set; }
+        public string Name { get; set; }
+        public UserId MasterUserId { get; set; }
+        public EGuildJoinPolicy JoinPolicy { get; set; }
+        public int MemberCount { get; set; }
+        public long Exp { get; set; }
+        public int EmblemNo { get; set; }
+        public long CreatedUnixSec { get; set; }
+    }
+
+    [Serializable]
+    public class GuildItem
+    {
+        public ItemNo ItemNo { get; set; }
+        public long Amount { get; set; }
+    }
+
+    [Serializable]
+    public class GuildMember
+    {
+        public UserId UserId { get; set; }
+        public string Name { get; set; }
+        public EGuildRole Role { get; set; }
+        public long JoinedUnixSec { get; set; }
+    }
+
+    [Serializable]
+    public class GuildApplicationMsg
+    {
+        public GuildId GuildId { get; set; }
+        public UserId ApplicantId { get; set; }
+    }
+
+    [Serializable]
+    public class GuildApprovedMsg
+    {
+        public GuildId GuildId { get; set; }
+    }
+
+    [Serializable]
+    public class GuildKickedMsg
+    {
+        public GuildId GuildId { get; set; }
+    }
+
+    [Serializable]
+    public class GuildMasterChangedMsg
+    {
+        public GuildId GuildId { get; set; }
+        public UserId OldMasterId { get; set; }
+    }
+
+    [Serializable]
+    public class GuildRejectedMsg
+    {
+        public GuildId GuildId { get; set; }
+    }
+
+    [Serializable]
+    public class GuildRoleChangedMsg
+    {
+        public GuildId GuildId { get; set; }
+        public EGuildRole NewRole { get; set; }
+    }
+
+    [Serializable]
     public class HeroStat
     {
         public double StatVal { get; set; }

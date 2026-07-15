@@ -41,6 +41,7 @@ namespace FS1.Backend.Local
             new Migration_0016_ShipFleetFormationIdx(),
             new Migration_0017_Auctions(),
             new Migration_0018_AuctionSellerName(),
+            new Migration_0019_Guild(),
         };
 
         static SaveMigrations()

@@ -253,6 +253,96 @@ protocols:
     fields:
       - name: fleet
         type: co.fleet
+  # 길드(guild) 응답 — 변경 후 길드 스냅샷(+길드원)을 실어 클라가 status 재조회 없이 갱신.
+  # 싱글플레이(localbackend) 소셜 op 은 빈 payload no-op 성공 (SF-3).
+  - name: guild_appoint_vice
+    fields:
+      - name: guild
+        type: co.guild
+      - name: members
+        type: array.co.guild_member
+  - name: guild_approve
+    fields:
+      - name: guild
+        type: co.guild
+      - name: members
+        type: array.co.guild_member
+  - name: guild_create
+    fields:
+      - name: guild
+        type: co.guild
+      - name: members
+        type: array.co.guild_member
+      - name: item_diff # 생성비로 차감된 아이템 델타 (음수). 무료면 빈 배열
+        type: array.co.item
+  - name: guild_disband # 해산 후 호출자는 길드 없음 — 빈 성공
+    fields:
+  - name: guild_join
+    fields:
+      - name: guild
+        type: co.guild
+      - name: members
+        type: array.co.guild_member
+  - name: guild_kick
+    fields:
+      - name: guild
+        type: co.guild
+      - name: members
+        type: array.co.guild_member
+  - name: guild_leave # 탈퇴 후 호출자는 길드 없음 — 빈 성공
+    fields:
+  - name: guild_members
+    fields:
+      - name: members
+        type: array.co.guild_member
+  - name: guild_reject
+    fields:
+      - name: guild
+        type: co.guild
+      - name: members
+        type: array.co.guild_member
+  - name: guild_remove_vice
+    fields:
+      - name: guild
+        type: co.guild
+      - name: members
+        type: array.co.guild_member
+  - name: guild_search
+    fields:
+      - name: guilds
+        type: array.co.guild
+  - name: guild_set_emblem # 엠블럼만 변경 — 갱신된 길드 스냅샷
+    fields:
+      - name: guild
+        type: co.guild
+  - name: guild_status
+    fields:
+      - name: guild
+        type: co.guild
+      - name: members
+        type: array.co.guild_member
+  - name: guild_storage_deposit
+    fields:
+      - name: items # 입고 후 창고 전체 목록
+        type: array.co.guild_item
+      - name: item_diff # 창고로 이동해 인벤에서 차감된 델타 (음수)
+        type: array.co.item
+  - name: guild_storage_get
+    fields:
+      - name: items
+        type: array.co.guild_item
+  - name: guild_storage_withdraw
+    fields:
+      - name: items # 출고 후 창고 전체 목록
+        type: array.co.guild_item
+      - name: item_diff # 인벤으로 지급된 델타 (양수)
+        type: array.co.item
+  - name: guild_transfer_master
+    fields:
+      - name: guild
+        type: co.guild
+      - name: members
+        type: array.co.guild_member
   - name: item_load_cargo # itemstore goods 차감 + 함대 cargo 적재 (load 는 cargo 행이라 trackdiff 없음)
     fields:
       - name: fleet

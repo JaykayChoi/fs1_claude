@@ -150,8 +150,12 @@ Current order:
 17. **play_tracks**
 18. **crew_unhired_records**
 19. **ports**
-20. **auctions**
-21. **auction_sales**
+20. **guilds**
+21. **guild_members**
+22. **guild_applicants**
+23. **guild_items**
+24. **auctions**
+25. **auction_sales**
 
 `crew_unhired_records`(18) is DELETEd in the crew/hire transaction, which acquires
 `items(8) → crews(12) → main_quests(16) → crew_unhired_records(18)` — a valid ascending
@@ -174,12 +178,30 @@ acquires `items → facilities → fleets → main_quests`, and `SaveTradeBuy`'s
 main_quests` (no facilities) is a valid subsequence of it — both agree, no opposite-order
 acquisition is possible.
 
-`auctions`(20) and `auction_sales`(21) are LAST by design: every auction transaction touches
+`guilds`(20), `guild_members`(21), `guild_applicants`(22), and `guild_items`(23) sit after
+`ports`(19) and before `auctions`(24). `guild_id` is minted BEFORE the transaction via
+`wguild.GenId()` (a 64-bit sqflake, mirroring how `wauction.GenId()` mints `auctions.id` pre-tx),
+so `users.guild_id` can be written FIRST and every guild composite is users-first ascending — no
+composite ever needs guilds-before-users. The canonical order is `users(5) → items(8) →
+guilds(20) → guild_members(21) → guild_applicants(22) → guild_items(23)`; each mutation acquires a
+subsequence of it (create `users → items → guilds → guild_members`; join/approve/leave/kick
+`users → guilds → guild_members`; disband `users → guilds → guild_members → guild_applicants`).
+Storage lives at `guild_items`(23) AFTER `guilds`(20), but neither storage tx touches the `guilds`
+table: deposit acquires `items(8) → guild_items(23)`, and withdraw (a Goods grant) acquires
+`users(5) → items(8) → main_quests(16) → guild_items(23)`. There is NO `guilds` FOR UPDATE — FS1's
+batch model cannot lock-and-read a row inside a batch — so the distinct-slot cap is only a
+handler-side count pre-check before the tx, the same accepted mild count-race as the member/vice
+caps and the auction domain (a shared vault means two members adding two new item_nos can both pass
+the pre-check, a cosmetic over-by-one, not state corruption). The `guild_items` decrement carries an
+`amount >= ?` conditional guard as the concurrency backstop (a lost race matches 0 rows and rolls
+the whole tx back).
+
+`auctions`(24) and `auction_sales`(25) are LAST by design: every auction transaction touches
 its value tables first and the auction rows last — register `vaults(7) → items(8) → auctions`,
-buy `vaults(7) → mails(9) → auctions DELETE(20) → auction_sales INSERT(21)` (item delivery is
+buy `vaults(7) → mails(9) → auctions DELETE(24) → auction_sales INSERT(25)` (item delivery is
 mail-borne: buy/cancel INSERT a delivery mail instead of granting items, so those two chains
 never touch items/main_quests — acquisition semantics run at mail receive), cancel `mails(9) →
-auctions DELETE`, receiveProceeds `vaults → main_quests(16) → auction_sales UPDATE(21)`,
+auctions DELETE`, receiveProceeds `vaults → main_quests(16) → auction_sales UPDATE(25)`,
 reregister `vaults → auctions UPDATE` — all ascending subsequences.
 The two tables are the uwo-style hot/cold split: `auctions` holds ACTIVE listings only (row
 existence == listed; bounded by users × max slots because buy MOVES the row), `auction_sales`
