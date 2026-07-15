@@ -68,69 +68,20 @@ Say "setup omc" or run `/oh-my-claudecode:omc-setup`.
 ## FS1 Project Rules
 
 ### Working Style
-- When two requested goals conflict and cannot both be achieved, pick the better one and proceed — but always report the dropped alternative separately so the user can review and choose later. Never silently drop a requested goal.
-- **Locked plan decisions are re-validated at implementation start, not just trusted.** Before coding from a pre-approved plan/spec, run an explicit assumption-check pass: for each locked decision, ask whether the premise it was locked under still holds in FS1's ACTUAL topology (one shared MySQL across servers — world scoping is a `server_id` COLUMN, not a separate DB; single internal currency; localbackend twin exists). A reference architecture's implicit guarantees do NOT survive porting (e.g. uwo's per-world DB made auction server-scoping implicit — porting the column-less schema silently made it global). Make each implicit guarantee explicit or reject it, and surface the delta to the user before building on it.
-- **When building a new feature, the feature name that represents it MUST be decided with the user — never coin it on your own.** A "feature name" is the identifier that names the *feature/system as a whole* and propagates across the codebase (type/class/file/package names, the term used in comments and docs. This does NOT apply to ordinary local variables, parameters, or one-off helpers — those you name yourself. The test: if the name will become *the* word everyone uses to refer to this feature, ask first; if it's incidental to one function, just write it.
-- **Server + LocalBackend parity is mandatory — and when the user says "서버" it means BOTH targets.** Any change to a `go/` server handler that has a localbackend twin MUST be mirrored in the matching `FS1/Assets/Scripts/Backend/Local/Local*Backend.cs` in the SAME task — never server-only. Likewise any request phrased as "서버" applies to `go/` AND the localbackend together by default — never just one (see `.claude/rules/LOCALBACKEND.md`). If a server change genuinely should NOT be mirrored (rare), say so explicitly and ask before skipping it — do not silently leave them diverged.
-- **Subagent deliverables must be written to a file, not returned as the final message.** Subagent final messages are intermittently lost in transit (only a short closing line arrives, and the content is unrecoverable afterward). For any subagent whose report matters (explore findings, reviews), instruct it to Write the full deliverable to a file (e.g. under `.omc/state/`) and read that file back; treat the chat reply as a status line only. Exception — plan mode is read-only, so file output is impossible there: have the subagent return a structured final message and re-request (SendMessage) or retry if it arrives truncated.
+- **A new feature's *name* MUST be decided with the user — never coin it yourself.** The name is the identifier that propagates across the codebase (type/class/file/package names, comments, docs) and becomes *the* word everyone uses for the feature; ordinary local vars, params, and one-off helpers you name yourself.
+- **`server` / "서버" means BOTH the go server AND the localbackend (the Steam local-authority build) — parity is mandatory.** Any change to a `go/` handler with a localbackend twin MUST be mirrored in the matching `FS1/Assets/Scripts/Backend/Local/Local*Backend.cs` in the SAME task; the two must behave and be implemented identically, never server-only. If a change genuinely should NOT be mirrored (rare), say so and ask before skipping — never silently leave them diverged. **Never call the localbackend "offline"** — keep "offline"/"오프라인" only for the literal no-network / not-currently-playing state (e.g. "오프라인 동안 흐른 시간").
 - **Once implementation has started, do NOT update spec/plan docs (`.omc/specs/`, `.omc/plans/`) to match code changes.** From that point the code + its comments are the source of truth. If a spec/plan update seems genuinely necessary, ASK the user first — never sync them on your own initiative.
-
-### Terminology — "offline" / "오프라인" is BANNED as a name for the LocalBackend
-- The **official term for the LocalBackend implementation / Steam build / local-authority mode is `localbackend`** — never "offline". Do not write "offline backend", "offline build", "offline mode", "the offline path", "오프라인 백엔드", "오프라인 빌드" etc. Use `localbackend` (lowercase, the official term) in all NEW comments and `.md` files.
-- **EXCEPTION — keep "offline" / "오프라인" when it means the LITERAL real-world concept** (no network connection, or time elapsed while the player was NOT playing). E.g. "time elapsed while offline / 오프라인 동안 흐른 시간", "expiry uses wall-clock so a clock rollback while offline…" — these stay. The ban is only on using "offline" as a SYNONYM for the localbackend implementation, which dangerously conflates the real-offline concept with the build name.
-- **The test:** if the word names *which backend / which build* → `localbackend`. If it names *the no-network / not-currently-playing state* → keep "offline". When unsure, prefer `localbackend` for anything describing the implementation's behavior.
-
-### Terminology — `server` is the umbrella; use `go server` for the online authority
-- The backend-authority concept **`server`** has TWO kinds: **`go server`** (the lobbyd online server, `go/`) and **`localbackend`** (the Steam local-authority build). `localbackend`'s official counterpart term is **`go server`**, never bare "server".
-- **When a sentence names the online/lobbyd authority specifically — or contrasts it with localbackend — write `go server`, not just `server`.** E.g. "the go server validates X; the localbackend mirrors it", "mirror of the go server's `genv.TradeWorldStore`", "go-server parity".
-- **Keep bare `server` only for** the umbrella concept (a statement true of EITHER authority), or transport/shape-level uses where the go/local distinction is irrelevant (`server response`, `server-aligned time`, `server-state cache`, HTTP `server`). When unsure whether a `server` means the go server specifically, prefer `go server`.
 
 ### Git Rules
 - **Only commit/push when the user explicitly requests it.** Never auto-commit or push on your own initiative.
-- **Submodule handling on push:**
-  - **Commit hash change** (e.g. `-Subproject commit ffed303...` → `+Subproject commit b619e3e...`): **include in the commit**. This is an intentional submodule HEAD move that must be recorded.
-  - **`-dirty` suffix only** (no hash change): **exclude from the commit**. This indicates uncommitted changes inside the submodule — those must be committed from within the submodule repo first, not captured as a dirty pointer.
 
-### MD File Writing Rules
-- All `.md` files written by Claude for record-keeping must be **written in English**
-- `.kr.md` files are maintained by the user only; **Claude must NOT read, write, or otherwise touch `.kr.md` files** — ignore them entirely
-- **No history**: do not write dates, strikethroughs, "changed from X to Y", "previously", "now uses", commit hashes, or status tables tracking when something was done. If content is now stale, **delete it entirely and write only the current state**. The doc must read as a fresh snapshot of how the system *is*, not a log of how it got there.
-- When spawning a subagent for a specific domain, embed relevant rules in the prompt — agents don't auto-load rule files
-- Do not create separate `feedback`-type memory files. Record feedback/rules directly in this file
+### Writing Docs & Comments
 
-### MD vs Code-Comment Split (read BEFORE writing or updating any MD)
-Before adding content to any `.md`, decide **where it belongs** based on how each surface is loaded into context. Putting content in the wrong place silently breaks enforcement — a rule moved into a code comment is invisible to an agent that never opens that file.
+**MD files (record-keeping):** English only. **No history** — no dates, strikethroughs, "changed X→Y", "previously", commit hashes, or status tables; if stale, delete it and write only the current state (how the system *is*, not how it got there). Don't create `feedback`-type memory files; record feedback/rules in this file. Subagents don't auto-load rule files — embed relevant rules in their prompt.
 
-**Loading model — this determines everything:**
+**Where content goes.** Default new per-symbol/per-feature mechanics to a **co-located code comment** (can't drift; loads exactly when the file is read), leaving the MD only a title + map + a **precise pointer** naming the exact file **and** symbol/region (`"the class-header comment on LocalTrackBackend"`), never a vague "see the code". Put in an MD only what's cross-cutting/multi-file, a "don't do X" policy, a convention/architecture overview, or a reference table queried whole.
 
-| Surface | When it enters context |
-|---|---|
-| `CLAUDE.md` | **Always** (injected every session) |
-| `.claude/rules/*.md` (`paths:`) | **Proactively, before editing** a file matching the path |
-| `.claude/memory/*.md` | On demand only (must be read deliberately; index: `.claude/memory/MEMORY.md`) |
-| `.claude/guide/*.md` | On demand only — step-by-step recipes (art / animation / build); browse by filename |
-| **Code comments** | **Only when that exact file/region is opened and read** |
-
-**Move to a code comment** (leave the MD with title + map + a precise pointer) when the content is **both**: (a) local to a single code location, **and** (b) only needed while editing that file. Co-located detail can't drift and shows up at the right moment because the file is read anyway. Example pattern: `LOCALBACKEND.md` keeps the domain map and says *"read the header comment on each `LocalXxxBackend` before touching a domain."*
-
-**Keep in MD** (never move to a comment) when the content is any of:
-- needed **before** a file is opened, or spans **multiple files** (cross-cutting)
-- a **"don't do X" policy** or workflow rule (no natural code home)
-- a **convention or architecture overview** (`CSHARP_CONVENTION`, `DI_GUIDE`) — must load proactively
-- **reference tables** meant to be queried whole (`SQLITE_SCHEMA`, `MYSQL_SCHEMA`)
-
-**Pointer precision is mandatory.** A pointer must name the exact file **and** symbol/region (`"read the class-header comment on LocalTrackBackend"`), never a vague `"see the code"`. A vague pointer gets ignored and the detail is lost.
-
-**Default for new per-symbol/per-feature mechanics:** write it as a co-located code comment; the MD carries only the map and the precise pointer, not the mechanics themselves.
-
-### Code-Comment History — judge necessity, don't reflexively add OR strip
-The MD "No history" rule above is strict for `.md` snapshots. Code comments are more nuanced: do **not** reflexively add history, and do **not** reflexively strip it either. Before writing any history-flavored line in a code comment — "previously…", "used to…", "this was a bug", "we changed X→Y", "this approach was wrong", "(fixed)", a date — stop and ask whether a future reader genuinely needs it. Most of the time they don't, and it's wasted noise.
-- **Default:** write the comment as a fresh statement of how the code *is* and *why it must be that way* — not a narrative of how it got there. Good: *"these tokens are per-scene because the additive transition starts the Ocean guide before the Homestead scene unloads."* Waste: *"we used to share one cts and it was wrong (this bug)."*
-- **Keep history ONLY when** it materially stops a future reader from re-introducing a real problem AND that reason is non-obvious from the current code. Even then, phrase it as a **forward-looking invariant/guard** ("must stay separate because <constraint>"), never as a story about the past mistake or a "(was a bug)" / "(fixed)" tag.
-- **The test:** keep the *constraint* that justifies the current shape; drop the *fact that a past version got it wrong*. The first prevents regressions; the second is just storytelling. When unsure, omit the history and state only the present rationale.
-
-### MD File Duplicate Prevention
-- When creating `.md` files, **always search for existing files with similar names** (case-insensitive, across `.claude/`, `FS1/`, project root) before creating new ones — update existing files instead of creating duplicates
+**History in code comments** (MD is strict no-history above; comments are nuanced). Don't reflexively add OR strip it. Default: state how the code *is* and *why it must be*, not how it got there. Keep a history line ONLY when it stops a reader from re-introducing a real problem AND that's non-obvious from the code — even then phrase it as a forward-looking invariant ("must stay separate because <constraint>"), never a "(was a bug)"/"(fixed)" story. Test: keep the *constraint*, drop the *fact that a past version got it wrong*.
 
 ### Folder Structure
 | Folder | Description |
