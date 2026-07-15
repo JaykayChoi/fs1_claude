@@ -16,7 +16,7 @@ namespace FS1.Editor.Cms
         /// <summary>
         /// Batch mode test method that validates CmsManager loading
         /// Called from command line: Unity.exe -batchmode -nographics -quit -executeMethod FS1.Cms.Editor.CmsBatchModeTestRunner.RunTests
-        /// AUTO-GENERATED from schema: 26 tables
+        /// AUTO-GENERATED from schema: 27 tables
         /// </summary>
         public static void RunTests()
         {
@@ -277,8 +277,29 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 13. Check ItemTable
-                Debug.Log("13. Checking ItemTable...");
+                // 13. Check GuildLevelTable
+                Debug.Log("13. Checking GuildLevelTable...");
+                var guildLevelTable = CmsManager.GetGuildLevelTable();
+                if (guildLevelTable == null)
+                {
+                    Debug.LogError("✗ GuildLevelTable is null");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                var guildLevelRows = CmsManager.GetAllGuildLevelRows().ToList();
+                Debug.Log("   ✓ GuildLevelTable loaded: " + guildLevelRows.Count + " rows");
+                
+                if (guildLevelRows.Count == 0)
+                {
+                    Debug.LogError("✗ GuildLevelTable is empty - CSV parsing or serialization failed");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                
+                
+                // 14. Check ItemTable
+                Debug.Log("14. Checking ItemTable...");
                 var itemTable = CmsManager.GetItemTable();
                 if (itemTable == null)
                 {
@@ -298,8 +319,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 14. Check ItemBoxTable
-                Debug.Log("14. Checking ItemBoxTable...");
+                // 15. Check ItemBoxTable
+                Debug.Log("15. Checking ItemBoxTable...");
                 var itemBoxTable = CmsManager.GetItemBoxTable();
                 if (itemBoxTable == null)
                 {
@@ -319,8 +340,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 15. Check MailTable
-                Debug.Log("15. Checking MailTable...");
+                // 16. Check MailTable
+                Debug.Log("16. Checking MailTable...");
                 var mailTable = CmsManager.GetMailTable();
                 if (mailTable == null)
                 {
@@ -340,8 +361,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 16. Check MainQuestTable
-                Debug.Log("16. Checking MainQuestTable...");
+                // 17. Check MainQuestTable
+                Debug.Log("17. Checking MainQuestTable...");
                 var mainQuestTable = CmsManager.GetMainQuestTable();
                 if (mainQuestTable == null)
                 {
@@ -361,8 +382,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 17. Check MarketTable
-                Debug.Log("17. Checking MarketTable...");
+                // 18. Check MarketTable
+                Debug.Log("18. Checking MarketTable...");
                 var marketTable = CmsManager.GetMarketTable();
                 if (marketTable == null)
                 {
@@ -382,8 +403,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 18. Check PortTable
-                Debug.Log("18. Checking PortTable...");
+                // 19. Check PortTable
+                Debug.Log("19. Checking PortTable...");
                 var portTable = CmsManager.GetPortTable();
                 if (portTable == null)
                 {
@@ -403,8 +424,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 19. Check PortLevelTable
-                Debug.Log("19. Checking PortLevelTable...");
+                // 20. Check PortLevelTable
+                Debug.Log("20. Checking PortLevelTable...");
                 var portLevelTable = CmsManager.GetPortLevelTable();
                 if (portLevelTable == null)
                 {
@@ -424,8 +445,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 20. Check ProductionTable
-                Debug.Log("20. Checking ProductionTable...");
+                // 21. Check ProductionTable
+                Debug.Log("21. Checking ProductionTable...");
                 var productionTable = CmsManager.GetProductionTable();
                 if (productionTable == null)
                 {
@@ -445,8 +466,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 21. Check RegionTable
-                Debug.Log("21. Checking RegionTable...");
+                // 22. Check RegionTable
+                Debug.Log("22. Checking RegionTable...");
                 var regionTable = CmsManager.GetRegionTable();
                 if (regionTable == null)
                 {
@@ -466,8 +487,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 22. Check ShipTable
-                Debug.Log("22. Checking ShipTable...");
+                // 23. Check ShipTable
+                Debug.Log("23. Checking ShipTable...");
                 var shipTable = CmsManager.GetShipTable();
                 if (shipTable == null)
                 {
@@ -487,8 +508,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 23. Check ShipyardLevelTable
-                Debug.Log("23. Checking ShipyardLevelTable...");
+                // 24. Check ShipyardLevelTable
+                Debug.Log("24. Checking ShipyardLevelTable...");
                 var shipyardLevelTable = CmsManager.GetShipyardLevelTable();
                 if (shipyardLevelTable == null)
                 {
@@ -508,8 +529,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 24. Check StorageLevelTable
-                Debug.Log("24. Checking StorageLevelTable...");
+                // 25. Check StorageLevelTable
+                Debug.Log("25. Checking StorageLevelTable...");
                 var storageLevelTable = CmsManager.GetStorageLevelTable();
                 if (storageLevelTable == null)
                 {
@@ -529,8 +550,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 25. Check TileExpansionTable
-                Debug.Log("25. Checking TileExpansionTable...");
+                // 26. Check TileExpansionTable
+                Debug.Log("26. Checking TileExpansionTable...");
                 var tileExpansionTable = CmsManager.GetTileExpansionTable();
                 if (tileExpansionTable == null)
                 {
@@ -550,8 +571,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 26. Check UnlockTable
-                Debug.Log("26. Checking UnlockTable...");
+                // 27. Check UnlockTable
+                Debug.Log("27. Checking UnlockTable...");
                 var unlockTable = CmsManager.GetUnlockTable();
                 if (unlockTable == null)
                 {
@@ -571,8 +592,8 @@ namespace FS1.Editor.Cms
                 }
                 
                 
-                // 27. Check UserLevelTable
-                Debug.Log("27. Checking UserLevelTable...");
+                // 28. Check UserLevelTable
+                Debug.Log("28. Checking UserLevelTable...");
                 var userLevelTable = CmsManager.GetUserLevelTable();
                 if (userLevelTable == null)
                 {
@@ -593,9 +614,9 @@ namespace FS1.Editor.Cms
                 
                 
                 // Check specific items
-                Debug.Log("28. Checking specific items...");
+                Debug.Log("29. Checking specific items...");
                 // Check specific items
-                Debug.Log("28. Checking specific items...");
+                Debug.Log("29. Checking specific items...");
                 
                 var chatCategory1 = CmsManager.GetChatCategory(1); // Using ID 1 as sample
                 if (chatCategory1 == null)
@@ -872,6 +893,32 @@ namespace FS1.Editor.Cms
                 
                 
                 Debug.Log("   ✓ Goods 1 found");
+                
+                
+                var guildLevel1 = CmsManager.GetGuildLevel(1); // Using ID 1 as sample
+                if (guildLevel1 == null)
+                {
+                    Debug.LogError("✗ GuildLevel 1 not found");
+                    EditorApplication.Exit(1);
+                    return;
+                }
+                // Try to find a name field
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("   ✓ GuildLevel 1 found");
                 
                 
                 var item1 = CmsManager.GetItem(1); // Using ID 1 as sample
@@ -1334,6 +1381,9 @@ namespace FS1.Editor.Cms
                 
                 Debug.Log("✓ GoodsTable rows: " + CmsManager.GetAllGoodsRows().Count());
                 Debug.Log("✓ Goods assets loaded from: Scripts/Cms/Tables/CmsGoodsTable.asset");
+                
+                Debug.Log("✓ GuildLevelTable rows: " + CmsManager.GetAllGuildLevelRows().Count());
+                Debug.Log("✓ GuildLevel assets loaded from: Scripts/Cms/Tables/CmsGuildLevelTable.asset");
                 
                 Debug.Log("✓ ItemTable rows: " + CmsManager.GetAllItemRows().Count());
                 Debug.Log("✓ Item assets loaded from: Scripts/Cms/Tables/CmsItemTable.asset");

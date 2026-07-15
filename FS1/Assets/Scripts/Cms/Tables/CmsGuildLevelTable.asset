@@ -1,0 +1,195 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f0bd72f65aa9c94381799299ce4c66b, type: 3}
+  m_Name: CmsGuildLevelTable
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsGuildLevelTable
+  rows:
+  - No: 1
+    ExpToNextLevel: 0
+    RequiredTotalExp: 0
+    MaxMembers: 30
+    MaxVices: 2
+    MaxStorageSlots: 50
+  - No: 2
+    ExpToNextLevel: 15000
+    RequiredTotalExp: 0
+    MaxMembers: 32
+    MaxVices: 2
+    MaxStorageSlots: 50
+  - No: 3
+    ExpToNextLevel: 43000
+    RequiredTotalExp: 15000
+    MaxMembers: 34
+    MaxVices: 3
+    MaxStorageSlots: 50
+  - No: 4
+    ExpToNextLevel: 95000
+    RequiredTotalExp: 58000
+    MaxMembers: 36
+    MaxVices: 3
+    MaxStorageSlots: 50
+  - No: 5
+    ExpToNextLevel: 190000
+    RequiredTotalExp: 153000
+    MaxMembers: 38
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 6
+    ExpToNextLevel: 365000
+    RequiredTotalExp: 343000
+    MaxMembers: 40
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 7
+    ExpToNextLevel: 685000
+    RequiredTotalExp: 708000
+    MaxMembers: 42
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 8
+    ExpToNextLevel: 1270000
+    RequiredTotalExp: 1393000
+    MaxMembers: 44
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 9
+    ExpToNextLevel: 2370000
+    RequiredTotalExp: 2663000
+    MaxMembers: 46
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 10
+    ExpToNextLevel: 3635000
+    RequiredTotalExp: 5033000
+    MaxMembers: 48
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 11
+    ExpToNextLevel: 5075000
+    RequiredTotalExp: 8668000
+    MaxMembers: 50
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 12
+    ExpToNextLevel: 6700000
+    RequiredTotalExp: 13743000
+    MaxMembers: 52
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 13
+    ExpToNextLevel: 8520000
+    RequiredTotalExp: 20443000
+    MaxMembers: 54
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 14
+    ExpToNextLevel: 10545000
+    RequiredTotalExp: 28963000
+    MaxMembers: 56
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 15
+    ExpToNextLevel: 12785000
+    RequiredTotalExp: 39508000
+    MaxMembers: 58
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 16
+    ExpToNextLevel: 15250000
+    RequiredTotalExp: 52293000
+    MaxMembers: 60
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 17
+    ExpToNextLevel: 17950000
+    RequiredTotalExp: 67543000
+    MaxMembers: 60
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 18
+    ExpToNextLevel: 20800000
+    RequiredTotalExp: 85493000
+    MaxMembers: 60
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 19
+    ExpToNextLevel: 23800000
+    RequiredTotalExp: 106293000
+    MaxMembers: 60
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 20
+    ExpToNextLevel: 26950000
+    RequiredTotalExp: 130093000
+    MaxMembers: 60
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 21
+    ExpToNextLevel: 30250000
+    RequiredTotalExp: 157043000
+    MaxMembers: 60
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 22
+    ExpToNextLevel: 33700000
+    RequiredTotalExp: 187293000
+    MaxMembers: 60
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 23
+    ExpToNextLevel: 37300000
+    RequiredTotalExp: 220993000
+    MaxMembers: 60
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 24
+    ExpToNextLevel: 41050000
+    RequiredTotalExp: 258293000
+    MaxMembers: 60
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 25
+    ExpToNextLevel: 44950000
+    RequiredTotalExp: 299343000
+    MaxMembers: 60
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 26
+    ExpToNextLevel: 49000000
+    RequiredTotalExp: 344293000
+    MaxMembers: 60
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 27
+    ExpToNextLevel: 53200000
+    RequiredTotalExp: 393293000
+    MaxMembers: 60
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 28
+    ExpToNextLevel: 57550000
+    RequiredTotalExp: 446493000
+    MaxMembers: 60
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 29
+    ExpToNextLevel: 62050000
+    RequiredTotalExp: 504043000
+    MaxMembers: 60
+    MaxVices: 4
+    MaxStorageSlots: 50
+  - No: 30
+    ExpToNextLevel: 0
+    RequiredTotalExp: 566093000
+    MaxMembers: 60
+    MaxVices: 4
+    MaxStorageSlots: 50

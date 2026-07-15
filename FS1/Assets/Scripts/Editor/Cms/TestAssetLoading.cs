@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     {
         /// <summary>
         /// Test method to debug Resources.Load issue in batch mode
-        /// AUTO-GENERATED from schema: 26 tables
+        /// AUTO-GENERATED from schema: 27 tables
         /// </summary>
         public static void TestResourcesLoad()
         {
@@ -230,6 +230,25 @@ namespace FS1.Editor.Cms
             var goodsFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsGoodsTable.asset");
             Debug.Log("   Full path: " + goodsFullPath);
             Debug.Log("   File exists: " + System.IO.File.Exists(goodsFullPath));
+            
+            // Test GuildLevelTable loading
+            Debug.Log("\n1. Testing CmsGuildLevelTable loading...");
+            
+            // Test 1: Try loading with Resources.Load
+            Debug.Log("   Testing Resources.Load...");
+            var guildLevelTableResource = Resources.Load<CmsGuildLevelTable>("Cms/CmsGuildLevelTable");
+            Debug.Log("   Resources.Load result: " + (guildLevelTableResource == null ? "NULL" : "SUCCESS"));
+            
+            // Test 2: Try loading with AssetDatabase
+            Debug.Log("   Testing AssetDatabase.LoadAssetAtPath...");
+            var guildLevelTableAsset = AssetDatabase.LoadAssetAtPath<CmsGuildLevelTable>("Assets/Scripts/Cms/Tables/CmsGuildLevelTable.asset");
+            Debug.Log("   AssetDatabase.LoadAssetAtPath result: " + (guildLevelTableAsset == null ? "NULL" : "SUCCESS"));
+            
+            // Test 3: Check if file exists
+            Debug.Log("   Checking file existence...");
+            var guildLevelFullPath = System.IO.Path.Combine(Application.dataPath, "Scripts/Cms/Tables/CmsGuildLevelTable.asset");
+            Debug.Log("   Full path: " + guildLevelFullPath);
+            Debug.Log("   File exists: " + System.IO.File.Exists(guildLevelFullPath));
             
             // Test ItemTable loading
             Debug.Log("\n1. Testing CmsItemTable loading...");
@@ -672,6 +691,19 @@ namespace FS1.Editor.Cms
                 Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
             }
             
+            var guildLevelTestPaths = new[] {
+                "Cms/CmsGuildLevelTable",
+                "Cms/GuildLevelTable",
+                "CmsGuildLevelTable",
+                "GuildLevelTable"
+            };
+            
+            foreach (var path in guildLevelTestPaths)
+            {
+                var testResource = Resources.Load<CmsGuildLevelTable>(path);
+                Debug.Log("   Resources.Load(\"" + path + "\"): " + (testResource == null ? "NULL" : "SUCCESS"));
+            }
+            
             var itemTestPaths = new[] {
                 "Cms/CmsItemTable",
                 "Cms/ItemTable",
@@ -979,7 +1011,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (chatCategoryTableResource != null || crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || defaultMailTableResource != null || defaultShipTableResource != null || dialogueTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || itemTableResource != null || itemBoxTableResource != null || mailTableResource != null || mainQuestTableResource != null || marketTableResource != null || portTableResource != null || portLevelTableResource != null || productionTableResource != null || regionTableResource != null || shipTableResource != null || shipyardLevelTableResource != null || storageLevelTableResource != null || tileExpansionTableResource != null || unlockTableResource != null || userLevelTableResource != null)
+            
+            
+            
+            
+            if (chatCategoryTableResource != null || crewTableResource != null || defaultFacilityTableResource != null || defaultFleetTableResource != null || defaultItemTableResource != null || defaultMailTableResource != null || defaultShipTableResource != null || dialogueTableResource != null || enumTextTableResource != null || facilityTableResource != null || goodsTableResource != null || guildLevelTableResource != null || itemTableResource != null || itemBoxTableResource != null || mailTableResource != null || mainQuestTableResource != null || marketTableResource != null || portTableResource != null || portLevelTableResource != null || productionTableResource != null || regionTableResource != null || shipTableResource != null || shipyardLevelTableResource != null || storageLevelTableResource != null || tileExpansionTableResource != null || unlockTableResource != null || userLevelTableResource != null)
             {
                 Debug.Log("✓ Resources.Load works!");
                 EditorApplication.Exit(0);

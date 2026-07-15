@@ -17,7 +17,7 @@ namespace FS1.Editor.Cms
 {
     /// <summary>
     /// Unity Editor tool for importing CSV data into ScriptableObject CMS tables
-    /// AUTO-GENERATED from schema: 26 tables
+    /// AUTO-GENERATED from schema: 27 tables
     /// </summary>
     public static class CmsScriptableObjectImporter
     {
@@ -42,7 +42,7 @@ namespace FS1.Editor.Cms
                 
                 // Import each CMS table
                 float progress = 0f;
-                float step = 1f / 26f; // 26 tables
+                float step = 1f / 27f; // 27 tables
                 
                 
                 // Import chat_category table
@@ -108,6 +108,12 @@ namespace FS1.Editor.Cms
                 // Import goods table
                 EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing goods table...", progress);
                 ImportCsvToScriptableObject<CmsGoodsTable, CmsGoodsRow>("Goods", ParseGoodsRow);
+                progress += step;
+                
+                
+                // Import guild_level table
+                EditorUtility.DisplayProgressBar("Importing CMS Data", "Importing guild_level table...", progress);
+                ImportCsvToScriptableObject<CmsGuildLevelTable, CmsGuildLevelRow>("GuildLevel", ParseGuildLevelRow);
                 progress += step;
                 
                 
@@ -206,7 +212,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.Refresh();
                 
                 EditorUtility.ClearProgressBar();
-                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 26));
+                Debug.Log(string.Format("CMS CSV import completed successfully! Imported {0} tables.", 27));
             }
             catch (Exception ex)
             {
@@ -312,6 +318,14 @@ namespace FS1.Editor.Cms
                     {
                         goodsTable.ClearRows();
                         EditorUtility.SetDirty(goodsTable);
+                    }
+                    
+                    // Clear guild_level table
+                    var guildLevelTable = AssetDatabase.LoadAssetAtPath<CmsGuildLevelTable>(ResourcesCmsPath + "CmsGuildLevelTable.asset");
+                    if (guildLevelTable != null)
+                    {
+                        guildLevelTable.ClearRows();
+                        EditorUtility.SetDirty(guildLevelTable);
                     }
                     
                     // Clear item table
@@ -438,7 +452,7 @@ namespace FS1.Editor.Cms
                     AssetDatabase.SaveAssets();
                     AssetDatabase.Refresh();
                     
-                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 26));
+                    Debug.Log(string.Format("CMS ScriptableObjects cleared successfully! Cleared {0} tables.", 27));
                 }
                 catch (Exception ex)
                 {
@@ -564,6 +578,16 @@ namespace FS1.Editor.Cms
                 else
                 {
                     Debug.Log(string.Format("✓ Goods.csv found: {0}", goodsCsvPath));
+                }
+                
+                var guildLevelCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "GuildLevel.csv"));
+                if (!File.Exists(guildLevelCsvPath))
+                {
+                    Debug.LogError(string.Format("GuildLevel.csv not found at: {0}", guildLevelCsvPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ GuildLevel.csv found: {0}", guildLevelCsvPath));
                 }
                 
                 var itemCsvPath = Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Item.csv"));
@@ -829,6 +853,16 @@ namespace FS1.Editor.Cms
                     Debug.Log(string.Format("✓ GoodsTable.asset found with {0} rows", goodsTable.GetAllRows().Count()));
                 }
                 
+                var guildLevelTable = AssetDatabase.LoadAssetAtPath<CmsGuildLevelTable>(ResourcesCmsPath + "CmsGuildLevelTable.asset");
+                if (guildLevelTable == null)
+                {
+                    Debug.LogError(string.Format("GuildLevelTable.asset not found at: {0}CmsGuildLevelTable.asset", ResourcesCmsPath));
+                }
+                else
+                {
+                    Debug.Log(string.Format("✓ GuildLevelTable.asset found with {0} rows", guildLevelTable.GetAllRows().Count()));
+                }
+                
                 var itemTable = AssetDatabase.LoadAssetAtPath<CmsItemTable>(ResourcesCmsPath + "CmsItemTable.asset");
                 if (itemTable == null)
                 {
@@ -1046,6 +1080,9 @@ namespace FS1.Editor.Cms
                 Debug.Log($"[CMS Batch Mode] Importing goods table...");
                 ImportCsvToScriptableObjectBatchMode<CmsGoodsTable, CmsGoodsRow>("Goods", ParseGoodsRow);
                 
+                Debug.Log($"[CMS Batch Mode] Importing guild_level table...");
+                ImportCsvToScriptableObjectBatchMode<CmsGuildLevelTable, CmsGuildLevelRow>("GuildLevel", ParseGuildLevelRow);
+                
                 Debug.Log($"[CMS Batch Mode] Importing item table...");
                 ImportCsvToScriptableObjectBatchMode<CmsItemTable, CmsItemRow>("Item", ParseItemRow);
                 
@@ -1095,7 +1132,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 26 tables.");
+                Debug.Log($"[CMS Batch Mode] CSV import completed successfully! Imported 27 tables.");
             }
             catch (Exception ex)
             {
@@ -1348,6 +1385,27 @@ namespace FS1.Editor.Cms
                             serializedObject.ApplyModifiedPropertiesWithoutUndo();
                             EditorUtility.SetDirty(goodsTable);
                             Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsGoodsTable");
+                        }
+                    }
+                }
+                
+                // Fix script references for guild_level table
+                var guildLevelTablePath = ResourcesCmsPath + "CmsGuildLevelTable.asset";
+                var guildLevelTable = AssetDatabase.LoadAssetAtPath<CmsGuildLevelTable>(guildLevelTablePath);
+                
+                if (guildLevelTable != null)
+                {
+                    var serializedObject = new SerializedObject(guildLevelTable);
+                    var scriptProperty = serializedObject.FindProperty("m_Script");
+                    if (scriptProperty != null && scriptProperty.objectReferenceValue == null)
+                    {
+                        var monoScript = MonoScript.FromScriptableObject(guildLevelTable);
+                        if (monoScript != null)
+                        {
+                            scriptProperty.objectReferenceValue = monoScript;
+                            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                            EditorUtility.SetDirty(guildLevelTable);
+                            Debug.Log($"[CMS Batch Mode] Fixed script reference for CmsGuildLevelTable");
                         }
                     }
                 }
@@ -1671,7 +1729,7 @@ namespace FS1.Editor.Cms
                 AssetDatabase.SaveAssets();
                 AssetDatabase.Refresh();
                 
-                Debug.Log($"[CMS Batch Mode] Script references fixed for 26 tables.");
+                Debug.Log($"[CMS Batch Mode] Script references fixed for 27 tables.");
             }
             catch (Exception ex)
             {
@@ -1987,6 +2045,36 @@ namespace FS1.Editor.Cms
                 
                 
                 LowerLimitPricePercent = ParseInt(values[6]),
+                
+                
+            };
+            
+            return row;
+        }
+        
+        private static CmsGuildLevelRow ParseGuildLevelRow(string[] values)
+        {
+            // guild_level.csv format: no,exp_to_next_level,required_total_exp,max_members,max_vices,max_storage_slots
+            var row = new CmsGuildLevelRow
+            {
+                
+                
+                No = ParseInt(values[1]),
+                
+                
+                ExpToNextLevel = ParseInt(values[2]),
+                
+                
+                RequiredTotalExp = ParseInt(values[3]),
+                
+                
+                MaxMembers = ParseInt(values[4]),
+                
+                
+                MaxVices = ParseInt(values[5]),
+                
+                
+                MaxStorageSlots = ParseInt(values[6]),
                 
                 
             };

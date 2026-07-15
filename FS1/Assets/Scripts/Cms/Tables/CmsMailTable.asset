@@ -40,3 +40,21 @@ MonoBehaviour:
     SenderProfile: auction_icon
     Attachment: 
     RetensionSec: 31536000
+  - No: 4
+    TitleSource: "\uCD1D\uB3C5 \uAE09\uC5EC"
+    BodySource: "{0} \uCD1D\uB3C5 \uC815\uC0B0 \uAE09\uC5EC"
+    BodyFormatType: 2
+    BodyFormatCmsTable: Port
+    SenderNameSource: "\uCD1D\uB3C5\uBD80"
+    SenderProfile: gm_icon
+    Attachment: 
+    RetensionSec: 2592000
+  - No: 5
+    TitleSource: "\uD22C\uC790 \uBC30\uB2F9"
+    BodySource: "{0} \uD22C\uC790 \uC815\uC0B0 \uBC30\uB2F9"
+    BodyFormatType: 2
+    BodyFormatCmsTable: Port
+    SenderNameSource: "\uCD1D\uB3C5\uBD80"
+    SenderProfile: gm_icon
+    Attachment: 
+    RetensionSec: 2592000

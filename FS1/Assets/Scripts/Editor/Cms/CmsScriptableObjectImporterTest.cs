@@ -14,7 +14,7 @@ namespace FS1.Editor.Cms
     /// <summary>
     /// CmsScriptableObjectImporter 에디터 도구 테스트
     /// Unity 에디터에서 실행해야 실제 테스트가 가능합니다.
-    /// AUTO-GENERATED from schema: 26 tables
+    /// AUTO-GENERATED from schema: 27 tables
     /// </summary>
     public static class CmsScriptableObjectImporterTest
     {
@@ -82,6 +82,11 @@ namespace FS1.Editor.Cms
             var goodsCsvPath = Path.Combine(csvDataPath, "Goods.csv");
             var goodsCsvExists = File.Exists(goodsCsvPath);
             Debug.Log("Goods.csv 존재: " + goodsCsvExists + " (" + goodsCsvPath + ")");
+            
+            // GuildLevel.csv 파일 존재 확인
+            var guildLevelCsvPath = Path.Combine(csvDataPath, "GuildLevel.csv");
+            var guildLevelCsvExists = File.Exists(guildLevelCsvPath);
+            Debug.Log("GuildLevel.csv 존재: " + guildLevelCsvExists + " (" + guildLevelCsvPath + ")");
             
             // Item.csv 파일 존재 확인
             var itemCsvPath = Path.Combine(csvDataPath, "Item.csv");
@@ -219,6 +224,11 @@ namespace FS1.Editor.Cms
             var goodsTablePath = resourcesCmsPath + "CmsGoodsTable.asset";
             var goodsTableExists = File.Exists(goodsTablePath);
             Debug.Log("CmsGoodsTable.asset 존재: " + goodsTableExists + " (" + goodsTablePath + ")");
+            
+            // GuildLevelTable.asset 파일 확인
+            var guildLevelTablePath = resourcesCmsPath + "CmsGuildLevelTable.asset";
+            var guildLevelTableExists = File.Exists(guildLevelTablePath);
+            Debug.Log("CmsGuildLevelTable.asset 존재: " + guildLevelTableExists + " (" + guildLevelTablePath + ")");
             
             // ItemTable.asset 파일 확인
             var itemTablePath = resourcesCmsPath + "CmsItemTable.asset";
@@ -406,7 +416,11 @@ namespace FS1.Editor.Cms
             
             
             
-            if (!chatCategoryCsvExists && crewCsvExists && defaultFacilityCsvExists && defaultFleetCsvExists && defaultItemCsvExists && defaultMailCsvExists && defaultShipCsvExists && dialogueCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && itemCsvExists && itemBoxCsvExists && mailCsvExists && mainQuestCsvExists && marketCsvExists && portCsvExists && portLevelCsvExists && productionCsvExists && regionCsvExists && shipCsvExists && shipyardLevelCsvExists && storageLevelCsvExists && tileExpansionCsvExists && unlockCsvExists && userLevelCsvExists)
+            
+            
+            
+            
+            if (!chatCategoryCsvExists && crewCsvExists && defaultFacilityCsvExists && defaultFleetCsvExists && defaultItemCsvExists && defaultMailCsvExists && defaultShipCsvExists && dialogueCsvExists && enumTextCsvExists && facilityCsvExists && goodsCsvExists && guildLevelCsvExists && itemCsvExists && itemBoxCsvExists && mailCsvExists && mainQuestCsvExists && marketCsvExists && portCsvExists && portLevelCsvExists && productionCsvExists && regionCsvExists && shipCsvExists && shipyardLevelCsvExists && storageLevelCsvExists && tileExpansionCsvExists && unlockCsvExists && userLevelCsvExists)
             {
                 EditorUtility.DisplayDialog("테스트 경고", 
                     "CSV 파일이 존재하지 않습니다. 먼저 cmstool을 실행하여 CSV 파일을 생성하세요.", 
@@ -736,6 +750,31 @@ namespace FS1.Editor.Cms
                 {
                     var lines = File.ReadAllLines(goodsCsvPath);
                     Debug.Log("Goods.csv 파일 읽기 성공: " + lines.Length + " 줄");
+                    
+                    if (lines.Length > 0)
+                    {
+                        Debug.Log("  첫 번째 줄 (헤더): " + lines[0]);
+                        
+                        if (lines.Length > 1)
+                        {
+                            Debug.Log("  두 번째 줄 (데이터): " + lines[1]);
+                        }
+                    }
+                }
+                catch (System.Exception e)
+                {
+                    Debug.LogError("CSV 파일 읽기 실패: " + e.Message);
+                }
+            }
+            
+            var guildLevelCsvPath = Path.Combine(csvDataPath, "GuildLevel.csv");
+            
+            if (File.Exists(guildLevelCsvPath))
+            {
+                try
+                {
+                    var lines = File.ReadAllLines(guildLevelCsvPath);
+                    Debug.Log("GuildLevel.csv 파일 읽기 성공: " + lines.Length + " 줄");
                     
                     if (lines.Length > 0)
                     {
@@ -1390,6 +1429,29 @@ namespace FS1.Editor.Cms
             
             try
             {
+                // ParseGuildLevelRow 함수 테스트 (리플렉션으로 호출)
+                var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseGuildLevelRow", 
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+                
+                if (parseMethod != null)
+                {
+                    // 샘플 데이터 (ID 1로 가정)
+                    var sampleData = new string[] { "1" };
+                    var result = parseMethod.Invoke(null, new object[] { sampleData });
+                    Debug.Log("  ParseGuildLevelRow 함수 호출 성공: " + (result != null));
+                }
+                else
+                {
+                    Debug.LogWarning("  ParseGuildLevelRow 함수를 찾을 수 없음");
+                }
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError("  파싱 함수 테스트 실패: " + e.Message);
+            }
+            
+            try
+            {
                 // ParseItemRow 함수 테스트 (리플렉션으로 호출)
                 var parseMethod = typeof(CmsScriptableObjectImporter).GetMethod("ParseItemRow", 
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
@@ -1915,6 +1977,22 @@ namespace FS1.Editor.Cms
             // GetAllRows 메서드 확인
             var goodsGetAllMethod = goodsTableType.GetMethod("GetAllRows");
             Debug.Log("  GetAllRows 메서드: " + (goodsGetAllMethod != null));
+            
+            // CmsGuildLevelTable 타입 확인
+            var guildLevelTableType = typeof(CmsGuildLevelTable);
+            Debug.Log("  CmsGuildLevelTable 타입: " + guildLevelTableType.FullName);
+            
+            // ClearRows 메서드 확인
+            var guildLevelClearMethod = guildLevelTableType.GetMethod("ClearRows");
+            Debug.Log("  ClearRows 메서드: " + (guildLevelClearMethod != null));
+            
+            // AddRow 메서드 확인
+            var guildLevelAddMethod = guildLevelTableType.GetMethod("AddRow", new[] { typeof(CmsGuildLevelRow) });
+            Debug.Log("  AddRow 메서드: " + (guildLevelAddMethod != null));
+            
+            // GetAllRows 메서드 확인
+            var guildLevelGetAllMethod = guildLevelTableType.GetMethod("GetAllRows");
+            Debug.Log("  GetAllRows 메서드: " + (guildLevelGetAllMethod != null));
             
             // CmsItemTable 타입 확인
             var itemTableType = typeof(CmsItemTable);

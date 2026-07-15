@@ -60,6 +60,26 @@ const (
 	AuctionProductsPerPage                     int32 = 50
 	AuctionPriceMin                            int32 = 1
 	AuctionPriceMax                            int32 = 100000000
+	InvestScorePointPer                        int32 = 50000
+	InvestScoreMultiplier                      int32 = 1000000
+	InvestScoreCarryoverPermille1              int32 = 5
+	InvestScoreCarryoverPermille2              int32 = 7
+	InvestScoreCarryoverPermille3              int32 = 10
+	InvestScoreCarryoverPermille4              int32 = 15
+	InvestScoreCarryoverPermille5              int32 = 20
+	InvestScoreCarryoverPermille6              int32 = 25
+	InvestSettlementCleaningSec                int32 = 60
+	TradeTaxMinPermille                        int32 = 0
+	TradeTaxMaxPermille                        int32 = 150
+	TradeTaxChangeCooldownSec                  int32 = 86400
+	GovernorTaxCutPermille                     int32 = 170
+	GovernorPersonalRewardPermille             int32 = 50
+	GovernorPersonalRewardMaxPermille          int32 = 3000
+	GovernorMinSalary                          int32 = 2000000
+	InvestDividendRankingLimit                 int32 = 50
+	InvestDividendTaxPermille                  int32 = 130
+	InvestDividendMinSalary                    int32 = 100000
+	InvestDividendMaxConversionPermille        int32 = 3000
 )
 
 // Float32
@@ -72,6 +92,7 @@ const (
 const (
 	DateTimeZeroUnixSec int64 = -62135596800
 	InvestAccumHardCap  int64 = 900000000000000
+	MaxInvestScore      int64 = 9000000000
 )
 
 // Item

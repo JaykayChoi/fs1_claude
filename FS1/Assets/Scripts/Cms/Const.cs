@@ -217,6 +217,86 @@ namespace FS1.Cms
     {
         public const int Value = 100000000;
     }
+    public static class InvestScorePointPer
+    {
+        public const int Value = 50000;
+    }
+    public static class InvestScoreMultiplier
+    {
+        public const int Value = 1000000;
+    }
+    public static class InvestScoreCarryoverPermille1
+    {
+        public const int Value = 5;
+    }
+    public static class InvestScoreCarryoverPermille2
+    {
+        public const int Value = 7;
+    }
+    public static class InvestScoreCarryoverPermille3
+    {
+        public const int Value = 10;
+    }
+    public static class InvestScoreCarryoverPermille4
+    {
+        public const int Value = 15;
+    }
+    public static class InvestScoreCarryoverPermille5
+    {
+        public const int Value = 20;
+    }
+    public static class InvestScoreCarryoverPermille6
+    {
+        public const int Value = 25;
+    }
+    public static class InvestSettlementCleaningSec
+    {
+        public const int Value = 60;
+    }
+    public static class TradeTaxMinPermille
+    {
+        public const int Value = 0;
+    }
+    public static class TradeTaxMaxPermille
+    {
+        public const int Value = 150;
+    }
+    public static class TradeTaxChangeCooldownSec
+    {
+        public const int Value = 86400;
+    }
+    public static class GovernorTaxCutPermille
+    {
+        public const int Value = 170;
+    }
+    public static class GovernorPersonalRewardPermille
+    {
+        public const int Value = 50;
+    }
+    public static class GovernorPersonalRewardMaxPermille
+    {
+        public const int Value = 3000;
+    }
+    public static class GovernorMinSalary
+    {
+        public const int Value = 2000000;
+    }
+    public static class InvestDividendRankingLimit
+    {
+        public const int Value = 50;
+    }
+    public static class InvestDividendTaxPermille
+    {
+        public const int Value = 130;
+    }
+    public static class InvestDividendMinSalary
+    {
+        public const int Value = 100000;
+    }
+    public static class InvestDividendMaxConversionPermille
+    {
+        public const int Value = 3000;
+    }
     
     
     
@@ -238,6 +318,10 @@ namespace FS1.Cms
     public static class InvestAccumHardCap
     {
         public const long Value = 900000000000000L;
+    }
+    public static class MaxInvestScore
+    {
+        public const long Value = 9000000000L;
     }
     
     

@@ -263,6 +263,29 @@ func (this *FGoodsNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
+// guild_level
+type FGuildLevelNo int32
+
+const GuildLevelNoInvalid FGuildLevelNo = 0
+
+func (this FGuildLevelNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FGuildLevelNo) IsInvalid() bool {
+	return this == GuildLevelNoInvalid
+}
+
+func (this FGuildLevelNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FGuildLevelNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FGuildLevelNo(n)
+	return err
+}
+
 // item
 type FItemNo int32
 

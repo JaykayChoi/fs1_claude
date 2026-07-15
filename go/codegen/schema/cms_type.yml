@@ -166,6 +166,22 @@ goods:
     - name: lower_limit_price_percent
       type: int32
 
+guild_level:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: exp_to_next_level
+      type: int32
+    - name: required_total_exp
+      type: int32
+    - name: max_members
+      type: int32
+    - name: max_vices
+      type: int32
+    - name: max_storage_slots
+      type: int32
+
 item:
   export: all
   fields:
