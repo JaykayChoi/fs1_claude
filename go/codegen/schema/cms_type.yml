@@ -166,6 +166,14 @@ goods:
     - name: lower_limit_price_percent
       type: int32
 
+guild_emblem:
+  export: all
+  fields:
+    - name: "no"
+      type: id.int32
+    - name: image
+      type: name
+
 guild_level:
   export: all
   fields:

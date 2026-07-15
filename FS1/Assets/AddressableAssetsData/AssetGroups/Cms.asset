@@ -45,6 +45,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 29d72aa2f2b79cf4a951e90fe261e7f0
+    m_Address: CmsGuildEmblemTable
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 593eefd562b9e8a4b9db69786fad1833
     m_Address: CmsShipTable
     m_ReadOnly: 0

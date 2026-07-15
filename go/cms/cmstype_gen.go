@@ -263,6 +263,29 @@ func (this *FGoodsNo) UnmarshalJSON(data []byte) error {
 	return err
 }
 
+// guild_emblem
+type FGuildEmblemNo int32
+
+const GuildEmblemNoInvalid FGuildEmblemNo = 0
+
+func (this FGuildEmblemNo) String() string {
+	return fmt.Sprintf("%v", int32(this))
+}
+
+func (this FGuildEmblemNo) IsInvalid() bool {
+	return this == GuildEmblemNoInvalid
+}
+
+func (this FGuildEmblemNo) MarshalJSON() ([]byte, error) {
+	return intMarshalJSON(int64(this))
+}
+
+func (this *FGuildEmblemNo) UnmarshalJSON(data []byte) error {
+	n, err := intUnmarshalJSON(data, 32)
+	*this = FGuildEmblemNo(n)
+	return err
+}
+
 // guild_level
 type FGuildLevelNo int32
 

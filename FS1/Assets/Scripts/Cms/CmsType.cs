@@ -538,6 +538,54 @@ namespace FS1.Cms
     }
     
     
+    public struct GuildEmblemNo : IEquatable<GuildEmblemNo>
+    {
+        public int Value { get; }
+        
+        public GuildEmblemNo(int value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator int(GuildEmblemNo id) => id.Value;
+        public static implicit operator GuildEmblemNo(int value) => new GuildEmblemNo(value);
+
+        public static GuildEmblemNo Invalid => new GuildEmblemNo(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(GuildEmblemNo other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is GuildEmblemNo other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(GuildEmblemNo left, GuildEmblemNo right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(GuildEmblemNo left, GuildEmblemNo right)
+        {
+            return !left.Equals(right);
+        }
+        
+    }
+    
+    
     public struct GuildLevelNo : IEquatable<GuildLevelNo>
     {
         public int Value { get; }

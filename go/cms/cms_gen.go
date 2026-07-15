@@ -254,6 +254,23 @@ func (this FGoodsTable) KeyName() string {
 
 type FGoodsArr []*FGoodsRow
 
+type FGuildEmblemRow struct {
+	No    FGuildEmblemNo
+	Image string
+}
+
+func (this *FGuildEmblemRow) IsInvalid() bool {
+	return this.No == GuildEmblemNoInvalid
+}
+
+type FGuildEmblemTable map[FGuildEmblemNo]*FGuildEmblemRow
+
+func (this FGuildEmblemTable) KeyName() string {
+	return "No"
+}
+
+type FGuildEmblemArr []*FGuildEmblemRow
+
 type FGuildLevelRow struct {
 	No               FGuildLevelNo
 	ExpToNextLevel   int32
@@ -648,6 +665,8 @@ var Facility = make(FFacilityTable)
 var FacilityArr = make(FFacilityArr, 0)
 var Goods = make(FGoodsTable)
 var GoodsArr = make(FGoodsArr, 0)
+var GuildEmblem = make(FGuildEmblemTable)
+var GuildEmblemArr = make(FGuildEmblemArr, 0)
 var GuildLevel = make(FGuildLevelTable)
 var GuildLevelArr = make(FGuildLevelArr, 0)
 var Item = make(FItemTable)
@@ -697,6 +716,7 @@ func loadCms() error {
 		EnumText,
 		Facility,
 		Goods,
+		GuildEmblem,
 		GuildLevel,
 		Item,
 		ItemBox,
@@ -727,6 +747,7 @@ func loadCms() error {
 		&EnumTextArr,
 		&FacilityArr,
 		&GoodsArr,
+		&GuildEmblemArr,
 		&GuildLevelArr,
 		&ItemArr,
 		&ItemBoxArr,

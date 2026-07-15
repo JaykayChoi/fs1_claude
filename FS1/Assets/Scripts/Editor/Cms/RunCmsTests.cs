@@ -42,6 +42,8 @@ namespace FS1.Editor.Cms
         
         TestGoodsDataAccess();
         
+        TestGuildEmblemDataAccess();
+        
         TestGuildLevelDataAccess();
         
         TestItemDataAccess();
@@ -101,7 +103,7 @@ namespace FS1.Editor.Cms
     
     static void TestChatCategoryDataAccess()
     {
-        Debug.Log("\n[테스트 28] ChatCategory 데이터 접근");
+        Debug.Log("\n[테스트 29] ChatCategory 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -150,7 +152,7 @@ namespace FS1.Editor.Cms
     
     static void TestCrewDataAccess()
     {
-        Debug.Log("\n[테스트 28] Crew 데이터 접근");
+        Debug.Log("\n[테스트 29] Crew 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -200,7 +202,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 28] DefaultFacility 데이터 접근");
+        Debug.Log("\n[테스트 29] DefaultFacility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -246,7 +248,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultFleetDataAccess()
     {
-        Debug.Log("\n[테스트 28] DefaultFleet 데이터 접근");
+        Debug.Log("\n[테스트 29] DefaultFleet 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -288,7 +290,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultItemDataAccess()
     {
-        Debug.Log("\n[테스트 28] DefaultItem 데이터 접근");
+        Debug.Log("\n[테스트 29] DefaultItem 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -330,7 +332,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultMailDataAccess()
     {
-        Debug.Log("\n[테스트 28] DefaultMail 데이터 접근");
+        Debug.Log("\n[테스트 29] DefaultMail 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -370,7 +372,7 @@ namespace FS1.Editor.Cms
     
     static void TestDefaultShipDataAccess()
     {
-        Debug.Log("\n[테스트 28] DefaultShip 데이터 접근");
+        Debug.Log("\n[테스트 29] DefaultShip 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -416,7 +418,7 @@ namespace FS1.Editor.Cms
     
     static void TestDialogueDataAccess()
     {
-        Debug.Log("\n[테스트 28] Dialogue 데이터 접근");
+        Debug.Log("\n[테스트 29] Dialogue 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -464,7 +466,7 @@ namespace FS1.Editor.Cms
     
     static void TestEnumTextDataAccess()
     {
-        Debug.Log("\n[테스트 28] EnumText 데이터 접근");
+        Debug.Log("\n[테스트 29] EnumText 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -506,7 +508,7 @@ namespace FS1.Editor.Cms
     
     static void TestFacilityDataAccess()
     {
-        Debug.Log("\n[테스트 28] Facility 데이터 접근");
+        Debug.Log("\n[테스트 29] Facility 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -572,7 +574,7 @@ namespace FS1.Editor.Cms
     
     static void TestGoodsDataAccess()
     {
-        Debug.Log("\n[테스트 28] Goods 데이터 접근");
+        Debug.Log("\n[테스트 29] Goods 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -618,9 +620,49 @@ namespace FS1.Editor.Cms
         }
     }
     
+    static void TestGuildEmblemDataAccess()
+    {
+        Debug.Log("\n[테스트 29] GuildEmblem 데이터 접근");
+        
+        CmsManager.Initialize();
+        
+        try
+        {
+            var allGuildEmblemRows = CmsManager.GetAllGuildEmblemRows();
+            Debug.Log("✓ GetAllGuildEmblemRows() 성공: " + allGuildEmblemRows.Count() + " 개 항목");
+            
+            var guildEmblem = CmsManager.GetGuildEmblem(1);
+            if (guildEmblem != null)
+            {
+                
+                
+                
+                
+                
+                
+                
+                Debug.Log("✓ GetGuildEmblem(1) 성공: ID 1");
+                
+            }
+            else
+            {
+                Debug.Log("⚠ GetGuildEmblem(1) 반환값 null (데이터 없음)");
+            }
+            
+            var guildEmblemTable = CmsManager.GetGuildEmblemTable();
+            Debug.Log("✓ GetGuildEmblemTable() 성공: " + (guildEmblemTable != null));
+            
+            CmsManager.Clear();
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError("✗ GuildEmblem 데이터 접근 실패: " + e.Message);
+        }
+    }
+    
     static void TestGuildLevelDataAccess()
     {
-        Debug.Log("\n[테스트 28] GuildLevel 데이터 접근");
+        Debug.Log("\n[테스트 29] GuildLevel 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -668,7 +710,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemDataAccess()
     {
-        Debug.Log("\n[테스트 28] Item 데이터 접근");
+        Debug.Log("\n[테스트 29] Item 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -737,7 +779,7 @@ namespace FS1.Editor.Cms
     
     static void TestItemBoxDataAccess()
     {
-        Debug.Log("\n[테스트 28] ItemBox 데이터 접근");
+        Debug.Log("\n[테스트 29] ItemBox 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -781,7 +823,7 @@ namespace FS1.Editor.Cms
     
     static void TestMailDataAccess()
     {
-        Debug.Log("\n[테스트 28] Mail 데이터 접근");
+        Debug.Log("\n[테스트 29] Mail 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -836,7 +878,7 @@ namespace FS1.Editor.Cms
     
     static void TestMainQuestDataAccess()
     {
-        Debug.Log("\n[테스트 28] MainQuest 데이터 접근");
+        Debug.Log("\n[테스트 29] MainQuest 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -900,7 +942,7 @@ namespace FS1.Editor.Cms
     
     static void TestMarketDataAccess()
     {
-        Debug.Log("\n[테스트 28] Market 데이터 접근");
+        Debug.Log("\n[테스트 29] Market 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -946,7 +988,7 @@ namespace FS1.Editor.Cms
     
     static void TestPortDataAccess()
     {
-        Debug.Log("\n[테스트 28] Port 데이터 접근");
+        Debug.Log("\n[테스트 29] Port 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -997,7 +1039,7 @@ namespace FS1.Editor.Cms
     
     static void TestPortLevelDataAccess()
     {
-        Debug.Log("\n[테스트 28] PortLevel 데이터 접근");
+        Debug.Log("\n[테스트 29] PortLevel 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1039,7 +1081,7 @@ namespace FS1.Editor.Cms
     
     static void TestProductionDataAccess()
     {
-        Debug.Log("\n[테스트 28] Production 데이터 접근");
+        Debug.Log("\n[테스트 29] Production 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1091,7 +1133,7 @@ namespace FS1.Editor.Cms
     
     static void TestRegionDataAccess()
     {
-        Debug.Log("\n[테스트 28] Region 데이터 접근");
+        Debug.Log("\n[테스트 29] Region 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1136,7 +1178,7 @@ namespace FS1.Editor.Cms
     
     static void TestShipDataAccess()
     {
-        Debug.Log("\n[테스트 28] Ship 데이터 접근");
+        Debug.Log("\n[테스트 29] Ship 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1195,7 +1237,7 @@ namespace FS1.Editor.Cms
     
     static void TestShipyardLevelDataAccess()
     {
-        Debug.Log("\n[테스트 28] ShipyardLevel 데이터 접근");
+        Debug.Log("\n[테스트 29] ShipyardLevel 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1237,7 +1279,7 @@ namespace FS1.Editor.Cms
     
     static void TestStorageLevelDataAccess()
     {
-        Debug.Log("\n[테스트 28] StorageLevel 데이터 접근");
+        Debug.Log("\n[테스트 29] StorageLevel 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1285,7 +1327,7 @@ namespace FS1.Editor.Cms
     
     static void TestTileExpansionDataAccess()
     {
-        Debug.Log("\n[테스트 28] TileExpansion 데이터 접근");
+        Debug.Log("\n[테스트 29] TileExpansion 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1331,7 +1373,7 @@ namespace FS1.Editor.Cms
     
     static void TestUnlockDataAccess()
     {
-        Debug.Log("\n[테스트 28] Unlock 데이터 접근");
+        Debug.Log("\n[테스트 29] Unlock 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1377,7 +1419,7 @@ namespace FS1.Editor.Cms
     
     static void TestUserLevelDataAccess()
     {
-        Debug.Log("\n[테스트 28] UserLevel 데이터 접근");
+        Debug.Log("\n[테스트 29] UserLevel 데이터 접근");
         
         CmsManager.Initialize();
         
@@ -1420,7 +1462,7 @@ namespace FS1.Editor.Cms
     
     static void TestMethodNames()
     {
-        Debug.Log("\n[테스트 29] 메서드 이름 검증");
+        Debug.Log("\n[테스트 30] 메서드 이름 검증");
         
         
         Debug.Log("✓ CmsManager.GetAllChatCategoryRows() - 올바른 메서드 이름");
@@ -1466,6 +1508,10 @@ namespace FS1.Editor.Cms
         Debug.Log("✓ CmsManager.GetAllGoodsRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetGoodsTable() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GoodsTable - 올바른 속성 이름");
+        
+        Debug.Log("✓ CmsManager.GetAllGuildEmblemRows() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GetGuildEmblemTable() - 올바른 메서드 이름");
+        Debug.Log("✓ CmsManager.GuildEmblemTable - 올바른 속성 이름");
         
         Debug.Log("✓ CmsManager.GetAllGuildLevelRows() - 올바른 메서드 이름");
         Debug.Log("✓ CmsManager.GetGuildLevelTable() - 올바른 메서드 이름");
@@ -1555,6 +1601,8 @@ namespace FS1.Editor.Cms
         Debug.Log("   - GetAllFacilitys() → GetAllFacilityRows()");
         
         Debug.Log("   - GetAllGoodss() → GetAllGoodsRows()");
+        
+        Debug.Log("   - GetAllGuildEmblems() → GetAllGuildEmblemRows()");
         
         Debug.Log("   - GetAllGuildLevels() → GetAllGuildLevelRows()");
         

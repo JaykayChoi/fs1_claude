@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 281cebdfab40a854082bb910a345ffa1, type: 3}
+  m_Name: CmsGuildEmblemTable
+  m_EditorClassIdentifier: Assembly-CSharp::FS1.Cms.CmsGuildEmblemTable
+  rows:
+  - No: 1
+    Image: guild_amblem_001
+  - No: 2
+    Image: guild_amblem_002
+  - No: 3
+    Image: guild_amblem_003
+  - No: 4
+    Image: guild_amblem_004
+  - No: 5
+    Image: guild_amblem_005
+  - No: 6
+    Image: guild_amblem_006
+  - No: 7
+    Image: guild_amblem_007
+  - No: 8
+    Image: guild_amblem_008
+  - No: 9
+    Image: guild_amblem_009
+  - No: 10
+    Image: guild_amblem_010
+  - No: 11
+    Image: guild_amblem_011
+  - No: 12
+    Image: guild_amblem_012
+  - No: 13
+    Image: guild_amblem_013
+  - No: 14
+    Image: guild_amblem_014
+  - No: 15
+    Image: guild_amblem_015
+  - No: 16
+    Image: guild_amblem_016
+  - No: 17
+    Image: guild_amblem_017
+  - No: 18
+    Image: guild_amblem_018
+  - No: 19
+    Image: guild_amblem_019
+  - No: 20
+    Image: guild_amblem_020
+  - No: 21
+    Image: guild_amblem_021
+  - No: 22
+    Image: guild_amblem_022
+  - No: 23
+    Image: guild_amblem_023
+  - No: 24
+    Image: guild_amblem_024
+  - No: 25
+    Image: guild_amblem_025

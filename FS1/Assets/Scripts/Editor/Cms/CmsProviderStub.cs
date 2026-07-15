@@ -83,6 +83,12 @@ namespace FS1.Cms
         public virtual bool ContainsGoods(GoodsNo id) => throw new System.NotImplementedException();
         public virtual bool ContainsGoods(int id) => throw new System.NotImplementedException();
 
+        public virtual CmsGuildEmblemRow GetGuildEmblem(GuildEmblemNo id) => throw new System.NotImplementedException();
+        public virtual CmsGuildEmblemRow GetGuildEmblem(int id) => throw new System.NotImplementedException();
+        public virtual IEnumerable<CmsGuildEmblemRow> GetAllGuildEmblemRows() => throw new System.NotImplementedException();
+        public virtual bool ContainsGuildEmblem(GuildEmblemNo id) => throw new System.NotImplementedException();
+        public virtual bool ContainsGuildEmblem(int id) => throw new System.NotImplementedException();
+
         public virtual CmsGuildLevelRow GetGuildLevel(GuildLevelNo id) => throw new System.NotImplementedException();
         public virtual CmsGuildLevelRow GetGuildLevel(int id) => throw new System.NotImplementedException();
         public virtual IEnumerable<CmsGuildLevelRow> GetAllGuildLevelRows() => throw new System.NotImplementedException();

@@ -77,6 +77,12 @@ namespace FS1.Cms
         public bool ContainsGoods(GoodsNo id);
         public bool ContainsGoods(int id);
 
+        public CmsGuildEmblemRow GetGuildEmblem(GuildEmblemNo id);
+        public CmsGuildEmblemRow GetGuildEmblem(int id);
+        public IEnumerable<CmsGuildEmblemRow> GetAllGuildEmblemRows();
+        public bool ContainsGuildEmblem(GuildEmblemNo id);
+        public bool ContainsGuildEmblem(int id);
+
         public CmsGuildLevelRow GetGuildLevel(GuildLevelNo id);
         public CmsGuildLevelRow GetGuildLevel(int id);
         public IEnumerable<CmsGuildLevelRow> GetAllGuildLevelRows();
@@ -450,6 +456,31 @@ namespace FS1.Cms
         public bool ContainsGoods(int id)
         {
             return CmsManager.ContainsGoods(id);
+        }
+
+        public CmsGuildEmblemRow GetGuildEmblem(GuildEmblemNo id)
+        {
+            return CmsManager.GetGuildEmblem(id);
+        }
+
+        public CmsGuildEmblemRow GetGuildEmblem(int id)
+        {
+            return CmsManager.GetGuildEmblem(id);
+        }
+
+        public IEnumerable<CmsGuildEmblemRow> GetAllGuildEmblemRows()
+        {
+            return CmsManager.GetAllGuildEmblemRows();
+        }
+
+        public bool ContainsGuildEmblem(GuildEmblemNo id)
+        {
+            return CmsManager.ContainsGuildEmblem(id.Value);
+        }
+
+        public bool ContainsGuildEmblem(int id)
+        {
+            return CmsManager.ContainsGuildEmblem(id);
         }
 
         public CmsGuildLevelRow GetGuildLevel(GuildLevelNo id)

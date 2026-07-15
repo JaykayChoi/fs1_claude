@@ -297,6 +297,23 @@ namespace FS1.Cms
     }
 
     [Serializable]
+    public class CmsGuildEmblemRow
+    {
+        public int No;
+        public string Image;
+
+        public bool IsInvalid()
+        {
+            return No == 0;
+        }
+
+        public GuildEmblemNo GetCmsType()
+        {
+            return new GuildEmblemNo(No);
+        }
+    }
+
+    [Serializable]
     public class CmsGuildLevelRow
     {
         public int No;
@@ -759,6 +776,9 @@ namespace FS1.Cms
         private static CmsGoodsTable goodsTable;
         public static CmsGoodsTable GoodsTable => goodsTable;
         
+        private static CmsGuildEmblemTable guildEmblemTable;
+        public static CmsGuildEmblemTable GuildEmblemTable => guildEmblemTable;
+        
         private static CmsGuildLevelTable guildLevelTable;
         public static CmsGuildLevelTable GuildLevelTable => guildLevelTable;
         
@@ -845,6 +865,7 @@ namespace FS1.Cms
                 async UniTask LoadEnumText() { enumTextTable = await LoadTableAsync<CmsEnumTextTable>(loader, "CmsEnumTextTable", ct); }
                 async UniTask LoadFacility() { facilityTable = await LoadTableAsync<CmsFacilityTable>(loader, "CmsFacilityTable", ct); }
                 async UniTask LoadGoods() { goodsTable = await LoadTableAsync<CmsGoodsTable>(loader, "CmsGoodsTable", ct); }
+                async UniTask LoadGuildEmblem() { guildEmblemTable = await LoadTableAsync<CmsGuildEmblemTable>(loader, "CmsGuildEmblemTable", ct); }
                 async UniTask LoadGuildLevel() { guildLevelTable = await LoadTableAsync<CmsGuildLevelTable>(loader, "CmsGuildLevelTable", ct); }
                 async UniTask LoadItem() { itemTable = await LoadTableAsync<CmsItemTable>(loader, "CmsItemTable", ct); }
                 async UniTask LoadItemBox() { itemBoxTable = await LoadTableAsync<CmsItemBoxTable>(loader, "CmsItemBoxTable", ct); }
@@ -875,6 +896,7 @@ namespace FS1.Cms
                     LoadEnumText(),
                     LoadFacility(),
                     LoadGoods(),
+                    LoadGuildEmblem(),
                     LoadGuildLevel(),
                     LoadItem(),
                     LoadItemBox(),
@@ -927,6 +949,9 @@ namespace FS1.Cms
                 
                 goodsTable.Initialize();
                 Debug.Log($"Loaded GoodsTable with {goodsTable.GetAllRows().Count()} rows");
+                
+                guildEmblemTable.Initialize();
+                Debug.Log($"Loaded GuildEmblemTable with {guildEmblemTable.GetAllRows().Count()} rows");
                 
                 guildLevelTable.Initialize();
                 Debug.Log($"Loaded GuildLevelTable with {guildLevelTable.GetAllRows().Count()} rows");
@@ -1108,6 +1133,14 @@ namespace FS1.Cms
                 }
                 goodsTable.Initialize();
                 Debug.Log($"Loaded GoodsTable with {goodsTable.GetAllRows().Count()} rows");
+                
+                guildEmblemTable = AssetDatabase.LoadAssetAtPath<CmsGuildEmblemTable>(TablesAssetFolder + "CmsGuildEmblemTable.asset");
+                if (guildEmblemTable == null)
+                {
+                    throw new Exception($"Failed to load GuildEmblemTable at {TablesAssetFolder}CmsGuildEmblemTable.asset");
+                }
+                guildEmblemTable.Initialize();
+                Debug.Log($"Loaded GuildEmblemTable with {guildEmblemTable.GetAllRows().Count()} rows");
                 
                 guildLevelTable = AssetDatabase.LoadAssetAtPath<CmsGuildLevelTable>(TablesAssetFolder + "CmsGuildLevelTable.asset");
                 if (guildLevelTable == null)
@@ -1568,6 +1601,35 @@ namespace FS1.Cms
         public static bool ContainsGoods(int id)
         {
             var table = GetGoodsTable();
+            return table?.Contains(id) ?? false;
+        }
+        
+        public static CmsGuildEmblemTable GetGuildEmblemTable()
+        {
+            EnsureInitialized();
+            return guildEmblemTable;
+        }
+
+        public static CmsGuildEmblemRow GetGuildEmblem(int id)
+        {
+            var table = GetGuildEmblemTable();
+            return table?.GetRow(id);
+        }
+
+        public static CmsGuildEmblemRow GetGuildEmblem(GuildEmblemNo id)
+        {
+            return GetGuildEmblem(id.Value);
+        }
+
+        public static IEnumerable<CmsGuildEmblemRow> GetAllGuildEmblemRows()
+        {
+            var table = GetGuildEmblemTable();
+            return table?.GetAllRows() ?? new List<CmsGuildEmblemRow>();
+        }
+
+        public static bool ContainsGuildEmblem(int id)
+        {
+            var table = GetGuildEmblemTable();
             return table?.Contains(id) ?? false;
         }
         
@@ -2277,6 +2339,8 @@ namespace FS1.Cms
             facilityTable = null;
             
             goodsTable = null;
+            
+            guildEmblemTable = null;
             
             guildLevelTable = null;
             
