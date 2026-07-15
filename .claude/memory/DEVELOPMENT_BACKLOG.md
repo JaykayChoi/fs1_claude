@@ -6,6 +6,167 @@ that must be done before implementation can start. Entries are removed from this
 
 ---
 
+## Friend system (친구 시스템) — full design + consensus plan complete, zero code applied
+
+An online-first, same-`server_id` social layer. Components: **friend graph** (recommend / nickname
+search / mutual request-accept-decline / symmetric delete / block / cap), **settlement visit**
+(read-only homestead snapshot, the container for help + guestbook), **production help + hearts +
+intimacy**, **profile** (crew-icon image + one-line intro), **guestbook**, **presence** (online +
+last-login). Domain code name (user-confirmed, do NOT re-coin) = **`Friend`**: `IFriendBackend` /
+`RemoteFriendBackend` / `LocalFriendBackend`, `friends` tables, `go/lobbyd/route/friend/`,
+`FriendStore`. Guild is the structural template throughout.
+
+- **Status:** deep-interview spec + consensus-refined plan complete (Planner → Architect → Critic
+  1st **REJECT** → full revision → Critic **APPROVE**); **zero code changes applied**. Ready for any
+  session. All tunable CMS consts are **already in `Const.cs`** (see below) — unlike invest/auction,
+  there is NO blocking CMS prerequisite.
+- **Plan & spec (trust the plan, not this summary):**
+  - Plan: [`.omc/plans/friend-system-consensus-plan.md`](../../.omc/plans/friend-system-consensus-plan.md)
+    — RALPLAN-DR + ADR + Phases 0–6 with exact file:symbols, the buff primitive spec, lock order,
+    parity rules, risks, acceptance criteria, and the consensus changelog.
+  - Spec: [`.omc/specs/deep-interview-friend-system.md`](../../.omc/specs/deep-interview-friend-system.md).
+  - Consensus review trail (why the design is what it is — the traps below come from here):
+    [`.omc/state/friend-plan-architect-review.md`](../../.omc/state/friend-plan-architect-review.md),
+    [`.omc/state/friend-plan-critic-review.md`](../../.omc/state/friend-plan-critic-review.md),
+    [`.omc/state/friend-plan-critic-review-2.md`](../../.omc/state/friend-plan-critic-review-2.md).
+  - Codebase exploration facts (guild template, production model, CMS/codegen recipe):
+    [`.omc/state/friend-explore-social.md`](../../.omc/state/friend-explore-social.md),
+    [`.omc/state/friend-explore-production.md`](../../.omc/state/friend-explore-production.md),
+    [`.omc/state/friend-explore-cms.md`](../../.omc/state/friend-explore-cms.md).
+- **Scope split:** go server AND localbackend — **parity mandatory** (guild is the template:
+  `go/lobbyd/route/guild/*`, `wdb/guild.go`, `LocalGuild{Backend,Database,Model}`,
+  `Migration_0019_Guild`). Friend is **fundamentally an online feature**: the localbackend twin
+  exists for interface parity, is populated by **procedural passive DEV bots** for testing, and has an
+  **empty friend list at release** (bots removed). **Client MVVM UI is IN scope** (plan phases include
+  it). The friend stub already exists: `go/lobbyd/social/friend/freind.go` (typo "freind"),
+  `GetInvitorUserIdOfInvitee → invalid` — greenfield below it (no `friends` tables/packets/backend yet).
+
+### CMS constants — ALREADY DONE (in `Const.cs`, generated from `go/codegen/schema/const.yml`)
+Consume these; do not redefine. (snake_case source → PascalCase `FS1.Cms.*`):
+`friend_help_duration_reduction_permille`=100 (10% faster), `friend_help_buff_unit_sec`=7200 (2h),
+`friend_help_buff_max_sec`=36000 (10h), `friend_help_give_per_friend_daily`=3,
+`friend_help_give_total_daily`=30, `friend_help_receive_total_daily`=30, `friend_help_heart_per_help`=1,
+`friend_max_count`=50, `friend_recommend_count`=10, `friend_recommend_level_range`=5 (±levels),
+`friend_request_pending_max`=50, `guestbook_ring_size`=50, `guestbook_text_max_length`=100,
+`profile_intro_max_length`=30, `friend_intimacy_per_help`=1, `friend_intimacy_per_level`=10 (linear).
+Hearts are an **inventory item** `item_no_heart` = `ItemNo(4)` (new). Daily caps reuse the existing
+global `ResetCycleHour`(=0 → 00:00 Asia/Seoul) — no new reset const. Receive threshold 8h = `max − unit`
+is derived in code, not a const.
+
+### Locked design decisions (from the deep-interview — do NOT re-litigate)
+- **Relationship:** mutual (request→accept); delete removes BOTH edges (symmetric), like guild membership.
+- **Recommend (#1):** same `server_id`, `±friend_recommend_level_range`(5) level band, ORDER BY
+  `users.last_login_dt` DESC, LIMIT 10, excluding self / existing friends / pending (both directions) /
+  blocked (both directions).
+- **Direct add:** nickname search ONLY. Invite code is OUT.
+- **Block:** full mutual hide (recommend/search/visit/help/guestbook all blocked both ways).
+- **Visit (#3):** server-persisted **homestead snapshot**, read-only, works while the friend is OFFLINE;
+  it is the entry point/container for help (#4) and guestbook (#6).
+- **Help buff (#4):** wall-clock window, **−10% fixed** (time-only accumulation, % never grows),
+  **per-facility**, `+2h` per help capped at `10h`, accept only when remaining ≤ 8h. User-confirmed
+  model = **A′** (the correct implementation of the wall-clock window — see trap #1). Entry UX:
+  visit → tap producing facility → Help.
+- **Hearts:** earn-only this phase, **+1 `ItemNo(4)` per help** to the helper via ItemDiff; **sink/shop
+  DEFERRED** (loop intentionally open). Caps: give ≤3/friend/day + ≤30/day total; receive ≤30/day.
+- **Intimacy (#7 addition):** per-edge (1:1), `+1` on giving AND receiving help ONLY (not visit/guestbook),
+  linear level via `friend_intimacy_per_level`, **display/flavor only** (no gameplay perk this phase).
+- **Profile (#5,#7):** reuse/extend `nicknames.chat_profile_image_no` (already a crew-icon ref) as the
+  unified profile image, any OWNED crew (`crews` table; `CmsCrewRow.Sprite`→`ItemIconService`); new
+  `nicknames.intro` column (≤30, `notifier.CheckForbiddenName`). **Nickname change is OUT** (server
+  `handleChangeNickname` stays unimplemented).
+- **Guestbook (#6):** any visitor writes (≤100, forbidden-filtered); owner deletes ANY entry, author
+  deletes OWN; `guestbook_ring_size`(50) ring buffer; entry id via **sqflake** (cross-authority mirror).
+- **Presence (#6 addition):** online + last-login ONLY (current location/at-sea/port is OUT); snapshot on
+  list open; no hide toggle.
+- **Notifications:** `pushd friend_helped` (online only) for the live owner's ETA; friend-request/accept +
+  guestbook are fetched on UI open (badge/red-dot), NOT pushed.
+
+### Non-obvious correctness points a fresh session MUST NOT get wrong (reviewer-caught; all in the plan)
+1. **The buff seam breaks the production clock if done naively.** Production settlement is
+   constant-duration, whole-cycle, self-re-deriving: `newStart = start + durationSec·produced`
+   (`production_util.go:226`), cycles = `floor((now−start)/durationSec)` (`computeTimeCount`, `:31-40`).
+   A wall-clock −10% window makes cycles inside one elapsed span consume DIFFERENT wall-clock, so the
+   constant advance is WRONG at the `boostExpire` straddle → the clock drifts on the NEXT settlement of
+   **every** facility. Implement ONE primitive
+   `settleBoosted(start, durationSec, boostExpire, now) → (cycles int32, newStart time.Time)` that walks
+   `[start,now)` segmenting at `boostExpire`, counts whole cycles at each segment's rate, and returns the
+   EXACT `newStart`. NOT a scalar `effectiveDurationSec(...)`. Both go seams call it; localbackend mirrors
+   this ONE function.
+2. **Exactly TWO settle seams**, both funnel through `buildFacilitySettlement`: the status batch
+   (`settleAllFacilities`→`settleFacilityOnce`, `facility.go:173-274`) and `handleAddProducedCount`
+   (`add_produced_count.go:130`). **`get_produced_items.go` is NOT a seam** (collect path — grants
+   already-settled count); editing it for the buff is a no-op/double-apply bug.
+3. **Buff lives in a SIDE TABLE `facility_help_boosts(user_id, facility_id, server_id, expire_dt)`, NOT a
+   `facilities` column.** `friend_help` writes helper→helped user B's boost cross-user; on `facilities`
+   that races/clobbers B's own stale-memory facility saves. Side table read-only at settlement isolates
+   it; owner facility saves never touch it (regression test).
+4. **Heart grant MUST use the GetItem track-diff pipeline** — `wtrack.AccumulateToDiff(..., GetItem, ...)`
+   + threaded `trackDiff` into the single-tx `Save` + `ValidateDiff` (storage gate). Binding STANDING
+   RULE (GO_RULE), no heart exemption; skipping silently drifts main-quest GetItem progress. Mirror in
+   the localbackend heart grant.
+5. **Lock order:** append `friends(26)/friend_requests/friend_blocks/guestbooks/friend_daily(27)/
+   facility_help_boosts(28)` AFTER `auction_sales(25)` in `GO_RULE.md` (NOT "after guild tables" — that
+   collides with auctions). `friend_help` is the first cross-USER multi-table tx; acquire strictly
+   ascending: `items(8) → main_quests(16) → friends(26) → friend_daily(27) → facility_help_boosts(28)`.
+   It does NOT lock `facilities(11)` (boost is in the side table; the separate settlement tx locks
+   `facilities` and reads `facility_help_boosts`).
+6. **DI = the guild triad** (`ProjectLifetimeScope.cs:1904-1917`): inner concrete `.AsSelf()` +
+   `InputBlockingFriendBackend` bound As the port via a factory lambda (Steam→Local, dev→ResolverForDev,
+   mobile→Remote). Do NOT copy the double-bind in `friend-explore-cms.md` Step 12/13 (bypasses the input
+   blocker).
+7. **localbackend `settleBoosted` is a pure, parity-tested helper — NOT wired into live localbackend
+   settlement.** Passive bots never help the player, so player facilities never carry a boost.
+   localbackend "help a bot" grants the PLAYER `+1 heart` (ItemDiff + GetItem) and `+1 intimacy` via
+   `NetworkEventBus`; no pushd, no receiver-side buff. (Optional future dev-bot "bot helps player" flag
+   if live receive-side coverage is ever wanted.)
+8. **Extend `co.facility` with `help_boost_expire_unix_sec`** so the OWNER's `facility/status` renders the
+   accelerated production ETA (else the client countdown is wrong even when the server count is right).
+9. **`users.last_login_dt`/`last_logout_dt`/`last_lobbyd_id` already exist** — no new column for recommend
+   or presence.
+10. **Recommend query needs an index `(server_id, level, last_login_dt)`** + `NOT EXISTS` exclusion joins
+    against `friends` + `friend_requests` (both dirs) + `friend_blocks` (both dirs) + self.
+11. **Daily reset** reuses global `ResetCycleHour`(0); the `friend_daily`/`friend_give_daily`
+    cross-boundary reset math must be IDENTICAL in both authorities (same wall-clock+offline care as the buff).
+12. **pushd is excluded from localbackend** (STEAM_BUILD_MODE): the help push is online-only; record the
+    divergence in [`LOCALBACKEND_NO_COUNTERPART.md`](LOCALBACKEND_NO_COUNTERPART.md).
+
+### Prerequisites / build-start checks (not blockers, verify first)
+- **Sub-feature code names** (Guestbook classes, the help-buff term) — DECIDE WITH THE USER before coining
+  (FS1 naming rule); `Friend` umbrella is already fixed.
+- Confirm the homestead snapshot is **readable for an arbitrary `user_id`** (not only the session owner)
+  before building visit — Phase 3.
+- Is `item_no_heart(4)` a **storage-capped Goods type**? (Affects whether the storage gate can reject a
+  heart grant mid-help and how that surfaces.)
+- Read `wdb/facility.go` at start: if owner facility saves use **column-targeted UPDATEs**, the side-table
+  clobber risk softens to "regression test only".
+
+### How to execute (essentials for a fresh session)
+- Read the plan top-to-bottom, then the spec, then the three explore reports — before touching code.
+- Order: Phase 0 (schema/packets/DB) → 1 friend graph → 2 profile → 3 visit → 4 help+hearts+intimacy
+  (hardest) → 5 guestbook → 6 tests/parity. Copy the guild domain file-for-file (route + `wdb/friend.go`
+  + `genv` + `LocalFriend{Backend,Database,Model}` + `Migration_00XX_Friend` + `FriendStore` + backend
+  triad + `InputBlockingFriendBackend` + resolver).
+- Generated files change via codegen descriptors, never directly: `id.yml` (guestbook sqflake id),
+  `protopro/desc/{c2l,l2c,co}.yml` (friend packets + extend `co.facility`), online-only `l2p/p2c`
+  `friend_helped`; re-run `go build -o codegen.exe . && ./codegen.exe`.
+- Migrations: MySQL (new tables + `nicknames.intro`, ranks 26–28) mirrored column-for-column by a SQLite
+  `Migration_00XX_Friend.cs` (register in `SaveMigrations.All`). Per GO_TEST_POLICY §3, add the new
+  tables to `wdb_test.go::removeTestAccount` AND `integration/harness/cleanup.go::deleteTestRows`; if a
+  new friend `status` API is added, append it to `kaiju.go:ReqStatus()`.
+- Parity: mark `// SERVER-PARITY:` anchors; the buff seam is governed by the EXISTING facility anchor
+  (`facility.go:1,52`); `go run ./cmd/serverparity` must stay green.
+- Validate: `go build ./...` / `go test ./...` (needs local MySQL+Redis) incl. `settleBoosted` unit tests
+  (offline gaps straddling `boostExpire`, zero next-settle drift), cross-user `friend_help` + lock-order +
+  owner-save-excludes-boost tests; Unity via `unity-cli editor refresh --compile` + console + a
+  `FS1/Test/Run LocalFriend Tests` runner + Boot DI smoke.
+
+### Follow-ups (deferred, not this pass)
+Hearts sink / friendship shop (the earn-only loop stays open until then); intimacy gameplay perks; invite
+code / referral; current-location presence; nickname change; daily gift exchange; friend activity feed;
+optional dev-bot "bot helps player" mode for live localbackend receive-side buff coverage.
+
+---
+
 ## Auction follow-ups (backend + HUD UI complete on both authorities; maintenance remains)
 
 The auction (fixed-price player marketplace, 거래소) backend is implemented on the go server
@@ -215,8 +376,8 @@ shared-singleton blast radius — explicitly rejected in the plan).
 
 Port of the UWO "GoverInvest" **axis A** (per-user weekly investment score) into FS1: investing at a
 port (`No≥2`) raises a per-user, per-port **weekly occupancy score**; a weekly realmd settlement
-elects the port's **governor (총독)** = top scorer, decays scores by weekly carryover, and pays the
-governor + top-N investors by mail; the governor sets a single per-port trade tax (already read by
+elects the port's **mayor (총독)** = top scorer, decays scores by weekly carryover, and pays the
+mayor + top-N investors by mail; the mayor sets a single per-port trade tax (already read by
 buy/sell); and every invest **broadcasts the full port ranking live** to users who opened the 공관 UI.
 UWO axis B (nation occupancy) and axis C (industry/armory development) are OUT — see the reference map.
 
@@ -243,20 +404,20 @@ UWO axis B (nation occupancy) and axis C (industry/armory development) are OUT �
 1. **CMS Const rows (user batch-add to `Const.xlsx`)** — snake_case, listed in the plan's CMS table:
    `invest_score_point_per`, `invest_score_multiplier`, `max_invest_score` (**int64**),
    `invest_score_carryover_permille_1..6`, `invest_settlement_cleaning_sec`, `trade_tax_min_permille`,
-   `trade_tax_max_permille`, `trade_tax_change_cooldown_sec`, `governor_tax_cut_permille`,
-   `governor_personal_reward_permille`, `governor_personal_reward_max_permille`, `governor_min_salary`,
+   `trade_tax_max_permille`, `trade_tax_change_cooldown_sec`, `mayor_tax_cut_permille`,
+   `mayor_personal_reward_permille`, `mayor_personal_reward_max_permille`, `mayor_min_salary`,
    `invest_dividend_ranking_limit`, `invest_dividend_tax_permille`, `invest_dividend_min_salary`,
    `invest_dividend_max_conversion_permille`. **Hard invariant (validate fail-fast at CMS load):**
    `max_invest_score × invest_score_multiplier + 604800 ≤ 2^53` (keep `max_invest_score ≤ 2e9`).
 2. **Mail CMS — already present** in `go/cms/data/Mail.csv` + `FS1/Assets/Editor/CmsRawData/Mail.csv`
    as **No 4 (총독 급여)** and **No 5 (투자 배당)** (runtime-loaded, no codegen; gold rides as the
    per-payout attachment). Mirror the same rows into `Const.xlsx`'s Mail sheet on the next batch edit;
-   optionally add `mail_no_invest_governor_salary=4` / `mail_no_invest_dividend=5` Const rows for named
+   optionally add `mail_no_invest_mayor_salary=4` / `mail_no_invest_dividend=5` Const rows for named
    references (else code uses `cms.Mail[4]/[5]`).
 3. **Naming (decided — do not re-coin):** feature = `invest`; read route `investStatus`; broadcast
-   presence APIs `enterGover`/`leaveGover`; role term `governor` (총독); C# model `LocalInvestScoreModel`
+   presence APIs `enterGover`/`leaveGover`; role term `mayor` (총독); C# model `LocalInvestScoreModel`
    (distinct from the existing `LocalTownInvestAccumModel` = invest **accum**). Frozen Redis key stems:
-   `investScore` / `investWeekly` / `investGovernor` / `investTaxCollected` / `investTaxChangeStamp` /
+   `investScore` / `investWeekly` / `investMayor` / `investTaxCollected` / `investTaxChangeStamp` /
    `investSettleLastSession` / `investSettleDone`; broadcast channel `invest:{serverId}:{portNo}`.
 
 ### Non-obvious correctness points a fresh session MUST NOT get wrong (all in the plan; here so they aren't missed)
@@ -266,7 +427,7 @@ UWO axis B (nation occupancy) and axis C (industry/armory development) are OUT �
 - **Weekly carryover MUST be an atomic read-modify-ADD**, never an absolute ZADD. An off-boundary
   catch-up settlement writes into the live current-week key while per-request invests are landing there;
   an absolute set would silently drop a paid invest. Compose additively (preserve the existing entry's
-  timeScore, else 0); the governor's `+1` is added to the final packed value post-cap.
+  timeScore, else 0); the mayor's `+1` is added to the final packed value post-cap.
 - **Settlement payout MUST be dedup-idempotent** (`investSettleDone` set per
   `(server,week,port,userId,mailType)`, checked at enqueue). Mail is MySQL, the settle stamp is Redis —
   no shared tx — so a crash-then-refire would otherwise **double-pay** (a replicated gold faucet).
@@ -276,7 +437,7 @@ UWO axis B (nation occupancy) and axis C (industry/armory development) are OUT �
 - **`LocalTradeTaxModel` already has a working setter + clamped writer** (`LocalTradeTaxModel.cs`,
   `LocalTradeTaxWriter.cs`). "tax always 0" is a DATA fact, not a code gap → **wire** the localbackend
   `setTax` path, do NOT rewrite the model; and revise `STEAM_BUILD_MODE.md` +
-  [`LOCALBACKEND_NO_COUNTERPART.md`](LOCALBACKEND_NO_COUNTERPART.md) (governor/self-tax now exist there).
+  [`LOCALBACKEND_NO_COUNTERPART.md`](LOCALBACKEND_NO_COUNTERPART.md) (mayor/self-tax now exist there).
 - **Settlement notification uses the existing mail path** — realmd CANNOT push directly (no notifier
   client). `InsertPending` → next `/mail/status` → `ResolvePendingMails` → `NotifyNewMail` → owning-pushd
   `/gameEvent`. The reward mail IS the notification (next-sync). Batch the pending inserts (a catch-up is
@@ -290,7 +451,7 @@ UWO axis B (nation occupancy) and axis C (industry/armory development) are OUT �
   audience nor ref-count). Fan-out is a **dedicated game-event writer** (not `BroadcastChatMsg`). **NO
   development-level broadcast** (user directive). localbackend = no-op.
 - **Single-player degeneracy (accepted for this pass):** in localbackend the sole player always wins →
-  always governor → weekly salary is an unconditional gold faucet; dividends never pay; self-tax is a
+  always mayor → weekly salary is an unconditional gold faucet; dividends never pay; self-tax is a
   wash. Mirror the logic, annotate the degenerate spots; a balance pass is a follow-up.
 
 ### How to execute (essentials for a fresh session)
