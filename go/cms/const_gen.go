@@ -80,6 +80,22 @@ const (
 	InvestDividendTaxPermille                  int32 = 130
 	InvestDividendMinSalary                    int32 = 100000
 	InvestDividendMaxConversionPermille        int32 = 3000
+	FriendHelpDurationReductionPermille        int32 = 100
+	FriendHelpBuffUnitSec                      int32 = 7200
+	FriendHelpBuffMaxSec                       int32 = 36000
+	FriendHelpGivePerFriendDaily               int32 = 3
+	FriendHelpGiveTotalDaily                   int32 = 30
+	FriendHelpHeartPerHelp                     int32 = 1
+	FriendHelpReceiveTotalDaily                int32 = 30
+	FriendMaxCount                             int32 = 50
+	FriendRecommendCount                       int32 = 10
+	FriendRecommendLevelRange                  int32 = 5
+	FriendRequestPendingMax                    int32 = 50
+	GuestbookRingSize                          int32 = 50
+	GuestbookTextMaxLength                     int32 = 100
+	ProfileIntroMaxLength                      int32 = 30
+	FriendIntimacyPerHelp                      int32 = 1
+	FriendIntimacyPerLevel                     int32 = 10
 )
 
 // Float32
@@ -99,6 +115,7 @@ const (
 const (
 	ItemNoGold    FItemNo = 1
 	ItemNoDiamond FItemNo = 2
+	ItemNoHeart   FItemNo = 4
 )
 
 // Unlock

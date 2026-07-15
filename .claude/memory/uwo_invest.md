@@ -26,7 +26,9 @@ developments, mayors and taxes are **Redis-only**.
 | Town own-type helpers | `src/cms/townDesc.ts` (`IsUnInvestableTownByForeigner`), `src/cms/ex.ts:309` (`TOWN_OWN_TYPE`, `getSelectableNations`, `DEVELOPMENT_TYPE`) |
 | DB txn (currency/item/rep) | `src/mysqllib/txn/tuInvest.ts` |
 | CMS | `cms/server/Const.json`, `cms/common/define.json5`, `cms/server/Town.json`, `cms/server/TownDevelopExp.json` |
-| Client UI (Lua) | `client/lua/script/Town/Widget/GoverHUD/LUGoverInvestWidget.lua` |
+| Live broadcast (fan-out) | `goverInvest.ts:820-833` pub `town_invested`; `townd/townPubsub.ts` + `townd/libTown.ts` (`onTownInvested`, town-zone presence); `lobbyd/api/town/onTownInvested.ts`, `onInvestmentSessionClosed.ts`, `onDevelopmentNationSharePointChanged.ts`, `onTownMayorTaxChanged.ts` |
+| Remote / item / gem invest | `goverInvest.ts:141-158` (remote, mayor-only), `:329-338` (item-funded), `:356-380` (RedGem) |
+| Client UI (Lua) | `client/lua/script/Town/Widget/GoverHUD/LUGoverInvestWidget.lua`, `LUEventGoverInvestEntryWidget.lua`, `LGoverUtil.lua` |
 
 ## 2. Three independent value axes
 
@@ -98,6 +100,24 @@ Runs when a new week boundary has passed (`lastClosedSessionId < lastWeekSession
 - UNOCCUPIABLE towns use `closeInvestmentSessionForUnoccupiedTown.lua`: scores carried forward RAW
   (no decay, no mayor).
 
+### Invest inputs, remote invest, and side effects (`goverInvest.ts`)
+- **Fund source:** ducat `pointToInvest`, and/or a special **item** (`itemCmsId`+`itemCount` →
+  `pointToInvestWithItem = pointToInvest + itemCms.custom × itemCount`, `:329-338`), and/or **RedGem**
+  (paid; `bPermitExchange`, `RedGemPointCmsId`, `:356-380`) capped per user level by
+  `CompanyExp[user.level].investmentRedgemLimit` (accumulated in `accumInvestByGem`); red-gem invest is
+  blocked on non-PK servers.
+- **Remote invest** (`:141-158`): `targetTownCmsId > 0` → the caller must currently be that town's
+  **mayor** (`getTownMayorUserId == userId`) to invest in it remotely; blocked on
+  `Define.BlockingRemoteInvestDay` (Sun); once-per-week gated via `townLastRemoteInvestmentWeeklySessionId`.
+- **Passive stats:** fleet/company WPE boosts — development gets `INVEST_DEVELOPMENT_PCT/PASSIVE_EFFECT`,
+  score gets `TRADE_INVESTMENT_SCORE_PCT` (`:518-524`).
+- **Side effects:** invest grants trade **fame** (`_gainFame`); on first invest of a town (or remote) it
+  records **nation reputation + intimacy** (`recordEventBetweenTwoNations`,
+  `NATION_DIPLOMACY_CMS_ID.INVEST_IN_OWN/OTHER_NATION_TOWN`) and sets `userTownState.isInvested=1`.
+- **timeScore pivot quirk:** the score `timeScore` keys off `Define.DiscoveryRankWeeklySessionPivotDay`
+  (`:513`), NOT `InvestmentWeeklySessionPivotDay` — harmless only because both = Monday(1); a faithful
+  port should key it to the invest pivot.
+
 ## 5. Axis B — nation share point (점유율) → town ownership
 
 ### Native (고유) nation
@@ -159,12 +179,56 @@ Mayor sets tax **per nation** (`townMayorTax:{town}` field=nationCmsId). Three p
 `goverGetLastWeekRank.ts` → previous week rank. `loadAllTownMayors.lua` / `amIMayorAnyTown.lua` /
 `queryMyMayorTowns.ts` → mayor lookups.
 
-## 10. TOWN_OWN_TYPE (`cms/ex.ts:309`)
+## 10. Live broadcast — real-time updates to 공관 viewers
+UWO pushes real-time updates to users standing in a town's **공관 (gover building)** so their
+ranking/development UI refreshes live on every invest. **The per-user SCORE is never in the pub
+payload** — the pub message is only a thin "something changed in town X" trigger; the full ranking is
+re-read on the lobbyd side (from `townManager`'s in-memory town cache) and sent only to gover viewers.
+
+### Fan-out chain (per invest)
+1. lobbyd `goverInvest.ts:820-833` publishes `town_invested` = JSON `{townCmsId, developmentType,
+   oldDevelopmentLevel, sessionId, updateTimeUtc}` (thin — no userId/score).
+2. **townd** subscribes `town_invested` (`townPubsub.ts:35,161` `handleTownInvested`) →
+   `libTown.getTownZones(townCmsId)` → `notifyTownInvested`.
+3. **Presence is townd in-memory**: module `llTownZones[townCmsId][channelId] = TownZone`, each
+   `TownZone.users[userId]`; `enterTownZone`/`leaveTownZone` maintain it on avatar enter/leave (so a
+   disconnect auto-removes the user — no leak, and the presence is "where the avatar physically is").
+4. `TownZone.onTownInvested` (`libTown.ts:746-778`) splits the zone's users into **inside-gover**
+   (`user.buildingType === BUILDING_TYPE.GOVER | EVENT_GOVER`) vs outside, sets `msg.bUsersInGover`, and
+   RPCs each user's OWNING lobbyd (grouped by `user.lobbyUrl`) via `mhttp.lobbypx.notifyTownInvested`.
+5. **lobbyd `onTownInvested.ts`** (the RPC target) builds the `TOWN_INVESTMENT_UPDATE_SC` client sync and
+   `userManager.broadcastJsonPacket(userIds, …)`:
+   - **inside-gover** (`bUsersInGover`): enriches with `townManager.getUserInvestmentScores(townCmsId)`
+     (the FULL per-user ranking, from townd's in-memory cache) + `getNationalInvestments` → every gover
+     viewer sees everyone's updated scores.
+   - **outside-gover**: only the changed development level, and only if `oldDevelopmentLevel !==
+     developmentLevel` (else early-return, no packet).
+6. The **investor's own** response ALSO carries the full ranking (`goverInvest.ts:790-814`
+   `invests: userInvestmentScores`).
+
+### Same broadcast family (all gate on `bUsersInGover` and enrich for gover viewers)
+- **Weekly settlement close** → pub `investment_session_closed` (`townInvestment.ts`) →
+  `lobbyd/api/town/onInvestmentSessionClosed.ts` (new mayor + `getUserInvestmentScores` for gover viewers).
+- **Daily nation-share job (axis B)** → pub `development_nation_share_point_changed` →
+  `onDevelopmentNationSharePointChanged.ts` (nation share + development for gover viewers).
+- **Mayor tax change** → `goverChangeMayorTax.ts` pub `town_mayor_tax_changed` → `onTownMayorTaxChanged.ts`.
+
+Client packet `TOWN_INVESTMENT_UPDATE_SC` → the GoverHUD widgets (`LUGoverInvestWidget`,
+`LUEventGoverInvestEntryWidget`) refresh.
+
+### FS1 port divergence
+FS1 has no townd / avatar-zone presence, so the plan replaces townd building-zone tracking with explicit
+`enterGover`/`leaveGover` client APIs (subscribe/unsubscribe a per-port Redis channel
+`invest:{serverId}:{portNo}`), broadcasts the full ranking directly in the payload (no lobbyd re-read
+of a townManager cache), and drops the development-level broadcast. See
+`.omc/plans/goverinvest-axisA.md` S10.
+
+## 11. TOWN_OWN_TYPE (`cms/ex.ts:309`)
 `FREE_TOWN=0` (foreign-investable; the nation tug-of-war runs here), `CAPITAL_TOWN=1`,
 `NATIONAL_TOWN=2` (both `IsUnInvestableTownByForeigner==true` → no foreign nation flip),
 `UNOCCUPIABLE=3` (excluded from the invest/governor set entirely; only carries scores forward).
 
-## 11. CMS constants (real UWO values)
+## 12. CMS constants (real UWO values)
 
 ### `Const.json`
 | Key | Value | Use |
@@ -192,8 +256,9 @@ Mayor sets tax **per nation** (`townMayorTax:{town}` field=nationCmsId). Three p
 | TownNationSharePointApplyingHours | [0, 8, 16] | nation-share/decay fire hours (0 required for weekly close) |
 | TownNationSharePointApplyingEveryXMin | 60 | sub-hour cadence |
 | BlockingRemoteInvestDay | 0 (Sun) | no remote invest that day |
+| DiscoveryRankWeeklySessionPivotDay | 1 (Mon) | the invest `timeScore` keys off THIS pivot (quirk — see §4) |
 
-## 12. FS1 mapping notes
+## 13. FS1 mapping notes
 - FS1 = single shared MySQL (server scoping is a `server_id` column) + Redis; **no nation system**;
   `cms.FPortRow` has no `nationId`/`ownType`/`sharePoint`. So axis B has no home yet — a port would
   either introduce a "nation" concept or reinterpret nation→(user + NPC native owner) per port.

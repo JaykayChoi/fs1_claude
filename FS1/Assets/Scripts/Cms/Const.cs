@@ -297,6 +297,70 @@ namespace FS1.Cms
     {
         public const int Value = 3000;
     }
+    public static class FriendHelpDurationReductionPermille
+    {
+        public const int Value = 100;
+    }
+    public static class FriendHelpBuffUnitSec
+    {
+        public const int Value = 7200;
+    }
+    public static class FriendHelpBuffMaxSec
+    {
+        public const int Value = 36000;
+    }
+    public static class FriendHelpGivePerFriendDaily
+    {
+        public const int Value = 3;
+    }
+    public static class FriendHelpGiveTotalDaily
+    {
+        public const int Value = 30;
+    }
+    public static class FriendHelpHeartPerHelp
+    {
+        public const int Value = 1;
+    }
+    public static class FriendHelpReceiveTotalDaily
+    {
+        public const int Value = 30;
+    }
+    public static class FriendMaxCount
+    {
+        public const int Value = 50;
+    }
+    public static class FriendRecommendCount
+    {
+        public const int Value = 10;
+    }
+    public static class FriendRecommendLevelRange
+    {
+        public const int Value = 5;
+    }
+    public static class FriendRequestPendingMax
+    {
+        public const int Value = 50;
+    }
+    public static class GuestbookRingSize
+    {
+        public const int Value = 50;
+    }
+    public static class GuestbookTextMaxLength
+    {
+        public const int Value = 100;
+    }
+    public static class ProfileIntroMaxLength
+    {
+        public const int Value = 30;
+    }
+    public static class FriendIntimacyPerHelp
+    {
+        public const int Value = 1;
+    }
+    public static class FriendIntimacyPerLevel
+    {
+        public const int Value = 10;
+    }
     
     
     
@@ -333,6 +397,10 @@ namespace FS1.Cms
     public static class ItemNoDiamond
     {
         public static readonly ItemNo Value = new ItemNo(2);
+    }
+    public static class ItemNoHeart
+    {
+        public static readonly ItemNo Value = new ItemNo(4);
     }
     
     

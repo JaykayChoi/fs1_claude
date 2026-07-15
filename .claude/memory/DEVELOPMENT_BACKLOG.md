@@ -211,6 +211,115 @@ shared-singleton blast radius — explicitly rejected in the plan).
 
 ---
 
+## 투자 정산 (Invest settlement — GoverInvest axis A)
+
+Port of the UWO "GoverInvest" **axis A** (per-user weekly investment score) into FS1: investing at a
+port (`No≥2`) raises a per-user, per-port **weekly occupancy score**; a weekly realmd settlement
+elects the port's **governor (총독)** = top scorer, decays scores by weekly carryover, and pays the
+governor + top-N investors by mail; the governor sets a single per-port trade tax (already read by
+buy/sell); and every invest **broadcasts the full port ranking live** to users who opened the 공관 UI.
+UWO axis B (nation occupancy) and axis C (industry/armory development) are OUT — see the reference map.
+
+- **Status:** consensus-refined plan complete (Planner → Architect → Critic **twice**: the core, then a
+  delta-scoped re-consensus on the live-broadcast + notification additions); **zero code changes
+  applied**. Ready for any session. Naming is user-decided; mail CMS rows are already in `Mail.csv`.
+- **Plan & spec (trust the plan, not this summary):**
+  - Plan: [`.omc/plans/goverinvest-axisA.md`](../../.omc/plans/goverinvest-axisA.md) — authoritative;
+    RALPLAN-DR + ADR + steps S1–S10 (go) / L1–L8 (localbackend) with exact file:symbols, the pinned
+    reward formulas, acceptance criteria, risks, and the full changelog of every MUST-FIX applied.
+  - Spec: [`.omc/specs/deep-interview-goverinvest.md`](../../.omc/specs/deep-interview-goverinvest.md).
+  - **UWO reference map** (all axes A/B/C + tax + rewards + code pointers + real CMS values, for the
+    later nation work too): [`uwo_invest.md`](uwo_invest.md).
+  - Axis-A deep detail: [`.omc/state/deep-interview-goverinvest-A-axis.md`](../../.omc/state/deep-interview-goverinvest-A-axis.md);
+    mail/notify + CMS-pipeline investigation: [`.omc/state/deep-interview-invest-notify-cms.md`](../../.omc/state/deep-interview-invest-notify-cms.md).
+  - Consensus review trail (why the design is what it is): `.omc/drafts/goverinvest-architect-review*.md`,
+    `.omc/drafts/goverinvest-critic-review*.md` (the `*-v22` pair covers the broadcast/notification delta).
+- **Scope split:** go server AND localbackend (Steam) — **parity mandatory**. The live broadcast +
+  reward pushd notification are go-only (pushd excluded from localbackend; single-player = no other
+  viewers). **Client UI is OUT this pass** (server + localbackend logic only) — so the feature has no
+  player entry point until a follow-up UI task.
+
+### Prerequisites before implementation
+1. **CMS Const rows (user batch-add to `Const.xlsx`)** — snake_case, listed in the plan's CMS table:
+   `invest_score_point_per`, `invest_score_multiplier`, `max_invest_score` (**int64**),
+   `invest_score_carryover_permille_1..6`, `invest_settlement_cleaning_sec`, `trade_tax_min_permille`,
+   `trade_tax_max_permille`, `trade_tax_change_cooldown_sec`, `governor_tax_cut_permille`,
+   `governor_personal_reward_permille`, `governor_personal_reward_max_permille`, `governor_min_salary`,
+   `invest_dividend_ranking_limit`, `invest_dividend_tax_permille`, `invest_dividend_min_salary`,
+   `invest_dividend_max_conversion_permille`. **Hard invariant (validate fail-fast at CMS load):**
+   `max_invest_score × invest_score_multiplier + 604800 ≤ 2^53` (keep `max_invest_score ≤ 2e9`).
+2. **Mail CMS — already present** in `go/cms/data/Mail.csv` + `FS1/Assets/Editor/CmsRawData/Mail.csv`
+   as **No 4 (총독 급여)** and **No 5 (투자 배당)** (runtime-loaded, no codegen; gold rides as the
+   per-payout attachment). Mirror the same rows into `Const.xlsx`'s Mail sheet on the next batch edit;
+   optionally add `mail_no_invest_governor_salary=4` / `mail_no_invest_dividend=5` Const rows for named
+   references (else code uses `cms.Mail[4]/[5]`).
+3. **Naming (decided — do not re-coin):** feature = `invest`; read route `investStatus`; broadcast
+   presence APIs `enterGover`/`leaveGover`; role term `governor` (총독); C# model `LocalInvestScoreModel`
+   (distinct from the existing `LocalTownInvestAccumModel` = invest **accum**). Frozen Redis key stems:
+   `investScore` / `investWeekly` / `investGovernor` / `investTaxCollected` / `investTaxChangeStamp` /
+   `investSettleLastSession` / `investSettleDone`; broadcast channel `invest:{serverId}:{portNo}`.
+
+### Non-obvious correctness points a fresh session MUST NOT get wrong (all in the plan; here so they aren't missed)
+- **Score packing rides IEEE-754 doubles (2^53), NOT int64.** The packed score is a Redis ZSET score
+  and computed in Lua — both doubles. Enforce the load-time 2^53 invariant above; "int64 in Go" is not
+  enough.
+- **Weekly carryover MUST be an atomic read-modify-ADD**, never an absolute ZADD. An off-boundary
+  catch-up settlement writes into the live current-week key while per-request invests are landing there;
+  an absolute set would silently drop a paid invest. Compose additively (preserve the existing entry's
+  timeScore, else 0); the governor's `+1` is added to the final packed value post-cap.
+- **Settlement payout MUST be dedup-idempotent** (`investSettleDone` set per
+  `(server,week,port,userId,mailType)`, checked at enqueue). Mail is MySQL, the settle stamp is Redis —
+  no shared tx — so a crash-then-refire would otherwise **double-pay** (a replicated gold faucet).
+- **Settlement is week-session-anchored, NOT `catchupCycles`.** Settle every session in
+  `(investSettleLastSession, InvestWeekSession(now))` strictly `< current`; cold-start initializes the
+  stamp to `currentSession-1` and settles nothing. `EPOCH_KST` is a shared constant (go == localbackend).
+- **`LocalTradeTaxModel` already has a working setter + clamped writer** (`LocalTradeTaxModel.cs`,
+  `LocalTradeTaxWriter.cs`). "tax always 0" is a DATA fact, not a code gap → **wire** the localbackend
+  `setTax` path, do NOT rewrite the model; and revise `STEAM_BUILD_MODE.md` +
+  [`LOCALBACKEND_NO_COUNTERPART.md`](LOCALBACKEND_NO_COUNTERPART.md) (governor/self-tax now exist there).
+- **Settlement notification uses the existing mail path** — realmd CANNOT push directly (no notifier
+  client). `InsertPending` → next `/mail/status` → `ResolvePendingMails` → `NotifyNewMail` → owning-pushd
+  `/gameEvent`. The reward mail IS the notification (next-sync). Batch the pending inserts (a catch-up is
+  weeks × ports × ranking_limit rows).
+- **S10 live broadcast wiring is NOT a literal "mirror chat:guild":** route the subscribe RPC to the
+  caller's **OWNING pushd** (via `last_pushd_id` → `resolvePushdAddrByNodeId`), NOT the dormant/
+  multi-pushd-broken `pickFirstLivePushd`/`JoinGuildChannel`. All local bookkeeping lives in the pushd
+  `SubscribeInvest` handler under ONE `added` guard: a dedicated `investAudience[{server}:{port}]→set`
+  map + a per-session subscribed-`invest:`-channel set (new on `FPushSession`) + the dispatcher
+  ref-count; `unregisterUser` drains the per-session set on disconnect (so a client crash leaks neither
+  audience nor ref-count). Fan-out is a **dedicated game-event writer** (not `BroadcastChatMsg`). **NO
+  development-level broadcast** (user directive). localbackend = no-op.
+- **Single-player degeneracy (accepted for this pass):** in localbackend the sole player always wins →
+  always governor → weekly salary is an unconditional gold faucet; dividends never pay; self-tax is a
+  wash. Mirror the logic, annotate the degenerate spots; a balance pass is a follow-up.
+
+### How to execute (essentials for a fresh session)
+- Read the plan top-to-bottom, then `uwo_invest.md`, before touching code.
+- Reuse the realmd cron template `go/realmd/schedule/port_level_exp_decay_job.go` (+ `_cycle.go`,
+  `scheduler.go` — `RegisterPerServer`, per-fire Redis lease) for the weekly settlement job; reuse
+  `buildSortedNonSettlementPorts` (`No≥2`) for port scope.
+- Generated files change via codegen descriptors, never directly: append the 4+ serr codes to
+  `error.yml` (positional, never reorder); add the c2l/l2c packets (invest response fields, `setTax`,
+  `investStatus`, `enterGover`/`leaveGover`, `FTownInvestUpdate`) and the internal l2p/p2l
+  `FSubscribeInvest`/`FUnsubscribeInvest`; re-run codegen.
+- Test-harness additions the plan calls out: `kaiju.ReqMailStatus()` into `kaiju.go:ReqStatus()`; a
+  kaiju `enterGover`/`leaveGover` + `TownInvestUpdate`-receive helper; add `mail_pendings`, the new
+  `investScore*` Redis families, and `invest:*` channels to `integration/harness/cleanup.go`.
+- Build `go build ./...`; `go test ./...` (wdb/session/integration need local MySQL+Redis); Unity via
+  `unity-cli` for the localbackend twin + parity suites. Mail rows are already loadable (`cms.Mail[4]/[5]`);
+  Const rows are the only blocking prerequisite (user batch-add).
+- **Parity check:** every `go/` town handler change is mirrored in
+  `FS1/Assets/Scripts/Backend/Local/Local*Backend.cs` in the same task; `go run ./cmd/serverparity` must
+  stay green for new `// SERVER-PARITY:` anchors.
+
+### Follow-ups (deferred, not this pass)
+Axis B nation occupancy + native-NPC auto-rise (fully mapped in `uwo_invest.md`), industry/armory
+development, shipyard tax, remote invest, region/rank-tier rewards, **client UI**, an *immediate*
+settlement-result push to already-online users (realmd→Redis→lobbyd→pushd bridge), and a balance pass
+on the single-player faucet.
+
+---
+
 ## Related deferred / open items (not features — pointers)
 
 - **Distributed-session architecture review** — kick / pushd per-user / ownership design is
