@@ -471,6 +471,8 @@ func (this *FSession) onLogin() error {
 		} else {
 			this.store.User.Name = userProfile.Name
 			this.store.User.NameChangeCount = userProfile.NameChangeCount
+			this.store.User.ProfileImageNo = userProfile.ProfileImageNo
+			this.store.User.Intro = userProfile.Intro
 		}
 	}
 	this.store.User.HomesteadExpansionCount = this.user.HomesteadExpansionCount

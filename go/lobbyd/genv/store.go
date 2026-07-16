@@ -8,6 +8,12 @@ type FUserProfile struct {
 	Name            string
 	NameChangeCount int
 
+	// Profile edit fields loaded alongside the nickname from the nicknames row
+	// (chat_profile_image_no / intro). Copied into FStore.User at session.onLogin so the
+	// store mirror is real for the /user/profile/setImage + /setIntro handlers.
+	ProfileImageNo int32
+	Intro          string
+
 	// 캐릭터 프로파일 이미지 테이블
 	// ChatProfileImageRow *cms.FChatProfileImageRow
 }

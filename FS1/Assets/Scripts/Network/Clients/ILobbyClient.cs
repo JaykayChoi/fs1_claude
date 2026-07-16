@@ -196,6 +196,82 @@ namespace FS1.Network.Clients
             Action<L2C.GuildStorageWithdraw> onSuccess = null,
             Action<Proto> onError = null);
 
+        // Friend (친구) requests — Phase 1 graph: recommend/search/list/presence reads +
+        // addRequest/respond/delete/block/unblock mutations. Surfaced to gameplay only through
+        // IFriendBackend (ports-always); RemoteFriendBackend wraps these 1:1.
+        UniTask<NetworkResponse<L2C.FriendRecommend>> ReqFriendRecommend(
+            Action<L2C.FriendRecommend> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.FriendSearch>> ReqFriendSearch(
+            string text,
+            Action<L2C.FriendSearch> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.FriendList>> ReqFriendList(
+            Action<L2C.FriendList> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.FriendPresence>> ReqFriendPresence(
+            Action<L2C.FriendPresence> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.FriendAddRequest>> ReqFriendAddRequest(
+            UserId targetUserId,
+            Action<L2C.FriendAddRequest> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.FriendRespond>> ReqFriendRespond(
+            UserId userId, bool accept,
+            Action<L2C.FriendRespond> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.FriendDelete>> ReqFriendDelete(
+            UserId userId,
+            Action<L2C.FriendDelete> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.FriendBlock>> ReqFriendBlock(
+            UserId userId,
+            Action<L2C.FriendBlock> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.FriendUnblock>> ReqFriendUnblock(
+            UserId userId,
+            Action<L2C.FriendUnblock> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // friend/visit — Phase 3. A READ-ONLY homestead snapshot (owner summary + facility
+        // placement) of any non-blocked same-server user. Surfaced to gameplay only through
+        // IFriendBackend; RemoteFriendBackend wraps this 1:1.
+        UniTask<NetworkResponse<L2C.FriendVisit>> ReqFriendVisit(
+            UserId userId,
+            Action<L2C.FriendVisit> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.FriendHelpFacility>> ReqFriendHelpFacility(
+            UserId friendUserId, FacilityId facilityId,
+            Action<L2C.FriendHelpFacility> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // Guestbook (방명록) requests — Phase 5, under the friend domain. write/delete mutate an
+        // owner's book (a most-recent-N ring buffer), list reads it newest-first. Surfaced to
+        // gameplay only through IFriendBackend; RemoteFriendBackend wraps these 1:1.
+        UniTask<NetworkResponse<L2C.GuestbookWrite>> ReqGuestbookWrite(
+            UserId ownerUserId, string text,
+            Action<L2C.GuestbookWrite> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuestbookDelete>> ReqGuestbookDelete(
+            UserId ownerUserId, GuestbookId entryId,
+            Action<L2C.GuestbookDelete> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuestbookList>> ReqGuestbookList(
+            UserId ownerUserId,
+            Action<L2C.GuestbookList> onSuccess = null,
+            Action<Proto> onError = null);
+
         // item/loadCargo — move `count` of `itemNo` (goods only) from the itemstore into
         // the fleet's cargo hold. Response carries the updated Fleet + a consume ItemDiff.
         // State-mutating (cargo grows, itemstore shrinks) — NOT eligible for SendWithRetry.
@@ -529,6 +605,23 @@ namespace FS1.Network.Clients
         // 로 확장 후 count 를, ItemDiff(음수 델타)로 차감된 비용 아이템을 전달한다.
         UniTask<NetworkResponse<L2C.ExpandTile>> ReqExpandTile(
             Action<L2C.ExpandTile> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // profile/setImage — set the profile image to an OWNED crew's icon (crewNo). The server
+        // validates ownership and responds with L2C.ProfileSetImage { ImageNo }. State-mutating —
+        // NOT eligible for SendWithRetry. Surfaced to gameplay through IUserBackend (ports-always).
+        UniTask<NetworkResponse<L2C.ProfileSetImage>> ReqProfileSetImage(
+            CrewNo crewNo,
+            Action<L2C.ProfileSetImage> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // profile/setIntro — set the one-line intro (자기소개). The server validates rune length
+        // (<= ProfileIntroMaxLength) + forbidden words and responds with L2C.ProfileSetIntro
+        // { Intro }. Empty intro clears it. State-mutating — NOT eligible for SendWithRetry.
+        // Surfaced to gameplay through IUserBackend (ports-always).
+        UniTask<NetworkResponse<L2C.ProfileSetIntro>> ReqProfileSetIntro(
+            string intro,
+            Action<L2C.ProfileSetIntro> onSuccess = null,
             Action<Proto> onError = null);
 
         UniTask<NetworkResponse<L2C.CheatMail>> ReqCheatMail(

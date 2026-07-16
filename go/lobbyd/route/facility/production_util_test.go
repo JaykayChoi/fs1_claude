@@ -403,7 +403,10 @@ func TestBuildFacilitySettlement(t *testing.T) {
 				ProducedCount:        tt.before,
 				ProducingStartTime:   start,
 			}
-			got := buildFacilitySettlement(f, tt.prod, tt.timeCount, tt.materialCount)
+			// boostedNewStart is what settleBoosted would return for these cycles; with no boost it
+			// equals the classic start+durationSec·timeCount advance (advanced(timeCount)). It is used
+			// only on the AdvanceClock (time-limited) branch; the material-limited case ignores it.
+			got := buildFacilitySettlement(f, tt.prod, tt.timeCount, tt.materialCount, advanced(tt.timeCount))
 
 			if produced := got.NewProducedCount - tt.before; produced != tt.wantProduced {
 				t.Errorf("produced = %d, want %d", produced, tt.wantProduced)
@@ -480,21 +483,21 @@ func TestSettleFacilityOnce(t *testing.T) {
 
 	t.Run("production_no 0 skips before any recipe lookup", func(t *testing.T) {
 		f := &genv.FFacilityItem{ProductionNo: 0, AssignedCrewNo: 1, ProducingStartTime: base}
-		if _, ok := settleFacilityOnce(f, now, ownedFn(100)); ok {
+		if _, ok := settleFacilityOnce(f, now, ownedFn(100), time.Time{}, time.Time{}); ok {
 			t.Error("expected skip (ok=false) for production_no 0")
 		}
 	})
 
 	t.Run("recipe absent from CMS skips", func(t *testing.T) {
 		f := &genv.FFacilityItem{ProductionNo: cms.FProductionNo(999999), AssignedCrewNo: 1, ProducingStartTime: base}
-		if _, ok := settleFacilityOnce(f, now, ownedFn(100)); ok {
+		if _, ok := settleFacilityOnce(f, now, ownedFn(100), time.Time{}, time.Time{}); ok {
 			t.Error("expected skip for unresolvable recipe")
 		}
 	})
 
 	t.Run("no crew skips", func(t *testing.T) {
 		f := &genv.FFacilityItem{ProductionNo: recipeNo, AssignedCrewNo: 0, ProducingStartTime: base}
-		if _, ok := settleFacilityOnce(f, now, ownedFn(100)); ok {
+		if _, ok := settleFacilityOnce(f, now, ownedFn(100), time.Time{}, time.Time{}); ok {
 			t.Error("expected skip for unassigned crew")
 		}
 	})
@@ -502,14 +505,14 @@ func TestSettleFacilityOnce(t *testing.T) {
 	t.Run("sub-cycle elapsed time skips (timeCount < 1)", func(t *testing.T) {
 		// Clock stamped at `now` → zero elapsed → timeCount 0.
 		f := &genv.FFacilityItem{ProductionNo: recipeNo, AssignedCrewNo: 1, ProducingStartTime: time.Unix(now, 0)}
-		if _, ok := settleFacilityOnce(f, now, ownedFn(100)); ok {
+		if _, ok := settleFacilityOnce(f, now, ownedFn(100), time.Time{}, time.Time{}); ok {
 			t.Error("expected skip for timeCount < 1")
 		}
 	})
 
 	t.Run("zero owned material skips (materialCount < 1)", func(t *testing.T) {
 		f := &genv.FFacilityItem{ProductionNo: recipeNo, AssignedCrewNo: 1, ProducingStartTime: base}
-		if _, ok := settleFacilityOnce(f, now, ownedFn(0)); ok {
+		if _, ok := settleFacilityOnce(f, now, ownedFn(0), time.Time{}, time.Time{}); ok {
 			t.Error("expected skip for materialCount < 1")
 		}
 	})
@@ -518,7 +521,7 @@ func TestSettleFacilityOnce(t *testing.T) {
 		// 10 elapsed cycles, 100 wheat → materialCount 100 >= timeCount 10 → produced 10, recipe kept.
 		f := &genv.FFacilityItem{ProductionNo: recipeNo, ProducedProductionNo: recipeNo,
 			AssignedCrewNo: 1, ProducingStartTime: base}
-		res, ok := settleFacilityOnce(f, now, ownedFn(100))
+		res, ok := settleFacilityOnce(f, now, ownedFn(100), time.Time{}, time.Time{})
 		if !ok {
 			t.Fatal("expected ok=true")
 		}
@@ -540,7 +543,7 @@ func TestSettleFacilityOnce(t *testing.T) {
 		// 10 elapsed cycles but only 4 wheat → materialCount 4 < timeCount 10 → produced 4, STOP.
 		f := &genv.FFacilityItem{ProductionNo: recipeNo, ProducedProductionNo: recipeNo,
 			AssignedCrewNo: 1, ProducingStartTime: base}
-		res, ok := settleFacilityOnce(f, now, ownedFn(4))
+		res, ok := settleFacilityOnce(f, now, ownedFn(4), time.Time{}, time.Time{})
 		if !ok {
 			t.Fatal("expected ok=true")
 		}
@@ -563,7 +566,7 @@ func TestSettleFacilityOnce(t *testing.T) {
 		// elapsed cycles, materialCount is now 3 (not 10) → produced 3, material-limited stop.
 		f := &genv.FFacilityItem{ProductionNo: recipeNo, ProducedProductionNo: recipeNo,
 			AssignedCrewNo: 1, ProducingStartTime: base}
-		res, ok := settleFacilityOnce(f, now, ownedFn(3))
+		res, ok := settleFacilityOnce(f, now, ownedFn(3), time.Time{}, time.Time{})
 		if !ok {
 			t.Fatal("expected ok=true")
 		}

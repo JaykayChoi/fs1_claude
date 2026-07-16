@@ -43,7 +43,9 @@ CREATE TABLE users (
     playtime_seconds INTEGER NOT NULL DEFAULT 0,
     save_status TEXT NOT NULL DEFAULT 'active',
     thumbnail_path TEXT,
-    level INTEGER NOT NULL DEFAULT 1
+    level INTEGER NOT NULL DEFAULT 1,
+    profile_image_no INTEGER NOT NULL DEFAULT 0,
+    intro TEXT NOT NULL DEFAULT ''
 );
 
 CREATE INDEX idx_users_steam_lastplayed
@@ -54,6 +56,11 @@ CREATE INDEX idx_users_steam_lastplayed
 Gameplay never reads it — the level is still derived on demand from the Exp item
 (`CmsEx.UserLevelFromExp`). It is written IN-tx whenever an Exp grant crosses a UserLevel threshold
 (Part D: detection `LocalUserLevel.DeltaFromGrant`, write `LocalUserLevel.WriteInTransaction`).
+
+`profile_image_no` + `intro` are the profile-edit fields (친구 domain #5/#7). The go server keeps
+them on `nicknames` (`chat_profile_image_no` / `intro`), but the localbackend has no `nicknames`
+table (the name is `users.character_name`), so both live here. `profile_image_no` is an owned-crew
+icon (`crew_no`); `intro` is the one-line intro capped by the backend at `ProfileIntroMaxLength`.
 
 ## save_state
 
@@ -405,6 +412,88 @@ CREATE TABLE guild_items (
 );
 
 CREATE INDEX idx_guild_items_user_id ON guild_items(user_id);
+```
+
+## friends / friend_requests / friend_blocks / guestbooks / friend_give_daily / friend_daily / facility_help_boosts
+
+The friend (친구) domain — the localbackend mirror of the go server's friend tables (go
+create-friends-tables.sql), each with the per-save `user_id` partition + FK CASCADE. Friend is
+fundamentally online; in the localbackend the friend graph is DEV-ONLY procedural bots (release =
+empty) and bots are PASSIVE, so `friend_requests` and `facility_help_boosts` stay empty in practice
+(a help never lands a receiver-side boost on the player's own facilities). `guestbooks` is the
+working table (the player writes on a bot's book). `entry_id` / `facility_id` are INTEGER (SQLite
+64-bit, matching the go BIGINT); all `*_unix_sec` are unix SECONDS.
+
+```sql
+CREATE TABLE friends (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    friend_user_id INTEGER NOT NULL,
+    server_id INTEGER NOT NULL DEFAULT 1,
+    intimacy INTEGER NOT NULL DEFAULT 0,
+    created_unix_sec INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, friend_user_id)
+);
+CREATE INDEX idx_friends_user_id ON friends(user_id);
+
+CREATE TABLE friend_requests (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    target_user_id INTEGER NOT NULL,
+    server_id INTEGER NOT NULL DEFAULT 1,
+    status INTEGER NOT NULL DEFAULT 0,
+    created_unix_sec INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, target_user_id)
+);
+CREATE INDEX idx_friend_requests_user_id ON friend_requests(user_id);
+
+CREATE TABLE friend_blocks (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    blocked_user_id INTEGER NOT NULL,
+    server_id INTEGER NOT NULL DEFAULT 1,
+    created_unix_sec INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, blocked_user_id)
+);
+CREATE INDEX idx_friend_blocks_user_id ON friend_blocks(user_id);
+
+CREATE TABLE guestbooks (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    entry_id INTEGER NOT NULL,
+    owner_user_id INTEGER NOT NULL,
+    author_user_id INTEGER NOT NULL,
+    server_id INTEGER NOT NULL DEFAULT 1,
+    text TEXT NOT NULL,
+    created_unix_sec INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, entry_id)
+);
+CREATE INDEX idx_guestbooks_user_id ON guestbooks(user_id);
+
+CREATE TABLE friend_give_daily (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    friend_user_id INTEGER NOT NULL,
+    server_id INTEGER NOT NULL DEFAULT 1,
+    cnt INTEGER NOT NULL DEFAULT 0,
+    reset_unix_sec INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, friend_user_id)
+);
+CREATE INDEX idx_friend_give_daily_user_id ON friend_give_daily(user_id);
+
+CREATE TABLE friend_daily (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    server_id INTEGER NOT NULL DEFAULT 1,
+    give_total INTEGER NOT NULL DEFAULT 0,
+    receive_total INTEGER NOT NULL DEFAULT 0,
+    reset_unix_sec INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id)
+);
+
+CREATE TABLE facility_help_boosts (
+    user_id INTEGER NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+    facility_id INTEGER NOT NULL,
+    server_id INTEGER NOT NULL DEFAULT 1,
+    boost_start_unix_sec INTEGER NOT NULL DEFAULT 0,
+    expire_unix_sec INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (user_id, facility_id)
+);
+CREATE INDEX idx_facility_help_boosts_user_id ON facility_help_boosts(user_id);
 ```
 
 ## redis

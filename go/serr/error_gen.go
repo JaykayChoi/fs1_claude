@@ -147,8 +147,27 @@ const (
 	CodeGuildStorageItemNotStackable   ECodeType = 112
 	CodeGuildStorageFull               ECodeType = 113
 	CodeGuildStorageInsufficient       ECodeType = 114
+	CodeFriendSelf                     ECodeType = 115
+	CodeFriendAlreadyFriend            ECodeType = 116
+	CodeFriendBlocked                  ECodeType = 117
+	CodeFriendMaxCount                 ECodeType = 118
+	CodeFriendRequestPendingMax        ECodeType = 119
+	CodeFriendRequestExists            ECodeType = 120
+	CodeFriendRequestNotFound          ECodeType = 121
+	CodeFriendNotFound                 ECodeType = 122
+	CodeFriendTargetNotFound           ECodeType = 123
+	CodeProfileCrewNotOwned            ECodeType = 124
+	CodeProfileIntroTooLong            ECodeType = 125
+	CodeProfileIntroForbidden          ECodeType = 126
+	CodeGuestbookTextTooLong           ECodeType = 127
+	CodeGuestbookTextForbidden         ECodeType = 128
+	CodeGuestbookNotAuthorized         ECodeType = 129
+	CodeFriendHelpNotProducing         ECodeType = 130
+	CodeFriendHelpGiveLimit            ECodeType = 131
+	CodeFriendHelpReceiveLimit         ECodeType = 132
+	CodeFriendHelpBoostFull            ECodeType = 133
 )
-const CodeMax ECodeType = 115
+const CodeMax ECodeType = 134
 
 var gStrsCode = [...]string{
 	"NoError",
@@ -266,6 +285,25 @@ var gStrsCode = [...]string{
 	"GuildStorageItemNotStackable",
 	"GuildStorageFull",
 	"GuildStorageInsufficient",
+	"FriendSelf",
+	"FriendAlreadyFriend",
+	"FriendBlocked",
+	"FriendMaxCount",
+	"FriendRequestPendingMax",
+	"FriendRequestExists",
+	"FriendRequestNotFound",
+	"FriendNotFound",
+	"FriendTargetNotFound",
+	"ProfileCrewNotOwned",
+	"ProfileIntroTooLong",
+	"ProfileIntroForbidden",
+	"GuestbookTextTooLong",
+	"GuestbookTextForbidden",
+	"GuestbookNotAuthorized",
+	"FriendHelpNotProducing",
+	"FriendHelpGiveLimit",
+	"FriendHelpReceiveLimit",
+	"FriendHelpBoostFull",
 }
 
 func (this ECodeType) String() string {
@@ -849,6 +887,101 @@ var gErrorList = []*FError{
 	},
 	{
 		CodeGuildStorageInsufficient,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFriendSelf,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFriendAlreadyFriend,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFriendBlocked,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFriendMaxCount,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFriendRequestPendingMax,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFriendRequestExists,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFriendRequestNotFound,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFriendNotFound,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFriendTargetNotFound,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeProfileCrewNotOwned,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeProfileIntroTooLong,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeProfileIntroForbidden,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeGuestbookTextTooLong,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeGuestbookTextForbidden,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeGuestbookNotAuthorized,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFriendHelpNotProducing,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFriendHelpGiveLimit,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFriendHelpReceiveLimit,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeFriendHelpBoostFull,
 		HandleToast,
 		nil,
 	},

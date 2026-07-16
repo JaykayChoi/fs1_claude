@@ -390,6 +390,157 @@ namespace FS1.Network.Clients
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
+        public UniTask<NetworkResponse<L2C.FriendRecommend>> ReqFriendRecommend(
+            Action<L2C.FriendRecommend> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FriendRecommend;
+            return SendAsync<C2L.FriendRecommend, L2C.FriendRecommend>(
+                url, new C2L.FriendRecommend(),
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FriendSearch>> ReqFriendSearch(
+            string text,
+            Action<L2C.FriendSearch> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FriendSearch;
+            return SendAsync<C2L.FriendSearch, L2C.FriendSearch>(
+                url, new C2L.FriendSearch { Text = text },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FriendList>> ReqFriendList(
+            Action<L2C.FriendList> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FriendList;
+            return SendAsync<C2L.FriendList, L2C.FriendList>(
+                url, new C2L.FriendList(),
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FriendPresence>> ReqFriendPresence(
+            Action<L2C.FriendPresence> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FriendPresence;
+            return SendAsync<C2L.FriendPresence, L2C.FriendPresence>(
+                url, new C2L.FriendPresence(),
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FriendAddRequest>> ReqFriendAddRequest(
+            UserId targetUserId,
+            Action<L2C.FriendAddRequest> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FriendAddRequest;
+            return SendAsync<C2L.FriendAddRequest, L2C.FriendAddRequest>(
+                url, new C2L.FriendAddRequest { TargetUserId = targetUserId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FriendRespond>> ReqFriendRespond(
+            UserId userId, bool accept,
+            Action<L2C.FriendRespond> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FriendRespond;
+            return SendAsync<C2L.FriendRespond, L2C.FriendRespond>(
+                url, new C2L.FriendRespond { UserId = userId, Accept = accept },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FriendDelete>> ReqFriendDelete(
+            UserId userId,
+            Action<L2C.FriendDelete> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FriendDelete;
+            return SendAsync<C2L.FriendDelete, L2C.FriendDelete>(
+                url, new C2L.FriendDelete { UserId = userId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FriendVisit>> ReqFriendVisit(
+            UserId userId,
+            Action<L2C.FriendVisit> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FriendVisit;
+            return SendAsync<C2L.FriendVisit, L2C.FriendVisit>(
+                url, new C2L.FriendVisit { UserId = userId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FriendHelpFacility>> ReqFriendHelpFacility(
+            UserId friendUserId, FacilityId facilityId,
+            Action<L2C.FriendHelpFacility> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FriendHelpFacility;
+            return SendAsync<C2L.FriendHelpFacility, L2C.FriendHelpFacility>(
+                url, new C2L.FriendHelpFacility { FriendUserId = friendUserId, FacilityId = facilityId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FriendBlock>> ReqFriendBlock(
+            UserId userId,
+            Action<L2C.FriendBlock> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FriendBlock;
+            return SendAsync<C2L.FriendBlock, L2C.FriendBlock>(
+                url, new C2L.FriendBlock { UserId = userId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.FriendUnblock>> ReqFriendUnblock(
+            UserId userId,
+            Action<L2C.FriendUnblock> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.FriendUnblock;
+            return SendAsync<C2L.FriendUnblock, L2C.FriendUnblock>(
+                url, new C2L.FriendUnblock { UserId = userId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuestbookWrite>> ReqGuestbookWrite(
+            UserId ownerUserId, string text,
+            Action<L2C.GuestbookWrite> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuestbookWrite;
+            return SendAsync<C2L.GuestbookWrite, L2C.GuestbookWrite>(
+                url, new C2L.GuestbookWrite { OwnerUserId = ownerUserId, Text = text },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuestbookDelete>> ReqGuestbookDelete(
+            UserId ownerUserId, GuestbookId entryId,
+            Action<L2C.GuestbookDelete> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuestbookDelete;
+            return SendAsync<C2L.GuestbookDelete, L2C.GuestbookDelete>(
+                url, new C2L.GuestbookDelete { OwnerUserId = ownerUserId, EntryId = entryId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuestbookList>> ReqGuestbookList(
+            UserId ownerUserId,
+            Action<L2C.GuestbookList> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuestbookList;
+            return SendAsync<C2L.GuestbookList, L2C.GuestbookList>(
+                url, new C2L.GuestbookList { OwnerUserId = ownerUserId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
         public UniTask<NetworkResponse<L2C.ItemLoadCargo>> ReqItemLoadCargo(
             DefaultFleetNo fleetIdx, ItemNo itemNo, int count,
             Action<L2C.ItemLoadCargo> onSuccess = null,
@@ -996,6 +1147,30 @@ namespace FS1.Network.Clients
             string url = config.ServerAddress + NetworkConfig.Routes.ExpandTile;
             return SendAsync<C2L.ExpandTile, L2C.ExpandTile>(
                 url, new C2L.ExpandTile(), withSessionHeaders: true,
+                onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.ProfileSetImage>> ReqProfileSetImage(
+            CrewNo crewNo,
+            Action<L2C.ProfileSetImage> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.ProfileSetImage { CrewNo = crewNo };
+            string url = config.ServerAddress + NetworkConfig.Routes.ProfileSetImage;
+            return SendAsync<C2L.ProfileSetImage, L2C.ProfileSetImage>(
+                url, packet, withSessionHeaders: true,
+                onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.ProfileSetIntro>> ReqProfileSetIntro(
+            string intro,
+            Action<L2C.ProfileSetIntro> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            var packet = new C2L.ProfileSetIntro { Intro = intro };
+            string url = config.ServerAddress + NetworkConfig.Routes.ProfileSetIntro;
+            return SendAsync<C2L.ProfileSetIntro, L2C.ProfileSetIntro>(
+                url, packet, withSessionHeaders: true,
                 onSuccess: onSuccess, onError: onError);
         }
 

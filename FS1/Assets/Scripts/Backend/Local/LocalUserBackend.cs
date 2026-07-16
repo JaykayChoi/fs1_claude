@@ -1,6 +1,7 @@
 #if FS1_INCLUDE_LOCALBACKEND
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using FS1.Backend.Dto;
@@ -15,6 +16,14 @@ namespace FS1.Backend.Local
 {
     // SERVER-PARITY: go/lobbyd/route/user/nickname.go#handleRegisterNickname — change both sides
     // SERVER-PARITY: go/lobbyd/route/user/expand_tile.go#handleExpandTile — change both sides
+    // SERVER-PARITY: go/lobbyd/route/user/profile_set_image.go#handleProfileSetImage — change both sides
+    // SERVER-PARITY: go/lobbyd/route/user/profile_set_intro.go#handleProfileSetIntro — change both sides
+    // SERVER-PARITY (INTENTIONAL DIVERGENCE): profile/setIntro drops go's forbidden-name / pushd
+    // branch (pushd does not exist in localbackend — same divergence as registerNickname). The
+    // profile fields (users.profile_image_no / users.intro) are plain display data, NOT
+    // cheat-relevant economic state, so — like registerNickname's users.character_name — they hold
+    // NO Secure* in-memory model: the DB row is the single source and setImage validates crew
+    // ownership against the SHARED LocalCrewModel (the crew loader's model), not a private field.
     // SERVER-PARITY (INTENTIONAL DIVERGENCE): nickname onboarding drops go's DuplicateNickname
     // (MySQL unique-violation) branch and the forbidden-name / pushd branch, and writes
     // users.character_name instead of the server's nicknames table — all single-player-meaningless.
@@ -102,10 +111,16 @@ namespace FS1.Backend.Local
         // switch → re-seed for the new save).
         private readonly LocalUserModel userModel;
 
+        // The SHARED Secure* crew model (a DI singleton the Crew loader fills; NOT new'd here) —
+        // the ownership authority profile/setImage validates against (the profile image IS an owned
+        // crew_no). The localbackend analog of the go handler's wdb.OwnsCrew read; validating against
+        // the loaded model (never a fresh DB read) keeps setImage consistent with the crew authority.
+        private readonly LocalCrewModel crewModel;
+
         public LocalUserBackend(
             LocalBackend backend, ILocalSaveDatabase saveDb, LocalItemModel itemModel,
             LocalItemWorld itemWorld, ICmsProvider cms, NetworkEventBus eventBus,
-            LocalUserModel userModel)
+            LocalUserModel userModel, LocalCrewModel crewModel)
         {
             this.backend = backend;
             this.saveDb = saveDb;
@@ -114,6 +129,7 @@ namespace FS1.Backend.Local
             this.cms = cms;
             this.eventBus = eventBus;
             this.userModel = userModel;
+            this.crewModel = crewModel;
         }
 
         // SERVER-PARITY: go/lobbyd/route/user/nickname.go#handleRegisterNickname — change both sides
@@ -365,6 +381,144 @@ namespace FS1.Backend.Local
         private NetworkResponse<ExpandTile> RejectExpand(EErrorCode code, Action<Proto> onError)
         {
             return LocalReject.Create<ExpandTile>(eventBus, code, onError);
+        }
+
+        // SERVER-PARITY: go/lobbyd/route/user/profile_set_image.go#handleProfileSetImage — change both sides
+        // The localbackend profile/setImage authority — mirror of go's handleProfileSetImage.
+        // Sets the profile image to an OWNED crew's icon (the image IS a crew_no): validate crew
+        // ownership against the SHARED LocalCrewModel, persist users.profile_image_no, refresh the
+        // .bak, and publish L2C.ProfileSetImage. Profile data is plain display state (NOT
+        // cheat-relevant), so there is no Secure* model to mutate — the DB row is the single source.
+        //
+        // Reject codes mirror go: not-owned crew -> ProfileCrewNotOwned. InvalidState is reserved
+        // for the localbackend-only guards with no go analogue — no active save, a stale/never-loaded
+        // crew model, and the DB-throw path.
+        public async UniTask<NetworkResponse<ProfileSetImage>> SetProfileImageAsync(
+            CrewNo crewNo,
+            Action<ProfileSetImage> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            // No active save loaded → nothing to edit against (caller-bug guard mirroring the
+            // server's session requirement).
+            if (!backend.ActiveSaveId.HasValue || !backend.OpenedSteamId.HasValue)
+            {
+                return RejectImage(EErrorCode.InvalidState, onError);
+            }
+
+            SaveId activeSave = backend.ActiveSaveId.Value;
+
+            // Crew-model freshness guard (LOCALBACKEND.md G1): the SHARED crew model must be loaded
+            // for THIS save. The ownership check reads it, so a stale/never-loaded model must reject
+            // rather than validate against another save's crews (mirrors ExpandTile's itemModel guard).
+            if (crewModel.LoadedForSaveId == null || crewModel.LoadedForSaveId != activeSave)
+            {
+                return RejectImage(EErrorCode.InvalidState, onError);
+            }
+
+            // The profile image must be an OWNED crew (the go handler's wdb.OwnsCrew). A not-owned
+            // crew is a routine, recoverable rejection (specific toast code, NEVER InvalidState).
+            if (!crewModel.TryGetEntry(crewNo.Value, out _))
+            {
+                return RejectImage(EErrorCode.ProfileCrewNotOwned, onError);
+            }
+
+            try
+            {
+                await saveDb.SetProfileImageAsync(activeSave, crewNo.Value);
+            }
+            catch
+            {
+                // DB failure → reject (no persist); maps to InvalidState (the localbackend tx-throw
+                // class, no go analogue).
+                return RejectImage(EErrorCode.InvalidState, onError);
+            }
+
+            // Refresh the write-driven .bak after the committed write (LOCALBACKEND.md §6 step 6).
+            await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+            var ack = new ProfileSetImage { ImageNo = crewNo.Value };
+
+            // Publish for parity with the online path (the server's L2C response rides the bus via
+            // PublishL2CResponse). No Store consumes ProfileSetImage today — the profile surfaces
+            // elsewhere — but publishing keeps the localbackend path symmetric with the server.
+            eventBus.Publish<ProfileSetImage>(ack);
+
+            onSuccess?.Invoke(ack);
+            return new NetworkResponse<ProfileSetImage> { IsSuccess = true, Data = ack };
+        }
+
+        // SERVER-PARITY: go/lobbyd/route/user/profile_set_intro.go#handleProfileSetIntro — change both sides
+        // The localbackend profile/setIntro authority — mirror of go's handleProfileSetIntro.
+        // Sets the one-line intro: validate the RUNE length (<= ProfileIntroMaxLength; an empty
+        // intro clears it), persist users.intro, refresh the .bak, and publish L2C.ProfileSetIntro.
+        //
+        // INTENTIONAL DIVERGENCE: the go forbidden-name check (gconf.IsPushdEnabled →
+        // notifier.CheckForbiddenName) depends on pushd, which does not exist in localbackend, so it
+        // is dropped here — the same divergence as registerNickname.
+        //
+        // Reject codes mirror go: too-long -> ProfileIntroTooLong. InvalidState is reserved for the
+        // localbackend-only guards (no active save, DB-throw path).
+        public async UniTask<NetworkResponse<ProfileSetIntro>> SetProfileIntroAsync(
+            string intro,
+            Action<ProfileSetIntro> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            if (!backend.ActiveSaveId.HasValue || !backend.OpenedSteamId.HasValue)
+            {
+                return RejectIntro(EErrorCode.InvalidState, onError);
+            }
+
+            string value = intro ?? string.Empty;
+
+            // Rune (not UTF-16 char) length cap — parity with go's utf8.RuneCountInString. Empty is
+            // allowed (clearing the intro). Too-long is a routine reject (specific toast code).
+            if (RuneCount(value) > ProfileIntroMaxLength.Value)
+            {
+                return RejectIntro(EErrorCode.ProfileIntroTooLong, onError);
+            }
+
+            try
+            {
+                await saveDb.SetProfileIntroAsync(backend.ActiveSaveId.Value, value);
+            }
+            catch
+            {
+                return RejectIntro(EErrorCode.InvalidState, onError);
+            }
+
+            await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+            var ack = new ProfileSetIntro { Intro = value };
+            eventBus.Publish<ProfileSetIntro>(ack);
+
+            onSuccess?.Invoke(ack);
+            return new NetworkResponse<ProfileSetIntro> { IsSuccess = true, Data = ack };
+        }
+
+        // Typed reject helpers — thin wrappers over the shared LocalReject.Create (resolve the code's
+        // Handle + publish the Proto on the bus so ServerErrorService toasts it).
+        private NetworkResponse<ProfileSetImage> RejectImage(EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<ProfileSetImage>(eventBus, code, onError);
+        }
+
+        private NetworkResponse<ProfileSetIntro> RejectIntro(EErrorCode code, Action<Proto> onError)
+        {
+            return LocalReject.Create<ProfileSetIntro>(eventBus, code, onError);
+        }
+
+        // Rune (Unicode text-element) count — the C# equivalent of go's utf8.RuneCountInString, so a
+        // multi-byte intro (한글/emoji) is measured by visible units, not surrogate/UTF-16 char count.
+        // Mirrors LocalGuildWorld.RuneCount (the established convention for this parity).
+        private static int RuneCount(string s)
+        {
+            int count = 0;
+            var e = StringInfo.GetTextElementEnumerator(s);
+            while (e.MoveNext())
+            {
+                count++;
+            }
+            return count;
         }
     }
 }

@@ -61,52 +61,68 @@ const (
 	L2cFleetPath                   EL2cType = 37
 	L2cFleetStatus                 EL2cType = 38
 	L2cFleetTarget                 EL2cType = 39
-	L2cGuildAppointVice            EL2cType = 40
-	L2cGuildApprove                EL2cType = 41
-	L2cGuildCreate                 EL2cType = 42
-	L2cGuildDisband                EL2cType = 43
-	L2cGuildJoin                   EL2cType = 44
-	L2cGuildKick                   EL2cType = 45
-	L2cGuildLeave                  EL2cType = 46
-	L2cGuildMembers                EL2cType = 47
-	L2cGuildReject                 EL2cType = 48
-	L2cGuildRemoveVice             EL2cType = 49
-	L2cGuildSearch                 EL2cType = 50
-	L2cGuildSetEmblem              EL2cType = 51
-	L2cGuildStatus                 EL2cType = 52
-	L2cGuildStorageDeposit         EL2cType = 53
-	L2cGuildStorageGet             EL2cType = 54
-	L2cGuildStorageWithdraw        EL2cType = 55
-	L2cGuildTransferMaster         EL2cType = 56
-	L2cItemLoadCargo               EL2cType = 57
-	L2cItemStatus                  EL2cType = 58
-	L2cItemUnloadAllCargo          EL2cType = 59
-	L2cItemUnloadCargo             EL2cType = 60
-	L2cLogin                       EL2cType = 61
-	L2cLogout                      EL2cType = 62
-	L2cMailDelete                  EL2cType = 63
-	L2cMailRead                    EL2cType = 64
-	L2cMailReceive                 EL2cType = 65
-	L2cMailReceiveAll              EL2cType = 66
-	L2cMailStatus                  EL2cType = 67
-	L2cPong                        EL2cType = 68
-	L2cPortStatus                  EL2cType = 69
-	L2cPrologueCompleted           EL2cType = 70
-	L2cRegisterChat                EL2cType = 71
-	L2cRegisterNickname            EL2cType = 72
-	L2cServiceStatus               EL2cType = 73
-	L2cTownInvest                  EL2cType = 74
-	L2cTrackMainQuestAccept        EL2cType = 75
-	L2cTrackMainQuestReward        EL2cType = 76
-	L2cTrackMainQuestComplete      EL2cType = 77
-	L2cTrackStatus                 EL2cType = 78
-	L2cTradeBuy                    EL2cType = 79
-	L2cTradePortStatus             EL2cType = 80
-	L2cTradeSell                   EL2cType = 81
-	L2cVerify                      EL2cType = 82
+	L2cFriendAddRequest            EL2cType = 40
+	L2cFriendBlock                 EL2cType = 41
+	L2cFriendDelete                EL2cType = 42
+	L2cFriendHelpFacility          EL2cType = 43
+	L2cFriendList                  EL2cType = 44
+	L2cFriendPresence              EL2cType = 45
+	L2cFriendRecommend             EL2cType = 46
+	L2cFriendRespond               EL2cType = 47
+	L2cFriendSearch                EL2cType = 48
+	L2cFriendUnblock               EL2cType = 49
+	L2cFriendVisit                 EL2cType = 50
+	L2cGuestbookDelete             EL2cType = 51
+	L2cGuestbookList               EL2cType = 52
+	L2cGuestbookWrite              EL2cType = 53
+	L2cGuildAppointVice            EL2cType = 54
+	L2cGuildApprove                EL2cType = 55
+	L2cGuildCreate                 EL2cType = 56
+	L2cGuildDisband                EL2cType = 57
+	L2cGuildJoin                   EL2cType = 58
+	L2cGuildKick                   EL2cType = 59
+	L2cGuildLeave                  EL2cType = 60
+	L2cGuildMembers                EL2cType = 61
+	L2cGuildReject                 EL2cType = 62
+	L2cGuildRemoveVice             EL2cType = 63
+	L2cGuildSearch                 EL2cType = 64
+	L2cGuildSetEmblem              EL2cType = 65
+	L2cGuildStatus                 EL2cType = 66
+	L2cGuildStorageDeposit         EL2cType = 67
+	L2cGuildStorageGet             EL2cType = 68
+	L2cGuildStorageWithdraw        EL2cType = 69
+	L2cGuildTransferMaster         EL2cType = 70
+	L2cItemLoadCargo               EL2cType = 71
+	L2cItemStatus                  EL2cType = 72
+	L2cItemUnloadAllCargo          EL2cType = 73
+	L2cItemUnloadCargo             EL2cType = 74
+	L2cLogin                       EL2cType = 75
+	L2cLogout                      EL2cType = 76
+	L2cMailDelete                  EL2cType = 77
+	L2cMailRead                    EL2cType = 78
+	L2cMailReceive                 EL2cType = 79
+	L2cMailReceiveAll              EL2cType = 80
+	L2cMailStatus                  EL2cType = 81
+	L2cPong                        EL2cType = 82
+	L2cPortStatus                  EL2cType = 83
+	L2cProfileSetImage             EL2cType = 84
+	L2cProfileSetIntro             EL2cType = 85
+	L2cPrologueCompleted           EL2cType = 86
+	L2cRegisterChat                EL2cType = 87
+	L2cRegisterNickname            EL2cType = 88
+	L2cServiceStatus               EL2cType = 89
+	L2cTownInvest                  EL2cType = 90
+	L2cTrackMainQuestAccept        EL2cType = 91
+	L2cTrackMainQuestReward        EL2cType = 92
+	L2cTrackMainQuestComplete      EL2cType = 93
+	L2cTrackStatus                 EL2cType = 94
+	L2cTradeBuy                    EL2cType = 95
+	L2cTradePortStatus             EL2cType = 96
+	L2cTradeSell                   EL2cType = 97
+	L2cVerify                      EL2cType = 98
 )
 
-const L2cMax EL2cType = 83
+const L2cMax EL2cType = 99
 
 var gL2cNames = [...]string{
 	"AuctionBuy",
@@ -149,6 +165,20 @@ var gL2cNames = [...]string{
 	"FleetPath",
 	"FleetStatus",
 	"FleetTarget",
+	"FriendAddRequest",
+	"FriendBlock",
+	"FriendDelete",
+	"FriendHelpFacility",
+	"FriendList",
+	"FriendPresence",
+	"FriendRecommend",
+	"FriendRespond",
+	"FriendSearch",
+	"FriendUnblock",
+	"FriendVisit",
+	"GuestbookDelete",
+	"GuestbookList",
+	"GuestbookWrite",
 	"GuildAppointVice",
 	"GuildApprove",
 	"GuildCreate",
@@ -179,6 +209,8 @@ var gL2cNames = [...]string{
 	"MailStatus",
 	"Pong",
 	"PortStatus",
+	"ProfileSetImage",
+	"ProfileSetIntro",
 	"PrologueCompleted",
 	"RegisterChat",
 	"RegisterNickname",
@@ -564,6 +596,119 @@ func (this *FFleetTarget) PacketType() EL2cType {
 	return L2cFleetTarget
 }
 
+type FFriendAddRequest struct {
+}
+
+func (this *FFriendAddRequest) PacketType() EL2cType {
+	return L2cFriendAddRequest
+}
+
+type FFriendBlock struct {
+}
+
+func (this *FFriendBlock) PacketType() EL2cType {
+	return L2cFriendBlock
+}
+
+type FFriendDelete struct {
+}
+
+func (this *FFriendDelete) PacketType() EL2cType {
+	return L2cFriendDelete
+}
+
+type FFriendHelpFacility struct {
+	ItemDiff               []co.FItem
+	TrackDiff              co.FTrackDiff
+	Friend                 co.FFriendSummary
+	HelpBoostExpireUnixSec cms.FI64Id
+}
+
+func (this *FFriendHelpFacility) PacketType() EL2cType {
+	return L2cFriendHelpFacility
+}
+
+type FFriendList struct {
+	Friends          []co.FFriendSummary
+	IncomingRequests []co.FFriendSummary
+	OutgoingRequests []co.FFriendSummary
+}
+
+func (this *FFriendList) PacketType() EL2cType {
+	return L2cFriendList
+}
+
+type FFriendPresence struct {
+	Friends []co.FFriendSummary
+}
+
+func (this *FFriendPresence) PacketType() EL2cType {
+	return L2cFriendPresence
+}
+
+type FFriendRecommend struct {
+	Friends []co.FFriendSummary
+}
+
+func (this *FFriendRecommend) PacketType() EL2cType {
+	return L2cFriendRecommend
+}
+
+type FFriendRespond struct {
+}
+
+func (this *FFriendRespond) PacketType() EL2cType {
+	return L2cFriendRespond
+}
+
+type FFriendSearch struct {
+	Friends []co.FFriendSummary
+}
+
+func (this *FFriendSearch) PacketType() EL2cType {
+	return L2cFriendSearch
+}
+
+type FFriendUnblock struct {
+}
+
+func (this *FFriendUnblock) PacketType() EL2cType {
+	return L2cFriendUnblock
+}
+
+type FFriendVisit struct {
+	Owner      co.FFriendSummary
+	Facilities []co.FFacility
+}
+
+func (this *FFriendVisit) PacketType() EL2cType {
+	return L2cFriendVisit
+}
+
+type FGuestbookDelete struct {
+	Entries []co.FGuestbookEntry
+}
+
+func (this *FGuestbookDelete) PacketType() EL2cType {
+	return L2cGuestbookDelete
+}
+
+type FGuestbookList struct {
+	Entries []co.FGuestbookEntry
+}
+
+func (this *FGuestbookList) PacketType() EL2cType {
+	return L2cGuestbookList
+}
+
+type FGuestbookWrite struct {
+	Entries []co.FGuestbookEntry
+}
+
+func (this *FGuestbookWrite) PacketType() EL2cType {
+	return L2cGuestbookWrite
+}
+
 type FGuildAppointVice struct {
 	Guild   co.FGuild
 	Members []co.FGuildMember
@@ -844,6 +989,22 @@ type FPortStatus struct {
 
 func (this *FPortStatus) PacketType() EL2cType {
 	return L2cPortStatus
+}
+
+type FProfileSetImage struct {
+	ImageNo int32
+}
+
+func (this *FProfileSetImage) PacketType() EL2cType {
+	return L2cProfileSetImage
+}
+
+type FProfileSetIntro struct {
+	Intro string
+}
+
+func (this *FProfileSetIntro) PacketType() EL2cType {
+	return L2cProfileSetIntro
 }
 
 type FPrologueCompleted struct {

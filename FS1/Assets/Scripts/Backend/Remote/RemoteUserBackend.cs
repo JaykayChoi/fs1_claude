@@ -1,5 +1,6 @@
 using System;
 using Cysharp.Threading.Tasks;
+using FS1.Cms;
 using FS1.Network.Core;
 using FS1.Network.Clients;
 using FS1.Network.Errors;
@@ -27,5 +28,17 @@ namespace FS1.Backend.Remote
             Action<ExpandTile> onSuccess = null,
             Action<Proto> onError = null)
             => lobby.ReqExpandTile(onSuccess, onError);
+
+        public UniTask<NetworkResponse<ProfileSetImage>> SetProfileImageAsync(
+            CrewNo crewNo,
+            Action<ProfileSetImage> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqProfileSetImage(crewNo, onSuccess, onError);
+
+        public UniTask<NetworkResponse<ProfileSetIntro>> SetProfileIntroAsync(
+            string intro,
+            Action<ProfileSetIntro> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqProfileSetIntro(intro, onSuccess, onError);
     }
 }

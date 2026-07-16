@@ -62,51 +62,67 @@ const (
 	C2lFleetPath                   EC2lType = 38
 	C2lFleetStatus                 EC2lType = 39
 	C2lFleetTarget                 EC2lType = 40
-	C2lGuildAppointVice            EC2lType = 41
-	C2lGuildApprove                EC2lType = 42
-	C2lGuildCreate                 EC2lType = 43
-	C2lGuildDisband                EC2lType = 44
-	C2lGuildJoin                   EC2lType = 45
-	C2lGuildKick                   EC2lType = 46
-	C2lGuildLeave                  EC2lType = 47
-	C2lGuildMembers                EC2lType = 48
-	C2lGuildReject                 EC2lType = 49
-	C2lGuildRemoveVice             EC2lType = 50
-	C2lGuildSearch                 EC2lType = 51
-	C2lGuildSetEmblem              EC2lType = 52
-	C2lGuildStatus                 EC2lType = 53
-	C2lGuildStorageDeposit         EC2lType = 54
-	C2lGuildStorageGet             EC2lType = 55
-	C2lGuildStorageWithdraw        EC2lType = 56
-	C2lGuildTransferMaster         EC2lType = 57
-	C2lItemLoadCargo               EC2lType = 58
-	C2lItemStatus                  EC2lType = 59
-	C2lItemUnloadAllCargo          EC2lType = 60
-	C2lItemUnloadCargo             EC2lType = 61
-	C2lLogout                      EC2lType = 62
-	C2lMailDelete                  EC2lType = 63
-	C2lMailRead                    EC2lType = 64
-	C2lMailReceive                 EC2lType = 65
-	C2lMailReceiveAll              EC2lType = 66
-	C2lMailStatus                  EC2lType = 67
-	C2lPing                        EC2lType = 68
-	C2lPortStatus                  EC2lType = 69
-	C2lPrologueCompleted           EC2lType = 70
-	C2lRegisterChat                EC2lType = 71
-	C2lRegisterNickname            EC2lType = 72
-	C2lServiceStatus               EC2lType = 73
-	C2lTownInvest                  EC2lType = 74
-	C2lTrackMainQuestAccept        EC2lType = 75
-	C2lTrackMainQuestReward        EC2lType = 76
-	C2lTrackMainQuestComplete      EC2lType = 77
-	C2lTrackStatus                 EC2lType = 78
-	C2lTradeBuy                    EC2lType = 79
-	C2lTradePortStatus             EC2lType = 80
-	C2lTradeSell                   EC2lType = 81
-	C2lVerify                      EC2lType = 82
+	C2lFriendAddRequest            EC2lType = 41
+	C2lFriendBlock                 EC2lType = 42
+	C2lFriendDelete                EC2lType = 43
+	C2lFriendHelpFacility          EC2lType = 44
+	C2lFriendList                  EC2lType = 45
+	C2lFriendPresence              EC2lType = 46
+	C2lFriendRecommend             EC2lType = 47
+	C2lFriendRespond               EC2lType = 48
+	C2lFriendSearch                EC2lType = 49
+	C2lFriendUnblock               EC2lType = 50
+	C2lFriendVisit                 EC2lType = 51
+	C2lGuestbookDelete             EC2lType = 52
+	C2lGuestbookList               EC2lType = 53
+	C2lGuestbookWrite              EC2lType = 54
+	C2lGuildAppointVice            EC2lType = 55
+	C2lGuildApprove                EC2lType = 56
+	C2lGuildCreate                 EC2lType = 57
+	C2lGuildDisband                EC2lType = 58
+	C2lGuildJoin                   EC2lType = 59
+	C2lGuildKick                   EC2lType = 60
+	C2lGuildLeave                  EC2lType = 61
+	C2lGuildMembers                EC2lType = 62
+	C2lGuildReject                 EC2lType = 63
+	C2lGuildRemoveVice             EC2lType = 64
+	C2lGuildSearch                 EC2lType = 65
+	C2lGuildSetEmblem              EC2lType = 66
+	C2lGuildStatus                 EC2lType = 67
+	C2lGuildStorageDeposit         EC2lType = 68
+	C2lGuildStorageGet             EC2lType = 69
+	C2lGuildStorageWithdraw        EC2lType = 70
+	C2lGuildTransferMaster         EC2lType = 71
+	C2lItemLoadCargo               EC2lType = 72
+	C2lItemStatus                  EC2lType = 73
+	C2lItemUnloadAllCargo          EC2lType = 74
+	C2lItemUnloadCargo             EC2lType = 75
+	C2lLogout                      EC2lType = 76
+	C2lMailDelete                  EC2lType = 77
+	C2lMailRead                    EC2lType = 78
+	C2lMailReceive                 EC2lType = 79
+	C2lMailReceiveAll              EC2lType = 80
+	C2lMailStatus                  EC2lType = 81
+	C2lPing                        EC2lType = 82
+	C2lPortStatus                  EC2lType = 83
+	C2lProfileSetImage             EC2lType = 84
+	C2lProfileSetIntro             EC2lType = 85
+	C2lPrologueCompleted           EC2lType = 86
+	C2lRegisterChat                EC2lType = 87
+	C2lRegisterNickname            EC2lType = 88
+	C2lServiceStatus               EC2lType = 89
+	C2lTownInvest                  EC2lType = 90
+	C2lTrackMainQuestAccept        EC2lType = 91
+	C2lTrackMainQuestReward        EC2lType = 92
+	C2lTrackMainQuestComplete      EC2lType = 93
+	C2lTrackStatus                 EC2lType = 94
+	C2lTradeBuy                    EC2lType = 95
+	C2lTradePortStatus             EC2lType = 96
+	C2lTradeSell                   EC2lType = 97
+	C2lVerify                      EC2lType = 98
 )
 
-const C2lMax EC2lType = 83
+const C2lMax EC2lType = 99
 
 var gC2lNames = [...]string{
 	"AuctionBuy",
@@ -150,6 +166,20 @@ var gC2lNames = [...]string{
 	"FleetPath",
 	"FleetStatus",
 	"FleetTarget",
+	"FriendAddRequest",
+	"FriendBlock",
+	"FriendDelete",
+	"FriendHelpFacility",
+	"FriendList",
+	"FriendPresence",
+	"FriendRecommend",
+	"FriendRespond",
+	"FriendSearch",
+	"FriendUnblock",
+	"FriendVisit",
+	"GuestbookDelete",
+	"GuestbookList",
+	"GuestbookWrite",
 	"GuildAppointVice",
 	"GuildApprove",
 	"GuildCreate",
@@ -179,6 +209,8 @@ var gC2lNames = [...]string{
 	"MailStatus",
 	"Ping",
 	"PortStatus",
+	"ProfileSetImage",
+	"ProfileSetIntro",
 	"PrologueCompleted",
 	"RegisterChat",
 	"RegisterNickname",
@@ -559,6 +591,119 @@ func (this *FFleetTarget) PacketType() EC2lType {
 	return C2lFleetTarget
 }
 
+type FFriendAddRequest struct {
+	TargetUserId cms.FUserId
+}
+
+func (this *FFriendAddRequest) PacketType() EC2lType {
+	return C2lFriendAddRequest
+}
+
+type FFriendBlock struct {
+	UserId cms.FUserId
+}
+
+func (this *FFriendBlock) PacketType() EC2lType {
+	return C2lFriendBlock
+}
+
+type FFriendDelete struct {
+	UserId cms.FUserId
+}
+
+func (this *FFriendDelete) PacketType() EC2lType {
+	return C2lFriendDelete
+}
+
+type FFriendHelpFacility struct {
+	FriendUserId cms.FUserId
+	FacilityId   cms.FFacilityId
+}
+
+func (this *FFriendHelpFacility) PacketType() EC2lType {
+	return C2lFriendHelpFacility
+}
+
+type FFriendList struct {
+}
+
+func (this *FFriendList) PacketType() EC2lType {
+	return C2lFriendList
+}
+
+type FFriendPresence struct {
+}
+
+func (this *FFriendPresence) PacketType() EC2lType {
+	return C2lFriendPresence
+}
+
+type FFriendRecommend struct {
+}
+
+func (this *FFriendRecommend) PacketType() EC2lType {
+	return C2lFriendRecommend
+}
+
+type FFriendRespond struct {
+	UserId cms.FUserId
+	Accept bool
+}
+
+func (this *FFriendRespond) PacketType() EC2lType {
+	return C2lFriendRespond
+}
+
+type FFriendSearch struct {
+	Text string
+}
+
+func (this *FFriendSearch) PacketType() EC2lType {
+	return C2lFriendSearch
+}
+
+type FFriendUnblock struct {
+	UserId cms.FUserId
+}
+
+func (this *FFriendUnblock) PacketType() EC2lType {
+	return C2lFriendUnblock
+}
+
+type FFriendVisit struct {
+	UserId cms.FUserId
+}
+
+func (this *FFriendVisit) PacketType() EC2lType {
+	return C2lFriendVisit
+}
+
+type FGuestbookDelete struct {
+	OwnerUserId cms.FUserId
+	EntryId     cms.FGuestbookId
+}
+
+func (this *FGuestbookDelete) PacketType() EC2lType {
+	return C2lGuestbookDelete
+}
+
+type FGuestbookList struct {
+	OwnerUserId cms.FUserId
+}
+
+func (this *FGuestbookList) PacketType() EC2lType {
+	return C2lGuestbookList
+}
+
+type FGuestbookWrite struct {
+	OwnerUserId cms.FUserId
+	Text        string
+}
+
+func (this *FGuestbookWrite) PacketType() EC2lType {
+	return C2lGuestbookWrite
+}
+
 type FGuildAppointVice struct {
 	UserId cms.FUserId
 }
@@ -789,6 +934,22 @@ type FPortStatus struct {
 
 func (this *FPortStatus) PacketType() EC2lType {
 	return C2lPortStatus
+}
+
+type FProfileSetImage struct {
+	CrewNo cms.FCrewNo
+}
+
+func (this *FProfileSetImage) PacketType() EC2lType {
+	return C2lProfileSetImage
+}
+
+type FProfileSetIntro struct {
+	Intro string
+}
+
+func (this *FProfileSetIntro) PacketType() EC2lType {
+	return C2lProfileSetIntro
 }
 
 type FPrologueCompleted struct {

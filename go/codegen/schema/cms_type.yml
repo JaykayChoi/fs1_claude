@@ -316,6 +316,10 @@ port:
       type: int32
     - name: trade_power
       type: int32
+    - name: native_nation_name
+      type: text
+    - name: native_share_point
+      type: int32
     - name: sell_price_percents
       type: int32.array
 

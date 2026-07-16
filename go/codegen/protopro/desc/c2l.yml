@@ -229,6 +229,67 @@ protocols:
         type: int32
       - name: target_pos_y
         type: int32
+  # 친구(friend) — 추천/검색/요청/수락·거절/삭제/차단 + 방문/시설 도움/재화(하트)·친밀도.
+  # 실시간 "내 시설 도움받음" 알림만 pushd(friend_helped) — 나머지는 UI 오픈 시 조회.
+  - name: friend_add_request # 대상에게 친구 신청 (닉네임 검색/추천에서 진입)
+    fields:
+      - name: target_user_id
+        type: cms.user_id
+  - name: friend_block # 대상 전면 차단 (추천/검색/방문/도움/방명록 상호 차단)
+    fields:
+      - name: user_id
+        type: cms.user_id
+  - name: friend_delete # 친구 삭제 (양방향 엣지 제거)
+    fields:
+      - name: user_id
+        type: cms.user_id
+  - name: friend_help_facility # 친구 정착지 방문 중 생산 시설물 돕기 — 감속 버프 + 하트 + 친밀도
+    fields:
+      - name: friend_user_id
+        type: cms.user_id
+      - name: facility_id
+        type: cms.facility_id
+  - name: friend_list # 내 친구 목록 + 접속/마지막 접속 스냅샷
+    fields:
+  - name: friend_presence # 친구 접속 상태 스냅샷 재조회 (목록 오픈/새로고침 시)
+    fields:
+  - name: friend_recommend # 같은 서버 · 비슷한 레벨대 · 최근 접속순 추천
+    fields:
+  - name: friend_respond # 받은 친구 신청 수락(accept=true) / 거절(false)
+    fields:
+      - name: user_id # 신청을 보낸 유저
+        type: cms.user_id
+      - name: accept
+        type: bool
+  - name: friend_search # 같은 서버 닉네임 검색
+    fields:
+      - name: text
+        type: string
+  - name: friend_unblock # 차단 해제
+    fields:
+      - name: user_id
+        type: cms.user_id
+  - name: friend_visit # 친구 정착지(공관) 읽기전용 스냅샷 방문 (오프라인 가능)
+    fields:
+      - name: user_id
+        type: cms.user_id
+  # 방명록(guestbook) — 방문 가능한 누구나 작성, 집주인(모두)+작성자(본인) 삭제, 최근 N개 링버퍼.
+  - name: guestbook_delete # 방명록 항목 삭제 (집주인은 아무 항목, 작성자는 본인 항목)
+    fields:
+      - name: owner_user_id
+        type: cms.user_id
+      - name: entry_id
+        type: cms.guestbook_id
+  - name: guestbook_list # 특정 유저의 방명록 조회 (최신순)
+    fields:
+      - name: owner_user_id
+        type: cms.user_id
+  - name: guestbook_write # 방명록 작성 (길이 제한 + 금지어 필터 + 링버퍼 트림)
+    fields:
+      - name: owner_user_id
+        type: cms.user_id
+      - name: text
+        type: string
   # 길드(guild) — CRUD + 레벨(inert) + 엠블럼 + 창고. 채팅은 pushd 전용(chat:guild) 이라 여기 없음.
   - name: guild_appoint_vice # 마스터가 길드원을 부마스터로 임명
     fields:
@@ -346,6 +407,15 @@ protocols:
         type: cms.i64_id
   - name: port_status # 부트 상태 로드: 유저의 모든 ports rdb 행을 서버 메모리에 적재(클라 반환 없음). track_status 바로 앞 순서.
     fields:
+  # 프로필 편집 — 프로필 이미지(보유 동료 아이콘) + 한 줄 소개. 닉네임 변경은 범위 밖.
+  - name: profile_set_image # 보유한 동료(crew) 의 아이콘을 프로필 이미지로 설정 → nicknames.chat_profile_image_no
+    fields:
+      - name: crew_no # 소유 검증(crews) 후 chat_profile_image_no 에 저장
+        type: cms.crew_no
+  - name: profile_set_intro # 한 줄 소개 설정 (길이 제한 + 금지어 필터)
+    fields:
+      - name: intro
+        type: string
   - name: prologue_completed
     fields:
   - name: register_chat

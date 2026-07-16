@@ -42,6 +42,7 @@ namespace FS1.Backend.Local
             new Migration_0017_Auctions(),
             new Migration_0018_AuctionSellerName(),
             new Migration_0019_Guild(),
+            new Migration_0020_Friend(),
         };
 
         static SaveMigrations()

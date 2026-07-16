@@ -58,54 +58,70 @@ namespace FS1.Network.L2C
         FleetPath = 37,
         FleetStatus = 38,
         FleetTarget = 39,
-        GuildAppointVice = 40,
-        GuildApprove = 41,
-        GuildCreate = 42,
-        GuildDisband = 43,
-        GuildJoin = 44,
-        GuildKick = 45,
-        GuildLeave = 46,
-        GuildMembers = 47,
-        GuildReject = 48,
-        GuildRemoveVice = 49,
-        GuildSearch = 50,
-        GuildSetEmblem = 51,
-        GuildStatus = 52,
-        GuildStorageDeposit = 53,
-        GuildStorageGet = 54,
-        GuildStorageWithdraw = 55,
-        GuildTransferMaster = 56,
-        ItemLoadCargo = 57,
-        ItemStatus = 58,
-        ItemUnloadAllCargo = 59,
-        ItemUnloadCargo = 60,
-        Login = 61,
-        Logout = 62,
-        MailDelete = 63,
-        MailRead = 64,
-        MailReceive = 65,
-        MailReceiveAll = 66,
-        MailStatus = 67,
-        Pong = 68,
-        PortStatus = 69,
-        PrologueCompleted = 70,
-        RegisterChat = 71,
-        RegisterNickname = 72,
-        ServiceStatus = 73,
-        TownInvest = 74,
-        TrackMainQuestAccept = 75,
-        TrackMainQuestReward = 76,
-        TrackMainQuestComplete = 77,
-        TrackStatus = 78,
-        TradeBuy = 79,
-        TradePortStatus = 80,
-        TradeSell = 81,
-        Verify = 82,
+        FriendAddRequest = 40,
+        FriendBlock = 41,
+        FriendDelete = 42,
+        FriendHelpFacility = 43,
+        FriendList = 44,
+        FriendPresence = 45,
+        FriendRecommend = 46,
+        FriendRespond = 47,
+        FriendSearch = 48,
+        FriendUnblock = 49,
+        FriendVisit = 50,
+        GuestbookDelete = 51,
+        GuestbookList = 52,
+        GuestbookWrite = 53,
+        GuildAppointVice = 54,
+        GuildApprove = 55,
+        GuildCreate = 56,
+        GuildDisband = 57,
+        GuildJoin = 58,
+        GuildKick = 59,
+        GuildLeave = 60,
+        GuildMembers = 61,
+        GuildReject = 62,
+        GuildRemoveVice = 63,
+        GuildSearch = 64,
+        GuildSetEmblem = 65,
+        GuildStatus = 66,
+        GuildStorageDeposit = 67,
+        GuildStorageGet = 68,
+        GuildStorageWithdraw = 69,
+        GuildTransferMaster = 70,
+        ItemLoadCargo = 71,
+        ItemStatus = 72,
+        ItemUnloadAllCargo = 73,
+        ItemUnloadCargo = 74,
+        Login = 75,
+        Logout = 76,
+        MailDelete = 77,
+        MailRead = 78,
+        MailReceive = 79,
+        MailReceiveAll = 80,
+        MailStatus = 81,
+        Pong = 82,
+        PortStatus = 83,
+        ProfileSetImage = 84,
+        ProfileSetIntro = 85,
+        PrologueCompleted = 86,
+        RegisterChat = 87,
+        RegisterNickname = 88,
+        ServiceStatus = 89,
+        TownInvest = 90,
+        TrackMainQuestAccept = 91,
+        TrackMainQuestReward = 92,
+        TrackMainQuestComplete = 93,
+        TrackStatus = 94,
+        TradeBuy = 95,
+        TradePortStatus = 96,
+        TradeSell = 97,
+        Verify = 98,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 83;
+        public const int Max = 99;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -562,6 +578,147 @@ namespace FS1.Network.L2C
     }
 
     [Serializable]
+    public class FriendAddRequest : IL2cPacket
+    {
+        public EL2cType PacketType()
+        {
+            return EL2cType.FriendAddRequest;
+        }
+    }
+
+    [Serializable]
+    public class FriendBlock : IL2cPacket
+    {
+        public EL2cType PacketType()
+        {
+            return EL2cType.FriendBlock;
+        }
+    }
+
+    [Serializable]
+    public class FriendDelete : IL2cPacket
+    {
+        public EL2cType PacketType()
+        {
+            return EL2cType.FriendDelete;
+        }
+    }
+
+    [Serializable]
+    public class FriendHelpFacility : IL2cPacket
+    {
+        public List<Item> ItemDiff { get; set; }
+        public TrackDiff TrackDiff { get; set; }
+        public FriendSummary Friend { get; set; }
+        public I64Id HelpBoostExpireUnixSec { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FriendHelpFacility;
+        }
+    }
+
+    [Serializable]
+    public class FriendList : IL2cPacket
+    {
+        public List<FriendSummary> Friends { get; set; }
+        public List<FriendSummary> IncomingRequests { get; set; }
+        public List<FriendSummary> OutgoingRequests { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FriendList;
+        }
+    }
+
+    [Serializable]
+    public class FriendPresence : IL2cPacket
+    {
+        public List<FriendSummary> Friends { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FriendPresence;
+        }
+    }
+
+    [Serializable]
+    public class FriendRecommend : IL2cPacket
+    {
+        public List<FriendSummary> Friends { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FriendRecommend;
+        }
+    }
+
+    [Serializable]
+    public class FriendRespond : IL2cPacket
+    {
+        public EL2cType PacketType()
+        {
+            return EL2cType.FriendRespond;
+        }
+    }
+
+    [Serializable]
+    public class FriendSearch : IL2cPacket
+    {
+        public List<FriendSummary> Friends { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FriendSearch;
+        }
+    }
+
+    [Serializable]
+    public class FriendUnblock : IL2cPacket
+    {
+        public EL2cType PacketType()
+        {
+            return EL2cType.FriendUnblock;
+        }
+    }
+
+    [Serializable]
+    public class FriendVisit : IL2cPacket
+    {
+        public FriendSummary Owner { get; set; }
+        public List<Facility> Facilities { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.FriendVisit;
+        }
+    }
+
+    [Serializable]
+    public class GuestbookDelete : IL2cPacket
+    {
+        public List<GuestbookEntry> Entries { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuestbookDelete;
+        }
+    }
+
+    [Serializable]
+    public class GuestbookList : IL2cPacket
+    {
+        public List<GuestbookEntry> Entries { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuestbookList;
+        }
+    }
+
+    [Serializable]
+    public class GuestbookWrite : IL2cPacket
+    {
+        public List<GuestbookEntry> Entries { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuestbookWrite;
+        }
+    }
+
+    [Serializable]
     public class GuildAppointVice : IL2cPacket
     {
         public Guild Guild { get; set; }
@@ -900,6 +1057,26 @@ namespace FS1.Network.L2C
         public EL2cType PacketType()
         {
             return EL2cType.PortStatus;
+        }
+    }
+
+    [Serializable]
+    public class ProfileSetImage : IL2cPacket
+    {
+        public int ImageNo { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.ProfileSetImage;
+        }
+    }
+
+    [Serializable]
+    public class ProfileSetIntro : IL2cPacket
+    {
+        public string Intro { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.ProfileSetIntro;
         }
     }
 

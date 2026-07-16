@@ -9,6 +9,7 @@ using System;
 using Cysharp.Threading.Tasks;
 using FS1.Backend.Local;
 using FS1.Backend.Remote;
+using FS1.Cms;
 using FS1.Models;
 using FS1.Models.Application;
 using FS1.Network.Core;
@@ -55,6 +56,24 @@ namespace FS1.Backend.Dev
             => buildMode.Current == BuildMode.Steam
                 ? local.ExpandTileAsync(onSuccess, onError)
                 : remote.ExpandTileAsync(onSuccess, onError);
+
+        /// <inheritdoc/>
+        public UniTask<NetworkResponse<ProfileSetImage>> SetProfileImageAsync(
+            CrewNo crewNo,
+            Action<ProfileSetImage> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.SetProfileImageAsync(crewNo, onSuccess, onError)
+                : remote.SetProfileImageAsync(crewNo, onSuccess, onError);
+
+        /// <inheritdoc/>
+        public UniTask<NetworkResponse<ProfileSetIntro>> SetProfileIntroAsync(
+            string intro,
+            Action<ProfileSetIntro> onSuccess = null,
+            Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.SetProfileIntroAsync(intro, onSuccess, onError)
+                : remote.SetProfileIntroAsync(intro, onSuccess, onError);
     }
 }
 #endif

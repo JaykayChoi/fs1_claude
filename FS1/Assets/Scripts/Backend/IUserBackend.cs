@@ -1,5 +1,6 @@
 using System;
 using Cysharp.Threading.Tasks;
+using FS1.Cms;
 using FS1.Network.Core;
 using FS1.Network.Errors;
 using FS1.Network.L2C;
@@ -46,6 +47,31 @@ namespace FS1.Backend
         /// </summary>
         UniTask<NetworkResponse<ExpandTile>> ExpandTileAsync(
             Action<ExpandTile> onSuccess = null,
+            Action<Proto> onError = null);
+
+        /// <summary>
+        /// Sets the profile image to one of the user's OWNED crews' icons (the image IS a
+        /// <paramref name="crewNo"/>). Mirrors the go handler
+        /// (<c>go/lobbyd/route/user/profile_set_image.go</c>): validates crew ownership,
+        /// persists it, and returns the new image no. Rejects a not-owned crew
+        /// (<c>ProfileCrewNotOwned</c>). Profile is the user's own data, so this is a
+        /// User-domain mutation.
+        /// </summary>
+        UniTask<NetworkResponse<ProfileSetImage>> SetProfileImageAsync(
+            CrewNo crewNo,
+            Action<ProfileSetImage> onSuccess = null,
+            Action<Proto> onError = null);
+
+        /// <summary>
+        /// Sets the one-line intro (자기소개). Mirrors the go handler
+        /// (<c>go/lobbyd/route/user/profile_set_intro.go</c>): validates rune length
+        /// (&lt;= <c>ProfileIntroMaxLength</c>) then persists it; an empty intro clears it.
+        /// Rejects too-long (<c>ProfileIntroTooLong</c>) — the forbidden-name check is
+        /// server-only (pushd), dropped in the localbackend build.
+        /// </summary>
+        UniTask<NetworkResponse<ProfileSetIntro>> SetProfileIntroAsync(
+            string intro,
+            Action<ProfileSetIntro> onSuccess = null,
             Action<Proto> onError = null);
     }
 }

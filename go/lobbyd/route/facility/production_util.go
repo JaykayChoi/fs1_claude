@@ -39,6 +39,88 @@ func computeTimeCount(start time.Time, durationSec int32, now int64) int32 {
 	return int32(elapsed / int64(durationSec))
 }
 
+// settleBoosted generalizes computeTimeCount to the friend-help "−10% duration" boost WINDOW. It
+// returns (a) how many whole production cycles have elapsed in [start, now) when a cycle whose
+// START instant falls in [boostStart, boostExpire) runs at the reduced duration
+// (durationSec × (1000−FriendHelpDurationReductionPermille)/1000) while every other cycle runs at
+// durationSec, and (b) the EXACT newStart = start advanced by the summed per-cycle wall-clock of
+// exactly those cycles, so the constant-duration clock never drifts on the next settle (the point
+// of ADR A′). With an EMPTY window (boostStart or boostExpire zero) it is byte-identical to
+// computeTimeCount + the old `start + durationSec·cycles` advance, so every unboosted facility
+// settles exactly as before — this is a strict superset of computeTimeCount for the settle seams.
+//
+// Rate is decided by each cycle's START instant (whole-cycle, never split mid-cycle): a cycle that
+// starts inside the window is fully boosted even if it ends after boostExpire. WHY a start bound:
+// a facility's producing_start is FROZEN while its owner is offline, so a help granted during a long
+// offline gap must not retroactively speed up cycles that ran BEFORE the help — bounding the boost
+// at boostStart confines the −10% to real production time inside the help window.
+//
+// The three constant-rate segments (pre-window normal / in-window boosted / post-window normal) are
+// each advanced by O(1) division — NEVER a per-cycle loop. The pre/post segments can span an
+// arbitrarily long offline gap (years), and even the boosted middle can be long under a sustained
+// help streak, so a per-cycle walk would be a settlement-time DoS. All arithmetic is integer, so the
+// localbackend C# mirror is bit-identical (like facilityExpPerCycle).
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFacilityBackend.cs#SettleBoosted — change both sides
+func settleBoosted(start time.Time, durationSec int32, boostStart, boostExpire time.Time, now int64) (int32, time.Time) {
+	if start.IsZero() || durationSec <= 0 {
+		return 0, start
+	}
+	cur := start.Unix()
+	if now <= cur {
+		return 0, start
+	}
+	normalDur := int64(durationSec)
+	boostedDur := normalDur * int64(1000-cms.FriendHelpDurationReductionPermille) / 1000
+	if boostedDur <= 0 {
+		boostedDur = 1 // a recipe short enough to round to 0 still costs ≥1s/cycle (never a free/infinite boost)
+	}
+
+	hasBoost := !boostStart.IsZero() && !boostExpire.IsZero()
+	var bStart, bExpire int64
+	if hasBoost {
+		bStart, bExpire = boostStart.Unix(), boostExpire.Unix()
+		if bExpire <= bStart {
+			hasBoost = false // a degenerate/empty window is "no boost"
+		}
+	}
+
+	var n int64
+	// take advances cur by every whole cycle of length `dur` whose START is < `startLimit` AND which
+	// completes by `now` (start+dur ≤ now), in O(1). Cycle starts are cur, cur+dur, … ; the last
+	// eligible start is min(startLimit-1, now-dur). It only ADVANCES, so a segment with nothing to
+	// take leaves cur untouched.
+	take := func(dur, startLimit int64) {
+		bound := now - dur
+		if startLimit-1 < bound {
+			bound = startLimit - 1
+		}
+		if bound < cur {
+			return
+		}
+		k := (bound-cur)/dur + 1
+		cur += k * dur
+		n += k
+	}
+
+	if hasBoost {
+		take(normalDur, bStart) // pre-window cycles (start < boostStart) at the normal rate
+		if cur < bStart {
+			// The pre-window normal cycle at cur could not complete by now (else take advanced past
+			// it); since cur is still pre-window, no later cycle completes either — done.
+			return int32(n), time.Unix(cur, 0)
+		}
+		take(boostedDur, bExpire) // in-window cycles (start ∈ [boostStart, boostExpire)) at the boosted rate
+		if cur < bExpire {
+			// The in-window boosted cycle at cur could not complete — later cycles can't either.
+			return int32(n), time.Unix(cur, 0)
+		}
+	}
+	take(normalDur, now+1) // post-window cycles (or the whole span when unboosted) at the normal rate
+
+	return int32(n), time.Unix(cur, 0)
+}
+
 // facilityExpPerCycle returns the user-exp granted per ONE production cycle of a
 // recipe with the given duration: floor(durationSec × UserExpPerProductionSec).
 //
@@ -207,7 +289,14 @@ type fFacilitySettleResult struct {
 //   - material-limited: production_no = 0 (production stops); producing_start is left UNTOUCHED.
 //     produced_production_no is never written here (sticky), so getProducedItems can still grant
 //     the products accumulated under the now-stopped recipe.
-func buildFacilitySettlement(f *genv.FFacilityItem, prod *cms.FProductionRow, timeCount, materialCount int32) fFacilitySettleResult {
+// boostedNewStart is the exact post-settlement producing_start when the clock advances, computed by
+// settleBoosted from the SAME (start, durationSec, boost window, now) inputs that produced timeCount.
+// The AdvanceClock branch is reached only when materialCount >= timeCount, i.e. produced == timeCount
+// == the full elapsed cycle count settleBoosted returned, so boostedNewStart is precisely start +
+// Σ(per-cycle effective duration) for the produced cycles — no drift, honoring the friend-help boost.
+// Callers with no boost pass settleBoosted(...,zero window,...) which yields the classic
+// start + durationSec·cycles advance, so unboosted facilities are unchanged.
+func buildFacilitySettlement(f *genv.FFacilityItem, prod *cms.FProductionRow, timeCount, materialCount int32, boostedNewStart time.Time) fFacilitySettleResult {
 	settlement := settleProduction(f.ProducedCount, timeCount, materialCount)
 	produced := settlement.Produced
 
@@ -223,7 +312,7 @@ func buildFacilitySettlement(f *genv.FFacilityItem, prod *cms.FProductionRow, ti
 	newStart := f.ProducingStartTime
 	newProductionNo := f.ProductionNo
 	if settlement.AdvanceClock {
-		newStart = f.ProducingStartTime.Add(time.Duration(prod.DurationSec) * time.Duration(produced) * time.Second)
+		newStart = boostedNewStart
 	} else {
 		newProductionNo = cms.FProductionNo(0)
 	}
@@ -251,7 +340,11 @@ func buildFacilitySettlement(f *genv.FFacilityItem, prod *cms.FProductionRow, ti
 // ownedByNo(no)=0 -> materialCount<1 -> settled=false (a silent skip), exactly the desired batch
 // behavior. The single-facility handler keeps its own GetStackable nil-check -> CodeInsufficientItem
 // for the toast path (plan AC-13). IO-free: it computes spends; the caller folds them into the diff.
-func settleFacilityOnce(f *genv.FFacilityItem, now int64, ownedByNo func(cms.FItemNo) int32) (fFacilitySettleResult, bool) {
+// boostStart/boostExpire are this facility's friend-help boost window (both zero == no boost), read
+// by the caller from facility_help_boosts. They flow into settleBoosted so a boosted facility settles
+// its cycles at the reduced rate; an unboosted facility (zero window) settles exactly as computeTimeCount
+// would have.
+func settleFacilityOnce(f *genv.FFacilityItem, now int64, ownedByNo func(cms.FItemNo) int32, boostStart, boostExpire time.Time) (fFacilitySettleResult, bool) {
 	if f.ProductionNo == 0 {
 		return fFacilitySettleResult{}, false
 	}
@@ -262,7 +355,7 @@ func settleFacilityOnce(f *genv.FFacilityItem, now int64, ownedByNo func(cms.FIt
 	if f.AssignedCrewNo == 0 {
 		return fFacilitySettleResult{}, false
 	}
-	timeCount := computeTimeCount(f.ProducingStartTime, prod.DurationSec, now)
+	timeCount, boostedNewStart := settleBoosted(f.ProducingStartTime, prod.DurationSec, boostStart, boostExpire, now)
 	if timeCount < 1 {
 		return fFacilitySettleResult{}, false
 	}
@@ -270,5 +363,5 @@ func settleFacilityOnce(f *genv.FFacilityItem, now int64, ownedByNo func(cms.FIt
 	if materialCount < 1 {
 		return fFacilitySettleResult{}, false
 	}
-	return buildFacilitySettlement(f, prod, timeCount, materialCount), true
+	return buildFacilitySettlement(f, prod, timeCount, materialCount, boostedNewStart), true
 }

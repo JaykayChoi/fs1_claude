@@ -60,7 +60,8 @@ CREATE TABLE `users` (
 	PRIMARY KEY (`user_id`) USING BTREE,
 	UNIQUE INDEX `idx_users_account_id_server_id` (`account_id`, `server_id`) USING BTREE,
 	INDEX `idx_users_last_lobbyd_id` (`last_lobbyd_id`),
-	INDEX `idx_users_last_pushd_id` (`last_pushd_id`)
+	INDEX `idx_users_last_pushd_id` (`last_pushd_id`),
+	INDEX `idx_users_recommend` (`server_id`, `level`, `last_login_dt`)
 );
 ```
 
@@ -116,6 +117,7 @@ CREATE TABLE `nicknames` (
 	`nickname` VARCHAR(24) NOT NULL COLLATE 'utf8mb4_unicode_ci',
 	`nickname_change_count` INT NOT NULL DEFAULT '0',
 	`chat_profile_image_no` INT NOT NULL DEFAULT '0',
+	`intro` VARCHAR(60) NOT NULL DEFAULT '' COLLATE 'utf8mb4_unicode_ci',
 	`created_dt` DATETIME(3) NOT NULL DEFAULT (CURRENT_TIMESTAMP(3)),
 	`updated_dt` DATETIME NULL DEFAULT NULL,
 	PRIMARY KEY (`user_id`),
@@ -451,5 +453,126 @@ CREATE TABLE `guild_items` (
     `amount` BIGINT NOT NULL,
     PRIMARY KEY (`guild_id`, `item_no`),
     INDEX `idx_guild_items_guild` (`guild_id`)
+);
+```
+
+## friends
+
+Symmetric friend edge stored as TWO rows per friendship (A→B, B→A); `intimacy` is per-edge but
+bumped on both rows together, so they stay equal. Delete removes both rows.
+
+```sql
+CREATE TABLE `friends` (
+    `user_id` INT NOT NULL,
+    `friend_user_id` INT NOT NULL,
+    `server_id` INT NOT NULL,
+    `intimacy` INT NOT NULL DEFAULT 0,
+    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`, `friend_user_id`)
+);
+```
+
+## friend_requests
+
+Pending requests: `user_id` = requester, `target_user_id` = recipient. A resolved request is
+DELETEd (accept → `friends`, decline → gone); `status` (0=pending) is kept for forward-compat.
+
+```sql
+CREATE TABLE `friend_requests` (
+    `user_id` INT NOT NULL,
+    `target_user_id` INT NOT NULL,
+    `server_id` INT NOT NULL,
+    `status` TINYINT NOT NULL DEFAULT 0,
+    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`, `target_user_id`),
+    INDEX `idx_friend_requests_target` (`target_user_id`)
+);
+```
+
+## friend_blocks
+
+Full mutual block: `user_id` = blocker, `blocked_user_id` = blocked. Exclusion queries test both
+directions; `idx_friend_blocks_blocked` serves the reverse lookup.
+
+```sql
+CREATE TABLE `friend_blocks` (
+    `user_id` INT NOT NULL,
+    `blocked_user_id` INT NOT NULL,
+    `server_id` INT NOT NULL,
+    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`, `blocked_user_id`),
+    INDEX `idx_friend_blocks_blocked` (`blocked_user_id`)
+);
+```
+
+## guestbooks
+
+Guestbook entries; `entry_id` is app-minted sqflake (like `guild_id`). Most-recent-N ring buffer
+per owner (trimmed on write); `idx_guestbooks_owner` serves the newest-first list + ring trim.
+
+```sql
+CREATE TABLE `guestbooks` (
+    `entry_id` BIGINT NOT NULL,
+    `owner_user_id` INT NOT NULL,
+    `author_user_id` INT NOT NULL,
+    `server_id` INT NOT NULL,
+    `text` VARCHAR(200) NOT NULL,
+    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`entry_id`),
+    INDEX `idx_guestbooks_owner` (`owner_user_id`, `created_dt`)
+);
+```
+
+## friend_give_daily
+
+Per-(helper, friend) daily give count (enforces `FriendHelpGivePerFriendDaily`); `reset_dt` stamps
+the count's day for the reset-boundary check.
+
+```sql
+CREATE TABLE `friend_give_daily` (
+    `user_id` INT NOT NULL,
+    `friend_user_id` INT NOT NULL,
+    `server_id` INT NOT NULL,
+    `cnt` INT NOT NULL DEFAULT 0,
+    `reset_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`, `friend_user_id`)
+);
+```
+
+## friend_daily
+
+Per-user daily totals: `give_total` (enforces `FriendHelpGiveTotalDaily`), `receive_total`
+(enforces `FriendHelpReceiveTotalDaily`). Both reset on the global `reset_cycle_hour` boundary.
+
+```sql
+CREATE TABLE `friend_daily` (
+    `user_id` INT NOT NULL,
+    `server_id` INT NOT NULL,
+    `give_total` INT NOT NULL DEFAULT 0,
+    `receive_total` INT NOT NULL DEFAULT 0,
+    `reset_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`user_id`)
+);
+```
+
+## facility_help_boosts
+
+The help-buff SIDE TABLE (ADR "A′"): a wall-clock boost WINDOW `[boost_start_dt, expire_dt)` per
+(owner, facility). Written ONLY by `friend_help`, READ at every facility settlement seam. `user_id`
+= the facility OWNER, so owner facility saves never touch it (no cross-user clobber); no
+`facilities` ALTER. The window is bounded at BOTH ends so a help granted during an offline gap
+(when `producing_start` is frozen) cannot retroactively boost cycles that ran before the help — only
+cycles whose start instant falls in `[boost_start_dt, expire_dt)` run at the −10% rate.
+`boost_start_dt` = when the current active help streak began (unchanged while topping up an active
+boost); `expire_dt` = `min(now+FriendHelpBuffMaxSec, max(now,prev_expire)+FriendHelpBuffUnitSec)`.
+
+```sql
+CREATE TABLE `facility_help_boosts` (
+    `user_id` INT NOT NULL,
+    `facility_id` BIGINT NOT NULL,
+    `server_id` INT NOT NULL,
+    `boost_start_dt` DATETIME NOT NULL,
+    `expire_dt` DATETIME NOT NULL,
+    PRIMARY KEY (`user_id`, `facility_id`)
 );
 ```

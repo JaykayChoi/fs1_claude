@@ -108,6 +108,7 @@ namespace FS1.Network
         public I64Id ProducingStartUnixSec { get; set; }
         public CrewNo AssignedCrewNo { get; set; }
         public string Opt { get; set; }
+        public I64Id HelpBoostExpireUnixSec { get; set; }
     }
 
     [Serializable]
@@ -169,6 +170,29 @@ namespace FS1.Network
         public string Name { get; set; }
         public EGuildRole Role { get; set; }
         public long JoinedUnixSec { get; set; }
+    }
+
+    [Serializable]
+    public class FriendSummary
+    {
+        public UserId UserId { get; set; }
+        public string Name { get; set; }
+        public int Level { get; set; }
+        public int ProfileImageNo { get; set; }
+        public string Intro { get; set; }
+        public bool Online { get; set; }
+        public long LastLoginUnixSec { get; set; }
+        public int Intimacy { get; set; }
+    }
+
+    [Serializable]
+    public class GuestbookEntry
+    {
+        public GuestbookId EntryId { get; set; }
+        public UserId AuthorUserId { get; set; }
+        public string AuthorName { get; set; }
+        public string Text { get; set; }
+        public long CreatedUnixSec { get; set; }
     }
 
     [Serializable]
@@ -289,6 +313,13 @@ namespace FS1.Network
     public class MonDropInfo
     {
         public List<Item> Items { get; set; }
+    }
+
+    [Serializable]
+    public class FriendHelpedMsg
+    {
+        public FacilityId FacilityId { get; set; }
+        public long ExpireUnixSec { get; set; }
     }
 
     [Serializable]

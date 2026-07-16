@@ -37,6 +37,12 @@ namespace FS1.Views.Reward
             // auction/receiveProceeds: the ItemDiff is the settled sale proceeds (+gold, price
             // minus commission) — a player-facing GRANT, the direct TradeSell analogue.
             typeof(AuctionReceiveProceeds),
+            // friend/helpFacility: the ItemDiff is the +1 heart (money-type) the helper EARNS for
+            // helping a friend's facility — a player-facing GRANT, so it opens the reward popup.
+            typeof(FriendHelpFacility),
+            // guild/storageWithdraw: the ItemDiff is items moved OUT of the shared vault INTO the
+            // caller's inventory (+, a grant to the player) — the direct GuildStorageDeposit inverse.
+            typeof(GuildStorageWithdraw),
         };
 
         // Responses that carry an ItemDiff but deliberately do NOT open the reward popup.
@@ -50,6 +56,12 @@ namespace FS1.Views.Reward
             // in the response's Crew field (→ CrewStore.UpsertCrews), not the ItemDiff, so the
             // diff must NOT pop the reward popup.
             typeof(CrewHire),
+            // guild/create: the ItemDiff is the guild creation COST (negative gold). The new guild
+            // rides the Guild field, not the ItemDiff, so the diff must NOT pop the reward popup.
+            typeof(GuildCreate),
+            // guild/storageDeposit: the ItemDiff is items moved OUT of inventory INTO the shared
+            // vault (negative — a spend from the player's side), so it must NOT pop the reward popup.
+            typeof(GuildStorageDeposit),
             typeof(FacilityBuy),
             typeof(FacilityAddProducedCount),
             typeof(FacilityLevelUpStorage),

@@ -93,6 +93,20 @@ namespace FS1.Backend.Local
         // transaction; the caller (LocalUserBackend) refreshes the .bak after it commits.
         UniTask SetCharacterNameAsync(SaveId saveId, string nickname);
 
+        // Sets users.profile_image_no (an owned-crew icon crew_no) for the row — the
+        // localbackend mirror of the server's wdb.SaveProfileImage (which writes the
+        // nicknames table; the localbackend has no nicknames table, so the profile lives on
+        // the users row — SQLITE_SCHEMA.md). The backend validated crew ownership before
+        // calling. A single UPDATE needs no explicit transaction; the caller (LocalUserBackend)
+        // refreshes the .bak after it commits.
+        UniTask SetProfileImageAsync(SaveId saveId, int crewNo);
+
+        // Sets users.intro (the one-line intro) for the row — the localbackend mirror of the
+        // server's wdb.SaveProfileIntro. The backend validated the rune length before calling
+        // (an empty intro clears it). A single UPDATE needs no explicit transaction; the caller
+        // refreshes the .bak after it commits.
+        UniTask SetProfileIntroAsync(SaveId saveId, string intro);
+
         // Reads users.homestead_expansion_count (INTEGER) for the row — the localbackend mirror of
         // the go server reading s.HomesteadExpansionCount() from its session store. Consumed by
         // LocalUserBackend to LAZY-SEED its in-memory Secure* count on the first ExpandTile of a
@@ -375,6 +389,26 @@ namespace FS1.Backend.Local
             await backend.Db.ExecuteAsync(
                 "UPDATE users SET character_name = ? WHERE user_id = ?",
                 nickname,
+                saveId.Value);
+        }
+
+        public async UniTask SetProfileImageAsync(SaveId saveId, int crewNo)
+        {
+            // Single-statement profile-image write (see the interface doc). The backend
+            // validated crew ownership before calling, so this just persists the value.
+            await backend.Db.ExecuteAsync(
+                "UPDATE users SET profile_image_no = ? WHERE user_id = ?",
+                crewNo,
+                saveId.Value);
+        }
+
+        public async UniTask SetProfileIntroAsync(SaveId saveId, string intro)
+        {
+            // Single-statement intro write (see the interface doc). The backend validated
+            // the rune length before calling; an empty string clears the intro.
+            await backend.Db.ExecuteAsync(
+                "UPDATE users SET intro = ? WHERE user_id = ?",
+                intro,
                 saveId.Value);
         }
 

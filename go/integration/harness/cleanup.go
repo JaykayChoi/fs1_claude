@@ -144,6 +144,11 @@ func deleteTestRows(ctx context.Context, db *sql.DB, accountIds, userIds []any) 
 		"DELETE FROM guild_applicants WHERE user_id IN (%s)",
 		"DELETE FROM guild_members WHERE user_id IN (%s)",
 		"DELETE FROM guilds WHERE master_user_id IN (%s)",
+		// FS1-CLEANUP: friend_help user-FK 테이블. friend_give_daily/friend_daily 는 user_id,
+		// facility_help_boosts 는 시설 OWNER 의 user_id 로 정리. wdb_test.go::removeTestAccount 와 sync.
+		"DELETE FROM friend_give_daily WHERE user_id IN (%s)",
+		"DELETE FROM friend_daily WHERE user_id IN (%s)",
+		"DELETE FROM facility_help_boosts WHERE user_id IN (%s)",
 	}
 
 	// 순서: user_id 의존 → account_id 의존 (FK chain).

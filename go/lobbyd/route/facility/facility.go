@@ -135,7 +135,34 @@ func handleStatus(c *gin.Context) {
 	}
 	setFacilityRespFleet(&out.Fleet, fleet, firstFleetShips(s.Store()), cargoChanged)
 
+	// Friend-help boost overlay (OWNER-only): stamp each facility's HelpBoostExpireUnixSec from the
+	// owner's facility_help_boosts side table so the client can render the accelerated timer.
+	// wfacility.ToProtoFacility leaves it 0; this thin post-pass fills it (0 when the facility has no
+	// boost row). A read failure degrades to "no boost overlay" rather than failing the status load —
+	// the settle already ran and is durable; the overlay is a display convenience.
+	overlayHelpBoostExpiry(s.UserId(), out.Facilities, now)
+
 	c.JSON(http.StatusOK, out)
+}
+
+// overlayHelpBoostExpiry stamps each proto facility's HelpBoostExpireUnixSec from the owner's
+// facility_help_boosts side table (0 when a facility has no boost row). It is the OWNER-side view of
+// the friend-help boost — friend/visit and the cross-user help path never call it. A read failure is
+// swallowed (the boost is a display convenience; the settle already ran and is durable). Kept a thin
+// post-pass so the boost is NEVER threaded through genv.FFacilityItem / wfacility.ToProtoFacility.
+func overlayHelpBoostExpiry(userId cms.FUserId, facilities []co.FFacility, now int64) {
+	boosts, err := wdb.LoadFacilityHelpBoosts(userId)
+	if err != nil || len(boosts) == 0 {
+		return
+	}
+	for i := range facilities {
+		// Only stamp a FUTURE expiry: boost rows are never cleaned up, so an already-expired window
+		// would otherwise emit a past instant and the client would render a stale/negative ETA. A
+		// past-or-equal expiry is left 0 (= no boost), matching what settlement already does.
+		if b, ok := boosts[facilities[i].Id]; ok && b.ExpireTime.Unix() > now {
+			facilities[i].HelpBoostExpireUnixSec = cms.FI64Id(b.ExpireTime.Unix())
+		}
+	}
 }
 
 // settleAllFacilities runs the facility/status batch production settlement: it settles EVERY placed,
@@ -210,6 +237,15 @@ func settleAllFacilities(s *session.FSession, now int64,
 	}
 	cargoChanged := false
 
+	// Friend-help boost windows for this user's facilities, read once for the whole batch (a
+	// facility absent from the map settles at the normal rate). A read failure degrades to "no
+	// boosts" rather than failing the whole status load — the next settle re-reads the side table,
+	// so at worst one boosted cycle settles at the normal rate.
+	boosts, err := wdb.LoadFacilityHelpBoosts(s.UserId())
+	if err != nil {
+		boosts = nil
+	}
+
 	for _, id := range ids {
 		f := facility.MapByFacilityId[id]
 		// settleFacilityOnce assumes the facility is placed; the placed check is the caller's.
@@ -217,7 +253,10 @@ func settleAllFacilities(s *session.FSession, now int64,
 			continue
 		}
 
-		res, ok := settleFacilityOnce(f, now, ownedByNo)
+		// boosts[id] is the zero FFacilityHelpBoost (zero window = no boost) when the facility has
+		// no side-table row, so the map lookup is safe for every facility.
+		boost := boosts[id]
+		res, ok := settleFacilityOnce(f, now, ownedByNo, boost.BoostStartTime, boost.ExpireTime)
 		if !ok {
 			continue // silently skip a non-settleable facility (no recipe/crew/time/materials).
 		}

@@ -155,6 +155,12 @@ namespace FS1.Network.Core
             // 아이템 검증에 완전한 스토어가 필요하므로 facility/buy 와 동일하게 게이트를 통과해야 한다.
             public const string ExpandTile = "/secure/user/expandTile";
 
+            // 프로필 편집 (lobbyd /secure/profile/*). setImage 는 보유 크루 아이콘(crew_no)을
+            // 프로필 이미지로 지정, setIntro 는 한 줄 자기소개(룬 길이 ProfileIntroMaxLength 이하)를 설정.
+            // 로그인 이후 호출이라 store-complete 게이트를 통과해야 한다. localbackend 미러는 LocalUserBackend.
+            public const string ProfileSetImage = "/secure/profile/setImage";
+            public const string ProfileSetIntro = "/secure/profile/setIntro";
+
             // pushd 직접 라우트 (NetworkConfig.PushdAddress 와 조합). gin Group prefix 없이 그대로 사용.
             public const string PushdStatus = "/status";
             public const string PushdFetch  = "/fetch";
@@ -218,6 +224,34 @@ namespace FS1.Network.Core
             public const string GuildStorageGet = "/secure/guild/storageGet";
             public const string GuildStorageDeposit = "/secure/guild/storageDeposit";
             public const string GuildStorageWithdraw = "/secure/guild/storageWithdraw";
+
+            // Friend routes (lobbyd /secure/friend/*). Phase 1 graph: recommend/search/list/presence
+            // reads + addRequest/respond/delete/block/unblock mutations. Surfaced to gameplay only
+            // through IFriendBackend (ports-always); RemoteFriendBackend wraps the matching ReqFriend*
+            // on ILobbyClient. Friend is an online feature — the localbackend list is empty by design.
+            public const string FriendRecommend = "/secure/friend/recommend";
+            public const string FriendSearch = "/secure/friend/search";
+            public const string FriendList = "/secure/friend/list";
+            public const string FriendPresence = "/secure/friend/presence";
+            public const string FriendAddRequest = "/secure/friend/addRequest";
+            public const string FriendRespond = "/secure/friend/respond";
+            public const string FriendDelete = "/secure/friend/delete";
+            public const string FriendBlock = "/secure/friend/block";
+            public const string FriendUnblock = "/secure/friend/unblock";
+            // friend/visit — Phase 3. A READ-ONLY homestead snapshot (owner summary + facility
+            // placement) of any non-blocked same-server user; the container guestbook/help render in.
+            public const string FriendVisit = "/secure/friend/visit";
+            // friend/helpFacility — Phase 4. Help a friend's producing facility: grants the helper a
+            // heart + raises 1:1 intimacy, and upserts the −10% boost window on the friend's facility.
+            public const string FriendHelpFacility = "/secure/friend/helpFacility";
+
+            // Guestbook routes (lobbyd /secure/guestbook/*). Phase 5 — cross-player 방명록 under the
+            // friend domain: write/delete mutate an owner's book, list reads it. Surfaced to gameplay
+            // through IFriendBackend (ports-always); RemoteFriendBackend wraps the matching
+            // ReqGuestbook* on ILobbyClient. Stateful in localbackend (LocalFriendDatabase).
+            public const string GuestbookWrite = "/secure/guestbook/write";
+            public const string GuestbookDelete = "/secure/guestbook/delete";
+            public const string GuestbookList = "/secure/guestbook/list";
 
             // gatewayd 직접 라우트 (NetworkConfig.GatewayAddress 와 조합).
             // /endpoint/status 가 multi-node 운영 시 클라에 동적 lobbyd / pushd URL 반환.

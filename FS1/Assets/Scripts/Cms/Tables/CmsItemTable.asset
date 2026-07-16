@@ -52,6 +52,19 @@ MonoBehaviour:
     ItemBoxNo: 0
     Broadcasting: 0
     BroadcastingTextSource: 
+  - No: 4
+    NameSource: "\uD558\uD2B8"
+    ItemType: 1
+    InventoryCategory: 0
+    ItemGrade: 1
+    MaxAmount: 900000000000000000
+    Image: Item_Heart
+    DescriptionTextSource: 
+    TooltipNameTextSource: 
+    TooltipDescriptionTextSource: 
+    ItemBoxNo: 0
+    Broadcasting: 0
+    BroadcastingTextSource: 
   - No: 1000
     NameSource: "\uC9D11"
     ItemType: 2
@@ -3658,7 +3671,7 @@ MonoBehaviour:
     ItemType: 0
     InventoryCategory: 2
     ItemGrade: 0
-    MaxAmount: 100000
+    MaxAmount: 1
     Image: Icon_Facility_Deco_WhiteStepFence5
     DescriptionTextSource: 
     TooltipNameTextSource: 

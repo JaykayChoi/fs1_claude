@@ -56,6 +56,23 @@ namespace FS1.Backend.Blocking
         public const string GuildSearch = "Guild.Search";
         public const string GuildStorageGet = "Guild.StorageGet";
 
+        // Friend.Recommend / Friend.Search / Friend.List / Friend.Presence are user-gesture READS
+        // (friend panel open / suggestion + directory browse / presence refresh) — no double-submit
+        // harm, same rationale as Trade.GetPortStatus. Every mutating friend op blocks.
+        public const string FriendRecommend = "Friend.Recommend";
+        public const string FriendSearch = "Friend.Search";
+        public const string FriendList = "Friend.List";
+        public const string FriendPresence = "Friend.Presence";
+
+        // Friend.Visit is a user-gesture READ (opening a player's homestead snapshot) — no
+        // double-submit harm, same rationale as Trade.GetPortStatus.
+        public const string FriendVisit = "Friend.Visit";
+
+        // Guestbook.List is a user-gesture READ (opening a player's 방명록) — no double-submit harm,
+        // same rationale as Trade.GetPortStatus. Guestbook.Write / Guestbook.Delete are real
+        // single-submit gestures and BLOCK (not listed here).
+        public const string GuestbookList = "Guestbook.List";
+
         private static readonly HashSet<string> ExemptLabels = new()
         {
             TradeGetPortStatus,
@@ -71,6 +88,12 @@ namespace FS1.Backend.Blocking
             GuildMembers,
             GuildSearch,
             GuildStorageGet,
+            FriendRecommend,
+            FriendSearch,
+            FriendList,
+            FriendPresence,
+            FriendVisit,
+            GuestbookList,
         };
 
         // True when the given route label must NOT raise the input block. The

@@ -113,4 +113,10 @@ func removeTestAccount(accountId cms.FAccountId, userId cms.FUserId) {
 	wdb.GetDbe().Modify("DELETE FROM guilds WHERE master_user_id = ?", userId)
 	wdb.GetDbe().Modify("DELETE FROM guild_members WHERE user_id = ?", userId)
 	wdb.GetDbe().Modify("DELETE FROM guild_applicants WHERE user_id = ?", userId)
+	// FS1-CLEANUP: friend_help 신규 user-FK 테이블 (friend_give_daily/friend_daily 는 user_id,
+	// facility_help_boosts 는 시설 OWNER 의 user_id). `harness/cleanup.go` 의 deleteTestRows 와 sync
+	// 유지. 정책: `.claude/rules/GO_TEST_POLICY.md` §3.
+	wdb.GetDbe().Modify("DELETE FROM friend_give_daily WHERE user_id = ?", userId)
+	wdb.GetDbe().Modify("DELETE FROM friend_daily WHERE user_id = ?", userId)
+	wdb.GetDbe().Modify("DELETE FROM facility_help_boosts WHERE user_id = ?", userId)
 }

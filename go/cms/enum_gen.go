@@ -822,8 +822,9 @@ const (
 	GameEventTypeGuildKicked        EGameEventType = 4
 	GameEventTypeGuildMasterChanged EGameEventType = 5
 	GameEventTypeGuildRoleChanged   EGameEventType = 6
+	GameEventTypeFriendHelped       EGameEventType = 7
 )
-const GameEventTypeMax EGameEventType = 7
+const GameEventTypeMax EGameEventType = 8
 
 var gGameEventTypeValues = map[string]EGameEventType{
 	"NewMail":            GameEventTypeNewMail,
@@ -833,6 +834,7 @@ var gGameEventTypeValues = map[string]EGameEventType{
 	"GuildKicked":        GameEventTypeGuildKicked,
 	"GuildMasterChanged": GameEventTypeGuildMasterChanged,
 	"GuildRoleChanged":   GameEventTypeGuildRoleChanged,
+	"FriendHelped":       GameEventTypeFriendHelped,
 }
 
 var gGameEventTypeNames = map[EGameEventType]string{
@@ -843,6 +845,7 @@ var gGameEventTypeNames = map[EGameEventType]string{
 	GameEventTypeGuildKicked:        "GuildKicked",
 	GameEventTypeGuildMasterChanged: "GuildMasterChanged",
 	GameEventTypeGuildRoleChanged:   "GuildRoleChanged",
+	GameEventTypeFriendHelped:       "FriendHelped",
 }
 
 func (this EGameEventType) String() string {

@@ -657,4 +657,51 @@ namespace FS1.Cms
         }
     }
     
+
+    public struct GuestbookId : IEquatable<GuestbookId>
+    {
+        public ulong Value { get; }
+        
+        public GuestbookId(ulong value)
+        {
+            Value = value;
+        }
+        
+        public static implicit operator ulong(GuestbookId id) => id.Value;
+        public static implicit operator GuestbookId(ulong value) => new GuestbookId(value);
+
+        public static GuestbookId Invalid => new GuestbookId(0);
+        public bool IsValid => Value != 0;
+
+        public bool Equals(GuestbookId other)
+        {
+            return Value == other.Value;
+        }
+        
+        public override bool Equals(object obj)
+        {
+            return obj is GuestbookId other && Equals(other);
+        }
+        
+        public override int GetHashCode()
+        {
+            return Value.GetHashCode();
+        }
+        
+        public override string ToString()
+        {
+            return Value.ToString();
+        }
+        
+        public static bool operator ==(GuestbookId left, GuestbookId right)
+        {
+            return left.Equals(right);
+        }
+        
+        public static bool operator !=(GuestbookId left, GuestbookId right)
+        {
+            return !left.Equals(right);
+        }
+    }
+    
 }

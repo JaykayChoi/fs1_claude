@@ -1,5 +1,6 @@
 using System;
 using Cysharp.Threading.Tasks;
+using FS1.Cms;
 using FS1.Models.Application;
 using FS1.Network.Core;
 using FS1.Network.Errors;
@@ -41,5 +42,23 @@ namespace FS1.Backend.Blocking
             => blockService.Track(
                 inner.ExpandTileAsync(onSuccess, onError),
                 "User.ExpandTile");
+
+        // Profile edits are user-gesture confirm writes — block (do NOT exempt), like the
+        // other User-domain mutations, guarding against double-submit.
+        public UniTask<NetworkResponse<ProfileSetImage>> SetProfileImageAsync(
+            CrewNo crewNo,
+            Action<ProfileSetImage> onSuccess = null,
+            Action<Proto> onError = null)
+            => blockService.Track(
+                inner.SetProfileImageAsync(crewNo, onSuccess, onError),
+                "User.SetProfileImage");
+
+        public UniTask<NetworkResponse<ProfileSetIntro>> SetProfileIntroAsync(
+            string intro,
+            Action<ProfileSetIntro> onSuccess = null,
+            Action<Proto> onError = null)
+            => blockService.Track(
+                inner.SetProfileIntroAsync(intro, onSuccess, onError),
+                "User.SetProfileIntro");
     }
 }

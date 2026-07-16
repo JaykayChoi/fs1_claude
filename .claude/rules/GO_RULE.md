@@ -156,6 +156,13 @@ Current order:
 23. **guild_items**
 24. **auctions**
 25. **auction_sales**
+26. **friends**
+27. **friend_requests**
+28. **friend_blocks**
+29. **guestbooks**
+30. **friend_give_daily**
+31. **friend_daily**
+32. **facility_help_boosts**
 
 `crew_unhired_records`(18) is DELETEd in the crew/hire transaction, which acquires
 `items(8) → crews(12) → main_quests(16) → crew_unhired_records(18)` — a valid ascending
@@ -211,6 +218,19 @@ rows, fails the batch, and rolls the whole tx (including the archive INSERT) bac
 "improve" this into a SELECT … FOR UPDATE on `auctions` at the START of the tx — locking
 auctions before vaults/items is a descending acquisition and can deadlock against every other
 auction tx.
+
+`friends`(26) through `facility_help_boosts`(32) are the friend (친구) domain, appended after
+`auction_sales`(25) with one rank per table. The `friend_help` transaction acquires the ascending
+subsequence `items(8) → main_quests(16) → friends(26) → friend_give_daily(30) → friend_daily(31) →
+facility_help_boosts(32)`: it grants the helper `ItemNo(4)`(하트, money type) through the standard
+item-diff + GetItem `main_quests` track-diff pipeline, bumps `friends.intimacy` on BOTH edges,
+increments the give/receive daily counters, and upserts the boost. It does NOT lock
+`facilities`(11) — the boost lives in the `facility_help_boosts` SIDE TABLE, written only here, so a
+cross-user help never clobbers the owner's concurrent facility write. The SEPARATE settlement
+transaction is what locks `facilities`(11) and merely READS `facility_help_boosts`(32) (a read needs
+no lock-order slot but the rank is fixed so any future same-tx write stays ascending). `friends`
+holds two symmetric rows per friendship (A→B, B→A); recommend/search/visit/help/guestbook all filter
+`server_id` and test `friend_blocks` both directions.
 
 When adding a new table: add it to the order list in this file first, then write the transaction code.
 

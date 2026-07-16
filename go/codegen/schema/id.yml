@@ -28,3 +28,7 @@
   type: uint64
 - name: auction_product
   type: uint64
+# Guestbook entry instance id — app-minted 64-bit sqflake (like guild_id / auctions.id), so a new
+# entry's id is known before the write and mints identically on the go server + the SQLite mirror.
+- name: guestbook
+  type: uint64

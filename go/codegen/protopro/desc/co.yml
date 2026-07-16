@@ -117,6 +117,8 @@ protocols:
         type: cms.crew_no # 0 means no crew assigned
       - name: opt
         type: string # raw facilities.opt JSON passthrough (storage: {"level":N})
+      - name: help_boost_expire_unix_sec # 친구 도움 감속 버프 만료 시각(unix sec). 0 = 버프 없음. facilities 가 아니라 facility_help_boosts 사이드 테이블에서 읽어 실어 보냄 — 소유자 클라가 가속된 생산 ETA 를 렌더
+        type: cms.i64_id
   - name: fleet
     fields:
       - name: "no"
@@ -208,6 +210,39 @@ protocols:
       - name: role
         type: enum.guild_role
       - name: joined_unix_sec
+        type: int64
+  # 친구 요약 (friends + nicknames + users 조인). 친구 목록/추천/검색이 공유하는 행.
+  # intimacy 는 friends 엣지에서만 유효 — 추천/검색 결과에서는 0. online/last_login 은 목록 오픈 시 스냅샷.
+  - name: friend_summary
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: name # 조회 시점 닉네임
+        type: string
+      - name: level
+        type: int32
+      - name: profile_image_no # nicknames.chat_profile_image_no — 보유 동료(crew) 아이콘을 프로필 이미지로 재사용
+        type: int32
+      - name: intro # nicknames.intro 한 줄 소개
+        type: string
+      - name: online # 목록 오픈 시점 접속 여부
+        type: bool
+      - name: last_login_unix_sec
+        type: int64
+      - name: intimacy # 이 엣지의 친밀도 (친구 목록에서만; 추천/검색은 0)
+        type: int32
+  # 방명록 항목 (guestbooks row). author_name 은 조회 시점 닉네임.
+  - name: guestbook_entry
+    fields:
+      - name: entry_id
+        type: cms.guestbook_id
+      - name: author_user_id
+        type: cms.user_id
+      - name: author_name
+        type: string
+      - name: text
+        type: string
+      - name: created_unix_sec
         type: int64
   # N1 (guild_join 승인제 신청) — 신청 대상 길드의 모든 매니저(마스터+부마스터)에게 발송.
   - name: guild_application_msg
@@ -338,6 +373,15 @@ protocols:
     fields:
       - name: items
         type: array.co.item
+  # 친구 도움(friend_helpFacility) 후 대상 친구에게 보내는 game event 페이로드 — 접속 중이면
+  # 클라가 해당 시설의 가속 만료(expire) 시각을 즉시 반영해 ETA 를 갱신한다. pushd 경유(온라인 전용,
+  # best-effort) — Steam(localbackend) 빌드에는 pushd 가 없으므로 twin 없음(localbackend-excluded).
+  - name: friend_helped_msg
+    fields:
+      - name: facility_id
+        type: cms.facility_id
+      - name: expire_unix_sec
+        type: int64
   - name: new_mail_msg
     fields:
       - name: mail_count

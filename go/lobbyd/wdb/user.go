@@ -201,20 +201,69 @@ func GetUserIdByNickname(nickname string) cms.FUserId {
 }
 
 func GetProfile(userId cms.FUserId) (*genv.FUserProfile, error) {
+	// chat_profile_image_no + intro ride the nickname load so the store mirror
+	// (FStore.User.ProfileImageNo / .Intro) is populated at login for the profile-edit
+	// handlers, exactly as Name/NameChangeCount are.
 	const query string = `
-	SELECT nickname, nickname_change_count FROM nicknames where user_id = ?
+	SELECT nickname, nickname_change_count, chat_profile_image_no, intro FROM nicknames where user_id = ?
 	`
 
 	nickname := ""
 	nicknameChangeCount := 0
+	var profileImageNo int32
+	intro := ""
 
-	err := gDbe.QueryRow(query, userId).Scan(&nickname, &nicknameChangeCount)
+	err := gDbe.QueryRow(query, userId).Scan(&nickname, &nicknameChangeCount, &profileImageNo, &intro)
 	if err == nil || errors.Is(err, sql.ErrNoRows) {
 		return &genv.FUserProfile{
 			Name:            nickname,
 			NameChangeCount: nicknameChangeCount,
+			ProfileImageNo:  profileImageNo,
+			Intro:           intro,
 		}, nil
 	} else {
 		return nil, err
 	}
+}
+
+// OwnsCrew reports whether the user owns the given crew_no (a row in the crews table).
+// The profile/setImage handler uses it to validate that a profile image (an owned-crew
+// icon) is actually owned before persisting it. sql.ErrNoRows → not owned (false, nil);
+// any other error propagates.
+func OwnsCrew(userId cms.FUserId, crewNo cms.FCrewNo) (bool, error) {
+	const query string = `SELECT 1 FROM crews WHERE user_id = ? AND crew_no = ? LIMIT 1`
+
+	var one int
+	err := gDbe.QueryRow(query, userId, crewNo).Scan(&one)
+	if err == nil {
+		return true, nil
+	}
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return false, err
+}
+
+// SaveProfileImage persists the profile image (owned-crew icon crew_no) to
+// nicknames.chat_profile_image_no. Called by /user/profile/setImage after it validates
+// ownership; the handler mirrors the value into the in-memory store after this commits
+// (API flow step 5). Single-table (nicknames) write, no multi-table tx.
+func SaveProfileImage(userId cms.FUserId, crewNo cms.FCrewNo) error {
+	const query string = `
+	UPDATE nicknames SET chat_profile_image_no = ?, updated_dt = CURRENT_TIMESTAMP()
+	WHERE user_id = ?
+	`
+	return gDbe.ModifySingle(query, crewNo, userId)
+}
+
+// SaveProfileIntro persists the one-line intro to nicknames.intro. Called by
+// /user/profile/setIntro after it validates the rune length (+ forbidden-name); the
+// handler mirrors the value into the in-memory store after this commits (API flow
+// step 5). Single-table (nicknames) write, no multi-table tx.
+func SaveProfileIntro(userId cms.FUserId, intro string) error {
+	const query string = `
+	UPDATE nicknames SET intro = ?, updated_dt = CURRENT_TIMESTAMP()
+	WHERE user_id = ?
+	`
+	return gDbe.ModifySingle(query, intro, userId)
 }

@@ -59,53 +59,69 @@ namespace FS1.Network.C2L
         FleetPath = 38,
         FleetStatus = 39,
         FleetTarget = 40,
-        GuildAppointVice = 41,
-        GuildApprove = 42,
-        GuildCreate = 43,
-        GuildDisband = 44,
-        GuildJoin = 45,
-        GuildKick = 46,
-        GuildLeave = 47,
-        GuildMembers = 48,
-        GuildReject = 49,
-        GuildRemoveVice = 50,
-        GuildSearch = 51,
-        GuildSetEmblem = 52,
-        GuildStatus = 53,
-        GuildStorageDeposit = 54,
-        GuildStorageGet = 55,
-        GuildStorageWithdraw = 56,
-        GuildTransferMaster = 57,
-        ItemLoadCargo = 58,
-        ItemStatus = 59,
-        ItemUnloadAllCargo = 60,
-        ItemUnloadCargo = 61,
-        Logout = 62,
-        MailDelete = 63,
-        MailRead = 64,
-        MailReceive = 65,
-        MailReceiveAll = 66,
-        MailStatus = 67,
-        Ping = 68,
-        PortStatus = 69,
-        PrologueCompleted = 70,
-        RegisterChat = 71,
-        RegisterNickname = 72,
-        ServiceStatus = 73,
-        TownInvest = 74,
-        TrackMainQuestAccept = 75,
-        TrackMainQuestReward = 76,
-        TrackMainQuestComplete = 77,
-        TrackStatus = 78,
-        TradeBuy = 79,
-        TradePortStatus = 80,
-        TradeSell = 81,
-        Verify = 82,
+        FriendAddRequest = 41,
+        FriendBlock = 42,
+        FriendDelete = 43,
+        FriendHelpFacility = 44,
+        FriendList = 45,
+        FriendPresence = 46,
+        FriendRecommend = 47,
+        FriendRespond = 48,
+        FriendSearch = 49,
+        FriendUnblock = 50,
+        FriendVisit = 51,
+        GuestbookDelete = 52,
+        GuestbookList = 53,
+        GuestbookWrite = 54,
+        GuildAppointVice = 55,
+        GuildApprove = 56,
+        GuildCreate = 57,
+        GuildDisband = 58,
+        GuildJoin = 59,
+        GuildKick = 60,
+        GuildLeave = 61,
+        GuildMembers = 62,
+        GuildReject = 63,
+        GuildRemoveVice = 64,
+        GuildSearch = 65,
+        GuildSetEmblem = 66,
+        GuildStatus = 67,
+        GuildStorageDeposit = 68,
+        GuildStorageGet = 69,
+        GuildStorageWithdraw = 70,
+        GuildTransferMaster = 71,
+        ItemLoadCargo = 72,
+        ItemStatus = 73,
+        ItemUnloadAllCargo = 74,
+        ItemUnloadCargo = 75,
+        Logout = 76,
+        MailDelete = 77,
+        MailRead = 78,
+        MailReceive = 79,
+        MailReceiveAll = 80,
+        MailStatus = 81,
+        Ping = 82,
+        PortStatus = 83,
+        ProfileSetImage = 84,
+        ProfileSetIntro = 85,
+        PrologueCompleted = 86,
+        RegisterChat = 87,
+        RegisterNickname = 88,
+        ServiceStatus = 89,
+        TownInvest = 90,
+        TrackMainQuestAccept = 91,
+        TrackMainQuestReward = 92,
+        TrackMainQuestComplete = 93,
+        TrackStatus = 94,
+        TradeBuy = 95,
+        TradePortStatus = 96,
+        TradeSell = 97,
+        Verify = 98,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 83;
+        public const int Max = 99;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -559,6 +575,147 @@ namespace FS1.Network.C2L
     }
 
     [Serializable]
+    public class FriendAddRequest : IC2lPacket
+    {
+        public UserId TargetUserId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FriendAddRequest;
+        }
+    }
+
+    [Serializable]
+    public class FriendBlock : IC2lPacket
+    {
+        public UserId UserId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FriendBlock;
+        }
+    }
+
+    [Serializable]
+    public class FriendDelete : IC2lPacket
+    {
+        public UserId UserId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FriendDelete;
+        }
+    }
+
+    [Serializable]
+    public class FriendHelpFacility : IC2lPacket
+    {
+        public UserId FriendUserId { get; set; }
+        public FacilityId FacilityId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FriendHelpFacility;
+        }
+    }
+
+    [Serializable]
+    public class FriendList : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.FriendList;
+        }
+    }
+
+    [Serializable]
+    public class FriendPresence : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.FriendPresence;
+        }
+    }
+
+    [Serializable]
+    public class FriendRecommend : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.FriendRecommend;
+        }
+    }
+
+    [Serializable]
+    public class FriendRespond : IC2lPacket
+    {
+        public UserId UserId { get; set; }
+        public bool Accept { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FriendRespond;
+        }
+    }
+
+    [Serializable]
+    public class FriendSearch : IC2lPacket
+    {
+        public string Text { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FriendSearch;
+        }
+    }
+
+    [Serializable]
+    public class FriendUnblock : IC2lPacket
+    {
+        public UserId UserId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FriendUnblock;
+        }
+    }
+
+    [Serializable]
+    public class FriendVisit : IC2lPacket
+    {
+        public UserId UserId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.FriendVisit;
+        }
+    }
+
+    [Serializable]
+    public class GuestbookDelete : IC2lPacket
+    {
+        public UserId OwnerUserId { get; set; }
+        public GuestbookId EntryId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuestbookDelete;
+        }
+    }
+
+    [Serializable]
+    public class GuestbookList : IC2lPacket
+    {
+        public UserId OwnerUserId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuestbookList;
+        }
+    }
+
+    [Serializable]
+    public class GuestbookWrite : IC2lPacket
+    {
+        public UserId OwnerUserId { get; set; }
+        public string Text { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuestbookWrite;
+        }
+    }
+
+    [Serializable]
     public class GuildAppointVice : IC2lPacket
     {
         public UserId UserId { get; set; }
@@ -845,6 +1002,26 @@ namespace FS1.Network.C2L
         public EC2lType PacketType()
         {
             return EC2lType.PortStatus;
+        }
+    }
+
+    [Serializable]
+    public class ProfileSetImage : IC2lPacket
+    {
+        public CrewNo CrewNo { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.ProfileSetImage;
+        }
+    }
+
+    [Serializable]
+    public class ProfileSetIntro : IC2lPacket
+    {
+        public string Intro { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.ProfileSetIntro;
         }
     }
 

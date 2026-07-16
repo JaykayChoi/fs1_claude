@@ -308,3 +308,26 @@ func (this *FAuctionProductId) UnmarshalJSON(data []byte) error {
 	*this = FAuctionProductId(n)
 	return err
 }
+
+// guestbook
+type FGuestbookId uint64
+
+const GuestbookIdInvalid FGuestbookId = 0
+
+func (this FGuestbookId) String() string {
+	return fmt.Sprintf("%v", uint64(this))
+}
+
+func (this FGuestbookId) IsInvalid() bool {
+	return this == GuestbookIdInvalid
+}
+
+func (this FGuestbookId) MarshalJSON() ([]byte, error) {
+	return uintMarshalJSON(uint64(this))
+}
+
+func (this *FGuestbookId) UnmarshalJSON(data []byte) error {
+	n, err := uintUnmarshalJSON(data, 64)
+	*this = FGuestbookId(n)
+	return err
+}

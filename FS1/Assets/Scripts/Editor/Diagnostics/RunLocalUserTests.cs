@@ -616,9 +616,11 @@ namespace FS1.Editor.Diagnostics
             // Fresh LocalUserModel (unseeded): with no login run here, LocalUserBackend lazy-seeds it
             // from users.homestead_expansion_count on the first ExpandTile — the standalone-path
             // fallback the model header describes.
+            // Fresh LocalCrewModel (unseeded): the nickname / expandTile cases ignore it (only
+            // profile/setImage validates crew ownership against it), but the ctor requires it.
             var user = new LocalUserBackend(
                 backend, NewSaveDb(backend), itemModel, new LocalItemWorld(itemModel, cms), cms, bus,
-                new LocalUserModel());
+                new LocalUserModel(), new LocalCrewModel());
             return (user, itemModel);
         }
 

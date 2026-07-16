@@ -253,6 +253,66 @@ protocols:
     fields:
       - name: fleet
         type: co.fleet
+  # 친구(friend) 응답. 목록/추천/검색은 friend_summary 배열, 뮤테이션은 클라가 재조회하도록 빈 성공.
+  - name: friend_add_request # 신청 전송 — 빈 성공 (클라가 friend_list 재조회)
+    fields:
+  - name: friend_block # 빈 성공
+    fields:
+  - name: friend_delete # 빈 성공
+    fields:
+  - name: friend_help_facility # 도움 성공 — 하트(+1) item_diff + GetItem track_diff + 갱신된 엣지 친밀도 + 도운 시설의 새 버프 만료
+    fields:
+      - name: item_diff # 지급된 하트(+1, money 타입) 델타
+        type: array.co.item
+      - name: track_diff # 변경분 있을 때만 채움 (GetItem 누적)
+        type: co.track_diff
+      - name: friend # 갱신된 친구 요약 (intimacy +1)
+        type: co.friend_summary
+      - name: help_boost_expire_unix_sec # 도운 시설물의 새 감속 버프 만료 시각
+        type: cms.i64_id
+  - name: friend_list # 내 친구 + 받은/보낸 신청 스냅샷
+    fields:
+      - name: friends
+        type: array.co.friend_summary
+      - name: incoming_requests # 나에게 온 친구 신청 (UI 오픈 시 조회)
+        type: array.co.friend_summary
+      - name: outgoing_requests # 내가 보낸 신청
+        type: array.co.friend_summary
+  - name: friend_presence # 접속 상태 스냅샷 재조회
+    fields:
+      - name: friends
+        type: array.co.friend_summary
+  - name: friend_recommend # 추천 후보 목록
+    fields:
+      - name: friends
+        type: array.co.friend_summary
+  - name: friend_respond # 수락/거절 — 빈 성공 (클라가 friend_list 재조회)
+    fields:
+  - name: friend_search # 닉네임 검색 결과
+    fields:
+      - name: friends
+        type: array.co.friend_summary
+  - name: friend_unblock # 빈 성공
+    fields:
+  - name: friend_visit # 친구 정착지 읽기전용 스냅샷 (집주인 요약 + 시설물 배치)
+    fields:
+      - name: owner
+        type: co.friend_summary
+      - name: facilities
+        type: array.co.facility
+  # 방명록(guestbook) 응답 — 갱신된 최신순 링버퍼 목록을 그대로 실어 보냄.
+  - name: guestbook_delete
+    fields:
+      - name: entries
+        type: array.co.guestbook_entry
+  - name: guestbook_list
+    fields:
+      - name: entries
+        type: array.co.guestbook_entry
+  - name: guestbook_write
+    fields:
+      - name: entries
+        type: array.co.guestbook_entry
   # 길드(guild) 응답 — 변경 후 길드 스냅샷(+길드원)을 실어 클라가 status 재조회 없이 갱신.
   # 싱글플레이(localbackend) 소셜 op 은 빈 payload no-op 성공 (SF-3).
   - name: guild_appoint_vice
@@ -463,6 +523,15 @@ protocols:
         type: cms.i64_id
   - name: port_status # 부트 상태 로드 응답 (서버 메모리만 데움, 반환 데이터 없음).
     fields:
+  # 프로필 편집 응답 — 적용된 값을 에코 (클라가 자기 프로필 캐시 갱신).
+  - name: profile_set_image
+    fields:
+      - name: image_no # 적용된 프로필 이미지 번호 (= crew_no)
+        type: int32
+  - name: profile_set_intro
+    fields:
+      - name: intro # 적용된 한 줄 소개
+        type: string
   - name: prologue_completed
     fields:
   - name: register_chat

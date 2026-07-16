@@ -88,7 +88,17 @@ func handleAddProducedCount(c *gin.Context) {
 	// AC-AP1: there must be at least one full elapsed cycle to settle. A NULL/zero
 	// clock or sub-cycle elapsed time yields timeCount 0 → reject (nothing to do).
 	now := timeop.UnixSecNow().Unix()
-	timeCount := computeTimeCount(f.ProducingStartTime, prod.DurationSec, now)
+	// Friend-help boost window for this facility (the SIDE table read; a missing row is a zero
+	// window == no boost). settleBoosted counts elapsed cycles at the reduced rate inside the window
+	// and returns the exact post-settlement producing_start (boostedNewStart) so the clock never
+	// drifts — for an unboosted facility it is byte-identical to computeTimeCount + the constant advance.
+	boost, err := wdb.LoadFacilityHelpBoost(s.UserId(), packet.FacilityId)
+	if err != nil {
+		rtutil.JsonSerrWithError(c, serr.CodeUnavailable, err)
+		return
+	}
+	timeCount, boostedNewStart := settleBoosted(f.ProducingStartTime, prod.DurationSec,
+		boost.BoostStartTime, boost.ExpireTime, now)
 	if timeCount < 1 {
 		rtutil.JsonSerr(c, serr.CodeFacilityNotReady)
 		return
@@ -127,7 +137,7 @@ func handleAddProducedCount(c *gin.Context) {
 	// Settle: produced = min(timeCount, materialCount) (>= 1), the per-material spends,
 	// and the carry-vs-stop clock model — the shared IO-free core (also used by the
 	// facility/status batch path, so this arithmetic lives in exactly one place).
-	settle := buildFacilitySettlement(f, prod, timeCount, materialCount)
+	settle := buildFacilitySettlement(f, prod, timeCount, materialCount, boostedNewStart)
 
 	// Build the consume diff for the materials actually spent, itemstore-first then the
 	// 선창 (cargo) shortfall when docked — the same cargo fallback ownedByNo counted above.

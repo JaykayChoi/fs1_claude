@@ -73,18 +73,19 @@ type FError struct {
 }
 
 type FFacility struct {
-	Id                    cms.FFacilityId
-	No                    cms.FFacilityNo
-	State                 cms.EFacilityState
-	PosX                  int32
-	PosY                  int32
-	Direction             int32
-	ProductionNo          cms.FProductionNo
-	ProducedProductionNo  cms.FProductionNo
-	ProducedCount         int32
-	ProducingStartUnixSec cms.FI64Id
-	AssignedCrewNo        cms.FCrewNo
-	Opt                   string
+	Id                     cms.FFacilityId
+	No                     cms.FFacilityNo
+	State                  cms.EFacilityState
+	PosX                   int32
+	PosY                   int32
+	Direction              int32
+	ProductionNo           cms.FProductionNo
+	ProducedProductionNo   cms.FProductionNo
+	ProducedCount          int32
+	ProducingStartUnixSec  cms.FI64Id
+	AssignedCrewNo         cms.FCrewNo
+	Opt                    string
+	HelpBoostExpireUnixSec cms.FI64Id
 }
 
 type FFleet struct {
@@ -134,6 +135,25 @@ type FGuildMember struct {
 	Name          string
 	Role          cms.EGuildRole
 	JoinedUnixSec int64
+}
+
+type FFriendSummary struct {
+	UserId           cms.FUserId
+	Name             string
+	Level            int32
+	ProfileImageNo   int32
+	Intro            string
+	Online           bool
+	LastLoginUnixSec int64
+	Intimacy         int32
+}
+
+type FGuestbookEntry struct {
+	EntryId        cms.FGuestbookId
+	AuthorUserId   cms.FUserId
+	AuthorName     string
+	Text           string
+	CreatedUnixSec int64
 }
 
 type FGuildApplicationMsg struct {
@@ -224,6 +244,11 @@ type FMainQuest struct {
 
 type FMonDropInfo struct {
 	Items []FItem
+}
+
+type FFriendHelpedMsg struct {
+	FacilityId    cms.FFacilityId
+	ExpireUnixSec int64
 }
 
 type FNewMailMsg struct {

@@ -412,6 +412,23 @@ func SendNewMailNotification(userId cms.FUserId, mailCount int32) error {
 	return sendToUserPushd(userId, "/gameEvent", payload)
 }
 
+// SendFriendHelpedNotification — 친구 도움(friend_helpFacility) 성공 후 도움을 받은 시설 소유자
+// (friendUserId) 본인에게 발송하는 game event. 접속 중이면 클라가 해당 facility 의 가속 만료(expire)
+// 시각을 즉시 반영해 ETA 를 갱신한다. best-effort — sendToUserPushd 가 오프라인/실패를 조용히 drop 하고
+// 항상 nil 을 반환하므로 push 실패가 help 트랜잭션을 되돌리지 않는다.
+//
+// localbackend-excluded: pushd 는 Steam(localbackend) 빌드 제외 기능이라 twin 이 없다(온라인 전용) —
+// 나머지 notifier 함수들처럼 SERVER-PARITY 앵커를 두지 않는다.
+func SendFriendHelpedNotification(friendUserId cms.FUserId, facilityId cms.FFacilityId, expireUnixSec int64) error {
+	msg := co.FFriendHelpedMsg{FacilityId: facilityId, ExpireUnixSec: expireUnixSec}
+	jsonData, err := json.Marshal(msg)
+	if err != nil {
+		return err
+	}
+	payload := getGameEventPayload(cms.GameEventTypeFriendHelped, string(jsonData))
+	return sendToUserPushd(friendUserId, "/gameEvent", payload)
+}
+
 // SendGuildApplicationNotification — N1. guild_join(승인제) 신청 시 대상 길드의
 // 모든 매니저(마스터+부마스터)에게 발송. 매니저 목록은 caller(guild_join 핸들러)가
 // 이미 로드한 guild_members 에서 넘겨준다 — 여기서는 다시 조회하지 않는다.

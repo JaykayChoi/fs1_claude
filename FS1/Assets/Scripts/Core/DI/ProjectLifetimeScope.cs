@@ -507,6 +507,9 @@ namespace FS1.Core.DI
             builder.Register<MailStore>(Lifetime.Singleton).As<IMailStore>().AsSelf();
             builder.Register<TrackStore>(Lifetime.Singleton).As<ITrackStore>().AsSelf();
             builder.Register<TradeStore>(Lifetime.Singleton).As<ITradeStore>().AsSelf();
+            // FriendStore (친구) — mode-agnostic cache; RemoteFriendBackend publishes the real server
+            // FriendList online, LocalFriendBackend publishes the dev bot FriendList in localbackend mode.
+            builder.Register<FriendStore>(Lifetime.Singleton).As<IFriendStore>().AsSelf();
 
             // Homestead ocean-button RedDot — derived display-state computer (fleet parked
             // stationary within dock range of a non-homestead port; see the class comment for the
@@ -1104,6 +1107,7 @@ namespace FS1.Core.DI
                 resolver.Resolve<MailStore>();
                 resolver.Resolve<TrackStore>();
                 resolver.Resolve<TradeStore>();
+                resolver.Resolve<FriendStore>();
                 resolver.Resolve<ServerErrorService>();
                 resolver.Resolve<ItemIconService>();
                 // SessionRecoveryManager 는 RegisterEntryPoint 로 등록되어 있어
@@ -1493,6 +1497,14 @@ namespace FS1.Core.DI
             builder.Register<LocalGuildModel>(Lifetime.Singleton).AsSelf();
             builder.Register<FS1.Backend.Local.World.LocalGuildWorld>(Lifetime.Singleton).AsSelf();
             builder.Register<LocalGuildDatabase>(Lifetime.Singleton).As<ILocalGuildDatabase>();
+
+            // Friend (친구) domain data layer — guestbook (방명록) only. LocalFriendDatabase owns the
+            // guestbooks SQL (MAX(entry_id)+1 mint, INSERT + ring-trim, newest-first SELECT). There is
+            // NO friend model/world: the friend graph is empty in single-player and guestbook needs no
+            // Secure* authority (display text, not a cheat-relevant invariant). LocalFriendBackend (the
+            // stateful guestbook authority + graph no-ops) is registered ONCE in the IFriendBackend
+            // triad below (.AsSelf()); it injects THIS database.
+            builder.Register<LocalFriendDatabase>(Lifetime.Singleton).As<ILocalFriendDatabase>();
 
             // LocalSaveDatabase: the Save domain's DB half — owns all save SQL + the New-Game
             // seed COMPOSITE transaction. It injects the 5 domain DBs above so its composite can
@@ -1917,6 +1929,37 @@ namespace FS1.Core.DI
             builder.Register(r => new FS1.Backend.Blocking.InputBlockingGuildBackend(
                     r.Resolve<RemoteGuildBackend>(), r.Resolve<IServerRequestBlockService>()),
                 Lifetime.Singleton).As<IGuildBackend>();
+#endif
+
+            // IFriendBackend (친구) — build-gated triad like Guild. The friend GRAPH is an ONLINE
+            // feature, so the localbackend authority LocalFriendBackend returns EMPTY reads + no-op
+            // mutations for it; GUESTBOOK (방명록) is STATEFUL — it persists to the guestbooks table via
+            // LocalFriendDatabase (registered above) and publishes the L2C.Guestbook* events. It is NOT
+            // a status loader (guestbook loads on demand like guild), so it is .AsSelf() only. The
+            // client never branches on Steam-vs-server — only the binding here varies.
+            //   - Steam release  : fixed to LocalFriendBackend.
+            //   - Dev build      : Remote + Local both compiled; FriendBackendResolverForDev dispatches
+            //                       by BuildMode at call time.
+            //   - Network/mobile : LocalBackend excluded; fixed to RemoteFriendBackend.
+            // Decorated by the global input blocker via a factory wrapping the inner concrete (.AsSelf)
+            // — the inner is no longer bound As<IFriendBackend>; the decorator is the port.
+#if FS1_STEAM_RELEASE
+            builder.Register<LocalFriendBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingFriendBackend(
+                    r.Resolve<LocalFriendBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IFriendBackend>();
+#elif FS1_INCLUDE_LOCALBACKEND
+            builder.Register<RemoteFriendBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalFriendBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<FriendBackendResolverForDev>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingFriendBackend(
+                    r.Resolve<FriendBackendResolverForDev>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IFriendBackend>();
+#else
+            builder.Register<RemoteFriendBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register(r => new FS1.Backend.Blocking.InputBlockingFriendBackend(
+                    r.Resolve<RemoteFriendBackend>(), r.Resolve<IServerRequestBlockService>()),
+                Lifetime.Singleton).As<IFriendBackend>();
 #endif
 
             // ITownBackend (상업 발전/투자) — build-gated triad like Trade: LocalTownBackend is a PURE

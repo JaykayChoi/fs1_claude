@@ -10,6 +10,15 @@ type FUser struct {
 	Name            string
 	NameChangeCount int
 
+	// Profile edit fields, mirrored from the nicknames row at login (session.onLogin via
+	// wdb.GetProfile) and flipped in-memory by the /user/profile/setImage + /setIntro
+	// handlers right after their DB UPDATE commits, so the store mirror stays consistent
+	// with nicknames.chat_profile_image_no / nicknames.intro. ProfileImageNo is an
+	// owned-crew icon (crew_no, 0 = none); Intro is the one-line intro (rune length capped
+	// at cms.ProfileIntroMaxLength by the handler).
+	ProfileImageNo int32
+	Intro          string
+
 	HomesteadExpansionCount int
 
 	// True once the user has watched the prologue cutscene. Mirrored from

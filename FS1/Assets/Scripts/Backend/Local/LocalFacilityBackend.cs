@@ -2965,6 +2965,81 @@ namespace FS1.Backend.Local
             return (int)(elapsed / durationSec);
         }
 
+        // SERVER-PARITY: go/lobbyd/route/facility/production_util.go#settleBoosted — change both sides.
+        // Pure mirror of the go friend-help boost primitive. Returns (a) the whole cycles elapsed in
+        // [start, now) where a cycle whose START instant is in [boostStart, boostExpire) runs at the
+        // reduced duration (durationSec × (1000−FriendHelpDurationReductionPermille)/1000) and every
+        // other cycle at durationSec, and (b) the EXACT advanced start (zero clock drift). All-long
+        // arithmetic ⇒ bit-identical to the go int64 path (like FacilityExpPerCycle). A cycle's rate is
+        // decided by its START (whole-cycle, never split); the start bound stops a boost granted during
+        // an offline gap from retroactively speeding up cycles that ran before it. An EMPTY window
+        // (boostStart/boostExpire ≤ 0) reduces to ComputeTimeCount + the classic constant advance.
+        //
+        // The three constant-rate segments are advanced by O(1) division — never a per-cycle loop —
+        // so a long offline gap (years) cannot become a settlement-time DoS. Unix SECONDS; 0 = none.
+        //
+        // PARITY-TESTED, NOT LIVE-WIRED: passive dev bots never help the PLAYER, so the player's own
+        // facilities never carry a boost — live localbackend settlement stays on the unboosted
+        // ComputeTimeCount path. This helper exists for go-parity + the RunLocalFriendBoost parity test.
+        public static (int cycles, long newStartUnixSec) SettleBoosted(
+            long startUnixSec, int durationSec, long boostStartUnixSec, long boostExpireUnixSec, long nowUnixSec)
+        {
+            if (startUnixSec <= 0 || durationSec <= 0)
+            {
+                return (0, startUnixSec);
+            }
+            long cur = startUnixSec;
+            if (nowUnixSec <= cur)
+            {
+                return (0, startUnixSec);
+            }
+            long normalDur = durationSec;
+            long boostedDur = normalDur * (1000 - FriendHelpDurationReductionPermille.Value) / 1000;
+            if (boostedDur <= 0)
+            {
+                boostedDur = 1;
+            }
+            bool hasBoost = boostStartUnixSec > 0 && boostExpireUnixSec > 0
+                && boostExpireUnixSec > boostStartUnixSec;
+            long n = 0;
+
+            // Take advances cur by every whole cycle of length `dur` whose START is < `startLimit` and
+            // which completes by now (start+dur ≤ now), in O(1). Last eligible start = min(startLimit-1,
+            // now-dur). Advances only, so a segment with nothing to take leaves cur untouched.
+            void Take(long dur, long startLimit)
+            {
+                long bound = nowUnixSec - dur;
+                if (startLimit - 1 < bound)
+                {
+                    bound = startLimit - 1;
+                }
+                if (bound < cur)
+                {
+                    return;
+                }
+                long k = (bound - cur) / dur + 1;
+                cur += k * dur;
+                n += k;
+            }
+
+            if (hasBoost)
+            {
+                Take(normalDur, boostStartUnixSec); // pre-window cycles at the normal rate
+                if (cur < boostStartUnixSec)
+                {
+                    return ((int)n, cur); // pre-window cycle can't complete → nothing more does
+                }
+                Take(boostedDur, boostExpireUnixSec); // in-window cycles at the boosted rate
+                if (cur < boostExpireUnixSec)
+                {
+                    return ((int)n, cur);
+                }
+            }
+            Take(normalDur, nowUnixSec + 1); // post-window (or the whole span when unboosted)
+
+            return ((int)n, cur);
+        }
+
         // HasPendingProduction — the localbackend mirror of go production_util.go hasPendingProduction:
         // reports whether a placed facility has uncollected OR immediately-collectable production
         // output. It is the shared THREE-condition predicate that MUST gate any action which
