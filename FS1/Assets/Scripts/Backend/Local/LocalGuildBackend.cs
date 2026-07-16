@@ -22,6 +22,16 @@ namespace FS1.Backend.Local
     // SERVER-PARITY: go/lobbyd/route/guild/guild_storage_get.go#handleStorageGet — change both sides
     // SERVER-PARITY: go/lobbyd/route/guild/guild_storage_deposit.go#handleStorageDeposit — change both sides
     // SERVER-PARITY: go/lobbyd/route/guild/guild_storage_withdraw.go#handleStorageWithdraw — change both sides
+    // SERVER-PARITY: go/lobbyd/route/guild/guild_join.go#handleJoin — change both sides
+    // SERVER-PARITY: go/lobbyd/route/guild/guild_approve.go#handleApprove — change both sides
+    // SERVER-PARITY: go/lobbyd/route/guild/guild_reject.go#handleReject — change both sides
+    // SERVER-PARITY: go/lobbyd/route/guild/guild_kick.go#handleKick — change both sides
+    // SERVER-PARITY: go/lobbyd/route/guild/guild_transfer_master.go#handleTransferMaster — change both sides
+    // SERVER-PARITY: go/lobbyd/route/guild/guild_appoint_vice.go#handleAppointVice — change both sides
+    // SERVER-PARITY: go/lobbyd/route/guild/guild_remove_vice.go#handleRemoveVice — change both sides
+    // (The seven above are the multi-user social ops the go server owns fully; in single-player
+    //  localbackend they degrade to no-op success — SF-3 — but the file-pair anchor is still required
+    //  so the serverparity CI link-checker stays green on both sides.)
     // SERVER-PARITY exception: guild chat + push (N1..N7) are go-only (STEAM_BUILD_MODE excluded —
     // pushd + chat), so this backend has NO chat method and no LocalGuildChatBackend twin.
     //
