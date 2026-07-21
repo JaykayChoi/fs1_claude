@@ -106,6 +106,9 @@ namespace FS1.Editor.Cms
                 Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Port.csv")),
                 gathered, rowNo => $"port_{rowNo}_name", "Name");
             GatherSingleField(
+                Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Port.csv")),
+                gathered, rowNo => $"port_{rowNo}_native_nation_name", "NativeNationName");
+            GatherSingleField(
                 Path.GetFullPath(Path.Combine(Application.dataPath, CsvDataPath, "Region.csv")),
                 gathered, rowNo => $"region_{rowNo}_name", "Name");
             GatherSingleField(

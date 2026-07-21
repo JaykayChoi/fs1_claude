@@ -13,8 +13,8 @@ import (
 // 로드되는 도메인이라, 각 테스트/봇이 필요 시 직접 ReqGuildStatus 등을 호출한다.
 // 응답은 LastL2cPacket().(*l2c.FGuildXxx) 로 읽고, 에러코드는 GetLastSerr() 로 읽는다.
 
-func (this *FKaiju) ReqGuildCreate(name string, joinPolicy cms.EGuildJoinPolicy) {
-	packet := &c2l.FGuildCreate{Name: name, JoinPolicy: joinPolicy}
+func (this *FKaiju) ReqGuildCreate(name string, joinPolicy cms.EGuildJoinPolicy, emblemNo int32) {
+	packet := &c2l.FGuildCreate{Name: name, JoinPolicy: joinPolicy, EmblemNo: emblemNo}
 	this.request("/secure/guild/create", packet, this.onGuildCreate)
 }
 
@@ -39,6 +39,14 @@ func (this *FKaiju) onGuildJoin() (l2c.IPacket, error) {
 		return nil, err
 	}
 	return packet, nil
+}
+
+// ReqGuildJoinWithMessage drives /guild/join carrying an application message (B2). Only the
+// Approval-policy branch persists the message (guild_applicants.message); Auto ignores it. Kept
+// separate from ReqGuildJoin so the dozens of existing message-less callers stay unchanged.
+func (this *FKaiju) ReqGuildJoinWithMessage(guildId cms.FGuildId, message string) {
+	packet := &c2l.FGuildJoin{GuildId: guildId, Message: message}
+	this.request("/secure/guild/join", packet, this.onGuildJoin)
 }
 
 func (this *FKaiju) ReqGuildApprove(guildId cms.FGuildId, userId cms.FUserId) {
@@ -226,6 +234,64 @@ func (this *FKaiju) ReqGuildStorageWithdraw(itemNo cms.FItemNo, amount int64) {
 
 func (this *FKaiju) onGuildStorageWithdraw() (l2c.IPacket, error) {
 	packet := &l2c.FGuildStorageWithdraw{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+	return packet, nil
+}
+
+// ReqGuildSetNotice drives /guild/setNotice (공지, B1). Manager-only; empty clears; too-long is
+// rejected with CodeGuildNoticeTooLong. Response echoes the updated guild snapshot.
+func (this *FKaiju) ReqGuildSetNotice(notice string) {
+	packet := &c2l.FGuildSetNotice{Notice: notice}
+	this.request("/secure/guild/setNotice", packet, this.onGuildSetNotice)
+}
+
+func (this *FKaiju) onGuildSetNotice() (l2c.IPacket, error) {
+	packet := &l2c.FGuildSetNotice{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+	return packet, nil
+}
+
+// ReqGuildApplicants drives /guild/applicants (B2). Manager-only; returns the pending join
+// applicants (each carries name + level + application message).
+func (this *FKaiju) ReqGuildApplicants(guildId cms.FGuildId) {
+	packet := &c2l.FGuildApplicants{GuildId: guildId}
+	this.request("/secure/guild/applicants", packet, this.onGuildApplicants)
+}
+
+func (this *FKaiju) onGuildApplicants() (l2c.IPacket, error) {
+	packet := &l2c.FGuildApplicants{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+	return packet, nil
+}
+
+// ReqGuildNoticesGet drives /guild/noticesGet (알림 피드, B6). Manager-only; returns the guild's
+// notice feed newest-first (each carries actor nickname + unread flag).
+func (this *FKaiju) ReqGuildNoticesGet() {
+	this.request("/secure/guild/noticesGet", &c2l.FGuildNoticesGet{}, this.onGuildNoticesGet)
+}
+
+func (this *FKaiju) onGuildNoticesGet() (l2c.IPacket, error) {
+	packet := &l2c.FGuildNoticesGet{}
+	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
+		return nil, err
+	}
+	return packet, nil
+}
+
+// ReqGuildNoticesMarkRead drives /guild/noticesMarkRead (B6). Manager-only; flips the whole
+// guild's unread notices to read. Empty-success payload.
+func (this *FKaiju) ReqGuildNoticesMarkRead() {
+	this.request("/secure/guild/noticesMarkRead", &c2l.FGuildNoticesMarkRead{}, this.onGuildNoticesMarkRead)
+}
+
+func (this *FKaiju) onGuildNoticesMarkRead() (l2c.IPacket, error) {
+	packet := &l2c.FGuildNoticesMarkRead{}
 	if err := json.Unmarshal(this.lastRes.body, packet); err != nil {
 		return nil, err
 	}

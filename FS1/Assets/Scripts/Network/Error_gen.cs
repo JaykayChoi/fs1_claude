@@ -154,6 +154,7 @@ namespace FS1.Network.Errors
         FriendHelpGiveLimit = 131,
         FriendHelpReceiveLimit = 132,
         FriendHelpBoostFull = 133,
+        GuildNoticeTooLong = 134,
     }
 
     [Serializable]
@@ -317,6 +318,7 @@ namespace FS1.Network.Errors
             new ErrorInfo { Code = EErrorCode.FriendHelpGiveLimit, CodeStr = "FriendHelpGiveLimit", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.FriendHelpReceiveLimit, CodeStr = "FriendHelpReceiveLimit", Handle = EErrorHandle.Toast },
             new ErrorInfo { Code = EErrorCode.FriendHelpBoostFull, CodeStr = "FriendHelpBoostFull", Handle = EErrorHandle.Toast },
+            new ErrorInfo { Code = EErrorCode.GuildNoticeTooLong, CodeStr = "GuildNoticeTooLong", Handle = EErrorHandle.Toast },
         };
 
         public static ErrorInfo GetErrorInfo(EErrorCode errorCode)

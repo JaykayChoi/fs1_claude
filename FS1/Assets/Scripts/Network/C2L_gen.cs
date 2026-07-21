@@ -76,52 +76,56 @@ namespace FS1.Network.C2L
         GuildAppointVice = 55,
         GuildApprove = 56,
         GuildCreate = 57,
-        GuildDisband = 58,
-        GuildJoin = 59,
-        GuildKick = 60,
-        GuildLeave = 61,
-        GuildMembers = 62,
-        GuildReject = 63,
-        GuildRemoveVice = 64,
-        GuildSearch = 65,
-        GuildSetEmblem = 66,
-        GuildStatus = 67,
-        GuildStorageDeposit = 68,
-        GuildStorageGet = 69,
-        GuildStorageWithdraw = 70,
-        GuildTransferMaster = 71,
-        ItemLoadCargo = 72,
-        ItemStatus = 73,
-        ItemUnloadAllCargo = 74,
-        ItemUnloadCargo = 75,
-        Logout = 76,
-        MailDelete = 77,
-        MailRead = 78,
-        MailReceive = 79,
-        MailReceiveAll = 80,
-        MailStatus = 81,
-        Ping = 82,
-        PortStatus = 83,
-        ProfileSetImage = 84,
-        ProfileSetIntro = 85,
-        PrologueCompleted = 86,
-        RegisterChat = 87,
-        RegisterNickname = 88,
-        ServiceStatus = 89,
-        TownInvest = 90,
-        TrackMainQuestAccept = 91,
-        TrackMainQuestReward = 92,
-        TrackMainQuestComplete = 93,
-        TrackStatus = 94,
-        TradeBuy = 95,
-        TradePortStatus = 96,
-        TradeSell = 97,
-        Verify = 98,
+        GuildApplicants = 58,
+        GuildNoticesGet = 59,
+        GuildNoticesMarkRead = 60,
+        GuildDisband = 61,
+        GuildJoin = 62,
+        GuildKick = 63,
+        GuildLeave = 64,
+        GuildMembers = 65,
+        GuildReject = 66,
+        GuildRemoveVice = 67,
+        GuildSearch = 68,
+        GuildSetEmblem = 69,
+        GuildSetNotice = 70,
+        GuildStatus = 71,
+        GuildStorageDeposit = 72,
+        GuildStorageGet = 73,
+        GuildStorageWithdraw = 74,
+        GuildTransferMaster = 75,
+        ItemLoadCargo = 76,
+        ItemStatus = 77,
+        ItemUnloadAllCargo = 78,
+        ItemUnloadCargo = 79,
+        Logout = 80,
+        MailDelete = 81,
+        MailRead = 82,
+        MailReceive = 83,
+        MailReceiveAll = 84,
+        MailStatus = 85,
+        Ping = 86,
+        PortStatus = 87,
+        ProfileSetImage = 88,
+        ProfileSetIntro = 89,
+        PrologueCompleted = 90,
+        RegisterChat = 91,
+        RegisterNickname = 92,
+        ServiceStatus = 93,
+        TownInvest = 94,
+        TrackMainQuestAccept = 95,
+        TrackMainQuestReward = 96,
+        TrackMainQuestComplete = 97,
+        TrackStatus = 98,
+        TradeBuy = 99,
+        TradePortStatus = 100,
+        TradeSell = 101,
+        Verify = 102,
     }
 
     public static class EC2lTypeExtensions
     {
-        public const int Max = 99;
+        public const int Max = 103;
 
         public static bool IsValid(this EC2lType val)
         {
@@ -741,9 +745,38 @@ namespace FS1.Network.C2L
     {
         public string Name { get; set; }
         public EGuildJoinPolicy JoinPolicy { get; set; }
+        public int EmblemNo { get; set; }
         public EC2lType PacketType()
         {
             return EC2lType.GuildCreate;
+        }
+    }
+
+    [Serializable]
+    public class GuildApplicants : IC2lPacket
+    {
+        public GuildId GuildId { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildApplicants;
+        }
+    }
+
+    [Serializable]
+    public class GuildNoticesGet : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildNoticesGet;
+        }
+    }
+
+    [Serializable]
+    public class GuildNoticesMarkRead : IC2lPacket
+    {
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildNoticesMarkRead;
         }
     }
 
@@ -760,6 +793,7 @@ namespace FS1.Network.C2L
     public class GuildJoin : IC2lPacket
     {
         public GuildId GuildId { get; set; }
+        public string Message { get; set; }
         public EC2lType PacketType()
         {
             return EC2lType.GuildJoin;
@@ -833,6 +867,16 @@ namespace FS1.Network.C2L
         public EC2lType PacketType()
         {
             return EC2lType.GuildSetEmblem;
+        }
+    }
+
+    [Serializable]
+    public class GuildSetNotice : IC2lPacket
+    {
+        public string Notice { get; set; }
+        public EC2lType PacketType()
+        {
+            return EC2lType.GuildSetNotice;
         }
     }
 

@@ -510,6 +510,8 @@ namespace FS1.Cms
         public int PosX;
         public int PosY;
         public int TradePower;
+        public string NativeNationNameSource;
+        public int NativeSharePoint;
         public List<int> SellPricePercents;
         
         // Foreign Key References
@@ -517,6 +519,8 @@ namespace FS1.Cms
         public CmsRegionRow RegionNoRow;
         public string Name =>
             CmsLocalization.Get("CMS", $"port_{No}_name", NameSource);
+        public string NativeNationName =>
+            CmsLocalization.Get("CMS", $"port_{No}_native_nation_name", NativeNationNameSource);
 
         public bool IsInvalid()
         {

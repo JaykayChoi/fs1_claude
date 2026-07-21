@@ -54,6 +54,8 @@ namespace FS1.Backend.Blocking
         public const string GuildStatus = "Guild.Status";
         public const string GuildMembers = "Guild.Members";
         public const string GuildSearch = "Guild.Search";
+        public const string GuildApplicants = "Guild.Applicants";
+        public const string GuildNoticesGet = "Guild.NoticesGet";
         public const string GuildStorageGet = "Guild.StorageGet";
 
         // Friend.Recommend / Friend.Search / Friend.List / Friend.Presence are user-gesture READS
@@ -87,6 +89,8 @@ namespace FS1.Backend.Blocking
             GuildStatus,
             GuildMembers,
             GuildSearch,
+            GuildApplicants,
+            GuildNoticesGet,
             GuildStorageGet,
             FriendRecommend,
             FriendSearch,

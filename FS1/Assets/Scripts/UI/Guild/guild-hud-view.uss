@@ -1,0 +1,820 @@
+/* Guild HUD (길드) — focused overlay styles. Authored against the 1920×1080 reference (UI_TOOLKIT
+   §1): fixed px, PanelSettings does the device scaling. `.hidden`, `.common__close-btn`, and
+   `.item-icon--*` come from common.uss and are NOT redefined here.
+
+   Palette mirrors the 길드 UI design system tokens (dark nautical / parchment, gold accent). USS has
+   no gradients, so the design's gradient surfaces are approximated with solid colors:
+     gold          rgb(255,214,107)   cream        rgb(255,233,176)   body-ink   rgb(233,226,207)
+     gold-deep     rgb(231,165,46)    dim          rgb(158,160,143)   white      rgb(255,255,255)
+     surface-panel rgb(18,27,22)      surface-2    rgb(24,34,28)      cell       rgb(16,22,18)
+     border rgba(196,172,108,0.24)    border-gold rgba(255,220,130,0.70)   hairline rgba(196,172,108,0.14)
+   Per the guild-UI rule EVERY font-size is ≥ 22px (denser design sizes are scaled up to meet it). */
+
+/* Root: full-screen dark backdrop that FILLS the panel; the body stretches edge-to-edge below the
+   chrome (no centered box). padding-top clears the always-on chrome bar (gold pill + centered 길드
+   title + close X) that paints on top of this overlay. */
+.guild-hud {
+    flex-grow: 1;
+    width: 100%;
+    height: 100%;
+    padding-top: 96px;
+    background-color: rgb(8, 11, 10);
+}
+
+/* In-guild body — fills the whole screen below the chrome bar (rail + content, edge-to-edge). */
+.guild-hud__body {
+    flex-direction: row;
+    flex-grow: 1;
+    background-color: rgb(12, 17, 14);
+    border-top-width: 2px;
+    border-top-color: rgba(255, 220, 130, 0.4);
+    overflow: hidden;
+}
+
+/* ═══════════ Left rail ═══════════ */
+
+/* Fixed-width tab column, full height; a hairline divider separates it from the content pane. */
+.guild-hud__rail {
+    width: 250px;
+    background-color: rgb(24, 34, 28);
+    border-right-width: 2px;
+    border-right-color: rgba(196, 172, 108, 0.24);
+    padding: 18px 12px;
+}
+
+/* A tab button: full-width rounded pill, transparent until active/hovered. */
+.guild-hud__tab {
+    flex-direction: row;
+    align-items: center;
+    height: 60px;
+    margin-bottom: 6px;
+    padding-left: 18px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-radius: 10px;
+    -unity-text-align: middle-left;
+}
+
+.guild-hud__tab:hover {
+    background-color: rgba(255, 214, 107, 0.08);
+}
+
+/* Active tab: gold-tinted fill + gold border; the label reads cream. */
+.guild-hud__tab--active {
+    background-color: rgba(255, 214, 107, 0.16);
+    border-width: 2px;
+    border-color: rgba(255, 220, 130, 0.70);
+}
+
+.guild-hud__tab-label {
+    font-size: 22px;
+    color: rgb(158, 160, 143);
+}
+
+.guild-hud__tab--active .guild-hud__tab-label {
+    color: rgb(255, 233, 176);
+    -unity-font-style: bold;
+}
+
+/* Pending-applicant count chip on the 가입신청 tab; hidden (via .hidden) when zero. */
+.guild-hud__tab-badge {
+    margin-left: 10px;
+    min-width: 26px;
+    height: 26px;
+    -unity-text-align: middle-center;
+    font-size: 22px;
+    color: rgb(255, 255, 255);
+    background-color: rgb(224, 82, 48);
+    border-radius: 13px;
+    padding-left: 7px;
+    padding-right: 7px;
+}
+
+/* ═══════════ Content pane ═══════════ */
+
+/* Fills the rest of the body; the active tab panel scrolls its own content. */
+.guild-hud__content {
+    flex-grow: 1;
+    min-height: 0;
+    padding: 26px 30px;
+}
+
+/* Each tab panel fills the content pane; swapped by .hidden. min-height:0 lets an inner ScrollView
+   shrink below its content and scroll instead of overflowing the screen. */
+.guild-hud__panel {
+    flex-grow: 1;
+    min-height: 0;
+}
+
+/* A section title used at the top of every tab. */
+.guild-hud__title {
+    font-size: 28px;
+    color: rgb(255, 233, 176);
+    -unity-font-style: bold;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgb(26, 14, 4);
+}
+
+/* A gold pill chip (Lv / member count / 정박 status). */
+.guild-hud__chip {
+    height: 34px;
+    padding-left: 13px;
+    padding-right: 13px;
+    -unity-text-align: middle-center;
+    font-size: 22px;
+    color: rgb(255, 214, 107);
+    background-color: rgba(10, 14, 11, 0.5);
+    border-width: 2px;
+    border-color: rgba(255, 220, 130, 0.70);
+    border-radius: 17px;
+}
+
+/* A small dim note (right-aligned help text in a header). */
+.guild-hud__note {
+    font-size: 22px;
+    color: rgb(158, 160, 143);
+}
+
+/* ── Info panel ── */
+
+.guild-hud__panel-info {
+    flex-direction: column;
+}
+
+/* Hero row: big emblem + name/level/master + exp bar. */
+.guild-hud__info-hero {
+    flex-direction: row;
+    align-items: stretch;
+    margin-bottom: 18px;
+}
+
+/* Emblem tile: fixed square (never computed from screen), gold frame, holds the emblem texture or
+   the shared FallbackSprite when the art is missing. */
+.guild-hud__emblem {
+    width: 176px;
+    height: 176px;
+    border-width: 3px;
+    border-color: rgba(255, 220, 130, 0.70);
+    border-radius: 16px;
+    background-color: rgb(16, 22, 18);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.guild-hud__info-col {
+    flex-grow: 1;
+    justify-content: center;
+    margin-left: 26px;
+}
+
+.guild-hud__gname {
+    font-size: 34px;
+    color: rgb(255, 233, 176);
+    -unity-font-style: bold;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgb(26, 14, 4);
+}
+
+/* Row of chips under the name (Lv + 마스터 + master name). */
+.guild-hud__info-chips {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.guild-hud__master-name {
+    margin-left: 12px;
+    font-size: 22px;
+    color: rgb(255, 233, 176);
+    -unity-font-style: bold;
+}
+
+/* Exp block: "다음 레벨까지" + value, then the progress bar. Exp is deferred (level 1), so the bar
+   reads near-empty — the block still ships so re-adding an exp source needs no layout change. */
+.guild-hud__exp-block {
+    margin-top: 18px;
+}
+
+.guild-hud__exp-head {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 8px;
+}
+
+.guild-hud__exp-label {
+    font-size: 22px;
+    color: rgb(158, 160, 143);
+}
+
+.guild-hud__exp-value {
+    font-size: 22px;
+    color: rgb(255, 255, 255);
+    -unity-font-style: bold;
+}
+
+/* Progress trough; the fill's width is set by the View (data-driven %). */
+.guild-hud__exp-bar {
+    height: 16px;
+    background-color: rgb(26, 37, 48);
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: rgba(196, 172, 108, 0.24);
+    overflow: hidden;
+}
+
+.guild-hud__exp-fill {
+    height: 100%;
+    background-color: rgb(231, 165, 46);
+    border-radius: 8px;
+}
+
+/* Four stat cards in a fixed 4-column row. */
+.guild-hud__stat-grid {
+    flex-direction: row;
+    margin-bottom: 18px;
+}
+
+.guild-hud__stat-card {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-right: 14px;
+    padding: 16px 18px;
+    background-color: rgb(18, 27, 22);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.24);
+    border-radius: 12px;
+}
+
+.guild-hud__stat-card-label {
+    font-size: 22px;
+    color: rgb(158, 160, 143);
+    -unity-font-style: bold;
+}
+
+.guild-hud__stat-card-value {
+    margin-top: 8px;
+    font-size: 26px;
+    color: rgb(255, 255, 255);
+    -unity-font-style: bold;
+}
+
+/* Notice card: grows to fill the remaining info-panel height so there is no dead space. */
+.guild-hud__notice-card {
+    flex-grow: 1;
+    padding: 18px 20px;
+    background-color: rgb(18, 27, 22);
+    border-width: 2px;
+    border-color: rgba(255, 220, 130, 0.70);
+    border-radius: 12px;
+    margin-bottom: 18px;
+}
+
+.guild-hud__notice-head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.guild-hud__section-label {
+    font-size: 24px;
+    color: rgb(255, 214, 107);
+    -unity-font-style: bold;
+}
+
+.guild-hud__notice-text {
+    flex-grow: 1;
+    font-size: 22px;
+    color: rgb(233, 226, 207);
+    white-space: normal;
+}
+
+/* Permissions bar at the bottom of the info tab: role + note on the left, actions on the right. */
+.guild-hud__perm-bar {
+    flex-direction: row;
+    align-items: center;
+    padding: 16px 20px;
+    background-color: rgb(24, 34, 28);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.24);
+    border-radius: 12px;
+}
+
+.guild-hud__perm-col {
+    flex-grow: 1;
+}
+
+.guild-hud__perm-role {
+    font-size: 22px;
+    color: rgb(255, 233, 176);
+    -unity-font-style: bold;
+}
+
+.guild-hud__perm-note {
+    margin-top: 4px;
+    font-size: 22px;
+    color: rgb(158, 160, 143);
+}
+
+/* ── Shared buttons ── */
+
+/* Secondary/outline button (edit notice, change emblem, cancel, manage actions). */
+.guild-hud__ghost-btn {
+    height: 44px;
+    padding-left: 18px;
+    padding-right: 18px;
+    background-color: rgba(16, 22, 18, 0.6);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.24);
+    border-radius: 8px;
+    color: rgb(233, 226, 207);
+    font-size: 22px;
+}
+
+.guild-hud__ghost-btn:hover {
+    background-color: rgba(255, 214, 107, 0.12);
+    border-color: rgba(255, 220, 130, 0.70);
+}
+
+/* Primary gold call-to-action (save, confirm, emblem change). */
+.guild-hud__primary-btn {
+    height: 48px;
+    padding-left: 22px;
+    padding-right: 22px;
+    margin-left: 12px;
+    background-color: rgb(231, 165, 46);
+    border-width: 0;
+    border-radius: 8px;
+    color: rgb(40, 26, 6);
+    font-size: 22px;
+    -unity-font-style: bold;
+}
+
+.guild-hud__primary-btn:hover {
+    background-color: rgb(255, 214, 107);
+}
+
+/* Destructive action (leave / disband / kick): warm-wood outline. */
+.guild-hud__danger-btn {
+    height: 48px;
+    padding-left: 18px;
+    padding-right: 18px;
+    margin-left: 12px;
+    background-color: rgba(58, 41, 18, 0.6);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.24);
+    border-radius: 8px;
+    color: rgb(230, 200, 150);
+    font-size: 22px;
+    -unity-font-style: bold;
+}
+
+.guild-hud__danger-btn:hover {
+    background-color: rgba(224, 82, 48, 0.2);
+    border-color: rgb(224, 82, 48);
+    color: rgb(240, 180, 165);
+}
+
+/* ── Members panel ── */
+
+.guild-hud__list-head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+/* Header row above a table (member column labels). */
+.guild-hud__col-head {
+    flex-direction: row;
+    height: 40px;
+    align-items: center;
+    padding-left: 16px;
+    padding-right: 16px;
+    border-bottom-width: 2px;
+    border-bottom-color: rgba(196, 172, 108, 0.24);
+    margin-bottom: 8px;
+}
+
+/* A header cell label (fixed width; the name column grows). */
+.guild-hud__col {
+    width: 130px;
+    font-size: 22px;
+    color: rgb(158, 160, 143);
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+}
+
+.guild-hud__col--avatar {
+    width: 72px;
+}
+
+.guild-hud__col--grow {
+    flex-grow: 1;
+    width: auto;
+}
+
+/* Scrolling list body: fills the panel's remaining height and scrolls. */
+.guild-hud__list {
+    flex-grow: 1;
+    min-height: 0;
+}
+
+/* One data row (member / applicant). */
+.guild-hud__row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 72px;
+    margin-bottom: 10px;
+    padding: 12px 16px;
+    background-color: rgb(18, 27, 22);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.24);
+    border-radius: 12px;
+}
+
+/* Avatar circle holding the member's initials (no art needed). */
+.guild-hud__avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 28px;
+    background-color: rgb(24, 34, 28);
+    border-width: 2px;
+    border-color: rgba(255, 220, 130, 0.70);
+    align-items: center;
+    justify-content: center;
+}
+
+.guild-hud__avatar-label {
+    font-size: 24px;
+    color: rgb(255, 233, 176);
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+/* A data cell; the primary (name) cell grows to fill the row. */
+.guild-hud__cell {
+    width: 130px;
+    font-size: 22px;
+    color: rgb(233, 226, 207);
+    -unity-text-align: middle-left;
+}
+
+.guild-hud__cell--name {
+    flex-grow: 1;
+    width: auto;
+    margin-left: 16px;
+    font-size: 24px;
+    color: rgb(255, 233, 176);
+    -unity-font-style: bold;
+}
+
+/* Role chip: pill whose color marks the rank (master gold / vice silver / member neutral). */
+.guild-hud__role-chip {
+    width: 110px;
+    height: 34px;
+    -unity-text-align: middle-center;
+    font-size: 22px;
+    border-radius: 17px;
+    border-width: 2px;
+}
+
+.guild-hud__role-chip--master {
+    color: rgb(40, 26, 6);
+    background-color: rgb(231, 165, 46);
+    border-color: rgb(231, 165, 46);
+    -unity-font-style: bold;
+}
+
+.guild-hud__role-chip--vice {
+    color: rgb(255, 233, 176);
+    background-color: rgba(255, 214, 107, 0.14);
+    border-color: rgba(255, 220, 130, 0.70);
+}
+
+.guild-hud__role-chip--member {
+    color: rgb(158, 160, 143);
+    background-color: rgba(16, 22, 18, 0.6);
+    border-color: rgba(196, 172, 108, 0.24);
+}
+
+.guild-hud__cell--mono {
+    font-size: 22px;
+    color: rgb(255, 255, 255);
+}
+
+.guild-hud__cell--dim {
+    font-size: 22px;
+    color: rgb(158, 160, 143);
+}
+
+/* Small inline row action (manage / approve / reject). */
+.guild-hud__row-btn {
+    height: 40px;
+    padding-left: 16px;
+    padding-right: 16px;
+    margin-left: 8px;
+    background-color: rgba(16, 22, 18, 0.6);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.24);
+    border-radius: 8px;
+    color: rgb(233, 226, 207);
+    font-size: 22px;
+}
+
+.guild-hud__row-btn:hover {
+    background-color: rgba(255, 214, 107, 0.12);
+    border-color: rgba(255, 220, 130, 0.70);
+}
+
+/* Accept-style row action (approve): gold. */
+.guild-hud__row-btn--accept {
+    color: rgb(40, 26, 6);
+    background-color: rgb(231, 165, 46);
+    border-color: rgb(231, 165, 46);
+    -unity-font-style: bold;
+}
+
+.guild-hud__row-btn--accept:hover {
+    background-color: rgb(255, 214, 107);
+}
+
+/* Empty-state line (SF-3 / genuinely-empty share it). Absolutely fills its panel and centers, so it
+   sits in the middle of the empty area. Shown only when the list is empty (View toggles .hidden). */
+.guild-hud__empty {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    -unity-text-align: middle-center;
+    font-size: 22px;
+    color: rgb(158, 160, 143);
+}
+
+/* ── Applicant row extras ── */
+
+.guild-hud__applicant-col {
+    width: 220px;
+    margin-left: 16px;
+}
+
+.guild-hud__applicant-name {
+    font-size: 24px;
+    color: rgb(255, 233, 176);
+    -unity-font-style: bold;
+}
+
+.guild-hud__applicant-meta {
+    margin-top: 4px;
+    font-size: 22px;
+    color: rgb(255, 214, 107);
+}
+
+.guild-hud__applicant-msg {
+    flex-grow: 1;
+    margin-left: 8px;
+    font-size: 22px;
+    color: rgb(233, 226, 207);
+    white-space: normal;
+}
+
+/* ── Notice feed ── */
+
+.guild-hud__notice-row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 66px;
+    margin-bottom: 10px;
+    padding: 12px 18px;
+    background-color: rgba(16, 22, 18, 0.6);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.14);
+    border-radius: 11px;
+}
+
+/* Unread notices get a gold wash + left marker. */
+.guild-hud__notice-row--unread {
+    background-color: rgba(255, 214, 107, 0.08);
+    border-left-width: 4px;
+    border-left-color: rgb(255, 214, 107);
+}
+
+/* Icon tile at the left of a notice row (holds the shared fallback/sticker or stays a plain tile). */
+.guild-hud__notice-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    background-color: rgb(24, 34, 28);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.24);
+}
+
+.guild-hud__notice-line {
+    flex-grow: 1;
+    margin-left: 16px;
+    font-size: 22px;
+    color: rgb(233, 226, 207);
+    white-space: normal;
+}
+
+.guild-hud__notice-time {
+    width: 120px;
+    font-size: 22px;
+    color: rgb(158, 160, 143);
+    -unity-text-align: middle-right;
+}
+
+/* ── Vault (2-column: guild storage + my inventory) ── */
+
+.guild-hud__vault-head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+/* Two columns fill the remaining height side by side. */
+.guild-hud__vault-cols {
+    flex-direction: row;
+    flex-grow: 1;
+    min-height: 0;
+}
+
+.guild-hud__vault-col {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 0;
+    background-color: rgb(18, 27, 22);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.24);
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* The guild storage column carries a gold frame to mark it as the shared vault. */
+.guild-hud__vault-col--guild {
+    margin-right: 16px;
+    border-color: rgba(255, 220, 130, 0.70);
+}
+
+.guild-hud__vault-col-head {
+    flex-direction: row;
+    align-items: center;
+    padding: 14px 18px;
+    border-bottom-width: 2px;
+    border-bottom-color: rgba(196, 172, 108, 0.14);
+}
+
+.guild-hud__vault-col-title {
+    font-size: 22px;
+    color: rgb(255, 233, 176);
+    -unity-font-style: bold;
+}
+
+.guild-hud__vault-col-count {
+    margin-left: auto;
+    font-size: 22px;
+    color: rgb(242, 244, 247);
+    -unity-font-style: bold;
+}
+
+.guild-hud__vault-scroll {
+    flex-grow: 1;
+    min-height: 0;
+}
+
+/* Wrapping fixed-cell grid; cells are fixed squares (never computed from the container). */
+.guild-hud__vault-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    padding: 14px 16px;
+}
+
+.guild-hud__vault-cell {
+    width: 118px;
+    height: 118px;
+    margin: 7px;
+    align-items: center;
+    justify-content: center;
+    background-color: rgb(16, 22, 18);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.24);
+    border-radius: 10px;
+}
+
+.guild-hud__vault-cell:hover {
+    border-color: rgba(255, 220, 130, 0.70);
+}
+
+/* An empty reserved slot in the guild storage grid (up to the level's slot cap). */
+.guild-hud__vault-cell--empty {
+    background-color: rgba(16, 22, 18, 0.4);
+    border-color: rgba(196, 172, 108, 0.14);
+}
+
+.guild-hud__vault-cell-icon {
+    width: 92px;
+    height: 92px;
+}
+
+/* Footer hint under a vault column (input/output help). */
+.guild-hud__vault-foot {
+    padding: 12px 18px;
+    border-top-width: 2px;
+    border-top-color: rgba(196, 172, 108, 0.14);
+    background-color: rgba(0, 0, 0, 0.18);
+    font-size: 22px;
+    color: rgb(158, 160, 143);
+    white-space: normal;
+}
+
+/* ═══════════ Inline modals ═══════════ */
+
+/* Full-bleed dimmed backdrop; a click on the backdrop itself (not the panel) closes it. Toggled by
+   .hidden. position:absolute inset 0 required for a modal (UI_RULE). */
+.guild-hud__modal {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(6, 7, 4, 0.6);
+    align-items: center;
+    justify-content: center;
+}
+
+/* Centered modal card; fixed width, gold frame. */
+.guild-hud__modal-panel {
+    width: 560px;
+    background-color: rgb(24, 34, 28);
+    border-width: 3px;
+    border-color: rgba(255, 220, 130, 0.70);
+    border-radius: 14px;
+    padding: 22px 24px;
+}
+
+.guild-hud__modal-head {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 18px;
+}
+
+.guild-hud__modal-title {
+    font-size: 24px;
+    color: rgb(255, 233, 176);
+    -unity-font-style: bold;
+}
+
+.guild-hud__field-input {
+    height: 48px;
+    font-size: 22px;
+}
+
+/* Multiline notice editor: a taller reserved box. */
+.guild-hud__field-input--multiline {
+    height: 150px;
+}
+
+.guild-hud__modal-actions {
+    flex-direction: row;
+    justify-content: flex-end;
+    margin-top: 20px;
+}
+
+/* Member-manage modal: stacked full-width action buttons. */
+.guild-hud__mm-action {
+    height: 50px;
+    margin-top: 10px;
+    margin-left: 0;
+    justify-content: center;
+}
+
+/* Emblem picker: fixed-height scroll of wrapping fixed emblem tiles. */
+.guild-hud__em-scroll {
+    height: 380px;
+}
+
+.guild-hud__em-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.guild-hud__em-tile {
+    width: 96px;
+    height: 96px;
+    margin: 8px;
+    background-color: rgb(16, 22, 18);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.24);
+    border-radius: 10px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.guild-hud__em-tile:hover {
+    border-color: rgba(255, 220, 130, 0.70);
+}
+
+/* The currently-equipped emblem is marked with a gold frame. */
+.guild-hud__em-tile--active {
+    border-color: rgb(255, 214, 107);
+    border-width: 3px;
+}

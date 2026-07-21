@@ -320,3 +320,7 @@ errors:
     handle: toast
   - name: friend_help_boost_full            # 대상 시설 버프가 이미 상한 근처라 더 도울 수 없음
     handle: toast
+  # 길드 공지(guild/setNotice) 거절 사유 — handle:toast (플레이어가 사유를 보고 계속 플레이).
+  # append-only 유지 (positional integer 값) — 절대 재정렬 금지.
+  - name: guild_notice_too_long             # setNotice: 공지 길이가 GuildNoticeMaxLength(룬 기준)를 초과
+    handle: toast

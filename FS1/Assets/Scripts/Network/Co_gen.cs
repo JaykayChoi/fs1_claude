@@ -154,6 +154,7 @@ namespace FS1.Network
         public long Exp { get; set; }
         public int EmblemNo { get; set; }
         public long CreatedUnixSec { get; set; }
+        public string Notice { get; set; }
     }
 
     [Serializable]
@@ -169,7 +170,30 @@ namespace FS1.Network
         public UserId UserId { get; set; }
         public string Name { get; set; }
         public EGuildRole Role { get; set; }
+        public int Level { get; set; }
+        public long Contribution { get; set; }
         public long JoinedUnixSec { get; set; }
+    }
+
+    [Serializable]
+    public class GuildApplicant
+    {
+        public UserId UserId { get; set; }
+        public string Name { get; set; }
+        public int Level { get; set; }
+        public string Message { get; set; }
+        public long AppliedUnixSec { get; set; }
+    }
+
+    [Serializable]
+    public class GuildNotice
+    {
+        public long NoticeId { get; set; }
+        public EGuildNoticeKind Kind { get; set; }
+        public UserId ActorUserId { get; set; }
+        public string ActorName { get; set; }
+        public long CreatedUnixSec { get; set; }
+        public bool Unread { get; set; }
     }
 
     [Serializable]

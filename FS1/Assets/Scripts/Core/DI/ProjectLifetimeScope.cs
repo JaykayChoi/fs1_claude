@@ -36,9 +36,11 @@ using FS1.Views.Main;
 using FS1.Views.Ocean;
 using FS1.Views.Port;
 using FS1.Views.Auction;
+using FS1.Views.Guild;
 using FS1.Views.Mail;
 using FS1.ViewModels.Port;
 using FS1.ViewModels.Auction;
+using FS1.ViewModels.Guild;
 using FS1.ViewModels.Mail;
 using UnityEngine;
 using VContainer;
@@ -111,6 +113,8 @@ namespace FS1.Core.DI
         [SerializeField] private ItemQuantityPopupView itemQuantityPopupViewPrefab;
         [SerializeField] private MailHudView mailHudViewPrefab;
         [SerializeField] private AuctionHudView auctionHudViewPrefab;
+        [SerializeField] private GuildHudView guildHudViewPrefab;
+        [SerializeField] private GuildJoinPopupView guildJoinPopupViewPrefab;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         [Header("Debug")]
@@ -256,6 +260,14 @@ namespace FS1.Core.DI
             if (auctionHudViewPrefab == null)
             {
                 Debug.LogError("[ProjectLifetimeScope] AuctionHudView prefab is not assigned.");
+            }
+            if (guildHudViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] GuildHudView prefab is not assigned.");
+            }
+            if (guildJoinPopupViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] GuildJoinPopupView prefab is not assigned.");
             }
             if (chatPopupViewPrefab == null)
             {
@@ -828,6 +840,24 @@ namespace FS1.Core.DI
                 .As<IAuctionHudService>()
                 .AsSelf();
 
+            // 길드 HUD state + service — the Auction/Mail twin (focused-overlay user of the shared
+            // chrome title/close; PushLocalized "길드" + Gold pill).
+            builder.Register<GuildHudState>(Lifetime.Singleton)
+                .As<IReadOnlyGuildHudState>()
+                .As<IGuildHudState>()
+                .AsSelf();
+            builder.Register<GuildHudService>(Lifetime.Singleton)
+                .As<IGuildHudService>()
+                .AsSelf();
+
+            // 길드 가입 안내 popup (no-guild onboarding) — parameterless PopupFactory<T> + the prefab
+            // as an asset instance (Chat/Storage precedent). GuildHudService routes to it.
+            builder.Register<PopupFactory<FS1.Views.Guild.GuildJoinPopupView>>(Lifetime.Singleton);
+            if (guildJoinPopupViewPrefab != null)
+            {
+                builder.RegisterInstance(guildJoinPopupViewPrefab);
+            }
+
             // 팝업 "열림" 진실 (PopupViewBase 가 자기 전이점에서 기록) + 퀘스트 추적용 단일 UI-뷰
             // 가시성 파사드. 파사드는 *HudState + PopupVisibilityState 를 집계만 한다(매니저 안 읽음).
             // 구독을 Initialize 에서 하므로(DI_GUIDE Rule 3/4) RegisterEntryPoint 로 등록한다.
@@ -962,6 +992,8 @@ namespace FS1.Core.DI
             builder.Register<MarketPopupViewModel>(Lifetime.Scoped);
             builder.Register<MailHudViewModel>(Lifetime.Scoped);
             builder.Register<AuctionHudViewModel>(Lifetime.Scoped);
+            builder.Register<GuildHudViewModel>(Lifetime.Scoped);
+            builder.Register<GuildJoinPopupViewModel>(Lifetime.Scoped);
 
             // Persistent UI prefabs — VContainer instantiates and keeps them alive
             // across scene transitions. Registers the MonoBehaviour itself so
@@ -1080,6 +1112,11 @@ namespace FS1.Core.DI
             if (auctionHudViewPrefab != null)
             {
                 builder.RegisterComponentInNewPrefab(auctionHudViewPrefab, Lifetime.Scoped)
+                    .DontDestroyOnLoad();
+            }
+            if (guildHudViewPrefab != null)
+            {
+                builder.RegisterComponentInNewPrefab(guildHudViewPrefab, Lifetime.Scoped)
                     .DontDestroyOnLoad();
             }
 

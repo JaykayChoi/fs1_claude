@@ -208,24 +208,24 @@ namespace FS1.Network.Clients
         }
 
         public UniTask<NetworkResponse<L2C.GuildCreate>> ReqGuildCreate(
-            string name, EGuildJoinPolicy joinPolicy,
+            string name, EGuildJoinPolicy joinPolicy, int emblemNo,
             Action<L2C.GuildCreate> onSuccess = null,
             Action<Proto> onError = null)
         {
             string url = config.ServerAddress + NetworkConfig.Routes.GuildCreate;
             return SendAsync<C2L.GuildCreate, L2C.GuildCreate>(
-                url, new C2L.GuildCreate { Name = name, JoinPolicy = joinPolicy },
+                url, new C2L.GuildCreate { Name = name, JoinPolicy = joinPolicy, EmblemNo = emblemNo },
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
         public UniTask<NetworkResponse<L2C.GuildJoin>> ReqGuildJoin(
-            GuildId guildId,
+            GuildId guildId, string message,
             Action<L2C.GuildJoin> onSuccess = null,
             Action<Proto> onError = null)
         {
             string url = config.ServerAddress + NetworkConfig.Routes.GuildJoin;
             return SendAsync<C2L.GuildJoin, L2C.GuildJoin>(
-                url, new C2L.GuildJoin { GuildId = guildId },
+                url, new C2L.GuildJoin { GuildId = guildId, Message = message },
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 
@@ -355,6 +355,48 @@ namespace FS1.Network.Clients
             string url = config.ServerAddress + NetworkConfig.Routes.GuildSetEmblem;
             return SendAsync<C2L.GuildSetEmblem, L2C.GuildSetEmblem>(
                 url, new C2L.GuildSetEmblem { EmblemNo = emblemNo },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildSetNotice>> ReqGuildSetNotice(
+            string notice,
+            Action<L2C.GuildSetNotice> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildSetNotice;
+            return SendAsync<C2L.GuildSetNotice, L2C.GuildSetNotice>(
+                url, new C2L.GuildSetNotice { Notice = notice },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildApplicants>> ReqGuildApplicants(
+            GuildId guildId,
+            Action<L2C.GuildApplicants> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildApplicants;
+            return SendAsync<C2L.GuildApplicants, L2C.GuildApplicants>(
+                url, new C2L.GuildApplicants { GuildId = guildId },
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildNoticesGet>> ReqGuildNoticesGet(
+            Action<L2C.GuildNoticesGet> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildNoticesGet;
+            return SendAsync<C2L.GuildNoticesGet, L2C.GuildNoticesGet>(
+                url, new C2L.GuildNoticesGet(),
+                withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
+        }
+
+        public UniTask<NetworkResponse<L2C.GuildNoticesMarkRead>> ReqGuildNoticesMarkRead(
+            Action<L2C.GuildNoticesMarkRead> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            string url = config.ServerAddress + NetworkConfig.Routes.GuildNoticesMarkRead;
+            return SendAsync<C2L.GuildNoticesMarkRead, L2C.GuildNoticesMarkRead>(
+                url, new C2L.GuildNoticesMarkRead(),
                 withSessionHeaders: true, onSuccess: onSuccess, onError: onError);
         }
 

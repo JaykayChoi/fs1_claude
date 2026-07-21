@@ -311,303 +311,691 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1000000003
-    m_Localized: "Lv.{0} required"
+    m_Localized: Lv.{0} required
     m_Metadata:
       m_Items: []
   - m_Id: 1100000001
-    m_Localized: "Auction"
+    m_Localized: Auction
     m_Metadata:
       m_Items: []
   - m_Id: 1100000002
-    m_Localized: "Auction House"
+    m_Localized: Auction House
     m_Metadata:
       m_Items: []
   - m_Id: 1100000003
-    m_Localized: "Trade Menu"
+    m_Localized: Trade Menu
     m_Metadata:
       m_Items: []
   - m_Id: 1100000004
-    m_Localized: "Buy"
+    m_Localized: Buy
     m_Metadata:
       m_Items: []
   - m_Id: 1100000005
-    m_Localized: "Buy from the market"
+    m_Localized: Buy from the market
     m_Metadata:
       m_Items: []
   - m_Id: 1100000006
-    m_Localized: "List Item"
+    m_Localized: List Item
     m_Metadata:
       m_Items: []
   - m_Id: 1100000007
-    m_Localized: "Sell your goods"
+    m_Localized: Sell your goods
     m_Metadata:
       m_Items: []
   - m_Id: 1100000008
-    m_Localized: "My Listings"
+    m_Localized: My Listings
     m_Metadata:
       m_Items: []
   - m_Id: 1100000009
-    m_Localized: "Listed items"
+    m_Localized: Listed items
     m_Metadata:
       m_Items: []
   - m_Id: 1100000010
-    m_Localized: "History"
+    m_Localized: History
     m_Metadata:
       m_Items: []
   - m_Id: 1100000011
-    m_Localized: "Sales record"
+    m_Localized: Sales record
     m_Metadata:
       m_Items: []
   - m_Id: 1100000012
-    m_Localized: "Listing fee"
+    m_Localized: Listing fee
     m_Metadata:
       m_Items: []
   - m_Id: 1100000013
-    m_Localized: "Sale commission"
+    m_Localized: Sale commission
     m_Metadata:
       m_Items: []
   - m_Id: 1100000014
-    m_Localized: "Goods"
+    m_Localized: Goods
     m_Metadata:
       m_Items: []
   - m_Id: 1100000015
-    m_Localized: "Search by item name…"
+    m_Localized: "Search by item name\u2026"
     m_Metadata:
       m_Items: []
   - m_Id: 1100000016
-    m_Localized: "Item / Seller"
+    m_Localized: Item / Seller
     m_Metadata:
       m_Items: []
   - m_Id: 1100000017
-    m_Localized: "Qty"
+    m_Localized: Qty
     m_Metadata:
       m_Items: []
   - m_Id: 1100000018
-    m_Localized: "Price (each)"
+    m_Localized: Price (each)
     m_Metadata:
       m_Items: []
   - m_Id: 1100000019
-    m_Localized: "My listing"
+    m_Localized: My listing
     m_Metadata:
       m_Items: []
   - m_Id: 1100000020
-    m_Localized: "No results found."
+    m_Localized: No results found.
     m_Metadata:
       m_Items: []
   - m_Id: 1100000021
-    m_Localized: "My Inventory"
+    m_Localized: My Inventory
     m_Metadata:
       m_Items: []
   - m_Id: 1100000022
-    m_Localized: "{0} kinds"
+    m_Localized: '{0} kinds'
     m_Metadata:
       m_Items: []
   - m_Id: 1100000023
-    m_Localized: "Select an item from your inventory to sell."
+    m_Localized: Select an item from your inventory to sell.
     m_Metadata:
       m_Items: []
   - m_Id: 1100000024
-    m_Localized: "Owned: {0}"
+    m_Localized: 'Owned: {0}'
     m_Metadata:
       m_Items: []
   - m_Id: 1100000025
-    m_Localized: "Recent prices"
+    m_Localized: Recent prices
     m_Metadata:
       m_Items: []
   - m_Id: 1100000026
-    m_Localized: "Low"
+    m_Localized: Low
     m_Metadata:
       m_Items: []
   - m_Id: 1100000027
-    m_Localized: "Avg"
+    m_Localized: Avg
     m_Metadata:
       m_Items: []
   - m_Id: 1100000028
-    m_Localized: "High"
+    m_Localized: High
     m_Metadata:
       m_Items: []
   - m_Id: 1100000029
-    m_Localized: "No trade history"
+    m_Localized: No trade history
     m_Metadata:
       m_Items: []
   - m_Id: 1100000030
-    m_Localized: "Price per unit"
+    m_Localized: Price per unit
     m_Metadata:
       m_Items: []
   - m_Id: 1100000031
-    m_Localized: "Quantity"
+    m_Localized: Quantity
     m_Metadata:
       m_Items: []
   - m_Id: 1100000032
-    m_Localized: "Total price"
+    m_Localized: Total price
     m_Metadata:
       m_Items: []
   - m_Id: 1100000033
-    m_Localized: "Listing fee (paid now)"
+    m_Localized: Listing fee (paid now)
     m_Metadata:
       m_Items: []
   - m_Id: 1100000034
-    m_Localized: "Commission (at settlement)"
+    m_Localized: Commission (at settlement)
     m_Metadata:
       m_Items: []
   - m_Id: 1100000035
-    m_Localized: "Expected payout"
+    m_Localized: Expected payout
     m_Metadata:
       m_Items: []
   - m_Id: 1100000036
-    m_Localized: "List on the market"
+    m_Localized: List on the market
     m_Metadata:
       m_Items: []
   - m_Id: 1100000037
-    m_Localized: "Collect all"
+    m_Localized: Collect all
     m_Metadata:
       m_Items: []
   - m_Id: 1100000038
-    m_Localized: "Item"
+    m_Localized: Item
     m_Metadata:
       m_Items: []
   - m_Id: 1100000039
-    m_Localized: "Qty"
+    m_Localized: Qty
     m_Metadata:
       m_Items: []
   - m_Id: 1100000040
-    m_Localized: "Listed price (each)"
+    m_Localized: Listed price (each)
     m_Metadata:
       m_Items: []
   - m_Id: 1100000041
-    m_Localized: "Time left"
+    m_Localized: Time left
     m_Metadata:
       m_Items: []
   - m_Id: 1100000042
-    m_Localized: "You have no listings."
+    m_Localized: You have no listings.
     m_Metadata:
       m_Items: []
   - m_Id: 1100000043
-    m_Localized: "Expired"
+    m_Localized: Expired
     m_Metadata:
       m_Items: []
   - m_Id: 1100000044
-    m_Localized: "Relist"
+    m_Localized: Relist
     m_Metadata:
       m_Items: []
   - m_Id: 1100000045
-    m_Localized: "Cancel listing"
+    m_Localized: Cancel listing
     m_Metadata:
       m_Items: []
   - m_Id: 1100000046
-    m_Localized: "Sold"
+    m_Localized: Sold
     m_Metadata:
       m_Items: []
   - m_Id: 1100000047
-    m_Localized: "Collect"
+    m_Localized: Collect
     m_Metadata:
       m_Items: []
   - m_Id: 1100000048
-    m_Localized: "Item"
+    m_Localized: Item
     m_Metadata:
       m_Items: []
   - m_Id: 1100000049
-    m_Localized: "Qty"
+    m_Localized: Qty
     m_Metadata:
       m_Items: []
   - m_Id: 1100000050
-    m_Localized: "Sale price"
+    m_Localized: Sale price
     m_Metadata:
       m_Items: []
   - m_Id: 1100000051
-    m_Localized: "Fee"
+    m_Localized: Fee
     m_Metadata:
       m_Items: []
   - m_Id: 1100000052
-    m_Localized: "Payout"
+    m_Localized: Payout
     m_Metadata:
       m_Items: []
   - m_Id: 1100000053
-    m_Localized: "Sold at"
+    m_Localized: Sold at
     m_Metadata:
       m_Items: []
   - m_Id: 1100000054
-    m_Localized: "No sales yet."
+    m_Localized: No sales yet.
     m_Metadata:
       m_Items: []
   - m_Id: 1100000055
-    m_Localized: "Buy Item"
+    m_Localized: Buy Item
     m_Metadata:
       m_Items: []
   - m_Id: 1100000056
-    m_Localized: "Seller · {0}"
+    m_Localized: "Seller \xB7 {0}"
     m_Metadata:
       m_Items: []
   - m_Id: 1100000057
-    m_Localized: "Quantity"
+    m_Localized: Quantity
     m_Metadata:
       m_Items: []
   - m_Id: 1100000058
-    m_Localized: "Total cost"
+    m_Localized: Total cost
     m_Metadata:
       m_Items: []
   - m_Id: 1100000059
-    m_Localized: "Cancel"
+    m_Localized: Cancel
     m_Metadata:
       m_Items: []
   - m_Id: 1100000060
-    m_Localized: "Buy"
+    m_Localized: Buy
     m_Metadata:
       m_Items: []
   - m_Id: 1100000061
-    m_Localized: "Relist"
+    m_Localized: Relist
     m_Metadata:
       m_Items: []
   - m_Id: 1100000062
-    m_Localized: "Current price (each)"
+    m_Localized: Current price (each)
     m_Metadata:
       m_Items: []
   - m_Id: 1100000063
-    m_Localized: "New price per unit"
+    m_Localized: New price per unit
     m_Metadata:
       m_Items: []
   - m_Id: 1100000064
-    m_Localized: "Listing fee"
+    m_Localized: Listing fee
     m_Metadata:
       m_Items: []
   - m_Id: 1100000065
-    m_Localized: "Cancel"
+    m_Localized: Cancel
     m_Metadata:
       m_Items: []
   - m_Id: 1100000066
-    m_Localized: "Relist"
+    m_Localized: Relist
     m_Metadata:
       m_Items: []
   - m_Id: 1100000067
-    m_Localized: "m"
+    m_Localized: m
     m_Metadata:
       m_Items: []
   - m_Id: 1100000068
-    m_Localized: "h"
+    m_Localized: h
     m_Metadata:
       m_Items: []
   - m_Id: 1100000069
-    m_Localized: "d"
+    m_Localized: d
     m_Metadata:
       m_Items: []
   - m_Id: 1100000070
-    m_Localized: "Listed on the market"
+    m_Localized: Listed on the market
     m_Metadata:
       m_Items: []
   - m_Id: 1100000071
-    m_Localized: "Your purchase will arrive by mail"
+    m_Localized: Your purchase will arrive by mail
     m_Metadata:
       m_Items: []
   - m_Id: 1100000072
-    m_Localized: "Listing cancelled. The item returns by mail"
+    m_Localized: Listing cancelled. The item returns by mail
     m_Metadata:
       m_Items: []
   - m_Id: 1100000073
-    m_Localized: "Expired listing relisted"
+    m_Localized: Expired listing relisted
     m_Metadata:
       m_Items: []
   - m_Id: 1100000074
-    m_Localized: "Proceeds collected"
+    m_Localized: Proceeds collected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318873415680
+    m_Localized: Guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941632
+    m_Localized: Guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941633
+    m_Localized: Guild Info
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941634
+    m_Localized: Members
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941635
+    m_Localized: Vault
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941636
+    m_Localized: Requests
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941637
+    m_Localized: Notices
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941638
+    m_Localized: Change Emblem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941639
+    m_Localized: Notice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941640
+    m_Localized: Edit Notice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135936
+    m_Localized: Leave Guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135937
+    m_Localized: Disband Guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135938
+    m_Localized: Name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135939
+    m_Localized: Role
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135940
+    m_Localized: Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135941
+    m_Localized: Contribution
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135942
+    m_Localized: No members.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135943
+    m_Localized: Guild Vault
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135944
+    m_Localized: The vault is empty.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135945
+    m_Localized: No pending requests.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135946
+    m_Localized: No new notices.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135947
+    m_Localized: Create Guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135948
+    m_Localized: No guilds found.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135949
+    m_Localized: "Search by guild name\u2026"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135950
+    m_Localized: Create Guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135951
+    m_Localized: Guild Name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135952
+    m_Localized: Join Policy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135953
+    m_Localized: Open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135954
+    m_Localized: Approval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135955
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135956
+    m_Localized: Create
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135957
+    m_Localized: Save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135958
+    m_Localized: Appoint Vice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135959
+    m_Localized: Remove Vice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135960
+    m_Localized: Transfer Master
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135961
+    m_Localized: Kick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135962
+    m_Localized: Lv.{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135963
+    m_Localized: Members {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135964
+    m_Localized: No notice set.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135965
+    m_Localized: Manage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135966
+    m_Localized: "{0}  \xB7  Lv.{1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135967
+    m_Localized: Accept
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135968
+    m_Localized: Reject
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135969
+    m_Localized: '{0}/{1}'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135970
+    m_Localized: Master
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135971
+    m_Localized: Vice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135972
+    m_Localized: Member
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135973
+    m_Localized: Someone
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135974
+    m_Localized: '{0} requested to join'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135975
+    m_Localized: '{0} was approved'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135976
+    m_Localized: '{0} was rejected'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135977
+    m_Localized: '{0} was kicked'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135978
+    m_Localized: '{0}''s role changed'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135979
+    m_Localized: Join
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135980
+    m_Localized: "Members {0}  \xB7  {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135981
+    m_Localized: Enter a guild name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646370775040
+    m_Localized: Find a guild to sail with
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798464
+    m_Localized: "Join forces with captains on your server \u2014 share a vault,
+      grow your fleet, and chart new routes. You can belong to only one guild at
+      a time."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798465
+    m_Localized: Shared Vault
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798466
+    m_Localized: Store consumables with your guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798467
+    m_Localized: Fleet Growth
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798468
+    m_Localized: Level up for more members and slots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798469
+    m_Localized: Guild Chat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798470
+    m_Localized: Talk with your guild in real time
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798471
+    m_Localized: Join a Guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798472
+    m_Localized: Find and join a guild on your server
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798473
+    m_Localized: Search by name to join instantly or request to join.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798474
+    m_Localized: "Browse guilds \u2192"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798475
+    m_Localized: Create a Guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798476
+    m_Localized: Found your own guild and become master
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798477
+    m_Localized: Pick a unique name, emblem, and join policy to found your own guild.
+      Creation costs resources.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798478
+    m_Localized: '{0} Gold'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798479
+    m_Localized: Maybe later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798480
+    m_Localized: Find a Guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798481
+    m_Localized: Search by guild name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798482
+    m_Localized: No results. Try creating a new guild.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798483
+    m_Localized: Create New Guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798484
+    m_Localized: Emblem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798485
+    m_Localized: Guild Name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798486
+    m_Localized: Must be unique on the server; only the master can change it after
+      creation.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798487
+    m_Localized: Join Policy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798488
+    m_Localized: Approval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798489
+    m_Localized: Requires master/vice approval after applying.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798490
+    m_Localized: Open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798491
+    m_Localized: Joins instantly if under the member cap.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798492
+    m_Localized: Creation Cost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798493
+    m_Localized: Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798494
+    m_Localized: Create Guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798495
+    m_Localized: Lv.{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798496
+    m_Localized: '{0}/{1} members'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798497
+    m_Localized: Full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798498
+    m_Localized: Join
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798499
+    m_Localized: Apply
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798500
+    m_Localized: Enter a guild name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30788206030868480
+    m_Localized: Leave this guild?
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30788206169280512
+    m_Localized: Disbanding the guild cannot be undone. Disband it?
     m_Metadata:
       m_Items: []
   references:

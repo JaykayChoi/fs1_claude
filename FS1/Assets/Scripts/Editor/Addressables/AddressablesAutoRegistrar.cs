@@ -51,6 +51,11 @@ namespace FS1.Editor.Addressables
             // each PNG is one portrait loaded by filename as Texture2D for the dialogue overlay,
             // so it must import as spriteMode=Single (no sub-asset ambiguity at LoadAssetAsync).
             new RegistrationRule("Assets/Content/Shared/Art/Crew/",           "Art_Crew",         true, ".png"),
+            // Shared UI textures loaded by filename as Texture2D via IItemIconService/Addressables
+            // (e.g. Icon_Fallback — the FallbackSprite placeholder shown when an icon address fails
+            // to resolve). ForceSingleSprite so each PNG imports as spriteMode=Single (no sub-asset
+            // ambiguity at LoadAssetAsync<Texture2D>). Reuses the existing Art_UI group.
+            new RegistrationRule("Assets/Content/Shared/Art/UI/",             "Art_UI",           true, ".png"),
             new RegistrationRule("Assets/Content/Shared/Config/",             "Config",           ".asset"),
             new RegistrationRule("Assets/Content/Homestead/Art/Facility/",    "Art_Facility",     ".png", ".controller", ".prefab"),
             // Crop-growth overlays for facility 101 (the 4x4 cropland). One composite PNG per

@@ -166,8 +166,9 @@ const (
 	CodeFriendHelpGiveLimit            ECodeType = 131
 	CodeFriendHelpReceiveLimit         ECodeType = 132
 	CodeFriendHelpBoostFull            ECodeType = 133
+	CodeGuildNoticeTooLong             ECodeType = 134
 )
-const CodeMax ECodeType = 134
+const CodeMax ECodeType = 135
 
 var gStrsCode = [...]string{
 	"NoError",
@@ -304,6 +305,7 @@ var gStrsCode = [...]string{
 	"FriendHelpGiveLimit",
 	"FriendHelpReceiveLimit",
 	"FriendHelpBoostFull",
+	"GuildNoticeTooLong",
 }
 
 func (this ECodeType) String() string {
@@ -982,6 +984,11 @@ var gErrorList = []*FError{
 	},
 	{
 		CodeFriendHelpBoostFull,
+		HandleToast,
+		nil,
+	},
+	{
+		CodeGuildNoticeTooLong,
 		HandleToast,
 		nil,
 	},

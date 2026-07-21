@@ -79,49 +79,53 @@ namespace FS1.Network.L2C
         GuildJoin = 58,
         GuildKick = 59,
         GuildLeave = 60,
-        GuildMembers = 61,
-        GuildReject = 62,
-        GuildRemoveVice = 63,
-        GuildSearch = 64,
-        GuildSetEmblem = 65,
-        GuildStatus = 66,
-        GuildStorageDeposit = 67,
-        GuildStorageGet = 68,
-        GuildStorageWithdraw = 69,
-        GuildTransferMaster = 70,
-        ItemLoadCargo = 71,
-        ItemStatus = 72,
-        ItemUnloadAllCargo = 73,
-        ItemUnloadCargo = 74,
-        Login = 75,
-        Logout = 76,
-        MailDelete = 77,
-        MailRead = 78,
-        MailReceive = 79,
-        MailReceiveAll = 80,
-        MailStatus = 81,
-        Pong = 82,
-        PortStatus = 83,
-        ProfileSetImage = 84,
-        ProfileSetIntro = 85,
-        PrologueCompleted = 86,
-        RegisterChat = 87,
-        RegisterNickname = 88,
-        ServiceStatus = 89,
-        TownInvest = 90,
-        TrackMainQuestAccept = 91,
-        TrackMainQuestReward = 92,
-        TrackMainQuestComplete = 93,
-        TrackStatus = 94,
-        TradeBuy = 95,
-        TradePortStatus = 96,
-        TradeSell = 97,
-        Verify = 98,
+        GuildApplicants = 61,
+        GuildNoticesGet = 62,
+        GuildNoticesMarkRead = 63,
+        GuildMembers = 64,
+        GuildReject = 65,
+        GuildRemoveVice = 66,
+        GuildSearch = 67,
+        GuildSetEmblem = 68,
+        GuildSetNotice = 69,
+        GuildStatus = 70,
+        GuildStorageDeposit = 71,
+        GuildStorageGet = 72,
+        GuildStorageWithdraw = 73,
+        GuildTransferMaster = 74,
+        ItemLoadCargo = 75,
+        ItemStatus = 76,
+        ItemUnloadAllCargo = 77,
+        ItemUnloadCargo = 78,
+        Login = 79,
+        Logout = 80,
+        MailDelete = 81,
+        MailRead = 82,
+        MailReceive = 83,
+        MailReceiveAll = 84,
+        MailStatus = 85,
+        Pong = 86,
+        PortStatus = 87,
+        ProfileSetImage = 88,
+        ProfileSetIntro = 89,
+        PrologueCompleted = 90,
+        RegisterChat = 91,
+        RegisterNickname = 92,
+        ServiceStatus = 93,
+        TownInvest = 94,
+        TrackMainQuestAccept = 95,
+        TrackMainQuestReward = 96,
+        TrackMainQuestComplete = 97,
+        TrackStatus = 98,
+        TradeBuy = 99,
+        TradePortStatus = 100,
+        TradeSell = 101,
+        Verify = 102,
     }
 
     public static class EL2cTypeExtensions
     {
-        public const int Max = 99;
+        public const int Max = 103;
 
         public static bool IsValid(this EL2cType val)
         {
@@ -793,6 +797,35 @@ namespace FS1.Network.L2C
     }
 
     [Serializable]
+    public class GuildApplicants : IL2cPacket
+    {
+        public List<GuildApplicant> Applicants { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildApplicants;
+        }
+    }
+
+    [Serializable]
+    public class GuildNoticesGet : IL2cPacket
+    {
+        public List<GuildNotice> Notices { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildNoticesGet;
+        }
+    }
+
+    [Serializable]
+    public class GuildNoticesMarkRead : IL2cPacket
+    {
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildNoticesMarkRead;
+        }
+    }
+
+    [Serializable]
     public class GuildMembers : IL2cPacket
     {
         public List<GuildMember> Members { get; set; }
@@ -841,6 +874,16 @@ namespace FS1.Network.L2C
         public EL2cType PacketType()
         {
             return EL2cType.GuildSetEmblem;
+        }
+    }
+
+    [Serializable]
+    public class GuildSetNotice : IL2cPacket
+    {
+        public Guild Guild { get; set; }
+        public EL2cType PacketType()
+        {
+            return EL2cType.GuildSetNotice;
         }
     }
 

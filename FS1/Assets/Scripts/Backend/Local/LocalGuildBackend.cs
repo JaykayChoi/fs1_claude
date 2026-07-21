@@ -17,8 +17,12 @@ namespace FS1.Backend.Local
     // SERVER-PARITY: go/lobbyd/route/guild/guild_disband.go#handleDisband — change both sides
     // SERVER-PARITY: go/lobbyd/route/guild/guild_status.go#handleStatus — change both sides
     // SERVER-PARITY: go/lobbyd/route/guild/guild_members.go#handleMembers — change both sides
+    // SERVER-PARITY: go/lobbyd/route/guild/guild_applicants.go#handleApplicants — change both sides
+    // SERVER-PARITY: go/lobbyd/route/guild/guild_notices_get.go#handleNoticesGet — change both sides
+    // SERVER-PARITY: go/lobbyd/route/guild/guild_notices_mark_read.go#handleNoticesMarkRead — change both sides
     // SERVER-PARITY: go/lobbyd/route/guild/guild_search.go#handleSearch — change both sides
     // SERVER-PARITY: go/lobbyd/route/guild/guild_set_emblem.go#handleSetEmblem — change both sides
+    // SERVER-PARITY: go/lobbyd/route/guild/guild_set_notice.go#handleSetNotice — change both sides
     // SERVER-PARITY: go/lobbyd/route/guild/guild_storage_get.go#handleStorageGet — change both sides
     // SERVER-PARITY: go/lobbyd/route/guild/guild_storage_deposit.go#handleStorageDeposit — change both sides
     // SERVER-PARITY: go/lobbyd/route/guild/guild_storage_withdraw.go#handleStorageWithdraw — change both sides
@@ -159,7 +163,7 @@ namespace FS1.Backend.Local
         // GuildCreateCost gold in the same tx (0 = free). REAL in single-player.
         // SERVER-PARITY: go/lobbyd/route/guild/guild_create.go#handleCreate — change both sides
         public async UniTask<NetworkResponse<GuildCreate>> CreateGuildAsync(
-            string name, EGuildJoinPolicy joinPolicy,
+            string name, EGuildJoinPolicy joinPolicy, int emblemNo,
             Action<GuildCreate> onSuccess = null,
             Action<Proto> onError = null)
         {
@@ -191,6 +195,10 @@ namespace FS1.Backend.Local
                     return Reject<GuildCreate>(EErrorCode.InsufficientItem, onError);
                 }
 
+                // Resolve the create-time emblem pick (0/unknown → default guild_amblem_001),
+                // mirroring guild_create.go's existence check + fallback.
+                int resolvedEmblem = cms.ContainsGuildEmblem(emblemNo) ? emblemNo : 1;
+
                 long guildId = await db.GetNextGuildIdAsync();
                 long nowSec = NowSec();
                 const int serverId = 1; // single-player: the users.server_id default (auction parity).
@@ -200,7 +208,7 @@ namespace FS1.Backend.Local
                 try
                 {
                     await db.SaveGuildCreateAsync(
-                        userId, guildId, serverId, userId, name, (int)joinPolicy, 0L, 1, nowSec,
+                        userId, guildId, serverId, userId, name, (int)joinPolicy, 0L, resolvedEmblem, nowSec,
                         goldCost > 0 ? goldItemNo : 0, goldCost);
                 }
                 catch
@@ -218,7 +226,7 @@ namespace FS1.Backend.Local
                     MasterUserId = userId,
                     Name = name,
                     JoinPolicy = joinPolicy,
-                    EmblemNo = 1,
+                    EmblemNo = resolvedEmblem,
                     CreatedUnixSec = nowSec,
                     Exp = (SecureLong)0L,
                 };
@@ -401,6 +409,57 @@ namespace FS1.Backend.Local
             }
         }
 
+        // guild/setNotice — manager edits the guild notice (공지, B1). REAL: the notice is a
+        // guild-level field the solo master owns in single-player. Length-checked via
+        // guildWorld.IsValidGuildNotice (GuildNoticeTooLong); an empty notice clears it. Single-table
+        // guilds UPDATE, mirroring SetEmblemAsync.
+        // SERVER-PARITY: go/lobbyd/route/guild/guild_set_notice.go#handleSetNotice — change both sides
+        public async UniTask<NetworkResponse<GuildSetNotice>> SetNoticeAsync(
+            string notice,
+            Action<GuildSetNotice> onSuccess = null,
+            Action<Proto> onError = null)
+        {
+            await mutationLock.WaitAsync();
+            try
+            {
+                if (!await EnsureLoadedAsync())
+                {
+                    return Reject<GuildSetNotice>(EErrorCode.InvalidState, onError);
+                }
+                long userId = backend.ActiveSaveId.Value.Value;
+                if (!guildModel.TryGetMyGuild(out LocalGuildEntry entry)
+                    || !guildWorld.IsManager(RoleOf(entry, userId)))
+                {
+                    return Reject<GuildSetNotice>(EErrorCode.GuildNotManager, onError);
+                }
+                // Length gate (rune count) — a too-long notice is a routine toast, never invalid_state.
+                if (!guildWorld.IsValidGuildNotice(notice))
+                {
+                    return Reject<GuildSetNotice>(EErrorCode.GuildNoticeTooLong, onError);
+                }
+
+                try
+                {
+                    await db.SaveGuildSetNoticeAsync(userId, entry.GuildId, notice);
+                }
+                catch
+                {
+                    return Reject<GuildSetNotice>(EErrorCode.InvalidState, onError);
+                }
+                entry.Notice = notice;
+                await backend.BackupVerifiedAsync(backend.OpenedSteamId.Value);
+
+                var result = new GuildSetNotice { Guild = BuildGuildDto(entry) };
+                eventBus.Publish<GuildSetNotice>(result);
+                onSuccess?.Invoke(result);
+                return new NetworkResponse<GuildSetNotice> { IsSuccess = true, Data = result };
+            }
+            finally
+            {
+                mutationLock.Release();
+            }
+        }
+
         // guild/status — the caller's own guild + member list (AC-21). REAL read. A caller in no guild
         // gets an empty payload (zero-value Guild, empty Members), NOT an error.
         // SERVER-PARITY: go/lobbyd/route/guild/guild_status.go#handleStatus — change both sides
@@ -461,6 +520,32 @@ namespace FS1.Backend.Local
                 mutationLock.Release();
             }
         }
+
+        // guild/applicants — the pending join-applicant list (B2). ALWAYS EMPTY in single-player: no
+        // cross-player applicants (SF-3) and guild_applicants is inert. Returns an empty list without a
+        // query and publishes nothing (no applicant Store; the VM reads the return value).
+        // SERVER-PARITY: go/lobbyd/route/guild/guild_applicants.go#handleApplicants — change both sides
+        public UniTask<NetworkResponse<GuildApplicants>> GetApplicantsAsync(
+            GuildId guildId,
+            Action<GuildApplicants> onSuccess = null,
+            Action<Proto> onError = null)
+            => NoOp(new GuildApplicants { Applicants = new List<GuildApplicant>() }, onSuccess);
+
+        // guild/noticesGet — the guild notice feed (알림, B6). ALWAYS EMPTY in single-player (SF-3):
+        // no local social events write notices, so the feed never has rows. Returns empty without a
+        // query and publishes nothing.
+        // SERVER-PARITY: go/lobbyd/route/guild/guild_notices_get.go#handleNoticesGet — change both sides
+        public UniTask<NetworkResponse<GuildNoticesGet>> GetNoticesAsync(
+            Action<GuildNoticesGet> onSuccess = null,
+            Action<Proto> onError = null)
+            => NoOp(new GuildNoticesGet { Notices = new List<GuildNotice>() }, onSuccess);
+
+        // guild/noticesMarkRead — mark the feed read (B6). No-op in single-player (the feed is empty).
+        // SERVER-PARITY: go/lobbyd/route/guild/guild_notices_mark_read.go#handleNoticesMarkRead — change both sides
+        public UniTask<NetworkResponse<GuildNoticesMarkRead>> MarkNoticesReadAsync(
+            Action<GuildNoticesMarkRead> onSuccess = null,
+            Action<Proto> onError = null)
+            => NoOp(new GuildNoticesMarkRead(), onSuccess);
 
         // guild/storageGet — read the shared vault contents. REAL. Member-only.
         // SERVER-PARITY: go/lobbyd/route/guild/guild_storage_get.go#handleStorageGet — change both sides
@@ -695,7 +780,7 @@ namespace FS1.Backend.Local
         // so a caller is never wedged by a spurious rejection.
 
         public UniTask<NetworkResponse<GuildJoin>> JoinGuildAsync(
-            GuildId guildId, Action<GuildJoin> onSuccess = null, Action<Proto> onError = null)
+            GuildId guildId, string message, Action<GuildJoin> onSuccess = null, Action<Proto> onError = null)
             => NoOp(new GuildJoin(), onSuccess);
 
         public UniTask<NetworkResponse<GuildApprove>> ApproveApplicantAsync(
@@ -750,6 +835,7 @@ namespace FS1.Backend.Local
                 Exp = (long)entry.Exp,
                 EmblemNo = entry.EmblemNo,
                 CreatedUnixSec = entry.CreatedUnixSec,
+                Notice = entry.Notice ?? string.Empty,
             };
         }
 
@@ -762,10 +848,12 @@ namespace FS1.Backend.Local
                 {
                     UserId = (UserId)(uint)m.MemberUserId,
                     // The member display name is not stored in the localbackend guild_members table
-                    // (single-player has no cross-player nickname directory); left empty. Guild UI is
-                    // out of scope this cut.
+                    // (single-player has no cross-player nickname directory); left empty. The client
+                    // resolves the solo master's own name from AccountStore where needed.
                     Name = string.Empty,
                     Role = m.Role,
+                    Level = m.Level, // B4: users.level shadow, joined in GetActiveSaveGuildMemberRowsAsync.
+                    Contribution = m.Contribution, // B5: display/sort only, always 0 (no accrual source).
                     JoinedUnixSec = m.JoinedUnixSec,
                 });
             }

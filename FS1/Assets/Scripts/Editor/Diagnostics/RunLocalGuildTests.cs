@@ -183,7 +183,7 @@ namespace FS1.Editor.Diagnostics
 
             GuildCtx ctx = await BuildGuildBackend(backend);
             NetworkResponse<GuildCreate> resp =
-                await ctx.Guild.CreateGuildAsync("TestGuild", EGuildJoinPolicy.Auto);
+                await ctx.Guild.CreateGuildAsync("TestGuild", EGuildJoinPolicy.Auto, 1);
             if (!resp.IsSuccess)
             {
                 throw new Exception($"create happy rejected, Code={ErrCode(resp)}");
@@ -222,13 +222,13 @@ namespace FS1.Editor.Diagnostics
 
             GuildCtx ctx = await BuildGuildBackend(backend);
             NetworkResponse<GuildCreate> first =
-                await ctx.Guild.CreateGuildAsync("TestGuildA", EGuildJoinPolicy.Auto);
+                await ctx.Guild.CreateGuildAsync("TestGuildA", EGuildJoinPolicy.Auto, 1);
             if (!first.IsSuccess)
             {
                 throw new Exception($"create #1 rejected, Code={ErrCode(first)}");
             }
             NetworkResponse<GuildCreate> second =
-                await ctx.Guild.CreateGuildAsync("TestGuildB", EGuildJoinPolicy.Auto);
+                await ctx.Guild.CreateGuildAsync("TestGuildB", EGuildJoinPolicy.Auto, 1);
             if (second.IsSuccess || ErrCode(second) != EErrorCode.GuildAlreadyJoinedAnotherGuild)
             {
                 throw new Exception($"create #2 Code={ErrCode(second)}, want GuildAlreadyJoinedAnotherGuild");
@@ -482,7 +482,7 @@ namespace FS1.Editor.Diagnostics
             var otherGuild = (GuildId)(ulong)999;
             var otherUser = (UserId)(uint)999;
 
-            NetworkResponse<GuildJoin> join = await ctx.Guild.JoinGuildAsync(otherGuild);
+            NetworkResponse<GuildJoin> join = await ctx.Guild.JoinGuildAsync(otherGuild, "");
             NetworkResponse<GuildApprove> approve = await ctx.Guild.ApproveApplicantAsync(otherGuild, otherUser);
             NetworkResponse<GuildReject> reject = await ctx.Guild.RejectApplicantAsync(otherGuild, otherUser);
             NetworkResponse<GuildKick> kick = await ctx.Guild.KickMemberAsync(otherUser);
@@ -684,7 +684,7 @@ namespace FS1.Editor.Diagnostics
         private static async UniTask CreateOrThrow(GuildCtx ctx)
         {
             NetworkResponse<GuildCreate> resp =
-                await ctx.Guild.CreateGuildAsync("TestGuild", EGuildJoinPolicy.Auto);
+                await ctx.Guild.CreateGuildAsync("TestGuild", EGuildJoinPolicy.Auto, 1);
             if (!resp.IsSuccess)
             {
                 throw new Exception($"setup create rejected, Code={ErrCode(resp)}");

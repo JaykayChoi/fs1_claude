@@ -82,47 +82,51 @@ const (
 	L2cGuildJoin                   EL2cType = 58
 	L2cGuildKick                   EL2cType = 59
 	L2cGuildLeave                  EL2cType = 60
-	L2cGuildMembers                EL2cType = 61
-	L2cGuildReject                 EL2cType = 62
-	L2cGuildRemoveVice             EL2cType = 63
-	L2cGuildSearch                 EL2cType = 64
-	L2cGuildSetEmblem              EL2cType = 65
-	L2cGuildStatus                 EL2cType = 66
-	L2cGuildStorageDeposit         EL2cType = 67
-	L2cGuildStorageGet             EL2cType = 68
-	L2cGuildStorageWithdraw        EL2cType = 69
-	L2cGuildTransferMaster         EL2cType = 70
-	L2cItemLoadCargo               EL2cType = 71
-	L2cItemStatus                  EL2cType = 72
-	L2cItemUnloadAllCargo          EL2cType = 73
-	L2cItemUnloadCargo             EL2cType = 74
-	L2cLogin                       EL2cType = 75
-	L2cLogout                      EL2cType = 76
-	L2cMailDelete                  EL2cType = 77
-	L2cMailRead                    EL2cType = 78
-	L2cMailReceive                 EL2cType = 79
-	L2cMailReceiveAll              EL2cType = 80
-	L2cMailStatus                  EL2cType = 81
-	L2cPong                        EL2cType = 82
-	L2cPortStatus                  EL2cType = 83
-	L2cProfileSetImage             EL2cType = 84
-	L2cProfileSetIntro             EL2cType = 85
-	L2cPrologueCompleted           EL2cType = 86
-	L2cRegisterChat                EL2cType = 87
-	L2cRegisterNickname            EL2cType = 88
-	L2cServiceStatus               EL2cType = 89
-	L2cTownInvest                  EL2cType = 90
-	L2cTrackMainQuestAccept        EL2cType = 91
-	L2cTrackMainQuestReward        EL2cType = 92
-	L2cTrackMainQuestComplete      EL2cType = 93
-	L2cTrackStatus                 EL2cType = 94
-	L2cTradeBuy                    EL2cType = 95
-	L2cTradePortStatus             EL2cType = 96
-	L2cTradeSell                   EL2cType = 97
-	L2cVerify                      EL2cType = 98
+	L2cGuildApplicants             EL2cType = 61
+	L2cGuildNoticesGet             EL2cType = 62
+	L2cGuildNoticesMarkRead        EL2cType = 63
+	L2cGuildMembers                EL2cType = 64
+	L2cGuildReject                 EL2cType = 65
+	L2cGuildRemoveVice             EL2cType = 66
+	L2cGuildSearch                 EL2cType = 67
+	L2cGuildSetEmblem              EL2cType = 68
+	L2cGuildSetNotice              EL2cType = 69
+	L2cGuildStatus                 EL2cType = 70
+	L2cGuildStorageDeposit         EL2cType = 71
+	L2cGuildStorageGet             EL2cType = 72
+	L2cGuildStorageWithdraw        EL2cType = 73
+	L2cGuildTransferMaster         EL2cType = 74
+	L2cItemLoadCargo               EL2cType = 75
+	L2cItemStatus                  EL2cType = 76
+	L2cItemUnloadAllCargo          EL2cType = 77
+	L2cItemUnloadCargo             EL2cType = 78
+	L2cLogin                       EL2cType = 79
+	L2cLogout                      EL2cType = 80
+	L2cMailDelete                  EL2cType = 81
+	L2cMailRead                    EL2cType = 82
+	L2cMailReceive                 EL2cType = 83
+	L2cMailReceiveAll              EL2cType = 84
+	L2cMailStatus                  EL2cType = 85
+	L2cPong                        EL2cType = 86
+	L2cPortStatus                  EL2cType = 87
+	L2cProfileSetImage             EL2cType = 88
+	L2cProfileSetIntro             EL2cType = 89
+	L2cPrologueCompleted           EL2cType = 90
+	L2cRegisterChat                EL2cType = 91
+	L2cRegisterNickname            EL2cType = 92
+	L2cServiceStatus               EL2cType = 93
+	L2cTownInvest                  EL2cType = 94
+	L2cTrackMainQuestAccept        EL2cType = 95
+	L2cTrackMainQuestReward        EL2cType = 96
+	L2cTrackMainQuestComplete      EL2cType = 97
+	L2cTrackStatus                 EL2cType = 98
+	L2cTradeBuy                    EL2cType = 99
+	L2cTradePortStatus             EL2cType = 100
+	L2cTradeSell                   EL2cType = 101
+	L2cVerify                      EL2cType = 102
 )
 
-const L2cMax EL2cType = 99
+const L2cMax EL2cType = 103
 
 var gL2cNames = [...]string{
 	"AuctionBuy",
@@ -186,11 +190,15 @@ var gL2cNames = [...]string{
 	"GuildJoin",
 	"GuildKick",
 	"GuildLeave",
+	"GuildApplicants",
+	"GuildNoticesGet",
+	"GuildNoticesMarkRead",
 	"GuildMembers",
 	"GuildReject",
 	"GuildRemoveVice",
 	"GuildSearch",
 	"GuildSetEmblem",
+	"GuildSetNotice",
 	"GuildStatus",
 	"GuildStorageDeposit",
 	"GuildStorageGet",
@@ -769,6 +777,29 @@ func (this *FGuildLeave) PacketType() EL2cType {
 	return L2cGuildLeave
 }
 
+type FGuildApplicants struct {
+	Applicants []co.FGuildApplicant
+}
+
+func (this *FGuildApplicants) PacketType() EL2cType {
+	return L2cGuildApplicants
+}
+
+type FGuildNoticesGet struct {
+	Notices []co.FGuildNotice
+}
+
+func (this *FGuildNoticesGet) PacketType() EL2cType {
+	return L2cGuildNoticesGet
+}
+
+type FGuildNoticesMarkRead struct {
+}
+
+func (this *FGuildNoticesMarkRead) PacketType() EL2cType {
+	return L2cGuildNoticesMarkRead
+}
+
 type FGuildMembers struct {
 	Members []co.FGuildMember
 }
@@ -809,6 +840,14 @@ type FGuildSetEmblem struct {
 
 func (this *FGuildSetEmblem) PacketType() EL2cType {
 	return L2cGuildSetEmblem
+}
+
+type FGuildSetNotice struct {
+	Guild co.FGuild
+}
+
+func (this *FGuildSetNotice) PacketType() EL2cType {
+	return L2cGuildSetNotice
 }
 
 type FGuildStatus struct {

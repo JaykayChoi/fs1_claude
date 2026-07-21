@@ -2,6 +2,7 @@
 package guild
 
 import (
+	"fs1/cms"
 	"fs1/common/zapper"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
@@ -45,7 +46,7 @@ func handleReject(c *gin.Context) {
 		rtutil.JsonSerrWithError(c, serr.CodeUnavailable, err)
 		return
 	}
-	if !containsUser(applicants, packet.UserId) {
+	if !containsApplicant(applicants, packet.UserId) {
 		rtutil.JsonSerr(c, serr.CodeGuildNotApplicant)
 		return
 	}
@@ -58,6 +59,10 @@ func handleReject(c *gin.Context) {
 	if err := notifier.SendGuildRejectedNotification(packet.UserId, guild.GuildId); err != nil {
 		zapper.Warn("guild_reject: SendGuildRejectedNotification failed",
 			"GuildId", guild.GuildId, "UserId", packet.UserId, "Error", err)
+	}
+	// B6 feed: record the "rejected" notice (best-effort, not in the tx).
+	if err := wdb.WriteGuildNotice(guild.GuildId, guild.ServerId, cms.GuildNoticeKindRejected, packet.UserId); err != nil {
+		zapper.Warn("guild_reject: WriteGuildNotice failed", "GuildId", guild.GuildId, "Error", err)
 	}
 
 	respGuild, members, err := buildGuildResult(guild.GuildId)

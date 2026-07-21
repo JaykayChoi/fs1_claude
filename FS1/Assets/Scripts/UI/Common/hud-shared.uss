@@ -687,6 +687,11 @@
     background-image: url("../../../Resources/Art/UI/Icons/icon-auction.png");
 }
 
+/* 길드 (guild) top-right button icon; opens the guild HUD focused overlay. */
+#main-hud__guild-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-guild.png");
+}
+
 /* ── Bottom-right: medal navigation buttons ────────
  * Bare-glyph sticker buttons that switch the player between major sub-modes
  * (homestead build, ocean view, port list, …). This is the SINGLE row that owns

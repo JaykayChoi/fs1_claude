@@ -40,6 +40,10 @@
 # 길드 내 역할. master=길드장(1인), vice=부길드장, member=일반 길드원.
 - name: guild_role
   elems: [master, vice, member]
+# 길드 알림(공지 피드) 종류 (B6). application=가입신청, approved=승인, rejected=거절, kicked=추방,
+# role_changed=부마스터 임명/해제. level_up 은 길드 exp 소스가 없어 미포함(향후 추가).
+- name: guild_notice_kind
+  elems: [application, approved, rejected, kicked, role_changed]
 - name: inventory_category
   elems: [none, goods, facility, item]
 - name: item_grade

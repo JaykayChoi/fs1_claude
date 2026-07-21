@@ -100,6 +100,24 @@ namespace FS1.Backend.Local.World
             return runeCount >= NicknameMinLength.Value && runeCount <= NicknameMaxLength.Value;
         }
 
+        // Max rune length of a guild notice (공지). A plain code const (NOT a CMS value), mirroring go
+        // wguild.GuildNoticeMaxLength; the localbackend guilds.notice column is TEXT (VARCHAR(200) on
+        // the go side) to match this bound.
+        public const int GuildNoticeMaxLength = 200;
+
+        // Validates a guild notice by rune count (an EMPTY/null notice is valid — it clears the
+        // notice). Only length is checked here; manager permission is the backend's gate. Mirror of go
+        // wguild.IsValidGuildNotice.
+        // SERVER-PARITY: go/lobbyd/world/wguild/wguild.go#IsValidGuildNotice — change both sides
+        public bool IsValidGuildNotice(string notice)
+        {
+            if (notice == null)
+            {
+                return true;
+            }
+            return RuneCount(notice) <= GuildNoticeMaxLength;
+        }
+
         // Rune (Unicode text-element) count — the C# equivalent of go's utf8.RuneCountInString, so a
         // multi-byte name (한글/emoji) is measured by visible units, not surrogate/UTF-16 char count.
         private static int RuneCount(string s)

@@ -61,7 +61,7 @@ func guildGoldBot(t *testing.T) *kaiju.FKaiju {
 // createGuild drives /guild/create and asserts success, returning the new guild id.
 func createGuild(t *testing.T, k *kaiju.FKaiju, name string, policy cms.EGuildJoinPolicy) cms.FGuildId {
 	t.Helper()
-	k.ReqGuildCreate(name, policy)
+	k.ReqGuildCreate(name, policy, 1)
 	if k.GetLastErr() != nil {
 		t.Fatalf(color.Red("guild create failed: %v (serr=%v)"), k.GetLastErr(), k.GetLastSerr())
 	}
@@ -248,7 +248,7 @@ func TestGuildCreateDuplicateName(t *testing.T) {
 	createGuild(t, k1, name, cms.GuildJoinPolicyAuto)
 
 	// Same-server duplicate → global UNIQUE(name) at the INSERT → CodeGuildNameAlreadyExists.
-	k2.ReqGuildCreate(name, cms.GuildJoinPolicyAuto)
+	k2.ReqGuildCreate(name, cms.GuildJoinPolicyAuto, 1)
 	if k2.GetLastSerr() != serr.CodeGuildNameAlreadyExists {
 		t.Fatalf(color.Red("dup name: want CodeGuildNameAlreadyExists, got %v"), k2.GetLastSerr())
 	}
@@ -271,7 +271,7 @@ func TestGuildCreateDuplicateNameCrossServer(t *testing.T) {
 	_, cleanup := seedSyntheticGuild(t, otherServer, 1_700_000_001, name)
 	defer cleanup()
 
-	k.ReqGuildCreate(name, cms.GuildJoinPolicyAuto)
+	k.ReqGuildCreate(name, cms.GuildJoinPolicyAuto, 1)
 	if k.GetLastSerr() != serr.CodeGuildNameAlreadyExists {
 		t.Fatalf(color.Red("cross-server dup name: want CodeGuildNameAlreadyExists, got %v"), k.GetLastSerr())
 	}
@@ -285,7 +285,7 @@ func TestGuildCreateAlreadyInGuild(t *testing.T) {
 
 	createGuild(t, k, randGuildName(), cms.GuildJoinPolicyAuto)
 
-	k.ReqGuildCreate(randGuildName(), cms.GuildJoinPolicyAuto)
+	k.ReqGuildCreate(randGuildName(), cms.GuildJoinPolicyAuto, 1)
 	if k.GetLastSerr() != serr.CodeGuildAlreadyJoinedAnotherGuild {
 		t.Fatalf(color.Red("second create: want CodeGuildAlreadyJoinedAnotherGuild, got %v"), k.GetLastSerr())
 	}
@@ -297,7 +297,7 @@ func TestGuildCreateInvalidName(t *testing.T) {
 		defer removeKaijuFromDb(k)
 	}
 
-	k.ReqGuildCreate("a", cms.GuildJoinPolicyAuto) // 1 rune < NicknameMinLength(2)
+	k.ReqGuildCreate("a", cms.GuildJoinPolicyAuto, 1) // 1 rune < NicknameMinLength(2)
 	if k.GetLastSerr() != serr.CodeInvalidParam {
 		t.Fatalf(color.Red("too-short name: want CodeInvalidParam, got %v"), k.GetLastSerr())
 	}
@@ -339,7 +339,7 @@ func TestGuildCreateInsufficientCostAtomic(t *testing.T) {
 	}
 
 	// The next create cannot afford the cost → CodeInsufficientItem, and NOTHING is written.
-	k.ReqGuildCreate(randGuildName(), cms.GuildJoinPolicyAuto)
+	k.ReqGuildCreate(randGuildName(), cms.GuildJoinPolicyAuto, 1)
 	if k.GetLastSerr() != serr.CodeInsufficientItem {
 		t.Fatalf(color.Red("insufficient cost: want CodeInsufficientItem, got %v"), k.GetLastSerr())
 	}
@@ -1138,10 +1138,397 @@ func TestGuildStorageGetMemberGate(t *testing.T) {
 }
 
 // ------------------------------------------------------------------------------------------
+// Create emblem — the 길드 창설 popup picks an emblem; guild_create persists it (not the default)
+// ------------------------------------------------------------------------------------------
+
+func TestGuildCreateEmblem(t *testing.T) {
+	master := guildGoldBot(t)
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(master)
+	}
+
+	// Create picking a non-default emblem; both the echoed guild and guilds.emblem_no must carry it.
+	const pickedEmblem int32 = 3
+	master.ReqGuildCreate(randGuildName(), cms.GuildJoinPolicyAuto, pickedEmblem)
+	if master.GetLastErr() != nil {
+		t.Fatalf(color.Red("create failed: %v (serr=%v)"), master.GetLastErr(), master.GetLastSerr())
+	}
+	created := master.LastL2cPacket().(*l2c.FGuildCreate)
+	if created.Guild.EmblemNo != pickedEmblem {
+		t.Fatalf(color.Red("response emblem = %d, want %d"), created.Guild.EmblemNo, pickedEmblem)
+	}
+	if g, _ := wdb.LoadGuild(created.Guild.GuildId); g == nil || g.EmblemNo != pickedEmblem {
+		t.Fatalf(color.Red("emblem not persisted: %+v"), g)
+	}
+
+	// A 0 / unknown emblem_no falls back to the default (guild_amblem_001) rather than rejecting.
+	fallback, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(fallback)
+	}
+	fallback.CheatItem(cms.ItemNoGold, int(cms.GuildCreateCost)*2)
+	fallback.ReqGuildCreate(randGuildName(), cms.GuildJoinPolicyAuto, 0)
+	if fallback.GetLastErr() != nil {
+		t.Fatalf(color.Red("fallback create failed: %v (serr=%v)"), fallback.GetLastErr(), fallback.GetLastSerr())
+	}
+	fb := fallback.LastL2cPacket().(*l2c.FGuildCreate)
+	if fb.Guild.EmblemNo != 1 {
+		t.Fatalf(color.Red("fallback emblem = %d, want default 1"), fb.Guild.EmblemNo)
+	}
+}
+
+// ------------------------------------------------------------------------------------------
+// Notice (공지, B1) — manager-gated single-column update
+// ------------------------------------------------------------------------------------------
+
+func TestGuildSetNotice(t *testing.T) {
+	master := guildGoldBot(t)
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(master)
+	}
+	member, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(member)
+	}
+
+	guildId := createGuild(t, master, randGuildName(), cms.GuildJoinPolicyAuto)
+	member.ReqGuildJoin(guildId)
+	if member.GetLastErr() != nil {
+		t.Fatalf(color.Red("join failed: %v"), member.GetLastErr())
+	}
+
+	// Happy path: master sets a notice → persisted + echoed in the response snapshot.
+	const notice = "우리 길드 공지입니다. 활동 열심히 해주세요!"
+	master.ReqGuildSetNotice(notice)
+	if master.GetLastErr() != nil {
+		t.Fatalf(color.Red("set notice failed: %v (serr=%v)"), master.GetLastErr(), master.GetLastSerr())
+	}
+	echoed := master.LastL2cPacket().(*l2c.FGuildSetNotice)
+	if echoed.Guild.Notice != notice {
+		t.Fatalf(color.Red("response notice = %q, want %q"), echoed.Guild.Notice, notice)
+	}
+	if g, _ := wdb.LoadGuild(guildId); g == nil || g.Notice != notice {
+		t.Fatalf(color.Red("notice not persisted: %+v"), g)
+	}
+
+	// Empty notice is valid and clears it.
+	master.ReqGuildSetNotice("")
+	if master.GetLastErr() != nil {
+		t.Fatalf(color.Red("clear notice failed: %v (serr=%v)"), master.GetLastErr(), master.GetLastSerr())
+	}
+	if g, _ := wdb.LoadGuild(guildId); g == nil || g.Notice != "" {
+		t.Fatalf(color.Red("notice not cleared: %+v"), g)
+	}
+
+	// Over the rune cap → CodeGuildNoticeTooLong (routine toast reject), nothing mutated.
+	tooLong := random.Alphabet(int(wguild.GuildNoticeMaxLength) + 1)
+	master.ReqGuildSetNotice(tooLong)
+	if master.GetLastSerr() != serr.CodeGuildNoticeTooLong {
+		t.Fatalf(color.Red("too-long notice: want CodeGuildNoticeTooLong, got %v"), master.GetLastSerr())
+	}
+	if g, _ := wdb.LoadGuild(guildId); g == nil || g.Notice != "" {
+		t.Fatalf(color.Red("notice mutated by a rejected too-long request: %+v"), g)
+	}
+
+	// A plain member (non-manager) cannot set the notice.
+	member.ReqGuildSetNotice("member tries")
+	if member.GetLastSerr() != serr.CodeGuildNotManager {
+		t.Fatalf(color.Red("member set notice: want CodeGuildNotManager, got %v"), member.GetLastSerr())
+	}
+
+	// A vice (appointed) CAN set the notice (manager = master OR vice).
+	master.ReqGuildAppointVice(member.UserId())
+	if master.GetLastErr() != nil {
+		t.Fatalf(color.Red("appoint vice failed: %v (serr=%v)"), master.GetLastErr(), master.GetLastSerr())
+	}
+	member.ReqGuildSetNotice("vice notice")
+	if member.GetLastErr() != nil {
+		t.Fatalf(color.Red("vice set notice failed: %v (serr=%v)"), member.GetLastErr(), member.GetLastSerr())
+	}
+	if g, _ := wdb.LoadGuild(guildId); g == nil || g.Notice != "vice notice" {
+		t.Fatalf(color.Red("vice notice not persisted: %+v"), g)
+	}
+}
+
+// ------------------------------------------------------------------------------------------
+// Applicant list + join message (B2)
+// ------------------------------------------------------------------------------------------
+
+func TestGuildApplicantsAndJoinMessage(t *testing.T) {
+	master := guildGoldBot(t)
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(master)
+	}
+	a1, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(a1)
+	}
+	a2, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(a2)
+	}
+
+	guildId := createGuild(t, master, randGuildName(), cms.GuildJoinPolicyApproval)
+
+	// a1 applies WITH a message. Approval policy persists guild_applicants.message.
+	const msgA = "안녕하세요, 열심히 활동하겠습니다!"
+	a1.ReqGuildJoinWithMessage(guildId, msgA)
+	if a1.GetLastErr() != nil {
+		t.Fatalf(color.Red("a1 apply failed: %v (serr=%v)"), a1.GetLastErr(), a1.GetLastSerr())
+	}
+
+	// Master reads the applicant queue: one applicant, carrying the message, a non-empty name, and
+	// a resolved user level (COALESCE(users.level, 1) ⇒ ≥ 1 for a fresh account).
+	master.ReqGuildApplicants(guildId)
+	if master.GetLastErr() != nil {
+		t.Fatalf(color.Red("applicants read failed: %v (serr=%v)"), master.GetLastErr(), master.GetLastSerr())
+	}
+	apps := master.LastL2cPacket().(*l2c.FGuildApplicants).Applicants
+	app, ok := findApplicant(apps, a1.UserId())
+	if !ok {
+		t.Fatalf(color.Red("a1 missing from applicant list: %+v"), apps)
+	}
+	if app.Message != msgA {
+		t.Fatalf(color.Red("applicant message = %q, want %q"), app.Message, msgA)
+	}
+	if app.Name == "" {
+		t.Fatal(color.Red("applicant name is empty (nicknames JOIN failed)"))
+	}
+	if app.Level < 1 {
+		t.Fatalf(color.Red("applicant level = %d, want >= 1"), app.Level)
+	}
+
+	// The applicant themselves is not a member → not a manager → cannot read the queue.
+	a1.ReqGuildApplicants(guildId)
+	if a1.GetLastSerr() != serr.CodeGuildNotManager {
+		t.Fatalf(color.Red("applicant reads queue: want CodeGuildNotManager, got %v"), a1.GetLastSerr())
+	}
+
+	// Approve a1 → a1 becomes a PLAIN member. a2 then applies with a distinct message.
+	master.ReqGuildApprove(guildId, a1.UserId())
+	if master.GetLastErr() != nil {
+		t.Fatalf(color.Red("approve a1 failed: %v (serr=%v)"), master.GetLastErr(), master.GetLastSerr())
+	}
+	const msgB = "저도 가입 부탁드립니다."
+	a2.ReqGuildJoinWithMessage(guildId, msgB)
+	if a2.GetLastErr() != nil {
+		t.Fatalf(color.Red("a2 apply failed: %v (serr=%v)"), a2.GetLastErr(), a2.GetLastSerr())
+	}
+
+	// A plain member (a1, now approved) still cannot see the applicant queue (manager-only).
+	a1.ReqGuildApplicants(guildId)
+	if a1.GetLastSerr() != serr.CodeGuildNotManager {
+		t.Fatalf(color.Red("plain member reads queue: want CodeGuildNotManager, got %v"), a1.GetLastSerr())
+	}
+
+	// Master now sees exactly a2 (a1 was cleared from applicants on approval), with a2's message.
+	master.ReqGuildApplicants(guildId)
+	if master.GetLastErr() != nil {
+		t.Fatalf(color.Red("second applicants read failed: %v"), master.GetLastErr())
+	}
+	apps2 := master.LastL2cPacket().(*l2c.FGuildApplicants).Applicants
+	if containsUserId(apps2, a1.UserId()) {
+		t.Fatal(color.Red("a1 still in applicant list after approval"))
+	}
+	app2, ok := findApplicant(apps2, a2.UserId())
+	if !ok {
+		t.Fatalf(color.Red("a2 missing from applicant list: %+v"), apps2)
+	}
+	if app2.Message != msgB {
+		t.Fatalf(color.Red("a2 applicant message = %q, want %q"), app2.Message, msgB)
+	}
+
+	// An over-cap application message is rejected (API-robustness guard — the shipped client sends
+	// an empty message, but the endpoint is exposed). Reuses the already-in-a-guild a1: the message
+	// length gate runs before the already-joined gate is reached? No — a1 is in the guild, so use a
+	// fresh applicant to exercise the length path cleanly.
+	longMsgApplicant, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(longMsgApplicant)
+	}
+	longMsgApplicant.ReqGuildJoinWithMessage(
+		guildId, random.Alphabet(int(wguild.GuildApplyMessageMaxLength)+1))
+	if longMsgApplicant.GetLastSerr() != serr.CodeInvalidParam {
+		t.Fatalf(color.Red("over-long apply message: want CodeInvalidParam, got %v"),
+			longMsgApplicant.GetLastSerr())
+	}
+}
+
+// ------------------------------------------------------------------------------------------
+// Notice feed (알림, B6) — 2-user write path: apply/approve write rows; get + markRead
+// ------------------------------------------------------------------------------------------
+
+func TestGuildNoticesFeed(t *testing.T) {
+	master := guildGoldBot(t)
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(master)
+	}
+	applicant, err := prepareDevToPlay()
+	if err != nil {
+		t.Fatalf(color.Red("%v"), err)
+	}
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(applicant)
+	}
+
+	guildId := createGuild(t, master, randGuildName(), cms.GuildJoinPolicyApproval)
+
+	// Applying writes an "application" notice (best-effort, post-commit).
+	applicant.ReqGuildJoin(guildId)
+	if applicant.GetLastErr() != nil {
+		t.Fatalf(color.Red("apply failed: %v (serr=%v)"), applicant.GetLastErr(), applicant.GetLastSerr())
+	}
+
+	master.ReqGuildNoticesGet()
+	if master.GetLastErr() != nil {
+		t.Fatalf(color.Red("notices get failed: %v (serr=%v)"), master.GetLastErr(), master.GetLastSerr())
+	}
+	feed := master.LastL2cPacket().(*l2c.FGuildNoticesGet).Notices
+	appNotice, ok := findNotice(feed, cms.GuildNoticeKindApplication, applicant.UserId())
+	if !ok {
+		t.Fatalf(color.Red("application notice missing: %+v"), feed)
+	}
+	if !appNotice.Unread {
+		t.Fatal(color.Red("a freshly-written notice must be unread"))
+	}
+
+	// Approving writes an "approved" notice; the feed now holds both, newest first.
+	master.ReqGuildApprove(guildId, applicant.UserId())
+	if master.GetLastErr() != nil {
+		t.Fatalf(color.Red("approve failed: %v (serr=%v)"), master.GetLastErr(), master.GetLastSerr())
+	}
+	master.ReqGuildNoticesGet()
+	if master.GetLastErr() != nil {
+		t.Fatalf(color.Red("notices get (2) failed: %v"), master.GetLastErr())
+	}
+	feed2 := master.LastL2cPacket().(*l2c.FGuildNoticesGet).Notices
+	if _, ok := findNotice(feed2, cms.GuildNoticeKindApproved, applicant.UserId()); !ok {
+		t.Fatalf(color.Red("approved notice missing: %+v"), feed2)
+	}
+	if len(feed2) < 2 {
+		t.Fatalf(color.Red("feed should hold >= 2 notices, got %d"), len(feed2))
+	}
+	// Newest-first ordering: created_dt DESC then notice_id DESC ⇒ the approved (later, higher id)
+	// notice precedes the application notice.
+	if feed2[0].NoticeId <= feed2[len(feed2)-1].NoticeId {
+		t.Fatalf(color.Red("feed not newest-first by notice_id: %+v"), feed2)
+	}
+
+	// The now-approved applicant is a PLAIN member → cannot read/mark the feed (manager-only).
+	applicant.ReqGuildNoticesGet()
+	if applicant.GetLastSerr() != serr.CodeGuildNotManager {
+		t.Fatalf(color.Red("member notices get: want CodeGuildNotManager, got %v"), applicant.GetLastSerr())
+	}
+	applicant.ReqGuildNoticesMarkRead()
+	if applicant.GetLastSerr() != serr.CodeGuildNotManager {
+		t.Fatalf(color.Red("member notices markRead: want CodeGuildNotManager, got %v"), applicant.GetLastSerr())
+	}
+
+	// markRead flips the whole guild feed to read.
+	master.ReqGuildNoticesMarkRead()
+	if master.GetLastErr() != nil {
+		t.Fatalf(color.Red("markRead failed: %v (serr=%v)"), master.GetLastErr(), master.GetLastSerr())
+	}
+	master.ReqGuildNoticesGet()
+	if master.GetLastErr() != nil {
+		t.Fatalf(color.Red("notices get (3) failed: %v"), master.GetLastErr())
+	}
+	feed3 := master.LastL2cPacket().(*l2c.FGuildNoticesGet).Notices
+	for i := range feed3 {
+		if feed3[i].Unread {
+			t.Fatalf(color.Red("notice still unread after markRead: %+v"), feed3[i])
+		}
+	}
+}
+
+// ------------------------------------------------------------------------------------------
+// Member level (B4, users.level JOIN) + contribution column (B5, display-only, always 0)
+// ------------------------------------------------------------------------------------------
+
+func TestGuildMemberLevelAndContribution(t *testing.T) {
+	master := guildGoldBot(t)
+	if !gKeepTestDb {
+		defer removeKaijuFromDb(master)
+	}
+
+	guildId := createGuild(t, master, randGuildName(), cms.GuildJoinPolicyAuto)
+
+	// Bump the master's users.level directly (there is no in-game guild-exp writer yet); the member
+	// load LEFT JOINs users, so the member row must reflect it.
+	const wantLevel = 7
+	if _, err := wdb.GetDbe().Modify(
+		"UPDATE users SET level = ? WHERE user_id = ?", wantLevel, master.UserId()); err != nil {
+		t.Fatalf(color.Red("bump users.level failed: %v"), err)
+	}
+
+	master.ReqGuildMembers(guildId)
+	if master.GetLastErr() != nil {
+		t.Fatalf(color.Red("members failed: %v (serr=%v)"), master.GetLastErr(), master.GetLastSerr())
+	}
+	members := master.LastL2cPacket().(*l2c.FGuildMembers).Members
+	self, ok := findGuildMember(members, master.UserId())
+	if !ok {
+		t.Fatalf(color.Red("master missing from member list: %+v"), members)
+	}
+	if self.Level != wantLevel {
+		t.Fatalf(color.Red("member level = %d, want %d (users.level JOIN)"), self.Level, wantLevel)
+	}
+	// Contribution is a display/sort column with no accrual yet → always 0.
+	if self.Contribution != 0 {
+		t.Fatalf(color.Red("member contribution = %d, want 0 (no accrual)"), self.Contribution)
+	}
+}
+
+// ------------------------------------------------------------------------------------------
 // Small shared assertion helpers
 // ------------------------------------------------------------------------------------------
 
-func containsUserId(list []co.FGuildMember, userId cms.FUserId) bool {
+// findApplicant returns the applicant row for userId (B2), or ok=false.
+func findApplicant(list []co.FGuildApplicant, userId cms.FUserId) (co.FGuildApplicant, bool) {
+	for i := range list {
+		if list[i].UserId == userId {
+			return list[i], true
+		}
+	}
+	return co.FGuildApplicant{}, false
+}
+
+// findGuildMember returns the member row for userId, or ok=false.
+func findGuildMember(list []co.FGuildMember, userId cms.FUserId) (co.FGuildMember, bool) {
+	for i := range list {
+		if list[i].UserId == userId {
+			return list[i], true
+		}
+	}
+	return co.FGuildMember{}, false
+}
+
+// findNotice returns the first feed notice matching (kind, actor) (B6), or ok=false.
+func findNotice(list []co.FGuildNotice, kind cms.EGuildNoticeKind, actorUserId cms.FUserId) (co.FGuildNotice, bool) {
+	for i := range list {
+		if list[i].Kind == kind && list[i].ActorUserId == actorUserId {
+			return list[i], true
+		}
+	}
+	return co.FGuildNotice{}, false
+}
+
+func containsUserId(list []co.FGuildApplicant, userId cms.FUserId) bool {
 	for i := range list {
 		if list[i].UserId == userId {
 			return true

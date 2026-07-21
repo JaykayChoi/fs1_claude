@@ -407,6 +407,7 @@ CREATE TABLE `guilds` (
     `join_policy` TINYINT NOT NULL DEFAULT 0,
     `exp` BIGINT NOT NULL DEFAULT 0,
     `emblem_no` INT NOT NULL DEFAULT 1,
+    `notice` VARCHAR(200) NOT NULL DEFAULT '',
     `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     `updated_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     PRIMARY KEY (`guild_id`),
@@ -424,6 +425,7 @@ CREATE TABLE `guild_members` (
     `user_id` INT NOT NULL,
     `server_id` INT NOT NULL,
     `role` TINYINT NOT NULL,
+    `contribution` BIGINT NOT NULL DEFAULT 0,
     `joined_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     PRIMARY KEY (`user_id`),
     INDEX `idx_guild_members_guild` (`guild_id`, `role`)
@@ -437,6 +439,7 @@ CREATE TABLE `guild_applicants` (
     `guild_id` BIGINT NOT NULL,
     `user_id` INT NOT NULL,
     `server_id` INT NOT NULL,
+    `message` VARCHAR(200) NOT NULL DEFAULT '',
     `applied_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
     PRIMARY KEY (`guild_id`, `user_id`),
     INDEX `idx_guild_applicants_user` (`user_id`)
@@ -574,5 +577,21 @@ CREATE TABLE `facility_help_boosts` (
     `boost_start_dt` DATETIME NOT NULL,
     `expire_dt` DATETIME NOT NULL,
     PRIMARY KEY (`user_id`, `facility_id`)
+);
+```
+
+## guild_notices
+
+```sql
+CREATE TABLE `guild_notices` (
+    `notice_id` BIGINT NOT NULL AUTO_INCREMENT,
+    `guild_id` BIGINT NOT NULL,
+    `server_id` INT NOT NULL,
+    `kind` TINYINT NOT NULL,
+    `actor_user_id` INT NOT NULL DEFAULT 0,
+    `is_read` TINYINT NOT NULL DEFAULT 0,
+    `created_dt` DATETIME NOT NULL DEFAULT (CURRENT_TIMESTAMP),
+    PRIMARY KEY (`notice_id`),
+    INDEX `idx_guild_notices_guild` (`guild_id`, `created_dt`)
 );
 ```

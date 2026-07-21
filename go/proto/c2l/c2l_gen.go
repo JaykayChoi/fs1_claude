@@ -79,50 +79,54 @@ const (
 	C2lGuildAppointVice            EC2lType = 55
 	C2lGuildApprove                EC2lType = 56
 	C2lGuildCreate                 EC2lType = 57
-	C2lGuildDisband                EC2lType = 58
-	C2lGuildJoin                   EC2lType = 59
-	C2lGuildKick                   EC2lType = 60
-	C2lGuildLeave                  EC2lType = 61
-	C2lGuildMembers                EC2lType = 62
-	C2lGuildReject                 EC2lType = 63
-	C2lGuildRemoveVice             EC2lType = 64
-	C2lGuildSearch                 EC2lType = 65
-	C2lGuildSetEmblem              EC2lType = 66
-	C2lGuildStatus                 EC2lType = 67
-	C2lGuildStorageDeposit         EC2lType = 68
-	C2lGuildStorageGet             EC2lType = 69
-	C2lGuildStorageWithdraw        EC2lType = 70
-	C2lGuildTransferMaster         EC2lType = 71
-	C2lItemLoadCargo               EC2lType = 72
-	C2lItemStatus                  EC2lType = 73
-	C2lItemUnloadAllCargo          EC2lType = 74
-	C2lItemUnloadCargo             EC2lType = 75
-	C2lLogout                      EC2lType = 76
-	C2lMailDelete                  EC2lType = 77
-	C2lMailRead                    EC2lType = 78
-	C2lMailReceive                 EC2lType = 79
-	C2lMailReceiveAll              EC2lType = 80
-	C2lMailStatus                  EC2lType = 81
-	C2lPing                        EC2lType = 82
-	C2lPortStatus                  EC2lType = 83
-	C2lProfileSetImage             EC2lType = 84
-	C2lProfileSetIntro             EC2lType = 85
-	C2lPrologueCompleted           EC2lType = 86
-	C2lRegisterChat                EC2lType = 87
-	C2lRegisterNickname            EC2lType = 88
-	C2lServiceStatus               EC2lType = 89
-	C2lTownInvest                  EC2lType = 90
-	C2lTrackMainQuestAccept        EC2lType = 91
-	C2lTrackMainQuestReward        EC2lType = 92
-	C2lTrackMainQuestComplete      EC2lType = 93
-	C2lTrackStatus                 EC2lType = 94
-	C2lTradeBuy                    EC2lType = 95
-	C2lTradePortStatus             EC2lType = 96
-	C2lTradeSell                   EC2lType = 97
-	C2lVerify                      EC2lType = 98
+	C2lGuildApplicants             EC2lType = 58
+	C2lGuildNoticesGet             EC2lType = 59
+	C2lGuildNoticesMarkRead        EC2lType = 60
+	C2lGuildDisband                EC2lType = 61
+	C2lGuildJoin                   EC2lType = 62
+	C2lGuildKick                   EC2lType = 63
+	C2lGuildLeave                  EC2lType = 64
+	C2lGuildMembers                EC2lType = 65
+	C2lGuildReject                 EC2lType = 66
+	C2lGuildRemoveVice             EC2lType = 67
+	C2lGuildSearch                 EC2lType = 68
+	C2lGuildSetEmblem              EC2lType = 69
+	C2lGuildSetNotice              EC2lType = 70
+	C2lGuildStatus                 EC2lType = 71
+	C2lGuildStorageDeposit         EC2lType = 72
+	C2lGuildStorageGet             EC2lType = 73
+	C2lGuildStorageWithdraw        EC2lType = 74
+	C2lGuildTransferMaster         EC2lType = 75
+	C2lItemLoadCargo               EC2lType = 76
+	C2lItemStatus                  EC2lType = 77
+	C2lItemUnloadAllCargo          EC2lType = 78
+	C2lItemUnloadCargo             EC2lType = 79
+	C2lLogout                      EC2lType = 80
+	C2lMailDelete                  EC2lType = 81
+	C2lMailRead                    EC2lType = 82
+	C2lMailReceive                 EC2lType = 83
+	C2lMailReceiveAll              EC2lType = 84
+	C2lMailStatus                  EC2lType = 85
+	C2lPing                        EC2lType = 86
+	C2lPortStatus                  EC2lType = 87
+	C2lProfileSetImage             EC2lType = 88
+	C2lProfileSetIntro             EC2lType = 89
+	C2lPrologueCompleted           EC2lType = 90
+	C2lRegisterChat                EC2lType = 91
+	C2lRegisterNickname            EC2lType = 92
+	C2lServiceStatus               EC2lType = 93
+	C2lTownInvest                  EC2lType = 94
+	C2lTrackMainQuestAccept        EC2lType = 95
+	C2lTrackMainQuestReward        EC2lType = 96
+	C2lTrackMainQuestComplete      EC2lType = 97
+	C2lTrackStatus                 EC2lType = 98
+	C2lTradeBuy                    EC2lType = 99
+	C2lTradePortStatus             EC2lType = 100
+	C2lTradeSell                   EC2lType = 101
+	C2lVerify                      EC2lType = 102
 )
 
-const C2lMax EC2lType = 99
+const C2lMax EC2lType = 103
 
 var gC2lNames = [...]string{
 	"AuctionBuy",
@@ -183,6 +187,9 @@ var gC2lNames = [...]string{
 	"GuildAppointVice",
 	"GuildApprove",
 	"GuildCreate",
+	"GuildApplicants",
+	"GuildNoticesGet",
+	"GuildNoticesMarkRead",
 	"GuildDisband",
 	"GuildJoin",
 	"GuildKick",
@@ -192,6 +199,7 @@ var gC2lNames = [...]string{
 	"GuildRemoveVice",
 	"GuildSearch",
 	"GuildSetEmblem",
+	"GuildSetNotice",
 	"GuildStatus",
 	"GuildStorageDeposit",
 	"GuildStorageGet",
@@ -724,10 +732,33 @@ func (this *FGuildApprove) PacketType() EC2lType {
 type FGuildCreate struct {
 	Name       string
 	JoinPolicy cms.EGuildJoinPolicy
+	EmblemNo   int32
 }
 
 func (this *FGuildCreate) PacketType() EC2lType {
 	return C2lGuildCreate
+}
+
+type FGuildApplicants struct {
+	GuildId cms.FGuildId
+}
+
+func (this *FGuildApplicants) PacketType() EC2lType {
+	return C2lGuildApplicants
+}
+
+type FGuildNoticesGet struct {
+}
+
+func (this *FGuildNoticesGet) PacketType() EC2lType {
+	return C2lGuildNoticesGet
+}
+
+type FGuildNoticesMarkRead struct {
+}
+
+func (this *FGuildNoticesMarkRead) PacketType() EC2lType {
+	return C2lGuildNoticesMarkRead
 }
 
 type FGuildDisband struct {
@@ -739,6 +770,7 @@ func (this *FGuildDisband) PacketType() EC2lType {
 
 type FGuildJoin struct {
 	GuildId cms.FGuildId
+	Message string
 }
 
 func (this *FGuildJoin) PacketType() EC2lType {
@@ -799,6 +831,14 @@ type FGuildSetEmblem struct {
 
 func (this *FGuildSetEmblem) PacketType() EC2lType {
 	return C2lGuildSetEmblem
+}
+
+type FGuildSetNotice struct {
+	Notice string
+}
+
+func (this *FGuildSetNotice) PacketType() EC2lType {
+	return C2lGuildSetNotice
 }
 
 type FGuildStatus struct {

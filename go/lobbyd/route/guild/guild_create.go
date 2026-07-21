@@ -85,9 +85,18 @@ func handleCreate(c *gin.Context) {
 		}
 	}
 
-	// The guild row to INSERT. EmblemNo is set explicitly to the default emblem (guild_amblem_001);
-	// the INSERT names the column, so the DB DEFAULT does not apply. Exp starts 0 (level 1 — no
-	// exp source this build). created_dt relies on the column DEFAULT CURRENT_TIMESTAMP.
+	// Resolve the create-time emblem: the client picks one in the 길드 창설 popup. A 0 / unknown
+	// emblem_no (malformed or "not picked") falls back to the default emblem (guild_amblem_001)
+	// rather than rejecting — creation must not fail on a cosmetic pick. Mirrors handleSetEmblem's
+	// existence check (GuildEmblem CMS is {No, Image}, no level gate).
+	emblemNo := packet.EmblemNo
+	if _, ok := cms.GuildEmblem[cms.FGuildEmblemNo(emblemNo)]; !ok {
+		emblemNo = 1
+	}
+
+	// The guild row to INSERT. EmblemNo is the resolved pick; the INSERT names the column, so the
+	// DB DEFAULT does not apply. Exp starts 0 (level 1 — no exp source this build). created_dt
+	// relies on the column DEFAULT CURRENT_TIMESTAMP.
 	guild := &co.FGuild{
 		GuildId:      guildId,
 		ServerId:     s.ServerId(),
@@ -95,7 +104,7 @@ func handleCreate(c *gin.Context) {
 		Name:         packet.Name,
 		JoinPolicy:   packet.JoinPolicy,
 		Exp:          0,
-		EmblemNo:     1,
+		EmblemNo:     emblemNo,
 	}
 
 	// Single atomic tx: users(guild_id) → items(spend) → guilds(INSERT) → guild_members(master).

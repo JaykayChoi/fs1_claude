@@ -32,18 +32,18 @@ namespace FS1.Backend.Blocking
         }
 
         public UniTask<NetworkResponse<GuildCreate>> CreateGuildAsync(
-            string name, EGuildJoinPolicy joinPolicy,
+            string name, EGuildJoinPolicy joinPolicy, int emblemNo,
             Action<GuildCreate> onSuccess = null,
             Action<Proto> onError = null)
             => blockService.Track(
-                inner.CreateGuildAsync(name, joinPolicy, onSuccess, onError), "Guild.Create");
+                inner.CreateGuildAsync(name, joinPolicy, emblemNo, onSuccess, onError), "Guild.Create");
 
         public UniTask<NetworkResponse<GuildJoin>> JoinGuildAsync(
-            GuildId guildId,
+            GuildId guildId, string message,
             Action<GuildJoin> onSuccess = null,
             Action<Proto> onError = null)
             => blockService.Track(
-                inner.JoinGuildAsync(guildId, onSuccess, onError), "Guild.Join");
+                inner.JoinGuildAsync(guildId, message, onSuccess, onError), "Guild.Join");
 
         public UniTask<NetworkResponse<GuildApprove>> ApproveApplicantAsync(
             GuildId guildId, UserId userId,
@@ -112,6 +112,25 @@ namespace FS1.Backend.Blocking
             => blockService.Track(
                 inner.GetMembersAsync(guildId, onSuccess, onError), ServerRequestExemptions.GuildMembers);
 
+        public UniTask<NetworkResponse<GuildApplicants>> GetApplicantsAsync(
+            GuildId guildId,
+            Action<GuildApplicants> onSuccess = null,
+            Action<Proto> onError = null)
+            => blockService.Track(
+                inner.GetApplicantsAsync(guildId, onSuccess, onError), ServerRequestExemptions.GuildApplicants);
+
+        public UniTask<NetworkResponse<GuildNoticesGet>> GetNoticesAsync(
+            Action<GuildNoticesGet> onSuccess = null,
+            Action<Proto> onError = null)
+            => blockService.Track(
+                inner.GetNoticesAsync(onSuccess, onError), ServerRequestExemptions.GuildNoticesGet);
+
+        public UniTask<NetworkResponse<GuildNoticesMarkRead>> MarkNoticesReadAsync(
+            Action<GuildNoticesMarkRead> onSuccess = null,
+            Action<Proto> onError = null)
+            => blockService.Track(
+                inner.MarkNoticesReadAsync(onSuccess, onError), "Guild.NoticesMarkRead");
+
         public UniTask<NetworkResponse<GuildSearch>> SearchGuildsAsync(
             string text,
             Action<GuildSearch> onSuccess = null,
@@ -125,6 +144,13 @@ namespace FS1.Backend.Blocking
             Action<Proto> onError = null)
             => blockService.Track(
                 inner.SetEmblemAsync(emblemNo, onSuccess, onError), "Guild.SetEmblem");
+
+        public UniTask<NetworkResponse<GuildSetNotice>> SetNoticeAsync(
+            string notice,
+            Action<GuildSetNotice> onSuccess = null,
+            Action<Proto> onError = null)
+            => blockService.Track(
+                inner.SetNoticeAsync(notice, onSuccess, onError), "Guild.SetNotice");
 
         public UniTask<NetworkResponse<GuildStorageGet>> StorageGetAsync(
             Action<GuildStorageGet> onSuccess = null,

@@ -406,6 +406,10 @@ MonoBehaviour:
     m_Localized: 
     m_Metadata:
       m_Items: []
+  - m_Id: 159216020248506368
+    m_Localized: The notice is too long
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

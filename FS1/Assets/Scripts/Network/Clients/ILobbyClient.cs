@@ -116,12 +116,12 @@ namespace FS1.Network.Clients
         // Guild (길드) requests — the CRUD lifecycle + emblem + shared storage vault. Surfaced to
         // gameplay only through IGuildBackend (ports-always); RemoteGuildBackend wraps these 1:1.
         UniTask<NetworkResponse<L2C.GuildCreate>> ReqGuildCreate(
-            string name, EGuildJoinPolicy joinPolicy,
+            string name, EGuildJoinPolicy joinPolicy, int emblemNo,
             Action<L2C.GuildCreate> onSuccess = null,
             Action<Proto> onError = null);
 
         UniTask<NetworkResponse<L2C.GuildJoin>> ReqGuildJoin(
-            GuildId guildId,
+            GuildId guildId, string message,
             Action<L2C.GuildJoin> onSuccess = null,
             Action<Proto> onError = null);
 
@@ -180,6 +180,24 @@ namespace FS1.Network.Clients
         UniTask<NetworkResponse<L2C.GuildSetEmblem>> ReqGuildSetEmblem(
             int emblemNo,
             Action<L2C.GuildSetEmblem> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildSetNotice>> ReqGuildSetNotice(
+            string notice,
+            Action<L2C.GuildSetNotice> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildApplicants>> ReqGuildApplicants(
+            GuildId guildId,
+            Action<L2C.GuildApplicants> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildNoticesGet>> ReqGuildNoticesGet(
+            Action<L2C.GuildNoticesGet> onSuccess = null,
+            Action<Proto> onError = null);
+
+        UniTask<NetworkResponse<L2C.GuildNoticesMarkRead>> ReqGuildNoticesMarkRead(
+            Action<L2C.GuildNoticesMarkRead> onSuccess = null,
             Action<Proto> onError = null);
 
         UniTask<NetworkResponse<L2C.GuildStorageGet>> ReqGuildStorageGet(

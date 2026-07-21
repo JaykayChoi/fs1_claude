@@ -353,6 +353,7 @@ CREATE TABLE guilds (
     exp INTEGER NOT NULL DEFAULT 0,
     emblem_no INTEGER NOT NULL DEFAULT 1,
     created_unix_sec INTEGER NOT NULL DEFAULT 0,
+    notice TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (user_id, guild_id)
 );
 
@@ -372,6 +373,7 @@ CREATE TABLE guild_members (
     member_user_id INTEGER NOT NULL,
     role INTEGER NOT NULL,
     joined_unix_sec INTEGER NOT NULL DEFAULT 0,
+    contribution INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (user_id, member_user_id)
 );
 

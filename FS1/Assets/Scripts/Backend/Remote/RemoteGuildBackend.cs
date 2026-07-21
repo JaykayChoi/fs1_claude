@@ -26,16 +26,16 @@ namespace FS1.Backend.Remote
         }
 
         public UniTask<NetworkResponse<GuildCreate>> CreateGuildAsync(
-            string name, EGuildJoinPolicy joinPolicy,
+            string name, EGuildJoinPolicy joinPolicy, int emblemNo,
             Action<GuildCreate> onSuccess = null,
             Action<Proto> onError = null)
-            => lobby.ReqGuildCreate(name, joinPolicy, onSuccess, onError);
+            => lobby.ReqGuildCreate(name, joinPolicy, emblemNo, onSuccess, onError);
 
         public UniTask<NetworkResponse<GuildJoin>> JoinGuildAsync(
-            GuildId guildId,
+            GuildId guildId, string message,
             Action<GuildJoin> onSuccess = null,
             Action<Proto> onError = null)
-            => lobby.ReqGuildJoin(guildId, onSuccess, onError);
+            => lobby.ReqGuildJoin(guildId, message, onSuccess, onError);
 
         public UniTask<NetworkResponse<GuildApprove>> ApproveApplicantAsync(
             GuildId guildId, UserId userId,
@@ -94,6 +94,22 @@ namespace FS1.Backend.Remote
             Action<Proto> onError = null)
             => lobby.ReqGuildMembers(guildId, onSuccess, onError);
 
+        public UniTask<NetworkResponse<GuildApplicants>> GetApplicantsAsync(
+            GuildId guildId,
+            Action<GuildApplicants> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqGuildApplicants(guildId, onSuccess, onError);
+
+        public UniTask<NetworkResponse<GuildNoticesGet>> GetNoticesAsync(
+            Action<GuildNoticesGet> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqGuildNoticesGet(onSuccess, onError);
+
+        public UniTask<NetworkResponse<GuildNoticesMarkRead>> MarkNoticesReadAsync(
+            Action<GuildNoticesMarkRead> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqGuildNoticesMarkRead(onSuccess, onError);
+
         public UniTask<NetworkResponse<GuildSearch>> SearchGuildsAsync(
             string text,
             Action<GuildSearch> onSuccess = null,
@@ -105,6 +121,12 @@ namespace FS1.Backend.Remote
             Action<GuildSetEmblem> onSuccess = null,
             Action<Proto> onError = null)
             => lobby.ReqGuildSetEmblem(emblemNo, onSuccess, onError);
+
+        public UniTask<NetworkResponse<GuildSetNotice>> SetNoticeAsync(
+            string notice,
+            Action<GuildSetNotice> onSuccess = null,
+            Action<Proto> onError = null)
+            => lobby.ReqGuildSetNotice(notice, onSuccess, onError);
 
         public UniTask<NetworkResponse<GuildStorageGet>> StorageGetAsync(
             Action<GuildStorageGet> onSuccess = null,

@@ -42,17 +42,17 @@ namespace FS1.Backend.Dev
         }
 
         public UniTask<NetworkResponse<GuildCreate>> CreateGuildAsync(
-            string name, EGuildJoinPolicy joinPolicy,
+            string name, EGuildJoinPolicy joinPolicy, int emblemNo,
             Action<GuildCreate> onSuccess = null, Action<Proto> onError = null)
             => buildMode.Current == BuildMode.Steam
-                ? local.CreateGuildAsync(name, joinPolicy, onSuccess, onError)
-                : remote.CreateGuildAsync(name, joinPolicy, onSuccess, onError);
+                ? local.CreateGuildAsync(name, joinPolicy, emblemNo, onSuccess, onError)
+                : remote.CreateGuildAsync(name, joinPolicy, emblemNo, onSuccess, onError);
 
         public UniTask<NetworkResponse<GuildJoin>> JoinGuildAsync(
-            GuildId guildId, Action<GuildJoin> onSuccess = null, Action<Proto> onError = null)
+            GuildId guildId, string message, Action<GuildJoin> onSuccess = null, Action<Proto> onError = null)
             => buildMode.Current == BuildMode.Steam
-                ? local.JoinGuildAsync(guildId, onSuccess, onError)
-                : remote.JoinGuildAsync(guildId, onSuccess, onError);
+                ? local.JoinGuildAsync(guildId, message, onSuccess, onError)
+                : remote.JoinGuildAsync(guildId, message, onSuccess, onError);
 
         public UniTask<NetworkResponse<GuildApprove>> ApproveApplicantAsync(
             GuildId guildId, UserId userId,
@@ -116,6 +116,24 @@ namespace FS1.Backend.Dev
                 ? local.GetMembersAsync(guildId, onSuccess, onError)
                 : remote.GetMembersAsync(guildId, onSuccess, onError);
 
+        public UniTask<NetworkResponse<GuildApplicants>> GetApplicantsAsync(
+            GuildId guildId, Action<GuildApplicants> onSuccess = null, Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.GetApplicantsAsync(guildId, onSuccess, onError)
+                : remote.GetApplicantsAsync(guildId, onSuccess, onError);
+
+        public UniTask<NetworkResponse<GuildNoticesGet>> GetNoticesAsync(
+            Action<GuildNoticesGet> onSuccess = null, Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.GetNoticesAsync(onSuccess, onError)
+                : remote.GetNoticesAsync(onSuccess, onError);
+
+        public UniTask<NetworkResponse<GuildNoticesMarkRead>> MarkNoticesReadAsync(
+            Action<GuildNoticesMarkRead> onSuccess = null, Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.MarkNoticesReadAsync(onSuccess, onError)
+                : remote.MarkNoticesReadAsync(onSuccess, onError);
+
         public UniTask<NetworkResponse<GuildSearch>> SearchGuildsAsync(
             string text, Action<GuildSearch> onSuccess = null, Action<Proto> onError = null)
             => buildMode.Current == BuildMode.Steam
@@ -127,6 +145,12 @@ namespace FS1.Backend.Dev
             => buildMode.Current == BuildMode.Steam
                 ? local.SetEmblemAsync(emblemNo, onSuccess, onError)
                 : remote.SetEmblemAsync(emblemNo, onSuccess, onError);
+
+        public UniTask<NetworkResponse<GuildSetNotice>> SetNoticeAsync(
+            string notice, Action<GuildSetNotice> onSuccess = null, Action<Proto> onError = null)
+            => buildMode.Current == BuildMode.Steam
+                ? local.SetNoticeAsync(notice, onSuccess, onError)
+                : remote.SetNoticeAsync(notice, onSuccess, onError);
 
         public UniTask<NetworkResponse<GuildStorageGet>> StorageGetAsync(
             Action<GuildStorageGet> onSuccess = null, Action<Proto> onError = null)

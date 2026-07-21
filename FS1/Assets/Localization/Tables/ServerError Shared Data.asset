@@ -403,6 +403,10 @@ MonoBehaviour:
     m_Key: AuctionSaveFailed
     m_Metadata:
       m_Items: []
+  - m_Id: 159216020248506368
+    m_Key: guild_notice_too_long
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

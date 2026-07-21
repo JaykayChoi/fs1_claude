@@ -433,6 +433,8 @@ type FPortRow struct {
 	PosX              int32
 	PosY              int32
 	TradePower        int32
+	NativeNationName  string
+	NativeSharePoint  int32
 	SellPricePercents []int32
 	RegionNoRow       *FRegionRow
 }

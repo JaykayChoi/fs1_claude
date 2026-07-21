@@ -221,6 +221,10 @@ namespace FS1.Network.Core
             public const string GuildMembers = "/secure/guild/members";
             public const string GuildSearch = "/secure/guild/search";
             public const string GuildSetEmblem = "/secure/guild/setEmblem";
+            public const string GuildSetNotice = "/secure/guild/setNotice";
+            public const string GuildApplicants = "/secure/guild/applicants";
+            public const string GuildNoticesGet = "/secure/guild/noticesGet";
+            public const string GuildNoticesMarkRead = "/secure/guild/noticesMarkRead";
             public const string GuildStorageGet = "/secure/guild/storageGet";
             public const string GuildStorageDeposit = "/secure/guild/storageDeposit";
             public const string GuildStorageWithdraw = "/secure/guild/storageWithdraw";

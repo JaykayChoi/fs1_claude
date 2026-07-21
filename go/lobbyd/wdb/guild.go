@@ -42,7 +42,7 @@ import (
 
 // gGuildColumns is the guilds SELECT list consumed by scanGuild. `member_count` is NOT a
 // column — it is derived on demand (CountMembers), so scanGuild leaves co.FGuild.MemberCount 0.
-const gGuildColumns = `guild_id, server_id, master_user_id, name, join_policy, exp, emblem_no, created_dt`
+const gGuildColumns = `guild_id, server_id, master_user_id, name, join_policy, exp, emblem_no, created_dt, notice`
 
 // ---------------------------------------------------------------------------------------------
 // Reads — plain SELECT, no lock (S-1). Freshness, not row locks, is what read APIs need.
@@ -87,7 +87,7 @@ func LoadGuildByUser(userId cms.FUserId) (*co.FGuild, error) {
 }
 
 // gGuildColumnsPrefixed is gGuildColumns qualified with the `g.` table alias, for the JOIN reads.
-const gGuildColumnsPrefixed = `g.guild_id, g.server_id, g.master_user_id, g.name, g.join_policy, g.exp, g.emblem_no, g.created_dt`
+const gGuildColumnsPrefixed = `g.guild_id, g.server_id, g.master_user_id, g.name, g.join_policy, g.exp, g.emblem_no, g.created_dt, g.notice`
 
 // LoadGuildMembers returns a guild's members ordered by role then join time, with each member's
 // current nickname LEFT-JOINed from `nicknames` (co.FGuildMember carries a Name; guild_members
@@ -95,23 +95,28 @@ const gGuildColumnsPrefixed = `g.guild_id, g.server_id, g.master_user_id, g.name
 // change is reflected immediately). A member whose nickname row is missing yields an empty Name.
 func LoadGuildMembers(guildId cms.FGuildId) ([]co.FGuildMember, error) {
 	const query = `
-	SELECT m.user_id, COALESCE(n.nickname, ''), m.role, m.joined_dt
-	FROM guild_members m LEFT JOIN nicknames n ON m.user_id = n.user_id
+	SELECT m.user_id, COALESCE(n.nickname, ''), m.role, COALESCE(u.level, 1), m.contribution, m.joined_dt
+	FROM guild_members m
+	LEFT JOIN nicknames n ON m.user_id = n.user_id
+	LEFT JOIN users u ON m.user_id = u.user_id
 	WHERE m.guild_id = ?
 	ORDER BY m.role, m.joined_dt
 	`
 	return loadGuildMemberRows(query, guildId)
 }
 
-// LoadGuildApplicants returns a guild's pending applicants ordered by application time, reusing
-// co.FGuildMember as the row shape (user_id + nickname + applied time → JoinedUnixSec). An
-// applicant is NOT a member yet, so the Role field is a non-meaningful placeholder here — set to
-// GuildRoleMember purely to avoid the misleading GuildRoleMaster zero value; callers rendering
-// an applicant list must ignore Role.
-func LoadGuildApplicants(guildId cms.FGuildId) ([]co.FGuildMember, error) {
+// LoadGuildApplicants returns a guild's pending applicants (B2), ordered by application time, as
+// co.FGuildApplicant rows: user_id + current nickname + the applicant's user level + the one-line
+// application message + applied time. Level is the users.level WRITE-ONLY SHADOW (GO_RULE Part D —
+// a last-folded value, not a live derive), COALESCEd to 1 when the users row is absent; the
+// friend domain reads the same shadow (wdb/friend.go). Message is the text attached at
+// guild_join (Approval policy); empty for legacy rows.
+func LoadGuildApplicants(guildId cms.FGuildId) ([]co.FGuildApplicant, error) {
 	const query = `
-	SELECT a.user_id, COALESCE(n.nickname, ''), a.applied_dt
-	FROM guild_applicants a LEFT JOIN nicknames n ON a.user_id = n.user_id
+	SELECT a.user_id, COALESCE(n.nickname, ''), COALESCE(u.level, 1), a.message, a.applied_dt
+	FROM guild_applicants a
+	LEFT JOIN nicknames n ON a.user_id = n.user_id
+	LEFT JOIN users u ON a.user_id = u.user_id
 	WHERE a.guild_id = ?
 	ORDER BY a.applied_dt
 	`
@@ -124,21 +129,22 @@ func LoadGuildApplicants(guildId cms.FGuildId) ([]co.FGuildMember, error) {
 	}
 	defer rows.Close()
 
-	var out []co.FGuildMember
+	var out []co.FGuildApplicant
 	for rows.Next() {
-		var m co.FGuildMember
+		var a co.FGuildApplicant
 		var appliedDt time.Time
-		if err := rows.Scan(&m.UserId, &m.Name, &appliedDt); err != nil {
+		if err := rows.Scan(&a.UserId, &a.Name, &a.Level, &a.Message, &appliedDt); err != nil {
 			return nil, err
 		}
-		m.Role = cms.GuildRoleMember // placeholder — an applicant has no real role (see doc).
-		m.JoinedUnixSec = appliedDt.Unix()
-		out = append(out, m)
+		a.AppliedUnixSec = appliedDt.Unix()
+		out = append(out, a)
 	}
 	return out, rows.Err()
 }
 
-// loadGuildMemberRows scans a member query whose columns are (user_id, name, role, joined_dt).
+// loadGuildMemberRows scans a member query whose columns are (user_id, name, role, level,
+// contribution, joined_dt). level is the users.level shadow (B4); contribution is the member's
+// guild contribution (B5, display/sort only — always 0 until an accrual source lands).
 func loadGuildMemberRows(query string, guildId cms.FGuildId) ([]co.FGuildMember, error) {
 	rows, err := gDbe.Query(query, guildId)
 	if err != nil {
@@ -153,7 +159,7 @@ func loadGuildMemberRows(query string, guildId cms.FGuildId) ([]co.FGuildMember,
 	for rows.Next() {
 		var m co.FGuildMember
 		var joinedDt time.Time
-		if err := rows.Scan(&m.UserId, &m.Name, &m.Role, &joinedDt); err != nil {
+		if err := rows.Scan(&m.UserId, &m.Name, &m.Role, &m.Level, &m.Contribution, &joinedDt); err != nil {
 			return nil, err
 		}
 		m.JoinedUnixSec = joinedDt.Unix()
@@ -302,15 +308,15 @@ func SaveGuildJoinAuto(userId cms.FUserId, serverId cms.FServerId, guildId cms.F
 // SaveGuildApply atomically records a pending join request for an Approval-policy guild. Single
 // table: guild_applicants(22, INSERT). No users write — applying does not join. PK(guild_id,
 // user_id) rejects a duplicate application for the same guild.
-func SaveGuildApply(userId cms.FUserId, serverId cms.FServerId, guildId cms.FGuildId) error {
+func SaveGuildApply(userId cms.FUserId, serverId cms.FServerId, guildId cms.FGuildId, message string) error {
 	batch, err := gDbe.NewBatch()
 	if err != nil {
 		return err
 	}
 
 	batch.ModifySingle(
-		`INSERT INTO guild_applicants (guild_id, user_id, server_id) VALUES (?, ?, ?)`,
-		guildId, userId, serverId,
+		`INSERT INTO guild_applicants (guild_id, user_id, server_id, message) VALUES (?, ?, ?, ?)`,
+		guildId, userId, serverId, message,
 	)
 
 	return batch.End()
@@ -463,6 +469,87 @@ func SaveGuildSetEmblem(guildId cms.FGuildId, emblemNo int32) error {
 	return batch.End()
 }
 
+// SaveGuildSetNotice atomically sets the guild notice (공지). Single table: guilds(20, UPDATE
+// notice). The length-validity and manager-permission rules are handler checks. (No SERVER-PARITY
+// anchor: the wdb/DB tier is intentionally un-anchored — the route↔backend pair carries the link.)
+func SaveGuildSetNotice(guildId cms.FGuildId, notice string) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	batch.ModifySingle(
+		`UPDATE guilds SET notice = ?, updated_dt = CURRENT_TIMESTAMP()
+		 WHERE guild_id = ?`,
+		notice, guildId,
+	)
+
+	return batch.End()
+}
+
+// LoadGuildNotices returns a guild's notice feed (B6), newest first, up to `limit` rows. Each row
+// carries the actor's current nickname (LEFT JOIN nicknames) and the read flag → co.FGuildNotice.
+func LoadGuildNotices(guildId cms.FGuildId, limit int) ([]co.FGuildNotice, error) {
+	const query = `
+	SELECT gn.notice_id, gn.kind, gn.actor_user_id, COALESCE(n.nickname, ''), gn.created_dt, gn.is_read
+	FROM guild_notices gn LEFT JOIN nicknames n ON gn.actor_user_id = n.user_id
+	WHERE gn.guild_id = ?
+	ORDER BY gn.created_dt DESC, gn.notice_id DESC
+	LIMIT ?
+	`
+	rows, err := gDbe.Query(query, guildId, limit)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	defer rows.Close()
+
+	var out []co.FGuildNotice
+	for rows.Next() {
+		var gn co.FGuildNotice
+		var createdDt time.Time
+		var isRead int
+		if err := rows.Scan(&gn.NoticeId, &gn.Kind, &gn.ActorUserId, &gn.ActorName, &createdDt, &isRead); err != nil {
+			return nil, err
+		}
+		gn.CreatedUnixSec = createdDt.Unix()
+		gn.Unread = isRead == 0
+		out = append(out, gn)
+	}
+	return out, rows.Err()
+}
+
+// WriteGuildNotice appends one guild notice (B6). A single-table INSERT called BEST-EFFORT after a
+// social op commits — NOT inside the op's tx (a lost notice on a crash is acceptable, mirroring the
+// best-effort pushd notifications). notice_id is AUTO_INCREMENT.
+func WriteGuildNotice(guildId cms.FGuildId, serverId cms.FServerId, kind cms.EGuildNoticeKind, actorUserId cms.FUserId) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	batch.Modify(
+		`INSERT INTO guild_notices (guild_id, server_id, kind, actor_user_id) VALUES (?, ?, ?, ?)`,
+		guildId, serverId, int(kind), actorUserId,
+	)
+
+	return batch.End()
+}
+
+// MarkGuildNoticesRead marks all of a guild's unread notices read (B6). Single-table UPDATE.
+func MarkGuildNoticesRead(guildId cms.FGuildId) error {
+	batch, err := gDbe.NewBatch()
+	if err != nil {
+		return err
+	}
+
+	batch.Modify(`UPDATE guild_notices SET is_read = 1 WHERE guild_id = ? AND is_read = 0`, guildId)
+
+	return batch.End()
+}
+
 // SaveGuildStorageDeposit atomically moves `amount` of `itemNo` from the user's inventory into the
 // guild vault. Lock order: items(8, consume via itemDiff) → guild_items(23, UPSERT). A deposit is
 // a SPEND (not an acquisition), so there is NO trackDiff / users.level fold. The slot cap and the
@@ -550,7 +637,7 @@ func scanGuild(scanner interface{ Scan(dest ...any) error }) (*co.FGuild, error)
 	var createdDt time.Time
 	if err := scanner.Scan(
 		&g.GuildId, &g.ServerId, &g.MasterUserId, &g.Name,
-		&g.JoinPolicy, &g.Exp, &g.EmblemNo, &createdDt,
+		&g.JoinPolicy, &g.Exp, &g.EmblemNo, &createdDt, &g.Notice,
 	); err != nil {
 		return nil, err
 	}

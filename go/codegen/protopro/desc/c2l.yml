@@ -307,12 +307,24 @@ protocols:
         type: string
       - name: join_policy
         type: enum.guild_join_policy
+      - name: emblem_no # 창설 시 선택한 엠블럼 (0/무효 → 기본 엠블럼으로 폴백)
+        type: int32
+  - name: guild_applicants # 마스터/부마스터가 가입 신청자 목록 조회
+    fields:
+      - name: guild_id
+        type: cms.guild_id
+  - name: guild_notices_get # 길드 알림 피드 조회 (매니저). 대상 길드는 서버가 세션으로 판단.
+    fields:
+  - name: guild_notices_mark_read # 길드 알림 전부 읽음 처리 (매니저).
+    fields:
   - name: guild_disband # 마스터가 길드 해산 (혼자일 때만)
     fields:
   - name: guild_join # 길드 가입 요청 — auto 정책은 즉시 가입, approval 정책은 신청
     fields:
       - name: guild_id
         type: cms.guild_id
+      - name: message # 승인제 신청 시 첨부하는 한 줄 신청 메시지 (auto 가입은 무시)
+        type: string
   - name: guild_kick # 마스터/부마스터가 길드원 추방
     fields:
       - name: user_id
@@ -341,6 +353,10 @@ protocols:
     fields:
       - name: emblem_no
         type: int32
+  - name: guild_set_notice # 마스터/부마스터가 공지 편집
+    fields:
+      - name: notice
+        type: string
   - name: guild_status # 내 길드 + 길드원 조회
     fields:
   - name: guild_storage_deposit # 길드 창고 입고 (스택형 전용)

@@ -13,6 +13,8 @@ namespace FS1.Backend.Local
     {
         public long MemberUserId;
         public EGuildRole Role;
+        public int Level;
+        public long Contribution;
         public long JoinedUnixSec;
     }
 
@@ -31,6 +33,10 @@ namespace FS1.Backend.Local
         public EGuildJoinPolicy JoinPolicy;
         public int EmblemNo;
         public long CreatedUnixSec;
+
+        // guilds.notice (공지) — a plain display string (NOT Secure*), edited by the manager via
+        // SetNoticeAsync. Empty string = no notice.
+        public string Notice;
 
         // guilds.exp — level is DERIVED from this via LocalGuildWorld.CalcLevel, never stored. This
         // build has no guild-exp source, so it stays 0 (every guild is level 1). SecureLong because
@@ -93,6 +99,7 @@ namespace FS1.Backend.Local
                         JoinPolicy = (EGuildJoinPolicy)r.JoinPolicy,
                         EmblemNo = r.EmblemNo,
                         CreatedUnixSec = r.CreatedUnixSec,
+                        Notice = r.Notice ?? string.Empty,
                         Exp = (SecureLong)r.Exp,
                     };
                     guilds[r.GuildId] = entry;
@@ -112,6 +119,8 @@ namespace FS1.Backend.Local
                         {
                             MemberUserId = m.MemberUserId,
                             Role = (EGuildRole)m.Role,
+                            Level = m.Level,
+                            Contribution = m.Contribution,
                             JoinedUnixSec = m.JoinedUnixSec,
                         });
                     }

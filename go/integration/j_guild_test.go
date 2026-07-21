@@ -79,7 +79,7 @@ func guildCreate(t *testing.T, k *kaiju.FKaiju, policy cms.EGuildJoinPolicy) cms
 		t.Fatalf("cheat gold for %s: %v", k.DevAccount(), err)
 	}
 	// 10-char alpha name — random so a leaked row from a prior run can't collide on UNIQUE(name).
-	k.ReqGuildCreate(random.Alphabet(10), policy)
+	k.ReqGuildCreate(random.Alphabet(10), policy, 1)
 	if err := k.GetLastErr(); err != nil {
 		t.Fatalf("guild create for %s: %v (serr=%v)", k.DevAccount(), err, k.GetLastSerr())
 	}

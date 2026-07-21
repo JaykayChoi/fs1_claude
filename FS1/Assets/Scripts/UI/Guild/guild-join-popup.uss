@@ -1,0 +1,372 @@
+/* 길드 가입 안내 popup styles. Authored against the 1920×1080 reference (UI_TOOLKIT §1): fixed px.
+   `.popup__backdrop` (position:absolute inset 0), `.common__close-btn`, `.item-icon`, `.hidden` come
+   from common.uss. Dark nautical / parchment theme with a gold accent. ALL text is ≥ 22px per the
+   guild-UI minimum-font rule. */
+
+/* Full-screen dimmed backdrop that centers the active view-card. */
+.guild-join-popup__backdrop {
+    background-color: rgba(3, 5, 8, 0.72);
+    align-items: center;
+    justify-content: center;
+}
+
+/* Transparent centering wrapper (the PopupViewBase StopPropagation panel). It only groups the three
+   view-cards; each card carries its own size/bg so switching views resizes the visible panel. */
+.guild-join-popup__panel {
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* Base card: dark panel, gold frame. */
+.guild-join-popup__card {
+    background-color: rgb(26, 20, 14);
+    border-width: 3px;
+    border-color: rgb(140, 108, 52);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+/* ═══════════ Search + Create shared view head ═══════════ */
+
+.guild-join-popup__view-head {
+    flex-direction: row;
+    align-items: center;
+    padding: 22px 26px;
+    border-bottom-width: 2px;
+    border-bottom-color: rgb(60, 46, 26);
+    background-color: rgba(40, 58, 48, 0.28);
+}
+
+/* "← 뒤로" pill. */
+.guild-join-popup__back-btn {
+    height: 46px;
+    padding-left: 18px;
+    padding-right: 18px;
+    background-color: rgba(16, 22, 18, 0.5);
+    border-width: 2px;
+    border-color: rgb(60, 46, 26);
+    border-radius: 8px;
+    color: rgb(242, 230, 207);
+    font-size: 22px;
+}
+
+.guild-join-popup__view-title {
+    margin-left: 16px;
+    font-size: 30px;
+    color: rgb(242, 230, 207);
+    -unity-font-style: bold;
+}
+
+/* Refresh button — sits right after the 길드 찾기 title; re-runs the current search. Icon via USS
+   url() into Resources/Art/UI/Icons, the same mechanism as .common__close-btn (relative path from
+   this Scripts/UI/Guild/ file up to Assets/Resources/). */
+.guild-join-popup__refresh-btn {
+    width: 48px;
+    height: 48px;
+    margin-left: 14px;
+    background-color: rgba(0, 0, 0, 0);
+    background-image: url("../../../Resources/Art/UI/Icons/icon-refresh.png");
+    -unity-background-scale-mode: scale-to-fit;
+    border-width: 0;
+    border-radius: 0;
+    padding: 0;
+    flex-shrink: 0;
+}
+
+.guild-join-popup__refresh-btn:hover {
+    scale: 1.08 1.08;
+}
+
+/* Flex spacer that pushes the trailing head actions (창설 button + close-X) to the right edge.
+   Replaces the old margin-left:auto on the close, which no longer works now that the head holds
+   more than one trailing element. */
+.guild-join-popup__head-spacer {
+    flex-grow: 1;
+}
+
+/* 길드 창설 button in the search head (opens the create view). Gold pill sitting left of the close-X. */
+.guild-join-popup__head-create-btn {
+    height: 48px;
+    margin-right: 14px;
+    padding-left: 22px;
+    padding-right: 22px;
+    background-color: rgb(196, 158, 66);
+    border-width: 0;
+    border-radius: 8px;
+    color: rgb(28, 20, 10);
+    font-size: 22px;
+    -unity-font-style: bold;
+    flex-shrink: 0;
+}
+
+.guild-join-popup__head-create-btn:hover {
+    background-color: rgb(214, 176, 84);
+}
+
+/* ═══════════ Search view ═══════════ */
+
+.guild-join-popup__search {
+    width: 1040px;
+    height: 900px;
+}
+
+.guild-join-popup__search-box {
+    margin: 20px 26px 8px;
+    height: 58px;
+    justify-content: center;
+}
+
+.guild-join-popup__search-input {
+    height: 58px;
+    font-size: 22px;
+}
+
+.guild-join-popup__search-placeholder {
+    position: absolute;
+    left: 16px;
+    font-size: 22px;
+    color: rgb(130, 116, 94);
+}
+
+/* Scrolling result list — fixed height so the card size is content-independent. */
+.guild-join-popup__list {
+    flex-grow: 1;
+    height: 700px;
+    padding: 8px 26px 24px;
+}
+
+/* Empty-state line (SF-3 / no-results share it). */
+.guild-join-popup__empty {
+    flex-grow: 1;
+    -unity-text-align: middle-center;
+    font-size: 22px;
+    color: rgb(150, 134, 108);
+    white-space: normal;
+}
+
+/* One browse guild row. */
+.guild-join-popup__row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 92px;
+    margin-bottom: 12px;
+    padding: 15px 20px;
+    background-color: rgba(30, 44, 37, 0.5);
+    border-width: 2px;
+    border-color: rgb(60, 46, 26);
+    border-radius: 12px;
+}
+
+.guild-join-popup__row-col {
+    flex-grow: 1;
+}
+
+.guild-join-popup__row-nameline {
+    flex-direction: row;
+    align-items: center;
+}
+
+.guild-join-popup__row-name {
+    font-size: 24px;
+    color: rgb(242, 230, 207);
+    -unity-font-style: bold;
+}
+
+/* Gold Lv. chip beside the guild name. */
+.guild-join-popup__row-lv {
+    margin-left: 12px;
+    font-size: 22px;
+    color: rgb(212, 175, 55);
+}
+
+.guild-join-popup__row-sub {
+    margin-top: 6px;
+    font-size: 22px;
+    color: rgb(168, 152, 124);
+}
+
+.guild-join-popup__row-mem {
+    width: 150px;
+    font-size: 22px;
+    color: rgb(214, 201, 176);
+    -unity-text-align: middle-right;
+}
+
+/* Per-row join / apply button; disabled when the guild is full. */
+.guild-join-popup__row-join {
+    width: 130px;
+    height: 52px;
+    margin-left: 16px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 2px;
+    border-color: rgb(84, 64, 32);
+    border-radius: 8px;
+    color: rgb(168, 152, 124);
+    font-size: 22px;
+}
+
+.guild-join-popup__row-join--gold {
+    border-color: rgb(196, 158, 66);
+    color: rgb(28, 20, 10);
+    background-color: rgb(196, 158, 66);
+    -unity-font-style: bold;
+}
+
+.guild-join-popup__row-join--gold:hover {
+    background-color: rgb(214, 176, 84);
+}
+
+/* ═══════════ Create view ═══════════ */
+
+.guild-join-popup__create {
+    width: 760px;
+}
+
+.guild-join-popup__field-label {
+    margin: 22px 26px 8px;
+    font-size: 22px;
+    color: rgb(242, 230, 207);
+    -unity-font-style: bold;
+}
+
+.guild-join-popup__field-input {
+    margin: 0 26px;
+    height: 56px;
+    font-size: 22px;
+}
+
+.guild-join-popup__field-hint {
+    margin: 8px 26px 0;
+    font-size: 22px;
+    color: rgb(150, 134, 108);
+    white-space: normal;
+}
+
+/* Emblem picker: a fixed-height horizontal scroll of wrapping fixed tiles. */
+.guild-join-popup__emblem-scroll {
+    margin: 0 26px;
+    height: 130px;
+}
+
+.guild-join-popup__emblem-grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.guild-join-popup__emblem-tile {
+    width: 96px;
+    height: 96px;
+    margin: 5px;
+    border-radius: 12px;
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.25);
+    background-color: rgb(22, 34, 42);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.guild-join-popup__emblem-tile:hover {
+    border-color: rgb(212, 175, 55);
+}
+
+.guild-join-popup__emblem-tile--active {
+    border-color: rgb(212, 175, 55);
+    border-width: 3px;
+}
+
+/* Policy choice: two segmented option cards. */
+.guild-join-popup__policy-row {
+    flex-direction: row;
+    margin: 0 26px;
+}
+
+.guild-join-popup__policy-opt {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-height: 96px;
+    margin: 0 6px;
+    padding: 15px 16px;
+    background-color: rgba(16, 22, 18, 0.5);
+    border-width: 2px;
+    border-color: rgb(60, 46, 26);
+    border-radius: 10px;
+    -unity-text-align: upper-left;
+}
+
+.guild-join-popup__policy-opt--active {
+    background-color: rgba(212, 175, 55, 0.14);
+    border-color: rgb(212, 175, 55);
+}
+
+.guild-join-popup__policy-title {
+    font-size: 22px;
+    color: rgb(242, 230, 207);
+    -unity-font-style: bold;
+}
+
+.guild-join-popup__policy-desc {
+    margin-top: 4px;
+    font-size: 22px;
+    color: rgb(168, 152, 124);
+    white-space: normal;
+}
+
+/* Cost strip. */
+.guild-join-popup__cost-row {
+    flex-direction: row;
+    align-items: center;
+    margin: 22px 26px 0;
+    padding: 16px 18px;
+    background-color: rgba(30, 44, 37, 0.5);
+    border-width: 2px;
+    border-color: rgb(60, 46, 26);
+    border-radius: 10px;
+}
+
+.guild-join-popup__cost-label {
+    font-size: 22px;
+    color: rgb(168, 152, 124);
+    -unity-font-style: bold;
+}
+
+.guild-join-popup__cost-value {
+    margin-left: auto;
+    font-size: 24px;
+    color: rgb(224, 196, 120);
+    -unity-font-style: bold;
+}
+
+/* Footer actions (취소 / 길드 창설). */
+.guild-join-popup__create-actions {
+    flex-direction: row;
+    padding: 24px 26px 26px;
+}
+
+.guild-join-popup__ghost-btn {
+    flex-grow: 1;
+    height: 58px;
+    margin-right: 12px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 2px;
+    border-color: rgb(60, 46, 26);
+    border-radius: 8px;
+    color: rgb(168, 152, 124);
+    font-size: 22px;
+    -unity-font-style: bold;
+}
+
+.guild-join-popup__primary-btn {
+    flex-grow: 1.4;
+    flex-basis: 0;
+    height: 58px;
+    background-color: rgb(196, 158, 66);
+    border-width: 0;
+    border-radius: 8px;
+    color: rgb(28, 20, 10);
+    font-size: 24px;
+    -unity-font-style: bold;
+}
+
+.guild-join-popup__primary-btn:hover {
+    background-color: rgb(214, 176, 84);
+}

@@ -193,6 +193,8 @@ protocols:
         type: int32
       - name: created_unix_sec
         type: int64
+      - name: notice # 길드 공지 (마스터/부마스터 편집). 빈 문자열 = 공지 없음.
+        type: string
   # 길드 창고 슬롯 (guild_items row). 스택형 전용이라 item_no + amount 만 — item_id/lv/opt 없음.
   - name: guild_item
     fields:
@@ -209,8 +211,41 @@ protocols:
         type: string
       - name: role
         type: enum.guild_role
+      - name: level # 멤버의 유저 레벨 (users.level 섀도우, 조회 시점 스냅샷)
+        type: int32
+      - name: contribution # 멤버 기여도 (B5, 컬럼/표시/정렬만 — 집계 소스 미정이라 현재 항상 0)
+        type: int64
       - name: joined_unix_sec
         type: int64
+  # 가입 신청자 (guild_applicants row + 닉네임/유저 레벨 조인). name/level 은 조회 시점 스냅샷,
+  # message 는 신청 시 첨부한 한 줄 메시지, applied_unix_sec 는 신청 시각.
+  - name: guild_applicant
+    fields:
+      - name: user_id
+        type: cms.user_id
+      - name: name
+        type: string
+      - name: level
+        type: int32
+      - name: message
+        type: string
+      - name: applied_unix_sec
+        type: int64
+  # 길드 알림 피드 행 (guild_notices + 닉네임 조인, B6). actor_name 은 조회 시점 닉네임.
+  - name: guild_notice
+    fields:
+      - name: notice_id
+        type: int64
+      - name: kind
+        type: enum.guild_notice_kind
+      - name: actor_user_id
+        type: cms.user_id
+      - name: actor_name
+        type: string
+      - name: created_unix_sec
+        type: int64
+      - name: unread
+        type: bool
   # 친구 요약 (friends + nicknames + users 조인). 친구 목록/추천/검색이 공유하는 행.
   # intimacy 는 friends 엣지에서만 유효 — 추천/검색 결과에서는 0. online/last_login 은 목록 오픈 시 스냅샷.
   - name: friend_summary

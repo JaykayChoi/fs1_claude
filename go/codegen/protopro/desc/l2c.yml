@@ -351,6 +351,16 @@ protocols:
         type: array.co.guild_member
   - name: guild_leave # 탈퇴 후 호출자는 길드 없음 — 빈 성공
     fields:
+  - name: guild_applicants # 가입 신청자 목록 스냅샷
+    fields:
+      - name: applicants
+        type: array.co.guild_applicant
+  - name: guild_notices_get # 길드 알림 피드 스냅샷
+    fields:
+      - name: notices
+        type: array.co.guild_notice
+  - name: guild_notices_mark_read # 읽음 처리 성공 (빈 페이로드)
+    fields:
   - name: guild_members
     fields:
       - name: members
@@ -372,6 +382,10 @@ protocols:
       - name: guilds
         type: array.co.guild
   - name: guild_set_emblem # 엠블럼만 변경 — 갱신된 길드 스냅샷
+    fields:
+      - name: guild
+        type: co.guild
+  - name: guild_set_notice # 공지만 변경 — 갱신된 길드 스냅샷
     fields:
       - name: guild
         type: co.guild

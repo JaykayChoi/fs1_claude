@@ -1,0 +1,222 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- common.uss first so var() tokens + shared classes (item-icon, hidden, close btn) resolve. -->
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="guild-hud-view.uss" />
+
+    <!-- Root. NO title / close markup: the shared chrome supplies the gold pill, centered "길드"
+         title, and close X while this focused overlay is on top (Auction/Mail pattern). The top
+         ~96px is left clear for that chrome bar (padding-top in USS). The body fills the screen
+         edge-to-edge (rail + content). In-guild only — no-guild players get GuildJoinPopupView. -->
+    <ui:VisualElement name="guild-hud" class="guild-hud">
+
+        <ui:VisualElement name="guild-hud__body" class="guild-hud__body">
+
+            <!-- ═══════ Left rail: 5 tabs (applicants/notices are manager-only) ═══════ -->
+            <ui:VisualElement class="guild-hud__rail">
+                <ui:Button name="guild-hud__tab-info" class="guild-hud__tab guild-hud__tab--active">
+                    <ui:Label class="guild-hud__tab-label" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="guild-hud__tab-members" class="guild-hud__tab">
+                    <ui:Label class="guild-hud__tab-label" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="guild-hud__tab-vault" class="guild-hud__tab">
+                    <ui:Label class="guild-hud__tab-label" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="guild-hud__tab-applicants" class="guild-hud__tab">
+                    <ui:Label class="guild-hud__tab-label" picking-mode="Ignore" />
+                    <ui:Label name="guild-hud__tab-applicants-badge" class="guild-hud__tab-badge hidden" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="guild-hud__tab-notices" class="guild-hud__tab">
+                    <ui:Label class="guild-hud__tab-label" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
+
+            <!-- ═══════ Right content: one panel per tab ═══════ -->
+            <ui:VisualElement class="guild-hud__content">
+
+                <!-- ── Tab: 길드정보 ── -->
+                <ui:VisualElement name="guild-hud__panel-info" class="guild-hud__panel guild-hud__panel-info">
+
+                    <!-- Hero: emblem + name/level/master + exp bar -->
+                    <ui:VisualElement class="guild-hud__info-hero">
+                        <!-- Emblem tile (manager click → emblem modal); FallbackSprite fills a missing image. -->
+                        <ui:VisualElement name="guild-hud__emblem" class="guild-hud__emblem" />
+                        <ui:VisualElement class="guild-hud__info-col">
+                            <ui:Label name="guild-hud__gname" class="guild-hud__gname" />
+                            <ui:VisualElement class="guild-hud__info-chips">
+                                <ui:Label name="guild-hud__glevel" class="guild-hud__chip" />
+                                <ui:Label name="guild-hud__gmaster-chip" class="guild-hud__chip" style="margin-left:12px;" />
+                                <ui:Label name="guild-hud__gmaster" class="guild-hud__master-name" />
+                            </ui:VisualElement>
+                            <ui:VisualElement class="guild-hud__exp-block">
+                                <ui:VisualElement class="guild-hud__exp-head">
+                                    <ui:Label name="guild-hud__exp-label" class="guild-hud__exp-label" />
+                                    <ui:Label name="guild-hud__exp-value" class="guild-hud__exp-value" />
+                                </ui:VisualElement>
+                                <ui:VisualElement class="guild-hud__exp-bar">
+                                    <ui:VisualElement name="guild-hud__exp-fill" class="guild-hud__exp-fill" />
+                                </ui:VisualElement>
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- 4 stat cards -->
+                    <ui:VisualElement class="guild-hud__stat-grid">
+                        <ui:VisualElement class="guild-hud__stat-card">
+                            <ui:Label name="guild-hud__stat-members-label" class="guild-hud__stat-card-label" />
+                            <ui:Label name="guild-hud__stat-members-value" class="guild-hud__stat-card-value" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="guild-hud__stat-card">
+                            <ui:Label name="guild-hud__stat-slots-label" class="guild-hud__stat-card-label" />
+                            <ui:Label name="guild-hud__stat-slots-value" class="guild-hud__stat-card-value" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="guild-hud__stat-card">
+                            <ui:Label name="guild-hud__stat-level-label" class="guild-hud__stat-card-label" />
+                            <ui:Label name="guild-hud__stat-level-value" class="guild-hud__stat-card-value" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="guild-hud__stat-card" style="margin-right:0;">
+                            <ui:Label name="guild-hud__stat-policy-label" class="guild-hud__stat-card-label" />
+                            <ui:Label name="guild-hud__stat-policy-value" class="guild-hud__stat-card-value" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+
+                    <!-- Notice card -->
+                    <ui:VisualElement class="guild-hud__notice-card">
+                        <ui:VisualElement class="guild-hud__notice-head">
+                            <ui:Label name="guild-hud__notice-title" class="guild-hud__section-label" />
+                            <ui:Button name="guild-hud__notice-edit" class="guild-hud__ghost-btn" style="margin-left:auto;" />
+                        </ui:VisualElement>
+                        <ui:Label name="guild-hud__notice-text" class="guild-hud__notice-text" />
+                    </ui:VisualElement>
+
+                    <!-- Permissions bar: role + note, then emblem/leave/disband actions -->
+                    <ui:VisualElement class="guild-hud__perm-bar">
+                        <ui:VisualElement class="guild-hud__perm-col">
+                            <ui:Label name="guild-hud__perm-role" class="guild-hud__perm-role" />
+                            <ui:Label name="guild-hud__perm-note" class="guild-hud__perm-note" />
+                        </ui:VisualElement>
+                        <ui:Button name="guild-hud__emblem-edit" class="guild-hud__primary-btn" />
+                        <ui:Button name="guild-hud__leave" class="guild-hud__danger-btn" />
+                        <ui:Button name="guild-hud__disband" class="guild-hud__danger-btn" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- ── Tab: 길드원 ── -->
+                <ui:VisualElement name="guild-hud__panel-members" class="guild-hud__panel hidden">
+                    <ui:VisualElement class="guild-hud__list-head">
+                        <ui:Label name="guild-hud__members-title" class="guild-hud__title" />
+                        <ui:Label name="guild-hud__members-count" class="guild-hud__chip" style="margin-left:14px;" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="guild-hud__col-head">
+                        <ui:Label class="guild-hud__col guild-hud__col--avatar" />
+                        <ui:Label name="guild-hud__members-col-name" class="guild-hud__col guild-hud__col--grow" />
+                        <ui:Label name="guild-hud__members-col-role" class="guild-hud__col" style="width:120px;" />
+                        <ui:Label name="guild-hud__members-col-level" class="guild-hud__col" style="width:110px;" />
+                        <ui:Label name="guild-hud__members-col-contrib" class="guild-hud__col" style="width:120px;" />
+                        <ui:Label name="guild-hud__members-col-join" class="guild-hud__col" style="width:140px;" />
+                        <ui:Label class="guild-hud__col" style="width:60px;" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="guild-hud__members-list" class="guild-hud__list" touch-scroll-type="Elastic" />
+                    <ui:Label name="guild-hud__members-empty" class="guild-hud__empty hidden" />
+                </ui:VisualElement>
+
+                <!-- ── Tab: 창고 (2-column: 길드 창고 + 내 보관함) ── -->
+                <ui:VisualElement name="guild-hud__panel-vault" class="guild-hud__panel">
+                    <ui:VisualElement class="guild-hud__vault-head">
+                        <ui:Label name="guild-hud__vault-title" class="guild-hud__title" />
+                        <ui:Label name="guild-hud__vault-note" class="guild-hud__note" style="margin-left:auto;" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="guild-hud__vault-cols">
+                        <!-- Guild storage (click an item → withdraw) -->
+                        <ui:VisualElement class="guild-hud__vault-col guild-hud__vault-col--guild">
+                            <ui:VisualElement class="guild-hud__vault-col-head">
+                                <ui:Label name="guild-hud__vault-guild-title" class="guild-hud__vault-col-title" />
+                                <ui:Label name="guild-hud__vault-guild-count" class="guild-hud__vault-col-count" />
+                            </ui:VisualElement>
+                            <ui:ScrollView name="guild-hud__vault-guild-scroll" class="guild-hud__vault-scroll" touch-scroll-type="Elastic">
+                                <ui:VisualElement name="guild-hud__vault-guild-grid" class="guild-hud__vault-grid" />
+                            </ui:ScrollView>
+                            <ui:Label name="guild-hud__vault-guild-foot" class="guild-hud__vault-foot" />
+                        </ui:VisualElement>
+                        <!-- My inventory (click an item → deposit) -->
+                        <ui:VisualElement class="guild-hud__vault-col guild-hud__vault-col--mine">
+                            <ui:VisualElement class="guild-hud__vault-col-head">
+                                <ui:Label name="guild-hud__vault-mine-title" class="guild-hud__vault-col-title" />
+                                <ui:Label name="guild-hud__vault-mine-count" class="guild-hud__vault-col-count" />
+                            </ui:VisualElement>
+                            <ui:ScrollView name="guild-hud__vault-mine-scroll" class="guild-hud__vault-scroll" touch-scroll-type="Elastic">
+                                <ui:VisualElement name="guild-hud__vault-mine-grid" class="guild-hud__vault-grid" />
+                            </ui:ScrollView>
+                            <ui:Label name="guild-hud__vault-mine-foot" class="guild-hud__vault-foot" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <!-- ── Tab: 가입신청 (manager-only) ── -->
+                <ui:VisualElement name="guild-hud__panel-applicants" class="guild-hud__panel hidden">
+                    <ui:VisualElement class="guild-hud__list-head">
+                        <ui:Label name="guild-hud__applicants-title" class="guild-hud__title" />
+                        <ui:Label name="guild-hud__applicants-count" class="guild-hud__chip" style="margin-left:14px;" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="guild-hud__applicants-list" class="guild-hud__list" touch-scroll-type="Elastic" />
+                    <ui:Label name="guild-hud__applicants-empty" class="guild-hud__empty hidden" />
+                </ui:VisualElement>
+
+                <!-- ── Tab: 알림 (manager-only) ── -->
+                <ui:VisualElement name="guild-hud__panel-notices" class="guild-hud__panel hidden">
+                    <ui:VisualElement class="guild-hud__list-head">
+                        <ui:Label name="guild-hud__notices-title" class="guild-hud__title" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="guild-hud__notices-list" class="guild-hud__list" touch-scroll-type="Elastic" />
+                    <ui:Label name="guild-hud__notices-empty" class="guild-hud__empty hidden" />
+                </ui:VisualElement>
+
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- ══════════════════ Inline modals (absolute overlays) ══════════════════ -->
+
+        <!-- 엠블럼변경 -->
+        <ui:VisualElement name="guild-hud__emblem-modal" class="guild-hud__modal hidden">
+            <ui:VisualElement name="guild-hud__em-panel" class="guild-hud__modal-panel">
+                <ui:VisualElement class="guild-hud__modal-head">
+                    <ui:Label name="guild-hud__em-title" class="guild-hud__modal-title" />
+                    <ui:Button name="guild-hud__em-close" class="common__close-btn" />
+                </ui:VisualElement>
+                <ui:ScrollView name="guild-hud__em-scroll" class="guild-hud__em-scroll" touch-scroll-type="Elastic">
+                    <ui:VisualElement name="guild-hud__em-grid" class="guild-hud__em-grid" />
+                </ui:ScrollView>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- 공지 편집 -->
+        <ui:VisualElement name="guild-hud__notice-modal" class="guild-hud__modal hidden">
+            <ui:VisualElement name="guild-hud__nm-panel" class="guild-hud__modal-panel">
+                <ui:VisualElement class="guild-hud__modal-head">
+                    <ui:Label name="guild-hud__nm-title" class="guild-hud__modal-title" />
+                    <ui:Button name="guild-hud__nm-close" class="common__close-btn" />
+                </ui:VisualElement>
+                <ui:TextField name="guild-hud__nm-input" class="guild-hud__field-input guild-hud__field-input--multiline" multiline="true" />
+                <ui:VisualElement class="guild-hud__modal-actions">
+                    <ui:Button name="guild-hud__nm-cancel" class="guild-hud__ghost-btn" />
+                    <ui:Button name="guild-hud__nm-confirm" class="guild-hud__primary-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- 멤버관리메뉴 -->
+        <ui:VisualElement name="guild-hud__manage-modal" class="guild-hud__modal hidden">
+            <ui:VisualElement name="guild-hud__mm-panel" class="guild-hud__modal-panel">
+                <ui:VisualElement class="guild-hud__modal-head">
+                    <ui:Label name="guild-hud__mm-name" class="guild-hud__modal-title" />
+                    <ui:Button name="guild-hud__mm-close" class="common__close-btn" />
+                </ui:VisualElement>
+                <ui:Button name="guild-hud__mm-appoint-vice" class="guild-hud__ghost-btn guild-hud__mm-action" />
+                <ui:Button name="guild-hud__mm-remove-vice" class="guild-hud__ghost-btn guild-hud__mm-action" />
+                <ui:Button name="guild-hud__mm-transfer" class="guild-hud__ghost-btn guild-hud__mm-action" />
+                <ui:Button name="guild-hud__mm-kick" class="guild-hud__danger-btn guild-hud__mm-action" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+    </ui:VisualElement>
+</ui:UXML>

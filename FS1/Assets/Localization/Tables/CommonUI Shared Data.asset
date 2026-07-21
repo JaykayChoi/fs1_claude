@@ -639,6 +639,390 @@ MonoBehaviour:
     m_Key: Loc_Auction_Toast_ProceedsReceived
     m_Metadata:
       m_Items: []
+  - m_Id: 30600318873415680
+    m_Key: Loc_Guild_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941632
+    m_Key: Loc_Top_Guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941633
+    m_Key: Loc_Guild_Tab_Info
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941634
+    m_Key: Loc_Guild_Tab_Members
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941635
+    m_Key: Loc_Guild_Tab_Vault
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941636
+    m_Key: Loc_Guild_Tab_Applicants
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941637
+    m_Key: Loc_Guild_Tab_Notices
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941638
+    m_Key: Loc_Guild_ChangeEmblem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941639
+    m_Key: Loc_Guild_Notice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318927941640
+    m_Key: Loc_Guild_EditNotice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135936
+    m_Key: Loc_Guild_Leave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135937
+    m_Key: Loc_Guild_Disband
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135938
+    m_Key: Loc_Guild_Col_Name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135939
+    m_Key: Loc_Guild_Col_Role
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135940
+    m_Key: Loc_Guild_Col_Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135941
+    m_Key: Loc_Guild_Col_Contribution
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135942
+    m_Key: Loc_Guild_Members_Empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135943
+    m_Key: Loc_Guild_Vault
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135944
+    m_Key: Loc_Guild_Vault_Empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135945
+    m_Key: Loc_Guild_Applicants_Empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135946
+    m_Key: Loc_Guild_Notices_Empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135947
+    m_Key: Loc_Guild_Create
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135948
+    m_Key: Loc_Guild_Browse_Empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135949
+    m_Key: Loc_Guild_Search_Placeholder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135950
+    m_Key: Loc_Guild_Create_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135951
+    m_Key: Loc_Guild_Create_NameLabel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135952
+    m_Key: Loc_Guild_Create_PolicyLabel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135953
+    m_Key: Loc_Guild_Policy_Auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135954
+    m_Key: Loc_Guild_Policy_Approval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135955
+    m_Key: Loc_Guild_Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135956
+    m_Key: Loc_Guild_Create_Confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135957
+    m_Key: Loc_Guild_Save
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135958
+    m_Key: Loc_Guild_AppointVice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135959
+    m_Key: Loc_Guild_RemoveVice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135960
+    m_Key: Loc_Guild_TransferMaster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135961
+    m_Key: Loc_Guild_Kick
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135962
+    m_Key: Loc_Guild_LevelFmt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135963
+    m_Key: Loc_Guild_MembersFmt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135964
+    m_Key: Loc_Guild_Notice_Empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135965
+    m_Key: Loc_Guild_Manage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135966
+    m_Key: Loc_Guild_ApplicantFmt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135967
+    m_Key: Loc_Guild_Approve
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135968
+    m_Key: Loc_Guild_Reject
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135969
+    m_Key: Loc_Guild_VaultCountFmt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135970
+    m_Key: Loc_Guild_Role_Master
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135971
+    m_Key: Loc_Guild_Role_Vice
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135972
+    m_Key: Loc_Guild_Role_Member
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135973
+    m_Key: Loc_Guild_SomeMember
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135974
+    m_Key: Loc_Guild_Notice_Application
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135975
+    m_Key: Loc_Guild_Notice_Approved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135976
+    m_Key: Loc_Guild_Notice_Rejected
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135977
+    m_Key: Loc_Guild_Notice_Kicked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135978
+    m_Key: Loc_Guild_Notice_RoleChanged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135979
+    m_Key: Loc_Guild_Join
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135980
+    m_Key: Loc_Guild_BrowseSubFmt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30600318932135981
+    m_Key: Loc_Guild_Create_NameRequired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646370775040
+    m_Key: Loc_GuildJoin_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798464
+    m_Key: Loc_GuildJoin_Desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798465
+    m_Key: Loc_GuildJoin_Perk_Vault_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798466
+    m_Key: Loc_GuildJoin_Perk_Vault_Desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798467
+    m_Key: Loc_GuildJoin_Perk_Fleet_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798468
+    m_Key: Loc_GuildJoin_Perk_Fleet_Desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798469
+    m_Key: Loc_GuildJoin_Perk_Chat_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798470
+    m_Key: Loc_GuildJoin_Perk_Chat_Desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798471
+    m_Key: Loc_GuildJoin_JoinCard_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798472
+    m_Key: Loc_GuildJoin_JoinCard_Sub
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798473
+    m_Key: Loc_GuildJoin_JoinCard_Desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798474
+    m_Key: Loc_GuildJoin_JoinCard_Cta
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798475
+    m_Key: Loc_GuildJoin_CreateCard_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798476
+    m_Key: Loc_GuildJoin_CreateCard_Sub
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798477
+    m_Key: Loc_GuildJoin_CreateCard_Desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798478
+    m_Key: Loc_GuildJoin_CostFmt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798479
+    m_Key: Loc_GuildJoin_Later
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798480
+    m_Key: Loc_GuildJoin_Search_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798481
+    m_Key: Loc_GuildJoin_Search_Placeholder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798482
+    m_Key: Loc_GuildJoin_Search_Empty
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798483
+    m_Key: Loc_GuildJoin_Create_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798484
+    m_Key: Loc_GuildJoin_Emblem
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798485
+    m_Key: Loc_GuildJoin_Name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798486
+    m_Key: Loc_GuildJoin_NameHint
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798487
+    m_Key: Loc_GuildJoin_Policy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798488
+    m_Key: Loc_GuildJoin_Policy_Approval
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798489
+    m_Key: Loc_GuildJoin_Policy_Approval_Desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798490
+    m_Key: Loc_GuildJoin_Policy_Auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798491
+    m_Key: Loc_GuildJoin_Policy_Auto_Desc
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798492
+    m_Key: Loc_GuildJoin_CreateCost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798493
+    m_Key: Loc_GuildJoin_Cancel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798494
+    m_Key: Loc_GuildJoin_Create_Confirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798495
+    m_Key: Loc_GuildJoin_LvFmt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798496
+    m_Key: Loc_GuildJoin_MembersFmt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798497
+    m_Key: Loc_GuildJoin_Full
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798498
+    m_Key: Loc_GuildJoin_Join
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798499
+    m_Key: Loc_GuildJoin_Apply
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30760646500798500
+    m_Key: Loc_GuildJoin_NameRequired
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30788206030868480
+    m_Key: Loc_Guild_LeaveConfirm
+    m_Metadata:
+      m_Items: []
+  - m_Id: 30788206169280512
+    m_Key: Loc_Guild_DisbandConfirm
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

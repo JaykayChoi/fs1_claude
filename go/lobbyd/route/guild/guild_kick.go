@@ -2,6 +2,7 @@
 package guild
 
 import (
+	"fs1/cms"
 	"fs1/common/zapper"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
@@ -58,6 +59,10 @@ func handleKick(c *gin.Context) {
 	if err := notifier.SendGuildKickedNotification(packet.UserId, guild.GuildId); err != nil {
 		zapper.Warn("guild_kick: SendGuildKickedNotification failed",
 			"GuildId", guild.GuildId, "UserId", packet.UserId, "Error", err)
+	}
+	// B6 feed: record the "kicked" notice (best-effort, not in the tx).
+	if err := wdb.WriteGuildNotice(guild.GuildId, guild.ServerId, cms.GuildNoticeKindKicked, packet.UserId); err != nil {
+		zapper.Warn("guild_kick: WriteGuildNotice failed", "GuildId", guild.GuildId, "Error", err)
 	}
 
 	respGuild, respMembers, err := buildGuildResult(guild.GuildId)

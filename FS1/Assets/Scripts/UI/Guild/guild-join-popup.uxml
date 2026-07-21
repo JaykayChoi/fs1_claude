@@ -1,0 +1,78 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- common.uss first so var() tokens + shared classes (.popup__backdrop, .common__close-btn,
+         .item-icon, .hidden) resolve. -->
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="guild-join-popup.uss" />
+
+    <!-- PopupViewBase contract: root's first child is __backdrop (tap → close); backdrop's first
+         child is __panel (StopPropagation). The panel is a transparent centering wrapper holding the
+         two view-cards (search / create); only one is visible at a time so switching views changes
+         the visible card size (create is narrower). Search is the landing view when the player has
+         no guild (there is no separate intro/landing card). -->
+    <ui:VisualElement name="guild-join-popup__backdrop" class="popup__backdrop guild-join-popup__backdrop">
+        <ui:VisualElement name="guild-join-popup__panel" class="guild-join-popup__panel" picking-mode="Ignore">
+
+            <!-- ═══════════════ Search view (길드 찾기) — the landing view (opens here when no-guild) ═══════════════ -->
+            <ui:VisualElement name="guild-join-popup__search" class="guild-join-popup__card guild-join-popup__search">
+                <!-- Head: 길드 찾기 title, refresh button (right of title), a flex spacer, then the
+                     길드 창설 button and the close-X grouped at the right. No back button — search is
+                     the landing view, so there is nowhere to go back to. -->
+                <ui:VisualElement class="guild-join-popup__view-head">
+                    <ui:Label name="guild-join-popup__search-title" class="guild-join-popup__view-title" />
+                    <ui:Button name="guild-join-popup__search-refresh" class="guild-join-popup__refresh-btn" />
+                    <ui:VisualElement class="guild-join-popup__head-spacer" picking-mode="Ignore" />
+                    <ui:Button name="guild-join-popup__search-create" class="guild-join-popup__head-create-btn" />
+                    <ui:Button name="guild-join-popup__search-close" class="common__close-btn" />
+                </ui:VisualElement>
+                <ui:VisualElement class="guild-join-popup__search-box">
+                    <ui:TextField name="guild-join-popup__search-input" class="guild-join-popup__search-input" />
+                    <ui:Label name="guild-join-popup__search-placeholder" class="guild-join-popup__search-placeholder" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:ScrollView name="guild-join-popup__search-list" class="guild-join-popup__list" touch-scroll-type="Elastic" />
+                <ui:Label name="guild-join-popup__search-empty" class="guild-join-popup__empty hidden" />
+            </ui:VisualElement>
+
+            <!-- ═══════════════ Create view (새 길드 창설) ═══════════════ -->
+            <ui:VisualElement name="guild-join-popup__create" class="guild-join-popup__card guild-join-popup__create hidden">
+                <ui:VisualElement class="guild-join-popup__view-head">
+                    <ui:Button name="guild-join-popup__create-back" class="guild-join-popup__back-btn" />
+                    <ui:Label name="guild-join-popup__create-title" class="guild-join-popup__view-title" />
+                    <ui:VisualElement class="guild-join-popup__head-spacer" picking-mode="Ignore" />
+                    <ui:Button name="guild-join-popup__create-close" class="common__close-btn" />
+                </ui:VisualElement>
+
+                <ui:Label name="guild-join-popup__cc-emblem-label" class="guild-join-popup__field-label" />
+                <ui:ScrollView name="guild-join-popup__cc-emblem-scroll" class="guild-join-popup__emblem-scroll" touch-scroll-type="Elastic">
+                    <ui:VisualElement name="guild-join-popup__cc-emblem-grid" class="guild-join-popup__emblem-grid" />
+                </ui:ScrollView>
+
+                <ui:Label name="guild-join-popup__cc-name-label" class="guild-join-popup__field-label" />
+                <ui:TextField name="guild-join-popup__cc-name" class="guild-join-popup__field-input" />
+                <ui:Label name="guild-join-popup__cc-name-hint" class="guild-join-popup__field-hint" />
+
+                <ui:Label name="guild-join-popup__cc-policy-label" class="guild-join-popup__field-label" />
+                <ui:VisualElement class="guild-join-popup__policy-row">
+                    <ui:Button name="guild-join-popup__cc-policy-approval" class="guild-join-popup__policy-opt guild-join-popup__policy-opt--active">
+                        <ui:Label name="guild-join-popup__cc-policy-approval-title" class="guild-join-popup__policy-title" picking-mode="Ignore" />
+                        <ui:Label name="guild-join-popup__cc-policy-approval-desc" class="guild-join-popup__policy-desc" picking-mode="Ignore" />
+                    </ui:Button>
+                    <ui:Button name="guild-join-popup__cc-policy-auto" class="guild-join-popup__policy-opt">
+                        <ui:Label name="guild-join-popup__cc-policy-auto-title" class="guild-join-popup__policy-title" picking-mode="Ignore" />
+                        <ui:Label name="guild-join-popup__cc-policy-auto-desc" class="guild-join-popup__policy-desc" picking-mode="Ignore" />
+                    </ui:Button>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="guild-join-popup__cost-row">
+                    <ui:Label name="guild-join-popup__cc-cost-label" class="guild-join-popup__cost-label" />
+                    <ui:Label name="guild-join-popup__cc-cost-value" class="guild-join-popup__cost-value" />
+                </ui:VisualElement>
+
+                <ui:VisualElement class="guild-join-popup__create-actions">
+                    <ui:Button name="guild-join-popup__cc-cancel" class="guild-join-popup__ghost-btn" />
+                    <ui:Button name="guild-join-popup__cc-submit" class="guild-join-popup__primary-btn" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

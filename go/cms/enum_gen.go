@@ -1035,6 +1035,65 @@ func IsValidGuildRole(val int32) bool {
 	return val >= int32(GuildRoleMaster) && val < int32(GuildRoleMax)
 }
 
+// EGuildNoticeKind is enumeration
+type EGuildNoticeKind uint8
+
+const (
+	GuildNoticeKindApplication EGuildNoticeKind = 0
+	GuildNoticeKindApproved    EGuildNoticeKind = 1
+	GuildNoticeKindRejected    EGuildNoticeKind = 2
+	GuildNoticeKindKicked      EGuildNoticeKind = 3
+	GuildNoticeKindRoleChanged EGuildNoticeKind = 4
+)
+const GuildNoticeKindMax EGuildNoticeKind = 5
+
+var gGuildNoticeKindValues = map[string]EGuildNoticeKind{
+	"Application": GuildNoticeKindApplication,
+	"Approved":    GuildNoticeKindApproved,
+	"Rejected":    GuildNoticeKindRejected,
+	"Kicked":      GuildNoticeKindKicked,
+	"RoleChanged": GuildNoticeKindRoleChanged,
+}
+
+var gGuildNoticeKindNames = map[EGuildNoticeKind]string{
+	GuildNoticeKindApplication: "Application",
+	GuildNoticeKindApproved:    "Approved",
+	GuildNoticeKindRejected:    "Rejected",
+	GuildNoticeKindKicked:      "Kicked",
+	GuildNoticeKindRoleChanged: "RoleChanged",
+}
+
+func (this EGuildNoticeKind) String() string {
+	if s, ok := gGuildNoticeKindNames[this]; ok {
+		return s
+	}
+	return "EGuildNoticeKind(" + strconv.FormatInt(int64(this), 10) + ")"
+}
+
+func (this *EGuildNoticeKind) Set(name string) error {
+	if e, ok := gGuildNoticeKindValues[name]; ok {
+		*this = e
+		return nil
+	}
+	return fmt.Errorf("EGuildNoticeKind: undefined enum name")
+}
+
+func (this EGuildNoticeKind) MarshalJSON() ([]byte, error) {
+	return json.Marshal(this.String())
+}
+
+func (this *EGuildNoticeKind) UnmarshalJSON(data []byte) error {
+	var name string
+	if err := json.Unmarshal(data, &name); err != nil {
+		return err
+	}
+	return this.Set(name)
+}
+
+func IsValidGuildNoticeKind(val int32) bool {
+	return val >= int32(GuildNoticeKindApplication) && val < int32(GuildNoticeKindMax)
+}
+
 // EInventoryCategory is enumeration
 type EInventoryCategory uint8
 

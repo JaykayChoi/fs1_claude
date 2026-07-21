@@ -24,17 +24,18 @@ namespace FS1.Backend
     public interface IGuildBackend
     {
         // guild/create — create a new guild with the caller as its Master (1-member guild). Charges
-        // the GuildCreateCost gold in the same tx (0 = free). The L2C.GuildCreate response carries
-        // the new guild + members (self as master) + the gold ItemDiff (cost).
+        // the GuildCreateCost gold in the same tx (0 = free). `emblemNo` is the create-time emblem
+        // pick (0/unknown → default guild_amblem_001). The L2C.GuildCreate response carries the new
+        // guild + members (self as master) + the gold ItemDiff (cost).
         UniTask<NetworkResponse<GuildCreate>> CreateGuildAsync(
-            string name, EGuildJoinPolicy joinPolicy,
+            string name, EGuildJoinPolicy joinPolicy, int emblemNo,
             Action<GuildCreate> onSuccess = null,
             Action<Proto> onError = null);
 
         // guild/join — apply to / join an existing guild by id (auto or approval per join_policy).
         // Localbackend single-player: no-op success, empty payload (SF-3).
         UniTask<NetworkResponse<GuildJoin>> JoinGuildAsync(
-            GuildId guildId,
+            GuildId guildId, string message,
             Action<GuildJoin> onSuccess = null,
             Action<Proto> onError = null);
 
@@ -104,10 +105,35 @@ namespace FS1.Backend
             Action<GuildSearch> onSuccess = null,
             Action<Proto> onError = null);
 
+        // guild/applicants — manager reads the pending join-applicant list (B2). Localbackend: always
+        // empty (SF-3 — no cross-player applicants in single-player).
+        UniTask<NetworkResponse<GuildApplicants>> GetApplicantsAsync(
+            GuildId guildId,
+            Action<GuildApplicants> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // guild/noticesGet — manager reads the guild notice feed (알림, B6). Localbackend: always empty
+        // (SF-3 — no local social events write notices).
+        UniTask<NetworkResponse<GuildNoticesGet>> GetNoticesAsync(
+            Action<GuildNoticesGet> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // guild/noticesMarkRead — manager marks the feed all-read (B6). Localbackend: no-op (empty feed).
+        UniTask<NetworkResponse<GuildNoticesMarkRead>> MarkNoticesReadAsync(
+            Action<GuildNoticesMarkRead> onSuccess = null,
+            Action<Proto> onError = null);
+
         // guild/setEmblem — manager sets the guild emblem (existence-checked, ungated). Localbackend: REAL.
         UniTask<NetworkResponse<GuildSetEmblem>> SetEmblemAsync(
             int emblemNo,
             Action<GuildSetEmblem> onSuccess = null,
+            Action<Proto> onError = null);
+
+        // guild/setNotice — manager edits the guild notice (공지, length-checked; empty clears it).
+        // Localbackend: REAL (the notice is a guild-level field the solo master owns).
+        UniTask<NetworkResponse<GuildSetNotice>> SetNoticeAsync(
+            string notice,
+            Action<GuildSetNotice> onSuccess = null,
             Action<Proto> onError = null);
 
         // guild/storageGet — read the shared vault contents (plain read). Localbackend: REAL.

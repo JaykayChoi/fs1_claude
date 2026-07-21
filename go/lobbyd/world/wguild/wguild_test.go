@@ -2,6 +2,7 @@ package wguild
 
 import (
 	"fs1/cms"
+	"strings"
 	"testing"
 )
 
@@ -36,6 +37,40 @@ func TestCalcLevel(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := calcLevel(rows, tc.exp); got != tc.want {
 				t.Fatalf("calcLevel(exp=%d) = %d, want %d", tc.exp, got, tc.want)
+			}
+		})
+	}
+}
+
+// TestIsValidGuildNotice pins the notice length gate (B1). The cap is a rune count (NOT byte
+// count) so multi-byte Korean text is measured the same way as ASCII; an empty notice is valid
+// (it clears the notice). This is the exact surface the localbackend twin
+// LocalGuildWorld.IsValidGuildNotice must mirror.
+func TestIsValidGuildNotice(t *testing.T) {
+	max := int(GuildNoticeMaxLength)
+
+	cases := []struct {
+		name   string
+		notice string
+		want   bool
+	}{
+		{"empty clears -> valid", "", true},
+		{"short ascii -> valid", "guild notice", true},
+		{"short korean -> valid", "우리 길드 공지입니다", true},
+		{"exactly max ascii -> valid", strings.Repeat("a", max), true},
+		{"one over max ascii -> invalid", strings.Repeat("a", max+1), false},
+		{"exactly max korean -> valid", strings.Repeat("가", max), true},
+		{"one over max korean -> invalid", strings.Repeat("가", max+1), false},
+		// Rune-not-byte proof: 100 Korean runes are 300 UTF-8 bytes but only 100 runes, so a
+		// byte-based cap would wrongly reject this; the rune cap accepts it.
+		{"multibyte counted by rune not byte -> valid", strings.Repeat("가", 100), true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := IsValidGuildNotice(tc.notice); got != tc.want {
+				t.Fatalf("IsValidGuildNotice(runes=%d) = %v, want %v",
+					len([]rune(tc.notice)), got, tc.want)
 			}
 		})
 	}

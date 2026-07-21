@@ -37,6 +37,9 @@ namespace FS1.Backend.Local
 
         [Column("created_unix_sec")]
         public long CreatedUnixSec { get; set; }
+
+        [Column("notice")]
+        public string Notice { get; set; }
     }
 
     public sealed class GuildMemberRow
@@ -52,6 +55,12 @@ namespace FS1.Backend.Local
 
         [Column("role")]
         public int Role { get; set; }
+
+        [Column("level")]
+        public int Level { get; set; }
+
+        [Column("contribution")]
+        public long Contribution { get; set; }
 
         [Column("joined_unix_sec")]
         public long JoinedUnixSec { get; set; }
@@ -113,6 +122,9 @@ namespace FS1.Backend.Local
         // set-emblem tx: single-table UPDATE guilds SET emblem_no.
         UniTask SaveGuildSetEmblemAsync(long userId, long guildId, int emblemNo);
 
+        // set-notice tx: single-table UPDATE guilds SET notice.
+        UniTask SaveGuildSetNoticeAsync(long userId, long guildId, string notice);
+
         // storage DEPOSIT tx: consume `amount` of `itemNo` from the itemstore (warehouse, DeductStack)
         // then UPSERT guild_items amount += `amount`. ONE atomic tx, ascending items(8) ->
         // guild_items(23). The caller validated warehouse sufficiency + stackable-only + slot cap
@@ -150,7 +162,7 @@ namespace FS1.Backend.Local
             }
             return await backend.Db.QueryAsync<GuildRow>(
                 "SELECT user_id, guild_id, server_id, master_user_id, name, join_policy, exp, " +
-                "emblem_no, created_unix_sec FROM guilds WHERE user_id = ?",
+                "emblem_no, created_unix_sec, notice FROM guilds WHERE user_id = ?",
                 backend.ActiveSaveId.Value.Value);
         }
 
@@ -161,8 +173,10 @@ namespace FS1.Backend.Local
                 return new List<GuildMemberRow>();
             }
             return await backend.Db.QueryAsync<GuildMemberRow>(
-                "SELECT user_id, guild_id, member_user_id, role, joined_unix_sec " +
-                "FROM guild_members WHERE user_id = ? ORDER BY joined_unix_sec",
+                "SELECT gm.user_id, gm.guild_id, gm.member_user_id, gm.role, " +
+                "COALESCE(u.level, 1) AS level, gm.contribution, gm.joined_unix_sec " +
+                "FROM guild_members gm LEFT JOIN users u ON gm.member_user_id = u.user_id " +
+                "WHERE gm.user_id = ? ORDER BY gm.joined_unix_sec",
                 backend.ActiveSaveId.Value.Value);
         }
 
@@ -242,6 +256,16 @@ namespace FS1.Backend.Local
                 conn.Execute(
                     "UPDATE guilds SET emblem_no = ? WHERE user_id = ? AND guild_id = ?",
                     emblemNo, userId, guildId);
+            });
+        }
+
+        public async UniTask SaveGuildSetNoticeAsync(long userId, long guildId, string notice)
+        {
+            await backend.Db.RunInTransactionAsync(conn =>
+            {
+                conn.Execute(
+                    "UPDATE guilds SET notice = ? WHERE user_id = ? AND guild_id = ?",
+                    notice, userId, guildId);
             });
         }
 

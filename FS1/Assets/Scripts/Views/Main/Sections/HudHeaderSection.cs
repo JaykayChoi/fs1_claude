@@ -73,6 +73,8 @@ namespace FS1.Views.Main.Sections
         // Opens the 거래소 HUD when the auction button is tapped. Unlock-gated by UnlockNoAuction
         // through auctionBinder (BindEvents), like the other top-right buttons.
         private readonly IAuctionHudService auctionHudService;
+        // 길드 HUD opener for the top-right guild button (direct-wired, no unlock gate).
+        private readonly IGuildHudService guildHudService;
 
         // Opens the MainQuestGuide highlight when the quest section is tapped and no reward is
         // claimable.
@@ -102,6 +104,7 @@ namespace FS1.Views.Main.Sections
         private Button crewButton;
         private Button fleetButton;
         private Button auctionButton;
+        private Button guildButton;
 
         // Unlock binders for the top-right cluster. Each owns its button's click (routed through
         // the unlock toast gate) and is the single writer of the wrapping fbtn-col's hidden class
@@ -121,6 +124,7 @@ namespace FS1.Views.Main.Sections
         private StrokeFillLabel crewLabel;
         private StrokeFillLabel fleetLabel;
         private StrokeFillLabel auctionLabel;
+        private StrokeFillLabel guildLabel;
         private StrokeFillLabel eventLabel;
         private StrokeFillLabel mailLabel;
         private StrokeFillLabel storageLabel;
@@ -129,6 +133,7 @@ namespace FS1.Views.Main.Sections
         public HudHeaderSection(
             VisualElement root, MainViewModel viewModel, IReadOnlyList<VectorImage> burstIcons,
             FleetPopupFactory fleetPopupFactory, IAuctionHudService auctionHudService,
+            IGuildHudService guildHudService,
             IMainQuestGuideService mainQuestGuideService,
             IQuestIdleTriggerNotifier questIdleTrigger)
             : base(root, viewModel)
@@ -136,6 +141,7 @@ namespace FS1.Views.Main.Sections
             this.burstIcons = burstIcons;
             this.fleetPopupFactory = fleetPopupFactory;
             this.auctionHudService = auctionHudService;
+            this.guildHudService = guildHudService;
             this.mainQuestGuideService = mainQuestGuideService;
             this.questIdleTrigger = questIdleTrigger;
         }
@@ -198,12 +204,14 @@ namespace FS1.Views.Main.Sections
             crewButton = root.Q<Button>("main-hud__crew-button");
             fleetButton = root.Q<Button>("main-hud__fleet-button");
             auctionButton = root.Q<Button>("main-hud__auction-button");
+            guildButton = root.Q<Button>("main-hud__guild-button");
 
             expandRow = root.Q<VisualElement>("main-hud__expand-row");
             unfoldLabel = root.Q<StrokeFillLabel>("main-hud__unfold-label");
             crewLabel = root.Q<StrokeFillLabel>("main-hud__crew-label");
             fleetLabel = root.Q<StrokeFillLabel>("main-hud__fleet-label");
             auctionLabel = root.Q<StrokeFillLabel>("main-hud__auction-label");
+            guildLabel = root.Q<StrokeFillLabel>("main-hud__guild-label");
             eventLabel = root.Q<StrokeFillLabel>("main-hud__event-label");
             mailLabel = root.Q<StrokeFillLabel>("main-hud__mail-label");
             storageLabel = root.Q<StrokeFillLabel>("main-hud__storage-label");
@@ -241,6 +249,8 @@ namespace FS1.Views.Main.Sections
             auctionBinder = UnlockBinder.Bind(
                 auctionButton, auctionButton?.parent, UnlockNoAuction.Value, viewModel,
                 OpenAuctionHud);
+            // 길드 — direct-wired (no unlock gate; always available once the top-right cluster shows).
+            if (guildButton != null) guildButton.clicked += OpenGuildHud;
 
             viewModel.PlayerName.ValueChanged += OnPlayerNameChanged;
             viewModel.XpProgress.ValueChanged += OnXpProgressChanged;
@@ -346,6 +356,7 @@ namespace FS1.Views.Main.Sections
             SetLabel(crewLabel, "Loc_Top_Crew");
             SetLabel(fleetLabel, "Loc_Top_Fleet");
             SetLabel(auctionLabel, "Loc_Top_Auction");
+            SetLabel(guildLabel, "Loc_Top_Guild");
             SetLabel(eventLabel, "Loc_Top_Event");
             SetLabel(mailLabel, "Loc_Top_Mail");
             SetLabel(storageLabel, "Loc_Top_Storage");
@@ -848,6 +859,12 @@ namespace FS1.Views.Main.Sections
         private void OpenAuctionHud()
         {
             auctionHudService?.Open();
+        }
+
+        // Open the 길드 HUD (a focused overlay like 거래소/Mail) from the top-right guild button.
+        private void OpenGuildHud()
+        {
+            guildHudService?.Open();
         }
     }
 }

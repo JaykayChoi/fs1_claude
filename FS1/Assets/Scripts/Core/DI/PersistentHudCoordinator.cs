@@ -3,6 +3,7 @@ using FS1.Core.Navigation;
 using FS1.Core.Popup;
 using FS1.Models.Application;
 using FS1.Views.Auction;
+using FS1.Views.Guild;
 using FS1.Views.Common;
 using FS1.Views.Homestead;
 using FS1.Views.Mail;
@@ -265,6 +266,9 @@ namespace FS1.Core.DI
             // Auction HUD — same rationale as Mail: AuctionHudService calls
             // resolver.Resolve<AuctionHudView>() on Open(), so Awake/Start must already have run.
             resolver.Resolve<AuctionHudView>();
+            // Guild HUD — same rationale: GuildHudService calls resolver.Resolve<GuildHudView>()
+            // on Open(), so Awake/Start must already have run.
+            resolver.Resolve<GuildHudView>();
 
             persistentHudCreated = true;
 

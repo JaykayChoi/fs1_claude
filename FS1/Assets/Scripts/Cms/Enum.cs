@@ -874,7 +874,8 @@ namespace FS1.Cms
         GuildKicked = 4,
         GuildMasterChanged = 5,
         GuildRoleChanged = 6,
-        Max = 7
+        FriendHelped = 7,
+        Max = 8
     }
 
     public static class EGameEventTypeExtensions
@@ -888,6 +889,7 @@ namespace FS1.Cms
             { "GuildKicked", EGameEventType.GuildKicked },
             { "GuildMasterChanged", EGameEventType.GuildMasterChanged },
             { "GuildRoleChanged", EGameEventType.GuildRoleChanged },
+            { "FriendHelped", EGameEventType.FriendHelped },
         };
         
         private static readonly Dictionary<EGameEventType, string> valueToName = new Dictionary<EGameEventType, string>
@@ -899,9 +901,10 @@ namespace FS1.Cms
             { EGameEventType.GuildKicked, "GuildKicked" },
             { EGameEventType.GuildMasterChanged, "GuildMasterChanged" },
             { EGameEventType.GuildRoleChanged, "GuildRoleChanged" },
+            { EGameEventType.FriendHelped, "FriendHelped" },
         };
         
-        public const int Max = 7;
+        public const int Max = 8;
         
         public static bool IsValid(this EGameEventType value)
         {
@@ -1092,6 +1095,69 @@ namespace FS1.Cms
         }
         
         public static EGuildRole Parse(string name)
+        {
+            if (nameToValue.TryGetValue(name, out var value))
+            {
+                return value;
+            }
+            throw new ArgumentException($"Invalid enum name: {name}", nameof(name));
+        }
+    }
+    
+
+    public enum EGuildNoticeKind : byte
+    {
+        Application = 0,
+        Approved = 1,
+        Rejected = 2,
+        Kicked = 3,
+        RoleChanged = 4,
+        Max = 5
+    }
+
+    public static class EGuildNoticeKindExtensions
+    {
+        private static readonly Dictionary<string, EGuildNoticeKind> nameToValue = new Dictionary<string, EGuildNoticeKind>(StringComparer.OrdinalIgnoreCase)
+        {
+            { "Application", EGuildNoticeKind.Application },
+            { "Approved", EGuildNoticeKind.Approved },
+            { "Rejected", EGuildNoticeKind.Rejected },
+            { "Kicked", EGuildNoticeKind.Kicked },
+            { "RoleChanged", EGuildNoticeKind.RoleChanged },
+        };
+        
+        private static readonly Dictionary<EGuildNoticeKind, string> valueToName = new Dictionary<EGuildNoticeKind, string>
+        {
+            { EGuildNoticeKind.Application, "Application" },
+            { EGuildNoticeKind.Approved, "Approved" },
+            { EGuildNoticeKind.Rejected, "Rejected" },
+            { EGuildNoticeKind.Kicked, "Kicked" },
+            { EGuildNoticeKind.RoleChanged, "RoleChanged" },
+        };
+        
+        public const int Max = 5;
+        
+        public static bool IsValid(this EGuildNoticeKind value)
+        {
+            return value < EGuildNoticeKind.Max;
+        }
+        
+        public static bool IsValid(int value)
+        {
+            return value >= 0 && value < Max;
+        }
+        
+        public static string ToName(this EGuildNoticeKind value)
+        {
+            return valueToName.TryGetValue(value, out var name) ? name : value.ToString();
+        }
+        
+        public static bool TryParse(string name, out EGuildNoticeKind value)
+        {
+            return nameToValue.TryGetValue(name, out value);
+        }
+        
+        public static EGuildNoticeKind Parse(string name)
         {
             if (nameToValue.TryGetValue(name, out var value))
             {

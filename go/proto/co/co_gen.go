@@ -123,6 +123,7 @@ type FGuild struct {
 	Exp            int64
 	EmblemNo       int32
 	CreatedUnixSec int64
+	Notice         string
 }
 
 type FGuildItem struct {
@@ -134,7 +135,26 @@ type FGuildMember struct {
 	UserId        cms.FUserId
 	Name          string
 	Role          cms.EGuildRole
+	Level         int32
+	Contribution  int64
 	JoinedUnixSec int64
+}
+
+type FGuildApplicant struct {
+	UserId         cms.FUserId
+	Name           string
+	Level          int32
+	Message        string
+	AppliedUnixSec int64
+}
+
+type FGuildNotice struct {
+	NoticeId       int64
+	Kind           cms.EGuildNoticeKind
+	ActorUserId    cms.FUserId
+	ActorName      string
+	CreatedUnixSec int64
+	Unread         bool
 }
 
 type FFriendSummary struct {

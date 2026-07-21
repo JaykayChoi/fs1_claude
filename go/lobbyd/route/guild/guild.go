@@ -57,8 +57,12 @@ func Route(secure *gin.RouterGroup) {
 	secure.POST("/guild/disband", handleDisband)
 	secure.POST("/guild/status", handleStatus)
 	secure.POST("/guild/members", handleMembers)
+	secure.POST("/guild/applicants", handleApplicants)
+	secure.POST("/guild/noticesGet", handleNoticesGet)
+	secure.POST("/guild/noticesMarkRead", handleNoticesMarkRead)
 	secure.POST("/guild/search", handleSearch)
 	secure.POST("/guild/setEmblem", handleSetEmblem)
+	secure.POST("/guild/setNotice", handleSetNotice)
 	secure.POST("/guild/storageGet", handleStorageGet)
 	secure.POST("/guild/storageDeposit", handleStorageDeposit)
 	secure.POST("/guild/storageWithdraw", handleStorageWithdraw)
@@ -107,10 +111,20 @@ func resolveCallerGuild(userId cms.FUserId) (guild *co.FGuild, members []co.FGui
 	return guild, members, role, nil
 }
 
-// containsUser reports whether userId appears in a member/applicant list (co.FGuildMember carries
-// the UserId either way). Used to validate a management op's target is actually a member (kick /
-// transfer / vice) or an applicant (approve / reject).
+// containsUser reports whether userId appears in a member list (co.FGuildMember). Used to validate
+// a management op's target is actually a member (kick / transfer / vice).
 func containsUser(list []co.FGuildMember, userId cms.FUserId) bool {
+	for i := range list {
+		if list[i].UserId == userId {
+			return true
+		}
+	}
+	return false
+}
+
+// containsApplicant reports whether userId appears in a pending-applicant list (co.FGuildApplicant,
+// B2). Used by approve / reject to validate the target is actually a pending applicant.
+func containsApplicant(list []co.FGuildApplicant, userId cms.FUserId) bool {
 	for i := range list {
 		if list[i].UserId == userId {
 			return true

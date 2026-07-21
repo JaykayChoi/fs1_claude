@@ -1345,6 +1345,10 @@ namespace FS1.Editor.Cms
                 
                 
                 
+                
+                
+                
+                
                 var samplePortLevel = portLevelTable.GetRow(1); // Using ID 1 as sample
                 if (samplePortLevel == null)
                 {

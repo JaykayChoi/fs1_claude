@@ -124,6 +124,32 @@ func IsValidGuildName(name string) bool {
 	return n >= cms.NicknameMinLength && n <= cms.NicknameMaxLength
 }
 
+// GuildNoticeMaxLength is the max rune length of a guild notice (공지). A plain code const (NOT a
+// CMS value): a simple validation cap that needs no live tuning, mirrored in the localbackend twin
+// LocalGuildWorld. The guilds.notice column is VARCHAR(200) to match this bound.
+const GuildNoticeMaxLength int32 = 200
+
+// IsValidGuildNotice validates a guild notice by rune count (not byte count, mirroring the name
+// rule). An EMPTY notice is valid — it clears the notice. Only the length is checked here; manager
+// permission is enforced by the handler. When a shared forbidden-word filter lands, apply it here.
+//
+// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/World/LocalGuildWorld.cs#IsValidGuildNotice
+func IsValidGuildNotice(notice string) bool {
+	return int32(utf8.RuneCountInString(notice)) <= GuildNoticeMaxLength
+}
+
+// GuildApplyMessageMaxLength is the max rune length of a guild join-application message (B2). Same
+// cap as the notice — a plain code const, matching the VARCHAR(200) guild_applicants.message column.
+const GuildApplyMessageMaxLength int32 = 200
+
+// IsValidGuildApplyMessage validates a join-application message by rune count. An EMPTY message is
+// valid (auto-join / no message). Only the length is checked; the shipped client sends an empty
+// string, so this is an API-robustness guard on the exposed endpoint (no localbackend twin — the
+// localbackend join is an SF-3 no-op, so it never persists an applicant message).
+func IsValidGuildApplyMessage(message string) bool {
+	return int32(utf8.RuneCountInString(message)) <= GuildApplyMessageMaxLength
+}
+
 // RoleOf returns the caller's role within a member set and whether they are a member at all.
 // found == false means "not in this guild" (role is meaningless and must not be trusted).
 //

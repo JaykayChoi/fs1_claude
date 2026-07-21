@@ -89,6 +89,15 @@ func handleJoin(c *gin.Context) {
 		c.JSON(http.StatusOK, out)
 
 	default:
+		// Application-message length gate (rune count), mirroring the notice cap. A too-long message
+		// is a malformed request → CodeInvalidParam (like the guild-name length gate in handleCreate):
+		// the shipped client sends an empty message, so this guards the exposed API from a DB-level
+		// truncation on the VARCHAR(200) guild_applicants.message column. Localbackend has no twin —
+		// its join is an SF-3 no-op (single-player never applies with a message).
+		if !wguild.IsValidGuildApplyMessage(packet.Message) {
+			rtutil.JsonSerr(c, serr.CodeInvalidParam)
+			return
+		}
 		// Approval: record a pending application if under the flat applicant cap (NOT level-scaled).
 		count, err := wdb.CountApplicants(guild.GuildId)
 		if err != nil {
@@ -99,9 +108,13 @@ func handleJoin(c *gin.Context) {
 			rtutil.JsonSerr(c, serr.CodeGuildApplicantLimitExceeded)
 			return
 		}
-		if err := wdb.SaveGuildApply(s.UserId(), s.ServerId(), guild.GuildId); err != nil {
+		if err := wdb.SaveGuildApply(s.UserId(), s.ServerId(), guild.GuildId, packet.Message); err != nil {
 			rtutil.JsonSerrWithError(c, serr.CodeUnavailable, err)
 			return
+		}
+		// B6 feed: record the "application" notice (best-effort, not in the tx).
+		if err := wdb.WriteGuildNotice(guild.GuildId, s.ServerId(), cms.GuildNoticeKindApplication, s.UserId()); err != nil {
+			zapper.Warn("guild_join: WriteGuildNotice failed", "GuildId", guild.GuildId, "Error", err)
 		}
 		// N1: notify the guild's managers (master + vices) of the new application. Best-effort —
 		// a notification failure must not roll back the already-committed application (mirrors

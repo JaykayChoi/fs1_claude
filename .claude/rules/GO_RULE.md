@@ -163,6 +163,7 @@ Current order:
 30. **friend_give_daily**
 31. **friend_daily**
 32. **facility_help_boosts**
+33. **guild_notices**
 
 `crew_unhired_records`(18) is DELETEd in the crew/hire transaction, which acquires
 `items(8) → crews(12) → main_quests(16) → crew_unhired_records(18)` — a valid ascending

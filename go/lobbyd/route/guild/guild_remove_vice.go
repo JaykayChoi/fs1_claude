@@ -56,6 +56,10 @@ func handleRemoveVice(c *gin.Context) {
 		zapper.Warn("guild_remove_vice: SendGuildRoleChangedNotification failed",
 			"GuildId", guild.GuildId, "UserId", packet.UserId, "Error", err)
 	}
+	// B6 feed: record the "role_changed" notice (best-effort, not in the tx).
+	if err := wdb.WriteGuildNotice(guild.GuildId, guild.ServerId, cms.GuildNoticeKindRoleChanged, packet.UserId); err != nil {
+		zapper.Warn("guild_remove_vice: WriteGuildNotice failed", "GuildId", guild.GuildId, "Error", err)
+	}
 
 	respGuild, respMembers, err := buildGuildResult(guild.GuildId)
 	if err != nil {
