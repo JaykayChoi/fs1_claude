@@ -156,6 +156,13 @@ namespace FS1.Editor.Diagnostics
             // IShipyardBackend mutation authority dispatched to by the resolver / decorator). ---
             RunSingleShipyardInstance(container, ref passed, ref failed);
 
+            // --- Assertion 1g: single LocalFriendBackend instance (loader Order 8 ==
+            // IFriendBackend mutation authority). Two registrations would silently break the friend
+            // red-dot — the mutation authority would validate the bot model the loader never
+            // populated, and the login-time FriendList publish (IncomingRequestCount) would come from
+            // a different instance than the one serving reads. ---
+            RunSingleFriendInstance(container, ref passed, ref failed);
+
             // --- Assertion 1f: shared LocalShipyardModel instance across LocalShipyardBackend
             // (the loader/mutation authority) and LocalFleetBackend (the sole publisher that
             // composes FleetStatus.Shipyard from it — F2). ---
@@ -471,6 +478,54 @@ namespace FS1.Editor.Diagnostics
                         "the AsSelf LocalShipyardBackend is NOT the same instance as the "
                         + "registered ILocalStatusLoader — two instances exist (buildShip/getShip "
                         + "would validate a model the loader never populated)");
+                }
+
+                passed++;
+                Debug.Log("✓ " + name);
+            }
+            catch (Exception e)
+            {
+                failed++;
+                Debug.LogError("✗ " + name + " → " + e.Message + "\n" + e.StackTrace);
+            }
+        }
+
+        // Friend 도메인 미러 (친구 red-dot): LocalFriendBackend 가 로더(ILocalStatusLoader, Order 8 —
+        // 로그인 시 FriendList 를 publish 해 FriendStore.IncomingRequestCount 를 프라임)이자
+        // IFriendBackend 뮤테이션 권위(AsSelf)로서 단일 인스턴스인지 검증. 두 번 등록되면 뮤테이션이
+        // 로더가 채우지 않은 봇 모델을 검증하고, 로그인 로더와 다른 인스턴스가 되어 친구 요청 red-dot 이
+        // 조용히 깨진다.
+        private static void RunSingleFriendInstance(
+            IObjectResolver container, ref int passed, ref int failed)
+        {
+            const string name =
+                "DI: single LocalFriendBackend (loader instance == AsSelf mutation authority)";
+            try
+            {
+                var asSelf = container.Resolve<LocalFriendBackend>();
+                if (asSelf == null)
+                {
+                    throw new Exception("Resolve<LocalFriendBackend>() returned null");
+                }
+
+                IEnumerable<ILocalStatusLoader> loaders =
+                    container.Resolve<IEnumerable<ILocalStatusLoader>>();
+                bool found = false;
+                foreach (ILocalStatusLoader loader in loaders)
+                {
+                    if (ReferenceEquals(loader, asSelf))
+                    {
+                        found = true;
+                        break;
+                    }
+                }
+
+                if (!found)
+                {
+                    throw new Exception(
+                        "the AsSelf LocalFriendBackend is NOT the same instance as the "
+                        + "registered ILocalStatusLoader — two instances exist (friend mutations "
+                        + "would validate a model the loader never populated; the red-dot breaks)");
                 }
 
                 passed++;

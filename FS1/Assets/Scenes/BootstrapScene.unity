@@ -324,6 +324,7 @@ MonoBehaviour:
   auctionHudViewPrefab: {fileID: 7156252638484725464, guid: 7834bc29108a63e49b6f6305a966e8a2, type: 3}
   guildHudViewPrefab: {fileID: 5613691066386375668, guid: 8fead555d125c6b48965ade7f480262f, type: 3}
   guildJoinPopupViewPrefab: {fileID: 4241568288497316518, guid: 5c3d9513c4d66f5408e2051529a16250, type: 3}
+  friendPopupViewPrefab: {fileID: 4241568288497316518, guid: ba0cd5cb641f4fa0810db1c349aee527, type: 3}
   consoleCommandPrefab: {fileID: 6821639116317164244, guid: 3832430ba6f2876498f27564d497e309, type: 3}
   productionPopupViewPrefab: {fileID: 8572232966256138612, guid: c061245cba52ea44995f4615e2e02ab7, type: 3}
   goverPopupViewPrefab: {fileID: 7451209388220147004, guid: 942e209dc94f46838d3c9c7353208b54, type: 3}

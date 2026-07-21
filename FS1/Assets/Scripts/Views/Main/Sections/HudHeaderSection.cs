@@ -76,6 +76,11 @@ namespace FS1.Views.Main.Sections
         // 길드 HUD opener for the top-right guild button (direct-wired, no unlock gate).
         private readonly IGuildHudService guildHudService;
 
+        // Opens the 친구 팝업(FriendPopupView) from the top-right friend button. Direct-wired with no
+        // unlock gate, mirroring guildHudService; PopupFactory is parameterless so .Open() lazily
+        // caches the view instance and shows the popup.
+        private readonly PopupFactory<FS1.Views.Friend.FriendPopupView> friendPopupFactory;
+
         // Opens the MainQuestGuide highlight when the quest section is tapped and no reward is
         // claimable.
         private readonly IMainQuestGuideService mainQuestGuideService;
@@ -105,6 +110,8 @@ namespace FS1.Views.Main.Sections
         private Button fleetButton;
         private Button auctionButton;
         private Button guildButton;
+        private Button friendButton;
+        private VisualElement friendRedDot;
 
         // Unlock binders for the top-right cluster. Each owns its button's click (routed through
         // the unlock toast gate) and is the single writer of the wrapping fbtn-col's hidden class
@@ -125,6 +132,7 @@ namespace FS1.Views.Main.Sections
         private StrokeFillLabel fleetLabel;
         private StrokeFillLabel auctionLabel;
         private StrokeFillLabel guildLabel;
+        private StrokeFillLabel friendLabel;
         private StrokeFillLabel eventLabel;
         private StrokeFillLabel mailLabel;
         private StrokeFillLabel storageLabel;
@@ -134,6 +142,7 @@ namespace FS1.Views.Main.Sections
             VisualElement root, MainViewModel viewModel, IReadOnlyList<VectorImage> burstIcons,
             FleetPopupFactory fleetPopupFactory, IAuctionHudService auctionHudService,
             IGuildHudService guildHudService,
+            PopupFactory<FS1.Views.Friend.FriendPopupView> friendPopupFactory,
             IMainQuestGuideService mainQuestGuideService,
             IQuestIdleTriggerNotifier questIdleTrigger)
             : base(root, viewModel)
@@ -142,6 +151,7 @@ namespace FS1.Views.Main.Sections
             this.fleetPopupFactory = fleetPopupFactory;
             this.auctionHudService = auctionHudService;
             this.guildHudService = guildHudService;
+            this.friendPopupFactory = friendPopupFactory;
             this.mainQuestGuideService = mainQuestGuideService;
             this.questIdleTrigger = questIdleTrigger;
         }
@@ -205,6 +215,8 @@ namespace FS1.Views.Main.Sections
             fleetButton = root.Q<Button>("main-hud__fleet-button");
             auctionButton = root.Q<Button>("main-hud__auction-button");
             guildButton = root.Q<Button>("main-hud__guild-button");
+            friendButton = root.Q<Button>("main-hud__friend-button");
+            friendRedDot = root.Q<VisualElement>("main-hud__friend-red-dot");
 
             expandRow = root.Q<VisualElement>("main-hud__expand-row");
             unfoldLabel = root.Q<StrokeFillLabel>("main-hud__unfold-label");
@@ -212,6 +224,7 @@ namespace FS1.Views.Main.Sections
             fleetLabel = root.Q<StrokeFillLabel>("main-hud__fleet-label");
             auctionLabel = root.Q<StrokeFillLabel>("main-hud__auction-label");
             guildLabel = root.Q<StrokeFillLabel>("main-hud__guild-label");
+            friendLabel = root.Q<StrokeFillLabel>("main-hud__friend-label");
             eventLabel = root.Q<StrokeFillLabel>("main-hud__event-label");
             mailLabel = root.Q<StrokeFillLabel>("main-hud__mail-label");
             storageLabel = root.Q<StrokeFillLabel>("main-hud__storage-label");
@@ -251,6 +264,8 @@ namespace FS1.Views.Main.Sections
                 OpenAuctionHud);
             // 길드 — direct-wired (no unlock gate; always available once the top-right cluster shows).
             if (guildButton != null) guildButton.clicked += OpenGuildHud;
+            // 친구 — direct-wired like 길드 (no unlock gate); opens the 친구 팝업(FriendPopupView).
+            if (friendButton != null) friendButton.clicked += OpenFriendPopup;
 
             viewModel.PlayerName.ValueChanged += OnPlayerNameChanged;
             viewModel.XpProgress.ValueChanged += OnXpProgressChanged;
@@ -270,6 +285,12 @@ namespace FS1.Views.Main.Sections
             // have evaluated before this section was set up (lazy HUD spawn vs eager mail load).
             viewModel.IsMailRedDotVisible.ValueChanged += OnMailRedDotChanged;
             OnMailRedDotChanged(viewModel.IsMailRedDotVisible.Value);
+
+            // Friend-button RedDot (received friend requests). Mirrors the mail red-dot exactly:
+            // a pure class toggle behind MainViewModel.IsFriendRedDotVisible, synced once now
+            // because the VM may have evaluated before this section was set up.
+            viewModel.IsFriendRedDotVisible.ValueChanged += OnFriendRedDotChanged;
+            OnFriendRedDotChanged(viewModel.IsFriendRedDotVisible.Value);
 
             // Claim on click. Clickable (down+up on the same element) gives true click
             // semantics so a press-then-drag does not fire an accidental reward claim.
@@ -305,6 +326,9 @@ namespace FS1.Views.Main.Sections
             fleetBinder = null;
             auctionBinder = null;
             if (extraMenuButton != null) extraMenuButton.clicked -= viewModel.ToggleMenu;
+            // 친구 button click was direct-wired in BindEvents (no binder to Dispose), so unsubscribe
+            // it here symmetrically — same cleanup extra-menu does for its direct wiring.
+            if (friendButton != null) friendButton.clicked -= OpenFriendPopup;
 
             viewModel.PlayerName.ValueChanged -= OnPlayerNameChanged;
             viewModel.XpProgress.ValueChanged -= OnXpProgressChanged;
@@ -319,6 +343,7 @@ namespace FS1.Views.Main.Sections
             viewModel.IsExpandRowOpen.ValueChanged -= OnExpandRowOpenChanged;
             viewModel.IsQuestSectionHidden.ValueChanged -= OnQuestSectionHiddenChanged;
             viewModel.IsMailRedDotVisible.ValueChanged -= OnMailRedDotChanged;
+            viewModel.IsFriendRedDotVisible.ValueChanged -= OnFriendRedDotChanged;
 
             if (questRoot != null && questClickable != null)
             {
@@ -357,6 +382,14 @@ namespace FS1.Views.Main.Sections
             SetLabel(fleetLabel, "Loc_Top_Fleet");
             SetLabel(auctionLabel, "Loc_Top_Auction");
             SetLabel(guildLabel, "Loc_Top_Guild");
+            // Loc_Top_Friend is not yet authored in the CommonUI table, so resolve it through the
+            // missing-key guard (ResolveLoc) with a Korean fallback ("친구") — same guard the quest
+            // cap/tap-hint labels use. Bare SetLabel would render the "No translation" placeholder
+            // until the entry exists; when authored, ResolveLoc returns the localized text instead.
+            if (friendLabel != null)
+            {
+                friendLabel.text = ResolveLoc("Loc_Top_Friend", "친구");
+            }
             SetLabel(eventLabel, "Loc_Top_Event");
             SetLabel(mailLabel, "Loc_Top_Mail");
             SetLabel(storageLabel, "Loc_Top_Storage");
@@ -824,6 +857,14 @@ namespace FS1.Views.Main.Sections
             mailRedDot?.EnableInClassList("hidden", !visible);
         }
 
+        // RedDot on the friend button — shown while there is at least one received friend request.
+        // Identical shape to OnMailRedDotChanged: a pure `.hidden` class toggle driven by
+        // MainViewModel.IsFriendRedDotVisible, reusing the same icon-red-dot.png badge.
+        private void OnFriendRedDotChanged(bool visible)
+        {
+            friendRedDot?.EnableInClassList("hidden", !visible);
+        }
+
         private void OnExpandRowOpenChanged(bool isOpen)
         {
             if (expandRow != null)
@@ -865,6 +906,14 @@ namespace FS1.Views.Main.Sections
         private void OpenGuildHud()
         {
             guildHudService?.Open();
+        }
+
+        // Open the 친구 팝업(FriendPopupView) from the top-right friend button. Parameterless
+        // PopupFactory — .Open() lazily caches the view instance and shows it. Direct-wired with no
+        // unlock gate, mirroring OpenGuildHud.
+        private void OpenFriendPopup()
+        {
+            friendPopupFactory?.Open();
         }
     }
 }

@@ -53,5 +53,10 @@ namespace FS1.Models.Application
         // IsOpen(EUiView.Auction)=true. 퀘스트 "거래소 입장"(EnterAuction) 완료 시임 —
         // TrackStore.GetNonAccumulatingValue 가 이 값을 pull 해 완료(1)로 판정한다 (EnterInn/Inn 과 동형).
         Auction,
+
+        // 친구 팝업 (FriendPopupView) — 팝업 백엔드. 친구 목록/요청/추가/추천 4탭을 담은 중앙 모달.
+        // PopupViewBase.ViewKey => EUiView.FriendPopup 이 열림/닫힘을 PopupVisibilityState 에 보고한다
+        // (Inn 과 동형). 아직 이 키를 소비하는 퀘스트는 없지만, 추적 시임을 미리 확보해 둔다.
+        FriendPopup,
     }
 }

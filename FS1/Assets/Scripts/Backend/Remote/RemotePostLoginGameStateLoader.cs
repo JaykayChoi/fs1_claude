@@ -48,7 +48,14 @@ namespace FS1.Backend.Remote
             await lobby.ReqFleetStatus();
             await lobby.ReqMailStatus();
             await lobby.ReqPortStatus();     // MUST precede track — warms the go server's port store so crew/port_status works
-            await lobby.ReqTrackStatus();    // MUST be LAST — latches store.IsComplete
+            await lobby.ReqTrackStatus();    // latches store.IsComplete — MUST precede friend/list (below)
+            // friend/list primes FriendStore.IncomingRequestCount so the friend red-dot is known before
+            // the friend HUD/popup opens (US-012), mirroring how mail's status is fetched at login. It
+            // runs AFTER track/status ON PURPOSE: the go handler gates on ValidateStoreComplete, which
+            // track/status latches, so friend/list can only succeed once the store is complete. The
+            // localbackend twin is LocalFriendBackend's ILocalStatusLoader (Order 8). Friend is an online
+            // feature, so this has no cross-domain ordering dependency beyond that store-complete gate.
+            await lobby.ReqFriendList();
         }
     }
 }

@@ -875,7 +875,8 @@ namespace FS1.Cms
         GuildMasterChanged = 5,
         GuildRoleChanged = 6,
         FriendHelped = 7,
-        Max = 8
+        NewFriendRequest = 8,
+        Max = 9
     }
 
     public static class EGameEventTypeExtensions
@@ -890,6 +891,7 @@ namespace FS1.Cms
             { "GuildMasterChanged", EGameEventType.GuildMasterChanged },
             { "GuildRoleChanged", EGameEventType.GuildRoleChanged },
             { "FriendHelped", EGameEventType.FriendHelped },
+            { "NewFriendRequest", EGameEventType.NewFriendRequest },
         };
         
         private static readonly Dictionary<EGameEventType, string> valueToName = new Dictionary<EGameEventType, string>
@@ -902,9 +904,10 @@ namespace FS1.Cms
             { EGameEventType.GuildMasterChanged, "GuildMasterChanged" },
             { EGameEventType.GuildRoleChanged, "GuildRoleChanged" },
             { EGameEventType.FriendHelped, "FriendHelped" },
+            { EGameEventType.NewFriendRequest, "NewFriendRequest" },
         };
         
-        public const int Max = 8;
+        public const int Max = 9;
         
         public static bool IsValid(this EGameEventType value)
         {

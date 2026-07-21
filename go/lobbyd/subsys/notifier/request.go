@@ -412,6 +412,19 @@ func SendNewMailNotification(userId cms.FUserId, mailCount int32) error {
 	return sendToUserPushd(userId, "/gameEvent", payload)
 }
 
+// SendNewFriendRequestNotification — 새 친구 요청을 받은 대상 유저(수신자)에게 보내는 game event.
+// SendNewMailNotification 과 동일 경로: 수신자가 접속한 pushd 로 `/gameEvent` RPC (sendToUserPushd) →
+// pushd 의 BroadcastPersonalGameEvent. 접속 중이면 클라의 FriendStore 가 NewFriendRequest 를 받고
+// friend/list 를 재요청해 친구 red-dot 을 갱신한다(NewMail red-dot 과 동일 메커니즘). 요청 red-dot 은
+// 이벤트 타입만 필요하고 payload 는 소비하지 않으므로 co 메시지 struct 없이 빈 JSON 을 싣는다(NewMail
+// 의 MailCount 를 클라가 무시하는 것과 동일). best-effort — sendToUserPushd 가 offline/실패를 조용히
+// drop 하고 nil 을 반환하므로 push 실패가 요청 트랜잭션을 되돌리지 않는다. pushd 는 Steam(localbackend)
+// 제외 기능이라 online 전용.
+func SendNewFriendRequestNotification(targetUserId cms.FUserId) error {
+	payload := getGameEventPayload(cms.GameEventTypeNewFriendRequest, "{}")
+	return sendToUserPushd(targetUserId, "/gameEvent", payload)
+}
+
 // SendFriendHelpedNotification — 친구 도움(friend_helpFacility) 성공 후 도움을 받은 시설 소유자
 // (friendUserId) 본인에게 발송하는 game event. 접속 중이면 클라가 해당 facility 의 가속 만료(expire)
 // 시각을 즉시 반영해 ETA 를 갱신한다. best-effort — sendToUserPushd 가 오프라인/실패를 조용히 drop 하고

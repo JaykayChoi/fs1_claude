@@ -49,7 +49,17 @@ namespace FS1.Backend.Local
     //     design (friend is an online feature; note (a) is the release contract). The bots are PASSIVE
     //     (never send requests / write guestbook / help back) and Steam-excluded (no pushd, no
     //     receiver-side boost).
-    public sealed class LocalFriendBackend : IFriendBackend
+    //
+    // (d) STATUS-LOADER + friend RED-DOT (US-010/011/012): this backend is ALSO an ILocalStatusLoader
+    //     (Order 8). At login it publishes a FriendList (dev: the bot roster; release: empty) so
+    //     FriendStore caches IncomingRequestCount BEFORE the friend HUD/popup opens — the localbackend
+    //     mirror of the online path fetching friend/list in RemotePostLoginGameStateLoader, and of
+    //     LocalMailBackend's loader priming the mail red-dot. The go NewFriendRequest pushd notification
+    //     (friend_add_request.go, online-only) that lights the red-dot LIVE has its localbackend twin in
+    //     PublishNewFriendRequestNotification — DORMANT by design (passive bots never send the player a
+    //     request; pushd is Steam-excluded, so the twin drives the SAME client path by publishing the
+    //     FriendList directly, like LocalCheatBackend re-publishing MailStatus).
+    public sealed class LocalFriendBackend : IFriendBackend, ILocalStatusLoader
     {
         private readonly LocalBackend backend;
         private readonly ILocalFriendDatabase db;
@@ -92,6 +102,40 @@ namespace FS1.Backend.Local
             this.trackBackend = trackBackend;
             this.bots = new LocalFriendBotScaffold(cms);
 #endif
+        }
+
+        // ---- ILocalStatusLoader (LOAD half — login-time friend view) --------------------------------
+
+        // Login-sweep slot. Friend has NO cross-domain dependency (nothing the sweep loads feeds it, and
+        // no other loader reads it back), so it only needs to run after the core status domains
+        // (Item 0 .. Track 7) — it primes FriendStore.IncomingRequestCount for the red-dot, nothing else.
+        // Order 8 is SHARED with the publish-nothing economy loaders (LocalTownCommerceLoader /
+        // LocalTradeEventLoader, both Order 8): harmless, because LocalPostLoginGameStateLoader sorts by
+        // a STABLE OrderBy and friend is independent of the trade/town models, so the tie's run-order
+        // among them is irrelevant.
+        public int Order => 8;
+
+        // At login publish a FriendList so FriendStore caches the incoming-request count BEFORE the friend
+        // HUD/popup opens — the localbackend mirror of the online path fetching friend/list at login
+        // (RemotePostLoginGameStateLoader) and of LocalMailBackend's loader priming the mail red-dot. Dev:
+        // the passive-bot roster (IncomingRequests stays empty — bots never send the player a request, so
+        // the red-dot is correctly off). Release: an empty FriendList (no other players). Unlike on-demand
+        // ListAsync (which in release does NOT publish, so an idle list call never clears a populated
+        // store), the login load ALWAYS publishes to establish the baseline count — an empty FriendList at
+        // login is the correct initial state, not a spurious clear.
+        public UniTask LoadAndPublishAsync()
+        {
+#if !FS1_STEAM_RELEASE
+            eventBus.Publish<FriendList>(BuildBotFriendList());
+#else
+            eventBus.Publish<FriendList>(new FriendList
+            {
+                Friends = new List<FriendSummary>(),
+                IncomingRequests = new List<FriendSummary>(),
+                OutgoingRequests = new List<FriendSummary>(),
+            });
+#endif
+            return UniTask.CompletedTask;
         }
 
         // ---- Guestbook (방명록) — STATEFUL ----------------------------------------------------------
@@ -295,14 +339,7 @@ namespace FS1.Backend.Local
 #if !FS1_STEAM_RELEASE
             // Friends = the bots currently marked friends; both request lists stay empty (passive bots
             // never send a request). Published so FriendStore ingests it like a server FriendList.
-            return PublishSuccess(
-                new FriendList
-                {
-                    Friends = FriendSummaries(),
-                    IncomingRequests = new List<FriendSummary>(),
-                    OutgoingRequests = new List<FriendSummary>(),
-                },
-                onSuccess);
+            return PublishSuccess(BuildBotFriendList(), onSuccess);
 #else
             return Success(
                 new FriendList
@@ -332,8 +369,13 @@ namespace FS1.Backend.Local
             Action<Proto> onError = null)
         {
 #if !FS1_STEAM_RELEASE
-            // Bots are passive, so an add IMMEDIATELY makes the target a friend (instant acceptance);
-            // the client re-reads the roster via ListAsync, so no publish is needed here.
+            // Bots are passive, so an add IMMEDIATELY makes the target a friend (instant acceptance) —
+            // the localbackend analogue of go handleAddRequest's reverse-pending "you both requested each
+            // other → ACCEPT" branch, which likewise sends NO NewFriendRequest push. go's OTHER branch — a
+            // genuinely NEW pending request — pushes NewFriendRequest to the RECIPIENT; that recipient-
+            // notify twin is PublishNewFriendRequestNotification, which stays DORMANT here (passive bots
+            // never create an incoming request for the player). The client re-reads the roster via
+            // ListAsync, so no publish is needed on this player→bot add.
             bots.MakeFriend(NowSec(), (uint)targetUserId);
 #endif
             return Success(new FriendAddRequest(), onSuccess);
@@ -583,6 +625,39 @@ namespace FS1.Backend.Local
                 }
             }
             return null;
+        }
+
+        // Builds the dev friend view published to FriendStore — the bots currently marked friends, with
+        // BOTH request slices EMPTY: the procedural bots are PASSIVE and never send the player a request,
+        // so IncomingRequests stays empty and the friend red-dot stays off (correct single-player state).
+        // Shared by ListAsync (on-demand), LoadAndPublishAsync (login load), and
+        // PublishNewFriendRequestNotification (the dormant push twin) so all three publish ONE shape.
+        private FriendList BuildBotFriendList()
+        {
+            return new FriendList
+            {
+                Friends = FriendSummaries(),
+                IncomingRequests = new List<FriendSummary>(),
+                OutgoingRequests = new List<FriendSummary>(),
+            };
+        }
+
+        // SERVER-PARITY: go/lobbyd/route/friend/friend_add_request.go#handleAddRequest — change both sides
+        // Localbackend twin of the go NewFriendRequest pushd notification (US-011 parity). When the go
+        // handler creates a NEW pending friend request it pushes NewFriendRequest to the RECIPIENT, whose
+        // live client re-fetches friend/list and lights the friend red-dot from the incoming-request
+        // slice. pushd is a Steam-excluded feature (no PushdEvent exists in localbackend mode), so the
+        // localbackend drives the SAME client red-dot path by publishing the FriendList DIRECTLY on
+        // NetworkEventBus — exactly how LocalCheatBackend re-publishes MailStatus to drive the live mail
+        // red-dot.
+        //
+        // DORMANT by design: the procedural bots are PASSIVE (LocalFriendBotScaffold never sends the
+        // player a request — see AddRequestAsync), so no incoming request is ever created locally and this
+        // never fires. The path exists at parity with the go push; we do NOT fabricate a bot request to
+        // force it (per US-011: "implement the code path at parity, don't force data").
+        private void PublishNewFriendRequestNotification()
+        {
+            eventBus.Publish<FriendList>(BuildBotFriendList());
         }
 
         // Builds fresh FriendSummary payloads for the bots currently marked friends (a new list of new

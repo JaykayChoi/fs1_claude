@@ -297,7 +297,10 @@ same protected state.
   `ILocalStatusLoader.Order`, the code source is the `Order` property on each `Local*Backend` +
   the `LocalPostLoginGameStateLoader` ctor comment): the status-publishing domains run
   **Item 0 → Crew 1 → Facility 2 → Shipyard 3 → Fleet 4 → Mail 5 → Port 6 → Track 7**, then the
-  publish-nothing economy loaders share Orders 6–11 (§2 "Economy loader tier"). The order is
+  publish-nothing economy loaders share Orders 6–11 (§2 "Economy loader tier"), plus the friend
+  red-dot loader (`LocalFriendBackend`, Order 8 — publishes a login-time `FriendList` to prime
+  `FriendStore.IncomingRequestCount`; shares slot 8 with the town/trade economy loaders, harmless via
+  the stable `OrderBy` since friend has no cross-domain dependency). The order is
   **load-bearing** — Item before Facility (load-time production settlement consumes items),
   Crew before Facility+Fleet (each derives its assigned crew), **Shipyard before Fleet** (Shipyard
   is a PUBLISH-NOTHING loader that only stamps its Secure* model; Fleet — the sole shipyard

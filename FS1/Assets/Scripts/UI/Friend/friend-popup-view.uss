@@ -1,0 +1,747 @@
+/* 친구 팝업 (FriendPopupView) — centered modal, four-tab social panel. Authored against the
+   1920×1080 reference (UI_TOOLKIT §1): fixed px, PanelSettings does the device scaling. `.hidden`,
+   `.popup__backdrop`, and `.common__close-btn` come from common.uss and are NOT redefined here.
+
+   Palette = the friend design-system tokens (dark nautical / gold accent), extracted from the
+   design's _ds token files. USS has no linear-gradient(), so the design's gradient surfaces are
+   approximated with solid mid-tones (guild-hud-view.uss precedent):
+     gold          rgb(255,214,107)   gold-bright rgb(255,224,138)   gold-deep  rgb(231,165,46)
+     text-cream    rgb(255,233,176)   text-ink    rgb(233,226,207)   text-dim   rgb(158,160,143)
+     white         rgb(255,255,255)   panel       rgb(17,26,21)      cell       rgb(16,22,18)
+     surface-2     rgb(24,34,28)      ink-outline rgb(26,14,4)
+     online-dot    rgb(87,196,106)    offline-dot rgb(107,114,128)   danger     rgb(224,82,48)
+     border rgba(196,172,108,0.24)    border-gold rgba(255,220,130,0.70)
+     hairline rgba(196,172,108,0.14)  divider rgba(196,172,108,0.16)
+   Per the guild-UI rule EVERY font-size is >= 22px (the design's 12-18px sizes scale up, so the
+   popup reads less dense than the mockup — that is intended). Radius: panel 10px, cell 8px,
+   pill 999px is approximated as exact height/2 (UI_TOOLKIT §2 "Pill shape"). */
+
+/* ═══════════════ Backdrop + panel ═══════════════ */
+
+/* The dim backdrop centers the panel. `.popup__backdrop` (common.uss) supplies the position/dim;
+   this modifier only adds the friend-specific centering (already inherited) — kept as a hook. */
+.friend-popup__backdrop {
+    align-items: center;
+    justify-content: center;
+}
+
+/* The modal card: fixed 1480×900 (design 1480×912, trimmed to clear 1080 with margin), gold-framed,
+   dark solid panel. Fixed size so the layout never jumps with content (UI_RULE "Section sizing").
+   overflow:hidden clips the tab-bar corners + the inline confirm overlay to the rounded frame. */
+.friend-popup__panel {
+    width: 1480px;
+    height: 900px;
+    background-color: rgb(17, 26, 21);
+    border-width: 3px;
+    border-color: rgba(255, 220, 130, 0.70);
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+/* ═══════════════ Header ═══════════════ */
+
+/* Title bar: icon + titles on the left, count pill + close on the right, hairline underline. Fixed
+   height keeps the tab/content block below at a stable offset. */
+.friend-popup__header {
+    flex-direction: row;
+    align-items: center;
+    height: 104px;
+    padding: 0 28px;
+    border-bottom-width: 2px;
+    border-bottom-color: rgba(196, 172, 108, 0.14);
+}
+
+/* "친구" — the panel title. The design's left icon tile and subtitle were removed per feedback, and
+   the title now reads CENTERED. It is absolutely positioned to span the full header (left/right/top/
+   bottom 0) so middle-center alignment centers it across the whole bar, independent of the count-pill
+   + close cluster on the right. In UXML it is picking-mode Ignore so this full-width box never blocks
+   clicks on the close/pill underneath. Stroked to read over the dark header (UI_RULE text-outline). */
+.friend-popup__title {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    -unity-text-align: middle-center;
+    font-size: 32px;
+    color: rgb(255, 233, 176);
+    -unity-font-style: bold;
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgb(26, 14, 4);
+}
+
+/* Flex spacer pushes the count pill + close to the right edge. */
+.friend-popup__header-spacer {
+    flex-grow: 1;
+}
+
+/* Friend-count pill (crew icon dropped — no art). Shows the total 동료 count only; the design's
+   "/ 50" cap has no server source (drop-list), so we omit it. */
+.friend-popup__count-pill {
+    flex-direction: row;
+    align-items: center;
+    height: 44px;
+    padding: 0 18px;
+    margin-right: 12px;
+    background-color: rgba(10, 14, 11, 0.50);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.24);
+    border-radius: 22px;
+}
+
+.friend-popup__count {
+    font-size: 24px;
+    color: rgb(255, 255, 255);
+    -unity-font-style: bold;
+}
+
+/* ═══════════════ Tab bar ═══════════════ */
+
+/* Row of four tabs under the header; hairline underline the active tab's fill sits on. */
+.friend-popup__tabs {
+    flex-direction: row;
+    height: 66px;
+    padding: 10px 28px 0 28px;
+    border-bottom-width: 2px;
+    border-bottom-color: rgba(196, 172, 108, 0.14);
+}
+
+/* A tab button: transparent until active/hover, top-rounded (a folder-tab shape). The 2px border is
+   kept transparent on the base so activating it does not shift the box by 2px. */
+.friend-popup__tab {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    height: 56px;
+    padding: 0 22px;
+    margin-right: 8px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 0;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+}
+
+.friend-popup__tab:hover {
+    background-color: rgba(255, 214, 107, 0.08);
+}
+
+/* Active tab: raised gold-tinted fill (solid, standing in for the design's top-lit gradient) +
+   a gold top marker via the top border. */
+.friend-popup__tab--active {
+    background-color: rgba(48, 56, 50, 0.95);
+    border-top-width: 3px;
+    border-top-color: rgb(231, 165, 46);
+}
+
+/* Tab caption — bright dim ink, gold when active. */
+.friend-popup__tab-label {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgba(233, 226, 207, 0.60);
+}
+
+.friend-popup__tab--active .friend-popup__tab-label {
+    color: rgb(240, 215, 156);
+}
+
+/* Count chip on a tab (friend total / received-request count); hidden via .hidden when zero. */
+.friend-popup__tab-count {
+    margin-left: 9px;
+    min-width: 28px;
+    height: 28px;
+    padding: 0 8px;
+    -unity-text-align: middle-center;
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(40, 26, 6);
+    background-color: rgb(231, 165, 46);
+    border-radius: 14px;
+}
+
+/* ═══════════════ Content region ═══════════════ */
+
+/* Fills the panel below header+tabs; min-height:0 lets an inner ScrollView shrink and scroll instead
+   of overflowing. position:relative anchors the absolute empty-state labels to each panel. */
+.friend-popup__content {
+    flex-grow: 1;
+    min-height: 0;
+    position: relative;
+}
+
+/* One tab panel; fills the content region, swapped by .hidden. Each panel is a column of a fixed
+   head + a growing scroll. */
+.friend-popup__tabpanel {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: column;
+    padding: 18px 28px 24px 28px;
+}
+
+/* The scroll body of every tab; fills the remaining height and scrolls its rows/grid. */
+.friend-popup__scroll {
+    flex-grow: 1;
+    min-height: 0;
+}
+
+/* A vertical stack of rows inside a scroll. */
+.friend-popup__rows {
+    flex-direction: column;
+}
+
+/* Empty-state line (search returned nothing / genuinely-empty single-player). Absolutely centered in
+   the panel so it reads as a deliberate placeholder, not a broken list. Shown via .hidden toggle. */
+.friend-popup__empty {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 90px;
+    bottom: 0;
+    -unity-text-align: middle-center;
+    white-space: normal;
+    font-size: 24px;
+    color: rgb(158, 160, 143);
+}
+
+/* ═══════════════ List tab head + search ═══════════════ */
+
+/* "전체 N명의 동료" on the left, search box on the right. Fixed height. */
+.friend-popup__list-head {
+    flex-direction: row;
+    align-items: center;
+    height: 52px;
+    margin-bottom: 8px;
+}
+
+.friend-popup__list-total {
+    font-size: 24px;
+    color: rgb(233, 226, 207);
+    -unity-font-style: bold;
+}
+
+.friend-popup__head-spacer {
+    flex-grow: 1;
+}
+
+/* Search box wraps the TextField + its placeholder overlay (UI Toolkit TextField has no native
+   placeholder). Fixed width in the list head; grows in the add tab via the --grow modifier. */
+.friend-popup__search-box {
+    width: 360px;
+    height: 48px;
+}
+
+.friend-popup__search-box--grow {
+    flex-grow: 1;
+    width: auto;
+}
+
+/* The text input itself — dark inset field, gold frame on focus. */
+.friend-popup__search-input {
+    height: 48px;
+    font-size: 22px;
+}
+
+/* Placeholder text overlaid on the empty field; the View hides it (picking-mode Ignore so it never
+   blocks the field) once the field has a value. */
+.friend-popup__search-placeholder {
+    position: absolute;
+    left: 16px;
+    top: 0;
+    bottom: 0;
+    -unity-text-align: middle-left;
+    font-size: 22px;
+    color: rgba(158, 160, 143, 0.70);
+}
+
+/* ═══════════════ Section header (온라인 / 오프라인) ═══════════════ */
+
+/* Dot + label + count + a thin rule spanning the rest of the row. */
+.friend-popup__section-head {
+    flex-direction: row;
+    align-items: center;
+    margin: 8px 2px 12px 2px;
+}
+
+/* Presence dot — a small filled circle; online green (glow implied by color), offline muted. */
+.friend-popup__dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 6px;
+    margin-right: 11px;
+}
+
+.friend-popup__dot--online {
+    background-color: rgb(87, 196, 106);
+}
+
+.friend-popup__dot--offline {
+    background-color: rgb(107, 114, 128);
+}
+
+.friend-popup__section-label {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(255, 233, 176);
+}
+
+.friend-popup__section-count {
+    margin-left: 10px;
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(255, 214, 107);
+}
+
+/* Hairline rule filling the rest of the section header row. */
+.friend-popup__section-rule {
+    flex-grow: 1;
+    height: 2px;
+    margin-left: 14px;
+    background-color: rgba(196, 172, 108, 0.16);
+}
+
+/* Spacing between the online section and the offline section. */
+#friend-popup__online-section {
+    margin-bottom: 22px;
+}
+
+/* ═══════════════ Friend row (list tab) ═══════════════ */
+
+/* One friend row: avatar, name/level + status column, then the action buttons. Fixed min-height +
+   its own dark cell so the list reads as evenly-spaced cards. */
+.friend-popup__row {
+    flex-direction: row;
+    align-items: center;
+    min-height: 80px;
+    margin-bottom: 9px;
+    padding: 12px 16px;
+    background-color: rgba(16, 22, 18, 0.50);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.14);
+    border-radius: 8px;
+}
+
+.friend-popup__row:hover {
+    background-color: rgba(32, 44, 35, 0.72);
+    border-color: rgba(255, 220, 130, 0.70);
+}
+
+/* ── Avatar ── */
+
+/* Avatar circle: 56px, holds the crew portrait as backgroundImage OR the initial-letter fallback
+   until/unless a portrait loads. position:relative anchors the presence dot to its corner. */
+.friend-popup__avatar {
+    width: 56px;
+    height: 56px;
+    border-radius: 28px;
+    background-color: rgb(24, 34, 28);
+    border-width: 2px;
+    border-color: rgba(255, 255, 255, 0.16);
+    -unity-background-scale-mode: scale-and-crop;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    flex-shrink: 0;
+}
+
+/* Initial letter shown when no portrait is loaded (empty single-player list never reaches here, but
+   a missing-art friend does). Hidden by the View once a real portrait paints over the background. */
+.friend-popup__avatar-initial {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(255, 233, 176);
+    -unity-text-align: middle-center;
+}
+
+/* Presence dot pinned to the avatar's bottom-right, ringed by the panel color so it reads as a
+   badge. Online / offline color set by the modifier. */
+.friend-popup__avatar-dot {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 8px;
+    border-width: 3px;
+    border-color: rgb(17, 26, 21);
+}
+
+.friend-popup__avatar-dot--online {
+    background-color: rgb(87, 196, 106);
+}
+
+.friend-popup__avatar-dot--offline {
+    background-color: rgb(107, 114, 128);
+}
+
+/* ── Row body (name + status) ── */
+
+/* The middle column grows to fill the space between the avatar and the buttons; min-width:0 lets a
+   long name ellipsize instead of pushing the buttons off-row. */
+.friend-popup__row-body {
+    flex-direction: column;
+    flex-grow: 1;
+    min-width: 0;
+    margin-left: 14px;
+    justify-content: center;
+}
+
+/* Name line: name + level chip. */
+.friend-popup__row-nameline {
+    flex-direction: row;
+    align-items: center;
+}
+
+.friend-popup__row-name {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* An offline friend's name is dimmed (the design mutes the whole offline row). */
+.friend-popup__row-name--offline {
+    color: rgb(233, 226, 207);
+}
+
+/* Level chip beside the name — gold "Lv.N" pill. */
+.friend-popup__row-level {
+    margin-left: 10px;
+    padding: 2px 10px;
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(255, 214, 107);
+    background-color: rgba(20, 22, 24, 0.60);
+    border-width: 2px;
+    border-color: rgba(255, 220, 130, 0.70);
+    border-radius: 6px;
+    flex-shrink: 0;
+}
+
+/* Status line under the name: "온라인" (green) or the offline last-seen text (dim). */
+.friend-popup__row-status {
+    margin-top: 6px;
+    font-size: 22px;
+    color: rgb(158, 160, 143);
+    white-space: nowrap;
+}
+
+.friend-popup__row-status--online {
+    color: rgb(127, 214, 143);
+    -unity-font-style: bold;
+}
+
+/* ── Row actions ── */
+
+/* Right-aligned button cluster on a row. */
+.friend-popup__row-actions {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+/* ═══════════════ Buttons ═══════════════ */
+
+/* Primary gold CTA (방문하기 / 친구 요청 / 친구 추가 / 수락 / 검색). Solid gold-deep fill (the design's
+   metal gradient approximated with one mid-tone), dark ink text. */
+.friend-popup__gold-btn {
+    height: 44px;
+    padding: 0 18px;
+    margin-left: 8px;
+    background-color: rgb(231, 165, 46);
+    border-width: 0;
+    border-radius: 8px;
+    color: rgb(40, 26, 6);
+    font-size: 22px;
+    -unity-font-style: bold;
+    flex-shrink: 0;
+}
+
+.friend-popup__gold-btn:hover {
+    background-color: rgb(255, 214, 107);
+}
+
+/* Neutral/ghost button (삭제 / 취소 / 거절) — transparent with a hairline outline, warms toward
+   danger on hover. */
+.friend-popup__ghost-btn {
+    height: 44px;
+    padding: 0 16px;
+    margin-left: 8px;
+    background-color: rgba(16, 22, 18, 0.60);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.24);
+    border-radius: 8px;
+    color: rgb(158, 160, 143);
+    font-size: 22px;
+    -unity-font-style: bold;
+    flex-shrink: 0;
+}
+
+.friend-popup__ghost-btn:hover {
+    color: rgb(232, 116, 63);
+    border-color: rgba(224, 82, 48, 0.60);
+    background-color: rgba(224, 82, 48, 0.10);
+}
+
+/* A ghost button rendered inert (the outgoing-request 취소 — see the View: no backend cancel op).
+   Reads as clearly non-interactive; hover does nothing (Unity skips :hover on a disabled Button). */
+.friend-popup__ghost-btn:disabled {
+    opacity: 0.4;
+}
+
+/* Danger CTA (confirm-modal 확인 for delete/block) — warm red solid fill. */
+.friend-popup__danger-btn {
+    height: 48px;
+    min-width: 120px;
+    padding: 0 22px;
+    margin-left: 12px;
+    background-color: rgb(181, 68, 42);
+    border-width: 0;
+    border-radius: 8px;
+    color: rgb(255, 245, 220);
+    font-size: 24px;
+    -unity-font-style: bold;
+}
+
+.friend-popup__danger-btn:hover {
+    background-color: rgb(210, 82, 52);
+}
+
+/* "요청됨" state pill (Add / Recommend after a request is sent) — a flat disabled-looking chip, not
+   a button. */
+.friend-popup__requested {
+    height: 44px;
+    padding: 0 18px;
+    margin-left: 8px;
+    -unity-text-align: middle-center;
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(158, 160, 143);
+    background-color: rgba(0, 0, 0, 0.25);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.14);
+    border-radius: 8px;
+    flex-shrink: 0;
+}
+
+/* "요청 보냄" badge on a sent-request row — gold-tinted pill. */
+.friend-popup__sent-badge {
+    height: 40px;
+    padding: 0 14px;
+    -unity-text-align: middle-center;
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(255, 214, 107);
+    background-color: rgba(255, 214, 107, 0.10);
+    border-width: 2px;
+    border-color: rgba(255, 214, 107, 0.28);
+    border-radius: 20px;
+    flex-shrink: 0;
+}
+
+/* ═══════════════ Requests tab ═══════════════ */
+
+/* 받은 요청 / 보낸 요청 sub-tab pills. */
+.friend-popup__subtabs {
+    flex-direction: row;
+    height: 52px;
+    margin-bottom: 12px;
+}
+
+.friend-popup__subtab {
+    flex-direction: row;
+    align-items: center;
+    height: 46px;
+    padding: 0 20px;
+    margin-right: 10px;
+    background-color: rgba(0, 0, 0, 0);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.14);
+    border-radius: 23px;
+}
+
+.friend-popup__subtab--active {
+    background-color: rgba(48, 56, 50, 0.95);
+    border-color: rgba(255, 220, 130, 0.70);
+}
+
+.friend-popup__subtab-label {
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgba(233, 226, 207, 0.60);
+}
+
+.friend-popup__subtab--active .friend-popup__subtab-label {
+    color: rgb(240, 215, 156);
+}
+
+.friend-popup__subtab-count {
+    margin-left: 9px;
+    min-width: 26px;
+    height: 26px;
+    padding: 0 7px;
+    -unity-text-align: middle-center;
+    font-size: 22px;
+    -unity-font-style: bold;
+    color: rgb(236, 212, 154);
+    background-color: rgba(255, 220, 130, 0.14);
+    border-radius: 13px;
+}
+
+.friend-popup__subtab--active .friend-popup__subtab-count {
+    color: rgb(40, 26, 6);
+    background-color: rgb(231, 165, 46);
+}
+
+/* ═══════════════ Add tab ═══════════════ */
+
+/* Search field + 검색 button row. */
+.friend-popup__add-searchrow {
+    flex-direction: row;
+    align-items: center;
+    height: 52px;
+    margin-bottom: 14px;
+}
+
+/* Section heading over the add results ("검색 결과") with an underline rule spanning the rest. */
+.friend-popup__add-heading {
+    font-size: 24px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    margin: 4px 2px 12px 2px;
+}
+
+/* ═══════════════ Recommend tab (3-column card grid) ═══════════════ */
+
+.friend-popup__rec-head {
+    flex-direction: column;
+    margin-bottom: 16px;
+}
+
+.friend-popup__rec-title {
+    font-size: 26px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    -unity-text-outline-width: 1px;
+    -unity-text-outline-color: rgb(26, 14, 4);
+}
+
+.friend-popup__rec-sub {
+    margin-top: 5px;
+    font-size: 22px;
+    color: rgb(158, 160, 143);
+}
+
+/* Wrapping grid; each card is a fixed width so exactly three fit per row of the ~1424px-wide inner
+   content (3 × 452 + 2 × 18 gap). Fixed sizing per UI_TOOLKIT §1 (never compute from the container). */
+.friend-popup__grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+/* One recommend card: avatar+name row on top, full-width action button below. Fixed size. */
+.friend-popup__rec-card {
+    width: 452px;
+    margin: 0 18px 18px 0;
+    padding: 20px;
+    background-color: rgba(30, 44, 37, 0.55);
+    border-width: 2px;
+    border-color: rgba(196, 172, 108, 0.24);
+    border-radius: 10px;
+}
+
+.friend-popup__rec-card:hover {
+    border-color: rgba(255, 220, 130, 0.70);
+}
+
+/* Every 3rd card in a row drops its right margin so the row of three is flush to the grid edge. */
+.friend-popup__rec-card--rowend {
+    margin-right: 0;
+}
+
+/* Top row of a card: avatar + name/level column. */
+.friend-popup__rec-card-head {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 14px;
+}
+
+.friend-popup__rec-card-col {
+    flex-direction: column;
+    flex-grow: 1;
+    min-width: 0;
+    margin-left: 13px;
+    justify-content: center;
+}
+
+/* A card's full-width CTA / requested chip sits below the head; center its label. */
+.friend-popup__rec-card-action {
+    width: 100%;
+    height: 48px;
+    margin-left: 0;
+    -unity-text-align: middle-center;
+    justify-content: center;
+}
+
+/* ═══════════════ Inline confirm modal ═══════════════ */
+
+/* Full-bleed dim over the panel; centers the card. Toggled by .hidden. Absolute inset 0 per UI_RULE
+   modal rule; it is a child of the panel so the panel's click-StopPropagation keeps a dim tap from
+   closing the whole popup. */
+.friend-popup__confirm {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(3, 5, 7, 0.62);
+    align-items: center;
+    justify-content: center;
+}
+
+/* Centered confirm card — fixed width, gold frame, centered text. */
+.friend-popup__confirm-panel {
+    width: 560px;
+    padding: 32px 36px 26px 36px;
+    background-color: rgb(24, 34, 28);
+    border-width: 3px;
+    border-color: rgba(255, 220, 130, 0.70);
+    border-radius: 10px;
+    align-items: center;
+}
+
+/* Confirm heading (친구 삭제 / 차단). */
+.friend-popup__confirm-title {
+    font-size: 28px;
+    -unity-font-style: bold;
+    color: rgb(255, 233, 176);
+    -unity-text-align: middle-center;
+}
+
+/* Confirm body question. white-space:normal so a long name wraps instead of clipping. */
+.friend-popup__confirm-msg {
+    margin-top: 16px;
+    font-size: 24px;
+    color: rgb(233, 226, 207);
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+/* Cancel / confirm button row, centered. */
+.friend-popup__confirm-actions {
+    flex-direction: row;
+    justify-content: center;
+    margin-top: 26px;
+}
+
+/* In the confirm actions the 취소 ghost keeps a fixed width so the two buttons balance; override the
+   list-row ghost's left margin/height to the modal's larger buttons. */
+.friend-popup__confirm-actions .friend-popup__ghost-btn {
+    min-width: 120px;
+    height: 48px;
+    font-size: 24px;
+    color: rgb(255, 233, 176);
+}

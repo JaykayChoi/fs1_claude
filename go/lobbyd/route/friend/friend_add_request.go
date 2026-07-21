@@ -2,8 +2,10 @@ package friend
 
 import (
 	"fs1/cms"
+	"fs1/common/zapper"
 	"fs1/lobbyd/route/rtutil"
 	"fs1/lobbyd/session"
+	"fs1/lobbyd/subsys/notifier"
 	"fs1/lobbyd/wdb"
 	"fs1/proto/c2l"
 	"fs1/proto/l2c"
@@ -130,4 +132,16 @@ func handleAddRequest(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, &l2c.FFriendAddRequest{})
+
+	// SERVER-PARITY: FS1/Assets/Scripts/Backend/Local/LocalFriendBackend.cs#PublishNewFriendRequestNotification — change both sides
+	// pushd (online-only, best-effort, AFTER the response): notify the RECIPIENT (target) of the new
+	// pending request so a live target client re-fetches friend/list and lights the friend red-dot —
+	// the same mechanism NewMail uses for the mail red-dot. ONLY the new-pending-request branch pushes:
+	// the reverse-pending ACCEPT branch above forms a friendship (there is no incoming request to show),
+	// mirroring mail's "only a genuinely new item notifies the recipient" semantics. A send error is
+	// logged, never returned (pushd is Steam-excluded; a push failure must not undo the saved request).
+	if err := notifier.SendNewFriendRequestNotification(target); err != nil {
+		zapper.Warn("friend_addRequest: SendNewFriendRequestNotification failed",
+			"TargetUserId", int(target), "Error", err)
+	}
 }

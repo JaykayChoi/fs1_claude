@@ -31,7 +31,7 @@
   elems: [production, decoration, house, dock, ship, marketplace, storage, gover, shipyard]
 - name: game_event_type
   elems: [new_mail, guild_application, guild_approved, guild_rejected, guild_kicked,
-    guild_master_changed, guild_role_changed, friend_helped]
+    guild_master_changed, guild_role_changed, friend_helped, new_friend_request]
 - name: gm_ban_status
   elems: [none, suspended, banned]
 # 길드 가입 정책. auto=즉시 가입, approval=마스터/부마스터 승인 필요.

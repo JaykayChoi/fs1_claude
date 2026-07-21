@@ -1,0 +1,151 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <!-- common.uss FIRST so var() tokens + shared classes (.popup__backdrop, .common__close-btn,
+         .hidden, scrollbar) resolve, then this popup's own styles. -->
+    <ui:Style src="../Common/common.uss" />
+    <ui:Style src="friend-popup-view.uss" />
+
+    <!-- PopupViewBase contract: root's first child is the backdrop (tap outside closes); the
+         backdrop's first child is the panel (StopPropagation). The panel is the centered
+         gold-framed modal that owns all of the friend UI's chrome. Rows/cards/empty-states are
+         built in C# and added to the named list containers below. -->
+    <ui:VisualElement name="friend-popup__backdrop" class="popup__backdrop friend-popup__backdrop">
+        <ui:VisualElement name="friend-popup__panel" class="friend-popup__panel">
+
+            <!-- ═══════════════ Header ═══════════════ -->
+            <!-- Centered 친구 title (absolute, spans the full header width so it stays centered),
+                 flex spacer, a friend-count pill, and the shared close-X. The left icon tile and the
+                 subtitle were removed per design feedback. The title is picking-mode Ignore so its
+                 full-width box does not steal clicks from the count-pill / close on the right. -->
+            <ui:VisualElement class="friend-popup__header">
+                <ui:Label name="friend-popup__title" class="friend-popup__title" picking-mode="Ignore" />
+                <ui:VisualElement class="friend-popup__header-spacer" picking-mode="Ignore" />
+                <ui:VisualElement class="friend-popup__count-pill">
+                    <ui:Label name="friend-popup__count" class="friend-popup__count" />
+                </ui:VisualElement>
+                <ui:Button name="friend-popup__close" class="common__close-btn" />
+            </ui:VisualElement>
+
+            <!-- ═══════════════ Tab bar ═══════════════ -->
+            <!-- Four tabs; the active one is flagged by its active-state modifier class. Each holds a
+                 label and an optional count chip (hidden via .hidden when the count is zero). -->
+            <ui:VisualElement class="friend-popup__tabs">
+                <ui:Button name="friend-popup__tab-list" class="friend-popup__tab friend-popup__tab--active">
+                    <ui:Label name="friend-popup__tab-list-label" class="friend-popup__tab-label" picking-mode="Ignore" />
+                    <ui:Label name="friend-popup__tab-list-count" class="friend-popup__tab-count hidden" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="friend-popup__tab-requests" class="friend-popup__tab">
+                    <ui:Label name="friend-popup__tab-requests-label" class="friend-popup__tab-label" picking-mode="Ignore" />
+                    <ui:Label name="friend-popup__tab-requests-count" class="friend-popup__tab-count hidden" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="friend-popup__tab-add" class="friend-popup__tab">
+                    <ui:Label name="friend-popup__tab-add-label" class="friend-popup__tab-label" picking-mode="Ignore" />
+                </ui:Button>
+                <ui:Button name="friend-popup__tab-recommend" class="friend-popup__tab">
+                    <ui:Label name="friend-popup__tab-recommend-label" class="friend-popup__tab-label" picking-mode="Ignore" />
+                </ui:Button>
+            </ui:VisualElement>
+
+            <!-- ═══════════════ Content (one visible tab panel at a time) ═══════════════ -->
+            <ui:VisualElement class="friend-popup__content">
+
+                <!-- 친구 목록 (List) -->
+                <ui:VisualElement name="friend-popup__panel-list" class="friend-popup__tabpanel">
+                    <ui:VisualElement class="friend-popup__list-head">
+                        <ui:Label name="friend-popup__list-total" class="friend-popup__list-total" />
+                        <ui:VisualElement class="friend-popup__head-spacer" picking-mode="Ignore" />
+                        <ui:VisualElement class="friend-popup__search-box">
+                            <ui:TextField name="friend-popup__list-search" class="friend-popup__search-input" />
+                            <ui:Label name="friend-popup__list-search-ph" class="friend-popup__search-placeholder" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:ScrollView name="friend-popup__list-scroll" class="friend-popup__scroll" touch-scroll-type="Elastic">
+                        <!-- Online section: header (dot + label + count + rule) then its rows. -->
+                        <ui:VisualElement name="friend-popup__online-section">
+                            <ui:VisualElement class="friend-popup__section-head">
+                                <ui:VisualElement class="friend-popup__dot friend-popup__dot--online" />
+                                <ui:Label name="friend-popup__online-label" class="friend-popup__section-label" />
+                                <ui:Label name="friend-popup__online-count" class="friend-popup__section-count" />
+                                <ui:VisualElement class="friend-popup__section-rule" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:VisualElement name="friend-popup__online-list" class="friend-popup__rows" />
+                        </ui:VisualElement>
+                        <!-- Offline section: same shape with the muted dot. -->
+                        <ui:VisualElement name="friend-popup__offline-section">
+                            <ui:VisualElement class="friend-popup__section-head">
+                                <ui:VisualElement class="friend-popup__dot friend-popup__dot--offline" />
+                                <ui:Label name="friend-popup__offline-label" class="friend-popup__section-label" />
+                                <ui:Label name="friend-popup__offline-count" class="friend-popup__section-count" />
+                                <ui:VisualElement class="friend-popup__section-rule" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:VisualElement name="friend-popup__offline-list" class="friend-popup__rows" />
+                        </ui:VisualElement>
+                    </ui:ScrollView>
+                    <ui:Label name="friend-popup__list-empty" class="friend-popup__empty hidden" />
+                </ui:VisualElement>
+
+                <!-- 친구 요청 (Requests) -->
+                <ui:VisualElement name="friend-popup__panel-requests" class="friend-popup__tabpanel hidden">
+                    <ui:VisualElement class="friend-popup__subtabs">
+                        <ui:Button name="friend-popup__subtab-received" class="friend-popup__subtab friend-popup__subtab--active">
+                            <ui:Label name="friend-popup__subtab-received-label" class="friend-popup__subtab-label" picking-mode="Ignore" />
+                            <ui:Label name="friend-popup__subtab-received-count" class="friend-popup__subtab-count" picking-mode="Ignore" />
+                        </ui:Button>
+                        <ui:Button name="friend-popup__subtab-sent" class="friend-popup__subtab">
+                            <ui:Label name="friend-popup__subtab-sent-label" class="friend-popup__subtab-label" picking-mode="Ignore" />
+                            <ui:Label name="friend-popup__subtab-sent-count" class="friend-popup__subtab-count" picking-mode="Ignore" />
+                        </ui:Button>
+                    </ui:VisualElement>
+                    <ui:ScrollView name="friend-popup__req-scroll" class="friend-popup__scroll" touch-scroll-type="Elastic">
+                        <ui:VisualElement name="friend-popup__req-list" class="friend-popup__rows" />
+                    </ui:ScrollView>
+                    <ui:Label name="friend-popup__req-empty" class="friend-popup__empty hidden" />
+                </ui:VisualElement>
+
+                <!-- 친구 추가 (Add) -->
+                <ui:VisualElement name="friend-popup__panel-add" class="friend-popup__tabpanel hidden">
+                    <ui:VisualElement class="friend-popup__add-searchrow">
+                        <ui:VisualElement class="friend-popup__search-box friend-popup__search-box--grow">
+                            <ui:TextField name="friend-popup__add-search" class="friend-popup__search-input" />
+                            <ui:Label name="friend-popup__add-search-ph" class="friend-popup__search-placeholder" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:Button name="friend-popup__add-search-btn" class="friend-popup__gold-btn" />
+                    </ui:VisualElement>
+                    <ui:Label name="friend-popup__add-heading" class="friend-popup__add-heading" />
+                    <ui:ScrollView name="friend-popup__add-scroll" class="friend-popup__scroll" touch-scroll-type="Elastic">
+                        <ui:VisualElement name="friend-popup__add-list" class="friend-popup__rows" />
+                    </ui:ScrollView>
+                    <ui:Label name="friend-popup__add-empty" class="friend-popup__empty hidden" />
+                </ui:VisualElement>
+
+                <!-- 추천 친구 (Recommend): 3-column card grid -->
+                <ui:VisualElement name="friend-popup__panel-recommend" class="friend-popup__tabpanel hidden">
+                    <ui:VisualElement class="friend-popup__rec-head">
+                        <ui:Label name="friend-popup__rec-title" class="friend-popup__rec-title" />
+                        <ui:Label name="friend-popup__rec-sub" class="friend-popup__rec-sub" />
+                    </ui:VisualElement>
+                    <ui:ScrollView name="friend-popup__rec-scroll" class="friend-popup__scroll" touch-scroll-type="Elastic">
+                        <ui:VisualElement name="friend-popup__rec-grid" class="friend-popup__grid" />
+                    </ui:ScrollView>
+                    <ui:Label name="friend-popup__rec-empty" class="friend-popup__empty hidden" />
+                </ui:VisualElement>
+
+            </ui:VisualElement>
+
+            <!-- ═══════════════ Inline confirm modal (삭제 / 차단) ═══════════════ -->
+            <!-- The popup owns its OWN design-styled confirm (NOT the shared ConfirmPopup), an absolute
+                 dim overlay covering the panel; toggled by .hidden. It sits INSIDE the panel, so the
+                 panel's StopPropagation keeps a click on the dim from closing the whole popup. -->
+            <ui:VisualElement name="friend-popup__confirm" class="friend-popup__confirm hidden">
+                <ui:VisualElement class="friend-popup__confirm-panel">
+                    <ui:Label name="friend-popup__confirm-title" class="friend-popup__confirm-title" />
+                    <ui:Label name="friend-popup__confirm-msg" class="friend-popup__confirm-msg" />
+                    <ui:VisualElement class="friend-popup__confirm-actions">
+                        <ui:Button name="friend-popup__confirm-cancel" class="friend-popup__ghost-btn" />
+                        <ui:Button name="friend-popup__confirm-ok" class="friend-popup__danger-btn" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -115,6 +115,7 @@ namespace FS1.Core.DI
         [SerializeField] private AuctionHudView auctionHudViewPrefab;
         [SerializeField] private GuildHudView guildHudViewPrefab;
         [SerializeField] private GuildJoinPopupView guildJoinPopupViewPrefab;
+        [SerializeField] private FS1.Views.Friend.FriendPopupView friendPopupViewPrefab;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         [Header("Debug")]
@@ -268,6 +269,10 @@ namespace FS1.Core.DI
             if (guildJoinPopupViewPrefab == null)
             {
                 Debug.LogError("[ProjectLifetimeScope] GuildJoinPopupView prefab is not assigned.");
+            }
+            if (friendPopupViewPrefab == null)
+            {
+                Debug.LogError("[ProjectLifetimeScope] FriendPopupView prefab is not assigned.");
             }
             if (chatPopupViewPrefab == null)
             {
@@ -858,6 +863,14 @@ namespace FS1.Core.DI
                 builder.RegisterInstance(guildJoinPopupViewPrefab);
             }
 
+            // 친구 팝업 (친구 목록/요청/추가/추천 4탭 모달) — parameterless PopupFactory<T> + the prefab as
+            // an asset instance (Guild/Inn/Market precedent). Opened via PopupFactory<FriendPopupView>.
+            builder.Register<PopupFactory<FS1.Views.Friend.FriendPopupView>>(Lifetime.Singleton);
+            if (friendPopupViewPrefab != null)
+            {
+                builder.RegisterInstance(friendPopupViewPrefab);
+            }
+
             // 팝업 "열림" 진실 (PopupViewBase 가 자기 전이점에서 기록) + 퀘스트 추적용 단일 UI-뷰
             // 가시성 파사드. 파사드는 *HudState + PopupVisibilityState 를 집계만 한다(매니저 안 읽음).
             // 구독을 Initialize 에서 하므로(DI_GUIDE Rule 3/4) RegisterEntryPoint 로 등록한다.
@@ -994,6 +1007,7 @@ namespace FS1.Core.DI
             builder.Register<AuctionHudViewModel>(Lifetime.Scoped);
             builder.Register<GuildHudViewModel>(Lifetime.Scoped);
             builder.Register<GuildJoinPopupViewModel>(Lifetime.Scoped);
+            builder.Register<FS1.ViewModels.Friend.FriendPopupViewModel>(Lifetime.Scoped);
 
             // Persistent UI prefabs — VContainer instantiates and keeps them alive
             // across scene transitions. Registers the MonoBehaviour itself so
@@ -1971,23 +1985,30 @@ namespace FS1.Core.DI
             // IFriendBackend (친구) — build-gated triad like Guild. The friend GRAPH is an ONLINE
             // feature, so the localbackend authority LocalFriendBackend returns EMPTY reads + no-op
             // mutations for it; GUESTBOOK (방명록) is STATEFUL — it persists to the guestbooks table via
-            // LocalFriendDatabase (registered above) and publishes the L2C.Guestbook* events. It is NOT
-            // a status loader (guestbook loads on demand like guild), so it is .AsSelf() only. The
-            // client never branches on Steam-vs-server — only the binding here varies.
-            //   - Steam release  : fixed to LocalFriendBackend.
+            // LocalFriendDatabase (registered above) and publishes the L2C.Guestbook* events. It is ALSO
+            // an ILocalStatusLoader (Order 8): at login it publishes a FriendList so FriendStore caches the
+            // incoming-request count for the friend red-dot (US-012). So — exactly like Mail/Facility — it
+            // is registered ONCE As<ILocalStatusLoader>().AsSelf(): the SAME single instance is the loader
+            // AND is injected into the resolver as the mutation authority (two registrations would create
+            // two instances). The client never branches on Steam-vs-server — only the binding here varies.
+            //   - Steam release  : fixed to LocalFriendBackend (BOTH the ILocalStatusLoader and the
+            //                       IFriendBackend — one instance, two roles).
             //   - Dev build      : Remote + Local both compiled; FriendBackendResolverForDev dispatches
             //                       by BuildMode at call time.
-            //   - Network/mobile : LocalBackend excluded; fixed to RemoteFriendBackend.
+            //   - Network/mobile : LocalBackend excluded; fixed to RemoteFriendBackend (the online login
+            //                       sweep fetches friend/list via RemotePostLoginGameStateLoader instead).
             // Decorated by the global input blocker via a factory wrapping the inner concrete (.AsSelf)
             // — the inner is no longer bound As<IFriendBackend>; the decorator is the port.
 #if FS1_STEAM_RELEASE
-            builder.Register<LocalFriendBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalFriendBackend>(Lifetime.Singleton)
+                .As<ILocalStatusLoader>().AsSelf();
             builder.Register(r => new FS1.Backend.Blocking.InputBlockingFriendBackend(
                     r.Resolve<LocalFriendBackend>(), r.Resolve<IServerRequestBlockService>()),
                 Lifetime.Singleton).As<IFriendBackend>();
 #elif FS1_INCLUDE_LOCALBACKEND
             builder.Register<RemoteFriendBackend>(Lifetime.Singleton).AsSelf();
-            builder.Register<LocalFriendBackend>(Lifetime.Singleton).AsSelf();
+            builder.Register<LocalFriendBackend>(Lifetime.Singleton)
+                .As<ILocalStatusLoader>().AsSelf();          // SINGLE instance: loader + (injected into) resolver
             builder.Register<FriendBackendResolverForDev>(Lifetime.Singleton).AsSelf();
             builder.Register(r => new FS1.Backend.Blocking.InputBlockingFriendBackend(
                     r.Resolve<FriendBackendResolverForDev>(), r.Resolve<IServerRequestBlockService>()),

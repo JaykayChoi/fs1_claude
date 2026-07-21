@@ -88,6 +88,11 @@ namespace FS1.Views.Common
         // pass-through as auctionHudService (designated infra service, CLIENT_RULE §10.2).
         private IGuildHudService guildHudService;
 
+        // The 친구 팝업(FriendPopupView) opener for the top-right friend button — a parameterless
+        // PopupFactory threaded straight into HudHeaderSection, exactly like chatPopupFactory. A
+        // HUD-chrome adapter MAY hold this infra factory directly (CLIENT_RULE §10.2).
+        private PopupFactory<FS1.Views.Friend.FriendPopupView> friendPopupFactory;
+
         // Opens the MainQuestGuide highlight when the quest section is tapped and no reward is
         // claimable — the same HudHeaderSection pass-through as auctionHudService.
         private IMainQuestGuideService mainQuestGuideService;
@@ -153,6 +158,7 @@ namespace FS1.Views.Common
             FleetPopupFactory fleetPopupFactory,
             IAuctionHudService auctionHudService,
             IGuildHudService guildHudService,
+            PopupFactory<FS1.Views.Friend.FriendPopupView> friendPopupFactory,
             IMainQuestGuideService mainQuestGuideService,
             IQuestIdleTriggerNotifier questIdleTrigger)
         {
@@ -172,6 +178,7 @@ namespace FS1.Views.Common
             this.fleetPopupFactory = fleetPopupFactory;
             this.auctionHudService = auctionHudService;
             this.guildHudService = guildHudService;
+            this.friendPopupFactory = friendPopupFactory;
             this.mainQuestGuideService = mainQuestGuideService;
             this.questIdleTrigger = questIdleTrigger;
         }
@@ -247,7 +254,7 @@ namespace FS1.Views.Common
             // resolve against the hud-chrome.uxml markup (same main-hud__* names).
             hudHeader = new HudHeaderSection(
                 root, viewModel, claimBurstIcons, fleetPopupFactory, auctionHudService,
-                guildHudService, mainQuestGuideService, questIdleTrigger);
+                guildHudService, friendPopupFactory, mainQuestGuideService, questIdleTrigger);
             chat = new ChatSection(root, viewModel, chatPopupFactory, chatPopupViewModel, overlayState);
             settlement = new SettlementSection(root, viewModel, gameScene);
             // The per-scene medal groups, formerly hosted by the deleted HomesteadHud / OceanHud.

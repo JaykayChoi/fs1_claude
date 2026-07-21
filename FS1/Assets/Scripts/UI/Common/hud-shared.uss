@@ -692,6 +692,13 @@
     background-image: url("../../../Resources/Art/UI/Icons/icon-guild.png");
 }
 
+/* 친구 (friend) top-right button icon; opens the 친구 팝업(FriendPopupView). Same
+   ../../../ path prefix as the guild rule above — from this USS file
+   (Assets/Scripts/UI/Common/) up three levels to Assets/, then into Resources/. */
+#main-hud__friend-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-friend.png");
+}
+
 /* ── Bottom-right: medal navigation buttons ────────
  * Bare-glyph sticker buttons that switch the player between major sub-modes
  * (homestead build, ocean view, port list, …). This is the SINGLE row that owns

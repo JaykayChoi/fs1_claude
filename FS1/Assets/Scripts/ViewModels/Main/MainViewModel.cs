@@ -35,6 +35,10 @@ namespace FS1.ViewModels.Main
         // as a ReactiveProperty rather than in a dedicated checker (CLIENT_RULE: display-only
         // flags stay in the ViewModel).
         private readonly IMailStore mailStore;
+        // Friend-request cache for the friend-button red-dot (online + localbackend both populate it via
+        // NetworkEventBus). Read only for IsFriendRedDotVisible below — the incoming-request state is pure
+        // display, so it lives here as a ReactiveProperty, mirroring mailStore/IsMailRedDotVisible exactly.
+        private readonly IFriendStore friendStore;
         private readonly IHomesteadOceanButtonRedDotChecker redDotChecker;
         private readonly IHarvestAllRedDotChecker harvestRedDotChecker;
         // Read-only fleet access for HUD judgments (e.g. whether the first fleet is already
@@ -147,6 +151,14 @@ namespace FS1.ViewModels.Main
         private readonly ReactiveProperty<bool> isMailRedDotVisible = new ReactiveProperty<bool>();
         public IReadOnlyReactiveProperty<bool> IsMailRedDotVisible => isMailRedDotVisible;
 
+        // RedDot badge on the friend button: true while the caller has at least one RECEIVED friend
+        // request (IFriendStore.IncomingRequestCount > 0). Recomputed from the store on every
+        // IncomingRequestsChanged (login friend/list load, live NewFriendRequest push, session-expire),
+        // so it falls back to false the instant the last incoming request is cleared. HudHeaderSection
+        // just toggles the `hidden` class on this (bound by another agent — do not touch it here).
+        private readonly ReactiveProperty<bool> isFriendRedDotVisible = new ReactiveProperty<bool>();
+        public IReadOnlyReactiveProperty<bool> IsFriendRedDotVisible => isFriendRedDotVisible;
+
         // True when the first fleet is currently moored at the homestead (정착지) port. Uses the
         // shared FleetDockStatus.IsDockedAtPort predicate — the SAME judgment the homestead
         // ship-arrival binder uses to decide the dock ship is docked — so the Ocean 귀항 button
@@ -245,6 +257,7 @@ namespace FS1.ViewModels.Main
             IAccountStore accountStore,
             IMailHudService mailHudService,
             IMailStore mailStore,
+            IFriendStore friendStore,
             IHomesteadOceanButtonRedDotChecker redDotChecker,
             IHarvestAllRedDotChecker harvestRedDotChecker,
             IFleetStore fleetStore,
@@ -268,6 +281,7 @@ namespace FS1.ViewModels.Main
             this.accountStore = accountStore;
             this.mailHudService = mailHudService;
             this.mailStore = mailStore;
+            this.friendStore = friendStore;
             this.redDotChecker = redDotChecker;
             this.harvestRedDotChecker = harvestRedDotChecker;
             this.fleetStore = fleetStore;
@@ -304,6 +318,11 @@ namespace FS1.ViewModels.Main
             mailStore.MailsChanged += OnMailsChanged;
             OnMailsChanged();
 
+            // Friend-button RedDot: derive once now (the login friend/list may already be cached when
+            // this VM is built lazily with the HUD) and keep it in sync on every incoming-count change.
+            friendStore.IncomingRequestsChanged += OnIncomingRequestsChanged;
+            OnIncomingRequestsChanged();
+
             // Quest UI is a read-only consumer of TrackStore's unified progress. TrackStore is
             // the tracking aggregator: it recomputes ActiveQuestProgress wholesale on EVERY
             // dispatch (server status/accept/reward/trackdiff OR client item/facility change) and
@@ -326,6 +345,14 @@ namespace FS1.ViewModels.Main
         private void OnMailsChanged()
         {
             isMailRedDotVisible.Value = mailStore.HasUnread;
+        }
+
+        // Recompute the friend-button RedDot from the live incoming-request count. IncomingRequestCount
+        // > 0 => at least one received request to review; the ReactiveProperty setter only raises on a
+        // real transition, so a repeated IncomingRequestsChanged with the same count is a View no-op.
+        private void OnIncomingRequestsChanged()
+        {
+            isFriendRedDotVisible.Value = friendStore.IncomingRequestCount > 0;
         }
 
         private void OnFacilityUpdated()
@@ -794,6 +821,7 @@ namespace FS1.ViewModels.Main
             facilityStore.FacilityUpdated -= OnFacilityUpdated;
             itemStore.ItemsChanged -= RefreshXp;
             mailStore.MailsChanged -= OnMailsChanged;
+            friendStore.IncomingRequestsChanged -= OnIncomingRequestsChanged;
             trackStore.ProgressChanged -= OnQuestProgressChanged;
             rewardCts?.Cancel();
             rewardCts?.Dispose();
@@ -814,6 +842,7 @@ namespace FS1.ViewModels.Main
             QuestPhase.Dispose();
             storageVersion.Dispose();
             isMailRedDotVisible.Dispose();
+            isFriendRedDotVisible.Dispose();
             base.Dispose();
         }
     }
