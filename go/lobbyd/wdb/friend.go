@@ -65,19 +65,19 @@ func LoadUserLevel(userId cms.FUserId) (int32, error) {
 	return level, nil
 }
 
-// RecommendFriends returns up to FriendRecommendCount same-server candidates within
-// ±FriendRecommendLevelRange of the caller's level, newest-login first (backed by
-// idx_users_recommend(server_id, level, last_login_dt)). Excluded via NOT EXISTS: existing friends,
-// a pending request in EITHER direction, a block in EITHER direction; excluded via the INNER
-// nicknames JOIN: users with no nickname row; excluded via the `<> self` guard: the caller. Result
-// summaries carry Intimacy 0 (a recommendation is not yet a friend).
-func RecommendFriends(self cms.FUserId, serverId cms.FServerId, level int32) ([]co.FFriendSummary, error) {
-	const query = `
+// buildRecommendQuery composes the recommend SELECT with a caller-supplied level clause. The in-band
+// ("u.level BETWEEN ? AND ?") and out-of-band ("u.level NOT BETWEEN ? AND ?") variants take the SAME
+// (low, high) args in the same position, so queryFriendSummaries gets an identical arg list for
+// either pass. Shared by both: the exclusions (self via `<> self`, existing friends, an
+// either-direction pending request, an either-direction block, and — via the INNER nicknames JOIN —
+// users with no nickname row) and the newest-login order.
+func buildRecommendQuery(levelClause string) string {
+	return `
 	SELECT ` + gFriendSummaryColumns + `, 0
 	FROM users u JOIN nicknames n ON n.user_id = u.user_id
 	WHERE u.server_id = ?
 	  AND u.user_id <> ?
-	  AND u.level BETWEEN ? AND ?
+	  AND ` + levelClause + `
 	  AND NOT EXISTS (SELECT 1 FROM friends f WHERE f.user_id = ? AND f.friend_user_id = u.user_id)
 	  AND NOT EXISTS (SELECT 1 FROM friend_requests r
 	                  WHERE (r.user_id = ? AND r.target_user_id = u.user_id)
@@ -88,10 +88,49 @@ func RecommendFriends(self cms.FUserId, serverId cms.FServerId, level int32) ([]
 	ORDER BY u.last_login_dt DESC
 	LIMIT ?
 	`
+}
+
+var (
+	// Pass-1 query: candidates within ±FriendRecommendLevelRange of the caller's level (index-friendly
+	// via idx_users_recommend(server_id, level, last_login_dt)).
+	recommendInBandQuery = buildRecommendQuery("u.level BETWEEN ? AND ?")
+	// Pass-2 (backfill) query: candidates at ANY level OUTSIDE the band — same exclusions. Disjoint
+	// from the in-band set by the level predicate, so a row can never appear in both.
+	recommendOutBandQuery = buildRecommendQuery("u.level NOT BETWEEN ? AND ?")
+)
+
+// RecommendFriends returns up to FriendRecommendCount same-server friend suggestions, newest-login
+// first, with the level band as a PREFERENCE rather than a hard filter: it first takes candidates
+// within ±FriendRecommendLevelRange of the caller's level, and if that pass does not fill the list,
+// it backfills the shortfall with out-of-band candidates at ANY level (same exclusions). This keeps
+// the recommendation LEVEL-RELEVANT when the population allows, but never returns a short/empty list
+// merely because the caller's level is far from everyone else's (e.g. a high-level user among mostly
+// new users). Excluded in BOTH passes via NOT EXISTS: existing friends, a pending request in EITHER
+// direction, a block in EITHER direction; excluded via the INNER nicknames JOIN: users with no
+// nickname row; excluded via `<> self`: the caller. Result summaries carry Intimacy 0.
+func RecommendFriends(self cms.FUserId, serverId cms.FServerId, level int32) ([]co.FFriendSummary, error) {
+	limit := int(cms.FriendRecommendCount)
 	low := level - cms.FriendRecommendLevelRange
 	high := level + cms.FriendRecommendLevelRange
-	return queryFriendSummaries(query, serverId, self, low, high, self, self, self, self, self,
-		int(cms.FriendRecommendCount))
+
+	// Pass 1 — prefer the level band.
+	inBand, err := queryFriendSummaries(recommendInBandQuery,
+		serverId, self, low, high, self, self, self, self, self, limit)
+	if err != nil {
+		return nil, err
+	}
+	if len(inBand) >= limit {
+		return inBand, nil
+	}
+
+	// Pass 2 — the band did not fill the list; top up the remainder regardless of level. The
+	// out-of-band predicate makes the two result sets disjoint, so appending needs no dedup.
+	outBand, err := queryFriendSummaries(recommendOutBandQuery,
+		serverId, self, low, high, self, self, self, self, self, limit-len(inBand))
+	if err != nil {
+		return nil, err
+	}
+	return append(inBand, outBand...), nil
 }
 
 // SearchFriends returns up to `limit` same-server users whose nickname CONTAINS `text`

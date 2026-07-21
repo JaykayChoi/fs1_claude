@@ -13,12 +13,15 @@ import (
 )
 
 // handleRecommend returns up to FriendRecommendCount suggested friends on the caller's server,
-// within ±FriendRecommendLevelRange of the caller's level, newest-login first. Existing friends,
+// newest-login first. The caller's level ±FriendRecommendLevelRange is a PREFERENCE, not a hard
+// filter: wdb.RecommendFriends takes in-band candidates first and, if that pass does not fill
+// FriendRecommendCount, backfills the shortfall with out-of-band candidates at ANY level — so a
+// caller whose level is far from everyone else's still gets a full list. Existing friends,
 // either-direction pending requests, either-direction blocks, and users with no nickname are all
 // excluded by the wdb query. Plain read — no mutation, no store mirror.
 //
 // The level band compares against the caller's users.level shadow (LoadUserLevel), the same column
-// the candidates are filtered on, so the band is symmetric and index-friendly (idx_users_recommend).
+// the in-band pass filters on, so that pass is index-friendly (idx_users_recommend).
 func handleRecommend(c *gin.Context) {
 	packet := &c2l.FFriendRecommend{}
 	if !bindFriend(c, packet) {
