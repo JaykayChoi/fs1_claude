@@ -81,7 +81,9 @@ namespace FS1.ViewModels.Guild
             NetworkResponse<GuildJoin> resp = await guildBackend.JoinGuildAsync(guildId, string.Empty);
             if (resp.IsSuccess)
             {
-                Toast?.Invoke(isAuto ? "길드에 가입했습니다" : "가입 신청을 보냈습니다");
+                Toast?.Invoke(isAuto
+                    ? L("Loc_GuildJoin_Toast_Joined", "길드에 가입했습니다")
+                    : L("Loc_GuildJoin_Toast_Applied", "가입 신청을 보냈습니다"));
             }
             return resp.IsSuccess;
         }
@@ -93,9 +95,13 @@ namespace FS1.ViewModels.Guild
             NetworkResponse<GuildCreate> resp = await guildBackend.CreateGuildAsync(name, policy, emblemNo);
             if (resp.IsSuccess)
             {
-                Toast?.Invoke("길드를 창설했습니다");
+                Toast?.Invoke(L("Loc_GuildJoin_Toast_Created", "길드를 창설했습니다"));
             }
             return resp.IsSuccess;
         }
+
+        // Localized toast text via the CommonUI code-driven message table (LOCALIZATION.md B2);
+        // returns the Korean fallback when the key is missing.
+        private static string L(string key, string fallback) => CmsLocalization.Get("CommonUI", key, fallback);
     }
 }

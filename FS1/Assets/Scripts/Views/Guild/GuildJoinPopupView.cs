@@ -8,6 +8,7 @@ using FS1.Core.Assets;
 using FS1.Core.Popup;
 using FS1.Core.Toast;
 using FS1.Core.UI;
+using FS1.Models.Application;
 using FS1.ViewModels.Guild;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -41,6 +42,8 @@ namespace FS1.Views.Guild
 
         private GuildJoinPopupViewModel viewModel;
         private IItemIconService iconService;
+        // To jump straight to the guild HUD after a successful auto-join / create (close popup → HUD).
+        private IGuildHudService guildHudService;
 
         private JoinView activeView = JoinView.Search;
         // The design's create form defaults to 승인 가입 (approval) + the first emblem.
@@ -87,10 +90,12 @@ namespace FS1.Views.Guild
         private CancellationTokenSource searchDebounceCts;
 
         [Inject]
-        public void Construct(GuildJoinPopupViewModel viewModel, IItemIconService iconService)
+        public void Construct(
+            GuildJoinPopupViewModel viewModel, IItemIconService iconService, IGuildHudService guildHudService)
         {
             this.viewModel = viewModel;
             this.iconService = iconService;
+            this.guildHudService = guildHudService;
         }
 
         // ───────────────────── PopupViewBase hooks ─────────────────────
@@ -374,10 +379,17 @@ namespace FS1.Views.Guild
         private async UniTaskVoid JoinAsync(GuildId guildId, bool isAuto)
         {
             bool ok = await viewModel.JoinAsync(guildId, isAuto);
-            if (ok)
+            if (!ok)
             {
-                // Joined / applied → close the onboarding popup (the VM already toasted).
-                RequestClose();
+                return;
+            }
+            // Close the onboarding popup (the VM already toasted). An AUTO-join makes the player a
+            // member immediately → jump straight to the guild HUD; an approval-policy apply only SENDS
+            // an application (not yet a member), so it just closes.
+            RequestClose();
+            if (isAuto)
+            {
+                guildHudService.OpenHud();
             }
         }
 
@@ -454,11 +466,13 @@ namespace FS1.Views.Guild
         private async UniTaskVoid CreateAsync(string name, EGuildJoinPolicy policy, int emblemNo)
         {
             bool ok = await viewModel.CreateGuildAsync(name, policy, emblemNo);
-            if (ok)
+            if (!ok)
             {
-                // Created → the player is now the master of a new guild; close the onboarding popup.
-                RequestClose();
+                return;
             }
+            // Created → the player is now the master of a new guild; close the popup and open the HUD.
+            RequestClose();
+            guildHudService.OpenHud();
         }
 
         // ───────────────────── Shared helpers ─────────────────────

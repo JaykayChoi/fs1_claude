@@ -1023,6 +1023,118 @@ MonoBehaviour:
     m_Key: Loc_Guild_DisbandConfirm
     m_Metadata:
       m_Items: []
+  - m_Id: 31143433955299328
+    m_Key: Loc_Guild_NextLevel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488576
+    m_Key: Loc_Guild_MaxLevel
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488577
+    m_Key: Loc_Guild_Stat_Members
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488578
+    m_Key: Loc_Guild_Stat_Slots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488579
+    m_Key: Loc_Guild_Stat_Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488580
+    m_Key: Loc_Guild_Stat_Policy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488581
+    m_Key: Loc_Guild_Perm_Note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488582
+    m_Key: Loc_Guild_Perm_Role
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488583
+    m_Key: Loc_Guild_Members_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488584
+    m_Key: Loc_Guild_Col_Join
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488585
+    m_Key: Loc_Guild_Vault_Note
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488586
+    m_Key: Loc_Guild_MyStorage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488587
+    m_Key: Loc_Guild_Vault_GuildFoot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488588
+    m_Key: Loc_Guild_Vault_MineFoot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488589
+    m_Key: Loc_Guild_Vault_Move
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488590
+    m_Key: Loc_Guild_Vault_CantMove
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488591
+    m_Key: Loc_Guild_Applicants_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488592
+    m_Key: Loc_Guild_PendingFmt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488593
+    m_Key: Loc_Guild_ApplicantMetaFmt
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488594
+    m_Key: Loc_Guild_Applicant_NoMsg
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488595
+    m_Key: Loc_Guild_Notices_Title
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488596
+    m_Key: Loc_Guild_Toast_NoticeUpdated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488597
+    m_Key: Loc_Guild_Toast_EmblemChanged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488598
+    m_Key: Loc_Guild_Toast_Left
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488599
+    m_Key: Loc_Guild_Toast_Disbanded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488600
+    m_Key: Loc_GuildJoin_Toast_Joined
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488601
+    m_Key: Loc_GuildJoin_Toast_Applied
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488602
+    m_Key: Loc_GuildJoin_Toast_Created
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

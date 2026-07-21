@@ -225,7 +225,7 @@ namespace FS1.ViewModels.Guild
             {
                 guild = resp.Data.Guild;
                 GuildChanged?.Invoke();
-                Toast?.Invoke("공지를 수정했습니다");
+                Toast?.Invoke(L("Loc_Guild_Toast_NoticeUpdated", "공지를 수정했습니다"));
             }
         }
 
@@ -236,7 +236,7 @@ namespace FS1.ViewModels.Guild
             {
                 guild = resp.Data.Guild;
                 GuildChanged?.Invoke();
-                Toast?.Invoke("엠블럼을 변경했습니다");
+                Toast?.Invoke(L("Loc_Guild_Toast_EmblemChanged", "엠블럼을 변경했습니다"));
             }
         }
 
@@ -301,7 +301,7 @@ namespace FS1.ViewModels.Guild
             if (resp.IsSuccess)
             {
                 await LoadAsync();
-                Toast?.Invoke("길드에서 탈퇴했습니다");
+                Toast?.Invoke(L("Loc_Guild_Toast_Left", "길드에서 탈퇴했습니다"));
             }
         }
 
@@ -311,7 +311,7 @@ namespace FS1.ViewModels.Guild
             if (resp.IsSuccess)
             {
                 await LoadAsync();
-                Toast?.Invoke("길드를 해산했습니다");
+                Toast?.Invoke(L("Loc_Guild_Toast_Disbanded", "길드를 해산했습니다"));
             }
         }
 
@@ -332,6 +332,60 @@ namespace FS1.ViewModels.Guild
                 await LoadVaultAsync();
             }
         }
+
+        // Max amount depositable from the player's inventory into the guild vault: the player's
+        // owned amount, or 0 if the item is not already stored AND the vault is at its distinct-slot
+        // cap (a new item_no would need a free slot). Mirrors the deposit backend's slot gate so the
+        // move popup never offers a doomed quantity (the backend stays authoritative regardless).
+        public long MaxDeposit(ItemNo itemNo)
+        {
+            long owned = 0;
+            IReadOnlyList<Item> inv = itemStore.Items;
+            for (int i = 0; i < inv.Count; i++)
+            {
+                if (inv[i].No.Value == itemNo.Value)
+                {
+                    owned = inv[i].Amount;
+                    break;
+                }
+            }
+            if (owned <= 0)
+            {
+                return 0;
+            }
+            bool alreadyStored = false;
+            for (int i = 0; i < vault.Count; i++)
+            {
+                if (vault[i].ItemNo.Value == itemNo.Value)
+                {
+                    alreadyStored = true;
+                    break;
+                }
+            }
+            if (!alreadyStored && vault.Count >= StorageCap)
+            {
+                return 0;
+            }
+            return owned;
+        }
+
+        // Max amount withdrawable from the guild vault into the player's inventory: the vault's
+        // stored amount of that item (0 if it is not in the vault).
+        public long MaxWithdraw(ItemNo itemNo)
+        {
+            for (int i = 0; i < vault.Count; i++)
+            {
+                if (vault[i].ItemNo.Value == itemNo.Value)
+                {
+                    return vault[i].Amount;
+                }
+            }
+            return 0;
+        }
+
+        // Localized toast text via the CommonUI code-driven message table (LOCALIZATION.md B2);
+        // returns the Korean fallback when the key is missing.
+        private static string L(string key, string fallback) => CmsLocalization.Get("CommonUI", key, fallback);
 
         private EGuildRole RoleOf(UserId userId)
         {

@@ -998,6 +998,119 @@ MonoBehaviour:
     m_Localized: Disbanding the guild cannot be undone. Disband it?
     m_Metadata:
       m_Items: []
+  - m_Id: 31143433955299328
+    m_Localized: To Next Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488576
+    m_Localized: MAX
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488577
+    m_Localized: Members
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488578
+    m_Localized: Storage Slots
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488579
+    m_Localized: Level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488580
+    m_Localized: Join Policy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488581
+    m_Localized: Emblem change and disband are master/vice powers.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488582
+    m_Localized: "My Role \xB7 {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488583
+    m_Localized: Members
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488584
+    m_Localized: Joined
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488585
+    m_Localized: "Click or drag an item to move \xB7 consumables only"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488586
+    m_Localized: My Storage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488587
+    m_Localized: Click a vault item or drag it to your storage to move it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488588
+    m_Localized: Click a personal item or drag it to the guild vault. Unique items
+      like equipment can't be stored.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488589
+    m_Localized: Move
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488590
+    m_Localized: Can't move
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488591
+    m_Localized: Applications
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488592
+    m_Localized: '{0} pending'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488593
+    m_Localized: "Lv.{0} \xB7 {1}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488594
+    m_Localized: (No message)
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488595
+    m_Localized: Notices
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488596
+    m_Localized: Notice updated
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488597
+    m_Localized: Emblem changed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488598
+    m_Localized: Left the guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488599
+    m_Localized: Guild disbanded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488600
+    m_Localized: Joined the guild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488601
+    m_Localized: Application sent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 31143434110488602
+    m_Localized: Guild created
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

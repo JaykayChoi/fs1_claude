@@ -12,6 +12,7 @@ using FS1.Factories;
 using FS1.Models.Application;
 using FS1.Network;
 using FS1.ViewModels.Guild;
+using FS1.Views.Port;
 using UnityEngine;
 using UnityEngine.UIElements;
 using VContainer;
@@ -62,6 +63,22 @@ namespace FS1.Views.Guild
         private ICmsProvider cms;
         // Shared confirm dialog for the destructive 탈퇴 / 해산 actions (disband is irreversible).
         private ConfirmPopupFactory confirmPopupFactory;
+        // Shared quantity popup for a vault move (deposit/withdraw) — same popup the storage popup uses.
+        private ItemQuantityPopupFactory itemQuantityPopupFactory;
+
+        // Vault drag-to-move (mirrors StoragePopupView): a goods cell can be dragged across the
+        // guild-storage ↔ my-inventory boundary. Mouse/pen arms on 8px travel; touch on a ~0.3s
+        // long-press (so a swipe still scrolls the grid). The ghost follows the pointer while dragging.
+        private const float MoveDragThreshold = 8f;
+        private const int TouchLongPressMs = 300;
+        // Vault cell size (must match .guild-hud__vault-cell in USS) — used to size the drag ghost.
+        private const float VaultCellSize = 118f;
+        // The translucent ghost that follows the pointer during a drag; null when idle. Direct child
+        // of root so it is never clipped by a grid ScrollView as it crosses the column boundary.
+        private VisualElement dragGhost;
+        private float dragGhostHalf;
+        // The currently-scheduled touch long-press timer, tracked so it can be cancelled on leave/destroy.
+        private IVisualElementScheduledItem activeLongPress;
 
         private GuildTab activeTab = GuildTab.Info;
 
@@ -122,10 +139,12 @@ namespace FS1.Views.Guild
         // ── Vault panel (2-column) ──
         private Label vaultTitle;
         private Label vaultNote;
+        private VisualElement vaultGuildCol;
         private Label vaultGuildTitle;
         private Label vaultGuildCount;
         private VisualElement vaultGuildGrid;
         private Label vaultGuildFoot;
+        private VisualElement vaultMineCol;
         private Label vaultMineTitle;
         private Label vaultMineCount;
         private VisualElement vaultMineGrid;
@@ -178,13 +197,15 @@ namespace FS1.Views.Guild
             IGuildHudService guildHudService,
             IItemIconService iconService,
             ICmsProvider cms,
-            ConfirmPopupFactory confirmPopupFactory)
+            ConfirmPopupFactory confirmPopupFactory,
+            ItemQuantityPopupFactory itemQuantityPopupFactory)
         {
             this.viewModel = viewModel;
             this.guildHudService = guildHudService;
             this.iconService = iconService;
             this.cms = cms;
             this.confirmPopupFactory = confirmPopupFactory;
+            this.itemQuantityPopupFactory = itemQuantityPopupFactory;
         }
 
         protected override void Awake()
@@ -208,6 +229,8 @@ namespace FS1.Views.Guild
         {
             UnsubscribeViewModel();
             CancelIconLoads();
+            CancelLongPress();
+            RemoveGhost();
         }
 
         // ───────────────────── HudViewBase hooks ─────────────────────
@@ -221,6 +244,10 @@ namespace FS1.Views.Guild
 
         protected override object OnLeaveHud()
         {
+            // Drop any in-progress vault drag + open tooltip when the HUD is left/closed.
+            RemoveGhost();
+            CancelLongPress();
+            ItemTooltip.Hide();
             return null;
         }
 
@@ -312,6 +339,8 @@ namespace FS1.Views.Guild
 
             vaultTitle = root.Q<Label>("guild-hud__vault-title");
             vaultNote = root.Q<Label>("guild-hud__vault-note");
+            vaultGuildCol = root.Q<VisualElement>(className: "guild-hud__vault-col--guild");
+            vaultMineCol = root.Q<VisualElement>(className: "guild-hud__vault-col--mine");
             vaultGuildTitle = root.Q<Label>("guild-hud__vault-guild-title");
             vaultGuildCount = root.Q<Label>("guild-hud__vault-guild-count");
             vaultGuildGrid = root.Q<VisualElement>("guild-hud__vault-guild-grid");
@@ -484,11 +513,11 @@ namespace FS1.Views.Guild
 
             // Vault tab.
             SetText(vaultTitle, L("Loc_Guild_Vault", "길드 창고"));
-            SetText(vaultNote, L("Loc_Guild_Vault_Note", "아이템을 클릭해 입고/출고 · 소모성 아이템만 보관 가능"));
+            SetText(vaultNote, L("Loc_Guild_Vault_Note", "아이템을 클릭하거나 드래그해 이동 · 소모성 아이템만 보관 가능"));
             SetText(vaultGuildTitle, L("Loc_Guild_Vault", "길드 창고"));
             SetText(vaultMineTitle, L("Loc_Guild_MyStorage", "내 보관함"));
-            SetText(vaultGuildFoot, L("Loc_Guild_Vault_GuildFoot", "창고 아이템을 클릭하면 개인 보관함으로 출고됩니다."));
-            SetText(vaultMineFoot, L("Loc_Guild_Vault_MineFoot", "개인 아이템을 클릭하면 길드 창고로 입고됩니다. 장비 등 고유 아이템은 보관할 수 없습니다."));
+            SetText(vaultGuildFoot, L("Loc_Guild_Vault_GuildFoot", "창고 아이템을 클릭하거나 내 보관함으로 드래그해 이동합니다."));
+            SetText(vaultMineFoot, L("Loc_Guild_Vault_MineFoot", "개인 아이템을 클릭하거나 길드 창고로 드래그해 이동합니다. 장비 등 고유 아이템은 보관할 수 없습니다."));
 
             // Applicants / notices tabs.
             SetText(applicantsTitle, L("Loc_Guild_Applicants_Title", "가입 신청"));
@@ -755,13 +784,18 @@ namespace FS1.Views.Guild
                 join.style.width = 140f;
                 row.Add(join);
 
-                // Manager can manage everyone but themselves and the master; keep a fixed slot so the
-                // rows stay column-aligned whether or not the manage button is present.
+                // Trailing action column, reserved on EVERY row at the same fixed 60px as the header's
+                // trailing reserve (guild-hud__col-head) so the data columns stay column-aligned
+                // whether or not the manage button is present. The shared guild-hud__row-btn class
+                // carries margin-left: 8px (it separates the applicants tab's twin approve/reject
+                // buttons); clearing it here keeps this single button's footprint exactly 60px, so a
+                // member row's columns don't shift when the manage button appears.
                 if (manager && m.Role != EGuildRole.Master && m.UserId.Value != selfId)
                 {
                     var manage = new Button { text = L("Loc_Guild_Manage", "관리") };
                     manage.AddToClassList("guild-hud__row-btn");
                     manage.style.width = 60f;
+                    manage.style.marginLeft = 0f;
                     GuildMember captured = m;
                     manage.clicked += () => OpenManageModal(captured);
                     row.Add(manage);
@@ -817,10 +851,12 @@ namespace FS1.Views.Guild
             {
                 return;
             }
+            // A rebuild detaches the old cells; dismiss any open tooltip so no orphaned card lingers.
+            ItemTooltip.Hide();
             ReplaceCts(ref vaultIconCts);
             CancellationToken ct = vaultIconCts.Token;
 
-            // Guild storage (click an item → withdraw). Fill with items, then empty slots to the cap.
+            // Guild storage (a cell → withdraw). Fill with items, then empty slots up to the cap.
             vaultGuildGrid.Clear();
             IReadOnlyList<GuildItem> items = viewModel.Vault;
             int cap = viewModel.StorageCap;
@@ -828,12 +864,7 @@ namespace FS1.Views.Guild
             for (int i = 0; i < items.Count; i++)
             {
                 GuildItem gi = items[i];
-                CmsItemRow row = cms.GetItem(gi.ItemNo);
-                VisualElement cell = BuildItemCell(row, gi.Amount, ct);
-                ItemNo no = gi.ItemNo;
-                long amount = gi.Amount;
-                cell.RegisterCallback<ClickEvent>(_ => viewModel.WithdrawAsync(no, amount).Forget());
-                vaultGuildGrid.Add(cell);
+                vaultGuildGrid.Add(BuildVaultCell(gi.ItemNo, gi.Amount, fromMine: false, ct));
             }
             for (int i = items.Count; i < cap; i++)
             {
@@ -843,41 +874,382 @@ namespace FS1.Views.Guild
                 vaultGuildGrid.Add(slot);
             }
 
-            // My inventory (click an item → deposit). Depositable = stackable goods (VM filters).
+            // My inventory (a cell → deposit). Depositable = stackable goods (VM filters).
             vaultMineGrid.Clear();
             IReadOnlyList<Item> mine = viewModel.DepositableItems;
             SetText(vaultMineCount, mine.Count.ToString());
             for (int i = 0; i < mine.Count; i++)
             {
                 Item it = mine[i];
-                CmsItemRow row = cms.GetItem(it.No);
-                VisualElement cell = BuildItemCell(row, it.Amount, ct);
-                ItemNo no = it.No;
-                long amount = it.Amount;
-                cell.RegisterCallback<ClickEvent>(_ => viewModel.DepositAsync(no, amount).Forget());
-                vaultMineGrid.Add(cell);
+                vaultMineGrid.Add(BuildVaultCell(it.No, it.Amount, fromMine: true, ct));
             }
         }
 
-        // An item cell: a graded ItemIconView with a quantity badge (the design's ItemCell).
-        private VisualElement BuildItemCell(CmsItemRow row, long amount, CancellationToken ct)
+        // A vault item cell: a graded ItemIconView + a click-anchored tooltip carrying an "이동"
+        // action, and a cross-column drag gesture — both route into BeginMove (the quantity popup),
+        // exactly like the storage popup's 하역/선적 except the single action is 이동. fromMine selects
+        // the direction: my-inventory cell → deposit, guild-storage cell → withdraw.
+        private VisualElement BuildVaultCell(ItemNo itemNo, long amount, bool fromMine, CancellationToken ct)
         {
+            CmsItemRow row = cms.GetItem(itemNo);
+            EItemGrade grade = row != null ? row.ItemGrade : EItemGrade.Common;
+            string iconAddress = row != null ? row.Image : null;
+
+            // A plain VisualElement (not a Button): a Button's Clickable captures the pointer on
+            // press, which would block the grid's drag-to-scroll and the move drag.
             var cell = new VisualElement();
             cell.AddToClassList("guild-hud__vault-cell");
 
             var icon = new ItemIconView();
             icon.AddToClassList("item-icon--tile");
             icon.AddToClassList("guild-hud__vault-cell-icon");
-            icon.pickingMode = PickingMode.Ignore;
-            EItemGrade grade = row != null ? row.ItemGrade : EItemGrade.Common;
             icon.Bind(null, grade, amount, 0, showQuantity: true, compact: true);
+            // Pressing the icon shows the shared tooltip (ClickEvent doesn't capture the pointer, so
+            // drag-to-scroll + the move drag still work). The 이동 button opens the quantity popup.
+            icon.EnableTooltip(
+                row != null ? row.Name : string.Empty,
+                row != null ? CmsEx.GetLocalizedEnumText(nameof(EInventoryCategory), (int)row.InventoryCategory) : string.Empty,
+                ResolveItemDescription(row),
+                L("Loc_Guild_Vault_Move", "이동"),
+                () => BeginMove(itemNo, fromMine));
             cell.Add(icon);
 
-            if (row != null && !string.IsNullOrEmpty(row.Image))
+            RegisterVaultCellDrag(cell, itemNo, amount, grade, iconAddress, fromMine);
+
+            if (!string.IsNullOrEmpty(iconAddress))
             {
-                LoadIconAsync(icon, row.Image, grade, amount, true, ct).Forget();
+                LoadIconAsync(icon, iconAddress, grade, amount, true, ct).Forget();
             }
             return cell;
+        }
+
+        private static string ResolveItemDescription(CmsItemRow row)
+        {
+            if (row == null)
+            {
+                return string.Empty;
+            }
+            if (!string.IsNullOrEmpty(row.TooltipDescriptionTextSource))
+            {
+                return row.TooltipDescriptionText;
+            }
+            if (!string.IsNullOrEmpty(row.DescriptionTextSource))
+            {
+                return row.DescriptionText;
+            }
+            return string.Empty;
+        }
+
+        // ── Vault move (deposit / withdraw via the shared quantity popup) ──
+
+        // Open the shared quantity popup for a move: my-inventory → deposit, guild-storage → withdraw.
+        // Max is the depositable/withdrawable amount from the VM; a 0 max means nothing can move (no
+        // free slot / empty stock) — toast and abort rather than show an empty popup. On confirm the
+        // popup fires OnConfirm → ExecuteMove and closes itself. No Capacity section: the guild vault
+        // cap is SLOT-based (distinct items), not amount-based, so the amount-capacity preview doesn't
+        // apply — the deposit backend stays authoritative on the slot cap.
+        private void BeginMove(ItemNo itemNo, bool fromMine)
+        {
+            long max = fromMine ? viewModel.MaxDeposit(itemNo) : viewModel.MaxWithdraw(itemNo);
+            if (max <= 0)
+            {
+                ToastMsg.Show(L("Loc_Guild_Vault_CantMove", "옮길 수 없습니다"));
+                return;
+            }
+            int maxInt = max > int.MaxValue ? int.MaxValue : (int)max;
+            itemQuantityPopupFactory.Open(new ItemQuantityPopupParams
+            {
+                Sections = ItemQuantityPopupSections.Quantity | ItemQuantityPopupSections.Buttons,
+                Max = maxInt,
+                ConfirmKey = "Loc_Guild_Vault_Move",
+                ConfirmFallback = "이동",
+                CancelKey = "Loc_Guild_Cancel",
+                CancelFallback = "취소",
+                OnConfirm = count => ExecuteMove(itemNo, fromMine, count),
+            });
+        }
+
+        private void ExecuteMove(ItemNo itemNo, bool fromMine, int count)
+        {
+            if (count <= 0)
+            {
+                return;
+            }
+            // The quantity popup closes itself on confirm; the grids repaint via the VM's
+            // VaultChanged / inventory-changed events after the move applies (no optimistic UI).
+            if (fromMine)
+            {
+                viewModel.DepositAsync(itemNo, count).Forget();
+            }
+            else
+            {
+                viewModel.WithdrawAsync(itemNo, count).Forget();
+            }
+        }
+
+        // ── Vault drag-to-move (guild storage ↔ my inventory) ──
+
+        // Attach a pointer-drag gesture to one vault cell (mirrors StoragePopupView.RegisterGoodsCellDrag).
+        // Mouse/pen arms once the pointer travels past MoveDragThreshold (8px); touch arms on a ~0.3s
+        // long-press that has not moved past the threshold (a horizontal swipe past it arms immediately;
+        // a vertical swipe cancels the long-press and falls through to the grid's elastic scroll). Once
+        // armed we capture the pointer, spawn the follow-the-pointer ghost, and StopPropagation so the
+        // grid does not also scroll under the move. On release over the OPPOSITE column, BeginMove opens
+        // the quantity popup. All callbacks register at TrickleDown so the cell sees the pointer first.
+        private void RegisterVaultCellDrag(
+            VisualElement cell, ItemNo itemNo, long amount, EItemGrade grade, string iconAddress, bool fromMine)
+        {
+            Vector2 pointerStart = Vector2.zero;
+            bool tracking = false;
+            bool armed = false;
+            int activePointerId = -1;
+            bool isTouch = false;
+            Vector2 lastTouchPos = Vector2.zero;
+            IVisualElementScheduledItem longPressItem = null;
+
+            cell.RegisterCallback<PointerDownEvent>(e =>
+            {
+                pointerStart = e.position;
+                lastTouchPos = e.position;
+                activePointerId = e.pointerId;
+                tracking = true;
+                armed = false;
+                isTouch = e.pointerType == UnityEngine.UIElements.PointerType.touch;
+
+                if (isTouch)
+                {
+                    longPressItem = cell.schedule.Execute(() =>
+                    {
+                        activeLongPress = null;
+                        if (!tracking || armed)
+                        {
+                            return;
+                        }
+                        if ((lastTouchPos - pointerStart).magnitude > MoveDragThreshold)
+                        {
+                            return;
+                        }
+                        armed = true;
+                        cell.CapturePointer(activePointerId);
+                        SpawnGhost(itemNo, amount, grade, iconAddress, lastTouchPos);
+                    }).StartingIn(TouchLongPressMs);
+                    activeLongPress = longPressItem;
+                }
+            }, TrickleDown.TrickleDown);
+
+            cell.RegisterCallback<PointerMoveEvent>(e =>
+            {
+                if (!tracking || e.pointerId != activePointerId)
+                {
+                    return;
+                }
+
+                if (isTouch)
+                {
+                    lastTouchPos = e.position;
+                    if (!armed)
+                    {
+                        // Grids scroll vertically; the cross-column move is horizontal. A horizontal
+                        // swipe past the threshold arms the move now; a vertical swipe cancels the
+                        // long-press and falls through to the native elastic scroll.
+                        Vector2 d = (Vector2)e.position - pointerStart;
+                        float adx = Mathf.Abs(d.x);
+                        float ady = Mathf.Abs(d.y);
+                        if (adx > MoveDragThreshold && adx >= ady)
+                        {
+                            CancelLocalLongPress(ref longPressItem);
+                            armed = true;
+                            cell.CapturePointer(activePointerId);
+                            SpawnGhost(itemNo, amount, grade, iconAddress, e.position);
+                            MoveGhost(e.position);
+                            e.StopPropagation();
+                            return;
+                        }
+                        if (ady > MoveDragThreshold)
+                        {
+                            CancelLocalLongPress(ref longPressItem);
+                        }
+                        return;
+                    }
+                    MoveGhost(e.position);
+                    e.StopPropagation();
+                    return;
+                }
+
+                // Mouse/pen: a move drag requires the left button physically held. A stale hover
+                // (e.g. after a press was spent dismissing a tooltip) must never arm a phantom drag.
+                if ((e.pressedButtons & 1) == 0)
+                {
+                    if (armed)
+                    {
+                        RemoveGhost();
+                    }
+                    if (cell.HasPointerCapture(e.pointerId))
+                    {
+                        cell.ReleasePointer(e.pointerId);
+                    }
+                    tracking = false;
+                    armed = false;
+                    activePointerId = -1;
+                    return;
+                }
+                if (!armed)
+                {
+                    float dist = (e.position - (Vector3)pointerStart).magnitude;
+                    if (dist <= MoveDragThreshold)
+                    {
+                        return;
+                    }
+                    armed = true;
+                    cell.CapturePointer(e.pointerId);
+                    SpawnGhost(itemNo, amount, grade, iconAddress, e.position);
+                }
+                MoveGhost(e.position);
+                e.StopPropagation();
+            }, TrickleDown.TrickleDown);
+
+            cell.RegisterCallback<PointerUpEvent>(e =>
+            {
+                RemoveGhost();
+                CancelLocalLongPress(ref longPressItem);
+
+                bool wasArmed = armed;
+                if (cell.HasPointerCapture(e.pointerId))
+                {
+                    cell.ReleasePointer(e.pointerId);
+                }
+                if (e.pointerId == activePointerId)
+                {
+                    tracking = false;
+                    armed = false;
+                    activePointerId = -1;
+                }
+                if (!wasArmed)
+                {
+                    return;
+                }
+                e.StopPropagation();
+                if (DroppedOnOppositeColumn(e.position, fromMine))
+                {
+                    BeginMove(itemNo, fromMine);
+                }
+            }, TrickleDown.TrickleDown);
+
+            cell.RegisterCallback<PointerCancelEvent>(e =>
+            {
+                RemoveGhost();
+                CancelLocalLongPress(ref longPressItem);
+                if (cell.HasPointerCapture(e.pointerId))
+                {
+                    cell.ReleasePointer(e.pointerId);
+                }
+                if (e.pointerId == activePointerId)
+                {
+                    tracking = false;
+                    armed = false;
+                    activePointerId = -1;
+                }
+            }, TrickleDown.TrickleDown);
+        }
+
+        private void CancelLocalLongPress(ref IVisualElementScheduledItem longPressItem)
+        {
+            if (longPressItem != null)
+            {
+                longPressItem.Pause();
+                if (ReferenceEquals(activeLongPress, longPressItem))
+                {
+                    activeLongPress = null;
+                }
+                longPressItem = null;
+            }
+        }
+
+        private void CancelLongPress()
+        {
+            activeLongPress?.Pause();
+            activeLongPress = null;
+        }
+
+        // Spawn the translucent follow-the-pointer ghost (a clone of the dragged cell's icon). A
+        // DIRECT child of root so a grid ScrollView's overflow:hidden never clips it as it crosses the
+        // column boundary. Non-interactive (picking Ignore) so it can't eat a pointer event mid-drag.
+        private void SpawnGhost(ItemNo itemNo, long amount, EItemGrade grade, string iconAddress, Vector2 panelPos)
+        {
+            RemoveGhost();
+
+            var ghost = new VisualElement { name = "guild-hud__vault-drag-ghost" };
+            ghost.pickingMode = PickingMode.Ignore;
+            ghost.style.position = Position.Absolute;
+            float ghostSize = VaultCellSize * 1.08f;
+            ghost.style.width = ghostSize;
+            ghost.style.height = ghostSize;
+            ghost.style.opacity = 0.85f;
+            dragGhostHalf = ghostSize * 0.5f;
+
+            var icon = new ItemIconView { pickingMode = PickingMode.Ignore };
+            icon.AddToClassList("guild-hud__vault-cell-icon");
+            icon.Bind(null, grade, amount, 0, showQuantity: true, compact: true);
+            ghost.Add(icon);
+
+            root.Add(ghost);
+            ghost.BringToFront();
+            dragGhost = ghost;
+            MoveGhost(panelPos);
+
+            LoadGhostIconAsync(ghost, icon, iconAddress, grade, amount).Forget();
+        }
+
+        private async UniTaskVoid LoadGhostIconAsync(
+            VisualElement ghost, ItemIconView icon, string iconAddress, EItemGrade grade, long amount)
+        {
+            if (string.IsNullOrEmpty(iconAddress))
+            {
+                return;
+            }
+            try
+            {
+                Texture2D tex = await iconService.LoadIconAsync(iconAddress, this.GetCancellationTokenOnDestroy());
+                if (tex == null || dragGhost != ghost)
+                {
+                    return;
+                }
+                icon.Bind(tex, grade, amount, 0, showQuantity: true, compact: true);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
+        // Center the ghost on the pointer. Uses the cached half-extent (not resolvedStyle.width, NaN
+        // on the spawn frame) so the first placement is already centered (no top-left flash).
+        private void MoveGhost(Vector2 panelPos)
+        {
+            if (dragGhost == null)
+            {
+                return;
+            }
+            Vector2 origin = root.worldBound.position;
+            dragGhost.style.left = panelPos.x - origin.x - dragGhostHalf;
+            dragGhost.style.top = panelPos.y - origin.y - dragGhostHalf;
+        }
+
+        private void RemoveGhost()
+        {
+            dragGhost?.RemoveFromHierarchy();
+            dragGhost = null;
+        }
+
+        // True when the release is over the OPPOSITE column: a my-inventory cell must drop on the
+        // guild-storage column (deposit), a guild-storage cell on the my-inventory column (withdraw).
+        private bool DroppedOnOppositeColumn(Vector2 panelPosition, bool fromMine)
+        {
+            VisualElement target = fromMine ? vaultGuildCol : vaultMineCol;
+            if (target == null)
+            {
+                return false;
+            }
+            return target.worldBound.Contains(panelPosition);
         }
 
         // ───────────────────── Applicants panel ─────────────────────

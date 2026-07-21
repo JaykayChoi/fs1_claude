@@ -17,6 +17,10 @@ namespace FS1.Models.Application
     public interface IGuildHudService
     {
         void Open();
+        // Directly open the guild HUD, skipping the membership pre-check — for callers that already
+        // know the player just became a member (the join popup after a successful auto-join / create).
+        // The HUD self-guards: opened without a guild, its OnGuildChanged closes it again.
+        void OpenHud();
         void Close();
     }
 
@@ -81,7 +85,7 @@ namespace FS1.Models.Application
             }
         }
 
-        private void OpenHud()
+        public void OpenHud()
         {
             if (state.IsActive.Value)
             {
