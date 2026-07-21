@@ -903,6 +903,11 @@ func TestGuildSearchServerScoped(t *testing.T) {
 	if !searchHasName(res.Guilds, name) {
 		t.Fatal(color.Red("own-server guild missing from search results"))
 	}
+	// A freshly created guild holds exactly its master, so the browse row's "member/cap" must show
+	// the live count 1 — not 0 (the search result used to leave MemberCount unset).
+	if mc := searchMemberCount(res.Guilds, name); mc != 1 {
+		t.Fatalf(color.Red("search MemberCount for own guild: want 1, got %d"), mc)
+	}
 
 	// A guild with a distinct name on another server must NOT appear in this server's search.
 	otherName := randGuildName()
@@ -1544,6 +1549,17 @@ func searchHasName(guilds []co.FGuild, name string) bool {
 		}
 	}
 	return false
+}
+
+// searchMemberCount returns the MemberCount the named guild reports in the search results, or -1
+// when it is absent.
+func searchMemberCount(guilds []co.FGuild, name string) int32 {
+	for i := range guilds {
+		if guilds[i].Name == name {
+			return guilds[i].MemberCount
+		}
+	}
+	return -1
 }
 
 func anyEmblemNo(t *testing.T) int32 {

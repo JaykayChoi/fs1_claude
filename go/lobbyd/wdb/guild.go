@@ -192,13 +192,17 @@ func LoadGuildItems(guildId cms.FGuildId) ([]co.FGuildItem, error) {
 }
 
 // SearchGuilds returns up to `limit` guilds on `serverId` whose name contains `text`
-// (case-insensitive substring). Case-insensitivity relies on the column's ci collation
+// (case-insensitive substring). Each result carries its LIVE MemberCount — the browse UI shows
+// "member/cap" per row — filled by the trailing correlated COUNT subquery in the SAME statement.
+// That keeps it ONE round-trip, bounded by the small GuildMaxRecommend LIMIT, so it is NOT the N+1
+// a per-row CountMembers loop would be. Case-insensitivity relies on the column's ci collation
 // (utf8mb4_unicode_ci); the LIKE metacharacters in the user text are escaped so they match
 // literally. A leading-wildcard LIKE cannot use idx_guilds_server, but the server_id filter +
 // small cap (GuildMaxRecommend) keep the scan bounded.
 func SearchGuilds(serverId cms.FServerId, text string, limit int) ([]*co.FGuild, error) {
-	const query = `SELECT ` + gGuildColumns + `
-	FROM guilds WHERE server_id = ? AND name LIKE ? LIMIT ?`
+	const query = `SELECT ` + gGuildColumns + `,
+		(SELECT COUNT(*) FROM guild_members m WHERE m.guild_id = g.guild_id)
+	FROM guilds g WHERE g.server_id = ? AND g.name LIKE ? LIMIT ?`
 
 	pattern := "%" + escapeLikePattern(text) + "%"
 	rows, err := gDbe.Query(query, serverId, pattern, limit)
@@ -212,7 +216,7 @@ func SearchGuilds(serverId cms.FServerId, text string, limit int) ([]*co.FGuild,
 
 	var out []*co.FGuild
 	for rows.Next() {
-		g, err := scanGuild(rows)
+		g, err := scanGuildWithMemberCount(rows)
 		if err != nil {
 			return nil, err
 		}
@@ -638,6 +642,24 @@ func scanGuild(scanner interface{ Scan(dest ...any) error }) (*co.FGuild, error)
 	if err := scanner.Scan(
 		&g.GuildId, &g.ServerId, &g.MasterUserId, &g.Name,
 		&g.JoinPolicy, &g.Exp, &g.EmblemNo, &createdDt, &g.Notice,
+	); err != nil {
+		return nil, err
+	}
+	g.CreatedUnixSec = createdDt.Unix()
+	return g, nil
+}
+
+// scanGuildWithMemberCount scans a gGuildColumns row PLUS the trailing member-count column
+// (SearchGuilds' correlated COUNT) into a co.FGuild. It is the ONE guild read that carries the live
+// MemberCount; every other read leaves it 0 (derived on demand via CountMembers). The base-column
+// mapping (created_dt → CreatedUnixSec) matches scanGuild.
+func scanGuildWithMemberCount(scanner interface{ Scan(dest ...any) error }) (*co.FGuild, error) {
+	g := &co.FGuild{}
+	var createdDt time.Time
+	if err := scanner.Scan(
+		&g.GuildId, &g.ServerId, &g.MasterUserId, &g.Name,
+		&g.JoinPolicy, &g.Exp, &g.EmblemNo, &createdDt, &g.Notice,
+		&g.MemberCount,
 	); err != nil {
 		return nil, err
 	}

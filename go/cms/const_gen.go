@@ -80,6 +80,13 @@ const (
 	InvestDividendTaxPermille                  int32 = 130
 	InvestDividendMinSalary                    int32 = 100000
 	InvestDividendMaxConversionPermille        int32 = 3000
+	InvestGuildSharePointPer                   int32 = 2000
+	InvestShareDecayBasePermille               int32 = 5
+	InvestShareDecayPer                        int32 = 2000000
+	InvestShareDecayPerLimitPermille           int32 = 20
+	InvestShareGuildDecayMaxPermille           int32 = 600
+	InvestShareNpcRiseMaxPermille              int32 = 300
+	TradeAllyPortQuantityWeightPermille        int32 = 2000
 	FriendHelpDurationReductionPermille        int32 = 100
 	FriendHelpBuffUnitSec                      int32 = 7200
 	FriendHelpBuffMaxSec                       int32 = 36000

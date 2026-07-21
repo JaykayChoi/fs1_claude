@@ -297,6 +297,34 @@ namespace FS1.Cms
     {
         public const int Value = 3000;
     }
+    public static class InvestGuildSharePointPer
+    {
+        public const int Value = 2000;
+    }
+    public static class InvestShareDecayBasePermille
+    {
+        public const int Value = 5;
+    }
+    public static class InvestShareDecayPer
+    {
+        public const int Value = 2000000;
+    }
+    public static class InvestShareDecayPerLimitPermille
+    {
+        public const int Value = 20;
+    }
+    public static class InvestShareGuildDecayMaxPermille
+    {
+        public const int Value = 600;
+    }
+    public static class InvestShareNpcRiseMaxPermille
+    {
+        public const int Value = 300;
+    }
+    public static class TradeAllyPortQuantityWeightPermille
+    {
+        public const int Value = 2000;
+    }
     public static class FriendHelpDurationReductionPermille
     {
         public const int Value = 100;

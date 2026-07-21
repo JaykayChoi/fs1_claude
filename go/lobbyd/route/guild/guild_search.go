@@ -19,8 +19,8 @@ import (
 // the search text (case-insensitive substring, AC-23). Plain read, server-scoped. An empty text
 // matches all, so this doubles as the "recommended guilds" list (bounded by the same cap).
 //
-// MemberCount is left 0 on the search results — computing it would need a per-row COUNT (N+1
-// queries); the client fetches full detail (with the member count) via /guild/members or on join.
+// Each result carries its live MemberCount so the browse row can show "member/cap"; wdb.SearchGuilds
+// fills it with a correlated COUNT subquery in the same SELECT (one round-trip, bounded by the cap).
 func handleSearch(c *gin.Context) {
 	packet := &c2l.FGuildSearch{}
 	if !bindGuild(c, packet) {

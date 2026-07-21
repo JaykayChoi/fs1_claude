@@ -403,8 +403,152 @@ MonoBehaviour:
     m_Key: AuctionSaveFailed
     m_Metadata:
       m_Items: []
-  - m_Id: 159216020248506368
-    m_Key: guild_notice_too_long
+  - m_Id: 159216020248506369
+    m_Key: GuildNameAlreadyExists
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506370
+    m_Key: GuildNotFound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506371
+    m_Key: GuildNotMaster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506372
+    m_Key: GuildNotManager
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506373
+    m_Key: GuildNotMember
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506374
+    m_Key: GuildNotApplicant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506375
+    m_Key: GuildAlreadyJoinedAnotherGuild
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506376
+    m_Key: GuildMemberLimitExceeded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506377
+    m_Key: GuildApplicantLimitExceeded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506378
+    m_Key: GuildMasterCannotLeave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506379
+    m_Key: GuildHasMembers
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506380
+    m_Key: GuildViceUserLimitExceeded
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506381
+    m_Key: GuildCannotTargetMaster
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506382
+    m_Key: GuildEmblemNotFound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506383
+    m_Key: GuildStorageItemNotStackable
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506384
+    m_Key: GuildStorageFull
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506385
+    m_Key: GuildStorageInsufficient
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506386
+    m_Key: FriendSelf
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506387
+    m_Key: FriendAlreadyFriend
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506388
+    m_Key: FriendBlocked
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506389
+    m_Key: FriendMaxCount
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506390
+    m_Key: FriendRequestPendingMax
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506391
+    m_Key: FriendRequestExists
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506392
+    m_Key: FriendRequestNotFound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506393
+    m_Key: FriendNotFound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506394
+    m_Key: FriendTargetNotFound
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506395
+    m_Key: ProfileCrewNotOwned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506396
+    m_Key: ProfileIntroTooLong
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506397
+    m_Key: ProfileIntroForbidden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506398
+    m_Key: GuestbookTextTooLong
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506399
+    m_Key: GuestbookTextForbidden
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506400
+    m_Key: GuestbookNotAuthorized
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506401
+    m_Key: FriendHelpNotProducing
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506402
+    m_Key: FriendHelpGiveLimit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506403
+    m_Key: FriendHelpReceiveLimit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506404
+    m_Key: FriendHelpBoostFull
+    m_Metadata:
+      m_Items: []
+  - m_Id: 159216020248506405
+    m_Key: GuildNoticeTooLong
     m_Metadata:
       m_Items: []
   m_Metadata:
