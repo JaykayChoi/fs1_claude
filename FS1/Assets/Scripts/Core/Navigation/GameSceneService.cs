@@ -553,12 +553,14 @@ namespace FS1.Core.Navigation
         }
 
         // The user-facing "cannot visit" message (empty friend/visit payload — Steam release single-
-        // player, or a friend with no placed facilities). Localized via the same CmsLocalization
-        // fallback pattern as CmsLocalizedSceneLoadError; the CMS value is a user handoff.
+        // player, or a friend with no placed facilities). Loc_FriendVisitUnavailable is authored
+        // (KO+EN) in the CommonUI String Table by AddFriendVisitLocEntries; the last arg is the
+        // missing-key/uninitialized sentinel (the key itself, per the ServerError/ConstraintMessage
+        // convention), never an in-code translation (LOCALIZATION.md General).
         private static string CmsLocalizedVisitUnavailable()
         {
             return FS1.Cms.CmsLocalization.Get(
-                "CommonUI", "Loc_FriendVisitUnavailable", "지금은 방문할 수 없습니다.");
+                "CommonUI", "Loc_FriendVisitUnavailable", "Loc_FriendVisitUnavailable");
         }
 
         // The user-facing scene-load failure message. Localized via the same one-shot

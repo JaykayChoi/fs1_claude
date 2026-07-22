@@ -19,12 +19,10 @@ namespace FS1.Views.Main.Sections
     {
         private const string LocTable = "CommonUI";
 
-        // The 돌아가기 label CMS key. It is user/CMS-managed and may not exist yet, so the label is
-        // resolved through the missing-key-safe ResolveLoc helper below with a Korean fallback —
-        // never the bare GetLocalizedString (which would render a "No translation found"
-        // placeholder until the CMS row is authored).
+        // The 돌아가기 label key, authored (KO+EN) in the CommonUI String Table by
+        // AddFriendVisitLocEntries — referenced by key only, no in-code fallback string
+        // (LOCALIZATION.md General: non-CMS text is registered before use, never a code literal).
         private const string LocGoHome = "Loc_Nav_GoHome";
-        private const string GoHomeFallback = "돌아가기";
 
         private readonly IGameSceneService gameScene;
 
@@ -91,22 +89,8 @@ namespace FS1.Views.Main.Sections
         {
             if (gohomeLabel != null)
             {
-                gohomeLabel.text = ResolveLoc(LocGoHome, GoHomeFallback);
+                gohomeLabel.text = LocalizationSettings.StringDatabase.GetLocalizedString(LocTable, LocGoHome);
             }
-        }
-
-        // Resolve a CommonUI key, returning the fallback when the entry is unauthored (Unity returns
-        // an empty / "No translation found" placeholder for a missing key). Mirrors
-        // HudHeaderSection.ResolveLoc so the go-home label reads "돌아가기" even before the CMS row
-        // exists (see the Loc_Nav_GoHome CMS handoff in the plan).
-        private static string ResolveLoc(string key, string fallback)
-        {
-            string label = LocalizationSettings.StringDatabase.GetLocalizedString(LocTable, key);
-            if (string.IsNullOrEmpty(label) || label.Contains("No translation"))
-            {
-                return fallback;
-            }
-            return label;
         }
     }
 }

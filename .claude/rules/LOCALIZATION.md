@@ -15,8 +15,10 @@ paths:
 ## General
 
 - Use Unity dynamic SDF for CJK.
-- Never hardcode display strings in UXML or C#.
 - Keep text elements flexibly sized.
+- **Every display string must be localized.** If the text is not CMS data (`row.Name`, `row.GetLocalizedTexts(...)`, etc.) — i.e. it originates in C# or UXML — register a **KO + EN** entry in the right String Table *before* using it and reference the key only. Never leave a hardcoded KO/EN literal, a UXML `text="..."` display string, or a `ResolveLoc(key, "한글")`-style literal fallback in code. Registering non-CMS text is Claude's job — add it via an idempotent `Editor/Localization/Add*LocEntries.cs` one-shot (copy `AddGuardLocEntries`) run from its `FS1/Localization/...` menu; never hand-edit the table `.asset` YAML. Wait on the user only when genuine CMS data (`Editor/CmsRawData/*.csv`) is missing — never for a code-origin string.
+    - `CommonUI` — static UI text: button labels, dialog copy, general screen text.
+    - `ConstraintMessage` — client-guard toasts: the message shown when the client pre-blocks an action the server/localbackend authority would reject.
 
 ## Font Policy
 
