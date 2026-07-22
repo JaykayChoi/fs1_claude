@@ -45,11 +45,19 @@ namespace FS1.Models.Application
         // The Ocean-scene medal group inside the same nav row (return-home / cur-pos /
         // port-list). UXML: main-hud__ocean-bottom-group. Only OceanScene turns this on.
         OceanBottomButtons = 1 << 6,
+        // The friend-visit medal group inside the same nav row: a SINGLE 돌아가기 (go-home)
+        // medal shown only while visiting a friend's homestead (IReadOnlyFriendVisitState.
+        // IsVisiting). UXML: main-hud__visitor-bottom-group. Scene-exclusive with the two groups
+        // above — HomesteadHud's visitor PushBase set omits both of them — so at most one of the
+        // three medal groups ever renders in the single nav row. This consumes the reserved 1<<7
+        // gap the currency-pill comment below mentions.
+        VisitorBottomButtons = 1 << 7,
 
         // --- Currency pills (high bits, folded in from the former HudCurrencySet) ---
-        // Distinct high bits so the pill flags never collide with a chrome-region bit; the
-        // gap at 1<<7 keeps the two groups visually separate and leaves room for one more
-        // chrome region without renumbering.
+        // Distinct high bits so the pill flags never collide with a chrome-region bit. The
+        // former 1<<7 spacer gap is now the VisitorBottomButtons chrome region above; the pills
+        // still start at 1<<8, keeping the two groups on distinct bit ranges (a future chrome
+        // region would take 1<<12+ or a freed low bit, never a pill bit).
         Gold = 1 << 8,
         Gem = 1 << 9,
         Crew = 1 << 10,

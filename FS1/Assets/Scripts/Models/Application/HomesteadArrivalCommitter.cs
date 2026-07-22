@@ -59,6 +59,9 @@ namespace FS1.Models.Application
         private readonly ITrackStore trackStore;
         private readonly IFleetBackend fleetBackend;
         private readonly IGameSceneService gameScene;
+        // Read-only friend-visit state (project-scoped). While visiting a friend's homestead this
+        // committer must stay fully dormant — see Initialize.
+        private readonly IReadOnlyFriendVisitState friendVisitState;
 
         // Cancels the pending arrival/backoff wake-up. Recreated per (re)schedule; cancelled on each
         // fleet/quest event and on Dispose so only the latest leg's timer can fire.
@@ -80,13 +83,15 @@ namespace FS1.Models.Application
 
         public HomesteadArrivalCommitter(
             IFleetStore fleetStore, IGameClock gameClock, ITrackStore trackStore,
-            IFleetBackend fleetBackend, IGameSceneService gameScene)
+            IFleetBackend fleetBackend, IGameSceneService gameScene,
+            IReadOnlyFriendVisitState friendVisitState)
         {
             this.fleetStore = fleetStore;
             this.gameClock = gameClock;
             this.trackStore = trackStore;
             this.fleetBackend = fleetBackend;
             this.gameScene = gameScene;
+            this.friendVisitState = friendVisitState;
         }
 
         // DI_GUIDE Rule 3/4: event subscription is a side effect, so it lives here (RegisterEntryPoint
@@ -94,6 +99,16 @@ namespace FS1.Models.Application
         // catches a fleet that already clock-arrived before the player entered Homestead.
         public void Initialize()
         {
+            // VISITOR READ-ONLY: /fleet/arrive commits the OWN player's fleet position (a server-state
+            // mutation), so this committer must never run in a friend's homestead. Do not subscribe to
+            // any fleet/quest event and do not Evaluate — the committer stays completely dormant for the
+            // whole visit. The own homestead rebuild after go-home re-creates this entry point in its
+            // active form. (Dispose's unsubscribe is a harmless no-op since we never subscribed.)
+            if (friendVisitState != null && friendVisitState.IsVisiting)
+            {
+                return;
+            }
+
             fleetStore.Loaded += HandleFleetChanged;
             fleetStore.FleetTargetUpdated += HandleFleetChanged;
             trackStore.MainQuestChanged += HandleFleetChanged;

@@ -26,6 +26,9 @@ namespace FS1.Models.Application
         private readonly ICmsProvider cms;
         private readonly IGameplayInputBlockState inputBlock;
         private readonly IOwnedAreaService ownedArea;
+        // Read-only friend-visit state (project-scoped). While visiting a friend's homestead build
+        // placement must never begin — see BeginPlacement.
+        private readonly IReadOnlyFriendVisitState friendVisitState;
 
         public BuildPlacementService(
             IBuildPlacementState state,
@@ -34,7 +37,8 @@ namespace FS1.Models.Application
             IFacilityStore facilityStore,
             ICmsProvider cms,
             IGameplayInputBlockState inputBlock,
-            IOwnedAreaService ownedArea)
+            IOwnedAreaService ownedArea,
+            IReadOnlyFriendVisitState friendVisitState)
         {
             this.state = state;
             this.grid = grid;
@@ -43,10 +47,21 @@ namespace FS1.Models.Application
             this.cms = cms;
             this.inputBlock = inputBlock;
             this.ownedArea = ownedArea;
+            this.friendVisitState = friendVisitState;
         }
 
         public void BeginPlacement(FacilityNo id)
         {
+            // VISITOR READ-ONLY: build placement is an own-player action (it raises the movement /
+            // shortcut input blockers and is the entry point to placing/buying a facility). Never
+            // begin placement in a friend's homestead. Guarding the single entry point keeps the
+            // whole placement flow inert — PlacementInputBinder.Update early-returns while IsPlacing
+            // stays false. Belt-and-suspenders: the build catalog UI is not shown while visiting.
+            if (friendVisitState != null && friendVisitState.IsVisiting)
+            {
+                return;
+            }
+
             state.SetSelectedFacility(id);
             state.SetPlacing(true);
             state.SetPlacementValid(false);

@@ -47,6 +47,9 @@ namespace FS1.Game.World.Homestead
         private TilemapBuilder tilemapBuilder;
         private PassabilityManager passability;
         private ICmsProvider cms;
+        // Read-only friend-visit state (project-scoped). While visiting a friend's homestead the
+        // facility edit flow must never start — see the enter-mode guards.
+        private IReadOnlyFriendVisitState friendVisitState;
 
         private Grid grid;
         private GameObject currentFacilityGo;
@@ -80,7 +83,8 @@ namespace FS1.Game.World.Homestead
             FacilitySpawner facilitySpawner,
             TilemapBuilder tilemapBuilder,
             PassabilityManager passability,
-            ICmsProvider cms)
+            ICmsProvider cms,
+            IReadOnlyFriendVisitState friendVisitState)
         {
             this.editState = editState;
             this.editService = editService;
@@ -89,6 +93,7 @@ namespace FS1.Game.World.Homestead
             this.tilemapBuilder = tilemapBuilder;
             this.passability = passability;
             this.cms = cms;
+            this.friendVisitState = friendVisitState;
         }
 
         private void Start()
@@ -133,6 +138,15 @@ namespace FS1.Game.World.Homestead
 
         private void OnFacilityEnterEdit(FacilityId facilityId)
         {
+            // VISITOR READ-ONLY: facility edit moves/keeps/stores the OWN player's facilities (all
+            // own-state mutations), so edit mode must never be entered in a friend's homestead.
+            // Belt-and-suspenders — visitor facilities are spawned WITHOUT a FacilityClickHandler
+            // (FacilitySpawner visitor path), so this long-press/placement seam is normally
+            // unreachable while visiting.
+            if (friendVisitState != null && friendVisitState.IsVisiting)
+            {
+                return;
+            }
             // Store-backed edit (long-press a placed facility, or 보관-tab placement of an
             // already-bought Inventory facility). Never a pending purchase — clear the flag so a
             // prior aborted buy-flow can't leak its context into this session.
@@ -147,6 +161,12 @@ namespace FS1.Game.World.Homestead
         // rides the same edge) — identical to every other facility edit.
         private void OnFacilityPendingPurchaseRequested(FacilityNo facilityNo)
         {
+            // VISITOR READ-ONLY: a pending-purchase edit ends in facility/buy — a forbidden own-state
+            // mutation in a friend's homestead. Never enter it while visiting.
+            if (friendVisitState != null && friendVisitState.IsVisiting)
+            {
+                return;
+            }
             isPendingPurchase = true;
             pendingPurchaseNo = facilityNo;
             editService.Enter(PendingPurchaseSentinelId);

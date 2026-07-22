@@ -300,6 +300,10 @@ protocols:
         type: co.friend_summary
       - name: facilities
         type: array.co.facility
+      - name: homestead_expansion_count # 집주인의 땅 확장 수(users.homestead_expansion_count) — 방문 씬이 친구 맵을 실제 크기로 렌더
+        type: int32
+      - name: fleet_docked_at_home # 집주인의 대표 함대가 정착지 선착장에 정박 중인가 — 방문 씬이 친구 선착장에 정박선을 렌더
+        type: bool
   # 방명록(guestbook) 응답 — 갱신된 최신순 링버퍼 목록을 그대로 실어 보냄.
   - name: guestbook_delete
     fields:

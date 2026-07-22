@@ -90,6 +90,11 @@ namespace FS1.Views.Main.Sections
         // real tap uses, reusing the claim/guide branch + the View-only claim animation.
         private readonly IQuestIdleTriggerNotifier questIdleTrigger;
 
+        // Read-only friend-visit state. Used ONLY to suppress the idle quest-section hint while
+        // visiting a friend's homestead (the visitor chrome set omits Quest, so the region is hidden
+        // and a hint would have nothing to point at). It gates NO top-right button visibility.
+        private readonly IReadOnlyFriendVisitState friendVisitState;
+
         // Recurring glow-pulse handle for the completable marker; null when not pulsing.
         private IVisualElementScheduledItem glowSchedule;
         private bool glowPulseOn;
@@ -144,7 +149,8 @@ namespace FS1.Views.Main.Sections
             IGuildHudService guildHudService,
             PopupFactory<FS1.Views.Friend.FriendPopupView> friendPopupFactory,
             IMainQuestGuideService mainQuestGuideService,
-            IQuestIdleTriggerNotifier questIdleTrigger)
+            IQuestIdleTriggerNotifier questIdleTrigger,
+            IReadOnlyFriendVisitState friendVisitState)
             : base(root, viewModel)
         {
             this.burstIcons = burstIcons;
@@ -154,6 +160,7 @@ namespace FS1.Views.Main.Sections
             this.friendPopupFactory = friendPopupFactory;
             this.mainQuestGuideService = mainQuestGuideService;
             this.questIdleTrigger = questIdleTrigger;
+            this.friendVisitState = friendVisitState;
         }
 
         public override void Setup()
@@ -616,6 +623,14 @@ namespace FS1.Views.Main.Sections
         // OnQuestClicked below.
         private void OnIdleTriggered()
         {
+            // While visiting a friend's homestead the Quest section still SHOWS the player's own
+            // progress, but we do NOT auto-surface the idle quest-hint: the player is not pursuing
+            // their own quests in a friend's yard, so an idle nudge there would be noise. Suppress
+            // only the auto-hint (the section itself stays visible via the visitor chrome set).
+            if (friendVisitState != null && friendVisitState.IsVisiting)
+            {
+                return;
+            }
             mainQuestGuideService.RequestQuestSectionHint();
         }
 

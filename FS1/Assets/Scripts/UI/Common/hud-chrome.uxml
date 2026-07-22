@@ -226,6 +226,22 @@
                 </ui:VisualElement>
             </ui:VisualElement>
 
+            <!--
+              Friend-visit group (HudChromeSet.VisitorBottomButtons): a SINGLE 돌아가기 (go-home)
+              medal, shown only while visiting a friend's homestead. Same main-hud__nav-group /
+              medal-col / medal-btn structure as the homestead + ocean groups above, so it lands in
+              the same right:21 slot of the single nav row. Scene-exclusive with those two groups
+              (the visitor PushBase set omits both), so only one of the three ever renders.
+              VisitorBottomButtonsSection owns the click + label; HudChromeView toggles this group's
+              .hidden by the flag.
+            -->
+            <ui:VisualElement name="main-hud__visitor-bottom-group" class="main-hud__nav-group">
+                <ui:VisualElement name="main-hud__gohome-col" class="main-hud__medal-col">
+                    <ui:Button name="main-hud__gohome-button" class="main-hud__medal-btn main-hud__medal-btn--lg" />
+                    <FS1.Core.UI.StrokeFillLabel name="main-hud__gohome-label" class="main-hud__medal-label" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+
             <ui:VisualElement name="main-hud__homestead-col" class="main-hud__medal-col">
                 <ui:Button name="main-hud__homestead-button" class="main-hud__medal-btn main-hud__medal-btn--lg main-hud__homestead-btn" />
                 <FS1.Core.UI.StrokeFillLabel name="main-hud__homestead-label" class="main-hud__medal-label" />

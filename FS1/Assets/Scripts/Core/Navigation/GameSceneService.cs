@@ -5,6 +5,7 @@ using FS1.Cms;
 using FS1.Core.Toast;
 using FS1.Core.UI;
 using FS1.Models.Application;
+using FS1.Network.L2C;
 using UnityEngine.SceneManagement;
 
 namespace FS1.Core.Navigation
@@ -28,6 +29,10 @@ namespace FS1.Core.Navigation
         // navigation-narrow service — carrying the port through the shared
         // PortHudState is cheaper than threading it into every caller + the coordinator.
         private readonly IPortHudState portHudState;
+
+        // The friend-visit navigation state (친구 마을 방문). SetVisiting before an enter/re-visit
+        // reload, Clear before the go-home reload; read at scene build by the visitor-aware systems.
+        private readonly IFriendVisitState friendVisitState;
 
         // The in-game overlay cover. Injected as the interface (DI convention).
         // Login passes overlay NO-OPs (LoginScene itself is the cover); the
@@ -74,12 +79,14 @@ namespace FS1.Core.Navigation
             ISceneReadinessGate gate,
             IGameplayInputBlockState inputBlock,
             ILoadingOverlay overlay,
-            IPortHudState portHudState)
+            IPortHudState portHudState,
+            IFriendVisitState friendVisitState)
         {
             this.gate = gate;
             this.inputBlock = inputBlock;
             this.overlay = overlay;
             this.portHudState = portHudState;
+            this.friendVisitState = friendVisitState;
         }
 
         public void LoadLogin() => SceneManager.LoadScene(SceneNames.Login);
@@ -194,6 +201,53 @@ namespace FS1.Core.Navigation
             // nuke the source scene on a hang).
             await RunInGameTransitionAsync(
                 SceneNames.Port, SceneManager.GetActiveScene().name, TransitionFailureMode.StayAndToast);
+        }
+
+        public async UniTask LoadFriendVisitAsync(FriendVisit payload)
+        {
+            // Empty visit (Steam release single-player has no other players, so friend/visit returns
+            // an empty payload; a real friend with zero placed facilities is likewise un-visitable):
+            // block the transition and toast rather than dropping the player into a blank homestead.
+            if (payload == null || payload.Facilities == null || payload.Facilities.Count == 0)
+            {
+                ToastMsg.Show(CmsLocalizedVisitUnavailable());
+                return;
+            }
+
+            // If a gated transition is ALREADY running (any Home↔Ocean/Port/Login swap, or a friend
+            // visit/return already in flight), drop this request WITHOUT mutating the visit state:
+            // RunGatedReloadAsync would no-op on its re-entrancy guard, so seeding IsVisiting here would
+            // strand it (flag flipped true, but no reload, so the live IsVisiting readers — owned-area /
+            // cloud / map-config — desync from the still-running OWN scene). Unity is single-threaded
+            // and there is no await between this read and RunGatedReloadAsync's own guard, so it is
+            // consistent with it.
+            if (transitionInFlight)
+            {
+                return;
+            }
+
+            // Seed BEFORE the reload (synchronously, before the first await) so the fresh
+            // HomesteadLifetimeScope.Configure observes IsVisiting == true as it rebuilds. Re-visit
+            // (A → B) reseeds here; the full reload clears A's spawned world.
+            friendVisitState.SetVisiting(payload);
+            await RunGatedReloadAsync(SceneNames.Homestead);
+        }
+
+        public async UniTask ReturnFromFriendVisitAsync()
+        {
+            // Same re-entrancy guard as LoadFriendVisitAsync: if a gated transition is already running,
+            // drop this without clearing the visit state (clearing + a no-op reload would flip
+            // IsVisiting false while the in-flight scene stays the friend's — a desync).
+            if (transitionInFlight)
+            {
+                return;
+            }
+
+            // Go home: clear the visit state FIRST so the fresh scope rebuilds in OWN mode, then
+            // full-reload HomesteadScene. The player's own facilities/systems come from the untouched
+            // singleton Stores, so returning needs no extra state.
+            friendVisitState.Clear();
+            await RunGatedReloadAsync(SceneNames.Homestead);
         }
 
         // Shared shape for both in-game directions: overlay cover + in-game reveal tail
@@ -416,6 +470,95 @@ namespace FS1.Core.Navigation
                 hideCover?.Invoke();
                 transitionInFlight = false;
             }
+        }
+
+        // A gated FULL RELOAD of a scene (non-additive LoadSceneMode.Single), used ONLY by the
+        // friend-visit enter/return/re-visit flow. It shares the cover + readiness-gate +
+        // re-entrancy primitives with RunGatedTransitionAsync but is a DISTINCT control flow — the
+        // additive routine cannot serve it:
+        //  - A Single load REPLACES the current scene (destroys it + activates the fresh one), so
+        //    there is no additive overlap, no reveal-tail SetActive/unload, and — critically — the
+        //    FAILURE path must NEVER unload the target (it is the ONLY loaded scene → black screen),
+        //    unlike the additive catch which unloads the partial destination.
+        //  - It has NO same-scene guard: Home→Home is the whole point — rebuild the scene so the fresh
+        //    HomesteadLifetimeScope re-reads IFriendVisitState (visitor vs own mode).
+        // The persistent HUD does NOT re-enter itself on a same-root reload; PersistentHudCoordinator
+        // is made visit-aware to re-run OnEnterHud when IsVisiting changed (see its comments).
+        private async UniTask RunGatedReloadAsync(string scene)
+        {
+            // Re-entrancy guard (shared with RunGatedTransitionAsync). Set synchronously before any
+            // await; the always-run finally is the single clear site.
+            if (transitionInFlight)
+            {
+                return;
+            }
+
+            try
+            {
+                transitionInFlight = true;
+
+                transitionCts?.Dispose();
+                transitionCts = new CancellationTokenSource();
+
+                // Clear stale tokens, then hold a sentinel across the register+sync-ready window so an
+                // inline loader completion cannot drain the gate to 0 prematurely (the same
+                // sticky-completion race the additive routine guards — see its sentinel comment).
+                gate.Reset();
+                object readinessSentinel = gate.RegisterPending("reload-sentinel");
+
+                // Cover BEFORE the load so the Single swap (old scene destroyed, fresh one built) is
+                // occluded for the whole readiness wait; the finally lifts it.
+                overlay.Show();
+                inputBlock.SetMovementBlocker("SceneLoading", true);
+                inputBlock.SetCameraDragForce("SceneLoading", true);
+
+                // Non-additive: unloads the current scene, loads a fresh one (its build callback runs
+                // here — registering readiness tokens BEFORE this await completes, the same timing the
+                // additive path relies on), and sets it active. The fresh HomesteadLifetimeScope reads
+                // IFriendVisitState during this load.
+                await SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single)
+                    .ToUniTask(cancellationToken: transitionCts.Token);
+
+                gate.MarkReady(readinessSentinel);
+                DisableAudioListenersOutsideScene(scene);
+
+                // Block until every destination visual reports ready, then the finally lifts the cover.
+                await gate.WaitUntilReadyAsync(transitionCts.Token);
+            }
+            catch (Exception e)
+            {
+                // Any failure (load throw, readiness timeout, cancel): with a Single reload the fresh
+                // scene has ALREADY replaced the old one, so — unlike the additive catch — we must NOT
+                // unload the target (it is the only scene). Log, reset the gate for the next
+                // transition, and let the finally lift the cover on the fresh (possibly partial) scene.
+                UnityEngine.Debug.LogException(e);
+                gate.Reset();
+
+                // A reload only fails on the friend visit enter / go-home path. Never leave the player
+                // stranded in "visiting" mode on a half-built scene with no feedback: clear the visit
+                // state (idempotent on go-home, which already cleared) and surface the same scene-load
+                // error toast the additive transition uses.
+                friendVisitState.Clear();
+                ToastMsg.Show(CmsLocalizedSceneLoadError());
+            }
+            finally
+            {
+                // Single guaranteed clear site: drop the input block, lift the cover, release the
+                // re-entrancy guard — on success AND failure AND cancel.
+                inputBlock.SetMovementBlocker("SceneLoading", false);
+                inputBlock.SetCameraDragForce("SceneLoading", false);
+                overlay.Hide();
+                transitionInFlight = false;
+            }
+        }
+
+        // The user-facing "cannot visit" message (empty friend/visit payload — Steam release single-
+        // player, or a friend with no placed facilities). Localized via the same CmsLocalization
+        // fallback pattern as CmsLocalizedSceneLoadError; the CMS value is a user handoff.
+        private static string CmsLocalizedVisitUnavailable()
+        {
+            return FS1.Cms.CmsLocalization.Get(
+                "CommonUI", "Loc_FriendVisitUnavailable", "지금은 방문할 수 없습니다.");
         }
 
         // The user-facing scene-load failure message. Localized via the same one-shot

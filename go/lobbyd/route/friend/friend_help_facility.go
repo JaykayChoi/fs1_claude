@@ -209,7 +209,7 @@ func handleHelpFacility(c *gin.Context) {
 	wtrack.ApplyTrackDiff(s, trackDiff)
 
 	// Friend summary now reflects intimacy+1 (LoadUserSummary reads the just-committed edge).
-	friendSummary, err := wdb.LoadUserSummary(self, friendUserId, serverId)
+	friendSummary, _, err := wdb.LoadUserSummary(self, friendUserId, serverId)
 	if err != nil {
 		rtutil.JsonSerrWithError(c, serr.CodeUnavailable, err)
 		return

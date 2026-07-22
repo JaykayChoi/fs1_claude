@@ -457,6 +457,11 @@ namespace FS1.Backend.Local
             {
                 Owner = LocalFriendBotScaffold.ToSummary(bot),
                 Facilities = new List<Facility>(bot.Homestead),
+                HomesteadExpansionCount = bot.HomesteadExpansionCount,
+                // go parity (FriendVisit.fleet_docked_at_home): the visitor scene renders the friend's
+                // docked ship from this flag. Passive bots are always home, so bot.FleetDockedAtHome is
+                // true; the release (empty) payload below leaves it default false.
+                FleetDockedAtHome = bot.FleetDockedAtHome,
             };
             onSuccess?.Invoke(payload);
             return UniTask.FromResult(

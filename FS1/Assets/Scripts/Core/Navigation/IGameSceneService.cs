@@ -1,5 +1,6 @@
 using Cysharp.Threading.Tasks;
 using FS1.Cms;
+using FS1.Network.L2C;
 
 namespace FS1.Core.Navigation
 {
@@ -64,5 +65,18 @@ namespace FS1.Core.Navigation
         // currently active. Manual user entry (port-click / popup-enter / Homestead ocean button),
         // so StayAndToast on failure — a re-tap retries cleanly.
         UniTask LoadPortAsync(CmsPortRow port);
+
+        // Enter (or re-enter) a friend's homestead in read-only "visitor" mode. If the payload has no
+        // facilities (Steam release single-player visit returns empty, or a friend with none placed),
+        // toast and stay; otherwise seed IFriendVisitState and run a gated FULL RELOAD of
+        // HomesteadScene so its fresh HomesteadLifetimeScope builds in visitor mode. Re-visit
+        // (already visiting friend A → visit friend B) calls this again: reseed + reload rebuilds
+        // into B, clearing A's spawned world.
+        UniTask LoadFriendVisitAsync(FriendVisit payload);
+
+        // Leave a friend's homestead and return to the player's OWN homestead: clear
+        // IFriendVisitState then gated full-reload HomesteadScene so the fresh scope rebuilds from the
+        // untouched singleton Stores (own facilities, own-player systems active again).
+        UniTask ReturnFromFriendVisitAsync();
     }
 }

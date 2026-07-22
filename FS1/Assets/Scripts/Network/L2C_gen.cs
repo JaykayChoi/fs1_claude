@@ -686,6 +686,8 @@ namespace FS1.Network.L2C
     {
         public FriendSummary Owner { get; set; }
         public List<Facility> Facilities { get; set; }
+        public int HomesteadExpansionCount { get; set; }
+        public bool FleetDockedAtHome { get; set; }
         public EL2cType PacketType()
         {
             return EL2cType.FriendVisit;

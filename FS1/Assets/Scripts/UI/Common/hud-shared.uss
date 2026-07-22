@@ -800,6 +800,17 @@
     background-image: url("../../../Resources/Art/UI/Icons/icon-ocean.png");
 }
 
+/* 돌아가기 (go-home) medal — the single visitor-mode bottom-right button shown while
+ * visiting a friend's homestead (HudChromeSet.VisitorBottomButtons). Only the icon is
+ * new: the medal reuses the shared main-hud__medal-btn / --lg styling (transparent
+ * brass bg + scale-to-fit + hover) exactly like the ocean/construct medals, so no size,
+ * color, or hover rule is repeated here. Same ../../../ path prefix as every other medal
+ * icon (from Assets/Scripts/UI/Common/ up to Assets/, then into Resources/); a relative
+ * url() is mandatory — an absolute /-path resolves against Assets/ and misses Resources/. */
+#main-hud__gohome-button {
+    background-image: url("../../../Resources/Art/UI/Icons/icon-gohome.png");
+}
+
 /* RedDot badge — child of a medal button (currently only the ocean button).
  * Shown while the fleet is parked within enter distance of a non-homestead
  * port (HomesteadOceanButtonRedDotChecker via MainViewModel.IsOceanRedDotVisible);

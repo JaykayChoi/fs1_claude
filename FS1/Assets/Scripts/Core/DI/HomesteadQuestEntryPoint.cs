@@ -24,15 +24,20 @@ namespace FS1.Core.DI
         private readonly IReadOnlySceneReadinessGate gate;
         private readonly MainQuestFlowService mainQuestFlowService;
         private readonly IMainQuestGuideService mainQuestGuideService;
+        // Read-only friend-visit state (project-scoped). While visiting a friend's homestead the own
+        // main-quest scene-ready hooks are skipped — see StartAsync.
+        private readonly IReadOnlyFriendVisitState friendVisitState;
 
         public HomesteadQuestEntryPoint(
             IReadOnlySceneReadinessGate gate,
             MainQuestFlowService mainQuestFlowService,
-            IMainQuestGuideService mainQuestGuideService)
+            IMainQuestGuideService mainQuestGuideService,
+            IReadOnlyFriendVisitState friendVisitState)
         {
             this.gate = gate;
             this.mainQuestFlowService = mainQuestFlowService;
             this.mainQuestGuideService = mainQuestGuideService;
+            this.friendVisitState = friendVisitState;
         }
 
         public async UniTask StartAsync(CancellationToken ct)
@@ -54,6 +59,18 @@ namespace FS1.Core.DI
                 Debug.LogWarning($"[HomesteadQuestEntryPoint] Scene readiness gate failed, skipping scene-ready dialogue check: {e}");
                 return;
             }
+            // VISITOR READ-ONLY: in a friend's homestead the OWN player's main-quest flow must not
+            // run — neither the scene-ready dialogue check nor the cross-scene guide resume. Both
+            // drive the visitor's own quest state / open dialogue (and an armed guide dim would
+            // surface over the friend's map). Skip both while visiting; the gate wait above still
+            // ran so this entry point completes cleanly, and the own homestead rebuild after go-home
+            // re-fires these hooks in own mode. The guide-resume MUST be gated too (not just the
+            // scene-ready check), or an armed cross-scene guide could dim the friend's homestead.
+            if (friendVisitState != null && friendVisitState.IsVisiting)
+            {
+                return;
+            }
+
             mainQuestFlowService.OnHomesteadSceneReady();
             // Consume any armed MainQuestGuide cross-scene resume on Homestead READY via this
             // seam — NOT raw activeSceneChanged, which fires PRE-readiness (half-built HUD →

@@ -207,16 +207,39 @@ func LoadOutgoingRequests(self cms.FUserId, serverId cms.FServerId) ([]co.FFrien
 // summary read; the SELECT column order matches gFriendSummaryColumns(+intimacy) exactly. Caller
 // pre-validates existence via FriendTargetExists, so sql.ErrNoRows here is an unexpected race → the
 // error propagates (handler maps it to CodeUnavailable).
-func LoadUserSummary(self, targetId cms.FUserId, serverId cms.FServerId) (co.FFriendSummary, error) {
+//
+// Returns the owner's homestead_expansion_count as a SECOND value (visit-only): the visitor scene
+// renders the friend's map at their real owned-area size, so the handler threads this onto
+// l2c.FFriendVisit. It is NOT hung on the shared co.FFriendSummary (that type serves
+// list/recommend/search/presence, where expansion count is irrelevant). Callers that only need the
+// summary discard it (`_`).
+func LoadUserSummary(self, targetId cms.FUserId, serverId cms.FServerId) (co.FFriendSummary, int32, error) {
 	const query = `
 	SELECT u.user_id, COALESCE(n.nickname, ''), u.level, COALESCE(n.chat_profile_image_no, 0),
-	       COALESCE(n.intro, ''), u.last_login_dt, u.last_logout_dt, COALESCE(f.intimacy, 0)
+	       COALESCE(n.intro, ''), u.last_login_dt, u.last_logout_dt, COALESCE(f.intimacy, 0),
+	       u.homestead_expansion_count
 	FROM users u
 	LEFT JOIN nicknames n ON n.user_id = u.user_id
 	LEFT JOIN friends f ON f.user_id = ? AND f.friend_user_id = u.user_id
 	WHERE u.user_id = ? AND u.server_id = ?
 	`
-	return scanFriendSummary(gDbe.QueryRow(query, self, targetId, serverId))
+	// Custom 9-column scan (NOT scanFriendSummary, the shared 8-column reader used by every other
+	// summary read): the visit path additionally needs homestead_expansion_count. The presence
+	// heuristic below mirrors scanFriendSummary exactly — keep the two in sync if that heuristic
+	// changes (Online == last_login later than last_logout; NULL logout → online).
+	var s co.FFriendSummary
+	var lastLogin time.Time
+	var lastLogout sql.NullTime
+	var expansionCount int32
+	if err := gDbe.QueryRow(query, self, targetId, serverId).Scan(
+		&s.UserId, &s.Name, &s.Level, &s.ProfileImageNo, &s.Intro,
+		&lastLogin, &lastLogout, &s.Intimacy, &expansionCount,
+	); err != nil {
+		return co.FFriendSummary{}, 0, err
+	}
+	s.LastLoginUnixSec = lastLogin.Unix()
+	s.Online = lastLogin.After(dbe.ToTime(&lastLogout))
+	return s, expansionCount, nil
 }
 
 // FriendTargetExists reports whether `targetId` is a real user on `serverId` (the add-request

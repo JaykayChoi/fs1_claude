@@ -46,6 +46,8 @@ namespace FS1.Game.World.Homestead
         private readonly IGameplayInputBlockState input;
         private readonly ITrackStore trackStore;
         private readonly ICmsProvider cms;
+        // Read-only friend-visit state (project-scoped). Gates CanRun off while visiting.
+        private readonly IReadOnlyFriendVisitState friendVisitState;
 
         // Double-fire absorber: the resume path can fire AfterStartDialogue more than once for the
         // same scene-life; the second RunAsync no-ops while a loop is live.
@@ -59,13 +61,15 @@ namespace FS1.Game.World.Homestead
             ITutorialGuideState guideState,
             IGameplayInputBlockState input,
             ITrackStore trackStore,
-            ICmsProvider cms)
+            ICmsProvider cms,
+            IReadOnlyFriendVisitState friendVisitState)
         {
             this.pipeline = pipeline;
             this.guideState = guideState;
             this.input = input;
             this.trackStore = trackStore;
             this.cms = cms;
+            this.friendVisitState = friendVisitState;
         }
 
         public int Priority => 100;
@@ -85,6 +89,11 @@ namespace FS1.Game.World.Homestead
         // Homestead, MQ9, not running, MQ9 active.
         public bool CanRun(QuestPresentationRequest request)
         {
+            // VISITOR READ-ONLY: never run an own-player main-quest tutorial in a friend's homestead.
+            if (friendVisitState != null && friendVisitState.IsVisiting)
+            {
+                return false;
+            }
             return request.Trigger == QuestPresentationTrigger.AfterStartDialogue
                 && request.SceneKey == SceneKey.Homestead
                 && request.QuestNo.Value == MainQuestNos.FastTravelMq9

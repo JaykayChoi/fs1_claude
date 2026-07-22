@@ -183,6 +183,20 @@ namespace FS1.Game.Camera
             userHasPanned = true;
         }
 
+        // Friend-homestead visit (친구 마을 방문): the own PlayerController is disabled while visiting,
+        // so there is no follow target. Point the free camera at a neutral homestead anchor (the
+        // caller passes the friend's owned-area centre) and stop auto-follow, while leaving the user's
+        // pan/zoom fully working — the visit is view-only. Clearing `target` (belt-and-suspenders with
+        // userHasPanned) makes the LateUpdate auto-follow branch inert regardless of the pan flag.
+        // READ-ONLY INVARIANT: this touches only the camera transform; it writes no player/account/
+        // scene state, so it cannot mutate the visited player's data.
+        public void SetVisitorNeutralAnchor(Vector3 worldPos)
+        {
+            target = null;
+            userHasPanned = true;
+            transform.position = new Vector3(worldPos.x, worldPos.y, transform.position.z);
+        }
+
         // Called by CameraZoomBoundsBinder whenever the owned area changes. The bounds are the
         // owned-area world bounding box ALREADY expanded by the overscroll margin. The zoom-aware
         // inset by the current half-viewport happens in ClampToPanBounds, not here.

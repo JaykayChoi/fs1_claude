@@ -292,7 +292,8 @@ namespace FS1.Editor.Diagnostics
                 var guide = new TutorialGuideState();
                 var input = new GameplayInputBlockState();
                 var step = new ForeignPortReturnPresentationStep(
-                    new QuestPresentationPipeline(), guide, input, track);
+                    new QuestPresentationPipeline(), guide, input, track,
+                    new FS1.Models.Application.FriendVisitState());
 
                 if (!step.CanRun(Req(MainQuestNos.EnterInn, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Homestead)))
                 {
@@ -429,7 +430,8 @@ namespace FS1.Editor.Diagnostics
                 var track = new FakeTrackStore { MainQuest = Quest(MainQuestNos.SailToPort, EQuestState.InProgress, false) };
                 var step = new Mq5SailPresentationStep(
                     new QuestPresentationPipeline(), new TutorialGuideState(),
-                    new GameplayInputBlockState(), track);
+                    new GameplayInputBlockState(), track,
+                    new FS1.Models.Application.FriendVisitState());
                 if (!step.CanRun(Req(MainQuestNos.SailToPort, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Homestead)))
                 {
                     throw new Exception("MQ5 InProgress-unrewarded must re-fire the Homestead sail step.");
@@ -662,7 +664,8 @@ namespace FS1.Editor.Diagnostics
                 var guide = new TutorialGuideState();
                 var input = new GameplayInputBlockState();
                 var step = new Mq9HomeReturnPresentationStep(
-                    new QuestPresentationPipeline(), guide, input, track, cms: null);
+                    new QuestPresentationPipeline(), guide, input, track, cms: null,
+                    friendVisitState: new FS1.Models.Application.FriendVisitState());
 
                 if (!step.CanRun(Req(MainQuestNos.FastTravelMq9, QuestPresentationTrigger.AfterStartDialogue, SceneKey.Homestead)))
                 {

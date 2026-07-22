@@ -81,6 +81,9 @@ namespace FS1.Game.World.Homestead
         private IReadOnlyGameplayInputBlockState input;
         private IInputBoundaryService inputBoundary;
         private FleetPopupFactory fleetPopupFactory;
+        // Read-only friend-visit state (project-scoped). While visiting a friend's homestead the
+        // own-fleet dock ship must not render or animate — see the Update() guard.
+        private IReadOnlyFriendVisitState friendVisitState;
 
         // Docked-ship press tracking. A tap = press that lands on the static docked ship sprite,
         // then a release on the sprite with < TapMoveTolerancePx of travel.
@@ -203,7 +206,8 @@ namespace FS1.Game.World.Homestead
             ICmsProvider cms,
             IReadOnlyGameplayInputBlockState input,
             IInputBoundaryService inputBoundary,
-            FleetPopupFactory fleetPopupFactory)
+            FleetPopupFactory fleetPopupFactory,
+            IReadOnlyFriendVisitState friendVisitState)
         {
             this.fleetStore = fleetStore;
             this.clock = clock;
@@ -217,6 +221,7 @@ namespace FS1.Game.World.Homestead
             this.input = input;
             this.inputBoundary = inputBoundary;
             this.fleetPopupFactory = fleetPopupFactory;
+            this.friendVisitState = friendVisitState;
 
             // Create the animator now (plain object; the moving-ship sprite is loaded async
             // and assigned in InitAsync) so the static docked/empty dock states work from the
@@ -266,6 +271,46 @@ namespace FS1.Game.World.Homestead
 
         private void Update()
         {
+            // VISITOR READ-ONLY: in a friend's homestead the dock ship is driven STATICALLY from the
+            // visit payload's FleetDockedAtHome flag — never from our own fleet, never animated, never
+            // interactive. This path deliberately skips everything the owner path does EXCEPT the
+            // static docked/empty decision:
+            //   - No readiness token: HomesteadLifetimeScope's build callback SKIPS this binder's
+            //     BeginReadiness() while visiting (the hard readiness invariant — the token is only ever
+            //     released here in Update), so there is nothing to mark and we NEVER call MarkReadyOnce.
+            //   - No cinematic, no arrival/departure slide (those read the OWN fleet + server clock),
+            //     and no docked-ship tap (the visitor scene is read-only, non-interactive).
+            // The friend's docked state comes solely from friendVisitState.Current.FleetDockedAtHome
+            // (the go handler / localbackend bot computed it from the OWNER's FirstFleet position), so
+            // there is no mutation and no arrival here — just show or hide the ship for this frame.
+            if (friendVisitState != null && friendVisitState.IsVisiting)
+            {
+                // Same deterministic-unrecoverable fail-safes as the owner path, minus the readiness
+                // release (there is no token): a missing CMS row or a broken dock prefab means there is
+                // no dock ship to show — do nothing.
+                if (shipDefaultFacilityNo < 0 || dockVisualsBroken)
+                {
+                    return;
+                }
+                // The dock DefaultFacility is spawned (hidden) in visitor mode too, so it resolves once
+                // FacilitySpawner.SpawnAll finishes. Until then, poll again next frame.
+                if (!EnsureDockResolved())
+                {
+                    return;
+                }
+                // Static show/hide from the visit payload: docked ship iff the friend's primary fleet
+                // is parked at their homestead dock. SetDocked/SetEmpty are the same at-rest calls
+                // ApplyShipState uses; no slide, no tap, no readiness token.
+                if (friendVisitState.Current != null && friendVisitState.Current.FleetDockedAtHome)
+                {
+                    animator.SetDocked(dockRenderer);
+                }
+                else
+                {
+                    animator.SetEmpty(dockRenderer);
+                }
+                return;
+            }
             if (suspendedForDev)
             {
                 return;

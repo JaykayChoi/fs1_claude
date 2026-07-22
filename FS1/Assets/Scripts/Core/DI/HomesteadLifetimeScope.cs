@@ -165,31 +165,61 @@ namespace FS1.Core.DI
 
             builder.RegisterBuildCallback(resolver =>
             {
+                // Read the friend-visit state (project/parent registration) at build time so this
+                // callback can build the scene in visitor mode WITHOUT changing the container shape
+                // (Option A: one DI graph, runtime guards — keeps RunBootDiSmoke meaningful).
+                // IsVisiting only changes across a scene reload, so reading it once here is correct.
+                IReadOnlyFriendVisitState friendVisit = resolver.Resolve<IReadOnlyFriendVisitState>();
+                bool visiting = friendVisit != null && friendVisit.IsVisiting;
+
                 // The gated visual loaders register their pending readiness tokens SYNCHRONOUSLY
-                // here, in the build-callback window — before the coordinator
-                // (GameSceneService.LoadHomesteadAsync / the in-game transition) begins awaiting
-                // the gate. This closes the registration-window race: if the gate started on "any
-                // token pending" it could complete early (only FacilitySpawner registered) and
-                // reveal before Mari / fence / dock-ship were ready → pop-in. PlayerController and
-                // HomesteadFenceBinder are RegisterComponentInHierarchy above, so they resolve
-                // here; their BeginLoad both registers the token and kicks the load (relocated out
-                // of Start so registration is synchronous, not a frame later).
-                // HomesteadShipArrivalBinder.BeginReadiness only registers the token — it is
-                // released later, in the binder's Update, once the dock (spawned by
-                // FacilitySpawner) is resolved and its docked/empty state is applied, so the dock
-                // ship reveals in its situation-correct state.
+                // here, in the build-callback window — before the coordinator begins awaiting the
+                // gate. This closes the registration-window race (revealing before loaders are
+                // ready → pop-in). FacilitySpawner (visitor-aware: it renders the friend's
+                // facilities or the own store) and HomesteadFenceBinder register tokens that MUST
+                // complete in BOTH modes, or the gate hangs and the cover never lifts.
                 resolver.Resolve<FacilitySpawner>().SpawnAll();
-                // 캐릭터(Mari) 스폰은 차후 결정 — 기본 비활성으로 둔다. BeginLoad(스프라이트
-                // 로드 + readiness 토큰)를 호출하지 않으므로 게이트는 캐릭터를 기다리지 않는다.
-                // dev 콘솔 "showmari" 커맨드로 토글 가능(켜는 시점에 BeginLoad 수행).
+                // 캐릭터(Mari) 스폰은 차후 결정 — 기본 비활성으로 둔다 (both modes; registers no readiness
+                // token). VISITOR READ-ONLY: it must never be re-enabled while visiting — no own-player
+                // character in a friend's homestead. dev 콘솔 "showmari" 로만 토글(own mode).
                 resolver.Resolve<PlayerController>().gameObject.SetActive(false);
                 resolver.Resolve<HomesteadFenceBinder>().BeginLoad();
-                resolver.Resolve<HomesteadShipArrivalBinder>().BeginReadiness();
-                // 5th readiness token, registered AFTER the ship token (so the dock resolves
-                // first) but in the SAME synchronous build-callback window — so the gate cannot
-                // complete before the cinematic is accounted for. Released in the runner's
-                // PrepareBeforeRevealAsync (every path) / Dispose.
-                resolver.Resolve<HomesteadMq1ArrivalCinematicRunner>().BeginReadiness();
+
+                if (visiting)
+                {
+                    // HARD READINESS INVARIANT (visitor mode): do NOT call BeginReadiness() on the ship
+                    // binder or the MQ1 cinematic runner. Their tokens are released later by systems
+                    // that are SUPPRESSED while visiting (HomesteadShipArrivalBinder.Update, and the
+                    // cinematic runner via HomesteadMq1CinematicReadinessEntryPoint) — registering a
+                    // token with no releaser would hang the SceneReadinessGate forever and the cover
+                    // would never lift. FacilitySpawner + HomesteadFenceBinder above are the ONLY
+                    // readiness tokens in visitor mode.
+                    //
+                    // With PlayerController disabled there is no follow target, so point the free camera
+                    // at the friend's owned-area centre — the visitor opens looking at the homestead and
+                    // can still pan/zoom (view-only). READ-ONLY: this writes only the camera transform.
+                    IOwnedAreaService visitorOwnedArea = resolver.Resolve<IOwnedAreaService>();
+                    IGridCoordinateService visitorGrid = resolver.Resolve<IGridCoordinateService>();
+                    BoundsInt visitorOwned = visitorOwnedArea.CurrentBounds;
+                    Vector3Int visitorCenterCell = new Vector3Int(
+                        visitorOwned.xMin + visitorOwned.size.x / 2,
+                        visitorOwned.yMin + visitorOwned.size.y / 2,
+                        0);
+                    resolver.Resolve<CameraFollow>().SetVisitorNeutralAnchor(
+                        visitorGrid.CellToCenterWorld(visitorCenterCell));
+                }
+                else
+                {
+                    // OWN-player build. HomesteadShipArrivalBinder.BeginReadiness only registers the
+                    // token — released later in the binder's Update once the dock (spawned by
+                    // FacilitySpawner) resolves and its docked/empty state is applied, so the ship
+                    // reveals in its situation-correct state.
+                    resolver.Resolve<HomesteadShipArrivalBinder>().BeginReadiness();
+                    // 5th readiness token, registered AFTER the ship token (so the dock resolves
+                    // first) but in the SAME synchronous build-callback window. Released in the
+                    // runner's PrepareBeforeRevealAsync (every path) / Dispose.
+                    resolver.Resolve<HomesteadMq1ArrivalCinematicRunner>().BeginReadiness();
+                }
             });
         }
     }

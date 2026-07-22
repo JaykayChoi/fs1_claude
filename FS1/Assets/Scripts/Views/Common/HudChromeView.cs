@@ -101,6 +101,11 @@ namespace FS1.Views.Common
         // idle-driven synthetic quest-section tap runs OnQuestClicked (CLIENT_RULE §10.2 infra).
         private IQuestIdleTriggerNotifier questIdleTrigger;
 
+        // Read-only friend-visit state — a pass-through into HudHeaderSection, which uses it ONLY to
+        // suppress the idle quest-section hint while visiting a friend's homestead (the Quest region
+        // is hidden in visitor mode). Read-only Application State on a HUD-chrome adapter (CLIENT_RULE §10.2).
+        private IReadOnlyFriendVisitState friendVisitState;
+
         private VisualElement root;
         private VisualElement safeFrame;
 
@@ -128,12 +133,14 @@ namespace FS1.Views.Common
         private VisualElement settlementCol;
         private VisualElement homesteadBottomGroup;
         private VisualElement oceanBottomGroup;
+        private VisualElement visitorBottomGroup;
 
         private HudHeaderSection hudHeader;
         private ChatSection chat;
         private SettlementSection settlement;
         private HomesteadBottomButtonsSection homesteadBottomButtons;
         private OceanBottomButtonsSection oceanBottomButtons;
+        private VisitorBottomButtonsSection visitorBottomButtons;
 
         // Region root paired with the HudChromeSet flag that gates its visibility. Populated
         // in Start; iterated in OnChromeChanged. Same (flag, element) table idiom as
@@ -160,7 +167,8 @@ namespace FS1.Views.Common
             IGuildHudService guildHudService,
             PopupFactory<FS1.Views.Friend.FriendPopupView> friendPopupFactory,
             IMainQuestGuideService mainQuestGuideService,
-            IQuestIdleTriggerNotifier questIdleTrigger)
+            IQuestIdleTriggerNotifier questIdleTrigger,
+            IReadOnlyFriendVisitState friendVisitState)
         {
             this.viewModel = viewModel;
             this.overlayState = overlayState;
@@ -181,6 +189,7 @@ namespace FS1.Views.Common
             this.friendPopupFactory = friendPopupFactory;
             this.mainQuestGuideService = mainQuestGuideService;
             this.questIdleTrigger = questIdleTrigger;
+            this.friendVisitState = friendVisitState;
         }
 
         private void Start()
@@ -204,6 +213,7 @@ namespace FS1.Views.Common
             settlementCol = root.Q<VisualElement>("main-hud__homestead-col");
             homesteadBottomGroup = root.Q<VisualElement>("main-hud__homestead-bottom-group");
             oceanBottomGroup = root.Q<VisualElement>("main-hud__ocean-bottom-group");
+            visitorBottomGroup = root.Q<VisualElement>("main-hud__visitor-bottom-group");
 
             // Tap-anywhere-on-chrome dismisses an open bottom tray. A capture-phase (TrickleDown)
             // PointerDown on the profile / quest / top-right roots closes the tray BEFORE the tap's
@@ -234,9 +244,13 @@ namespace FS1.Views.Common
                 (HudChromeSet.TopRightButtons, topRightRoot),
                 (HudChromeSet.HomesteadButton, settlementCol),
                 // Scene-exclusive medal groups inside the single nav row. The active scene's
-                // PushBase ORs in exactly one of these; the inactive group collapses (display:none).
+                // PushBase ORs in exactly one of these; the inactive groups collapse (display:none).
+                // The visitor group is on only while visiting a friend's homestead (HomesteadHud's
+                // visitor PushBase set), and its set omits both the homestead and ocean groups, so
+                // at most one of the three ever renders.
                 (HudChromeSet.HomesteadBottomButtons, homesteadBottomGroup),
                 (HudChromeSet.OceanBottomButtons, oceanBottomGroup),
+                (HudChromeSet.VisitorBottomButtons, visitorBottomGroup),
             };
 
             // Safe-area: inset the single safe-frame from the centralized SafeAreaState. The frame
@@ -254,7 +268,8 @@ namespace FS1.Views.Common
             // resolve against the hud-chrome.uxml markup (same main-hud__* names).
             hudHeader = new HudHeaderSection(
                 root, viewModel, claimBurstIcons, fleetPopupFactory, auctionHudService,
-                guildHudService, friendPopupFactory, mainQuestGuideService, questIdleTrigger);
+                guildHudService, friendPopupFactory, mainQuestGuideService, questIdleTrigger,
+                friendVisitState);
             chat = new ChatSection(root, viewModel, chatPopupFactory, chatPopupViewModel, overlayState);
             settlement = new SettlementSection(root, viewModel, gameScene);
             // The per-scene medal groups, formerly hosted by the deleted HomesteadHud / OceanHud.
@@ -267,12 +282,17 @@ namespace FS1.Views.Common
             oceanBottomButtons = new OceanBottomButtonsSection(
                 root, viewModel, bottomTrayService, cameraFollowService,
                 confirmPopupFactory, portNavigationService);
+            // The single 돌아가기 (go-home) medal, shown only while visiting a friend's homestead.
+            // Owns just the go-home click (→ gameScene.ReturnFromFriendVisitAsync) and its label;
+            // its group's by-flag .hidden toggle is HudChromeView's (the regions table above).
+            visitorBottomButtons = new VisitorBottomButtonsSection(root, viewModel, gameScene);
 
             hudHeader.Setup();
             chat.Setup();
             settlement.Setup();
             homesteadBottomButtons.Setup();
             oceanBottomButtons.Setup();
+            visitorBottomButtons.Setup();
 
             SetupTopBar();
 
@@ -394,6 +414,7 @@ namespace FS1.Views.Common
             settlement?.Teardown();
             homesteadBottomButtons?.Teardown();
             oceanBottomButtons?.Teardown();
+            visitorBottomButtons?.Teardown();
         }
 
         // Show/hide each chrome region AND each currency pill according to the active HUD's
@@ -550,6 +571,7 @@ namespace FS1.Views.Common
             settlement?.OnLocaleChanged();
             homesteadBottomButtons?.OnLocaleChanged();
             oceanBottomButtons?.OnLocaleChanged();
+            visitorBottomButtons?.OnLocaleChanged();
         }
 
         // Pin the safe-frame's four edges to the current insets. Packing convention matches

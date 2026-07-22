@@ -37,6 +37,10 @@ namespace FS1.Views.Homestead
         private IFacilityEditService facilityEditService;
         private BottomTrayView bottomTray;
         private IInputBoundaryService inputBoundary;
+        // Drives the visitor-vs-own chrome branch in OnEnterHud. Project-scoped, so it is safe to
+        // read on every OnEnterHud (which re-fires on every scene reload, including the same-root
+        // friend-visit enter / go-home reload forced by PersistentHudCoordinator).
+        private IReadOnlyFriendVisitState friendVisitState;
 
         // Whether the active-surface wiring (facility-click routing + UIDocument registration) is
         // currently installed. Wired on OnEnterHud, unwired on OnLeaveHud — so only the ACTIVE HUD
@@ -62,7 +66,8 @@ namespace FS1.Views.Homestead
             IReadOnlyFacilityEditState facilityEditState,
             IFacilityEditService facilityEditService,
             BottomTrayView bottomTray,
-            IInputBoundaryService inputBoundary)
+            IInputBoundaryService inputBoundary,
+            IReadOnlyFriendVisitState friendVisitState)
         {
             this.overlay = overlay;
             this.popupFactory = popupFactory;
@@ -73,6 +78,7 @@ namespace FS1.Views.Homestead
             this.facilityEditService = facilityEditService;
             this.bottomTray = bottomTray;
             this.inputBoundary = inputBoundary;
+            this.friendVisitState = friendVisitState;
         }
 
         protected override void Awake()
@@ -101,22 +107,48 @@ namespace FS1.Views.Homestead
 
             Wire();
 
-            // Declare this HUD's currency + chrome by installing the base entry. Homestead shows
-            // all four pills (Gold/Gem/Crew/Storage) plus profile / quest / top-right chrome AND
-            // its own bottom-right medal group (HomesteadBottomButtons — harvest-all / construct /
-            // ocean), which HudChromeView renders. Chat is gated out of the Steam RELEASE build
-            // only (FS1_STEAM_RELEASE = LocalBackend && !editor && !dev) — it stays visible in the
-            // editor and Dev/Release builds; only the shipping Steam build hides it. Composed here,
-            // not special-cased in any shared class (STEAM_BUILD_MODE hard rule). This compile-out
-            // is an ALLOWED client mode-branch (excluded-feature gating) — see
-            // .claude/rules/STEAM_BUILD_MODE.md § Client mode-agnosticism.
-            HudChromeSet chrome = HudChromeSet.Profile | HudChromeSet.Quest
-                | HudChromeSet.TopRightButtons | HudChromeSet.HomesteadBottomButtons
-                | HudChromeSet.Gold | HudChromeSet.Gem | HudChromeSet.Crew
-                | HudChromeSet.Storage;
+            // Declare this HUD's currency + chrome by installing the base entry. The set forks on
+            // whether we are visiting a friend's homestead (IReadOnlyFriendVisitState.IsVisiting).
+            // OnEnterHud re-fires on every scene reload — including the SAME-ROOT friend-visit enter
+            // / go-home reload that PersistentHudCoordinator forces — so reading IsVisiting fresh
+            // here is what flips the chrome between own and visitor modes.
+            HudChromeSet chrome;
+            if (friendVisitState != null && friendVisitState.IsVisiting)
+            {
+                // Visitor (read-only) chrome. Keep the four currency pills + profile + the QUEST
+                // section (the player's own main-quest progress stays visible while visiting) + the
+                // top-right cluster (the friend button must stay reachable so the player can re-visit
+                // A->B), and show a SINGLE 돌아가기 (go-home) medal via VisitorBottomButtons. OMIT the
+                // homestead-specific regions: BOTH scene medal groups (HomesteadBottomButtons — the
+                // harvest/construct/ocean medals — and OceanBottomButtons) and the 정착지 medal
+                // (HomesteadButton); none apply inside a friend's homestead. Chat is off too:
+                // friend-visit is a server-backed feature (the Steam single-player build has no
+                // friend to visit), so there is no chat to keep here. The top-right own-player
+                // openers stay usable per the "우상단 유지" decision.
+                chrome = HudChromeSet.Profile | HudChromeSet.Quest | HudChromeSet.TopRightButtons
+                    | HudChromeSet.VisitorBottomButtons
+                    | HudChromeSet.Gold | HudChromeSet.Gem | HudChromeSet.Crew
+                    | HudChromeSet.Storage;
+            }
+            else
+            {
+                // Own homestead. Show all four pills (Gold/Gem/Crew/Storage) plus profile / quest /
+                // top-right chrome AND its own bottom-right medal group (HomesteadBottomButtons —
+                // harvest-all / construct / ocean), which HudChromeView renders. Chat is gated out
+                // of the Steam RELEASE build only (FS1_STEAM_RELEASE = LocalBackend && !editor &&
+                // !dev) — it stays visible in the editor and Dev/Release builds; only the shipping
+                // Steam build hides it. Composed here, not special-cased in any shared class
+                // (STEAM_BUILD_MODE hard rule). This compile-out is an ALLOWED client mode-branch
+                // (excluded-feature gating) — see .claude/rules/STEAM_BUILD_MODE.md § Client
+                // mode-agnosticism.
+                chrome = HudChromeSet.Profile | HudChromeSet.Quest
+                    | HudChromeSet.TopRightButtons | HudChromeSet.HomesteadBottomButtons
+                    | HudChromeSet.Gold | HudChromeSet.Gem | HudChromeSet.Crew
+                    | HudChromeSet.Storage;
 #if !FS1_STEAM_RELEASE
-            chrome |= HudChromeSet.Chat;
+                chrome |= HudChromeSet.Chat;
 #endif
+            }
             baseScope?.Dispose();
             baseScope = overlay.PushBase(chrome);
 

@@ -50,6 +50,8 @@ namespace FS1.Game.World.Homestead
         private readonly ITutorialGuideState guideState;
         private readonly IGameplayInputBlockState input;
         private readonly ITrackStore trackStore;
+        // Read-only friend-visit state (project-scoped). Gates CanRun off while visiting.
+        private readonly IReadOnlyFriendVisitState friendVisitState;
 
         // Double-fire absorber: onClosed and the InProgress resume path can both fire
         // AfterStartDialogue for the same scene-life; the second RunAsync no-ops while live.
@@ -68,12 +70,14 @@ namespace FS1.Game.World.Homestead
             IQuestPresentationPipeline pipeline,
             ITutorialGuideState guideState,
             IGameplayInputBlockState input,
-            ITrackStore trackStore)
+            ITrackStore trackStore,
+            IReadOnlyFriendVisitState friendVisitState)
         {
             this.pipeline = pipeline;
             this.guideState = guideState;
             this.input = input;
             this.trackStore = trackStore;
+            this.friendVisitState = friendVisitState;
         }
 
         public int Priority => 100;
@@ -97,6 +101,11 @@ namespace FS1.Game.World.Homestead
         // accept roundtrip is still in flight.
         public bool CanRun(QuestPresentationRequest request)
         {
+            // VISITOR READ-ONLY: never run an own-player main-quest tutorial in a friend's homestead.
+            if (friendVisitState != null && friendVisitState.IsVisiting)
+            {
+                return false;
+            }
             return request.Trigger == QuestPresentationTrigger.AfterStartDialogue
                 && request.SceneKey == SceneKey.Homestead
                 && request.QuestNo.Value == MainQuestNos.SailToPort

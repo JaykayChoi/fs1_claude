@@ -1110,6 +1110,18 @@ public UniTask<NetworkResponse<FS1.Network.L2C.FriendRecommend>> ReqFriendRecomm
                 return UniTask.CompletedTask;
             }
 
+            public UniTask LoadFriendVisitAsync(FriendVisit payload)
+            {
+                // SessionRecovery never enters a friend visit; interface-satisfaction stub only.
+                return UniTask.CompletedTask;
+            }
+
+            public UniTask ReturnFromFriendVisitAsync()
+            {
+                // SessionRecovery never returns from a friend visit; interface-satisfaction stub only.
+                return UniTask.CompletedTask;
+            }
+
             public UniTask WaitForAnyLoadAsync(TimeSpan timeout)
             {
                 return firstLoadSignal.WaitAsync(timeout);

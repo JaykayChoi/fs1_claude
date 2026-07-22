@@ -778,6 +778,15 @@ namespace FS1.Core.DI
             // VContainer version does not auto-generate an implicit Func<T>
             // factory for arbitrary registered types, so IObjectResolver is
             // used directly instead of an injected Func<PortHudView>.
+            // Friend homestead visit (친구 마을 방문) state — seeded by GameSceneService before a gated
+            // full-reload of HomesteadScene into "visitor" mode, read at scene build by the
+            // visitor-aware systems (FacilitySpawner / OwnedAreaService / HomesteadLifetimeScope /
+            // HUD). Project-scoped so it survives the Single reload, like PortHudState.
+            builder.Register<FriendVisitState>(Lifetime.Singleton)
+                .As<IReadOnlyFriendVisitState>()
+                .As<IFriendVisitState>()
+                .AsSelf();
+
             builder.Register<PortHudState>(Lifetime.Singleton)
                 .As<IReadOnlyPortHudState>()
                 .As<IPortHudState>()

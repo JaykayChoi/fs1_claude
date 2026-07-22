@@ -62,6 +62,21 @@ namespace FS1.Core.DI
         // incoming one.
         private HudViewBase currentRootHud;
 
+        // The IFriendVisitState.IsVisiting value that was in effect when currentRootHud's base entry
+        // was last installed. Needed because a friend-visit enter / go-home is a SAME-ROOT reload of
+        // HomesteadScene (await LoadSceneAsync(Homestead, Single)): activeSceneChanged fires with
+        // previous == next == HomesteadScene, so ResolveSceneHud returns the SAME HomesteadHud that
+        // is already installed. The persistent HUD is DontDestroyOnLoad and does NOT get re-entered
+        // by the reload itself, so a pure root-identity dedup (incoming == currentRootHud) would
+        // return early and HomesteadHud.OnEnterHud / PushBase would never re-run — the visitor
+        // chrome would never install on enter and the homestead chrome would never restore on
+        // go-home. We therefore also compare this cached flag against the current IsVisiting: when it
+        // differs, the same-root reload is forced through the OnLeave+OnEnter swap so OnEnterHud
+        // re-runs. Home<->Ocean<->Port (different roots) never consult this — they already swap on
+        // identity. A re-visit A->B keeps IsVisiting true on both sides (flag unchanged), so only the
+        // world rebuilds — correct, since the visitor chrome is identical for any friend.
+        private bool currentBaseVisiting;
+
         // Subscribed-once guard mirror for SceneManager.activeSceneChanged. The swap handler is
         // subscribed in Initialize and only ACTS after persistentHudCreated; the latch lets
         // Dispose unsubscribe symmetrically.
@@ -281,6 +296,11 @@ namespace FS1.Core.DI
             currentRootHud = ResolveSceneHud(activeScene.name);
             resolver.Resolve<HudManager>().SetRoot(currentRootHud);
             currentRootHud?.OnEnter(null);
+            // Seed the installed base's visiting-flag so the first same-root reload (if any) diffs
+            // correctly. At boot the player is always in their OWN homestead (IsVisiting == false),
+            // but read the state rather than hardcoding false so the seed stays correct if a visit
+            // is ever reachable at first HUD creation.
+            currentBaseVisiting = resolver.Resolve<IReadOnlyFriendVisitState>().IsVisiting;
         }
 
         // Scene swap on the active-scene flip (Home<->Ocean<->Port). Guarded to run only after the
@@ -307,10 +327,24 @@ namespace FS1.Core.DI
             {
                 return;
             }
-            // Dedup: activeSceneChanged can fire redundantly. The scene HUDs are distinct instances
-            // (Home / Ocean / Port), so a redundant flip for the same scene resolves the same root
-            // already installed.
-            if (incoming == currentRootHud)
+
+            // The friend-visit flag in effect for the INCOMING scene build. Resolved lazily
+            // (resolver-only ctor). It is stable across this synchronous handler: GameSceneService
+            // seeds/clears IFriendVisitState BEFORE its await LoadSceneAsync, so IsVisiting is
+            // already final by the time this activeSceneChanged fires.
+            bool incomingVisiting = resolver.Resolve<IReadOnlyFriendVisitState>().IsVisiting;
+
+            // Visit-aware dedup: activeSceneChanged can fire redundantly, and a friend-visit
+            // enter / go-home is a SAME-ROOT reload of HomesteadScene (previous == next ==
+            // HomesteadScene), so ResolveSceneHud returns the SAME HomesteadHud already installed.
+            // Return early ONLY when the root is unchanged AND the visiting-flag is unchanged. When
+            // the flag DIFFERS on the same root, fall through to the OnLeave+OnEnter swap below so
+            // HomesteadHud.OnEnterHud / PushBase re-runs and installs the visitor chrome (on enter)
+            // or restores the homestead chrome (on go-home) — the persistent HUD is
+            // DontDestroyOnLoad and never re-enters on its own for a same-root reload. This does not
+            // touch the different-root Home<->Ocean<->Port path (incoming != currentRootHud), which
+            // already swaps on identity regardless of the flag.
+            if (incoming == currentRootHud && currentBaseVisiting == incomingVisiting)
             {
                 return;
             }
@@ -360,10 +394,16 @@ namespace FS1.Core.DI
             {
                 // Home / Ocean: SetRoot the incoming thin HUD and OnEnter it (which pushes its base
                 // entry — currency + chrome incl. its medal group — and wires facility routing).
+                // For a same-root Homestead reload this re-runs HomesteadHud.OnEnterHud, which reads
+                // IFriendVisitState and pushes the visitor OR homestead chrome accordingly.
                 hudManager.SetRoot(incoming);
                 incoming.OnEnter(null);
                 currentRootHud = incoming;
             }
+
+            // Record the visiting-flag the freshly-installed base was built against, so the next
+            // same-root reload diffs against the correct value.
+            currentBaseVisiting = incomingVisiting;
         }
 
         // Resolve the root HudViewBase for a gameplay scene name, or null for any non-gameplay

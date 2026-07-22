@@ -50,6 +50,11 @@ namespace FS1.Game.World.Homestead
         // Project-scoped bridge the tutorial overlay reads to resolve facility world bounds; this
         // scene's spawner registers itself here on load (replaces the former static Current).
         private IHomesteadFacilityLocator facilityLocator;
+        // Read-only friend-visit state (project-scoped). While visiting a friend's homestead the
+        // spawner renders the FRIEND's facilities from the visit payload instead of the own
+        // FacilityStore, skips all own-store subscriptions, and attaches no click handlers /
+        // tickers — see SpawnAllOnce.
+        private IReadOnlyFriendVisitState friendVisitState;
         private bool spawned;
 
         // Homestead-scoped in-flight guard for the per-facility auto-settle tick. Owned HERE
@@ -129,7 +134,8 @@ namespace FS1.Game.World.Homestead
             ISceneReadinessGate readinessGate,
             IFacilityBackend facilityBackend,
             IGameClock gameClock,
-            IHomesteadFacilityLocator facilityLocator)
+            IHomesteadFacilityLocator facilityLocator,
+            IReadOnlyFriendVisitState friendVisitState)
         {
             this.cms = cms;
             this.facilityStore = facilityStore;
@@ -142,6 +148,7 @@ namespace FS1.Game.World.Homestead
             this.facilityBackend = facilityBackend;
             this.gameClock = gameClock;
             this.facilityLocator = facilityLocator;
+            this.friendVisitState = friendVisitState;
             settleCts = new CancellationTokenSource();
             // Publish this scene's spawner so the persistent guided-produce overlay can resolve
             // facility world bounds. Construct runs once per scene load on the single instance.
@@ -285,7 +292,13 @@ namespace FS1.Game.World.Homestead
                 readinessToken = readinessGate.RegisterPending("FacilitySpawner");
             }
 
-            if (facilityStore != null && !facilityStore.IsLoaded)
+            // VISITOR READ-ONLY: while visiting a friend's homestead the spawner sources the friend's
+            // Facilities from the visit payload, NOT the own FacilityStore — so it must never defer on
+            // the own store's Loaded event (that would couple the visitor render to own state and, if
+            // the own store were ever unloaded, hang the readiness gate). Skip the deferral while
+            // visiting; the payload is already in hand.
+            bool visiting = friendVisitState != null && friendVisitState.IsVisiting;
+            if (!visiting && facilityStore != null && !facilityStore.IsLoaded)
             {
                 facilityStore.Loaded -= OnFacilityStoreLoaded;
                 facilityStore.Loaded += OnFacilityStoreLoaded;
@@ -458,7 +471,47 @@ namespace FS1.Game.World.Homestead
                 cmsCount++;
             }
 
-            if (facilityStore != null)
+            bool visiting = friendVisitState != null && friendVisitState.IsVisiting;
+            if (visiting)
+            {
+                // VISITOR READ-ONLY: render the FRIEND's facilities from the visit payload, never the
+                // own FacilityStore. facilityId: default keeps them out of the owned bookkeeping
+                // (facilityObjects / click handler / respawn), while visitorFacility: f gives each one
+                // read-only PRODUCTION VISUALS (smoke + producing animation + crop-grow overlay) so a
+                // producing friend settlement looks alive. The auto-settle TICKER is still skipped
+                // (it would settle through the visitor's OWN IFacilityBackend — a forbidden own-state
+                // mutation) and no FacilityClickHandler is attached (visitor facilities are
+                // non-interactive). Nothing is recorded in facilityObjects (that map keys own-store
+                // bookkeeping — clicks, respawns, tutorial bounds — none of which apply while visiting).
+                List<Facility> friendFacilities = friendVisitState.Current?.Facilities;
+                if (friendFacilities != null)
+                {
+                    foreach (Facility f in friendFacilities)
+                    {
+                        if (f.State < EFacilityState.Placed)
+                        {
+                            continue;
+                        }
+                        CmsFacilityRow friendRow = cms.GetFacility(f.No);
+                        if (friendRow == null)
+                        {
+                            Debug.LogWarning(
+                                $"[FacilitySpawner] Visitor facility {f.Id}: FacilityNo {f.No} not found in CMS.");
+                            continue;
+                        }
+                        // storageLevel: 0 renders the base storage sprite. The friend's per-level Opt
+                        // is not resolved here — a visual-only nicety outside the read-only render's scope.
+                        GameObject friendGo = SpawnFacility(
+                            f.PosX, f.PosY, $"friend_{f.Id}", friendRow, facilityId: default,
+                            direction: f.Direction, storageLevel: 0, visitorFacility: f);
+                        if (friendGo != null)
+                        {
+                            ownedCount++;
+                        }
+                    }
+                }
+            }
+            else if (facilityStore != null)
             {
                 foreach (var f in facilityStore.Facilities)
                 {
@@ -481,7 +534,13 @@ namespace FS1.Game.World.Homestead
             // initial-spawn-complete point is the right place to subscribe: the
             // spawnedStorageLevels baseline is populated, so OnFacilityUpdated has
             // a level to diff against. Idempotent via -= then +=.
-            if (facilityStore != null)
+            //
+            // VISITOR READ-ONLY: skipped entirely while visiting. These subscriptions react to the
+            // OWN FacilityStore (storage-level respawn + producing-visual refresh); reacting to it in a
+            // friend's homestead would respawn/refresh the visitor's own facilities over the friend's
+            // render. The visitor spawned no own facilities and holds no own-store bookkeeping, so
+            // there is nothing to keep in sync — leave the own store completely untouched.
+            if (!visiting && facilityStore != null)
             {
                 facilityStore.FacilityUpdated -= OnFacilityUpdated;
                 facilityStore.FacilityUpdated += OnFacilityUpdated;
@@ -649,7 +708,8 @@ namespace FS1.Game.World.Homestead
 
         private GameObject SpawnFacility(
             int posX, int posY, string idSuffix, CmsFacilityRow facility, FacilityId facilityId,
-            bool blockPassability = true, int direction = 0, int storageLevel = 0)
+            bool blockPassability = true, int direction = 0, int storageLevel = 0,
+            Facility visitorFacility = null)
         {
             // Storage facilities render a per-LEVEL sprite from CmsStorageLevel
             // (Facility_Storage1..7), NOT their base Facility.Sprite. Resolve the
@@ -751,19 +811,28 @@ namespace FS1.Game.World.Homestead
             // smokes). The visual component is attached even when both handles are
             // null-ish so RefreshProductionVisuals can treat every owned instance
             // uniformly.
-            if (facilityId.IsValid)
+            // Production visuals — chimney smoke, the producing/idle animator switch, and the
+            // crop-grow overlay. Attached for USER-OWNED facilities AND, in read-only VISITOR mode,
+            // for a FRIEND's facilities (visitorFacility != null) so a producing friend settlement
+            // looks alive. CMS default scenery (both handles null) has no production state and stays
+            // idle by design. The auto-settle TICKER is OWN-ONLY: it settles production through
+            // IFacilityBackend (a mutation) which must NEVER fire against a friend's facility, so the
+            // visitor path skips it — the visuals are pure display and touch no Store/network state.
+            bool ownedFacility = facilityId.IsValid;
+            bool visitorFacilityProducing = visitorFacility != null;
+            if (ownedFacility || visitorFacilityProducing)
             {
                 FacilitySmoke smoke = AttachSmokeIfNeeded(instance, facility, direction);
                 var productionVisual = instance.AddComponent<FacilityProductionVisual>();
                 productionVisual.Initialize(smoke, animator);
 
-                // Per-facility auto-settle tick. This site is reached by BOTH the initial spawn
-                // AND the SpawnOwnedFacility respawn path, so guard against re-adding a second
-                // ticker onto a retained GameObject (today resolver.Instantiate always yields a
-                // fresh GameObject, so this is belt-and-suspenders — it keeps the code correct
-                // under any future GameObject pooling). The in-flight guard set + spawner token
-                // are Homestead-scoped so they survive the respawn (see field comments).
-                if (instance.GetComponent<FacilityProductionTicker>() == null)
+                // Per-facility auto-settle tick — OWN facilities ONLY (see the block comment: it
+                // mutates through IFacilityBackend, forbidden while visiting). This site is reached
+                // by BOTH the initial spawn AND the SpawnOwnedFacility respawn path, so guard against
+                // re-adding a second ticker onto a retained GameObject (belt-and-suspenders under any
+                // future GameObject pooling). The in-flight guard set + spawner token are
+                // Homestead-scoped so they survive the respawn (see field comments).
+                if (ownedFacility && instance.GetComponent<FacilityProductionTicker>() == null)
                 {
                     var ticker = instance.AddComponent<FacilityProductionTicker>();
                     ticker.Init(
@@ -772,13 +841,31 @@ namespace FS1.Game.World.Homestead
                 }
 
                 // Crop-growth overlay: shows the GrowImage stage sprite (advancing with the
-                // production clock) on facilities whose running recipe carries a GrowImage —
-                // today only the 4x4 cropland. Dormant (no child renderer) on every other
-                // facility. Same belt-and-suspenders no-double-add guard as the ticker.
+                // production clock) on facilities whose running recipe carries a GrowImage — today
+                // only the 4x4 cropland. OWN facilities read live state from FacilityStore; a friend's
+                // read-only facility is driven from its visit-payload snapshot (InitStatic). Dormant
+                // (no child renderer) on every non-GrowImage facility. Same no-double-add guard.
                 if (instance.GetComponent<FacilityProductionGrowOverlay>() == null)
                 {
                     var growOverlay = instance.AddComponent<FacilityProductionGrowOverlay>();
-                    growOverlay.Init(facilityId, facilityStore, cms, gameClock, assetLoader);
+                    if (ownedFacility)
+                    {
+                        growOverlay.Init(facilityId, facilityStore, cms, gameClock, assetLoader);
+                    }
+                    else
+                    {
+                        growOverlay.InitStatic(visitorFacility, cms, gameClock, assetLoader);
+                    }
+                }
+
+                // OWN facilities get their producing state pushed by SpawnOwnedFacility +
+                // RefreshProductionVisuals (both wired to store events). A friend's facility has no
+                // such follow-up and no store entry, so push its producing state once here — computed
+                // from the snapshot via the same pure IsProducing predicate (read-only: it reads the
+                // passed Facility's own fields, never the store's list).
+                if (visitorFacilityProducing)
+                {
+                    productionVisual.SetProducing(facilityStore.IsProducing(visitorFacility));
                 }
             }
 

@@ -147,6 +147,9 @@ namespace FS1.Views.Friend
             SetupScrolls();
             viewModel.DataChanged += RenderActive;
             viewModel.Toast += OnToast;
+            // The VM raises CloseRequested after a successful 방문하기; RequestClose (PopupViewBase)
+            // hides + unregisters this popup so the visitor homestead reveals over a dismissed panel.
+            viewModel.CloseRequested += RequestClose;
             RefreshLocale();
         }
 
@@ -181,6 +184,7 @@ namespace FS1.Views.Friend
             {
                 viewModel.DataChanged -= RenderActive;
                 viewModel.Toast -= OnToast;
+                viewModel.CloseRequested -= RequestClose;
             }
             avatarIconCts?.Cancel();
             avatarIconCts?.Dispose();

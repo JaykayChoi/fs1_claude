@@ -53,6 +53,13 @@ namespace FS1.Game.World.Homestead
         private IGameClock clock;
         private IAssetLoader assetLoader;
 
+        // VISITOR READ-ONLY: when non-null, this is a FRIEND's facility from the visit-payload
+        // snapshot (never present in the own FacilityStore). FindFacility returns it directly, so the
+        // crop overlay advances from the friend's ProducingStartUnixSec against the live clock and
+        // stays at the final stage past a full cycle — exactly the own-facility behaviour before the
+        // server settles. Pure display: no store lookup, no mutation.
+        private Facility staticFacility;
+
         // Lazily created on the first stage shown (a dormant facility — no GrowImage production —
         // never allocates these). overlayRenderer lives on a child of the base SpriteRenderer's
         // transform at local origin so its bottom-center pivot coincides with the facility foot.
@@ -81,6 +88,22 @@ namespace FS1.Game.World.Homestead
         {
             this.facilityId = facilityId;
             this.facilityStore = facilityStore;
+            this.cms = cms;
+            this.clock = clock;
+            this.assetLoader = assetLoader;
+            initialized = true;
+        }
+
+        // VISITOR READ-ONLY variant: drive the overlay from a friend's facility snapshot instead of
+        // the own FacilityStore. No facilityId / store — FindFacility returns the held snapshot, so
+        // the crop stage advances against the live clock exactly as the owned path does.
+        public void InitStatic(
+            Facility facility,
+            ICmsProvider cms,
+            IGameClock clock,
+            IAssetLoader assetLoader)
+        {
+            this.staticFacility = facility;
             this.cms = cms;
             this.clock = clock;
             this.assetLoader = assetLoader;
@@ -280,6 +303,12 @@ namespace FS1.Game.World.Homestead
         // so a cached Facility reference would go stale) — identical to the ticker's lookup.
         private Facility FindFacility()
         {
+            // VISITOR READ-ONLY: a friend's facility lives only in the visit snapshot, never the own
+            // store — return it directly (it never mutates, so no per-tick re-lookup is needed).
+            if (staticFacility != null)
+            {
+                return staticFacility;
+            }
             if (facilityStore == null)
             {
                 return null;

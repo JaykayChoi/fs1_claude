@@ -7,6 +7,7 @@ using UnityEngine.Serialization;
 #endif
 
 using FS1.Game.World.Coords;
+using FS1.Models.Application;
 
 namespace FS1.Game.World.Homestead
 {
@@ -51,6 +52,9 @@ namespace FS1.Game.World.Homestead
 #endif
 
         private IOwnedAreaService ownedAreaService;
+        // Read-only friend-visit state (project-scoped). While visiting a friend's homestead the fog
+        // is rendered fully-cleared — see RebuildClouds.
+        private IReadOnlyFriendVisitState friendVisitState;
 
         private void Start()
         {
@@ -72,9 +76,11 @@ namespace FS1.Game.World.Homestead
         }
 
         [Inject]
-        public void Construct(IOwnedAreaService ownedAreaService)
+        public void Construct(
+            IOwnedAreaService ownedAreaService, IReadOnlyFriendVisitState friendVisitState)
         {
             this.ownedAreaService = ownedAreaService;
+            this.friendVisitState = friendVisitState;
             ownedAreaService.BoundsChanged += OnBoundsChanged;
         }
 
@@ -143,6 +149,17 @@ namespace FS1.Game.World.Homestead
         // ApplySeaXCloudMask re-clips it — the add-only mask cannot widen the visible sea on its own.
         private void RebuildClouds()
         {
+            // VISITOR READ-ONLY: a friend's homestead is shown fully explored (no fog). The cloud
+            // overlay normally renders the VISITOR's own explored state, which would both leak the
+            // visitor's own progress and hide the friend's map — so while visiting, clear every cloud
+            // tile and render nothing fogged. This controller registers no readiness token, so the
+            // early clear is gate-safe. The own homestead rebuild after go-home restores real fog.
+            if (friendVisitState != null && friendVisitState.IsVisiting)
+            {
+                cloudTilemap.ClearAllTiles();
+                return;
+            }
+
             BoundsInt maxBounds = ownedAreaService.MaxBounds;
             BoundsInt currentBounds = ownedAreaService.CurrentBounds;
             BoundsInt mapBounds = ownedAreaService.MapBounds;

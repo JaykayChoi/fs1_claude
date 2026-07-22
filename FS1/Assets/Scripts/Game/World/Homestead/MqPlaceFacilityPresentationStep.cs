@@ -105,6 +105,8 @@ namespace FS1.Game.World.Homestead
         private readonly CameraFollow cameraFollow;
         private readonly IOwnedAreaService ownedArea;
         private readonly IGridCoordinateService grid;
+        // Read-only friend-visit state (project-scoped). Gates CanRun off while visiting.
+        private readonly IReadOnlyFriendVisitState friendVisitState;
 
         // The quest this instance guides (currently only MQ1 FleetArrival farm-build; later
         // PlaceFacility quests are guided by the data-driven MainQuestGuide system via CMS GuideType).
@@ -156,6 +158,7 @@ namespace FS1.Game.World.Homestead
             CameraFollow cameraFollow,
             IOwnedAreaService ownedArea,
             IGridCoordinateService grid,
+            IReadOnlyFriendVisitState friendVisitState,
             GuidedBuildQuest quest)
         {
             this.pipeline = pipeline;
@@ -170,6 +173,7 @@ namespace FS1.Game.World.Homestead
             this.cameraFollow = cameraFollow;
             this.ownedArea = ownedArea;
             this.grid = grid;
+            this.friendVisitState = friendVisitState;
             this.questNo = quest.QuestNo;
             this.blockerKey = $"MainQuest{quest.QuestNo}GuidedBuild";
         }
@@ -196,6 +200,11 @@ namespace FS1.Game.World.Homestead
         // handled by RunGuideLoopAsync's terminal check, not here — same outcome, one source.
         public bool CanRun(QuestPresentationRequest request)
         {
+            // VISITOR READ-ONLY: never run an own-player main-quest tutorial in a friend's homestead.
+            if (friendVisitState != null && friendVisitState.IsVisiting)
+            {
+                return false;
+            }
             return request.Trigger == QuestPresentationTrigger.AfterStartDialogue
                 && request.SceneKey == SceneKey.Homestead
                 && request.QuestNo.Value == questNo

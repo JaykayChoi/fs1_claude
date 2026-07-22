@@ -43,6 +43,19 @@ namespace FS1.Backend.Local
             public bool IsBlocked;
             public List<Facility> Homestead;
 
+            // The bot's homestead land-expansion count — drives the visitor scene's owned-area/map
+            // size (go parity: FriendVisit.homestead_expansion_count from users.homestead_expansion_count).
+            // Bots place a few facilities near the origin, so the base map (0) contains them; kept as a
+            // field for per-bot variation and forward-consistency.
+            public int HomesteadExpansionCount;
+
+            // Whether the bot's primary fleet is docked at its homestead — drives the visitor scene's
+            // dock ship (go parity: FriendVisit.fleet_docked_at_home, which the go handler computes from
+            // the target's FirstFleet position). Passive bots are always "home", so this is set true when
+            // the bot is generated: the docked ship is the sensible default AND makes the visitor-scene
+            // docked-ship feature testable in the editor.
+            public bool FleetDockedAtHome;
+
             // In-memory daily-help counter for THIS friend edge (the friend_give_daily mirror). The
             // total/day cap is tracked on the scaffold (the friend_daily give_total mirror).
             public int GiveCntToday;
@@ -295,6 +308,9 @@ namespace FS1.Backend.Local
                 Intimacy = 0,
                 IsFriend = index < InitialFriendCount,
                 IsBlocked = false,
+                // Passive bots are always home, so their primary fleet is docked — the nice default that
+                // makes the visitor-scene docked ship visible in the editor (go parity flag).
+                FleetDockedAtHome = true,
                 Homestead = BuildHomestead(index, nowSec, crewNos, productions),
             };
         }
@@ -324,6 +340,13 @@ namespace FS1.Backend.Local
                     Id = (FacilityId)(ulong)(index * 100L + slot + 1),
                     No = (FacilityNo)prod.FacilityNo,
                     State = EFacilityState.Placed,
+                    // Distinct, non-overlapping cells inside the expansion-0 owned area (x 90..109,
+                    // y 50..69 — TILE_GRID). Without a position every bot facility renders stacked at
+                    // cell (0,0). The go path scans real PosX/PosY, so this is the localbackend-only
+                    // dev-bot layout; keep the cells inside the expansion-0 fence (this bot ships
+                    // HomesteadExpansionCount = 0).
+                    PosX = 93 + slot * 8,
+                    PosY = 53,
                     ProductionNo = (ProductionNo)prod.No,
                     ProducedProductionNo = (ProductionNo)prod.No,
                     ProducedCount = 0,
@@ -341,6 +364,10 @@ namespace FS1.Backend.Local
                 Id = (FacilityId)(ulong)(index * 100L + 99),
                 No = (FacilityNo)idleProd.FacilityNo,
                 State = EFacilityState.Placed,
+                // A third cell, clear of the two producing facilities and inside the expansion-0
+                // owned area (see the producing-slot comment above).
+                PosX = 97,
+                PosY = 61,
                 ProductionNo = (ProductionNo)0,
                 ProducedProductionNo = (ProductionNo)0,
                 ProducedCount = 0,

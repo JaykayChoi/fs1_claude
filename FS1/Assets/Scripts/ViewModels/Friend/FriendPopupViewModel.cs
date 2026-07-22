@@ -5,6 +5,7 @@ using Cysharp.Threading.Tasks;
 using FS1.Backend;
 using FS1.Cms;
 using FS1.Core.Assets;
+using FS1.Core.Navigation;
 using FS1.Models;
 using FS1.Network;
 using FS1.Network.Core;
@@ -49,6 +50,11 @@ namespace FS1.ViewModels.Friend
         private readonly ICmsProvider cms;
         private readonly IItemIconService iconService;
 
+        // Navigation owner for entering a friend's homestead in visitor mode. VisitAsync hands the
+        // backend's read-only homestead snapshot to LoadFriendVisitAsync, which seeds the visit state
+        // and runs the gated full HomesteadScene reload — the VM never touches scenes/HUD directly.
+        private readonly IGameSceneService gameScene;
+
         // Captured from the last friend/list response (the Store does not cache these).
         private readonly List<FriendSummary> incoming = new List<FriendSummary>();
         private readonly List<FriendSummary> outgoing = new List<FriendSummary>();
@@ -71,13 +77,21 @@ namespace FS1.ViewModels.Friend
         // Transient user feedback (already localized) — the View forwards it to ToastMsg.Show.
         public event Action<string> Toast;
 
+        // Raised after a successful 방문하기 so the View dismisses the friend popup before the visitor
+        // world reveals (otherwise the panel would sit over the reloaded homestead). The VM must not
+        // touch the View / PopupManager (MVVM), so it signals close as a plain event exactly like it
+        // signals DataChanged / Toast; the View wires this to its own RequestClose.
+        public event Action CloseRequested;
+
         public FriendPopupViewModel(
-            IFriendStore store, IFriendBackend backend, ICmsProvider cms, IItemIconService iconService)
+            IFriendStore store, IFriendBackend backend, ICmsProvider cms, IItemIconService iconService,
+            IGameSceneService gameScene)
         {
             this.store = store;
             this.backend = backend;
             this.cms = cms;
             this.iconService = iconService;
+            this.gameScene = gameScene;
         }
 
         // ───────────────────── Read-only slices the View renders ─────────────────────
@@ -216,19 +230,35 @@ namespace FS1.ViewModels.Friend
 
         // ───────────────────── Mutations (each ends by refreshing the list) ─────────────────────
 
-        // friend/visit — the READ-ONLY homestead-snapshot request exists on IFriendBackend, but the
-        // visit-render screen is a later phase (Phase 3), so there is nowhere to show the returned
-        // Owner/Facilities yet. Rather than fire an authenticated round-trip on every 방문하기 click and
-        // discard the response, we only toast for now; wire the real backend.VisitAsync(friend.UserId)
-        // call back in when the visit screen lands.
-        public UniTask VisitAsync(FriendSummary friend)
+        // friend/visit — enter the friend's homestead in read-only visitor mode. Fetch the READ-ONLY
+        // homestead snapshot (owner summary + facility placement) from the backend port, then hand the
+        // payload to the navigation owner: IGameSceneService.LoadFriendVisitAsync seeds IFriendVisitState
+        // and runs a gated full HomesteadScene reload so the fresh scope builds in visitor mode. On
+        // success we ALSO close the friend popup so the revealed visitor world is not left sitting behind
+        // the panel. Re-visit (already visiting A, tapping 방문하기 on B) flows through this exact path —
+        // LoadFriendVisitAsync reseeds + reloads into B, so no special-casing is needed here.
+        //
+        // Reject/error path: we do NOTHING extra. The transport layer already surfaces the mapped
+        // ServerError toast (NetworkClientBase.HandleError → ServerErrorService) on a handle:toast reject,
+        // exactly as this VM's other mutations (RespondAsync / DeleteAsync / …) rely on — so there is no
+        // explicit error toast here. An EMPTY success payload (single-player localbackend visit, or a
+        // friend with nothing placed) is handled INSIDE LoadFriendVisitAsync — it toasts and stays — so
+        // this method does not guard for it.
+        public async UniTask VisitAsync(FriendSummary friend)
         {
             if (friend == null)
             {
-                return UniTask.CompletedTask;
+                return;
             }
-            Toast?.Invoke(string.Format(L("Loc_Friend_Toast_Visit", "{0} 선장의 정착지 방문은 곧 지원됩니다"), friend.Name));
-            return UniTask.CompletedTask;
+            NetworkResponse<FriendVisit> resp = await backend.VisitAsync(friend.UserId);
+            if (!resp.IsSuccess || resp.Data == null)
+            {
+                return;
+            }
+            // Close first so the popup is dismissed before the scene reload begins, then hand off the
+            // snapshot to the navigation owner.
+            CloseRequested?.Invoke();
+            await gameScene.LoadFriendVisitAsync(resp.Data);
         }
 
         // friend/respond — accept (true) or decline (false) an incoming request, then re-read the list.

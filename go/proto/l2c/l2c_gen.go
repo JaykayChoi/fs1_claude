@@ -685,8 +685,10 @@ func (this *FFriendUnblock) PacketType() EL2cType {
 }
 
 type FFriendVisit struct {
-	Owner      co.FFriendSummary
-	Facilities []co.FFacility
+	Owner                   co.FFriendSummary
+	Facilities              []co.FFacility
+	HomesteadExpansionCount int32
+	FleetDockedAtHome       bool
 }
 
 func (this *FFriendVisit) PacketType() EL2cType {

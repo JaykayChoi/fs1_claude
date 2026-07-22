@@ -16,12 +16,17 @@ namespace FS1.Game.World.Homestead
     {
         private readonly IQuestPresentationPipeline pipeline;
         private readonly HomesteadMq1ArrivalCinematicRunner runner;
+        // Read-only friend-visit state (project-scoped). Gates CanRun off while visiting.
+        private readonly IReadOnlyFriendVisitState friendVisitState;
 
         public Mq1FleetArrivalPresentationStep(
-            IQuestPresentationPipeline pipeline, HomesteadMq1ArrivalCinematicRunner runner)
+            IQuestPresentationPipeline pipeline,
+            HomesteadMq1ArrivalCinematicRunner runner,
+            IReadOnlyFriendVisitState friendVisitState)
         {
             this.pipeline = pipeline;
             this.runner = runner;
+            this.friendVisitState = friendVisitState;
         }
 
         // Single step today, but a stable priority keeps ordering deterministic if more steps land.
@@ -39,6 +44,11 @@ namespace FS1.Game.World.Homestead
 
         public bool CanRun(QuestPresentationRequest request)
         {
+            // VISITOR READ-ONLY: never run an own-player main-quest tutorial in a friend's homestead.
+            if (friendVisitState != null && friendVisitState.IsVisiting)
+            {
+                return false;
+            }
             return request.Trigger == QuestPresentationTrigger.BeforeStartDialogue
                 && request.SceneKey == SceneKey.Homestead
                 && request.QuestNo.Value == MainQuestNos.FleetArrival

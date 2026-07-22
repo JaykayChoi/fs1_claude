@@ -161,6 +161,7 @@ namespace FS1.Editor.Diagnostics
                     new QuestPresentationPipeline(), Guide, Input, Tray, Edit, EditService,
                     Facilities, Track, cms: null, cameraFollow,
                     new FakeOwnedArea(), new FakeGrid(),
+                    new FS1.Models.Application.FriendVisitState(),
                     new GuidedBuildQuest(MainQuestNos.FleetArrival));
             }
 
